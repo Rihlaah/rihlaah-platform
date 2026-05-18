@@ -518,11 +518,20 @@ async function fetchPilgrimsWithDraftDocuments(
     .not('passport_document_url', 'is', null);
 
   if (error) {
+    console.error('[process-completion] fetchPilgrimsWithDraftDocuments query failed', error);
     return [];
   }
-  return (data || []).filter((bp): bp is PilgrimWithDraftDoc =>
+  const filtered = (data || []).filter((bp): bp is PilgrimWithDraftDoc =>
     Boolean(bp.passport_document_url && bp.pilgrim_id),
   );
+  const dropped = (data || []).length - filtered.length;
+  if (dropped > 0) {
+    console.error('[process-completion] dropped booking_pilgrims rows with null pilgrim_id', {
+      bookingId,
+      dropped,
+    });
+  }
+  return filtered;
 }
 
 async function migrateSingleDraftDocument(
@@ -531,6 +540,10 @@ async function migrateSingleDraftDocument(
 ): Promise<void> {
   const draftPath = extractDraftPath(pilgrim.passport_document_url);
   if (!draftPath) {
+    console.error('[process-completion] extractDraftPath returned null', {
+      bookingPilgrimId: pilgrim.id,
+      url: pilgrim.passport_document_url,
+    });
     return;
   }
 
@@ -555,12 +568,15 @@ async function migrateSingleDraftDocument(
 
   const finalUrl = getFinalDocumentUrl(supabase, finalPath);
 
-  await createPilgrimDocumentRecord({
+  const recordCreated = await createPilgrimDocumentRecord({
     supabase,
     pilgrimId: pilgrim.pilgrim_id,
     fileName: draftPath.split('/').pop() || `passport_${Date.now()}.pdf`,
     documentUrl: finalUrl,
   });
+  if (!recordCreated) {
+    return;
+  }
 
   await cleanupDraftFile(supabase, draftPath);
   await clearPilgrimDraftUrl(supabase, pilgrim.id);
@@ -581,6 +597,7 @@ async function downloadDraftFile(
 ): Promise<Blob | null> {
   const { data, error } = await supabase.storage.from('pilgrim-documents').download(draftPath);
   if (error || !data) {
+    console.error('[process-completion] draft download failed', { draftPath, error });
     return null;
   }
   return data;
@@ -606,6 +623,12 @@ async function uploadFinalDocument(input: {
       upsert: false,
     });
 
+  if (error) {
+    console.error('[process-completion] final document upload failed', {
+      finalPath: input.finalPath,
+      error,
+    });
+  }
   return !error;
 }
 
@@ -622,7 +645,7 @@ async function createPilgrimDocumentRecord(input: {
   pilgrimId: string;
   fileName: string;
   documentUrl: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const { error } = await input.supabase
     .from('pilgrim_documents')
     .insert({
@@ -636,10 +659,17 @@ async function createPilgrimDocumentRecord(input: {
     .single();
 
   if (error) {
+    console.error('[process-completion] pilgrim_documents insert failed', {
+      pilgrimId: input.pilgrimId,
+      fileName: input.fileName,
+      error,
+    });
     await input.supabase.storage
       .from('pilgrim-documents')
       .remove([input.documentUrl.split('/pilgrim-documents/').pop() || '']);
+    return false;
   }
+  return true;
 }
 
 async function cleanupDraftFile(
