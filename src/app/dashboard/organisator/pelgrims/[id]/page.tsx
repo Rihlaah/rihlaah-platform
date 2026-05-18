@@ -116,27 +116,17 @@ interface LazyDocumentsLoadParams {
 }
 
 function useLazyDocumentsLoad(params: LazyDocumentsLoadParams) {
-  const { pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments } = params;
+  const { pilgrimId, documentsLoaded, loadDocuments } = params;
+  // Trigger the load on mount once pilgrimId is known. The fetch itself is
+  // async so it does not block first paint — the original IntersectionObserver
+  // gate proved fragile in practice (the callback didn't always fire after a
+  // page refresh, leaving the documents table empty even when rows existed).
   useEffect(() => {
     if (!pilgrimId || documentsLoaded) {
       return;
     }
-    const node = documentsSectionRef.current;
-    if (!node) {
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          void loadDocuments(pilgrimId);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments]);
+    void loadDocuments(pilgrimId);
+  }, [pilgrimId, documentsLoaded, loadDocuments]);
 }
 
 interface BackgroundUploadPollingParams {
