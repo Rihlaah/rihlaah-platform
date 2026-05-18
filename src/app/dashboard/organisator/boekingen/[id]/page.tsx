@@ -42,7 +42,7 @@ interface BookingDetail {
     payment_status: string;
     booking_status: string;
     room_selection: RoomSelectionItem[];
-    extras_selection: ExtrasSelectionItem[];
+    extras_selection: ExtrasSelectionItem[] | null;
     main_booker: {
       first_name: string | null;
       last_name: string | null;
@@ -345,7 +345,7 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
       ? buildProductLinesFromPilgrims(booking.pilgrims, booking.room_selection)
       : buildProductLinesFromRoomSelection(booking.room_selection, tripName);
 
-  for (const extra of booking.extras_selection) {
+  for (const extra of booking.extras_selection ?? []) {
     lines.push({
       label: extra.name,
       quantity: extra.quantity,
