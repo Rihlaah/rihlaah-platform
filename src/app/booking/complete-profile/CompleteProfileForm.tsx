@@ -706,6 +706,9 @@ interface SubmitHandlerInput {
   formData: Record<string, PilgrimFormData>;
   setIsSubmitting: (value: boolean) => void;
   setIsSubmitted: (value: boolean) => void;
+  setFormData: (
+    updater: (prev: Record<string, PilgrimFormData>) => Record<string, PilgrimFormData>,
+  ) => void;
 }
 
 async function executeSubmit({
@@ -714,8 +717,17 @@ async function executeSubmit({
   formData,
   setIsSubmitting,
   setIsSubmitted,
+  setFormData,
 }: SubmitHandlerInput): Promise<void> {
-  const submissionData = prepareSubmissionData(formData, booking);
+  const uploadResults = await uploadPassportFilesForPilgrims(
+    booking.booking_pilgrims || [],
+    formData,
+    token,
+  );
+  setFormData((prev) => applyUploadedUrlsToFormData(prev, uploadResults));
+  const updatedFormData = applyUploadedUrlsToFormData({ ...formData }, uploadResults);
+
+  const submissionData = prepareSubmissionData(updatedFormData, booking);
   const pilgrims = booking.booking_pilgrims;
   if (!pilgrims?.length) {
     throw new Error('No pilgrims data to submit');
@@ -955,6 +967,7 @@ interface HandleSubmitDeps {
   formData: Record<string, PilgrimFormData>;
   setIsSubmitting: React.Dispatch<React.SetStateAction<boolean>>;
   setIsSubmitted: React.Dispatch<React.SetStateAction<boolean>>;
+  setFormData: SetPilgrimFormData;
 }
 
 function makeHandleSubmit({
@@ -963,12 +976,20 @@ function makeHandleSubmit({
   formData,
   setIsSubmitting,
   setIsSubmitted,
+  setFormData,
 }: HandleSubmitDeps) {
   return async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await executeSubmit({ booking, token, formData, setIsSubmitting, setIsSubmitted });
+      await executeSubmit({
+        booking,
+        token,
+        formData,
+        setIsSubmitting,
+        setIsSubmitted,
+        setFormData,
+      });
     } catch (error: unknown) {
       toast.error(resolveErrorMessage(error), { duration: 5000 });
       setIsSubmitting(false);
@@ -1008,18 +1029,17 @@ function deriveInitialExpandedPilgrims(booking: Booking): Set<string> {
   return sorted.length > 0 ? new Set([sorted[0].id]) : new Set();
 }
 
-function useCompleteProfileForm(booking: Booking, token: string): UseCompleteProfileFormResult {
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSavingDraft, setIsSavingDraft] = useState(false);
-  const [expandedPilgrims, setExpandedPilgrims] = useState(() =>
-    deriveInitialExpandedPilgrims(booking),
-  );
-  const [formData, setFormData] = useState(() =>
-    buildInitialFormData(booking.booking_pilgrims || []),
-  );
-  const [showTooltip, setShowTooltip] = useState<string | null>(null);
-  const sortedPilgrims = sortPilgrims(booking.booking_pilgrims || []);
+interface EmergencyContactSyncForFormInput {
+  formData: Record<string, PilgrimFormData>;
+  sortedPilgrims: BookingPilgrim[];
+  setFormData: SetPilgrimFormData;
+}
+
+function useEmergencyContactSyncForForm({
+  formData,
+  sortedPilgrims,
+  setFormData,
+}: EmergencyContactSyncForFormInput): void {
   const mainBookerId = sortedPilgrims.find((pilgrim) => pilgrim.type === 'main')?.id;
   useEmergencyContactSync({
     mainBookerId,
@@ -1032,6 +1052,29 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
     sortedPilgrims,
     setFormData,
   });
+}
+
+function useCompleteProfileForm(booking: Booking, token: string): UseCompleteProfileFormResult {
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [expandedPilgrims, setExpandedPilgrims] = useState(() =>
+    deriveInitialExpandedPilgrims(booking),
+  );
+  const [formData, setFormData] = useState(() =>
+    buildInitialFormData(booking.booking_pilgrims || []),
+  );
+  const [showTooltip, setShowTooltip] = useState<string | null>(null);
+  const sortedPilgrims = sortPilgrims(booking.booking_pilgrims || []);
+  useEmergencyContactSyncForForm({ formData, sortedPilgrims, setFormData });
+  const handleSubmitDeps: HandleSubmitDeps = {
+    booking,
+    token,
+    formData,
+    setIsSubmitting,
+    setIsSubmitted,
+    setFormData,
+  };
   return {
     isSubmitted,
     isSubmitting,
@@ -1043,7 +1086,7 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
     setShowTooltip,
     togglePilgrim: makeTogglePilgrim(setExpandedPilgrims),
     updatePilgrimData: makeUpdatePilgrimData(setFormData),
-    handleSubmit: makeHandleSubmit({ booking, token, formData, setIsSubmitting, setIsSubmitted }),
+    handleSubmit: makeHandleSubmit(handleSubmitDeps),
     handleSaveDraft: makeHandleSaveDraft({
       booking,
       token,
