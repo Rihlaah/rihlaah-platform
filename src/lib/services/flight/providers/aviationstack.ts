@@ -5,6 +5,7 @@ import { extractTimeHHMM, resolveAirlineName, resolveAirportName } from '../norm
 import type { FlightData, ProviderLookup } from '../types';
 
 const AVIATIONSTACK_BASE_URL = 'https://api.aviationstack.com/v1/flights';
+const LOG_BODY_LIMIT = 500;
 
 interface RawFlight {
   flight?: { iata?: string; number?: string };
@@ -25,11 +26,10 @@ function getApiKey(): string {
   return key;
 }
 
-function buildUrl(carrierCode: string, flightNum: string, date: string): string {
+function buildUrl(carrierCode: string, flightNum: string): string {
   const params = new URLSearchParams({
     access_key: getApiKey(),
     flight_iata: `${carrierCode}${flightNum}`,
-    flight_date: date,
     limit: '1',
   });
   return `${AVIATIONSTACK_BASE_URL}?${params.toString()}`;
@@ -60,17 +60,29 @@ function mapFlight({ raw, carrierCode, flightNum, direction }: MapInput): Flight
   };
 }
 
-export const aviationstack: ProviderLookup = async ({
-  carrierCode,
-  flightNum,
-  date,
-  direction,
-}) => {
-  const response = await fetch(buildUrl(carrierCode, flightNum, date));
+function redactKey(url: string): string {
+  return url.replace(/access_key=[^&]+/, 'access_key=REDACTED');
+}
+
+interface RawError {
+  error?: { code?: string; message?: string };
+}
+
+export const aviationstack: ProviderLookup = async ({ carrierCode, flightNum, direction }) => {
+  const url = buildUrl(carrierCode, flightNum);
+  console.warn(`[aviationstack] GET ${redactKey(url)}`);
+  const response = await fetch(url);
+  const bodyText = await response.text();
+  console.warn(
+    `[aviationstack] status=${response.status} body=${bodyText.slice(0, LOG_BODY_LIMIT)}`,
+  );
   if (!response.ok) {
     return null;
   }
-  const payload = (await response.json()) as RawResponse;
+  const payload = JSON.parse(bodyText) as RawResponse & RawError;
+  if (payload.error) {
+    return null;
+  }
   const flights = payload.data ?? [];
   if (flights.length === 0) {
     return null;
