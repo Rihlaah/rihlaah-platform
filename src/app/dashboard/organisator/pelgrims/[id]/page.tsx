@@ -65,7 +65,7 @@ interface RelatedPilgrimRecord {
   first_name: string;
   last_name: string;
   relatie: string;
-  reis: string;
+  trip_name: string;
   trip_id: string;
 }
 
@@ -1298,7 +1298,7 @@ function RelatedPilgrimsSection({
                     )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {relatedPilgrim.reis}
+                    {relatedPilgrim.trip_name}
                   </td>
                   <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                     <button

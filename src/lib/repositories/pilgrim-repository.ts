@@ -326,7 +326,7 @@ function buildTripFields(
     : { id: string; trip_name: string; start_date: string; end_date: string } | null | undefined,
 ) {
   return {
-    reis: trip?.trip_name ?? 'Onbekende reis',
+    trip_name: trip?.trip_name ?? 'Onbekende reis',
     trip_id: trip?.id ?? null,
     start_date: trip?.start_date,
     end_date: trip?.end_date,
@@ -958,7 +958,9 @@ async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[
     mapRelatedPilgrimRecord(item, relationshipMap, storedRelationships),
   );
 
-  return relationships.sort((relA, relB) => (relA.reis ?? '').localeCompare(relB.reis ?? ''));
+  return relationships.sort((relA, relB) =>
+    (relA.trip_name ?? '').localeCompare(relB.trip_name ?? ''),
+  );
 }
 
 async function updateExistingRelationship(
