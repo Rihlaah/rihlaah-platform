@@ -201,7 +201,7 @@ export default function ReizenPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [maxActiveTrips, setMaxActieveReizen] = useState<number | null>(null);
+  const [maxActiveTrips, setMaxActiveTrips] = useState<number | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const router = useRouter();
@@ -314,7 +314,7 @@ export default function ReizenPage() {
       organizationId: user.organization_id,
       router,
       onLimitReached: (maxTrips) => {
-        setMaxActieveReizen(maxTrips);
+        setMaxActiveTrips(maxTrips);
         setShowLimitModal(true);
       },
     });
