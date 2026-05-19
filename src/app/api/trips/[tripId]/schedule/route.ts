@@ -8,6 +8,7 @@ import {
   generateBulkActivities,
 } from '@/lib/services/trip/trip-schedule-service';
 
+import type { CreateSingleActivityInput } from '@/lib/services/trip/trip-schedule-service';
 import type { NextRequest } from 'next/server';
 
 function mapSchedulePostError(error: unknown): NextResponse {
@@ -26,12 +27,14 @@ function mapSchedulePostError(error: unknown): NextResponse {
   return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
 }
 
+type ScheduleMutationBody = Partial<CreateSingleActivityInput> & { overwrite?: boolean };
+
 async function dispatchScheduleMutation(
   tripId: string,
-  body: { date?: string; time?: string; name?: string; overwrite?: boolean },
+  body: ScheduleMutationBody,
 ): Promise<NextResponse> {
   if (body.date && body.time && body.name) {
-    const activity = await createSingleActivity(tripId, body);
+    const activity = await createSingleActivity(tripId, body as CreateSingleActivityInput);
     return NextResponse.json({
       success: true,
       activity,
@@ -39,7 +42,7 @@ async function dispatchScheduleMutation(
     });
   }
 
-  const activities = await generateBulkActivities(tripId, body.overwrite);
+  const activities = await generateBulkActivities(tripId, body.overwrite ?? false);
   return NextResponse.json({
     success: true,
     activities,
