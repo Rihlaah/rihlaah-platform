@@ -219,6 +219,16 @@ interface BookingWithPilgrims extends Booking {
   booking_pilgrims?: { id: string }[];
 }
 
+function isForeignOrgTrip(
+  tripData: { organization_id?: string | null } | null | undefined,
+  userOrganizationId: string | null | undefined,
+): boolean {
+  if (!userOrganizationId || !tripData?.organization_id) {
+    return false;
+  }
+  return tripData.organization_id !== userOrganizationId;
+}
+
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
 export default function TripDetailPage() {
   const params = useParams();
@@ -511,6 +521,14 @@ export default function TripDetailPage() {
         }
 
         const tripData = await tripService.getWithDetails(tripId);
+
+        // Defence-in-depth against cross-org IDOR: even if the backend
+        // regressed to leaking foreign-org trips, refuse to render them.
+        if (isForeignOrgTrip(tripData, user?.organization_id)) {
+          router.replace('/dashboard/organisator/reizen');
+          return;
+        }
+
         setTrip(tripData);
       } catch (error) {
         console.error('Error loading trip:', error);
@@ -522,7 +540,7 @@ export default function TripDetailPage() {
         setLoading(false);
       }
     },
-    [params.id, tripId],
+    [params.id, tripId, user?.organization_id, router],
   );
 
   // Fetch room occupancy data

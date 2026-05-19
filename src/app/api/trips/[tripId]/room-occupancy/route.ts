@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { getRoomOccupancyForTrip } from '@/lib/services/trip/trip-room-occupancy-service';
 
 import type { NextRequest } from 'next/server';
@@ -11,6 +12,8 @@ export async function GET(
 ) {
   try {
     const { tripId } = await params;
+
+    await assertTripOwnership(tripId);
 
     const accommodations = await getRoomOccupancyForTrip(tripId);
 
@@ -36,6 +39,9 @@ export async function GET(
       },
     );
   } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'room-occupancy' });
   }
 }

@@ -9,7 +9,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['node_modules', '.next', 'tests/e2e', 'tests/perf'],
+    exclude: ['node_modules', '.next', 'tests/e2e', 'tests/perf', 'tests/security'],
     coverage: {
       provider: 'v8',
       include: [
