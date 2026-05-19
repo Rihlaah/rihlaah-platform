@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { hasAnyRole, hasRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export interface AuthenticatedUser {
   authUserId: string;
@@ -99,4 +100,68 @@ export function isOrganizerFromDifferentOrg(
   targetOrganizationId: string,
 ): boolean {
   return hasRole(userRole, 'organizer') && userOrganizationId !== targetOrganizationId;
+}
+
+export class TripNotFoundOrForbidden extends Error {
+  constructor() {
+    super('Trip not found in your organization');
+    this.name = 'TripNotFoundOrForbidden';
+  }
+}
+
+async function authenticateViaCookieSession(): Promise<AuthenticatedUser | null> {
+  const serverClient = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await serverClient.auth.getUser();
+  if (!user) {
+    return null;
+  }
+
+  const dbUser = await fetchDbUser(user.id);
+  if (!dbUser) {
+    return null;
+  }
+
+  return {
+    authUserId: user.id,
+    dbUserId: dbUser.id,
+    role: dbUser.role,
+    organizationId: dbUser.organization_id,
+  };
+}
+
+async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('trips')
+    .select('organization_id')
+    .eq('id', tripId)
+    .single();
+
+  if (error || !data) {
+    return null;
+  }
+  return data.organization_id;
+}
+
+export async function assertTripOwnership(tripId: string): Promise<AuthenticatedUser> {
+  const user = await authenticateViaCookieSession();
+  if (!user) {
+    throw new TripNotFoundOrForbidden();
+  }
+
+  if (!hasAnyRole(user.role, ['organizer', 'admin'])) {
+    throw new TripNotFoundOrForbidden();
+  }
+
+  if (hasRole(user.role, 'admin')) {
+    return user;
+  }
+
+  const tripOrganizationId = await fetchTripOrganizationId(tripId);
+  if (!tripOrganizationId || tripOrganizationId !== user.organizationId) {
+    throw new TripNotFoundOrForbidden();
+  }
+
+  return user;
 }
