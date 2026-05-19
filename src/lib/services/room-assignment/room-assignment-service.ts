@@ -21,7 +21,7 @@ interface RoomRow {
   id: string;
   room_number: string;
   room_type: string;
-  capacity: number | null;
+  max_occupancy: number | null;
   gender_type: RoomGenderType | null;
   accommodation_id: string;
 }
@@ -38,7 +38,7 @@ async function fetchRooms(accommodationId: string): Promise<RoomRow[]> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('room_availability')
-    .select('id, room_number, room_type, capacity, gender_type, accommodation_id')
+    .select('id, room_number, room_type, max_occupancy, gender_type, accommodation_id')
     .eq('accommodation_id', accommodationId);
 
   if (error) {
@@ -143,7 +143,7 @@ function buildRoomDefinitions(rows: RoomRow[]): RoomDefinition[] {
     id: row.id,
     room_number: row.room_number,
     room_type: row.room_type,
-    capacity: row.capacity ?? parseCapacityFromType(row.room_type),
+    capacity: row.max_occupancy ?? parseCapacityFromType(row.room_type),
     gender_type: null,
     occupants: [],
   }));
