@@ -32,6 +32,11 @@ export async function POST(request: NextRequest) {
       file,
     });
 
+    if (!document) {
+      console.error('[pilgrim-document] upload returned no document', { pilgrimId });
+      return NextResponse.json({ error: 'Document opslaan is mislukt' }, { status: 500 });
+    }
+
     return NextResponse.json({
       success: true,
       document,

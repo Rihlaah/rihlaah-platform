@@ -116,27 +116,17 @@ interface LazyDocumentsLoadParams {
 }
 
 function useLazyDocumentsLoad(params: LazyDocumentsLoadParams) {
-  const { pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments } = params;
+  const { pilgrimId, documentsLoaded, loadDocuments } = params;
+  // Trigger the load on mount once pilgrimId is known. The fetch itself is
+  // async so it does not block first paint — the original IntersectionObserver
+  // gate proved fragile in practice (the callback didn't always fire after a
+  // page refresh, leaving the documents table empty even when rows existed).
   useEffect(() => {
     if (!pilgrimId || documentsLoaded) {
       return;
     }
-    const node = documentsSectionRef.current;
-    if (!node) {
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          void loadDocuments(pilgrimId);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments]);
+    void loadDocuments(pilgrimId);
+  }, [pilgrimId, documentsLoaded, loadDocuments]);
 }
 
 interface BackgroundUploadPollingParams {
@@ -205,7 +195,7 @@ interface UploadDocumentParams {
   documentType: string;
 }
 
-async function uploadDocumentToApi(params: UploadDocumentParams): Promise<DocumentRecord> {
+async function uploadDocumentToApi(params: UploadDocumentParams): Promise<void> {
   const formData = new FormData();
   formData.append('file', params.file);
   formData.append('pilgrimId', params.pilgrimId);
@@ -223,9 +213,6 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<Docume
     const errorData = (await response.json()) as { error?: string };
     throw new Error(errorData.error || 'Upload mislukt');
   }
-
-  const { document: newDocument } = (await response.json()) as { document: DocumentRecord };
-  return newDocument;
 }
 
 function resetDocumentForm(): void {
@@ -2647,14 +2634,17 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setUploadingDocument(true);
       setError(null);
 
-      const newDocument = await uploadDocumentToApi({
+      await uploadDocumentToApi({
         pilgrimId: pilgrim.id,
         file,
         documentName,
         documentType,
       });
 
-      setDocuments((prev) => [newDocument, ...prev]);
+      // Re-fetch from the server so the UI only shows documents that
+      // actually persisted. A pure optimistic append hides read failures
+      // until the user refreshes the page.
+      await loadDocuments(pilgrim.id);
       resetDocumentForm();
       setShowDocumentUpload(false);
     } catch (err: unknown) {

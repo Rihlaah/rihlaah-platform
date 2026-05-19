@@ -1,3 +1,4 @@
+import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
 import { supabase } from '@/lib/supabase/client';
 
 import { roomAssignmentService } from './room-repository';
@@ -627,21 +628,13 @@ export const pilgrimService = {
   },
 
   async getDocumentsByPilgrimId(pilgrimId: string): Promise<PilgrimDocument[]> {
-    // Perf: list view renders name, type, upload date, and the url that
-    // opens the document. SELECT * was pulling every column (including
-    // any future-added wide fields) — trim to what the UI actually uses.
-    const { data, error } = await supabase
-      .from('pilgrim_documents')
-      .select('id, pilgrim_id, document_name, document_type, document_url, upload_date')
-      .eq('pilgrim_id', pilgrimId)
-      .order('upload_date', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching pilgrim documents:', error);
-      throw new Error(`Database error: ${error.message}`);
-    }
-
-    return (data ?? []) as PilgrimDocument[];
+    // Read via a server action with the service-role client so the result
+    // does not depend on the caller's RLS evaluation. The write path
+    // (uploadPilgrimDocument) already uses the admin client, so reads must
+    // match — otherwise rows inserted by an organizer can become invisible
+    // after refresh when RLS scoping fails to resolve through joins.
+    const rows = await getPilgrimDocuments(pilgrimId);
+    return rows as PilgrimDocument[];
   },
 
   async deleteDocument(documentId: string): Promise<true> {
