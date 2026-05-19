@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { tripService } from '@/lib/database';
+import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import {
   createSingleActivity,
   fetchTripActivities,
@@ -15,6 +16,8 @@ export async function POST(
 ) {
   try {
     const { tripId } = await params;
+
+    await assertTripOwnership(tripId);
 
     const isArchived = await tripService.isArchived(tripId);
     if (isArchived) {
@@ -43,6 +46,9 @@ export async function POST(
       message: 'Systeem-activities succesvol bijgewerkt',
     });
   } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     if (error instanceof Error && error.message === 'ACTIVITIES_EXIST') {
       return NextResponse.json(
         { error: 'System activities already exist', hasExistingActivities: true },
@@ -62,9 +68,13 @@ export async function GET(
 ) {
   try {
     const { tripId } = await params;
+    await assertTripOwnership(tripId);
     const activities = await fetchTripActivities(tripId);
     return NextResponse.json({ activities });
-  } catch (_error) {
+  } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
