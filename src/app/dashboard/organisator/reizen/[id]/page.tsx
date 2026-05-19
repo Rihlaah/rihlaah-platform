@@ -3310,7 +3310,7 @@ export default function TripDetailPage() {
                   {editingSection === 'trip-basic' ? (
                     <>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        StartDate
+                        Startdatum
                       </label>
                       <input
                         type="date"
@@ -3327,7 +3327,7 @@ export default function TripDetailPage() {
                   {editingSection === 'trip-basic' ? (
                     <>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        EndDate
+                        Einddatum
                       </label>
                       <input
                         type="date"
