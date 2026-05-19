@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { refreshGroups } from '@/lib/services/trip/trip-group-refresh-service';
 
 import type { NextRequest } from 'next/server';
@@ -11,6 +12,8 @@ export async function POST(
 ) {
   try {
     const { tripId } = await params;
+
+    await assertTripOwnership(tripId);
 
     const result = await refreshGroups(tripId);
 
@@ -27,6 +30,9 @@ export async function POST(
       ...result,
     });
   } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
       return NextResponse.json(
         { error: 'Cannot refresh groups for archived trips' },
