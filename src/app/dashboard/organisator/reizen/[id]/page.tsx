@@ -15,7 +15,11 @@ import {
   tripService,
   userService,
 } from '@/lib/database';
-import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
+import {
+  calculateTripStatus,
+  getTripStatusColor,
+  getTripStatusText,
+} from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -3428,13 +3432,16 @@ export default function TripDetailPage() {
                 <div>
                   <DataField
                     label="Status"
-                    value={
-                      <span
-                        className={`inline-flex rounded-full px-2 py-1 text-base font-semibold ${getTripStatusColor(trip.status as 'planned' | 'on_trip' | 'archived')}`}
-                      >
-                        {getTripStatusText(trip.status as 'planned' | 'on_trip' | 'archived')}
-                      </span>
-                    }
+                    value={(() => {
+                      const status = calculateTripStatus(trip.start_date, trip.end_date);
+                      return (
+                        <span
+                          className={`inline-flex rounded-full px-2 py-1 text-base font-semibold ${getTripStatusColor(status)}`}
+                        >
+                          {getTripStatusText(status)}
+                        </span>
+                      );
+                    })()}
                   />
                 </div>
               </div>
