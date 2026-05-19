@@ -18,31 +18,45 @@ async function loginAsOrgB(page: Page) {
   await page.waitForURL(/dashboard/);
 }
 
+const DASHBOARD_REDIRECT_PATTERN =
+  /\/dashboard(?:\/?$|\/organisator\/?$|\/organisator\/reizen\/?$)/;
+
+async function expectNotFoundOrRedirect(page: Page): Promise<void> {
+  const notFoundLocator = page.getByText(/niet gevonden|not found|geen toegang/i).first();
+
+  await expect
+    .poll(
+      async () => {
+        if (DASHBOARD_REDIRECT_PATTERN.test(page.url())) {
+          return 'redirected';
+        }
+        if (await notFoundLocator.isVisible().catch(() => false)) {
+          return 'not-found';
+        }
+        return 'pending';
+      },
+      { timeout: 15_000 },
+    )
+    .not.toBe('pending');
+}
+
+async function buildCookieHeader(page: Page): Promise<string> {
+  const cookies = await page.context().cookies();
+  return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
+}
+
 test.describe('Cross-org access — trip detail (regression)', () => {
   test('foreign-org member is denied via the route', async ({ page }) => {
     await loginAsOrgB(page);
-
     await page.goto(`/dashboard/organisator/reizen/${ORG_A_TRIP_ID}`);
-
-    // Expected per docs/security/cross-org-access.md: not-found (preferred)
-    // or forbidden (redirect to /dashboard with flash). Either is acceptable.
-    const url = page.url();
-    const notFoundShown =
-      (await page.getByText(/niet gevonden|not found|geen toegang/i).count()) > 0;
-    const redirectedToDashboard =
-      /\/dashboard(?:\/?$|\/organisator\/?$|\/organisator\/reizen\/?$)/.test(url);
-
-    expect(notFoundShown || redirectedToDashboard).toBeTruthy();
+    await expectNotFoundOrRedirect(page);
   });
 
   test('foreign-org member is denied via the dashboard API', async ({ page, request }) => {
     await loginAsOrgB(page);
 
-    const cookies = await page.context().cookies();
-    const cookieHeader = cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
-
     const response = await request.get(`/api/trips/${ORG_A_TRIP_ID}/dashboard`, {
-      headers: { cookie: cookieHeader },
+      headers: { cookie: await buildCookieHeader(page) },
     });
 
     expect([401, 403, 404]).toContain(response.status());
@@ -58,18 +72,14 @@ test.describe('Cross-org access — trip detail (regression)', () => {
     request,
   }) => {
     await loginAsOrgB(page);
-
-    const cookies = await page.context().cookies();
-    const cookieHeader = cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
+    const cookieHeader = await buildCookieHeader(page);
 
     for (const path of [
       `/api/trips/${ORG_A_TRIP_ID}/room-occupancy`,
       `/api/trips/${ORG_A_TRIP_ID}/medical-needs`,
       `/api/trips/${ORG_A_TRIP_ID}/schedule`,
     ]) {
-      const response = await request.get(path, {
-        headers: { cookie: cookieHeader },
-      });
+      const response = await request.get(path, { headers: { cookie: cookieHeader } });
       expect(
         [401, 403, 404],
         `${path} must reject foreign-org caller, got ${response.status()}`,
