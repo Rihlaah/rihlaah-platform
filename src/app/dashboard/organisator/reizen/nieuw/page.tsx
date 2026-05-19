@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
+import { lookupFlightAction } from '@/lib/actions/flight-lookup';
 import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import { guideService, tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
@@ -12,6 +13,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
+import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
 import type { Guide, TripFormData, User } from '@/lib/types';
 
 // Definieer eerst een losse type voor de form data van een vlucht segment
@@ -1157,11 +1159,7 @@ export default function NieuweReisPage() {
     });
   };
 
-  const applyFetchedFlightData = (
-    type: 'heen' | 'terug',
-    index: number,
-    data: Record<string, string>,
-  ) => {
+  const applyFetchedFlightData = (type: 'heen' | 'terug', index: number, data: FlightData) => {
     const flightKey = type === 'heen' ? 'heenvlucht' : 'terugvlucht';
     setFormData((prev) => {
       const newFlights = prev[flightKey].map((flight, legIndex) =>
@@ -1191,20 +1189,16 @@ export default function NieuweReisPage() {
   const fetchAndApplyFlightApiData = async (request: FlightFetchRequest) => {
     const { type, index, flightNumber, actualDate } = request;
     try {
-      const response = await fetch(
-        `/api/flights/${flightNumber}?direction=${type}&date=${actualDate}`,
-      );
-      if (!response.ok) {
-        const errorData = await response.json();
-        alert(`Fout bij ophalen vluchtgegevens: ${errorData.error || response.statusText}`);
+      const result = await lookupFlightAction({
+        flightNumber,
+        date: actualDate,
+        direction: type,
+      });
+      if (!result.ok || !result.data) {
+        alert(result.error ?? 'Onbekende fout bij ophalen vluchtgegevens.');
         return;
       }
-      const data = await response.json();
-      if (data.error) {
-        alert(data.error);
-        return;
-      }
-      applyFetchedFlightData(type, index, data);
+      applyFetchedFlightData(type, index, result.data);
     } catch (err: unknown) {
       console.error('Error fetching flight data:', err);
       alert('Er is een fout opgetreden bij het ophalen van de vluchtgegevens.');

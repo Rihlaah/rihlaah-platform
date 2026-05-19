@@ -41,6 +41,7 @@ export default defineConfig({
     alias: {
       // Aligned with tsconfig: @/* resolves to ./src/* only (post-5E restriction)
       '@': path.resolve(__dirname, 'src'),
+      'server-only': path.resolve(__dirname, 'tests/stubs/server-only.ts'),
     },
   },
 });
