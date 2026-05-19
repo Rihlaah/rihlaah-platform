@@ -507,6 +507,20 @@ export default function TripDetailPage() {
         }
 
         const tripData = await tripService.getWithDetails(tripId);
+
+        // Defence-in-depth against cross-org IDOR: even if the backend
+        // regressed to leaking foreign-org trips, refuse to render them.
+        // The trip-auth-guard on the API is the source of truth; this is
+        // a belt-and-braces guard for the UI.
+        if (
+          user?.organization_id &&
+          tripData?.organization_id &&
+          tripData.organization_id !== user.organization_id
+        ) {
+          router.replace('/dashboard/organisator/reizen');
+          return;
+        }
+
         setTrip(tripData);
       } catch (error) {
         console.error('Error loading trip:', error);
@@ -518,7 +532,7 @@ export default function TripDetailPage() {
         setLoading(false);
       }
     },
-    [params.id, tripId],
+    [params.id, tripId, user?.organization_id, router],
   );
 
   // Fetch room occupancy data
