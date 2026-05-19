@@ -1,9 +1,8 @@
 import 'server-only';
 
 import { FlightLookupError } from '../types';
-import { aviationstack } from './aviationstack';
-import { pocketworld } from './pocketworld';
-import { skylink } from './skylink';
+import { flightaware } from './flightaware';
+import { staticDefaults } from './static-defaults';
 
 import type { FlightData, ProviderLookup, ProviderLookupInput } from '../types';
 
@@ -15,9 +14,8 @@ interface NamedProvider {
 }
 
 const PROVIDERS: NamedProvider[] = [
-  { name: 'aviationstack', lookup: aviationstack },
-  { name: 'skylink', lookup: skylink },
-  { name: 'pocketworld', lookup: pocketworld },
+  { name: 'flightaware', lookup: flightaware },
+  { name: 'static-defaults', lookup: staticDefaults },
 ];
 
 function logProviderFailure(name: string, error: unknown): void {
