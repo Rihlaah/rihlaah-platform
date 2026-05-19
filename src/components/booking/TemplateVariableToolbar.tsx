@@ -10,17 +10,17 @@ interface TemplateVariable {
 
 const TEMPLATE_VARIABLES: TemplateVariable[] = [
   {
-    placeholder: '{{trip_name}}',
+    placeholder: '{{reisnaam}}',
     label: 'Reisnaam',
     description: 'Voegt de naam van de reis in',
   },
   {
-    placeholder: '{{start_date}}',
+    placeholder: '{{startdatum}}',
     label: 'Startdatum',
     description: 'Voegt de startdatum van de reis in (bijv. "13 november 2025")',
   },
   {
-    placeholder: '{{end_date}}',
+    placeholder: '{{einddatum}}',
     label: 'Einddatum',
     description: 'Voegt de einddatum van de reis in (bijv. "23 november 2025")',
   },
