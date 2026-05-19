@@ -3171,9 +3171,21 @@ export default function TripDetailPage() {
     setBookingEditData({ longinfo_override: currentLonginfo });
   };
 
+  const getLonginfoTemplateData = () => {
+    const flights = bookingSettings?.flights || trip?.flights || [];
+    const accommodations = bookingSettings?.accommodations || trip?.accommodations || [];
+    const extras = getMergedSetting('extras_config_override', 'extras_config', []);
+    const extrasArray = Array.isArray(extras) ? extras : [];
+    return { flights, accommodations, extras: extrasArray };
+  };
+
   const resolveDisplayLonginfo = (): string => {
     const tripSettings = bookingSettings?.trip_settings || {};
-    return (tripSettings.longinfo_override as string) || '';
+    const rawLonginfo = (tripSettings.longinfo_override as string) || '';
+    if (!trip || !rawLonginfo) {
+      return rawLonginfo;
+    }
+    return resolveTripTemplate({ template: rawLonginfo, trip, ...getLonginfoTemplateData() });
   };
 
   const renderRoomTypeViewImage = (rt: RoomTypeEntry) => {
@@ -3328,7 +3340,7 @@ export default function TripDetailPage() {
                   {editingSection === 'trip-basic' ? (
                     <>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        StartDate
+                        Startdatum
                       </label>
                       <input
                         type="date"
@@ -3345,7 +3357,7 @@ export default function TripDetailPage() {
                   {editingSection === 'trip-basic' ? (
                     <>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        EndDate
+                        Einddatum
                       </label>
                       <input
                         type="date"
