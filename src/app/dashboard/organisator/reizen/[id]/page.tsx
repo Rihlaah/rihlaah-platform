@@ -215,6 +215,16 @@ interface BookingWithPilgrims extends Booking {
   booking_pilgrims?: { id: string }[];
 }
 
+function isForeignOrgTrip(
+  tripData: { organization_id?: string | null } | null | undefined,
+  userOrganizationId: string | null | undefined,
+): boolean {
+  if (!userOrganizationId || !tripData?.organization_id) {
+    return false;
+  }
+  return tripData.organization_id !== userOrganizationId;
+}
+
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
 export default function TripDetailPage() {
   const params = useParams();
@@ -510,13 +520,7 @@ export default function TripDetailPage() {
 
         // Defence-in-depth against cross-org IDOR: even if the backend
         // regressed to leaking foreign-org trips, refuse to render them.
-        // The trip-auth-guard on the API is the source of truth; this is
-        // a belt-and-braces guard for the UI.
-        if (
-          user?.organization_id &&
-          tripData?.organization_id &&
-          tripData.organization_id !== user.organization_id
-        ) {
+        if (isForeignOrgTrip(tripData, user?.organization_id)) {
           router.replace('/dashboard/organisator/reizen');
           return;
         }

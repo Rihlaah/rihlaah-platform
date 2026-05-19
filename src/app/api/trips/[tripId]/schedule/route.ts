@@ -10,6 +10,43 @@ import {
 
 import type { NextRequest } from 'next/server';
 
+function mapSchedulePostError(error: unknown): NextResponse {
+  if (error instanceof TripNotFoundOrForbidden) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+  if (error instanceof Error && error.message === 'ACTIVITIES_EXIST') {
+    return NextResponse.json(
+      { error: 'System activities already exist', hasExistingActivities: true },
+      { status: 409 },
+    );
+  }
+  if (error instanceof Error && error.message.startsWith('Trip not found')) {
+    return NextResponse.json({ error: 'Trip not found' }, { status: 404 });
+  }
+  return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+}
+
+async function dispatchScheduleMutation(
+  tripId: string,
+  body: { date?: string; time?: string; name?: string; overwrite?: boolean },
+): Promise<NextResponse> {
+  if (body.date && body.time && body.name) {
+    const activity = await createSingleActivity(tripId, body);
+    return NextResponse.json({
+      success: true,
+      activity,
+      message: 'Activiteit succesvol aangemaakt',
+    });
+  }
+
+  const activities = await generateBulkActivities(tripId, body.overwrite);
+  return NextResponse.json({
+    success: true,
+    activities,
+    message: 'Systeem-activities succesvol bijgewerkt',
+  });
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
@@ -28,37 +65,9 @@ export async function POST(
     }
 
     const body = await request.json();
-
-    if (body.date && body.time && body.name) {
-      const activity = await createSingleActivity(tripId, body);
-      return NextResponse.json({
-        success: true,
-        activity,
-        message: 'Activiteit succesvol aangemaakt',
-      });
-    }
-
-    const { overwrite } = body;
-    const activities = await generateBulkActivities(tripId, overwrite);
-    return NextResponse.json({
-      success: true,
-      activities,
-      message: 'Systeem-activities succesvol bijgewerkt',
-    });
+    return await dispatchScheduleMutation(tripId, body);
   } catch (error) {
-    if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    }
-    if (error instanceof Error && error.message === 'ACTIVITIES_EXIST') {
-      return NextResponse.json(
-        { error: 'System activities already exist', hasExistingActivities: true },
-        { status: 409 },
-      );
-    }
-    if (error instanceof Error && error.message.startsWith('Trip not found')) {
-      return NextResponse.json({ error: 'Trip not found' }, { status: 404 });
-    }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapSchedulePostError(error);
   }
 }
 
