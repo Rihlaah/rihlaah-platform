@@ -164,4 +164,15 @@ export default tseslint.config(
       'max-lines-per-function': 'off',
     },
   },
+
+  // Test files: vitest describe blocks are inherently large; arrow-callback
+  // single-char params are idiomatic in tests.
+  {
+    files: ['tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': 'off',
+      'id-length': 'off',
+      'max-params': 'off',
+    },
+  },
 );
