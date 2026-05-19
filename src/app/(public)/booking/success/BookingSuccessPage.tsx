@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
@@ -500,16 +501,16 @@ function BookingOverview({
   ];
 
   return (
-    <div className="mx-auto mb-8 max-w-lg rounded-2xl p-8" style={{ backgroundColor }}>
+    <div className="mx-auto mb-8 max-w-lg rounded-2xl p-5 sm:p-8" style={{ backgroundColor }}>
       <h2 className="mb-6 text-center text-xl font-bold text-gray-900">Boekingsoverzicht</h2>
-      <div className="grid grid-cols-2 gap-y-2">
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[max-content_1fr]">
         {rows.map((row) => (
-          <div key={row.label} className="contents">
-            <div className="pr-4 text-right font-bold text-gray-700">{row.label}</div>
-            <div className="text-left text-gray-900">{row.value}</div>
-          </div>
+          <Fragment key={row.label}>
+            <dt className="font-bold text-gray-700 sm:text-right">{row.label}</dt>
+            <dd className="break-words text-gray-900">{row.value}</dd>
+          </Fragment>
         ))}
-      </div>
+      </dl>
     </div>
   );
 }
