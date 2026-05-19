@@ -16,13 +16,13 @@ const TEMPLATE_VARIABLES: TemplateVariable[] = [
   },
   {
     placeholder: '{{start_date}}',
-    label: 'StartDate',
-    description: 'Voegt de start_date van de reis in (bijv. "13 november 2025")',
+    label: 'Startdatum',
+    description: 'Voegt de startdatum van de reis in (bijv. "13 november 2025")',
   },
   {
     placeholder: '{{end_date}}',
-    label: 'EndDate',
-    description: 'Voegt de end_date van de reis in (bijv. "23 november 2025")',
+    label: 'Einddatum',
+    description: 'Voegt de einddatum van de reis in (bijv. "23 november 2025")',
   },
   {
     placeholder: '{{dagen}}',
