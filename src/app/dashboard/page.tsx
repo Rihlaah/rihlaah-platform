@@ -1,0 +1,229 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { updateLastLogin } from '@/lib/auth-utils';
+import { userService } from '@/lib/database';
+import {
+  getCurrentOrganizationId,
+  setCurrentOrganizationId,
+} from '@/lib/storage/organization-storage';
+import { getCurrentRole } from '@/lib/storage/role-storage';
+import { supabase } from '@/lib/supabase/client';
+import Logo from '@/components/layout/Logo';
+import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
+
+import type { UserOrganization } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
+
+const ROLE_DASHBOARD_PATHS: Record<string, string> = {
+  admin: '/dashboard/admin',
+  organizer: '/dashboard/organisator',
+  guide: '/dashboard/guide',
+  pilgrim: '/dashboard/pilgrim',
+};
+
+function getDashboardPathForRole(role: string): string {
+  return ROLE_DASHBOARD_PATHS[role] ?? '/login';
+}
+
+async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string> {
+  const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
+  const selectedRole = getCurrentRole();
+  const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+
+  if (selectedRole && roles.includes(selectedRole as (typeof roles)[number])) {
+    return selectedRole;
+  }
+
+  return getPrimaryRole(roles) ?? 'pilgrim';
+}
+
+export default function DashboardPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [showOrganizationModal, setShowOrganizationModal] = useState(false);
+  const [userOrganizations, setUserOrganizations] = useState<UserOrganization[]>([]);
+  const router = useRouter();
+
+  useEffect(() => {
+    const promptOrganizationSelection = (organizations: UserOrganization[]) => {
+      setUserOrganizations(organizations);
+      setShowOrganizationModal(true);
+      setLoading(false);
+    };
+
+    const routeByResolvedRole = async (dbUserRole: string | string[]) => {
+      const roleToUse = await resolveEffectiveRole(dbUserRole);
+      router.push(getDashboardPathForRole(roleToUse));
+    };
+
+    const handleMultipleOrganizations = async (
+      authUser: User,
+      organizations: UserOrganization[],
+    ) => {
+      const currentOrganizationId = getCurrentOrganizationId();
+
+      if (!currentOrganizationId) {
+        promptOrganizationSelection(organizations);
+        return;
+      }
+
+      const hasAccess = organizations.some((org) => org.organization_id === currentOrganizationId);
+      if (!hasAccess) {
+        promptOrganizationSelection(organizations);
+        return;
+      }
+
+      const dbUser = await userService.getUserByAuthIdAndOrganization(
+        authUser.id,
+        currentOrganizationId,
+      );
+
+      if (!dbUser) {
+        promptOrganizationSelection(organizations);
+        return;
+      }
+
+      await updateLastLogin();
+      await routeByResolvedRole(dbUser.role);
+    };
+
+    const handleSingleOrganization = async (authUser: User) => {
+      await updateLastLogin();
+
+      const dbUser = await userService.getById(authUser.id);
+
+      if (!dbUser) {
+        router.push('/login');
+        return;
+      }
+
+      if (dbUser.status !== 'active') {
+        await supabase.auth.signOut();
+        router.push('/login');
+        return;
+      }
+
+      await routeByResolvedRole(dbUser.role);
+    };
+
+    const getUser = async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        setUser(user);
+        setLoading(false);
+
+        if (!user) {
+          router.push('/login');
+          return;
+        }
+
+        const organizations = await userService.getUserOrganizations(user.id);
+
+        if (organizations.length > 1) {
+          await handleMultipleOrganizations(user, organizations);
+          return;
+        }
+
+        try {
+          await handleSingleOrganization(user);
+        } catch {
+          router.push('/login');
+        }
+      } catch {
+        setLoading(false);
+        router.push('/login');
+      }
+    };
+
+    getUser();
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || !session) {
+        router.push('/login');
+      } else {
+        setUser(session.user);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [router]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white">
+        <div className="text-center">
+          <Logo size="2xl" showTagline={true} className="mb-4" />
+          <p className="text-gray-500">Laden...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleOrganizationSelect = async (organizationId: string) => {
+    if (!user) {
+      return;
+    }
+
+    setShowOrganizationModal(false);
+    setLoading(true);
+
+    try {
+      setCurrentOrganizationId(organizationId);
+
+      const dbUser = await userService.getUserByAuthIdAndOrganization(user.id, organizationId);
+
+      if (!dbUser) {
+        setUserOrganizations(userOrganizations);
+        setShowOrganizationModal(true);
+        setLoading(false);
+        return;
+      }
+
+      if (dbUser.status !== 'active') {
+        await supabase.auth.signOut();
+        router.push('/login');
+        return;
+      }
+
+      await updateLastLogin();
+
+      const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
+      const primaryRole = getPrimaryRole(dbUser.role) ?? 'pilgrim';
+      router.push(getDashboardPathForRole(primaryRole));
+    } catch {
+      setUserOrganizations(userOrganizations);
+      setShowOrganizationModal(true);
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="flex min-h-screen items-center justify-center bg-white">
+        <div className="text-center">
+          <Logo size="2xl" showTagline={true} className="mb-4" />
+          <p className="text-gray-500">Doorsturen naar dashboard...</p>
+        </div>
+      </div>
+
+      <OrganizationSelectModal
+        isOpen={showOrganizationModal}
+        organizations={userOrganizations}
+        onSelect={handleOrganizationSelect}
+        onClose={() => {
+          // Don't allow closing - user must select an organization
+          // Or redirect to login if they really want to cancel
+        }}
+      />
+    </>
+  );
+}

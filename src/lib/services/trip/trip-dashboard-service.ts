@@ -1,0 +1,152 @@
+import { groupService } from '@/lib/repositories/group-repository';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import type { TripWithDetails } from '@/lib/types';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Server-side consolidator for the trip detail page.
+//
+// Why this exists: the trip dashboard used to issue five concurrent
+// PostgREST queries from the browser, each going through RLS. On cold
+// connections that pattern was tripping the 8 s statement timeout
+// (Postgres 57014). Running the same fetches server-side with the
+// service-role client lets us reuse one connection, skip RLS, and
+// return a single payload to the client.
+
+const TRIP_FLIGHT_DASHBOARD_COLUMNS =
+  'id, trip_id, flight_type, leg_order, connection_type, airline, flight_number, departure_time, departure_airport, arrival_time, arrival_airport';
+
+const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS =
+  'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time';
+
+const TRIP_TRANSPORT_DASHBOARD_COLUMNS =
+  'id, trip_id, route_name, transport_type, transport_date, transport_time';
+
+const TRIP_PILGRIM_DASHBOARD_COLUMNS =
+  '*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url)';
+
+type DashboardClient = SupabaseClient;
+
+interface TripPilgrimRow {
+  pilgrim: { id: string };
+  room_type_booked?: string | null;
+}
+
+async function fetchTripDetails(client: DashboardClient, tripId: string) {
+  const { data, error } = await client
+    .from('trips')
+    .select('*, begeleider:guides(id, first_name, last_name)')
+    .eq('id', tripId)
+    .single();
+
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+
+  return data;
+}
+
+async function fetchTripRelatedData(client: DashboardClient, tripId: string) {
+  const [flights, accommodations, transport, tripPilgrims] = await Promise.all([
+    client
+      .from('trip_flights')
+      .select(TRIP_FLIGHT_DASHBOARD_COLUMNS)
+      .eq('trip_id', tripId)
+      .order('flight_type', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+    client
+      .from('trip_accommodations')
+      .select(TRIP_ACCOMMODATION_DASHBOARD_COLUMNS)
+      .eq('trip_id', tripId)
+      .order('check_in_date', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+    client
+      .from('trip_transport')
+      .select(TRIP_TRANSPORT_DASHBOARD_COLUMNS)
+      .eq('trip_id', tripId)
+      .order('transport_date', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+    client
+      .from('trip_pilgrims')
+      .select(TRIP_PILGRIM_DASHBOARD_COLUMNS)
+      .eq('trip_id', tripId)
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+  ]);
+
+  return { flights, accommodations, transport, tripPilgrims };
+}
+
+async function buildPilgrimsWithGroups(client: DashboardClient, tripPilgrims: TripPilgrimRow[]) {
+  if (tripPilgrims.length === 0) {
+    return [];
+  }
+
+  const pilgrimIds = tripPilgrims.map((tp) => tp.pilgrim.id);
+
+  const { data: groupPilgrims, error } = await client
+    .from('group_pilgrims')
+    .select('pilgrim_id, group:groups(id, group_name)')
+    .in('pilgrim_id', pilgrimIds);
+
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+
+  const pilgrimGroupMap = new Map<string, string | null>();
+  (
+    groupPilgrims as unknown as { pilgrim_id: string; group: { group_name: string } | null }[]
+  )?.forEach((gp) => {
+    pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name ?? null);
+  });
+
+  return tripPilgrims.map((tp) => ({
+    ...tp.pilgrim,
+    group_name: pilgrimGroupMap.get(tp.pilgrim.id) ?? null,
+    room_type_booked: tp.room_type_booked ?? null,
+  }));
+}
+
+export async function getTripDashboardData(tripId: string): Promise<TripWithDetails> {
+  const client = getSupabaseAdmin();
+
+  const [trip, relatedData, groups] = await Promise.all([
+    fetchTripDetails(client, tripId),
+    fetchTripRelatedData(client, tripId),
+    groupService.getSummariesByTripId(tripId, true),
+  ]);
+
+  const { flights, accommodations, transport, tripPilgrims } = relatedData;
+  const pilgrimsWithGroups = await buildPilgrimsWithGroups(
+    client,
+    tripPilgrims as unknown as TripPilgrimRow[],
+  );
+
+  return {
+    ...trip,
+    flights,
+    accommodations,
+    transport,
+    pilgrims: pilgrimsWithGroups,
+    groups: groups || [],
+  } as TripWithDetails;
+}

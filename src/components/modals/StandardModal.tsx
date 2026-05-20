@@ -1,0 +1,108 @@
+'use client';
+
+import type { ReactNode } from 'react';
+
+interface StandardModalProps {
+  isOpen: boolean;
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  showCloseButton?: boolean;
+  closeButtonText?: string;
+  showCloseX?: boolean;
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'custom';
+  customWidth?: string;
+  titleAlign?: 'left' | 'center';
+}
+
+const MAX_WIDTH_CLASSES: Record<string, string> = {
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  custom: 'max-w-[800px]',
+};
+
+function resolveWidthClass(maxWidth: string, customWidth?: string) {
+  if (maxWidth === 'custom' && customWidth) {
+    return customWidth;
+  }
+  return MAX_WIDTH_CLASSES[maxWidth] ?? MAX_WIDTH_CLASSES['2xl'];
+}
+
+function ModalCloseXButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      className="absolute top-4 right-4 text-gray-400 transition-colors hover:text-gray-600"
+    >
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M6 18L18 6M6 6l12 12"
+        />
+      </svg>
+    </button>
+  );
+}
+
+function ModalFooterButton({ onClose, text }: { onClose: () => void; text: string }) {
+  return (
+    <div className="flex justify-center space-x-4">
+      <button
+        type="button"
+        onClick={onClose}
+        className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50"
+      >
+        {text}
+      </button>
+    </div>
+  );
+}
+
+export default function StandardModal({
+  isOpen,
+  title,
+  children,
+  onClose,
+  showCloseButton = true,
+  closeButtonText = 'Sluiten',
+  showCloseX = true,
+  maxWidth = '2xl',
+  customWidth,
+  titleAlign = 'center',
+}: StandardModalProps) {
+  if (!isOpen) {
+    return null;
+  }
+
+  const widthClass = resolveWidthClass(maxWidth, customWidth);
+  const titleAlignClass = titleAlign === 'left' ? 'text-left' : 'text-center';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
+      onClick={onClose}
+    >
+      <div
+        className={`rounded-2xl bg-white shadow-xl ${widthClass} relative mx-4 w-full p-12`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {showCloseX && <ModalCloseXButton onClose={onClose} />}
+
+        <h3 className={`mb-8 text-2xl font-semibold text-yellow-500 ${titleAlignClass}`}>
+          {title}
+        </h3>
+
+        <div className="mb-12">{children}</div>
+
+        {showCloseButton && <ModalFooterButton onClose={onClose} text={closeButtonText} />}
+      </div>
+    </div>
+  );
+}

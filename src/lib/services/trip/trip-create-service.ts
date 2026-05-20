@@ -1,0 +1,239 @@
+import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+
+import type { Trip } from '@/lib/types';
+import type { TripFormDataInput } from '@/lib/validations/trip.schema';
+
+export interface TripLimitError {
+  code: 'TRIP_LIMIT_REACHED';
+  maxActieveReizen: number;
+  message: string;
+}
+
+export interface CreateTripResult {
+  trip?: Trip;
+  limitError?: TripLimitError;
+  authError?: string;
+  authStatus?: number;
+  validationError?: string;
+}
+
+interface TripDefaultSettings {
+  max_group_size: number;
+  publish_trip_on_site: boolean;
+  notify_on_schedule_change: boolean;
+  show_schedule_days_before_departure: number;
+  send_survey_days_after_trip: number;
+  auto_deactivate_pilgrims_days_after_trip: number;
+}
+
+const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
+  max_group_size: 15,
+  publish_trip_on_site: true,
+  notify_on_schedule_change: true,
+  show_schedule_days_before_departure: 7,
+  send_survey_days_after_trip: 1,
+  auto_deactivate_pilgrims_days_after_trip: 14,
+};
+
+const REISCODE_PREFIX = 'UMR';
+const MAX_REISCODE_ATTEMPTS = 3;
+const DUPLICATE_REISCODE_ERROR =
+  'duplicate key value violates unique constraint "trips_trip_code_key"';
+const DEFAULT_AUTO_DEACTIVATE_DAYS = 14;
+const REISCODE_RANDOM_BASE = 36;
+const REISCODE_RANDOM_START = 2;
+const REISCODE_RANDOM_END = 8;
+
+async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDefaultSettings> {
+  const { data: settings, error } = await getSupabaseAdmin()
+    .from('trip_settings')
+    .select('*')
+    .eq('organization_id', organizationId)
+    .single();
+
+  if (!error && settings) {
+    return {
+      max_group_size: settings.max_group_size,
+      publish_trip_on_site: true,
+      notify_on_schedule_change: settings.notify_on_schedule_change,
+      show_schedule_days_before_departure: settings.show_schedule_days_before_departure,
+      send_survey_days_after_trip: settings.send_survey_days_after_trip,
+      auto_deactivate_pilgrims_days_after_trip:
+        settings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+    };
+  }
+
+  if (error?.code === 'PGRST116') {
+    return createDefaultTripSettings(organizationId);
+  }
+
+  return DEFAULT_TRIP_SETTINGS;
+}
+
+async function createDefaultTripSettings(organizationId: string): Promise<TripDefaultSettings> {
+  const { data: newSettings } = await getSupabaseAdmin()
+    .from('trip_settings')
+    .insert({
+      organization_id: organizationId,
+      max_group_size: DEFAULT_TRIP_SETTINGS.max_group_size,
+      notify_on_schedule_change: DEFAULT_TRIP_SETTINGS.notify_on_schedule_change,
+      show_schedule_days_before_departure:
+        DEFAULT_TRIP_SETTINGS.show_schedule_days_before_departure,
+      send_survey_days_after_trip: DEFAULT_TRIP_SETTINGS.send_survey_days_after_trip,
+      auto_deactivate_pilgrims_days_after_trip:
+        DEFAULT_TRIP_SETTINGS.auto_deactivate_pilgrims_days_after_trip,
+    })
+    .select()
+    .single();
+
+  if (!newSettings) {
+    return DEFAULT_TRIP_SETTINGS;
+  }
+
+  return {
+    max_group_size: newSettings.max_group_size,
+    publish_trip_on_site: true,
+    notify_on_schedule_change: newSettings.notify_on_schedule_change,
+    show_schedule_days_before_departure: newSettings.show_schedule_days_before_departure,
+    send_survey_days_after_trip: newSettings.send_survey_days_after_trip,
+    auto_deactivate_pilgrims_days_after_trip:
+      newSettings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+  };
+}
+
+async function checkTripLimitForOrganization(
+  organizationId: string,
+): Promise<TripLimitError | null> {
+  const { count, error: countError } = await getSupabaseAdmin()
+    .from('trips')
+    .select('id', { count: 'exact', head: true })
+    .eq('organization_id', organizationId)
+    .in('status', ['on_trip', 'planned']);
+
+  if (countError) {
+    return null;
+  }
+
+  const activeTripsCount = count ?? 0;
+
+  try {
+    const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
+
+    if (!limits) {
+      return {
+        code: 'TRIP_LIMIT_REACHED',
+        maxActieveReizen: 0,
+        message: 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
+      };
+    }
+
+    if (limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen) {
+      return {
+        code: 'TRIP_LIMIT_REACHED',
+        maxActieveReizen: limits.maxActieveReizen,
+        message: `Het maximum van ${limits.maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`,
+      };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function generateUniqueTripCode(): string {
+  const now = new Date();
+  const randomSuffix = Math.random()
+    .toString(REISCODE_RANDOM_BASE)
+    .substring(REISCODE_RANDOM_START, REISCODE_RANDOM_END)
+    .toUpperCase();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${REISCODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
+}
+
+async function insertTripWithRetry(
+  tripData: Record<string, unknown>,
+  initialTripCode: string,
+): Promise<Trip> {
+  let trip_code = initialTripCode;
+  let attempts = 0;
+
+  while (attempts < MAX_REISCODE_ATTEMPTS) {
+    const { data, error } = await getSupabaseAdmin()
+      .from('trips')
+      .insert({ ...tripData, trip_code })
+      .select()
+      .single();
+
+    if (!error) {
+      return data as Trip;
+    }
+
+    const isDuplicateTripCode = error.message?.includes(DUPLICATE_REISCODE_ERROR);
+
+    if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
+      attempts++;
+      trip_code = generateUniqueTripCode();
+      continue;
+    }
+
+    throw new Error(`Database error: ${error.message}`);
+  }
+
+  throw new Error('Failed to create trip after multiple attempts');
+}
+
+export async function createTrip(params: {
+  authHeader: string | null;
+  organizationId: string;
+  formData: TripFormDataInput;
+}): Promise<CreateTripResult> {
+  const { authHeader, organizationId, formData } = params;
+
+  const authResult = await guardOrganizerOrAdmin(authHeader);
+  if (!authResult.user) {
+    return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
+  }
+
+  if (
+    isOrganizerFromDifferentOrg(
+      authResult.user.role,
+      authResult.user.organizationId,
+      organizationId,
+    )
+  ) {
+    return {
+      authError: 'Forbidden - Cannot create trips for other organizations',
+      authStatus: 403,
+    };
+  }
+
+  const limitError = await checkTripLimitForOrganization(organizationId);
+  if (limitError) {
+    return { limitError };
+  }
+
+  const defaultSettings = await fetchOrCreateTripSettings(organizationId);
+
+  const tripData = {
+    organization_id: organizationId,
+    trip_name: formData.trip_name,
+    trip_code: formData.trip_code,
+    day_count: formData.day_count,
+    status: formData.status || 'planned',
+    start_date: formData.start_date,
+    end_date: formData.end_date,
+    description: formData.description || null,
+    lead_guide_id: formData.lead_guide_id || null,
+    ...defaultSettings,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+
+  const trip = await insertTripWithRetry(tripData, formData.trip_code);
+  return { trip };
+}

@@ -1,0 +1,72 @@
+import { NextResponse } from 'next/server';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { deleteNote, updateNote } from '@/lib/services/organizer/organizer-notes-service';
+import {
+  OrganizerAuthError,
+  OrganizerDatabaseError,
+  OrganizerForbiddenError,
+  OrganizerNotFoundError,
+  OrganizerValidationError,
+} from '@/lib/services/organizer/organizer-service-errors';
+
+import type { NextRequest } from 'next/server';
+
+function mapServiceError(error: unknown, context: string): NextResponse {
+  if (error instanceof OrganizerValidationError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (error instanceof OrganizerAuthError) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (error instanceof OrganizerForbiddenError) {
+    return NextResponse.json({ error: error.message }, { status: 403 });
+  }
+  if (error instanceof OrganizerNotFoundError) {
+    return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  if (error instanceof OrganizerDatabaseError) {
+    return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+  }
+  return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+}
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ bookingId: string; noteId: string }> },
+) {
+  try {
+    const { bookingId, noteId } = await params;
+    const body = await req.json();
+
+    const result = await updateNote({
+      bookingId,
+      noteId,
+      authHeader: req.headers.get('authorization'),
+      noteText: body.note_text,
+      attachments: Array.isArray(body.attachments) ? body.attachments : [],
+    });
+
+    return NextResponse.json(result);
+  } catch (error: unknown) {
+    return mapServiceError(error, 'booking-notes-patch');
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ bookingId: string; noteId: string }> },
+) {
+  try {
+    const { noteId } = await params;
+
+    await deleteNote({
+      noteId,
+      authHeader: req.headers.get('authorization'),
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error: unknown) {
+    return mapServiceError(error, 'booking-notes-delete');
+  }
+}

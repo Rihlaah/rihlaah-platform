@@ -1,0 +1,172 @@
+import type { Guide } from './guide';
+import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
+
+export interface Trip {
+  id: string;
+  organization_id: string;
+  trip_name: string;
+  trip_code: string;
+  day_count: number;
+  city_count?: number;
+  status: 'planned' | 'on_trip' | 'archived';
+  start_date: string;
+  end_date: string;
+  description?: string;
+  groups_count: number;
+  pilgrim_count: number;
+  guides_info?: string;
+  lead_guide_id?: string;
+
+  max_group_size?: number;
+  publish_trip_on_site?: boolean;
+  notify_on_schedule_change?: boolean;
+  show_schedule_days_before_departure?: number;
+  send_survey_days_after_trip?: number;
+  auto_deactivate_pilgrims_days_after_trip?: number;
+
+  slug?: string | null;
+
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TripFormData {
+  trip_name: string;
+  trip_code: string;
+  day_count: number;
+  status: 'planned' | 'on_trip' | 'archived';
+  start_date: string;
+  end_date: string;
+  description?: string;
+  groups_count?: number;
+  pilgrim_count?: number;
+  guides_info?: string;
+  lead_guide_id?: string;
+  city_count?: number;
+}
+
+export interface TripFlight {
+  id: string;
+  trip_id: string;
+  flight_type: 'heen' | 'terug';
+  leg_order: number;
+  connection_type: 'direct' | 'met_overstap';
+  airline: string;
+  flight_number: string;
+  departure_time: string;
+  departure_airport: string;
+  arrival_airport: string;
+  arrival_time: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TripAccommodation {
+  id: string;
+  trip_id: string;
+  city: string;
+  hotel_name: string;
+  check_in_date: string;
+  check_out_date: string;
+  check_in_time?: string;
+  check_out_time?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TripTransport {
+  id: string;
+  trip_id: string;
+  route_name: string;
+  transport_type: string;
+  transport_date: string;
+  transport_time: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoomTypeCount {
+  id: string;
+  accommodation_id: string;
+  room_type: string;
+  count: number;
+  remarks?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoomAvailability {
+  id: string;
+  accommodation_id: string;
+  room_number: string;
+  room_type: string;
+  max_occupancy: number;
+  is_available: boolean;
+  gender_type?: 'Male' | 'Female' | 'Mixed';
+  created_at: string;
+  updated_at: string;
+  assignments?: RoomAssignment[];
+}
+
+export interface RoomAssignment {
+  id: string;
+  room_availability_id: string;
+  pilgrim_id: string;
+  assigned_at: string;
+  assigned_by?: string | null;
+  pilgrim?: Pilgrim;
+}
+
+export interface AccommodationWithRooms extends TripAccommodation {
+  room_availability?: RoomAvailability[];
+  room_assignments?: RoomAssignment[];
+}
+
+export interface Group {
+  id: string;
+  trip_id: string;
+  group_name: string;
+  guide_id?: string | null;
+  max_pilgrims: number;
+  created_at: string;
+  updated_at: string;
+
+  guide?: Guide;
+  pilgrims?: Pilgrim[];
+  pilgrim_count?: number;
+}
+
+export interface GroupPilgrim {
+  id: string;
+  group_id: string;
+  pilgrim_id: string;
+  assigned_at: string;
+
+  pilgrim?: Pilgrim;
+  group?: Group;
+}
+
+export interface TripSettings {
+  id: string;
+  organization_id: string;
+  max_group_size: number;
+  notify_on_schedule_change: boolean;
+  show_schedule_days_before_departure: number;
+  send_survey_days_after_trip: number;
+  auto_deactivate_pilgrims_days_after_trip: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TripWithDetails extends Trip {
+  flights: TripFlight[];
+  accommodations: TripAccommodation[];
+  transport: TripTransport[];
+  pilgrims?: PilgrimWithGroup[];
+  groups?: Group[];
+  begeleider?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+  };
+}

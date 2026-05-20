@@ -1,9 +1,6 @@
-import path from 'path';
-
 import react from '@vitejs/plugin-react';
+import path from 'path';
 import { defineConfig } from 'vitest/config';
-
-// Phase 5 TODO: Change alias from '.' to './src' after src/ migration.
 
 export default defineConfig({
   plugins: [react()],
@@ -12,10 +9,15 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['node_modules', '.next', 'e2e', 'perf'],
+    exclude: ['node_modules', '.next', 'tests/e2e', 'tests/perf', 'tests/security'],
     coverage: {
       provider: 'v8',
       include: [
+        'src/lib/**/*.ts',
+        'src/components/**/*.{ts,tsx}',
+        'src/hooks/**/*.ts',
+        'src/emails/**/*.tsx',
+        // Legacy root paths — remove after 5E migration completes
         'lib/**/*.ts',
         'components/**/*.{ts,tsx}',
         'utils/**/*.ts',
@@ -37,8 +39,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      // Mirrors tsconfig.json "paths": { "@/*": ["./*"] }
-      '@': path.resolve(__dirname, '.'),
+      // Aligned with tsconfig: @/* resolves to ./src/* only (post-5E restriction)
+      '@': path.resolve(__dirname, 'src'),
+      'server-only': path.resolve(__dirname, 'tests/stubs/server-only.ts'),
     },
   },
 });

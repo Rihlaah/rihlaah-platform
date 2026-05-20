@@ -1,0 +1,144 @@
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+interface GuideFormData {
+  email: string;
+  first_name: string;
+  last_name: string;
+  mobile?: string;
+  profile_photo_url?: string;
+  [key: string]: unknown;
+}
+
+interface UpsertUserInput {
+  authUserId: string;
+  organizationId: string;
+  formData: GuideFormData;
+  createdByUserId: string;
+}
+
+function sanitizeGuideData(input: UpsertUserInput): Record<string, unknown> {
+  const { formData, organizationId, authUserId, createdByUserId: createdBy } = input;
+  const data: Record<string, unknown> = {
+    ...formData,
+    organization_id: organizationId,
+    auth_user_id: authUserId,
+    document_verification_status: 'pending',
+    created_by: createdBy,
+  };
+
+  for (const key of Object.keys(data)) {
+    if (data[key] === '') {
+      data[key] = null;
+    }
+  }
+
+  delete data.status;
+  if (!data.profile_photo_url) {
+    delete data.profile_photo_url;
+  }
+
+  return data;
+}
+
+export async function upsertUserRecord({
+  authUserId,
+  organizationId,
+  formData,
+  createdByUserId,
+}: UpsertUserInput): Promise<string> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: existing, error: fetchError } = await supabase
+    .from('users')
+    .select('id, role')
+    .eq('auth_user_id', authUserId)
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+
+  if (fetchError) {
+    throw new Error(`Fout bij controleren gebruiker: ${fetchError.message}`);
+  }
+
+  if (existing) {
+    return updateUserGuideRole(existing.id, existing.role ?? []);
+  }
+
+  return insertNewUser({ authUserId, organizationId, formData, createdByUserId });
+}
+
+async function updateUserGuideRole(userId: string, currentRoles: string[]): Promise<string> {
+  if (currentRoles.includes('guide')) {
+    return userId;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from('users')
+    .update({ role: [...currentRoles, 'guide'] })
+    .eq('id', userId);
+
+  if (error) {
+    throw new Error(`Fout bij updaten rollen: ${error.message}`);
+  }
+  return userId;
+}
+
+async function insertNewUser({
+  authUserId,
+  organizationId,
+  formData,
+  createdByUserId,
+}: UpsertUserInput): Promise<string> {
+  const supabase = getSupabaseAdmin();
+
+  const { data, error } = await supabase
+    .from('users')
+    .insert({
+      auth_user_id: authUserId,
+      organization_id: organizationId,
+      email: formData.email,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      mobile: formData.mobile,
+      role: ['guide'],
+      status: 'active',
+      created_by: createdByUserId,
+    })
+    .select('id')
+    .single();
+
+  if (error) {
+    throw new Error(`Fout bij aanmaken gebruiker: ${error.message}`);
+  }
+  return data.id;
+}
+
+export async function upsertGuideRecord(input: UpsertUserInput): Promise<string> {
+  const supabase = getSupabaseAdmin();
+  const guideData = sanitizeGuideData(input);
+
+  const { data: existing, error: fetchError } = await supabase
+    .from('guides')
+    .select('id')
+    .eq('auth_user_id', input.authUserId)
+    .eq('organization_id', input.organizationId)
+    .maybeSingle();
+
+  if (fetchError) {
+    throw new Error(`Fout bij controleren gids: ${fetchError.message}`);
+  }
+
+  if (existing) {
+    const { error } = await supabase.from('guides').update(guideData).eq('id', existing.id);
+    if (error) {
+      throw new Error(`Fout bij updaten gids: ${error.message}`);
+    }
+    return existing.id;
+  }
+
+  const { data, error } = await supabase.from('guides').insert(guideData).select('id').single();
+  if (error) {
+    throw new Error(`Fout bij aanmaken gids: ${error.message}`);
+  }
+  return data.id;
+}
