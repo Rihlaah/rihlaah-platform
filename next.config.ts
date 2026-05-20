@@ -1,6 +1,33 @@
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV === 'development';
+const isVercelPreview = process.env.VERCEL_ENV === 'preview';
+const allowsVercelToolbar = isDev || isVercelPreview;
+
+const vercelToolbarHost = allowsVercelToolbar ? ' https://vercel.live' : '';
+const vercelToolbarImgHosts = allowsVercelToolbar ? ' https://vercel.live https://vercel.com' : '';
+const vercelToolbarFontHosts = allowsVercelToolbar
+  ? ' https://vercel.live https://assets.vercel.com'
+  : '';
+const vercelToolbarConnectHosts = allowsVercelToolbar
+  ? ' https://vercel.live https://*.pusher.com wss://*.pusher.com'
+  : '';
+const devLocalSupabaseHosts = isDev
+  ? ' http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321'
+  : '';
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${vercelToolbarHost}`,
+  `style-src 'self' 'unsafe-inline'${vercelToolbarHost}`,
+  `img-src 'self' data: blob: https://*.supabase.co${vercelToolbarImgHosts}`,
+  `font-src 'self' data:${vercelToolbarFontHosts}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${devLocalSupabaseHosts}${vercelToolbarConnectHosts}`,
+  `frame-src 'self'${vercelToolbarHost}`,
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
 
 const nextConfig: NextConfig = {
   eslint: {
@@ -37,24 +64,7 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
           },
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https://*.supabase.co",
-              "font-src 'self' data:",
-              `connect-src 'self' https://*.supabase.co wss://*.supabase.co${
-                isDev
-                  ? ' http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321'
-                  : ''
-              }`,
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
-          },
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
         ],
       },
     ];
