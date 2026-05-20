@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV === 'development';
+const isVercelPreview = process.env.VERCEL_ENV === 'preview';
+const allowsVercelToolbar = isDev || isVercelPreview;
 
 const nextConfig: NextConfig = {
   eslint: {
@@ -41,15 +43,28 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https://*.supabase.co",
-              "font-src 'self' data:",
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${
+                allowsVercelToolbar ? ' https://vercel.live' : ''
+              }`,
+              `style-src 'self' 'unsafe-inline'${
+                allowsVercelToolbar ? ' https://vercel.live' : ''
+              }`,
+              `img-src 'self' data: blob: https://*.supabase.co${
+                allowsVercelToolbar ? ' https://vercel.live https://vercel.com' : ''
+              }`,
+              `font-src 'self' data:${
+                allowsVercelToolbar ? ' https://vercel.live https://assets.vercel.com' : ''
+              }`,
               `connect-src 'self' https://*.supabase.co wss://*.supabase.co${
                 isDev
                   ? ' http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321'
                   : ''
+              }${
+                allowsVercelToolbar
+                  ? ' https://vercel.live https://*.pusher.com wss://*.pusher.com'
+                  : ''
               }`,
+              `frame-src 'self'${allowsVercelToolbar ? ' https://vercel.live' : ''}`,
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",
