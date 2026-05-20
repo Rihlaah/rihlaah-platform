@@ -1409,7 +1409,7 @@ function MijnOrganizationPageContent() {
               onToggleAdd={() => setShowAddOrganizer(!showAddOrganizer)}
               onAddInputChange={handleNewOrganizerInputChange}
               onAddSubmit={handleAddOrganizer}
-              onEditOrganizer={(id) => router.push(`/dashboard/organisator/organizers/${id}`)}
+              onEditOrganizer={(id) => router.push(`/dashboard/organisator/organisatoren/${id}`)}
             />
           </div>
         </div>
