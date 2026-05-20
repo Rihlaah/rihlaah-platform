@@ -171,9 +171,9 @@ function buildOrganizerLimitLabel(limit: OrganizerLimit | null, organizers: Orga
     return `Actieve organisatoren: ${activeCount} (geen abonnement)`;
   }
   if (limit.max === -1) {
-    return `Actieve organizers: ${limit.current} (onbeperkt)`;
+    return `Actieve organisatoren: ${limit.current} (onbeperkt)`;
   }
-  return `Actieve organizers: ${limit.current}/${limit.max}`;
+  return `Actieve organisatoren: ${limit.current}/${limit.max}`;
 }
 
 // ---- Sub-components ----
@@ -1603,7 +1603,7 @@ export default function OrganizationProfilePage() {
     if (!organization) {
       return;
     }
-    router.push(`/dashboard/admin/organisaties/${organization.id}/organizer/${organizer.id}`);
+    router.push(`/dashboard/admin/organisaties/${organization.id}/organisator/${organizer.id}`);
   };
 
   const handleNewOrganizerChange = (field: keyof OrganizerFormData, value: string) => {
