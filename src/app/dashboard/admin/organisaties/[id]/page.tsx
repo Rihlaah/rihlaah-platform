@@ -1603,7 +1603,7 @@ export default function OrganizationProfilePage() {
     if (!organization) {
       return;
     }
-    router.push(`/dashboard/admin/organisaties/${organization.id}/organizer/${organizer.id}`);
+    router.push(`/dashboard/admin/organisaties/${organization.id}/organisator/${organizer.id}`);
   };
 
   const handleNewOrganizerChange = (field: keyof OrganizerFormData, value: string) => {
