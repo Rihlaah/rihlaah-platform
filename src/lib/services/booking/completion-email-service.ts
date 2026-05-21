@@ -82,11 +82,13 @@ async function sendCompletionEmailViaApi(params: {
 }): Promise<boolean> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
+  const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
   const response = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'x-admin-secret': getAdminSecret(),
+      ...(bypassSecret ? { 'x-vercel-protection-bypass': bypassSecret } : {}),
     },
     body: JSON.stringify(params),
   });
