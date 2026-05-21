@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
+import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import BookingNotFound from '@/components/public/BookingNotFound';
@@ -284,22 +285,7 @@ async function sendConfirmationEmail(
   token: string,
   organizationId: string,
 ): Promise<void> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const adminSecret = process.env.ADMIN_SECRET;
-  if (!adminSecret) {
-    throw new Error('ADMIN_SECRET environment variable is not configured');
-  }
-
-  const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-admin-secret': adminSecret,
-      ...(bypassSecret ? { 'x-vercel-protection-bypass': bypassSecret } : {}),
-    },
-    body: JSON.stringify({ bookingId, token, organizationId }),
-  });
+  await sendBookingConfirmation({ bookingId, token, organizationId });
 }
 
 async function processCashPayment(bookingId: string, organizationId: string): Promise<void> {
