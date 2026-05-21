@@ -290,11 +290,13 @@ async function sendConfirmationEmail(
     throw new Error('ADMIN_SECRET environment variable is not configured');
   }
 
+  const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
   await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'x-admin-secret': adminSecret,
+      ...(bypassSecret ? { 'x-vercel-protection-bypass': bypassSecret } : {}),
     },
     body: JSON.stringify({ bookingId, token, organizationId }),
   });
