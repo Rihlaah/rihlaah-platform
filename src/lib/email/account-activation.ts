@@ -43,14 +43,17 @@ export const sendBrandedActivationEmail = async ({
       }),
     });
 
-    if (data && !data.error) {
-      await logEmailToDB({
-        email: to,
-        subject,
-        category: 'account_activation',
-        organizationId: organizationId || null,
-      });
+    if (data?.error) {
+      console.error('Resend rejected branded activation email:', data.error);
+      return { success: false, error: data.error };
     }
+
+    await logEmailToDB({
+      email: to,
+      subject,
+      category: 'account_activation',
+      organizationId: organizationId || null,
+    });
 
     return { success: true, data };
   } catch (error) {
