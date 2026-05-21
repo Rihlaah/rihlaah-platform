@@ -120,15 +120,18 @@ export const sendBrandedBookingConfirmation = async (
       }),
     });
 
-    if (data && !data.error) {
-      await logEmailToDB({
-        bookingNumber,
-        email: to,
-        subject,
-        category: 'booking_confirmation',
-        organizationId: organizationId || null,
-      });
+    if (data?.error) {
+      console.error('Resend rejected branded booking confirmation:', data.error);
+      return { success: false, error: data.error };
     }
+
+    await logEmailToDB({
+      bookingNumber,
+      email: to,
+      subject,
+      category: 'booking_confirmation',
+      organizationId: organizationId || null,
+    });
 
     return { success: true, data };
   } catch (error) {
