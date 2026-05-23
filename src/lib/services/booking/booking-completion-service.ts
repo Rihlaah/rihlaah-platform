@@ -195,6 +195,30 @@ async function findOrCreateAuthUser(email: string): Promise<string> {
 }
 
 async function findAuthUserByEmail(email: string): Promise<string | null> {
+  const fastMatch = await findAuthUserIdViaUsersTable(email);
+  if (fastMatch) {
+    return fastMatch;
+  }
+  return findAuthUserBySlowScan(email);
+}
+
+async function findAuthUserIdViaUsersTable(email: string): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('users')
+    .select('auth_user_id')
+    .ilike('email', email)
+    .not('auth_user_id', 'is', null)
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+  return (data.auth_user_id as string) || null;
+}
+
+async function findAuthUserBySlowScan(email: string): Promise<string | null> {
   const supabase = getSupabaseAdmin();
   let page = 0;
   const perPage = 1000;
