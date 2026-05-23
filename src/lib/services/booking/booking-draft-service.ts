@@ -69,8 +69,7 @@ const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * BYTES_PER_KB * BYTES_PER_KB;
 
 export async function uploadDraft(params: UploadDraftParams): Promise<UploadDraftResult> {
   validateUploadInput(params);
-  await validateTokenForUpload(params.token);
-  await validateBookingPilgrimOwnership({
+  await validateTokenAndPilgrimOwnership({
     token: params.token,
     bookingPilgrimId: params.bookingPilgrimId,
   });
@@ -112,53 +111,32 @@ function validateUploadInput(params: UploadDraftParams): void {
   }
 }
 
-interface TokenValidationData {
-  booking_id: string;
-  expires_at: string | null;
-  used_at: string | null;
-}
-
-async function validateTokenForUpload(token: string): Promise<TokenValidationData> {
+async function validateTokenAndPilgrimOwnership(input: {
+  token: string;
+  bookingPilgrimId: string;
+}): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('booking_completion_tokens')
     .select('booking_id, expires_at, used_at')
-    .eq('token', token)
+    .eq('token', input.token)
     .single();
 
   if (error || !data) {
     throw new BookingTokenError('Ongeldige of verlopen link');
   }
-  if (data.expires_at && new Date(data.expires_at) < new Date()) {
+  if (data.expires_at && new Date(data.expires_at as string) < new Date()) {
     throw new BookingTokenError('Link is verlopen');
   }
-  return data as TokenValidationData;
-}
 
-async function validateBookingPilgrimOwnership(input: {
-  token: string;
-  bookingPilgrimId: string;
-}): Promise<void> {
-  const supabase = getSupabaseAdmin();
-
-  const { data: tokenData } = await supabase
-    .from('booking_completion_tokens')
-    .select('booking_id')
-    .eq('token', input.token)
-    .single();
-
-  if (!tokenData) {
-    throw new BookingTokenError('Ongeldige of verlopen link');
-  }
-
-  const { data: pilgrim, error } = await supabase
+  const { data: pilgrim, error: pilgrimError } = await supabase
     .from('booking_pilgrims')
-    .select('id, booking_id')
+    .select('id')
     .eq('id', input.bookingPilgrimId)
-    .eq('booking_id', tokenData.booking_id)
+    .eq('booking_id', data.booking_id)
     .single();
 
-  if (error || !pilgrim) {
+  if (pilgrimError || !pilgrim) {
     throw new BookingNotFoundError('Booking pilgrim niet gevonden');
   }
 }
