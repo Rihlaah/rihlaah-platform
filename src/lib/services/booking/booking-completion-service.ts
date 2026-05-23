@@ -479,10 +479,12 @@ interface PostCompletionInput {
 }
 
 async function runPostCompletionTasks(input: PostCompletionInput): Promise<void> {
-  await createWheelchairAlertIfNeeded(input);
-  await migrateDraftDocuments(input.bookingId);
-  await activatePilgrims(input);
-  await updateDocumentVerificationStatus(input.bookingId);
+  await Promise.all([
+    createWheelchairAlertIfNeeded(input),
+    migrateDraftDocuments(input.bookingId),
+    activatePilgrims(input),
+    updateDocumentVerificationStatus(input.bookingId),
+  ]);
 }
 
 // --- Wheelchair alert ---
@@ -520,9 +522,7 @@ async function migrateDraftDocuments(bookingId: string): Promise<void> {
     return;
   }
 
-  for (const pilgrim of pilgrims) {
-    await migrateSingleDraftDocument(supabase, pilgrim);
-  }
+  await Promise.all(pilgrims.map((pilgrim) => migrateSingleDraftDocument(supabase, pilgrim)));
 }
 
 interface PilgrimWithDraftDoc {
@@ -727,16 +727,18 @@ async function activatePilgrims(input: PostCompletionInput): Promise<void> {
     ((bookingData.trip as Record<string, unknown>)?.trip_name as string) || 'uw reis';
   const allPilgrims = (bookingData.booking_pilgrims as BookingPilgrimRecord[]) || [];
 
-  for (const pilgrim of allPilgrims) {
-    await processSinglePilgrimActivation({
-      pilgrim,
-      organizationId: input.organizationId,
-      bookingId: input.bookingId,
-      tripName,
-      bookingData,
-      orgData,
-    });
-  }
+  await Promise.all(
+    allPilgrims.map((pilgrim) =>
+      processSinglePilgrimActivation({
+        pilgrim,
+        organizationId: input.organizationId,
+        bookingId: input.bookingId,
+        tripName,
+        bookingData,
+        orgData,
+      }),
+    ),
+  );
 }
 
 interface BookingPilgrimRecord {
@@ -823,16 +825,16 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
   await updatePilgrimStatus(userRecord.id, input.organizationId);
   const isActive = await checkUserIsActive(userRecord.id);
 
-  if (isActive) {
-    await sendActivationEmail({
-      email,
-      firstName: input.pilgrim.first_name,
-      tripName: input.tripName,
-      organizationId: input.organizationId,
-    });
-  }
+  const emailTask = isActive
+    ? sendActivationEmail({
+        email,
+        firstName: input.pilgrim.first_name,
+        tripName: input.tripName,
+        organizationId: input.organizationId,
+      })
+    : Promise.resolve();
 
-  await checkPassportExpiry({
+  const passportTask = checkPassportExpiry({
     pilgrimId: input.pilgrim.pilgrim_id,
     pilgrimFirstName: input.pilgrim.first_name,
     pilgrimLastName: input.pilgrim.last_name,
@@ -841,7 +843,7 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
     bookingId: input.bookingId,
   });
 
-  await createVisaApplicationAlert({
+  const visaTask = createVisaApplicationAlert({
     pilgrimId: input.pilgrim.pilgrim_id,
     pilgrimFirstName: input.pilgrim.first_name,
     pilgrimLastName: input.pilgrim.last_name,
@@ -849,6 +851,8 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
     organizationId: input.organizationId,
     bookingId: input.bookingId,
   });
+
+  await Promise.all([emailTask, passportTask, visaTask]);
 }
 
 function resolvePilgrimEmail(pilgrim: BookingPilgrimRecord): string | null {
