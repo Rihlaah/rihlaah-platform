@@ -1,6 +1,11 @@
 import { createBooking } from '@/lib/services/booking/creation/booking-creation-orchestrator';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import {
+  attachPilgrimsToImportedBooking,
+  type BookingPilgrimRef,
+} from './csv-booking-pilgrim-attacher';
+
 import type { BookingGroup } from './csv-booking-grouper';
 import type { ValidatedCsvBookingRow } from './csv-booking-row-schema';
 
@@ -10,6 +15,8 @@ export interface ImportedBookingResult {
   bookingId?: string;
   bookingNumber?: string;
   error?: string;
+  pilgrimsAttached?: number;
+  pilgrimErrors?: string[];
 }
 
 interface PilgrimPayloadRow {
@@ -134,6 +141,64 @@ async function rollbackBooking(bookingId: string, organizationId: string): Promi
   }
 }
 
+interface FetchedBookingPilgrim {
+  id: string;
+  type: 'main' | 'additional';
+  email: string | null;
+  created_at: string;
+}
+
+async function fetchBookingPilgrimsForAttach(bookingId: string): Promise<FetchedBookingPilgrim[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('booking_pilgrims')
+    .select('id, type, email, created_at')
+    .eq('booking_id', bookingId)
+    .order('created_at', { ascending: true });
+  if (error) {
+    throw new Error(`Failed to fetch booking_pilgrims: ${error.message}`);
+  }
+  return (data ?? []) as FetchedBookingPilgrim[];
+}
+
+function zipPilgrimRefs(
+  bookingPilgrims: FetchedBookingPilgrim[],
+  group: BookingGroup,
+): BookingPilgrimRef[] {
+  const mainFirst = [...bookingPilgrims].sort((left, right) => {
+    if (left.type === right.type) {
+      return left.created_at.localeCompare(right.created_at);
+    }
+    return left.type === 'main' ? -1 : 1;
+  });
+  return group.rows.map((groupRow, index) => ({
+    bookingPilgrimId: mainFirst[index].id,
+    row: groupRow.row,
+  }));
+}
+
+async function attachPilgrimsForGroup(
+  bookingId: string,
+  organizationId: string,
+  group: BookingGroup,
+): Promise<{ pilgrimsAttached: number; pilgrimErrors: string[] }> {
+  const bookingPilgrims = await fetchBookingPilgrimsForAttach(bookingId);
+  if (bookingPilgrims.length !== group.rows.length) {
+    return {
+      pilgrimsAttached: 0,
+      pilgrimErrors: [
+        `booking_pilgrims count (${bookingPilgrims.length}) does not match CSV rows (${group.rows.length})`,
+      ],
+    };
+  }
+  const refs = zipPilgrimRefs(bookingPilgrims, group);
+  const outcome = await attachPilgrimsToImportedBooking({
+    bookingId,
+    organizationId,
+    pilgrimRefs: refs,
+  });
+  return { pilgrimsAttached: outcome.pilgrimsAttached, pilgrimErrors: outcome.errors };
+}
+
 export async function importBookingGroup(
   group: BookingGroup,
   organizationId: string,
@@ -143,11 +208,14 @@ export async function importBookingGroup(
     const booking = await createBooking(buildCreateBookingInput(group, organizationId));
     bookingId = booking.id;
     await finalizeBooking(booking.id, organizationId, group);
+    const attached = await attachPilgrimsForGroup(booking.id, organizationId, group);
     return {
       reference: group.reference,
       status: 'success',
       bookingId: booking.id,
       bookingNumber: booking.bookingNumber,
+      pilgrimsAttached: attached.pilgrimsAttached,
+      pilgrimErrors: attached.pilgrimErrors,
     };
   } catch (err) {
     if (bookingId) {
