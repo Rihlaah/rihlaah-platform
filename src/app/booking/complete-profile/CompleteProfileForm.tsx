@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -192,41 +192,64 @@ function cleanArray(value: string[]): string[] | null {
   return value.length === 0 ? null : value;
 }
 
-function applyMainBookerAddressToSubmission(
+function copyMainBookerAddress(
   pilgrim: PilgrimFormData,
   mainBookerData: PilgrimFormData,
-) {
-  pilgrim.address = mainBookerData.address;
-  pilgrim.postalCode = mainBookerData.postalCode;
-  pilgrim.city = mainBookerData.city;
+): PilgrimFormData {
+  return {
+    ...pilgrim,
+    address: mainBookerData.address,
+    postalCode: mainBookerData.postalCode,
+    city: mainBookerData.city,
+  };
 }
 
-function applyMainBookerEmergencyToSubmission(
+function copyMainBookerEmergencyContact(
   pilgrim: PilgrimFormData,
   mainBookerData: PilgrimFormData,
-) {
-  pilgrim.emergencyContactName = mainBookerData.emergencyContactName;
-  pilgrim.emergencyContactPhone = mainBookerData.emergencyContactPhone;
-  pilgrim.emergencyContactRelation = mainBookerData.emergencyContactRelation;
+): PilgrimFormData {
+  return {
+    ...pilgrim,
+    emergencyContactName: mainBookerData.emergencyContactName,
+    emergencyContactPhone: mainBookerData.emergencyContactPhone,
+    emergencyContactRelation: mainBookerData.emergencyContactRelation,
+  };
+}
+
+function copyMainBookerContact(
+  pilgrim: PilgrimFormData,
+  mainBookerData: PilgrimFormData,
+): PilgrimFormData {
+  return {
+    ...pilgrim,
+    email: mainBookerData.email,
+    phone: mainBookerData.phone,
+  };
 }
 
 function applyMainBookerDataToSubmission(
   submissionData: Record<string, PilgrimFormData>,
   mainBookerData: PilgrimFormData,
   mainBookerId: string,
-) {
-  Object.keys(submissionData).forEach((pilgrimId) => {
+): Record<string, PilgrimFormData> {
+  const next: Record<string, PilgrimFormData> = { ...submissionData };
+  for (const pilgrimId of Object.keys(next)) {
     if (pilgrimId === mainBookerId) {
-      return;
+      continue;
     }
-    const pilgrim = submissionData[pilgrimId];
-    if (pilgrim.useMainBookerAddress) {
-      applyMainBookerAddressToSubmission(pilgrim, mainBookerData);
+    let updated = next[pilgrimId];
+    if (updated.useMainBookerAddress) {
+      updated = copyMainBookerAddress(updated, mainBookerData);
     }
-    if (pilgrim.useMainBookerEmergencyContact) {
-      applyMainBookerEmergencyToSubmission(pilgrim, mainBookerData);
+    if (updated.useMainBookerEmergencyContact) {
+      updated = copyMainBookerEmergencyContact(updated, mainBookerData);
     }
-  });
+    if (updated.useMainBookerData) {
+      updated = copyMainBookerContact(updated, mainBookerData);
+    }
+    next[pilgrimId] = updated;
+  }
+  return next;
 }
 
 function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: PilgrimFormData) {
@@ -682,13 +705,12 @@ function prepareSubmissionData(
   formData: Record<string, PilgrimFormData>,
   booking: Booking,
 ): Record<string, PilgrimFormData> {
-  const submissionData = { ...formData };
   const mainId = findMainBookerId(booking);
-  const mainBookerData = mainId ? submissionData[mainId] : null;
-  if (mainBookerData && mainId) {
-    applyMainBookerDataToSubmission(submissionData, mainBookerData, mainId);
+  const mainBookerData = mainId ? formData[mainId] : null;
+  if (!mainBookerData || !mainId) {
+    return { ...formData };
   }
-  return submissionData;
+  return applyMainBookerDataToSubmission(formData, mainBookerData, mainId);
 }
 
 async function postToApi(url: string, token: string, cleanedPilgrims: unknown[]) {
@@ -811,104 +833,6 @@ function resolveCustomerName(booking: Booking): string {
   return `${mainBooker.first_name || ''} ${mainBooker.last_name || ''}`.trim() || 'Geachte klant';
 }
 
-interface EmergencySyncDeps {
-  mainBookerId: string | undefined;
-  mainBookerEmergencyName: string | undefined;
-  mainBookerEmergencyPhone: string | undefined;
-  mainBookerEmergencyRelation: string | undefined;
-  pilgrImEmergencyCheckboxStates: string;
-  sortedPilgrims: BookingPilgrim[];
-  setFormData: React.Dispatch<React.SetStateAction<Record<string, PilgrimFormData>>>;
-}
-
-interface EmergencyContactSource {
-  naam: string;
-  mobile: string;
-  relatie: string;
-}
-
-interface EmergencyContactUpdateInput {
-  prev: Record<string, PilgrimFormData>;
-  source: EmergencyContactSource;
-  mainBookerId: string;
-  sortedPilgrims: BookingPilgrim[];
-  checkboxStates: boolean[];
-}
-
-function applyEmergencyContactToFormData({
-  prev,
-  source,
-  mainBookerId,
-  sortedPilgrims,
-  checkboxStates,
-}: EmergencyContactUpdateInput): Record<string, PilgrimFormData> {
-  let hasChanges = false;
-  const updated = { ...prev };
-  sortedPilgrims.forEach((pilgrim, index) => {
-    if (pilgrim.id === mainBookerId || !checkboxStates[index]) {
-      return;
-    }
-    const pilgrimData = prev[pilgrim.id];
-    if (!pilgrimData) {
-      return;
-    }
-    const alreadySynced =
-      pilgrimData.emergencyContactName === source.naam &&
-      pilgrimData.emergencyContactPhone === source.mobile &&
-      pilgrimData.emergencyContactRelation === source.relatie;
-    if (alreadySynced) {
-      return;
-    }
-    hasChanges = true;
-    updated[pilgrim.id] = {
-      ...pilgrimData,
-      emergencyContactName: source.naam,
-      emergencyContactPhone: source.mobile,
-      emergencyContactRelation: source.relatie,
-    };
-  });
-  return hasChanges ? updated : prev;
-}
-
-function useEmergencyContactSync({
-  mainBookerId,
-  mainBookerEmergencyName,
-  mainBookerEmergencyPhone,
-  mainBookerEmergencyRelation,
-  pilgrImEmergencyCheckboxStates,
-  sortedPilgrims,
-  setFormData,
-}: EmergencySyncDeps) {
-  useEffect(() => {
-    if (!mainBookerId) {
-      return;
-    }
-    const source: EmergencyContactSource = {
-      naam: mainBookerEmergencyName || '',
-      mobile: mainBookerEmergencyPhone || '',
-      relatie: mainBookerEmergencyRelation || '',
-    };
-    const checkboxStates = JSON.parse(pilgrImEmergencyCheckboxStates) as boolean[];
-    setFormData((prev) =>
-      applyEmergencyContactToFormData({
-        prev,
-        source,
-        mainBookerId,
-        sortedPilgrims,
-        checkboxStates,
-      }),
-    );
-  }, [
-    mainBookerId,
-    mainBookerEmergencyName,
-    mainBookerEmergencyPhone,
-    mainBookerEmergencyRelation,
-    pilgrImEmergencyCheckboxStates,
-    sortedPilgrims,
-    setFormData,
-  ]);
-}
-
 const UNEXPECTED_ERROR_MESSAGE = 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
 
 function resolveErrorMessage(error: unknown): string {
@@ -1029,31 +953,6 @@ function deriveInitialExpandedPilgrims(booking: Booking): Set<string> {
   return sorted.length > 0 ? new Set([sorted[0].id]) : new Set();
 }
 
-interface EmergencyContactSyncForFormInput {
-  formData: Record<string, PilgrimFormData>;
-  sortedPilgrims: BookingPilgrim[];
-  setFormData: SetPilgrimFormData;
-}
-
-function useEmergencyContactSyncForForm({
-  formData,
-  sortedPilgrims,
-  setFormData,
-}: EmergencyContactSyncForFormInput): void {
-  const mainBookerId = sortedPilgrims.find((pilgrim) => pilgrim.type === 'main')?.id;
-  useEmergencyContactSync({
-    mainBookerId,
-    mainBookerEmergencyName: formData[mainBookerId ?? '']?.emergencyContactName,
-    mainBookerEmergencyPhone: formData[mainBookerId ?? '']?.emergencyContactPhone,
-    mainBookerEmergencyRelation: formData[mainBookerId ?? '']?.emergencyContactRelation,
-    pilgrImEmergencyCheckboxStates: JSON.stringify(
-      sortedPilgrims.map((pilgrim) => formData[pilgrim.id]?.useMainBookerEmergencyContact),
-    ),
-    sortedPilgrims,
-    setFormData,
-  });
-}
-
 function useCompleteProfileForm(booking: Booking, token: string): UseCompleteProfileFormResult {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1066,7 +965,6 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
   );
   const [showTooltip, setShowTooltip] = useState<string | null>(null);
   const sortedPilgrims = sortPilgrims(booking.booking_pilgrims || []);
-  useEmergencyContactSyncForForm({ formData, sortedPilgrims, setFormData });
   const handleSubmitDeps: HandleSubmitDeps = {
     booking,
     token,
