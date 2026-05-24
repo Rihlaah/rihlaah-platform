@@ -38,7 +38,11 @@ function isPaymentSuccessful(payment: BookingPayment): boolean {
   if (payment.stripe_status) {
     return payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded';
   }
-  if (payment.payment_provider === 'cash' || payment.payment_provider === 'contant') {
+  if (
+    payment.payment_provider === 'cash' ||
+    payment.payment_provider === 'contant' ||
+    payment.payment_provider === 'imported'
+  ) {
     return true;
   }
   return true;
