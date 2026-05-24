@@ -1,0 +1,150 @@
+import { createBooking } from '@/lib/services/booking/creation/booking-creation-orchestrator';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import type { BookingGroup } from './csv-booking-grouper';
+import type { ValidatedCsvBookingRow } from './csv-booking-row-schema';
+
+export interface ImportedBookingResult {
+  reference: string;
+  status: 'success' | 'error';
+  bookingId?: string;
+  bookingNumber?: string;
+  error?: string;
+}
+
+interface PilgrimPayloadRow {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  gender: string | null;
+  birthdate: string | null;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string | null;
+}
+
+function rowToMainBooker(row: ValidatedCsvBookingRow): Record<string, unknown> {
+  return {
+    first_name: row.pilgrim_first_name,
+    last_name: row.pilgrim_last_name,
+    email: row.pilgrim_email,
+    gender: row.pilgrim_gender ?? 'unknown',
+    birthdate: row.pilgrim_birthdate ?? null,
+    phone: row.pilgrim_phone ?? null,
+    address: row.pilgrim_address ?? null,
+    postal_code: row.pilgrim_postal_code ?? null,
+    city: row.pilgrim_city ?? null,
+    country: row.pilgrim_country ?? null,
+  };
+}
+
+function rowToPilgrimPayload(row: ValidatedCsvBookingRow): PilgrimPayloadRow {
+  return {
+    first_name: row.pilgrim_first_name,
+    last_name: row.pilgrim_last_name,
+    email: row.pilgrim_email,
+    phone: row.pilgrim_phone ?? null,
+    gender: row.pilgrim_gender ?? null,
+    birthdate: row.pilgrim_birthdate ?? null,
+    address: row.pilgrim_address ?? null,
+    postal_code: row.pilgrim_postal_code ?? null,
+    city: row.pilgrim_city ?? null,
+    country: row.pilgrim_country ?? null,
+  };
+}
+
+function buildRoomSelection(group: BookingGroup): unknown[] {
+  const first = group.rows[0].row;
+  return [
+    {
+      room_type_count_id: first.room_type_count_id,
+      room_type_label: first.room_type_label,
+      quantity: group.rows.length,
+    },
+  ];
+}
+
+function buildCalculatedAmounts(group: BookingGroup): Record<string, number> {
+  const first = group.rows[0].row;
+  const total = first.total_amount ? Number(first.total_amount) : 0;
+  return { rooms_amount: total, extras_amount: 0 };
+}
+
+function buildTravelers(group: BookingGroup): Record<string, number> {
+  return { Volwassene: group.rows.length };
+}
+
+function buildCreateBookingInput(group: BookingGroup, organizationId: string) {
+  const mainRow = group.rows[0].row;
+  return {
+    tripId: mainRow.trip_id,
+    organizationId,
+    mainBooker: rowToMainBooker(mainRow),
+    travelers: buildTravelers(group),
+    roomSelection: buildRoomSelection(group),
+    extrasSelection: null,
+    calculatedAmounts: buildCalculatedAmounts(group),
+    paymentMethod: mainRow.payment_method,
+    paymentProvider: 'imported',
+    pilgrimsCount: group.rows.length,
+    discountCodeId: null,
+    discountAmount: 0,
+  };
+}
+
+async function finalizeBooking(
+  bookingId: string,
+  organizationId: string,
+  group: BookingGroup,
+): Promise<void> {
+  const pilgrims = group.rows.map(({ row }) => rowToPilgrimPayload(row));
+  const total = Number(group.rows[0].row.total_amount ?? 0);
+  const { error } = await getSupabaseAdmin().rpc('rpc_finalize_imported_booking', {
+    p_booking_id: bookingId,
+    p_organization_id: organizationId,
+    p_pilgrims: pilgrims,
+    p_amount: total,
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+async function rollbackBooking(bookingId: string, organizationId: string): Promise<void> {
+  const { error } = await getSupabaseAdmin().rpc('rpc_rollback_imported_booking', {
+    p_booking_id: bookingId,
+    p_organization_id: organizationId,
+  });
+  if (error) {
+    console.error('[csv-booking-import] Rollback failed for booking', bookingId, error);
+  }
+}
+
+export async function importBookingGroup(
+  group: BookingGroup,
+  organizationId: string,
+): Promise<ImportedBookingResult> {
+  let bookingId: string | undefined;
+  try {
+    const booking = await createBooking(buildCreateBookingInput(group, organizationId));
+    bookingId = booking.id;
+    await finalizeBooking(booking.id, organizationId, group);
+    return {
+      reference: group.reference,
+      status: 'success',
+      bookingId: booking.id,
+      bookingNumber: booking.bookingNumber,
+    };
+  } catch (err) {
+    if (bookingId) {
+      await rollbackBooking(bookingId, organizationId);
+    }
+    return {
+      reference: group.reference,
+      status: 'error',
+      error: err instanceof Error ? err.message : 'Unknown import error',
+    };
+  }
+}
