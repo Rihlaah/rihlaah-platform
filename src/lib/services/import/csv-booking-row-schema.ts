@@ -7,10 +7,10 @@ const optionalString = z
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
-const isoDate = optionalString.refine(
-  (value) => value === undefined || /^\d{4}-\d{2}-\d{2}$/.test(value),
-  { message: 'Birthdate must be ISO format YYYY-MM-DD' },
-);
+const requiredIsoDate = z
+  .string()
+  .min(1, 'pilgrim_birthdate is required')
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'pilgrim_birthdate must be ISO format YYYY-MM-DD');
 
 const numericString = optionalString.refine(
   (value) => value === undefined || !Number.isNaN(Number(value)),
@@ -28,10 +28,10 @@ export const csvBookingRowSchema = z.object({
     .enum(['male', 'female'])
     .optional()
     .or(z.literal('').transform(() => undefined)),
-  pilgrim_birthdate: isoDate,
-  pilgrim_address: optionalString,
-  pilgrim_postal_code: optionalString,
-  pilgrim_city: optionalString,
+  pilgrim_birthdate: requiredIsoDate,
+  pilgrim_address: z.string().min(1, 'pilgrim_address is required'),
+  pilgrim_postal_code: z.string().min(1, 'pilgrim_postal_code is required'),
+  pilgrim_city: z.string().min(1, 'pilgrim_city is required'),
   pilgrim_country: optionalString,
   room_type_count_id: uuidSchema,
   room_type_label: z.string().min(1, 'room_type_label is required'),
