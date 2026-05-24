@@ -188,11 +188,23 @@ async function renderErrorPage(title: string, message: string, bookingId: string
   );
 }
 
-async function validateToken(token: string): Promise<TokenRecord | null> {
+interface TokenWithBooking {
+  token: TokenRecord;
+  booking: BookingRecord;
+}
+
+async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | null> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('booking_completion_tokens')
-    .select('id, booking_id, expires_at, used_at')
+    .select(
+      `id, booking_id, expires_at, used_at,
+      bookings!inner(
+        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection,
+        trip:trips!left(id, trip_name, start_date, end_date),
+        booking_pilgrims(id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
+      )`,
+    )
     .eq('token', token)
     .single();
 
@@ -200,30 +212,24 @@ async function validateToken(token: string): Promise<TokenRecord | null> {
     return null;
   }
 
-  return data as TokenRecord;
+  const booking = data.bookings as unknown;
+  if (!booking) {
+    return null;
+  }
+
+  return {
+    token: {
+      id: data.id,
+      booking_id: data.booking_id,
+      expires_at: data.expires_at,
+      used_at: data.used_at,
+    },
+    booking: booking as BookingRecord,
+  };
 }
 
 function isTokenExpired(tokenData: TokenRecord): boolean {
   return !!tokenData.expires_at && new Date(tokenData.expires_at) < new Date();
-}
-
-async function fetchBookingWithPilgrims(bookingId: string): Promise<BookingRecord | null> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('bookings')
-    .select(
-      `id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection,
-      trip:trips!left(id, trip_name, start_date, end_date),
-      booking_pilgrims(id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)`,
-    )
-    .eq('id', bookingId)
-    .single();
-
-  if (error || !data) {
-    return null;
-  }
-
-  return data as unknown as BookingRecord;
 }
 
 function applySoftReset(booking: BookingRecord): BookingRecord {
@@ -283,19 +289,7 @@ async function validateTokenGuards(tokenData: TokenRecord) {
   return null;
 }
 
-async function fetchAndValidateBooking(tokenData: TokenRecord) {
-  const booking = await fetchBookingWithPilgrims(tokenData.booking_id);
-
-  if (!booking) {
-    return {
-      error: await renderErrorPage(
-        'Fout opgetreden',
-        'Er is een fout opgetreden bij het ophalen van de boeking. Probeer het later opnieuw.',
-        tokenData.booking_id,
-      ),
-    };
-  }
-
+async function validateBookingMainBooker(booking: BookingRecord) {
   const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
 
   if (!mainBooker) {
@@ -318,22 +312,22 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     return renderMissingTokenPage();
   }
 
-  const tokenData = await validateToken(token);
+  const tokenWithBooking = await fetchTokenWithBooking(token);
 
-  if (!tokenData) {
+  if (!tokenWithBooking) {
     return renderErrorPage(
       'Link niet meer geldig',
       'Deze link is niet meer geldig of bestaat niet.',
     );
   }
 
-  const tokenError = await validateTokenGuards(tokenData);
+  const tokenError = await validateTokenGuards(tokenWithBooking.token);
 
   if (tokenError) {
     return tokenError;
   }
 
-  const result = await fetchAndValidateBooking(tokenData);
+  const result = await validateBookingMainBooker(tokenWithBooking.booking);
 
   if ('error' in result) {
     return result.error;
