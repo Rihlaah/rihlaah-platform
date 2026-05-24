@@ -265,7 +265,23 @@ async function findAuthUserByEmail(email: string): Promise<string | null> {
   if (fastMatch) {
     return fastMatch;
   }
-  return findAuthUserBySlowScan(email);
+  const slowMatch = await findAuthUserBySlowScan(email);
+  if (slowMatch) {
+    return slowMatch;
+  }
+  return findAuthUserViaMagicLink(email);
+}
+
+async function findAuthUserViaMagicLink(email: string): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.auth.admin.generateLink({
+    type: 'magiclink',
+    email,
+  });
+  if (error || !data?.user?.id) {
+    return null;
+  }
+  return data.user.id;
 }
 
 async function findAuthUserIdViaUsersTable(email: string): Promise<string | null> {
@@ -286,8 +302,9 @@ async function findAuthUserIdViaUsersTable(email: string): Promise<string | null
 
 async function findAuthUserBySlowScan(email: string): Promise<string | null> {
   const supabase = getSupabaseAdmin();
-  let page = 0;
+  const target = email.toLowerCase();
   const perPage = 1000;
+  let page = 1;
 
   while (true) {
     const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
@@ -295,7 +312,7 @@ async function findAuthUserBySlowScan(email: string): Promise<string | null> {
       break;
     }
 
-    const found = data.users.find((user) => user.email === email);
+    const found = data.users.find((user) => (user.email || '').toLowerCase() === target);
     if (found) {
       return found.id;
     }
