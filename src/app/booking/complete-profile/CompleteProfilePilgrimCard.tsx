@@ -47,6 +47,7 @@ export interface PilgrimFormData {
   passportExpiry: string;
   passportFile: File | null;
   passportDocumentUrl: string | null;
+  passportUploading: boolean;
   diet: string;
   medicalCondition: string[];
   wheelchair: boolean;
@@ -120,15 +121,22 @@ function derivePilgrimTypeFallback(
 }
 
 function renderPassportUploadLabel(pilgrimFormData: PilgrimFormData) {
+  if (pilgrimFormData.passportUploading && pilgrimFormData.passportFile) {
+    return (
+      <span className="block max-w-[180px] truncate" title={pilgrimFormData.passportFile.name}>
+        Uploaden… {pilgrimFormData.passportFile.name}
+      </span>
+    );
+  }
+  if (pilgrimFormData.passportDocumentUrl) {
+    return '✓ Document geüpload';
+  }
   if (pilgrimFormData.passportFile) {
     return (
       <span className="block max-w-[180px] truncate" title={pilgrimFormData.passportFile.name}>
         ✓ {pilgrimFormData.passportFile.name}
       </span>
     );
-  }
-  if (pilgrimFormData.passportDocumentUrl) {
-    return '✓ Document geüpload';
   }
   return 'Bestand kiezen';
 }

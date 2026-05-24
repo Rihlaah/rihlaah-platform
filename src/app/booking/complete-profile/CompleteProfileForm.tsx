@@ -143,6 +143,7 @@ function initializePilgrimDocumentData(pilgrim: BookingPilgrim) {
     passportExpiry: formatDateForInput(pilgrim.passport_expiry_date),
     passportFile: null as File | null,
     passportDocumentUrl: pilgrim.passport_document_url || null,
+    passportUploading: false,
     diet: '',
     medicalCondition: parseMedicalConditions(pilgrim.medical_conditions),
     wheelchair: pilgrim.wheelchair ?? false,
@@ -454,12 +455,19 @@ function WelcomeCard({ customerName, tripName }: WelcomeCardProps) {
 interface FormActionsProps {
   isSubmitting: boolean;
   isSavingDraft: boolean;
+  isAnyUploading: boolean;
   buttonColor: string;
   onSaveDraft: () => void;
 }
 
-function FormActions({ isSubmitting, isSavingDraft, buttonColor, onSaveDraft }: FormActionsProps) {
-  const isDisabled = isSubmitting || isSavingDraft;
+function FormActions({
+  isSubmitting,
+  isSavingDraft,
+  isAnyUploading,
+  buttonColor,
+  onSaveDraft,
+}: FormActionsProps) {
+  const isDisabled = isSubmitting || isSavingDraft || isAnyUploading;
   return (
     <div className="mt-8 flex flex-row justify-center gap-2 sm:gap-4">
       <DraftButton
@@ -843,6 +851,7 @@ interface UseCompleteProfileFormResult {
   isSubmitted: boolean;
   isSubmitting: boolean;
   isSavingDraft: boolean;
+  isAnyUploading: boolean;
   expandedPilgrims: Set<string>;
   formData: Record<string, PilgrimFormData>;
   showTooltip: string | null;
@@ -875,14 +884,86 @@ function makeTogglePilgrim(setExpandedPilgrims: SetExpandedPilgrims) {
   };
 }
 
-function makeUpdatePilgrimData(setFormData: SetPilgrimFormData) {
+function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, token: string) {
   return (
     pilgrimId: string,
     field: keyof PilgrimFormData,
     value: PilgrimFormData[keyof PilgrimFormData],
   ) => {
-    setFormData((prev) => ({ ...prev, [pilgrimId]: { ...prev[pilgrimId], [field]: value } }));
+    setFormData((prev) => {
+      const previousPilgrim = prev[pilgrimId];
+      const isPassportFileSelection = field === 'passportFile' && value && value instanceof File;
+      const nextPilgrim: PilgrimFormData = {
+        ...previousPilgrim,
+        [field]: value,
+        ...(isPassportFileSelection ? { passportUploading: true, passportDocumentUrl: null } : {}),
+      };
+      if (isPassportFileSelection) {
+        void uploadPassportInBackground({
+          pilgrimId,
+          file: value as File,
+          token,
+          setFormData,
+        });
+      }
+      return { ...prev, [pilgrimId]: nextPilgrim };
+    });
   };
+}
+
+async function uploadPassportInBackground(input: {
+  pilgrimId: string;
+  file: File;
+  token: string;
+  setFormData: SetPilgrimFormData;
+}): Promise<void> {
+  const formDataToSend = new FormData();
+  formDataToSend.append('token', input.token);
+  formDataToSend.append('booking_pilgrim_id', input.pilgrimId);
+  formDataToSend.append('file', input.file);
+  try {
+    const res = await fetch('/api/booking/upload-draft', {
+      method: 'POST',
+      body: formDataToSend,
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Upload mislukt');
+    }
+    input.setFormData((prev) => {
+      const previous = prev[input.pilgrimId];
+      if (!previous) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [input.pilgrimId]: {
+          ...previous,
+          passportDocumentUrl: data.url,
+          passportFile: null,
+          passportUploading: false,
+        },
+      };
+    });
+  } catch (error) {
+    input.setFormData((prev) => {
+      const previous = prev[input.pilgrimId];
+      if (!previous) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [input.pilgrimId]: {
+          ...previous,
+          passportFile: null,
+          passportUploading: false,
+        },
+      };
+    });
+    toast.error(error instanceof Error ? error.message : 'Upload mislukt. Probeer het opnieuw.', {
+      duration: 5000,
+    });
+  }
 }
 
 interface HandleSubmitDeps {
@@ -965,6 +1046,7 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
   );
   const [showTooltip, setShowTooltip] = useState<string | null>(null);
   const sortedPilgrims = sortPilgrims(booking.booking_pilgrims || []);
+  const isAnyUploading = Object.values(formData).some((p) => p.passportUploading);
   const handleSubmitDeps: HandleSubmitDeps = {
     booking,
     token,
@@ -977,13 +1059,14 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
     isSubmitted,
     isSubmitting,
     isSavingDraft,
+    isAnyUploading,
     expandedPilgrims,
     formData,
     showTooltip,
     sortedPilgrims,
     setShowTooltip,
     togglePilgrim: makeTogglePilgrim(setExpandedPilgrims),
-    updatePilgrimData: makeUpdatePilgrimData(setFormData),
+    updatePilgrimData: makeUpdatePilgrimData(setFormData, token),
     handleSubmit: makeHandleSubmit(handleSubmitDeps),
     handleSaveDraft: makeHandleSaveDraft({
       booking,
@@ -1049,6 +1132,7 @@ interface ProfileFormProps {
   showTooltip: string | null;
   isSubmitting: boolean;
   isSavingDraft: boolean;
+  isAnyUploading: boolean;
   roomInventory: Record<string, number>;
   onToggle: (pilgrimId: string) => void;
   onUpdate: (
@@ -1099,6 +1183,7 @@ function ProfileForm({
   showTooltip,
   isSubmitting,
   isSavingDraft,
+  isAnyUploading,
   roomInventory,
   onToggle,
   onUpdate,
@@ -1127,6 +1212,7 @@ function ProfileForm({
         <FormActions
           isSubmitting={isSubmitting}
           isSavingDraft={isSavingDraft}
+          isAnyUploading={isAnyUploading}
           buttonColor={settings.buttonColor}
           onSaveDraft={onSaveDraft}
         />
@@ -1145,6 +1231,7 @@ export default function CompleteProfileForm({
     isSubmitted,
     isSubmitting,
     isSavingDraft,
+    isAnyUploading,
     expandedPilgrims,
     formData,
     showTooltip,
@@ -1170,6 +1257,7 @@ export default function CompleteProfileForm({
       showTooltip={showTooltip}
       isSubmitting={isSubmitting}
       isSavingDraft={isSavingDraft}
+      isAnyUploading={isAnyUploading}
       roomInventory={calculateRoomInventory(booking.room_selection)}
       onToggle={togglePilgrim}
       onUpdate={updatePilgrimData}
