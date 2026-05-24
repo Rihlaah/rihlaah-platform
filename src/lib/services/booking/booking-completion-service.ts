@@ -571,22 +571,13 @@ async function migrateSingleDraftDocument(
     return;
   }
 
-  const fileData = await downloadDraftFile(supabase, draftPath);
-  if (!fileData) {
-    return;
-  }
-
   const finalPath = buildFinalDocumentPath({
     pilgrimId: pilgrim.pilgrim_id,
     draftPath,
   });
 
-  const uploaded = await uploadFinalDocument({
-    supabase,
-    finalPath,
-    fileData,
-  });
-  if (!uploaded) {
+  const moved = await moveDraftToFinal({ supabase, draftPath, finalPath });
+  if (!moved) {
     return;
   }
 
@@ -602,8 +593,27 @@ async function migrateSingleDraftDocument(
     return;
   }
 
-  await cleanupDraftFile(supabase, draftPath);
   await clearPilgrimDraftUrl(supabase, pilgrim.id);
+}
+
+async function moveDraftToFinal(input: {
+  supabase: ReturnType<typeof getSupabaseAdmin>;
+  draftPath: string;
+  finalPath: string;
+}): Promise<boolean> {
+  const { error } = await input.supabase.storage
+    .from('pilgrim-documents')
+    .move(input.draftPath, input.finalPath);
+
+  if (error) {
+    console.error('[process-completion] draft move failed', {
+      draftPath: input.draftPath,
+      finalPath: input.finalPath,
+      error,
+    });
+    return false;
+  }
+  return true;
 }
 
 function extractDraftPath(url: string): string | null {
@@ -615,45 +625,9 @@ function extractDraftPath(url: string): string | null {
   return path.startsWith('drafts/') ? path : null;
 }
 
-async function downloadDraftFile(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  draftPath: string,
-): Promise<Blob | null> {
-  const { data, error } = await supabase.storage.from('pilgrim-documents').download(draftPath);
-  if (error || !data) {
-    console.error('[process-completion] draft download failed', { draftPath, error });
-    return null;
-  }
-  return data;
-}
-
 function buildFinalDocumentPath(input: { pilgrimId: string; draftPath: string }): string {
   const fileName = input.draftPath.split('/').pop() || `passport_${Date.now()}.pdf`;
   return `${input.pilgrimId}_${Date.now()}_${fileName}`;
-}
-
-async function uploadFinalDocument(input: {
-  supabase: ReturnType<typeof getSupabaseAdmin>;
-  finalPath: string;
-  fileData: Blob;
-}): Promise<boolean> {
-  const arrayBuffer = await input.fileData.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const { error } = await input.supabase.storage
-    .from('pilgrim-documents')
-    .upload(input.finalPath, buffer, {
-      contentType: input.fileData.type || 'application/pdf',
-      upsert: false,
-    });
-
-  if (error) {
-    console.error('[process-completion] final document upload failed', {
-      finalPath: input.finalPath,
-      error,
-    });
-  }
-  return !error;
 }
 
 function getFinalDocumentUrl(
@@ -694,13 +668,6 @@ async function createPilgrimDocumentRecord(input: {
     return false;
   }
   return true;
-}
-
-async function cleanupDraftFile(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  draftPath: string,
-): Promise<void> {
-  await supabase.storage.from('pilgrim-documents').remove([draftPath]);
 }
 
 async function clearPilgrimDraftUrl(
