@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -966,69 +966,6 @@ async function uploadPassportInBackground(input: {
   }
 }
 
-interface HandleSubmitDeps {
-  booking: Booking;
-  token: string;
-  formData: Record<string, PilgrimFormData>;
-  setIsSubmitting: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsSubmitted: React.Dispatch<React.SetStateAction<boolean>>;
-  setFormData: SetPilgrimFormData;
-}
-
-function makeHandleSubmit({
-  booking,
-  token,
-  formData,
-  setIsSubmitting,
-  setIsSubmitted,
-  setFormData,
-}: HandleSubmitDeps) {
-  return async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      await executeSubmit({
-        booking,
-        token,
-        formData,
-        setIsSubmitting,
-        setIsSubmitted,
-        setFormData,
-      });
-    } catch (error: unknown) {
-      toast.error(resolveErrorMessage(error), { duration: 5000 });
-      setIsSubmitting(false);
-    }
-  };
-}
-
-interface HandleSaveDraftDeps {
-  booking: Booking;
-  token: string;
-  formData: Record<string, PilgrimFormData>;
-  setIsSavingDraft: React.Dispatch<React.SetStateAction<boolean>>;
-  setFormData: SetPilgrimFormData;
-}
-
-function makeHandleSaveDraft({
-  booking,
-  token,
-  formData,
-  setIsSavingDraft,
-  setFormData,
-}: HandleSaveDraftDeps) {
-  return async () => {
-    setIsSavingDraft(true);
-    try {
-      await executeSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData });
-    } catch (error: unknown) {
-      toast.error(resolveErrorMessage(error), { duration: 5000 });
-    } finally {
-      setIsSavingDraft(false);
-    }
-  };
-}
-
 function deriveInitialExpandedPilgrims(booking: Booking): Set<string> {
   const sorted = sortPilgrims(booking.booking_pilgrims || []);
   return sorted.length > 0 ? new Set([sorted[0].id]) : new Set();
@@ -1045,16 +982,46 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
     buildInitialFormData(booking.booking_pilgrims || []),
   );
   const [showTooltip, setShowTooltip] = useState<string | null>(null);
-  const sortedPilgrims = sortPilgrims(booking.booking_pilgrims || []);
-  const isAnyUploading = Object.values(formData).some((p) => p.passportUploading);
-  const handleSubmitDeps: HandleSubmitDeps = {
-    booking,
-    token,
-    formData,
-    setIsSubmitting,
-    setIsSubmitted,
-    setFormData,
-  };
+  const sortedPilgrims = useMemo(
+    () => sortPilgrims(booking.booking_pilgrims || []),
+    [booking.booking_pilgrims],
+  );
+  const isAnyUploading = useMemo(
+    () => Object.values(formData).some((pilgrim) => pilgrim.passportUploading),
+    [formData],
+  );
+  const togglePilgrim = useMemo(() => makeTogglePilgrim(setExpandedPilgrims), []);
+  const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, token), [token]);
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setIsSubmitting(true);
+      try {
+        await executeSubmit({
+          booking,
+          token,
+          formData,
+          setIsSubmitting,
+          setIsSubmitted,
+          setFormData,
+        });
+      } catch (error: unknown) {
+        toast.error(resolveErrorMessage(error), { duration: 5000 });
+        setIsSubmitting(false);
+      }
+    },
+    [booking, token, formData],
+  );
+  const handleSaveDraft = useCallback(async () => {
+    setIsSavingDraft(true);
+    try {
+      await executeSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData });
+    } catch (error: unknown) {
+      toast.error(resolveErrorMessage(error), { duration: 5000 });
+    } finally {
+      setIsSavingDraft(false);
+    }
+  }, [booking, token, formData]);
   return {
     isSubmitted,
     isSubmitting,
@@ -1065,16 +1032,10 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
     showTooltip,
     sortedPilgrims,
     setShowTooltip,
-    togglePilgrim: makeTogglePilgrim(setExpandedPilgrims),
-    updatePilgrimData: makeUpdatePilgrimData(setFormData, token),
-    handleSubmit: makeHandleSubmit(handleSubmitDeps),
-    handleSaveDraft: makeHandleSaveDraft({
-      booking,
-      token,
-      formData,
-      setIsSavingDraft,
-      setFormData,
-    }),
+    togglePilgrim,
+    updatePilgrimData,
+    handleSubmit,
+    handleSaveDraft,
   };
 }
 
@@ -1242,6 +1203,10 @@ export default function CompleteProfileForm({
     handleSubmit,
     handleSaveDraft,
   } = useCompleteProfileForm(booking, token);
+  const roomInventory = useMemo(
+    () => calculateRoomInventory(booking.room_selection),
+    [booking.room_selection],
+  );
 
   if (isSubmitted) {
     return <SuccessView />;
@@ -1258,7 +1223,7 @@ export default function CompleteProfileForm({
       isSubmitting={isSubmitting}
       isSavingDraft={isSavingDraft}
       isAnyUploading={isAnyUploading}
-      roomInventory={calculateRoomInventory(booking.room_selection)}
+      roomInventory={roomInventory}
       onToggle={togglePilgrim}
       onUpdate={updatePilgrimData}
       onShowTooltip={setShowTooltip}

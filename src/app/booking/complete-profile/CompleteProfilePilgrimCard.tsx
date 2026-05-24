@@ -1,5 +1,7 @@
 'use client';
 
+import { memo } from 'react';
+
 import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 
 import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
@@ -157,7 +159,7 @@ function parseDisplayToIso(displayValue: string): string | null {
   return null;
 }
 
-export default function CompleteProfilePilgrimCard({
+function CompleteProfilePilgrimCardComponent({
   pilgrim,
   index,
   isExpanded,
@@ -196,6 +198,9 @@ export default function CompleteProfilePilgrimCard({
     </div>
   );
 }
+
+const CompleteProfilePilgrimCard = memo(CompleteProfilePilgrimCardComponent);
+export default CompleteProfilePilgrimCard;
 
 interface PilgrimCardHeaderProps {
   pilgrim: BookingPilgrim;

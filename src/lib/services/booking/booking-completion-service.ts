@@ -26,14 +26,14 @@ export async function processCompletion(
 
   const tokenStart = Date.now();
   const context = await fetchTokenContext(params.token);
-  console.log('[process-completion] fetchTokenContext', `${Date.now() - tokenStart}ms`);
+  console.warn('[process-completion] fetchTokenContext', `${Date.now() - tokenStart}ms`);
 
   const enrichStart = Date.now();
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
     organizationId: context.organizationId,
   });
-  console.log(
+  console.warn(
     '[process-completion] enrichPilgrimsWithAuth',
     `${Date.now() - enrichStart}ms`,
     `(${params.pilgrims.length} pilgrims)`,
@@ -45,7 +45,7 @@ export async function processCompletion(
     enrichedPilgrims,
     expectedVersion: context.bookingVersion,
   });
-  console.log('[process-completion] callCompletionRpc', `${Date.now() - rpcStart}ms`);
+  console.warn('[process-completion] callCompletionRpc', `${Date.now() - rpcStart}ms`);
 
   const postStart = Date.now();
   await runPostCompletionTasks({
@@ -54,7 +54,7 @@ export async function processCompletion(
     tripId: context.tripId,
     bookingId: rpcResult.booking_id,
   });
-  console.log('[process-completion] runPostCompletionTasks', `${Date.now() - postStart}ms`);
+  console.warn('[process-completion] runPostCompletionTasks', `${Date.now() - postStart}ms`);
 
   return buildCompletionResult(rpcResult);
 }
@@ -554,24 +554,7 @@ interface PostCompletionContext {
 }
 
 async function runPostCompletionTasks(input: PostCompletionInput): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const fetchStart = Date.now();
-  const [bookingData, brandingResult] = await Promise.all([
-    fetchBookingWithPilgrims(supabase, input.bookingId),
-    getOrganizationBranding(input.organizationId),
-  ]);
-  console.log('[process-completion] post-task hoisted fetches', `${Date.now() - fetchStart}ms`);
-
-  const trip = (bookingData?.trip as Record<string, unknown> | null) || null;
-  const context: PostCompletionContext = {
-    input,
-    bookingPilgrims: (bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
-    tripName: (trip?.trip_name as string) || 'uw reis',
-    tripId: (trip?.id as string) || null,
-    tripEndDate: (trip?.end_date as string) || null,
-    branding: brandingResult.branding,
-  };
-
+  const context = await buildPostCompletionContext(input);
   const tasksStart = Date.now();
   await Promise.all([
     timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
@@ -579,13 +562,35 @@ async function runPostCompletionTasks(input: PostCompletionInput): Promise<void>
     timeTask('activatePilgrims', () => activatePilgrims(context)),
     timeTask('updateDocVerificationStatus', () => updateDocumentVerificationStatus(context)),
   ]);
-  console.log('[process-completion] post-tasks (parallel)', `${Date.now() - tasksStart}ms`);
+  console.warn('[process-completion] post-tasks (parallel)', `${Date.now() - tasksStart}ms`);
+}
+
+async function buildPostCompletionContext(
+  input: PostCompletionInput,
+): Promise<PostCompletionContext> {
+  const supabase = getSupabaseAdmin();
+  const fetchStart = Date.now();
+  const [bookingData, brandingResult] = await Promise.all([
+    fetchBookingWithPilgrims(supabase, input.bookingId),
+    getOrganizationBranding(input.organizationId),
+  ]);
+  console.warn('[process-completion] post-task hoisted fetches', `${Date.now() - fetchStart}ms`);
+
+  const trip = (bookingData?.trip as Record<string, unknown> | null) || null;
+  return {
+    input,
+    bookingPilgrims: (bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
+    tripName: (trip?.trip_name as string) || 'uw reis',
+    tripId: (trip?.id as string) || null,
+    tripEndDate: (trip?.end_date as string) || null,
+    branding: brandingResult.branding,
+  };
 }
 
 async function timeTask(label: string, fn: () => Promise<void>): Promise<void> {
   const start = Date.now();
   await fn();
-  console.log(`[process-completion] ${label}`, `${Date.now() - start}ms`);
+  console.warn(`[process-completion] ${label}`, `${Date.now() - start}ms`);
 }
 
 // --- Wheelchair alert ---
