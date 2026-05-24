@@ -12,6 +12,8 @@ interface ImportedBookingResultDto {
   bookingId?: string;
   bookingNumber?: string;
   error?: string;
+  pilgrimsAttached?: number;
+  pilgrimErrors?: string[];
 }
 
 interface ImportReportDto {
@@ -222,6 +224,18 @@ function GroupIssuesList({ issues }: { issues: ImportReportDto['groupIssues'] })
   );
 }
 
+function pilgrimSummary(result: ImportedBookingResultDto): string {
+  if (result.status !== 'success') {
+    return '';
+  }
+  const attached = result.pilgrimsAttached ?? 0;
+  const errors = result.pilgrimErrors?.length ?? 0;
+  if (errors > 0) {
+    return ` · ${attached} pelgrims gekoppeld, ${errors} fout(en)`;
+  }
+  return ` · ${attached} pelgrims gekoppeld`;
+}
+
 function BookingResultsList({ results }: { results: ImportedBookingResultDto[] }) {
   if (results.length === 0) {
     return null;
@@ -236,6 +250,7 @@ function BookingResultsList({ results }: { results: ImportedBookingResultDto[] }
             className={result.status === 'success' ? 'text-green-800' : 'text-red-800'}
           >
             {result.reference}: {result.status === 'success' ? result.bookingNumber : result.error}
+            {pilgrimSummary(result)}
           </li>
         ))}
       </ul>
