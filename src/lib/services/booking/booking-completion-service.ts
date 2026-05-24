@@ -24,24 +24,37 @@ export async function processCompletion(
 ): Promise<ProcessCompletionResult> {
   validateCompletionInput(params);
 
+  const tokenStart = Date.now();
   const context = await fetchTokenContext(params.token);
+  console.log('[process-completion] fetchTokenContext', `${Date.now() - tokenStart}ms`);
+
+  const enrichStart = Date.now();
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
     organizationId: context.organizationId,
   });
+  console.log(
+    '[process-completion] enrichPilgrimsWithAuth',
+    `${Date.now() - enrichStart}ms`,
+    `(${params.pilgrims.length} pilgrims)`,
+  );
 
+  const rpcStart = Date.now();
   const rpcResult = await callCompletionRpc({
     token: params.token,
     enrichedPilgrims,
     expectedVersion: context.bookingVersion,
   });
+  console.log('[process-completion] callCompletionRpc', `${Date.now() - rpcStart}ms`);
 
+  const postStart = Date.now();
   await runPostCompletionTasks({
     enrichedPilgrims,
     organizationId: context.organizationId,
     tripId: context.tripId,
     bookingId: rpcResult.booking_id,
   });
+  console.log('[process-completion] runPostCompletionTasks', `${Date.now() - postStart}ms`);
 
   return buildCompletionResult(rpcResult);
 }
@@ -542,10 +555,12 @@ interface PostCompletionContext {
 
 async function runPostCompletionTasks(input: PostCompletionInput): Promise<void> {
   const supabase = getSupabaseAdmin();
+  const fetchStart = Date.now();
   const [bookingData, brandingResult] = await Promise.all([
     fetchBookingWithPilgrims(supabase, input.bookingId),
     getOrganizationBranding(input.organizationId),
   ]);
+  console.log('[process-completion] post-task hoisted fetches', `${Date.now() - fetchStart}ms`);
 
   const trip = (bookingData?.trip as Record<string, unknown> | null) || null;
   const context: PostCompletionContext = {
@@ -557,12 +572,20 @@ async function runPostCompletionTasks(input: PostCompletionInput): Promise<void>
     branding: brandingResult.branding,
   };
 
+  const tasksStart = Date.now();
   await Promise.all([
-    createWheelchairAlertIfNeeded(input),
-    migrateDraftDocuments(context),
-    activatePilgrims(context),
-    updateDocumentVerificationStatus(context),
+    timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
+    timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
+    timeTask('activatePilgrims', () => activatePilgrims(context)),
+    timeTask('updateDocVerificationStatus', () => updateDocumentVerificationStatus(context)),
   ]);
+  console.log('[process-completion] post-tasks (parallel)', `${Date.now() - tasksStart}ms`);
+}
+
+async function timeTask(label: string, fn: () => Promise<void>): Promise<void> {
+  const start = Date.now();
+  await fn();
+  console.log(`[process-completion] ${label}`, `${Date.now() - start}ms`);
 }
 
 // --- Wheelchair alert ---
