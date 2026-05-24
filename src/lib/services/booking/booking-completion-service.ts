@@ -215,16 +215,14 @@ async function enrichSinglePilgrim(input: {
   return enriched;
 }
 
-function normalizeMedicalConditions(
-  conditions: string[] | string | null | undefined,
-): string[] | string | null {
+function normalizeMedicalConditions(conditions: string[] | string | null | undefined): string[] {
   if (Array.isArray(conditions)) {
     return conditions;
   }
-  if (conditions) {
-    return conditions;
+  if (typeof conditions === 'string' && conditions.trim()) {
+    return [conditions.trim()];
   }
-  return null;
+  return [];
 }
 
 async function enrichPilgrimWithAuthUser(input: {
@@ -524,6 +522,20 @@ async function callCompletionRpc(input: {
   });
 
   if (error) {
+    console.error('[process-completion] RPC error details', {
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      code: error.code,
+      payloadSample: input.enrichedPilgrims.map((pilgrim) => ({
+        booking_pilgrim_id: pilgrim.booking_pilgrim_id,
+        medical_conditions: pilgrim.medical_conditions,
+        wheelchair_usage: pilgrim.wheelchair_usage,
+        nationality: pilgrim.nationality,
+        gender: pilgrim.gender,
+        auth_user_id: pilgrim.auth_user_id,
+      })),
+    });
     throwCompletionRpcError(error.message);
   }
   if (!data || data.length === 0) {
