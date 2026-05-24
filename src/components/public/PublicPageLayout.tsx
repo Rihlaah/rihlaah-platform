@@ -70,7 +70,7 @@ function DesktopHeader({
       <div className="w-full px-4 pt-6 sm:px-6 lg:px-12">
         <div className="ml-12 flex justify-start">
           {logoUrl ? (
-            <div className="relative h-64 w-[600px]">
+            <div className="relative h-48 w-[450px]">
               <Image
                 src={logoUrl}
                 alt={`${organizationName} Logo`}
@@ -164,7 +164,7 @@ export default function PublicPageLayout({
       />
 
       <main className="relative z-10 flex-1 px-4 pb-8">
-        <div className={`${maxWidth} mx-auto -mt-[140px] lg:-mt-[500px]`}>
+        <div className={`${maxWidth} mx-auto -mt-[140px] lg:-mt-[380px]`}>
           <div
             className={
               useWhiteCard ? 'overflow-hidden rounded-xl bg-white shadow-xl' : 'bg-transparent'
