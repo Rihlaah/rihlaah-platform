@@ -911,54 +911,52 @@ function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, token: string) {
   };
 }
 
+function buildUploadFormData(token: string, pilgrimId: string, file: File): FormData {
+  const body = new FormData();
+  body.append('token', token);
+  body.append('booking_pilgrim_id', pilgrimId);
+  body.append('file', file);
+  return body;
+}
+
+function applyUploadResultToPilgrim(
+  setFormData: SetPilgrimFormData,
+  pilgrimId: string,
+  patch: Partial<PilgrimFormData>,
+): void {
+  setFormData((prev) => {
+    const previous = prev[pilgrimId];
+    if (!previous) {
+      return prev;
+    }
+    return { ...prev, [pilgrimId]: { ...previous, ...patch } };
+  });
+}
+
 async function uploadPassportInBackground(input: {
   pilgrimId: string;
   file: File;
   token: string;
   setFormData: SetPilgrimFormData;
 }): Promise<void> {
-  const formDataToSend = new FormData();
-  formDataToSend.append('token', input.token);
-  formDataToSend.append('booking_pilgrim_id', input.pilgrimId);
-  formDataToSend.append('file', input.file);
   try {
     const res = await fetch('/api/booking/upload-draft', {
       method: 'POST',
-      body: formDataToSend,
+      body: buildUploadFormData(input.token, input.pilgrimId, input.file),
     });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || 'Upload mislukt');
     }
-    input.setFormData((prev) => {
-      const previous = prev[input.pilgrimId];
-      if (!previous) {
-        return prev;
-      }
-      return {
-        ...prev,
-        [input.pilgrimId]: {
-          ...previous,
-          passportDocumentUrl: data.url,
-          passportFile: null,
-          passportUploading: false,
-        },
-      };
+    applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, {
+      passportDocumentUrl: data.url,
+      passportFile: null,
+      passportUploading: false,
     });
   } catch (error) {
-    input.setFormData((prev) => {
-      const previous = prev[input.pilgrimId];
-      if (!previous) {
-        return prev;
-      }
-      return {
-        ...prev,
-        [input.pilgrimId]: {
-          ...previous,
-          passportFile: null,
-          passportUploading: false,
-        },
-      };
+    applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, {
+      passportFile: null,
+      passportUploading: false,
     });
     toast.error(error instanceof Error ? error.message : 'Upload mislukt. Probeer het opnieuw.', {
       duration: 5000,
@@ -993,35 +991,14 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
   const togglePilgrim = useMemo(() => makeTogglePilgrim(setExpandedPilgrims), []);
   const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, token), [token]);
   const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      setIsSubmitting(true);
-      try {
-        await executeSubmit({
-          booking,
-          token,
-          formData,
-          setIsSubmitting,
-          setIsSubmitted,
-          setFormData,
-        });
-      } catch (error: unknown) {
-        toast.error(resolveErrorMessage(error), { duration: 5000 });
-        setIsSubmitting(false);
-      }
-    },
+    (e: React.FormEvent) =>
+      runSubmit(e, { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData }),
     [booking, token, formData],
   );
-  const handleSaveDraft = useCallback(async () => {
-    setIsSavingDraft(true);
-    try {
-      await executeSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData });
-    } catch (error: unknown) {
-      toast.error(resolveErrorMessage(error), { duration: 5000 });
-    } finally {
-      setIsSavingDraft(false);
-    }
-  }, [booking, token, formData]);
+  const handleSaveDraft = useCallback(
+    () => runSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData }),
+    [booking, token, formData],
+  );
   return {
     isSubmitted,
     isSubmitting,
@@ -1037,6 +1014,28 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
     handleSubmit,
     handleSaveDraft,
   };
+}
+
+async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<void> {
+  e.preventDefault();
+  deps.setIsSubmitting(true);
+  try {
+    await executeSubmit(deps);
+  } catch (error: unknown) {
+    toast.error(resolveErrorMessage(error), { duration: 5000 });
+    deps.setIsSubmitting(false);
+  }
+}
+
+async function runSaveDraft(deps: DraftHandlerInput): Promise<void> {
+  deps.setIsSavingDraft(true);
+  try {
+    await executeSaveDraft(deps);
+  } catch (error: unknown) {
+    toast.error(resolveErrorMessage(error), { duration: 5000 });
+  } finally {
+    deps.setIsSavingDraft(false);
+  }
 }
 
 interface PilgrimCardListProps {

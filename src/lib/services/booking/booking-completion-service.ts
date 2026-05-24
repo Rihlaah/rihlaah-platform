@@ -604,15 +604,41 @@ async function buildPostCompletionContext(
     getOrganizationBranding(input.organizationId),
   ]);
   console.warn('[process-completion] post-task hoisted fetches', `${Date.now() - fetchStart}ms`);
+  return assemblePostCompletionContext({ input, bookingData, brandingResult });
+}
 
-  const trip = (bookingData?.trip as Record<string, unknown> | null) || null;
+interface BrandingResult {
+  branding: EmailBranding;
+}
+
+interface TripInfo {
+  name: string;
+  id: string | null;
+  endDate: string | null;
+}
+
+function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo {
+  const trip = bookingData?.trip as Record<string, unknown> | null | undefined;
   return {
-    input,
-    bookingPilgrims: (bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
-    tripName: (trip?.trip_name as string) || 'uw reis',
-    tripId: (trip?.id as string) || null,
-    tripEndDate: (trip?.end_date as string) || null,
-    branding: brandingResult.branding,
+    name: (trip?.trip_name as string) || 'uw reis',
+    id: (trip?.id as string) || null,
+    endDate: (trip?.end_date as string) || null,
+  };
+}
+
+function assemblePostCompletionContext(args: {
+  input: PostCompletionInput;
+  bookingData: Record<string, unknown> | null;
+  brandingResult: BrandingResult;
+}): PostCompletionContext {
+  const tripInfo = extractTripInfo(args.bookingData);
+  return {
+    input: args.input,
+    bookingPilgrims: (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
+    tripName: tripInfo.name,
+    tripId: tripInfo.id,
+    tripEndDate: tripInfo.endDate,
+    branding: args.brandingResult.branding,
   };
 }
 
