@@ -890,24 +890,24 @@ function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, token: string) {
     field: keyof PilgrimFormData,
     value: PilgrimFormData[keyof PilgrimFormData],
   ) => {
+    const isPassportFileSelection = field === 'passportFile' && value && value instanceof File;
     setFormData((prev) => {
       const previousPilgrim = prev[pilgrimId];
-      const isPassportFileSelection = field === 'passportFile' && value && value instanceof File;
       const nextPilgrim: PilgrimFormData = {
         ...previousPilgrim,
         [field]: value,
         ...(isPassportFileSelection ? { passportUploading: true, passportDocumentUrl: null } : {}),
       };
-      if (isPassportFileSelection) {
-        void uploadPassportInBackground({
-          pilgrimId,
-          file: value as File,
-          token,
-          setFormData,
-        });
-      }
       return { ...prev, [pilgrimId]: nextPilgrim };
     });
+    if (isPassportFileSelection) {
+      void uploadPassportInBackground({
+        pilgrimId,
+        file: value as File,
+        token,
+        setFormData,
+      });
+    }
   };
 }
 
