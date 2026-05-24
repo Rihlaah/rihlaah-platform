@@ -108,7 +108,7 @@ export interface DesktopBookingViewProps {
 
 function CoverImage({ headerImageUrl }: { headerImageUrl: string | null }) {
   return (
-    <div className="group relative h-[720px] overflow-hidden rounded-[32px] border border-gray-100/50 bg-white shadow-sm lg:col-span-3">
+    <div className="group relative h-[480px] overflow-hidden rounded-[32px] border border-gray-100/50 bg-white shadow-sm lg:col-span-3">
       {headerImageUrl ? (
         <Image
           src={headerImageUrl}
@@ -298,7 +298,7 @@ interface TripInfoPanelProps {
 function TripInfoPanel(props: TripInfoPanelProps) {
   return (
     <div
-      className="relative flex h-[720px] flex-col items-start justify-start overflow-hidden rounded-[32px] border border-gray-100/50 p-8 text-left shadow-sm transition-transform hover:scale-[1.01] lg:col-span-2"
+      className="relative flex h-[480px] flex-col items-start justify-start overflow-hidden rounded-[32px] border border-gray-100/50 p-8 text-left shadow-sm transition-transform hover:scale-[1.01] lg:col-span-2"
       style={{ backgroundColor: props.secondaryColor || '#fff' }}
     >
       <TripDetails
