@@ -55,15 +55,27 @@ function rowToPilgrimPayload(row: ValidatedCsvBookingRow): PilgrimPayloadRow {
   };
 }
 
-function buildRoomSelection(group: BookingGroup): unknown[] {
-  const first = group.rows[0].row;
-  return [
-    {
-      room_type_count_id: first.room_type_count_id,
-      room_type_label: first.room_type_label,
-      quantity: group.rows.length,
-    },
-  ];
+export interface RoomSelectionEntry {
+  room_type_count_id: string;
+  room_type_label: string;
+  quantity: number;
+}
+
+export function buildRoomSelection(group: BookingGroup): RoomSelectionEntry[] {
+  const byRoomId = new Map<string, RoomSelectionEntry>();
+  for (const { row } of group.rows) {
+    const existing = byRoomId.get(row.room_type_count_id);
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      byRoomId.set(row.room_type_count_id, {
+        room_type_count_id: row.room_type_count_id,
+        room_type_label: row.room_type_label,
+        quantity: 1,
+      });
+    }
+  }
+  return Array.from(byRoomId.values());
 }
 
 function buildCalculatedAmounts(group: BookingGroup): Record<string, number> {
