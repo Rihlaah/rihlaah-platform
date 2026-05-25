@@ -2,14 +2,24 @@ name: Daily System Checks
 
 on:
   schedule:
-    # Dagelijks om 02:00 UTC (03:00 NL tijd)
+    # Dagelijks om 02:00 UTC (03:00 NL tijd) — draait altijd tegen production
     - cron: '0 2 * * *'
-  workflow_dispatch: # Optioneel: handmatig triggeren
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment to run the daily checks against
+        required: true
+        default: production
+        type: choice
+        options:
+          - develop
+          - staging
+          - production
 
 jobs:
   call-daily-checks:
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ github.event.inputs.environment || 'production' }}
     steps:
       - name: Call Daily Checks API
         env:
