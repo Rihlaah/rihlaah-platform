@@ -34,12 +34,18 @@ jobs:
           echo "🔄 Calling Daily Checks API: ${API_URL}"
           echo "⏰ Time: $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
 
-          RESPONSE=$(curl -s -w "\n%{http_code}" \
+          # Vercel responds 307 + Set-Cookie on the first request, then expects
+          # the client to retry with the cookie. Follow redirects with a cookie
+          # jar so the JWT bypass cookie travels to the redirected request.
+          COOKIE_JAR=$(mktemp)
+          RESPONSE=$(curl -sL -w "\n%{http_code}" \
+            -b "${COOKIE_JAR}" -c "${COOKIE_JAR}" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             -H "x-vercel-protection-bypass: ${VERCEL_BYPASS_SECRET}" \
             -H "x-vercel-set-bypass-cookie: true" \
             -H "Content-Type: application/json" \
             "${API_URL}")
+          rm -f "${COOKIE_JAR}"
           
           # Split response body and HTTP status code
           HTTP_BODY=$(echo "$RESPONSE" | head -n -1)
