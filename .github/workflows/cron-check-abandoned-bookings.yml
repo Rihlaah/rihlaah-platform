@@ -2,14 +2,24 @@ name: Check Abandoned Bookings
 
 on:
   schedule:
-    # Elke 10 minuten
+    # Elke 10 minuten — draait altijd tegen production
     - cron: '*/10 * * * *'
-  workflow_dispatch: # Optioneel: handmatig triggeren
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment to run the abandoned-bookings check against
+        required: true
+        default: production
+        type: choice
+        options:
+          - develop
+          - staging
+          - production
 
 jobs:
   check-abandoned-bookings:
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ github.event.inputs.environment || 'production' }}
     steps:
       - name: Call Check Abandoned Bookings Edge Function
         env:

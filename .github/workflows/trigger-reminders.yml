@@ -2,14 +2,24 @@ name: Trigger Daily Reminders
 
 on:
   schedule:
-    # Dagelijks om 09:00 UTC
+    # Dagelijks om 09:00 UTC — draait altijd tegen production
     - cron: '0 9 * * *'
-  workflow_dispatch: # Optioneel: handmatig triggeren
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment to run the reminders against
+        required: true
+        default: production
+        type: choice
+        options:
+          - develop
+          - staging
+          - production
 
 jobs:
   call-reminders-edge-functions:
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ github.event.inputs.environment || 'production' }}
     steps:
       - name: Call Profile Completion Reminders (cron-reminders)
         env:
