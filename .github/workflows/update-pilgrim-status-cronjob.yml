@@ -2,14 +2,24 @@ name: Update Pilgrim Status Daily Cronjob
 
 on:
   schedule:
-    # Dagelijks om 23:01 UTC (= 00:01 CET winter, 01:01 CEST zomer)
+    # Dagelijks om 23:01 UTC (= 00:01 CET winter, 01:01 CEST zomer) — draait altijd tegen production
     - cron: '1 23 * * *'
-  workflow_dispatch: # Optioneel: handmatig triggeren
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment to run the pilgrim status update against
+        required: true
+        default: production
+        type: choice
+        options:
+          - develop
+          - staging
+          - production
 
 jobs:
   call-edge-function:
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ github.event.inputs.environment || 'production' }}
     steps:
       - name: Call Supabase Edge Function
         env:
