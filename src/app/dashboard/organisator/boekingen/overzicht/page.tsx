@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
+import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SelectField from '@/components/forms/SelectField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -300,8 +301,9 @@ function BoekingenOverzichtContent() {
         <div className="mb-8 flex items-center justify-between">
           <PageTitle title="Boekingen" />
 
-          {/* Filters: Trip Select + Search Bar */}
+          {/* Filters: Trip Select + Search Bar + Dev Import */}
           <div className="flex items-center gap-3">
+            <BookingImportButton onImportComplete={loadBookings} />
             {/* Trip Filter Dropdown */}
             <SelectField
               value={selectedTripId || 'all'}
