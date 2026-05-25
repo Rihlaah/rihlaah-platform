@@ -297,6 +297,10 @@ export const cities = [
 // Hotels list organized by city
 export const hotelsByCity = {
   Mekka: [
+    {
+      value: 'The Address Hotel Jabal Omar',
+      label: 'The Address Hotel Jabal Omar',
+    },
     { value: 'Fairmont Makkah Clock Royal Tower', label: 'Fairmont Makkah Clock Royal Tower' },
     { value: 'Swissotel Makkah', label: 'Swissotel Makkah' },
     { value: 'Raffles Makkah Palace', label: 'Raffles Makkah Palace' },
@@ -324,6 +328,7 @@ export const hotelsByCity = {
     { value: 'Makkah Holiday Inn', label: 'Makkah Holiday Inn' },
   ],
   Medina: [
+    { value: 'Jayden Madinah', label: 'Jayden Madinah' },
     { value: 'Anwar Al Madinah Movenpick', label: 'Anwar Al Madinah Movenpick' },
     { value: 'Dar Al Hijra InterContinental', label: 'Dar Al Hijra InterContinental' },
     { value: 'Crowne Plaza Madinah', label: 'Crowne Plaza Madinah' },
