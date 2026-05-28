@@ -38,7 +38,7 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 
-const PLATFORM_FEE_RATE = 0.03;
+const PLATFORM_FEE_RATE = 0;
 
 // ── Error Classes ───────────────────────────────────────────────────────
 
