@@ -1,0 +1,182 @@
+import { getOrganizationBranding } from '@/lib/actions/branding';
+import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+export interface ReinviteResult {
+  success: boolean;
+  message: string;
+  requiresConfirmation?: boolean;
+}
+
+interface PilgrimRecord {
+  id: string;
+  first_name: string | null;
+  email: string | null;
+  organization_id: string;
+  auth_user_id: string | null;
+}
+
+async function fetchPilgrim(pilgrimId: string): Promise<PilgrimRecord | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('id, first_name, email, organization_id, auth_user_id')
+    .eq('id', pilgrimId)
+    .single();
+
+  if (error || !data) {
+    console.error('[reinvite] Error fetching pilgrim:', error);
+    return null;
+  }
+  return data as PilgrimRecord;
+}
+
+function validatePilgrim(pilgrim: PilgrimRecord): string | null {
+  if (!pilgrim.email) {
+    return 'Deze pelgrim heeft geen e-mailadres.';
+  }
+  if (!pilgrim.auth_user_id) {
+    return 'Deze pelgrim heeft geen gekoppeld account.';
+  }
+  return null;
+}
+
+async function fetchUserId(authUserId: string, organizationId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('users')
+    .select('id')
+    .eq('auth_user_id', authUserId)
+    .eq('organization_id', organizationId)
+    .single();
+  return data?.id ?? null;
+}
+
+async function isWithinActivationWindow(userId: string, organizationId: string): Promise<boolean> {
+  await getSupabaseAdmin().rpc('update_pilgrim_status_for_user', {
+    p_user_id: userId,
+    p_organization_id: organizationId,
+  });
+
+  const { data } = await getSupabaseAdmin()
+    .from('users')
+    .select('status')
+    .eq('id', userId)
+    .eq('organization_id', organizationId)
+    .single();
+
+  return data?.status === 'active';
+}
+
+async function fetchUpcomingTripName(pilgrimId: string): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  const today = new Date().toISOString().split('T')[0];
+
+  const { data: upcoming } = await supabase
+    .from('trip_pilgrims')
+    .select('trips(name, start_date)')
+    .eq('pilgrim_id', pilgrimId)
+    .gte('trips.start_date', today)
+    .order('trips.start_date', { ascending: true })
+    .limit(1)
+    .single();
+
+  if (upcoming?.trips && !Array.isArray(upcoming.trips)) {
+    return (upcoming.trips as { name: string }).name ?? null;
+  }
+
+  const { data: recent } = await supabase
+    .from('trip_pilgrims')
+    .select('trips(name, start_date)')
+    .eq('pilgrim_id', pilgrimId)
+    .order('trips.start_date', { ascending: false })
+    .limit(1)
+    .single();
+
+  if (recent?.trips && !Array.isArray(recent.trips)) {
+    return (recent.trips as { name: string }).name ?? null;
+  }
+
+  return null;
+}
+
+async function buildAndSendEmail(params: {
+  email: string;
+  firstName: string | null;
+  pilgrimId: string;
+  organizationId: string;
+}): Promise<boolean> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
+  const { data: linkData, error: linkError } = await getSupabaseAdmin().auth.admin.generateLink({
+    type: 'recovery',
+    email: params.email,
+    options: { redirectTo: `${siteUrl}/reset-password` },
+  });
+
+  if (linkError || !linkData?.properties?.action_link) {
+    console.error('[reinvite] Error generating activation link:', linkError);
+    return false;
+  }
+
+  const [tripName, { branding }] = await Promise.all([
+    fetchUpcomingTripName(params.pilgrimId),
+    getOrganizationBranding(params.organizationId),
+  ]);
+
+  await sendBrandedActivationEmail({
+    to: params.email,
+    firstName: params.firstName || 'Beste klant',
+    tripName: tripName ?? undefined,
+    activationLink: linkData.properties.action_link,
+    branding,
+    ccOrganization: true,
+    organizationId: params.organizationId,
+  });
+
+  return true;
+}
+
+export async function reinvitePilgrim(pilgrimId: string, force = false): Promise<ReinviteResult> {
+  try {
+    const pilgrim = await fetchPilgrim(pilgrimId);
+    if (!pilgrim) {
+      return { success: false, message: 'Pelgrim niet gevonden.' };
+    }
+
+    const validationError = validatePilgrim(pilgrim);
+    if (validationError) {
+      return { success: false, message: validationError };
+    }
+
+    const userId = await fetchUserId(pilgrim.auth_user_id!, pilgrim.organization_id);
+    if (!userId) {
+      return { success: false, message: 'Gebruikersaccount niet gevonden.' };
+    }
+
+    const withinWindow = await isWithinActivationWindow(userId, pilgrim.organization_id);
+
+    if (!withinWindow && !force) {
+      return {
+        success: false,
+        requiresConfirmation: true,
+        message:
+          'Deze pelgrim valt buiten het activatievenster van hun reis. Wil je toch een uitnodiging sturen?',
+      };
+    }
+
+    const sent = await buildAndSendEmail({
+      email: pilgrim.email!,
+      firstName: pilgrim.first_name,
+      pilgrimId,
+      organizationId: pilgrim.organization_id,
+    });
+
+    if (!sent) {
+      return { success: false, message: 'Versturen van e-mail mislukt.' };
+    }
+
+    return { success: true, message: 'Uitnodiging is verstuurd.' };
+  } catch (error) {
+    console.error('[reinvite] Unexpected error:', error);
+    return { success: false, message: 'Er is een fout opgetreden.' };
+  }
+}

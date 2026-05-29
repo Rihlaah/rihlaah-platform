@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
+import { reinvitePilgrim, resetPilgrimPassword } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
 import {
   clearPilgrimPhotoUpload,
@@ -2007,7 +2007,10 @@ interface BeheerSectionProps {
   saving: boolean;
   isResettingPassword: boolean;
   resetPasswordMessage: { type: 'success' | 'error'; message: string } | null;
+  isReinviting: boolean;
+  reinviteMessage: { type: 'success' | 'error'; message: string } | null;
   onResetPassword: () => void;
+  onReinvite: () => void;
   onStatusToggle: () => void;
   onDeleteClick: () => void;
 }
@@ -2018,7 +2021,10 @@ function BeheerSection({
   saving,
   isResettingPassword,
   resetPasswordMessage,
+  isReinviting,
+  reinviteMessage,
   onResetPassword,
+  onReinvite,
   onStatusToggle,
   onDeleteClick,
 }: BeheerSectionProps) {
@@ -2030,6 +2036,13 @@ function BeheerSection({
           className={`mb-4 rounded-lg p-3 ${resetPasswordMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
         >
           {resetPasswordMessage.message}
+        </div>
+      )}
+      {reinviteMessage && (
+        <div
+          className={`mb-4 rounded-lg p-3 ${reinviteMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
+        >
+          {reinviteMessage.message}
         </div>
       )}
       <div className="flex flex-wrap gap-3">
@@ -2044,9 +2057,12 @@ function BeheerSection({
         </button>
         <button
           type="button"
-          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
+          onClick={onReinvite}
+          disabled={isReinviting || !pilgrim?.email || !pilgrim?.auth_user_id}
+          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+          title={!pilgrim?.auth_user_id ? 'Pelgrim heeft geen gekoppeld account' : undefined}
         >
-          Opnieuw uitnodigen
+          {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
         </button>
         <button
           type="button"
@@ -2156,6 +2172,11 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [showAttachmentModal, setShowAttachmentModal] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [resetPasswordMessage, setResetPasswordMessage] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [isReinviting, setIsReinviting] = useState(false);
+  const [reinviteMessage, setReinviteMessage] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
@@ -2555,6 +2576,38 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setResetPasswordMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
     } finally {
       setIsResettingPassword(false);
+    }
+  };
+
+  const handleReinvite = async (force = false) => {
+    if (!pilgrimId) {
+      return;
+    }
+
+    setIsReinviting(true);
+    setReinviteMessage(null);
+
+    try {
+      const result = await reinvitePilgrim(pilgrimId, force);
+
+      if (result.requiresConfirmation) {
+        setIsReinviting(false);
+        if (window.confirm(result.message)) {
+          await handleReinvite(true);
+        }
+        return;
+      }
+
+      if (result.success) {
+        setReinviteMessage({ type: 'success', message: result.message });
+      } else {
+        setReinviteMessage({ type: 'error', message: result.message });
+      }
+    } catch (err: unknown) {
+      console.error('Error reinviting pilgrim:', err);
+      setReinviteMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
+    } finally {
+      setIsReinviting(false);
     }
   };
 
@@ -2966,7 +3019,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             saving={saving}
             isResettingPassword={isResettingPassword}
             resetPasswordMessage={resetPasswordMessage}
+            isReinviting={isReinviting}
+            reinviteMessage={reinviteMessage}
             onResetPassword={() => void handleResetPassword()}
+            onReinvite={() => void handleReinvite()}
             onStatusToggle={() => void handleStatusToggle()}
             onDeleteClick={handleDeleteClick}
           />
