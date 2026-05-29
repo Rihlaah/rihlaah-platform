@@ -5,9 +5,9 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import {
-  getEarliestReinviteDate,
   reinvitePilgrim,
   resetPilgrimPassword,
+  syncWindowStatus,
   updatePilgrimUserStatus,
 } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
@@ -2370,8 +2370,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setReinviteAvailableFrom(null);
       return;
     }
-    getEarliestReinviteDate(pilgrimId)
-      .then(setReinviteAvailableFrom)
+    syncWindowStatus(pilgrimId)
+      .then(({ isActive, availableFrom }) => {
+        if (isActive) {
+          setPilgrimUser((prev) => (prev ? { ...prev, status: 'active' } : prev));
+          setReinviteAvailableFrom(null);
+        } else {
+          setReinviteAvailableFrom(availableFrom);
+        }
+      })
       .catch(() => null);
   }, [pilgrimId, pilgrimUser?.status]);
 

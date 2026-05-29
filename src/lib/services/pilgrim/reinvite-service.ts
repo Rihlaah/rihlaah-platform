@@ -134,7 +134,7 @@ async function buildAndSendEmail(params: {
   return true;
 }
 
-export async function getEarliestReinviteDate(pilgrimId: string): Promise<string | null> {
+async function computeEarliestWindowDate(pilgrimId: string): Promise<string | null> {
   const today = new Date().toISOString().split('T')[0];
 
   const { data, error } = await getSupabaseAdmin()
@@ -171,6 +171,31 @@ export async function getEarliestReinviteDate(pilgrimId: string): Promise<string
   }
 
   return earliest.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+export interface WindowStatus {
+  isActive: boolean;
+  availableFrom: string | null;
+}
+
+export async function syncWindowStatus(pilgrimId: string): Promise<WindowStatus> {
+  const pilgrim = await fetchPilgrim(pilgrimId);
+  if (!pilgrim?.auth_user_id) {
+    return { isActive: false, availableFrom: null };
+  }
+
+  const userId = await fetchUserId(pilgrim.auth_user_id, pilgrim.organization_id);
+  if (!userId) {
+    return { isActive: false, availableFrom: null };
+  }
+
+  const isActive = await isWithinActivationWindow(userId, pilgrim.organization_id);
+  if (isActive) {
+    return { isActive: true, availableFrom: null };
+  }
+
+  const availableFrom = await computeEarliestWindowDate(pilgrimId);
+  return { isActive: false, availableFrom };
 }
 
 export async function reinvitePilgrim(pilgrimId: string): Promise<ReinviteResult> {
