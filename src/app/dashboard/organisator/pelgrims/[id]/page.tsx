@@ -2062,17 +2062,7 @@ function BeheerSection({
         >
           {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
         </button>
-        <span
-          title={
-            !pilgrim?.auth_user_id
-              ? 'Pelgrim heeft geen gekoppeld account'
-              : pilgrimUser?.status !== 'active'
-                ? reinviteAvailableFrom
-                  ? `Beschikbaar vanaf ${reinviteAvailableFrom}`
-                  : 'Pelgrim heeft geen aankomende reis binnen een activatievenster'
-                : undefined
-          }
-        >
+        <span className="group relative inline-block">
           <button
             type="button"
             onClick={onReinvite}
@@ -2086,6 +2076,15 @@ function BeheerSection({
           >
             {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
           </button>
+          {(!pilgrim?.auth_user_id || pilgrimUser?.status !== 'active') && (
+            <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
+              {!pilgrim?.auth_user_id
+                ? 'Pelgrim heeft geen gekoppeld account'
+                : reinviteAvailableFrom
+                  ? `Beschikbaar vanaf ${reinviteAvailableFrom}`
+                  : 'Pelgrim heeft geen aankomende reis binnen een activatievenster'}
+            </span>
+          )}
         </span>
         <button
           type="button"
