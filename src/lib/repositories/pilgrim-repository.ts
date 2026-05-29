@@ -849,48 +849,65 @@ async function filterAvailablePilgrims(
   tripId: string,
   organizationId: string,
 ): Promise<Pilgrim[]> {
-  const { data: activeTrips, error: tripsError } = await supabase
+  const { data: targetTrip, error: targetTripError } = await supabase
     .from('trips')
-    .select('id, status')
+    .select('start_date, end_date')
+    .eq('id', tripId)
+    .single();
+
+  if (targetTripError || !targetTrip) {
+    console.error('Error fetching target trip:', targetTripError);
+    throw new Error('Target trip not found');
+  }
+
+  // Strict overlap: same-day boundary (A.end == B.start) is NOT an overlap
+  const { data: overlappingTrips, error: tripsError } = await supabase
+    .from('trips')
+    .select('id')
     .eq('organization_id', organizationId)
-    .in('status', ['on_trip', 'planned']);
+    .neq('id', tripId)
+    .lt('start_date', targetTrip.end_date)
+    .gt('end_date', targetTrip.start_date);
 
   if (tripsError) {
-    console.error('Error fetching active trips:', tripsError);
+    console.error('Error fetching overlapping trips:', tripsError);
     throw new Error(`Database error: ${tripsError.message}`);
   }
 
-  if (!activeTrips || activeTrips.length === 0) {
-    return allPilgrims;
-  }
-
-  return fetchPilgrimsNotLinkedToActiveTrips(
-    allPilgrims,
-    activeTrips.map((trip) => trip.id),
-    tripId,
-  );
-}
-
-async function fetchPilgrimsNotLinkedToActiveTrips(
-  allPilgrims: Pilgrim[],
-  activeTripIds: string[],
-  _tripId: string,
-): Promise<Pilgrim[]> {
-  const { data: linkedPilgrims, error: linkedError } = await supabase
+  const { data: alreadyOnTrip, error: alreadyOnTripError } = await supabase
     .from('trip_pilgrims')
-    .select('pilgrim_id, trip_id')
-    .in('trip_id', activeTripIds);
+    .select('pilgrim_id')
+    .eq('trip_id', tripId);
 
-  if (linkedError) {
-    console.error('Error fetching linked pilgrims:', linkedError);
-    throw new Error(`Database error: ${linkedError.message}`);
+  if (alreadyOnTripError) {
+    console.error('Error fetching pilgrims on target trip:', alreadyOnTripError);
+    throw new Error(`Database error: ${alreadyOnTripError.message}`);
   }
 
-  const linkedPilgrimIds = new Set(
-    (linkedPilgrims ?? []).map((tp: { pilgrim_id: string }) => tp.pilgrim_id),
+  const excludedIds = new Set<string>(
+    (alreadyOnTrip ?? []).map((tp: { pilgrim_id: string }) => tp.pilgrim_id),
   );
 
-  return allPilgrims.filter((pilgrim) => !linkedPilgrimIds.has(pilgrim.id));
+  if (overlappingTrips && overlappingTrips.length > 0) {
+    const { data: linkedToOverlapping, error: linkedError } = await supabase
+      .from('trip_pilgrims')
+      .select('pilgrim_id')
+      .in(
+        'trip_id',
+        overlappingTrips.map((t: { id: string }) => t.id),
+      );
+
+    if (linkedError) {
+      console.error('Error fetching pilgrims on overlapping trips:', linkedError);
+      throw new Error(`Database error: ${linkedError.message}`);
+    }
+
+    (linkedToOverlapping ?? []).forEach((tp: { pilgrim_id: string }) =>
+      excludedIds.add(tp.pilgrim_id),
+    );
+  }
+
+  return allPilgrims.filter((pilgrim) => !excludedIds.has(pilgrim.id));
 }
 
 // eslint-disable-next-line max-lines-per-function -- will be split in phase 5E
