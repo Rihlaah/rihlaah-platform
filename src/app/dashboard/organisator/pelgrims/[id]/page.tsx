@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import {
+  getEarliestReinviteDate,
   reinvitePilgrim,
   resetPilgrimPassword,
   updatePilgrimUserStatus,
@@ -2013,6 +2014,7 @@ interface BeheerSectionProps {
   resetPasswordMessage: { type: 'success' | 'error'; message: string } | null;
   isReinviting: boolean;
   reinviteMessage: { type: 'success' | 'error'; message: string } | null;
+  reinviteAvailableFrom: string | null;
   onResetPassword: () => void;
   onReinvite: () => void;
   onStatusToggle: () => void;
@@ -2027,6 +2029,7 @@ function BeheerSection({
   resetPasswordMessage,
   isReinviting,
   reinviteMessage,
+  reinviteAvailableFrom,
   onResetPassword,
   onReinvite,
   onStatusToggle,
@@ -2059,26 +2062,31 @@ function BeheerSection({
         >
           {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
         </button>
-        <button
-          type="button"
-          onClick={onReinvite}
-          disabled={
-            isReinviting ||
-            !pilgrim?.email ||
-            !pilgrim?.auth_user_id ||
-            pilgrimUser?.status !== 'active'
-          }
-          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+        <span
           title={
             !pilgrim?.auth_user_id
               ? 'Pelgrim heeft geen gekoppeld account'
               : pilgrimUser?.status !== 'active'
-                ? 'Uitnodiging sturen is alleen mogelijk als de pelgrim actief is binnen het activatievenster van hun reis'
+                ? reinviteAvailableFrom
+                  ? `Beschikbaar vanaf ${reinviteAvailableFrom}`
+                  : 'Pelgrim heeft geen aankomende reis binnen een activatievenster'
                 : undefined
           }
         >
-          {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
-        </button>
+          <button
+            type="button"
+            onClick={onReinvite}
+            disabled={
+              isReinviting ||
+              !pilgrim?.email ||
+              !pilgrim?.auth_user_id ||
+              pilgrimUser?.status !== 'active'
+            }
+            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
+          </button>
+        </span>
         <button
           type="button"
           onClick={onStatusToggle}
@@ -2195,6 +2203,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [reinviteAvailableFrom, setReinviteAvailableFrom] = useState<string | null>(null);
 
   // Close note action menu on outside click
   useEffect(() => {
@@ -2347,6 +2356,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       void loadPilgrim();
     }
   }, [user, pilgrimId, loadPilgrim]);
+
+  useEffect(() => {
+    if (!pilgrimId || pilgrimUser?.status === 'active') {
+      setReinviteAvailableFrom(null);
+      return;
+    }
+    getEarliestReinviteDate(pilgrimId)
+      .then(setReinviteAvailableFrom)
+      .catch(() => null);
+  }, [pilgrimId, pilgrimUser?.status]);
 
   useLazyDocumentsLoad({
     pilgrimId,
@@ -3034,6 +3053,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             resetPasswordMessage={resetPasswordMessage}
             isReinviting={isReinviting}
             reinviteMessage={reinviteMessage}
+            reinviteAvailableFrom={reinviteAvailableFrom}
             onResetPassword={() => void handleResetPassword()}
             onReinvite={() => void handleReinvite()}
             onStatusToggle={() => void handleStatusToggle()}

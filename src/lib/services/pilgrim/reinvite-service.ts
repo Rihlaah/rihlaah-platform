@@ -134,6 +134,45 @@ async function buildAndSendEmail(params: {
   return true;
 }
 
+export async function getEarliestReinviteDate(pilgrimId: string): Promise<string | null> {
+  const today = new Date().toISOString().split('T')[0];
+
+  const { data, error } = await getSupabaseAdmin()
+    .from('trip_pilgrims')
+    .select('trips(start_date, show_schedule_days_before_departure)')
+    .eq('pilgrim_id', pilgrimId)
+    .gte('trips.start_date', today);
+
+  if (error || !data) {
+    return null;
+  }
+
+  let earliest: Date | null = null;
+
+  for (const row of data) {
+    const trip = row.trips as unknown as {
+      start_date: string;
+      show_schedule_days_before_departure: number | null;
+    } | null;
+    if (!trip?.start_date) {
+      continue;
+    }
+
+    const windowOpen = new Date(trip.start_date);
+    windowOpen.setDate(windowOpen.getDate() - (trip.show_schedule_days_before_departure ?? 0));
+
+    if (!earliest || windowOpen < earliest) {
+      earliest = windowOpen;
+    }
+  }
+
+  if (!earliest) {
+    return null;
+  }
+
+  return earliest.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 export async function reinvitePilgrim(pilgrimId: string): Promise<ReinviteResult> {
   try {
     const pilgrim = await fetchPilgrim(pilgrimId);
