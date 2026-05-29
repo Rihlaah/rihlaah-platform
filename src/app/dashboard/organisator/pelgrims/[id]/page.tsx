@@ -2062,9 +2062,20 @@ function BeheerSection({
         <button
           type="button"
           onClick={onReinvite}
-          disabled={isReinviting || !pilgrim?.email || !pilgrim?.auth_user_id}
+          disabled={
+            isReinviting ||
+            !pilgrim?.email ||
+            !pilgrim?.auth_user_id ||
+            pilgrimUser?.status !== 'active'
+          }
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-          title={!pilgrim?.auth_user_id ? 'Pelgrim heeft geen gekoppeld account' : undefined}
+          title={
+            !pilgrim?.auth_user_id
+              ? 'Pelgrim heeft geen gekoppeld account'
+              : pilgrimUser?.status !== 'active'
+                ? 'Uitnodiging sturen is alleen mogelijk als de pelgrim actief is binnen het activatievenster van hun reis'
+                : undefined
+          }
         >
           {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
         </button>
@@ -2589,7 +2600,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
   };
 
-  const handleReinvite = async (force = false) => {
+  const handleReinvite = async () => {
     if (!pilgrimId) {
       return;
     }
@@ -2598,15 +2609,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     setReinviteMessage(null);
 
     try {
-      const result = await reinvitePilgrim(pilgrimId, force);
-
-      if (result.requiresConfirmation) {
-        setIsReinviting(false);
-        if (window.confirm(result.message)) {
-          await handleReinvite(true);
-        }
-        return;
-      }
+      const result = await reinvitePilgrim(pilgrimId);
 
       if (result.success) {
         setReinviteMessage({ type: 'success', message: result.message });

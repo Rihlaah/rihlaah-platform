@@ -9,8 +9,8 @@ export async function resetPilgrimPassword(pilgrimId: string) {
   return resetPassword(pilgrimId);
 }
 
-export async function reinvitePilgrim(pilgrimId: string, force = false) {
-  return reinvite(pilgrimId, force);
+export async function reinvitePilgrim(pilgrimId: string) {
+  return reinvite(pilgrimId);
 }
 
 export async function updatePilgrimUserStatus(

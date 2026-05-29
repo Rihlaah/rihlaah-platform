@@ -5,7 +5,6 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 export interface ReinviteResult {
   success: boolean;
   message: string;
-  requiresConfirmation?: boolean;
 }
 
 interface PilgrimRecord {
@@ -135,7 +134,7 @@ async function buildAndSendEmail(params: {
   return true;
 }
 
-export async function reinvitePilgrim(pilgrimId: string, force = false): Promise<ReinviteResult> {
+export async function reinvitePilgrim(pilgrimId: string): Promise<ReinviteResult> {
   try {
     const pilgrim = await fetchPilgrim(pilgrimId);
     if (!pilgrim) {
@@ -154,12 +153,11 @@ export async function reinvitePilgrim(pilgrimId: string, force = false): Promise
 
     const withinWindow = await isWithinActivationWindow(userId, pilgrim.organization_id);
 
-    if (!withinWindow && !force) {
+    if (!withinWindow) {
       return {
         success: false,
-        requiresConfirmation: true,
         message:
-          'Deze pelgrim valt buiten het activatievenster van hun reis. Wil je toch een uitnodiging sturen?',
+          'Uitnodiging sturen is alleen mogelijk als de pelgrim binnen het activatievenster van hun reis valt.',
       };
     }
 
