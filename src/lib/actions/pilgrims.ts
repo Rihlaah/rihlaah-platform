@@ -3,6 +3,7 @@
 import { updatePilgrimDocumentStatus as updateDocStatus } from '@/lib/services/pilgrim/document-status-service';
 import { resetPilgrimPassword as resetPassword } from '@/lib/services/pilgrim/password-reset-service';
 import { reinvitePilgrim as reinvite } from '@/lib/services/pilgrim/reinvite-service';
+import { updatePilgrimUserStatus as updateStatus } from '@/lib/services/pilgrim/update-status-service';
 
 export async function resetPilgrimPassword(pilgrimId: string) {
   return resetPassword(pilgrimId);
@@ -10,6 +11,13 @@ export async function resetPilgrimPassword(pilgrimId: string) {
 
 export async function reinvitePilgrim(pilgrimId: string, force = false) {
   return reinvite(pilgrimId, force);
+}
+
+export async function updatePilgrimUserStatus(
+  userId: string,
+  status: 'active' | 'inactive' | 'pending',
+) {
+  return updateStatus(userId, status);
 }
 
 export async function updatePilgrimDocumentStatus(

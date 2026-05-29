@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { reinvitePilgrim, resetPilgrimPassword } from '@/lib/actions/pilgrims';
+import {
+  reinvitePilgrim,
+  resetPilgrimPassword,
+  updatePilgrimUserStatus,
+} from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
 import {
   clearPilgrimPhotoUpload,
@@ -2533,8 +2537,14 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       const currentStatus = pilgrimUser.status || 'active';
       const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
 
-      const updatedUser = await userService.updateStatus(pilgrimUser.id, newStatus);
-      setPilgrimUser(updatedUser as PilgrimUser);
+      const result = await updatePilgrimUserStatus(pilgrimUser.id, newStatus);
+
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+
+      setPilgrimUser({ ...pilgrimUser, status: newStatus });
     } catch (err: unknown) {
       console.error('Error updating pilgrim status:', err);
       setError(
