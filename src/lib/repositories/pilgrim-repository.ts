@@ -156,7 +156,7 @@ async function createUserRecord(
       last_name: pilgrimData.last_name,
       role: ['pilgrim'],
       organization_id: pilgrimData.organization_id,
-      status: params.status ?? 'active',
+      status: params.status ?? 'inactive',
       created_by: params.createdBy ?? null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),

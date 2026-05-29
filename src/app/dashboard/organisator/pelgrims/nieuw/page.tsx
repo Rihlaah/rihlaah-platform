@@ -71,7 +71,7 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   medical_conditions: '',
   wheelchair: false,
   preferred_contact_method: '',
-  status: 'active',
+  status: 'inactive',
   document_verification_status: 'Incomplete',
   app_version: '1.0.1',
 };
