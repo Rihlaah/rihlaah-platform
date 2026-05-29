@@ -54,7 +54,7 @@ export async function updatePilgrimUserStatus(
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
   }
 
-  if (!hasRole(requestingUser.role, 'organisator') && !hasRole(requestingUser.role, 'admin')) {
+  if (!hasRole(requestingUser.role, 'organizer') && !hasRole(requestingUser.role, 'admin')) {
     return { success: false, message: 'Alleen organisatoren en admins mogen accounts aanpassen.' };
   }
 
