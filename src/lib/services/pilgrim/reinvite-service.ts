@@ -134,68 +134,67 @@ async function buildAndSendEmail(params: {
   return true;
 }
 
-async function computeEarliestWindowDate(pilgrimId: string): Promise<string | null> {
-  const today = new Date().toISOString().split('T')[0];
-
-  const { data, error } = await getSupabaseAdmin()
-    .from('trip_pilgrims')
-    .select('trips(start_date, show_schedule_days_before_departure)')
-    .eq('pilgrim_id', pilgrimId)
-    .gte('trips.start_date', today);
-
-  if (error || !data) {
-    return null;
-  }
-
-  let earliest: Date | null = null;
-
-  for (const row of data) {
-    const trip = row.trips as unknown as {
-      start_date: string;
-      show_schedule_days_before_departure: number | null;
-    } | null;
-    if (!trip?.start_date) {
-      continue;
-    }
-
-    const windowOpen = new Date(trip.start_date);
-    windowOpen.setDate(windowOpen.getDate() - (trip.show_schedule_days_before_departure ?? 0));
-
-    if (!earliest || windowOpen < earliest) {
-      earliest = windowOpen;
-    }
-  }
-
-  if (!earliest) {
-    return null;
-  }
-
-  return earliest.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
 export interface WindowStatus {
-  isActive: boolean;
+  isWindowOpen: boolean;
   availableFrom: string | null;
 }
 
-export async function syncWindowStatus(pilgrimId: string): Promise<WindowStatus> {
-  const pilgrim = await fetchPilgrim(pilgrimId);
-  if (!pilgrim?.auth_user_id) {
-    return { isActive: false, availableFrom: null };
+export async function computeWindowStatus(pilgrimId: string): Promise<WindowStatus> {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const { data, error } = await getSupabaseAdmin()
+    .from('trip_pilgrims')
+    .select(
+      'trips(start_date, end_date, show_schedule_days_before_departure, auto_deactivate_pilgrims_days_after_trip)',
+    )
+    .eq('pilgrim_id', pilgrimId);
+
+  if (error || !data) {
+    return { isWindowOpen: false, availableFrom: null };
   }
 
-  const userId = await fetchUserId(pilgrim.auth_user_id, pilgrim.organization_id);
-  if (!userId) {
-    return { isActive: false, availableFrom: null };
+  type TripRow = {
+    start_date: string;
+    end_date: string;
+    show_schedule_days_before_departure: number | null;
+    auto_deactivate_pilgrims_days_after_trip: number | null;
+  };
+
+  let earliestFutureOpen: Date | null = null;
+
+  for (const row of data) {
+    const trip = row.trips as unknown as TripRow | null;
+    if (!trip?.start_date || !trip?.end_date) {
+      continue;
+    }
+
+    const windowStart = new Date(trip.start_date);
+    windowStart.setDate(windowStart.getDate() - (trip.show_schedule_days_before_departure ?? 0));
+    windowStart.setHours(0, 0, 0, 0);
+
+    const windowEnd = new Date(trip.end_date);
+    windowEnd.setDate(windowEnd.getDate() + (trip.auto_deactivate_pilgrims_days_after_trip ?? 0));
+    windowEnd.setHours(23, 59, 59, 999);
+
+    if (today >= windowStart && today <= windowEnd) {
+      return { isWindowOpen: true, availableFrom: null };
+    }
+
+    if (windowStart > today && (!earliestFutureOpen || windowStart < earliestFutureOpen)) {
+      earliestFutureOpen = windowStart;
+    }
   }
 
-  const isActive = await isWithinActivationWindow(userId, pilgrim.organization_id);
-  if (isActive) {
-    return { isActive: true, availableFrom: null };
-  }
+  const availableFrom = earliestFutureOpen
+    ? earliestFutureOpen.toLocaleDateString('nl-NL', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : null;
 
-  const availableFrom = await computeEarliestWindowDate(pilgrimId);
-  return { isActive: false, availableFrom };
+  return { isWindowOpen: false, availableFrom };
 }
 
 export async function reinvitePilgrim(pilgrimId: string): Promise<ReinviteResult> {

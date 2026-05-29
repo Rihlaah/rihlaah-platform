@@ -5,9 +5,9 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import {
+  computeWindowStatus,
   reinvitePilgrim,
   resetPilgrimPassword,
-  syncWindowStatus,
   updatePilgrimUserStatus,
 } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
@@ -2015,6 +2015,7 @@ interface BeheerSectionProps {
   isReinviting: boolean;
   reinviteMessage: { type: 'success' | 'error'; message: string } | null;
   reinviteAvailableFrom: string | null;
+  isWindowOpen: boolean;
   onResetPassword: () => void;
   onReinvite: () => void;
   onStatusToggle: () => void;
@@ -2030,6 +2031,7 @@ function BeheerSection({
   isReinviting,
   reinviteMessage,
   reinviteAvailableFrom,
+  isWindowOpen,
   onResetPassword,
   onReinvite,
   onStatusToggle,
@@ -2066,17 +2068,12 @@ function BeheerSection({
           <button
             type="button"
             onClick={onReinvite}
-            disabled={
-              isReinviting ||
-              !pilgrim?.email ||
-              !pilgrim?.auth_user_id ||
-              pilgrimUser?.status !== 'active'
-            }
+            disabled={isReinviting || !pilgrim?.email || !pilgrim?.auth_user_id || !isWindowOpen}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
           </button>
-          {(!pilgrim?.auth_user_id || pilgrimUser?.status !== 'active') && (
+          {(!pilgrim?.auth_user_id || !isWindowOpen) && (
             <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
               {!pilgrim?.auth_user_id
                 ? 'Pelgrim heeft geen gekoppeld account'
@@ -2090,12 +2087,12 @@ function BeheerSection({
           <button
             type="button"
             onClick={onStatusToggle}
-            disabled={saving || !pilgrimUser || pilgrimUser?.status !== 'active'}
+            disabled={saving || !pilgrimUser || (pilgrimUser.status !== 'active' && !isWindowOpen)}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {getActivateDeactivateLabel(pilgrimUser, saving)}
           </button>
-          {pilgrimUser && pilgrimUser.status !== 'active' && (
+          {pilgrimUser && pilgrimUser.status !== 'active' && !isWindowOpen && (
             <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
               {reinviteAvailableFrom
                 ? `Beschikbaar vanaf ${reinviteAvailableFrom}`
@@ -2211,6 +2208,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [isWindowOpen, setIsWindowOpen] = useState<boolean>(false);
   const [reinviteAvailableFrom, setReinviteAvailableFrom] = useState<string | null>(null);
 
   // Close note action menu on outside click
@@ -2366,18 +2364,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }, [user, pilgrimId, loadPilgrim]);
 
   useEffect(() => {
-    if (!pilgrimId || pilgrimUser?.status === 'active') {
+    if (!pilgrimId) {
+      setIsWindowOpen(false);
       setReinviteAvailableFrom(null);
       return;
     }
-    syncWindowStatus(pilgrimId)
-      .then(({ isActive, availableFrom }) => {
-        if (isActive) {
-          setPilgrimUser((prev) => (prev ? { ...prev, status: 'active' } : prev));
-          setReinviteAvailableFrom(null);
-        } else {
-          setReinviteAvailableFrom(availableFrom);
-        }
+    computeWindowStatus(pilgrimId)
+      .then(({ isWindowOpen: open, availableFrom }) => {
+        setIsWindowOpen(open);
+        setReinviteAvailableFrom(open ? null : availableFrom);
       })
       .catch(() => null);
   }, [pilgrimId, pilgrimUser?.status]);
@@ -3069,6 +3064,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             isReinviting={isReinviting}
             reinviteMessage={reinviteMessage}
             reinviteAvailableFrom={reinviteAvailableFrom}
+            isWindowOpen={isWindowOpen}
             onResetPassword={() => void handleResetPassword()}
             onReinvite={() => void handleReinvite()}
             onStatusToggle={() => void handleStatusToggle()}
