@@ -2086,14 +2086,23 @@ function BeheerSection({
             </span>
           )}
         </span>
-        <button
-          type="button"
-          onClick={onStatusToggle}
-          disabled={saving || !pilgrimUser}
-          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {getActivateDeactivateLabel(pilgrimUser, saving)}
-        </button>
+        <span className="group relative inline-block">
+          <button
+            type="button"
+            onClick={onStatusToggle}
+            disabled={saving || !pilgrimUser || pilgrimUser?.status !== 'active'}
+            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {getActivateDeactivateLabel(pilgrimUser, saving)}
+          </button>
+          {pilgrimUser && pilgrimUser.status !== 'active' && (
+            <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
+              {reinviteAvailableFrom
+                ? `Beschikbaar vanaf ${reinviteAvailableFrom}`
+                : 'Pelgrim heeft geen aankomende reis binnen een activatievenster'}
+            </span>
+          )}
+        </span>
         <button
           type="button"
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
