@@ -2022,6 +2022,120 @@ interface BeheerSectionProps {
   onDeleteClick: () => void;
 }
 
+type StatusMessage = { type: 'success' | 'error'; message: string };
+
+function ActionMessageBanner({ message }: { message: StatusMessage | null }) {
+  if (!message) {
+    return null;
+  }
+  const colorClasses =
+    message.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+  return <div className={`mb-4 rounded-lg p-3 ${colorClasses}`}>{message.message}</div>;
+}
+
+function getReinviteTooltipText(args: {
+  hasAuthAccount: boolean;
+  availableFrom: string | null;
+}): string {
+  if (!args.hasAuthAccount) {
+    return 'Pelgrim heeft geen gekoppeld account';
+  }
+  if (args.availableFrom) {
+    return `Beschikbaar vanaf ${args.availableFrom}`;
+  }
+  return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
+}
+
+function getActivationWindowTooltipText(availableFrom: string | null): string {
+  if (availableFrom) {
+    return `Beschikbaar vanaf ${availableFrom}`;
+  }
+  return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
+}
+
+function TooltipText({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
+      {children}
+    </span>
+  );
+}
+
+interface ReinviteButtonProps {
+  pilgrim: Pilgrim;
+  isReinviting: boolean;
+  isWindowOpen: boolean;
+  reinviteAvailableFrom: string | null;
+  onReinvite: () => void;
+}
+
+function ReinviteButton({
+  pilgrim,
+  isReinviting,
+  isWindowOpen,
+  reinviteAvailableFrom,
+  onReinvite,
+}: ReinviteButtonProps) {
+  const hasAuthAccount = Boolean(pilgrim?.auth_user_id);
+  const hasEmail = Boolean(pilgrim?.email);
+  const disabled = isReinviting || !hasEmail || !hasAuthAccount || !isWindowOpen;
+  const showTooltip = !hasAuthAccount || !isWindowOpen;
+
+  return (
+    <span className="group relative inline-block">
+      <button
+        type="button"
+        onClick={onReinvite}
+        disabled={disabled}
+        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
+      </button>
+      {showTooltip && (
+        <TooltipText>
+          {getReinviteTooltipText({ hasAuthAccount, availableFrom: reinviteAvailableFrom })}
+        </TooltipText>
+      )}
+    </span>
+  );
+}
+
+interface StatusToggleButtonProps {
+  pilgrimUser: PilgrimUser | null;
+  saving: boolean;
+  isWindowOpen: boolean;
+  reinviteAvailableFrom: string | null;
+  onStatusToggle: () => void;
+}
+
+function StatusToggleButton({
+  pilgrimUser,
+  saving,
+  isWindowOpen,
+  reinviteAvailableFrom,
+  onStatusToggle,
+}: StatusToggleButtonProps) {
+  const isInactive = Boolean(pilgrimUser && pilgrimUser.status !== 'active');
+  const disabled = saving || !pilgrimUser || (isInactive && !isWindowOpen);
+  const showTooltip = isInactive && !isWindowOpen;
+
+  return (
+    <span className="group relative inline-block">
+      <button
+        type="button"
+        onClick={onStatusToggle}
+        disabled={disabled}
+        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {getActivateDeactivateLabel(pilgrimUser, saving)}
+      </button>
+      {showTooltip && (
+        <TooltipText>{getActivationWindowTooltipText(reinviteAvailableFrom)}</TooltipText>
+      )}
+    </span>
+  );
+}
+
 function BeheerSection({
   pilgrim,
   pilgrimUser,
@@ -2037,69 +2151,37 @@ function BeheerSection({
   onStatusToggle,
   onDeleteClick,
 }: BeheerSectionProps) {
+  const resetDisabled = isResettingPassword || !pilgrim?.email || !pilgrim?.auth_user_id;
+
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title="Beheer" className="mb-4" />
-      {resetPasswordMessage && (
-        <div
-          className={`mb-4 rounded-lg p-3 ${resetPasswordMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
-        >
-          {resetPasswordMessage.message}
-        </div>
-      )}
-      {reinviteMessage && (
-        <div
-          className={`mb-4 rounded-lg p-3 ${reinviteMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
-        >
-          {reinviteMessage.message}
-        </div>
-      )}
+      <ActionMessageBanner message={resetPasswordMessage} />
+      <ActionMessageBanner message={reinviteMessage} />
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
           onClick={onResetPassword}
-          disabled={isResettingPassword || !pilgrim?.email || !pilgrim?.auth_user_id}
+          disabled={resetDisabled}
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           title={getPasswordResetButtonTitle(pilgrim)}
         >
           {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
         </button>
-        <span className="group relative inline-block">
-          <button
-            type="button"
-            onClick={onReinvite}
-            disabled={isReinviting || !pilgrim?.email || !pilgrim?.auth_user_id || !isWindowOpen}
-            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
-          </button>
-          {(!pilgrim?.auth_user_id || !isWindowOpen) && (
-            <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
-              {!pilgrim?.auth_user_id
-                ? 'Pelgrim heeft geen gekoppeld account'
-                : reinviteAvailableFrom
-                  ? `Beschikbaar vanaf ${reinviteAvailableFrom}`
-                  : 'Pelgrim heeft geen aankomende reis binnen een activatievenster'}
-            </span>
-          )}
-        </span>
-        <span className="group relative inline-block">
-          <button
-            type="button"
-            onClick={onStatusToggle}
-            disabled={saving || !pilgrimUser || (pilgrimUser.status !== 'active' && !isWindowOpen)}
-            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {getActivateDeactivateLabel(pilgrimUser, saving)}
-          </button>
-          {pilgrimUser && pilgrimUser.status !== 'active' && !isWindowOpen && (
-            <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
-              {reinviteAvailableFrom
-                ? `Beschikbaar vanaf ${reinviteAvailableFrom}`
-                : 'Pelgrim heeft geen aankomende reis binnen een activatievenster'}
-            </span>
-          )}
-        </span>
+        <ReinviteButton
+          pilgrim={pilgrim}
+          isReinviting={isReinviting}
+          isWindowOpen={isWindowOpen}
+          reinviteAvailableFrom={reinviteAvailableFrom}
+          onReinvite={onReinvite}
+        />
+        <StatusToggleButton
+          pilgrimUser={pilgrimUser}
+          saving={saving}
+          isWindowOpen={isWindowOpen}
+          reinviteAvailableFrom={reinviteAvailableFrom}
+          onStatusToggle={onStatusToggle}
+        />
         <button
           type="button"
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
@@ -2163,6 +2245,13 @@ function AttachmentModalContent({ note }: { note: NoteRecord | null }) {
       ))}
     </div>
   );
+}
+
+function MailLogSectionGuard({ pilgrim, user }: { pilgrim: Pilgrim; user: User | null }) {
+  if (!pilgrim.email || !user?.organization_id) {
+    return null;
+  }
+  return <MailLogSection email={pilgrim.email} organizationId={user.organization_id} />;
 }
 
 export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
@@ -3047,9 +3136,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           />
 
           {/* Mail Log Section */}
-          {pilgrim?.email && user?.organization_id && (
-            <MailLogSection email={pilgrim.email} organizationId={user.organization_id} />
-          )}
+          <MailLogSectionGuard pilgrim={pilgrim} user={user} />
 
           {/* Account Information */}
           <AccountSection pilgrim={pilgrim} pilgrimUser={pilgrimUser} />
