@@ -423,10 +423,10 @@ export default function NewOrganizationPage() {
             </div>
           </div>
 
-          {/* Administrator Section */}
+          {/* Organisator Section */}
           <div className="mb-8">
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-800">Administrator</h2>
+              <h2 className="text-xl font-bold text-gray-800">Organisator</h2>
               <button
                 onClick={addOrganizer}
                 className="rounded-md bg-yellow-400 px-4 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
