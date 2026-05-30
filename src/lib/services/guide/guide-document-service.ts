@@ -1,5 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import { deleteStorageFiles, extractStoragePath } from '../storage/storage-path-extractor';
+
 // --- Custom error classes ---
 
 export class DocumentNotFoundError extends Error {
@@ -22,39 +24,6 @@ interface DocumentRecord {
   document_url: string | null;
 }
 
-// --- Storage helpers ---
-
-function extractDocumentPath(url: string): string | null {
-  if (!url) {
-    return null;
-  }
-  const bucketName = 'guide-documents';
-  const patterns = [`/public/${bucketName}/`, `/sign/${bucketName}/`, `${bucketName}/`];
-
-  for (const pattern of patterns) {
-    const index = url.indexOf(pattern);
-    if (index !== -1) {
-      return cleanDocumentPath(url.substring(index + pattern.length), bucketName);
-    }
-  }
-
-  return cleanDocumentPath(url, bucketName);
-}
-
-function cleanDocumentPath(rawPath: string, bucketName: string): string {
-  const path = stripQueryString(rawPath);
-  const bucketPrefix = `${bucketName}/`;
-  if (path.startsWith(bucketPrefix)) {
-    return path.substring(bucketPrefix.length);
-  }
-  return path;
-}
-
-function stripQueryString(path: string): string {
-  const queryIndex = path.indexOf('?');
-  return queryIndex !== -1 ? path.substring(0, queryIndex) : path;
-}
-
 // --- Fetch operations ---
 
 async function fetchDocumentById(documentId: string): Promise<DocumentRecord> {
@@ -73,11 +42,11 @@ async function fetchDocumentById(documentId: string): Promise<DocumentRecord> {
 // --- Storage cleanup ---
 
 async function deleteDocumentFromStorage(documentUrl: string): Promise<void> {
-  const docPath = extractDocumentPath(documentUrl);
+  const docPath = extractStoragePath(documentUrl, 'guide-documents');
   if (!docPath) {
     return;
   }
-  await getSupabaseAdmin().storage.from('guide-documents').remove([docPath]);
+  await deleteStorageFiles('guide-documents', [docPath]);
 }
 
 // --- Main service function ---
