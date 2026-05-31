@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
@@ -156,9 +158,18 @@ async function fetchBrandingForOrganization(organizationId: string | null) {
 
 function ErrorPage({ title, message }: { title: string; message: string }) {
   return (
-    <div className="flex flex-col items-center justify-center px-8 py-12 text-center">
-      <h1 className="mb-4 text-2xl font-bold text-gray-900">{title}</h1>
-      <p className="mb-6 text-gray-600">{message}</p>
+    <div className="flex flex-col items-center px-4 py-8 text-center md:py-12">
+      <h1 className="mb-4 text-3xl font-bold text-gray-900 md:mb-6 md:text-5xl">{title}</h1>
+      <p className="mx-auto mb-8 max-w-xl text-lg leading-relaxed text-gray-600">{message}</p>
+      <div className="relative h-64 w-full max-w-md md:h-80">
+        <Image
+          src="/illustrations/404-PageNotFound.png"
+          alt={title}
+          fill
+          className="object-contain"
+          priority
+        />
+      </div>
     </div>
   );
 }
@@ -182,7 +193,12 @@ async function renderErrorPage(title: string, message: string, bookingId: string
   const { settings, organization } = await fetchBrandingForOrganization(organizationId);
 
   return (
-    <PublicPageLayout settings={settings} organization={organization} maxWidth="max-w-2xl">
+    <PublicPageLayout
+      settings={settings}
+      organization={organization}
+      maxWidth="max-w-3xl"
+      useWhiteCard={true}
+    >
       <ErrorPage title={title} message={message} />
     </PublicPageLayout>
   );
@@ -259,11 +275,12 @@ function renderMissingTokenPage() {
     <PublicPageLayout
       settings={DEFAULT_BRANDING}
       organization={DEFAULT_ORG_INFO}
-      maxWidth="max-w-md"
+      maxWidth="max-w-3xl"
+      useWhiteCard={true}
     >
       <ErrorPage
-        title="Link ongeldig"
-        message="Deze link is niet geldig. Controleer of u de volledige link heeft gebruikt."
+        title="Link niet meer geldig"
+        message="Deze link is niet meer geldig of bestaat niet."
       />
     </PublicPageLayout>
   );
