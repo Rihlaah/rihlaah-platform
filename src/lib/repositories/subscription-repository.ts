@@ -1,4 +1,3 @@
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
 import type {
@@ -390,9 +389,7 @@ export const subscriptionPlanService = {
   },
 
   async getLimitsForOrganization(organizationId: string): Promise<PlanLimits | null> {
-    const supabaseAdmin = getSupabaseAdmin();
-
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
       .from('organization_subscriptions')
       .select(
         `
