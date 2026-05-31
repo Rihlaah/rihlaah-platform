@@ -56,6 +56,9 @@ export const folderStructureConfig = createFolderStructure({
     {
       name: 'src',
       children: [
+        // Next.js requires middleware.ts inside src/ when app/ lives in src/app/
+        { name: 'middleware.ts' },
+
         // ── src/components/ ──
         // .tsx component files must be PascalCase
         {

@@ -2,6 +2,8 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
+import type { SupabaseClient } from '@supabase/supabase-js';
+
 const INTERNAL_PREFIXES = ['/api/internal', '/api/webhooks', '/api/cron'];
 
 const PUBLIC_PATHS = [
@@ -21,12 +23,25 @@ const PUBLIC_PATHS = [
   '/reset-password',
 ];
 
+const ADMIN_PATH_PREFIX = '/dashboard/admin';
+const ADMIN_API_PREFIX = '/api/admin';
+
+const ROLE_DASHBOARD_PATHS: Record<string, string> = {
+  organizer: '/dashboard/organisator',
+  guide: '/dashboard/guide',
+  pilgrim: '/dashboard/pilgrim',
+};
+
 function isInternalRoute(pathname: string): boolean {
   return INTERNAL_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
 function isPublicRoute(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname.startsWith(path));
+}
+
+function isAdminRoute(pathname: string): boolean {
+  return pathname.startsWith(ADMIN_PATH_PREFIX) || pathname.startsWith(ADMIN_API_PREFIX);
 }
 
 function createLoginRedirect(request: NextRequest, params?: Record<string, string>) {
@@ -43,6 +58,49 @@ function handleUnauthenticated(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   return createLoginRedirect(request);
+}
+
+function normalizeRoleField(role: string | string[] | null): string[] {
+  if (Array.isArray(role)) {
+    return role;
+  }
+  if (role) {
+    return [role];
+  }
+  return [];
+}
+
+async function fetchUserRoles(supabase: SupabaseClient, authUserId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('role')
+    .eq('auth_user_id', authUserId);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data
+    .flatMap((row: { role: string | string[] | null }) => normalizeRoleField(row.role))
+    .filter(Boolean);
+}
+
+function pickFallbackDashboard(roles: string[]): string {
+  const firstNonAdminRole = roles.find((role) => role !== 'admin' && ROLE_DASHBOARD_PATHS[role]);
+  if (!firstNonAdminRole) {
+    return '/login';
+  }
+  return ROLE_DASHBOARD_PATHS[firstNonAdminRole];
+}
+
+function handleForbiddenAdmin(request: NextRequest, roles: string[]) {
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  const url = request.nextUrl.clone();
+  url.pathname = pickFallbackDashboard(roles);
+  url.search = '';
+  return NextResponse.redirect(url);
 }
 
 function createSupabaseMiddlewareClient(
@@ -96,6 +154,13 @@ export async function middleware(request: NextRequest) {
     responseRef.current.cookies.delete('sb-access-token');
     responseRef.current.cookies.delete('sb-refresh-token');
     return createLoginRedirect(request, { error: 'account_deactivated' });
+  }
+
+  if (isAdminRoute(request.nextUrl.pathname)) {
+    const roles = await fetchUserRoles(supabase, user.id);
+    if (!roles.includes('admin')) {
+      return handleForbiddenAdmin(request, roles);
+    }
   }
 
   return responseRef.current;
