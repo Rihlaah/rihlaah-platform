@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { isDevOrStagingEnv } from '@/lib/helpers/env';
+import { isDevEnv } from '@/lib/helpers/env';
 import { GroupConsistencyError } from '@/lib/services/import/csv-booking-grouper';
 import {
   CsvImportDuplicateError,
@@ -35,7 +35,7 @@ function templateResponse(): NextResponse {
 }
 
 export async function GET(): Promise<NextResponse> {
-  if (!isDevOrStagingEnv()) {
+  if (!isDevEnv()) {
     return disabledInProduction();
   }
   return templateResponse();
@@ -79,7 +79,7 @@ function mapKnownError(error: unknown): NextResponse | null {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  if (!isDevOrStagingEnv()) {
+  if (!isDevEnv()) {
     return disabledInProduction();
   }
   try {
