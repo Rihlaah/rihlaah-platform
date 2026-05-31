@@ -28,7 +28,6 @@ const ADMIN_API_PREFIX = '/api/admin';
 
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 

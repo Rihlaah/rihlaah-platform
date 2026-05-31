@@ -182,8 +182,6 @@ async function performRoleSelect({
     setCurrentRole(role);
     if (role === 'organizer') {
       pushRoute('/dashboard/organisator');
-    } else if (role === 'guide') {
-      pushRoute('/dashboard/guide');
     } else if (role === 'pilgrim') {
       pushRoute('/dashboard/pilgrim');
     } else {

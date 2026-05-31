@@ -161,7 +161,6 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
   const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles));
   const roleRoutes: Record<string, string> = {
     admin: '/dashboard/admin',
-    guide: '/dashboard/guide',
     pilgrim: '/dashboard/pilgrim',
   };
   router.push((primaryRole && roleRoutes[primaryRole]) ?? '/login');

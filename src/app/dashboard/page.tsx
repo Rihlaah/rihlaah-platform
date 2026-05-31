@@ -20,7 +20,6 @@ import type { User } from '@supabase/supabase-js';
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
   admin: '/dashboard/admin',
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 

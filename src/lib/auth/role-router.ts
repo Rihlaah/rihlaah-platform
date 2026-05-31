@@ -13,7 +13,6 @@ interface AppRouter {
 const DASHBOARD_PATHS: Record<string, string> = {
   admin: '/dashboard/admin',
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 
