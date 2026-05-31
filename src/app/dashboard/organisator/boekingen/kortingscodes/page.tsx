@@ -77,6 +77,9 @@ function calculateTotalSaved(code: DiscountCodeWithTrips): number | null {
   if (code.discount_type === 'fixed') {
     return code.used_count * code.value;
   }
+  if (code.discount_type === 'percentage') {
+    return code.total_discount_amount ?? null;
+  }
   return null;
 }
 

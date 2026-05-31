@@ -30,6 +30,7 @@ export interface DiscountCodeTrip {
 
 export interface DiscountCodeWithTrips extends DiscountCode {
   trips?: Trip[];
+  total_discount_amount?: number;
 }
 
 export interface DiscountCodeFormData {
