@@ -429,7 +429,8 @@ function SuccessView() {
       <h1 className="mb-4 text-3xl font-bold text-gray-900">Djazaka Allahu khayran!</h1>
       <p className="text-lg leading-relaxed text-gray-600">
         Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen
-        deze verwerken. U ontvangt binnenkort een bevestiging per e-mail.
+        deze verwerken. Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te
+        nemen.
       </p>
     </div>
   );
