@@ -18,7 +18,6 @@ interface Activity {
   time: string;
   name: string;
   description: string;
-  remarks?: string;
   is_manual?: boolean;
   activity_type?: string;
   deadline_time?: string | null;
@@ -69,7 +68,6 @@ const DEFAULT_FORM_DATA = {
   starttijd: '',
   titel: '',
   description: '',
-  remarks: '',
   deadline: '',
   verzendNotificatie: false,
   toonInSchema: true,
@@ -95,7 +93,6 @@ function buildFormDataFromActivity(activity: Activity): FormData {
     starttijd: activity.time.substring(0, 5),
     titel: activity.name,
     description: activity.description,
-    remarks: activity.remarks || '',
     deadline: activity.deadline_time || '',
     verzendNotificatie: activity.send_notification || false,
     toonInSchema: activity.show_in_schedule !== false,
@@ -114,7 +111,6 @@ function buildCreateActivityPayload(
     time: formData.starttijd,
     name: formData.titel,
     description: formData.description,
-    remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
@@ -132,7 +128,6 @@ function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Ac
     time: formData.starttijd,
     name: formData.titel,
     description: formData.description,
-    remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
@@ -481,33 +476,20 @@ function ActivityReactieAndDoelgroepRow({
 
 interface DescriptionRowProps {
   description: string;
-  remarks: string;
   onInputChange: FieldChangeHandler;
 }
 
-function ActivityDescriptionRow({ description, remarks, onInputChange }: DescriptionRowProps) {
+function ActivityDescriptionRow({ description, onInputChange }: DescriptionRowProps) {
   return (
-    <div className="grid grid-cols-2 items-start gap-6">
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
-        <textarea
-          value={description}
-          onChange={(e) => onInputChange('description', e.target.value)}
-          rows={4}
-          className={TEXTAREA_CLASS}
-          title="Omschrijving"
-        />
-      </div>
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Opmerkingen</label>
-        <textarea
-          value={remarks}
-          onChange={(e) => onInputChange('remarks', e.target.value)}
-          rows={4}
-          placeholder="Extra informatie / remarks voor de pelgrims"
-          className={TEXTAREA_CLASS}
-        />
-      </div>
+    <div>
+      <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
+      <textarea
+        value={description}
+        onChange={(e) => onInputChange('description', e.target.value)}
+        rows={4}
+        className={TEXTAREA_CLASS}
+        title="Omschrijving"
+      />
     </div>
   );
 }
@@ -541,11 +523,7 @@ function ActivityFormFields({ formData, onInputChange }: ActivityFormFieldsProps
         target_group={formData.target_group}
         onInputChange={onInputChange}
       />
-      <ActivityDescriptionRow
-        description={formData.description}
-        remarks={formData.remarks}
-        onInputChange={onInputChange}
-      />
+      <ActivityDescriptionRow description={formData.description} onInputChange={onInputChange} />
     </div>
   );
 }

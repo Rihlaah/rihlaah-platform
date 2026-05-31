@@ -20,7 +20,6 @@ interface Activity {
   time: string;
   name: string;
   description: string;
-  remarks?: string;
   is_manual?: boolean;
 }
 
@@ -177,11 +176,8 @@ function ActivityRow({
         {activity.name}
       </div>
       <div className="w-[10px]"></div>
-      <div className="flex w-[500px] items-center justify-center text-center text-lg text-gray-900">
+      <div className="flex w-[975px] items-center justify-center text-center text-lg text-gray-900">
         {activity.description}
-      </div>
-      <div className="flex w-[475px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.remarks || '-'}
       </div>
       <div className="flex w-[80px] items-center justify-center">
         <button onClick={onEdit} className="text-yellow-400 hover:text-yellow-500">
@@ -228,20 +224,12 @@ function ScheduleError({ error, onRetry }: { error: string; onRetry: () => void 
   );
 }
 
-const ACTIVITY_TABLE_COLUMNS = [
-  'Tijd',
-  'Activiteit',
-  '',
-  'Omschrijving',
-  'Opmerkingen',
-  '',
-] as const;
+const ACTIVITY_TABLE_COLUMNS = ['Tijd', 'Activiteit', '', 'Omschrijving', ''] as const;
 const ACTIVITY_TABLE_WIDTHS = [
   'w-[100px]',
   'w-[200px]',
   'w-[10px]',
-  'w-[500px]',
-  'w-[475px]',
+  'w-[975px]',
   'w-[80px]',
 ] as const;
 
