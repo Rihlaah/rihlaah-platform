@@ -14,7 +14,7 @@ export async function GET(
     await assertTripOwnership(tripId);
     const groups = await groupService.getSummariesByTripId(tripId, true);
     return NextResponse.json({
-      groups: groups.map((g) => ({ id: g.id, group_name: g.group_name })),
+      groups: groups.map((group) => ({ id: group.id, group_name: group.group_name })),
     });
   } catch (error) {
     if (error instanceof TripNotFoundOrForbidden) {

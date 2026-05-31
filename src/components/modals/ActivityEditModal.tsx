@@ -89,7 +89,7 @@ function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
 
     let cancelled = false;
     fetch(`/api/trips/${tripId}/groups`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((response) => (response.ok ? response.json() : null))
       .then((data: { groups?: { id: string; group_name: string }[] } | null) => {
         if (!cancelled && data) {
           setOptions(buildDoelgroepOptions(data.groups ?? []));
