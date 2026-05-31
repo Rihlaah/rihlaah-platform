@@ -7,7 +7,7 @@ export const DEFAULT_BRANDING = {
   branding_background_color: '#f3efe9',
   branding_button_color: '#b38944',
   branding_primary_color: '#b38944',
-  branding_logo_url: null,
+  branding_logo_url: '/logos/Rihlah logo_met ondertitel_v4.png',
 };
 
 export const DEFAULT_ORG_INFO = {
