@@ -36,6 +36,7 @@ interface ActivityEditModalProps {
   onCreate?: (newActivity: Omit<Activity, 'id'>) => void;
   isCreateMode?: boolean;
   selectedDate?: string;
+  tripId?: string;
 }
 
 const ACTIVITY_TYPES = [
@@ -54,13 +55,55 @@ const REACTIE_TYPES = [
   { value: 'participation_choice', label: 'Deelnamekeuze' },
 ];
 
-const DOELGROEP_OPTIONS = [
-  { value: 'all', label: 'All pilgrims' },
-  { value: 'group_1', label: 'Groep 1' },
-  { value: 'group_2', label: 'Groep 2' },
+interface DoelgroepOption {
+  value: string;
+  label: string;
+}
+
+const BASE_DOELGROEP_OPTIONS: DoelgroepOption[] = [
+  { value: 'all', label: 'Alle pelgrims' },
   { value: 'men', label: 'Mannen' },
   { value: 'women', label: 'Vrouwen' },
+  { value: 'extra_care', label: 'Extra begeleiding' },
 ];
+
+function buildDoelgroepOptions(groups: { id: string; group_name: string }[]): DoelgroepOption[] {
+  const options = [...BASE_DOELGROEP_OPTIONS];
+  for (const group of groups) {
+    options.push(
+      { value: `group:${group.id}`, label: group.group_name },
+      { value: `men_group:${group.id}`, label: `Mannen ${group.group_name}` },
+      { value: `women_group:${group.id}`, label: `Vrouwen ${group.group_name}` },
+    );
+  }
+  return options;
+}
+
+function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
+  const [options, setOptions] = useState<DoelgroepOption[]>(BASE_DOELGROEP_OPTIONS);
+
+  useEffect(() => {
+    if (!tripId) {
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/trips/${tripId}/groups`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { groups?: { id: string; group_name: string }[] } | null) => {
+        if (!cancelled && data) {
+          setOptions(buildDoelgroepOptions(data.groups ?? []));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId]);
+
+  return options;
+}
 
 const DEFAULT_FORM_DATA = {
   activiteitstype: 'Actie',
@@ -241,6 +284,7 @@ interface ActivityModalLayoutProps {
   formData: FormData;
   isLoading: boolean;
   isDeleting: boolean;
+  doelgroepOptions: DoelgroepOption[];
   onInputChange: FieldChangeHandler;
   onSave: () => void;
   onDelete: () => void;
@@ -254,6 +298,7 @@ function ActivityModalLayout({
   formData,
   isLoading,
   isDeleting,
+  doelgroepOptions,
   onInputChange,
   onSave,
   onDelete,
@@ -270,7 +315,11 @@ function ActivityModalLayout({
       titleAlign="left"
     >
       <p className="-mt-6 mb-6 text-left text-gray-600">{formatDateInDutch(displayDate)}</p>
-      <ActivityFormFields formData={formData} onInputChange={onInputChange} />
+      <ActivityFormFields
+        formData={formData}
+        doelgroepOptions={doelgroepOptions}
+        onInputChange={onInputChange}
+      />
       <ActivityFormActions
         isCreateMode={isCreateMode}
         isLoading={isLoading}
@@ -430,12 +479,14 @@ function ActivitySendMethodRow({
 interface ReactieAndDoelgroepRowProps {
   typeReactie: string;
   target_group: string;
+  doelgroepOptions: DoelgroepOption[];
   onInputChange: FieldChangeHandler;
 }
 
 function ActivityReactieAndDoelgroepRow({
   typeReactie,
   target_group,
+  doelgroepOptions,
   onInputChange,
 }: ReactieAndDoelgroepRowProps) {
   return (
@@ -463,7 +514,7 @@ function ActivityReactieAndDoelgroepRow({
           className={INPUT_CLASS}
           title="Doelgroep"
         >
-          {DOELGROEP_OPTIONS.map((option) => (
+          {doelgroepOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -496,10 +547,15 @@ function ActivityDescriptionRow({ description, onInputChange }: DescriptionRowPr
 
 interface ActivityFormFieldsProps {
   formData: FormData;
+  doelgroepOptions: DoelgroepOption[];
   onInputChange: FieldChangeHandler;
 }
 
-function ActivityFormFields({ formData, onInputChange }: ActivityFormFieldsProps) {
+function ActivityFormFields({
+  formData,
+  doelgroepOptions,
+  onInputChange,
+}: ActivityFormFieldsProps) {
   return (
     <div className="space-y-6">
       <ActivityCategoryAndTitleRow
@@ -521,6 +577,7 @@ function ActivityFormFields({ formData, onInputChange }: ActivityFormFieldsProps
       <ActivityReactieAndDoelgroepRow
         typeReactie={formData.typeReactie}
         target_group={formData.target_group}
+        doelgroepOptions={doelgroepOptions}
         onInputChange={onInputChange}
       />
       <ActivityDescriptionRow description={formData.description} onInputChange={onInputChange} />
@@ -590,8 +647,11 @@ export default function ActivityEditModal({
   onCreate,
   isCreateMode = false,
   selectedDate,
+  tripId,
 }: ActivityEditModalProps) {
   const { formData, setFormData, handleInputChange } = useActivityFormState();
+  const resolvedTripId = tripId ?? activity?.trip_id;
+  const doelgroepOptions = useDoelgroepOptions(resolvedTripId);
 
   useEffect(() => {
     if (isCreateMode) {
@@ -625,6 +685,7 @@ export default function ActivityEditModal({
       formData={formData}
       isLoading={isLoading}
       isDeleting={isDeleting}
+      doelgroepOptions={doelgroepOptions}
       onInputChange={handleInputChange}
       onSave={handleSave}
       onDelete={handleDelete}
