@@ -49,8 +49,10 @@ const ACTIVITY_TYPES = [
 
 const REACTIE_TYPES = [
   { value: 'no_response', label: 'Geen reactie vereist' },
+  { value: 'mark_read', label: 'Markeren als gelezen' },
   { value: 'mark_done', label: 'Markeren als gedaan' },
-  { value: 'photo_upload', label: 'Foto uploaden' },
+  { value: 'confirm_presence', label: 'Aanwezigheid bevestigen' },
+  { value: 'participation_choice', label: 'Deelnamekeuze' },
 ];
 
 const DOELGROEP_OPTIONS = [
