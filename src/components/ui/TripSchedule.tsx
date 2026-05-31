@@ -330,6 +330,7 @@ function useScheduleActivities(tripId: string) {
 }
 
 interface ScheduleModalsProps {
+  tripId: string;
   showEditModal: boolean;
   setShowEditModal: (show: boolean) => void;
   selectedActivity: Activity | null;
@@ -344,6 +345,7 @@ interface ScheduleModalsProps {
 }
 
 function ScheduleModals({
+  tripId,
   showEditModal,
   setShowEditModal,
   selectedActivity,
@@ -367,6 +369,7 @@ function ScheduleModals({
         activity={selectedActivity}
         onSave={onSave}
         onDelete={onDelete}
+        tripId={tripId}
       />
       <ActivityEditModal
         isOpen={showCreateModal}
@@ -380,6 +383,7 @@ function ScheduleModals({
         onCreate={onCreate}
         isCreateMode={true}
         selectedDate={selectedDate}
+        tripId={tripId}
       />
     </>
   );
@@ -481,6 +485,7 @@ export default function TripSchedule({
     <div className="space-y-20">
       <DayList days={days} ui={ui} tripStatus={tripStatus} />
       <ScheduleModals
+        tripId={tripId}
         showEditModal={ui.showEditModal}
         setShowEditModal={ui.setShowEditModal}
         selectedActivity={ui.selectedActivity}
