@@ -23,8 +23,8 @@ interface DiscountCodeRow {
 
 function sumDiscountAmounts(bookings: BookingDiscountRow[]): number {
   return bookings
-    .filter((b) => b.booking_status === 'confirmed')
-    .reduce((sum, b) => sum + (b.discount_amount ?? 0), 0);
+    .filter((booking) => booking.booking_status === 'confirmed')
+    .reduce((sum, booking) => sum + (booking.discount_amount ?? 0), 0);
 }
 
 function transformDiscountCodes(codes: DiscountCodeRow[]): DiscountCodeWithTrips[] {
