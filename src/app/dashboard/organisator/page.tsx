@@ -156,8 +156,9 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
     router.push('/login');
     return;
   }
-  const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-  const primaryRole = getPrimaryRole(dbUser.role);
+  const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
+  const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+  const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles));
   const roleRoutes: Record<string, string> = {
     admin: '/dashboard/admin',
     guide: '/dashboard/guide',
