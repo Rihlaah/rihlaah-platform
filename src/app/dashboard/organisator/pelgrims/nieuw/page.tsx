@@ -169,6 +169,7 @@ function buildPilgrimData(
     profile_photo_url: formData.profile_photo_url || undefined,
     email: formData.email,
     mobile: formData.mobile,
+    country_code: 'NL',
     address: formData.address,
     postal_code: formData.postal_code,
     city: formData.city,
