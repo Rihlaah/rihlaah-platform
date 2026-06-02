@@ -49,6 +49,7 @@ export async function POST(
     const result = await createNote({
       bookingId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
       noteText: validation.data.note_text,
       attachments: validation.data.attachments ?? [],
     });
