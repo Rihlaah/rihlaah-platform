@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 
 import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
 import { NATIONALITIES } from '@/lib/constants/nationalities';
+import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
 export interface BookingPilgrim {
@@ -42,6 +43,7 @@ export interface PilgrimFormData {
   nationality: string;
   email: string;
   phone: string;
+  countryCode: string;
   address: string;
   postalCode: string;
   city: string;
@@ -603,14 +605,17 @@ function ContactSection({
             type="email"
             required
           />
-          <TextField
-            label="Mobiel *"
-            value={pilgrimData.phone || ''}
-            onChange={(val) => onUpdate(pilgrim.id, 'phone', val)}
-            settings={settings}
-            type="tel"
-            required
-          />
+          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
+            <label className="text-base font-medium text-gray-700 lg:pt-3">Mobiel *</label>
+            <MobileWithCountryField
+              countryCode={pilgrimData.countryCode}
+              phone={pilgrimData.phone || ''}
+              onCountryChange={(val) => onUpdate(pilgrim.id, 'countryCode', val)}
+              onPhoneChange={(val) => onUpdate(pilgrim.id, 'phone', val)}
+              borderColor={settings.buttonColor}
+              required
+            />
+          </div>
         </div>
       )}
     </div>
