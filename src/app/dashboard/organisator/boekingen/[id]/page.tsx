@@ -1696,7 +1696,7 @@ export default function BookingDetailPage() {
           return;
         }
         const { userService } = await import('@/lib/database');
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         setUser(userData);
       } catch (err: unknown) {
         console.error('Error fetching user:', err);

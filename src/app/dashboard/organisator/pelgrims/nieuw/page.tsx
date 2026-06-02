@@ -10,6 +10,7 @@ import {
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -210,7 +211,7 @@ export default function NieuwePelgrimPage() {
           return;
         }
 
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

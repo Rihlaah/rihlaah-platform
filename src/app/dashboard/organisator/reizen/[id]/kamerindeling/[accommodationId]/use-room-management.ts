@@ -12,6 +12,7 @@ import {
   unassignedPilgrimReasonsService,
   userService,
 } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 
 import type {
@@ -328,7 +329,7 @@ export function useRoomManagement(): {
           router.push('/login');
           return;
         }
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

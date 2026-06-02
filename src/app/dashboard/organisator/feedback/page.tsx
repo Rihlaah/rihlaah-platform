@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Star, StarHalf } from 'lucide-react';
 
 import { userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable from '@/components/dashboard/DashboardTable';
 import MultiSelect from '@/components/forms/MultiSelect';
@@ -371,7 +372,7 @@ export default function FeedbackPage() {
           router.push('/login');
           return;
         }
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

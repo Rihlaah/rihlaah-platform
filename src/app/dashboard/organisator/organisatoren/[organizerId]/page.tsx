@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { organizerService, userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -66,7 +67,7 @@ export default function EditOrganizerPage() {
         return;
       }
 
-      const userData = await userService.getById(authUser.id);
+      const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
       if (!userData) {
         setPageError('Gebruiker niet gevonden');
         return;
