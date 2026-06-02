@@ -20,16 +20,16 @@ jobs:
           node-version: '22'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
+      # Lint / format / type / structure run for dependabot too: a dependency
+      # bump can break these (e.g. a linter bumping to a stricter major), and
+      # skipping them let exactly that land on develop unnoticed.
       - name: Lint
-        if: github.actor != 'dependabot[bot]'
         run: pnpm lint
       - name: Format check
-        if: github.actor != 'dependabot[bot]'
         run: pnpm format:check
       - name: Type check
         run: pnpm type-check
       - name: Folder structure check
-        if: github.actor != 'dependabot[bot]'
         run: pnpm check:folders
 
   unit-tests:
