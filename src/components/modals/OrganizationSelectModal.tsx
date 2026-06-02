@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { filterWebAccessibleRoles, getPrimaryRole } from '@/lib/helpers/role-utils';
+
 import StandardModal from './StandardModal';
 
 import type { UserOrganization } from '@/lib/types';
@@ -26,12 +28,43 @@ const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
 };
 
-function formatRoleDisplay(role: string[] | string) {
+function resolveActiveWebRole(role: string[] | string): string | null {
+  const roles = Array.isArray(role) ? role : [role];
+  const webRoles = filterWebAccessibleRoles(roles);
+  if (webRoles.includes('admin')) {
+    return 'admin';
+  }
+  return getPrimaryRole(webRoles);
+}
+
+function RoleBadge({ role, isActive }: { role: string; isActive: boolean }) {
+  const label = ROLE_DISPLAY_NAMES[role] || role;
+  const styleClass = isActive
+    ? 'bg-yellow-100 text-yellow-800 ring-1 ring-yellow-500'
+    : 'bg-gray-100 text-gray-600';
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styleClass}`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function RoleBadgeList({ role }: { role: string[] | string }) {
   const roles = Array.isArray(role) ? role : [role];
   if (roles.length === 0) {
-    return 'Onbekend';
+    return <span className="text-sm text-gray-600">Onbekend</span>;
   }
-  return roles.map((role) => ROLE_DISPLAY_NAMES[role] || role).join(', ');
+  const activeRole = resolveActiveWebRole(role);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-sm text-gray-600">Rol:</span>
+      {roles.map((roleName) => (
+        <RoleBadge key={roleName} role={roleName} isActive={roleName === activeRole} />
+      ))}
+    </div>
+  );
 }
 
 function OrganizationOption({
@@ -59,8 +92,8 @@ function OrganizationOption({
           <h4 className="mb-1 text-lg font-semibold text-gray-900">
             {org.organization?.company_name || 'Onbekende organization'}
           </h4>
-          <div className="mt-2 flex items-center gap-3">
-            <span className="text-sm text-gray-600">Rol: {formatRoleDisplay(org.role)}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <RoleBadgeList role={org.role} />
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColor}`}
             >
