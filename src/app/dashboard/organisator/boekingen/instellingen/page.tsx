@@ -1843,12 +1843,13 @@ export default function BoekingenInstellingenPage() {
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
 
-  const loadSettings = useCallback(async (_organizationId: string) => {
+  const loadSettings = useCallback(async (organizationId: string) => {
     try {
       setLoading(true);
       setPageError(null);
       const accessToken = await getAccessToken();
-      const url = buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking');
+      const params = new URLSearchParams({ organization_id: organizationId });
+      const url = `${buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking')}?${params}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -1910,7 +1911,8 @@ export default function BoekingenInstellingenPage() {
       setPageError(null);
       setSuccess(null);
       const accessToken = await getAccessToken();
-      const url = buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking');
+      const params = new URLSearchParams({ organization_id: user.organization_id });
+      const url = `${buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking')}?${params}`;
       const payload = buildPayload(editFormData);
       const response = await fetch(url, {
         method: 'POST',
