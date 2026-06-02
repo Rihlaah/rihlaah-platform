@@ -55,7 +55,7 @@ export async function deleteDiscountCode(
   organizationId: string,
 ): Promise<DeleteDiscountCodeResult> {
   try {
-    const organizer = await getAuthenticatedOrganizer();
+    const organizer = await getAuthenticatedOrganizer(organizationId);
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }
