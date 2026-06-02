@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { calculateTripStatus } from '@/lib/helpers/trip-utils';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -472,9 +473,12 @@ export default function DashboardPage() {
       if (!token) {
         return;
       }
-      const response = await fetch('/api/organizer/dashboard-trips', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const currentOrganizationId = getCurrentOrganizationId();
+      const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+      if (currentOrganizationId) {
+        headers['X-Organization-Id'] = currentOrganizationId;
+      }
+      const response = await fetch('/api/organizer/dashboard-trips', { headers });
       if (!response.ok) {
         console.error('Error loading trips: HTTP', response.status);
         return;

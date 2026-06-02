@@ -7,6 +7,7 @@ import type { Trip } from '@/lib/types';
 
 interface DashboardTripsInput {
   authHeader: string | null;
+  organizationId?: string | null;
 }
 
 const DASHBOARD_TRIPS_SELECT = `
@@ -48,7 +49,7 @@ function mapDashboardRow(row: unknown): Trip {
 }
 
 export async function getOrganizerDashboardTrips(input: DashboardTripsInput): Promise<Trip[]> {
-  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader, input.organizationId);
 
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
