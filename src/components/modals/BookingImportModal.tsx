@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { toast } from 'sonner';
 
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 
 interface ImportedBookingResultDto {
@@ -57,10 +58,18 @@ async function postImport(file: File, dryRun: boolean): Promise<ImportOutcomeDto
   const formData = new FormData();
   formData.append('file', file);
   formData.append('dryRun', dryRun ? 'true' : 'false');
+  const organizationId = getCurrentOrganizationId();
+  const headers: Record<string, string> = {};
+  if (session) {
+    headers.Authorization = `Bearer ${session.access_token}`;
+  }
+  if (organizationId) {
+    headers['X-Organization-Id'] = organizationId;
+  }
   const response = await fetch('/api/import/bookings', {
     method: 'POST',
     body: formData,
-    headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
+    headers,
   });
   const json = await response.json();
   if (!response.ok) {
