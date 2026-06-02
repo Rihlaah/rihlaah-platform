@@ -46,7 +46,9 @@ interface PilgrimFormData {
   app_version: string;
 }
 
-const TEMPORARY_PASSWORD = 'TempPassword123!';
+function generateTemporaryPassword(): string {
+  return `${crypto.randomUUID().replace(/-/g, '')}A1!`;
+}
 
 const INITIAL_FORM_DATA: PilgrimFormData = {
   first_name: '',
@@ -71,18 +73,19 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   medical_conditions: '',
   wheelchair: false,
   preferred_contact_method: '',
-  status: 'active',
+  status: 'inactive',
   document_verification_status: 'Incomplete',
   app_version: '1.0.1',
 };
 
 async function createAuthUser(
   email: string,
+  password: string,
 ): Promise<{ userId: string; wasAlreadyCreated: boolean }> {
   const response = await fetch('/api/auth/create-user', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password: TEMPORARY_PASSWORD }),
+    body: JSON.stringify({ email, password }),
   });
 
   if (!response.ok) {
@@ -131,14 +134,15 @@ async function createPilgrimWithAuth(
   creatorUserId: string,
   organizationId: string,
 ): Promise<{ pilgrimId: string; authUserId: string; authUserWasNewlyCreated: boolean }> {
-  const { userId, wasAlreadyCreated } = await createAuthUser(formData.email);
+  const temporaryPassword = generateTemporaryPassword();
+  const { userId, wasAlreadyCreated } = await createAuthUser(formData.email, temporaryPassword);
   if (!userId) {
     throw new Error('Failed to get user ID from auth creation');
   }
   const pilgrimData = buildPilgrimData(formData, organizationId);
   const result = await pilgrimService.createWithUser(
     pilgrimData,
-    TEMPORARY_PASSWORD,
+    temporaryPassword,
     userId,
     creatorUserId,
     formData.status,

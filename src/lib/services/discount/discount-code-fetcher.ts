@@ -10,9 +10,21 @@ interface TripRelation {
   trips: { id: string; trip_name: string; start_date: string; end_date: string } | null;
 }
 
+interface BookingDiscountRow {
+  discount_amount: number | null;
+  booking_status: string;
+}
+
 interface DiscountCodeRow {
   discount_code_trips: TripRelation[];
+  bookings: BookingDiscountRow[];
   [key: string]: unknown;
+}
+
+function sumDiscountAmounts(bookings: BookingDiscountRow[]): number {
+  return bookings
+    .filter((booking) => booking.booking_status === 'confirmed')
+    .reduce((sum, booking) => sum + (booking.discount_amount ?? 0), 0);
 }
 
 function transformDiscountCodes(codes: DiscountCodeRow[]): DiscountCodeWithTrips[] {
@@ -22,14 +34,18 @@ function transformDiscountCodes(codes: DiscountCodeRow[]): DiscountCodeWithTrips
       .map((relation) => relation.trips)
       .filter((trip): trip is NonNullable<typeof trip> => trip !== null);
 
-    return { ...code, trips } as unknown as DiscountCodeWithTrips;
+    const total_discount_amount = sumDiscountAmounts(code.bookings || []);
+
+    return { ...code, trips, total_discount_amount } as unknown as DiscountCodeWithTrips;
   });
 }
 
 async function fetchDiscountCodesFromDb(organizationId: string): Promise<GetDiscountCodesResult> {
   const { data, error } = await getSupabaseAdmin()
     .from('discount_codes')
-    .select(`*, discount_code_trips (trip_id, trips (id, trip_name, start_date, end_date))`)
+    .select(
+      `*, discount_code_trips (trip_id, trips (id, trip_name, start_date, end_date)), bookings (discount_amount, booking_status)`,
+    )
     .eq('organization_id', organizationId)
     .order('created_at', { ascending: false });
 

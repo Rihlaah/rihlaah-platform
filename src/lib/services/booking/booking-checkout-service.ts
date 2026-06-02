@@ -11,7 +11,7 @@ import {
 
 import type { CheckoutParams, CheckoutResult } from './booking-types';
 
-const APPLICATION_FEE_PERCENTAGE = 0.03;
+const APPLICATION_FEE_PERCENTAGE = 0;
 
 let stripeClient: Stripe | null = null;
 

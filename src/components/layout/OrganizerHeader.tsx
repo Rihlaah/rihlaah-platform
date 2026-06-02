@@ -210,7 +210,6 @@ interface OrganizerHeaderState {
 interface OrganizerHeaderActions {
   toggleDropdown: (name: string) => void;
   handleSignOutAndCloseDropdown: () => void;
-  handleNavigateToProfile: () => void;
   handleNavigateToDashboard: () => void;
   handleSwitchOrganization: () => void;
   handleOrganizationSelect: (organizationId: string) => Promise<void>;
@@ -298,7 +297,6 @@ interface ModalSetters {
 
 interface OrganizerHandlers {
   handleSignOutAndCloseDropdown: () => void;
-  handleNavigateToProfile: () => void;
   handleNavigateToDashboard: () => void;
   handleSwitchOrganization: () => void;
   handleOrganizationSelect: (organizationId: string) => Promise<void>;
@@ -316,15 +314,8 @@ function createSignOutHandler(
   };
 }
 
-function createNavigationHandlers(
-  toggleDropdown: ModalSetters['toggleDropdown'],
-  pushRoute: ModalSetters['pushRoute'],
-) {
+function createNavigationHandlers(pushRoute: ModalSetters['pushRoute']) {
   return {
-    handleNavigateToProfile: () => {
-      toggleDropdown('user');
-      pushRoute('/dashboard/organisator/profiel');
-    },
     handleNavigateToDashboard: () => {
       pushRoute('/dashboard/organisator');
     },
@@ -381,7 +372,7 @@ function useOrganizerHandlers(setters: ModalSetters): OrganizerHandlers {
 
   return {
     handleSignOutAndCloseDropdown: createSignOutHandler(toggleDropdown, pushRoute),
-    ...createNavigationHandlers(toggleDropdown, pushRoute),
+    ...createNavigationHandlers(pushRoute),
     ...createModalSwitchHandlers(setActiveDropdown, setShowOrganizationModal, setShowRoleModal),
     handleOrganizationSelect,
     handleRoleSelect,
@@ -742,7 +733,6 @@ function OrganizerNavigation({
 interface UserProfileDropdownMenuProps {
   hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
-  onNavigateToProfile: () => void;
   onSwitchOrganization: () => void;
   onSwitchRole: () => void;
   onSignOut: () => void;
@@ -804,28 +794,12 @@ function UserProfileSwitchButtons({
 function UserProfileDropdownMenu({
   hasMultipleOrganizations,
   hasMultipleRoles,
-  onNavigateToProfile,
   onSwitchOrganization,
   onSwitchRole,
   onSignOut,
 }: UserProfileDropdownMenuProps) {
   return (
     <div className="ring-opacity-5 absolute right-0 z-50 mt-2 w-56 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
-      <button
-        type="button"
-        onClick={onNavigateToProfile}
-        className="mx-2 flex w-[calc(100%-1rem)] items-center gap-3 rounded-lg p-3 text-base font-medium text-gray-700 transition-colors hover:bg-gray-50"
-      >
-        <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-          />
-        </svg>
-        <span>Profiel</span>
-      </button>
       <UserProfileSwitchButtons
         hasMultipleOrganizations={hasMultipleOrganizations}
         hasMultipleRoles={hasMultipleRoles}
@@ -857,7 +831,6 @@ interface UserProfileDropdownProps {
   hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
   onToggle: () => void;
-  onNavigateToProfile: () => void;
   onSwitchOrganization: () => void;
   onSwitchRole: () => void;
   onSignOut: () => void;
@@ -868,7 +841,6 @@ function UserProfileDropdown({
   hasMultipleOrganizations,
   hasMultipleRoles,
   onToggle,
-  onNavigateToProfile,
   onSwitchOrganization,
   onSwitchRole,
   onSignOut,
@@ -893,7 +865,6 @@ function UserProfileDropdown({
         <UserProfileDropdownMenu
           hasMultipleOrganizations={hasMultipleOrganizations}
           hasMultipleRoles={hasMultipleRoles}
-          onNavigateToProfile={onNavigateToProfile}
           onSwitchOrganization={onSwitchOrganization}
           onSwitchRole={onSwitchRole}
           onSignOut={onSignOut}
@@ -953,7 +924,6 @@ interface HeaderContentProps {
   hasMultipleRoles: boolean;
   toggleDropdown: (name: string) => void;
   onNavigateToDashboard: () => void;
-  onNavigateToProfile: () => void;
   onSwitchOrganization: () => void;
   onSwitchRole: () => void;
   onSignOut: () => void;
@@ -966,7 +936,6 @@ function HeaderContent({
   hasMultipleRoles,
   toggleDropdown,
   onNavigateToDashboard,
-  onNavigateToProfile,
   onSwitchOrganization,
   onSwitchRole,
   onSignOut,
@@ -984,7 +953,6 @@ function HeaderContent({
         hasMultipleOrganizations={hasMultipleOrganizations}
         hasMultipleRoles={hasMultipleRoles}
         onToggle={() => toggleDropdown('user')}
-        onNavigateToProfile={onNavigateToProfile}
         onSwitchOrganization={onSwitchOrganization}
         onSwitchRole={onSwitchRole}
         onSignOut={onSignOut}
@@ -1040,7 +1008,6 @@ export default function OrganizerHeader({ currentPage = 'dashboard' }: Organizer
     hasMultipleRoles,
     toggleDropdown,
     handleSignOutAndCloseDropdown,
-    handleNavigateToProfile,
     handleNavigateToDashboard,
     handleSwitchOrganization,
     handleOrganizationSelect,
@@ -1060,7 +1027,6 @@ export default function OrganizerHeader({ currentPage = 'dashboard' }: Organizer
           hasMultipleRoles={hasMultipleRoles}
           toggleDropdown={toggleDropdown}
           onNavigateToDashboard={handleNavigateToDashboard}
-          onNavigateToProfile={handleNavigateToProfile}
           onSwitchOrganization={handleSwitchOrganization}
           onSwitchRole={handleSwitchRole}
           onSignOut={handleSignOutAndCloseDropdown}

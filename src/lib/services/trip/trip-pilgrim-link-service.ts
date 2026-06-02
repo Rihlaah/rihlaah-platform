@@ -1,3 +1,5 @@
+import { getOrganizationBranding } from '@/lib/actions/branding';
+import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
@@ -78,24 +80,104 @@ async function callUpdatePilgrimStatusRpc(userId: string, organizationId: string
   });
 }
 
-async function updatePilgrimStatusAfterLink(
+async function fetchUserStatus(userId: string, organizationId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('users')
+    .select('status')
+    .eq('id', userId)
+    .eq('organization_id', organizationId)
+    .single();
+  return data?.status ?? null;
+}
+
+async function fetchPilgrimDetails(
   pilgrimId: string,
-  organizationId: string,
-): Promise<void> {
+): Promise<{ email: string | null; firstName: string | null } | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('email, first_name')
+    .eq('id', pilgrimId)
+    .single();
+  return data
+    ? { email: data.email as string | null, firstName: data.first_name as string | null }
+    : null;
+}
+
+async function fetchTripName(tripId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin().from('trips').select('name').eq('id', tripId).single();
+  return (data?.name as string | null) ?? null;
+}
+
+async function generateActivationLink(email: string): Promise<string | null> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const { data, error } = await getSupabaseAdmin().auth.admin.generateLink({
+    type: 'recovery',
+    email,
+    options: { redirectTo: `${siteUrl}/reset-password` },
+  });
+  if (error || !data?.properties?.action_link) {
+    return null;
+  }
+  return data.properties.action_link;
+}
+
+async function maybeSendActivationEmail(params: {
+  pilgrimId: string;
+  tripId: string;
+  organizationId: string;
+}): Promise<void> {
+  const pilgrimDetails = await fetchPilgrimDetails(params.pilgrimId);
+  if (!pilgrimDetails?.email) {
+    return;
+  }
+
+  const [activationLink, tripName, { branding }] = await Promise.all([
+    generateActivationLink(pilgrimDetails.email),
+    fetchTripName(params.tripId),
+    getOrganizationBranding(params.organizationId),
+  ]);
+
+  if (!activationLink) {
+    return;
+  }
+
+  await sendBrandedActivationEmail({
+    to: pilgrimDetails.email,
+    firstName: pilgrimDetails.firstName || 'Beste klant',
+    tripName: tripName ?? undefined,
+    activationLink,
+    branding,
+    ccOrganization: true,
+    organizationId: params.organizationId,
+  });
+}
+
+async function activateAfterLink(params: {
+  pilgrimId: string;
+  tripId: string;
+  organizationId: string;
+}): Promise<void> {
   try {
-    const authUserId = await fetchPilgrimAuthUserId(pilgrimId);
+    const authUserId = await fetchPilgrimAuthUserId(params.pilgrimId);
     if (!authUserId) {
       return;
     }
 
-    const userId = await fetchUserIdByAuthUser(authUserId, organizationId);
+    const userId = await fetchUserIdByAuthUser(authUserId, params.organizationId);
     if (!userId) {
       return;
     }
 
-    await callUpdatePilgrimStatusRpc(userId, organizationId);
+    await callUpdatePilgrimStatusRpc(userId, params.organizationId);
+
+    const status = await fetchUserStatus(userId, params.organizationId);
+    if (status !== 'active') {
+      return;
+    }
+
+    await maybeSendActivationEmail(params);
   } catch {
-    // Status update is non-critical; do not fail the request
+    // Non-critical — do not fail the request
   }
 }
 
@@ -131,7 +213,7 @@ export async function addPilgrimToTrip(params: {
 
   const linkData = await insertTripPilgrimLink(tripId, pilgrimId);
 
-  await updatePilgrimStatusAfterLink(pilgrimId, tripOrganizationId);
+  await activateAfterLink({ pilgrimId, tripId, organizationId: tripOrganizationId });
 
   return { linkData: linkData as Record<string, unknown> };
 }

@@ -11,6 +11,7 @@ import {
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
+import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
@@ -1135,21 +1136,6 @@ async function deactivateIfNoActiveSubscription(
   }
   await organizationService.update(organizationId, { status: 'inactive' });
   return true;
-}
-
-async function sendOrganizerActivationEmail(email: string, first_name: string): Promise<void> {
-  const emailResponse = await fetch('/api/auth/send-organizer-activation', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email,
-      firstName: first_name || 'Beste gebruiker',
-    }),
-  });
-  if (!emailResponse.ok) {
-    const errorData = await emailResponse.json();
-    console.error('Failed to send activation email:', errorData.error);
-  }
 }
 
 // ---- Main component ----

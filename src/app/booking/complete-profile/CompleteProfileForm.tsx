@@ -420,7 +420,26 @@ function getAvailableRoomsForPilgrim({
     .map(([roomType]) => roomType);
 }
 
-function SuccessView() {
+interface SuccessViewProps {
+  email: string | null;
+  phone: string | null;
+}
+
+function buildContactLine(email: string | null, phone: string | null): string {
+  if (email && phone) {
+    return `via ${email} of ${phone}`;
+  }
+  if (email) {
+    return `via ${email}`;
+  }
+  if (phone) {
+    return `via ${phone}`;
+  }
+  return '';
+}
+
+function SuccessView({ email, phone }: SuccessViewProps) {
+  const contactLine = buildContactLine(email, phone);
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <div className="mb-6 flex justify-center">
@@ -429,7 +448,11 @@ function SuccessView() {
       <h1 className="mb-4 text-3xl font-bold text-gray-900">Djazaka Allahu khayran!</h1>
       <p className="text-lg leading-relaxed text-gray-600">
         Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen
-        deze verwerken. U ontvangt binnenkort een bevestiging per e-mail.
+        deze verwerken.
+      </p>
+      <p className="mt-4 text-lg leading-relaxed text-gray-600">
+        Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te nemen
+        {contactLine ? ` ${contactLine}` : ''}.
       </p>
     </div>
   );
@@ -1185,7 +1208,7 @@ export default function CompleteProfileForm({
   booking,
   token,
   settings,
-  organization: _organization,
+  organization,
 }: CompleteProfileFormProps) {
   const {
     isSubmitted,
@@ -1208,7 +1231,7 @@ export default function CompleteProfileForm({
   );
 
   if (isSubmitted) {
-    return <SuccessView />;
+    return <SuccessView email={organization.email} phone={organization.phone} />;
   }
 
   return (

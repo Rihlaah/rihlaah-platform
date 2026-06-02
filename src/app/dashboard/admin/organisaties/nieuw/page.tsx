@@ -8,6 +8,7 @@ import {
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
+import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
@@ -30,6 +31,14 @@ function validateRequiredFields(formData: {
 
 function validateOrganizers(organizers: OrganizerFormData[]): boolean {
   return organizers.every((org) => org.first_name && org.last_name && org.email);
+}
+
+async function sendActivationEmails(organizers: OrganizerFormData[]): Promise<void> {
+  await Promise.allSettled(
+    organizers.map((organizer) =>
+      sendOrganizerActivationEmail(organizer.email, organizer.first_name),
+    ),
+  );
 }
 
 export default function NewOrganizationPage() {
@@ -165,6 +174,12 @@ export default function NewOrganizationPage() {
         organizers,
         dbUser?.id ?? undefined,
       );
+
+      try {
+        await sendActivationEmails(organizers);
+      } catch (emailError) {
+        console.error('Error sending activation emails:', emailError);
+      }
 
       router.push('/dashboard/admin/organisaties');
     } catch (err: unknown) {
@@ -423,10 +438,10 @@ export default function NewOrganizationPage() {
             </div>
           </div>
 
-          {/* Administrator Section */}
+          {/* Organisator Section */}
           <div className="mb-8">
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-800">Administrator</h2>
+              <h2 className="text-xl font-bold text-gray-800">Organisator</h2>
               <button
                 onClick={addOrganizer}
                 className="rounded-md bg-yellow-400 px-4 py-2 font-medium text-white transition-colors hover:bg-yellow-500"

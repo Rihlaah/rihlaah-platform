@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { Upload } from 'lucide-react';
 
-import { isDevOrStagingEnv } from '@/lib/helpers/env';
+import { isDevEnv } from '@/lib/helpers/env';
 import BookingImportModal from '@/components/modals/BookingImportModal';
 
 interface BookingImportButtonProps {
@@ -14,7 +14,7 @@ interface BookingImportButtonProps {
 export default function BookingImportButton({ onImportComplete }: BookingImportButtonProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  if (!isDevOrStagingEnv()) {
+  if (!isDevEnv()) {
     return null;
   }
 
