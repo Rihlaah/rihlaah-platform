@@ -386,9 +386,12 @@ function isStep1Complete(formData: TripCreationData): boolean {
 }
 
 function isFlightSegmentComplete(segment: FlightSegmentData): boolean {
+  // flight_date is intentionally not checked: it is an optional per-segment
+  // override of the trip-level start_date/end_date (already required by
+  // step 1). The date input falls back to the trip date for display, and
+  // the "Haal op" flow does not write flight_date onto the segment.
   return Boolean(
     segment.flight_number.trim() &&
-    segment.flight_date &&
     segment.flight_type &&
     segment.departure_airport &&
     segment.arrival_airport &&
