@@ -195,7 +195,6 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
     const currentDeviceType = detectDeviceType();
 
     // TODO(5E): refactor to avoid setState in effect body
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSessionId(currentSessionId);
     setDeviceType(currentDeviceType);
 

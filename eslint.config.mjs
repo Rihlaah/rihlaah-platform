@@ -139,6 +139,18 @@ export default tseslint.config(
       // === React ===
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+
+      // React Compiler diagnostics. These were turned on as errors when
+      // eslint-plugin-react-hooks was bumped to v7 (via eslint-config-next).
+      // The codebase predates the React Compiler and has pre-existing
+      // violations (set-state-in-effect data-fetching, manual memoization,
+      // purity) across the dashboard, so enabling them broke CI on every
+      // human-authored PR. Scoped to 'off' until a dedicated React Compiler
+      // migration cleans them up — do NOT re-enable without doing that work.
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/immutability': 'off',
     },
   },
 
