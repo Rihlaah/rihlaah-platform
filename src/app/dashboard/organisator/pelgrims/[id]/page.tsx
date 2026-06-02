@@ -10,7 +10,7 @@ import {
   resetPilgrimPassword,
   updatePilgrimUserStatus,
 } from '@/lib/actions/pilgrims';
-import { DEFAULT_COUNTRY_CODE, findCountryByCode } from '@/lib/constants/country-codes';
+import { DEFAULT_COUNTRY_CODE, formatMobileE164 } from '@/lib/constants/country-codes';
 import { pilgrimService, userService } from '@/lib/database';
 import {
   clearPilgrimPhotoUpload,
@@ -263,11 +263,7 @@ function formatMobileWithDialCode(countryCode: string | null, mobile: string): s
   if (!mobile) {
     return '-';
   }
-  const country = findCountryByCode(countryCode || DEFAULT_COUNTRY_CODE);
-  if (!country) {
-    return mobile;
-  }
-  return `${country.dialCode} ${mobile}`;
+  return formatMobileE164(countryCode, mobile) ?? mobile;
 }
 
 function EditableMobileField({
