@@ -45,6 +45,7 @@ export async function GET(
     const result = await getInvoiceData({
       bookingId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
       invoiceId: searchParams.get('invoice_id'),
     });
 
@@ -65,6 +66,7 @@ export async function PATCH(
     const invoice = await updateInvoiceNumber({
       bookingId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
       invoiceNumber: body.invoice_number,
     });
 

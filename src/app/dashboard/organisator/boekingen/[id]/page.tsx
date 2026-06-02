@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Check, Copy, FileText, Link2, Wallet } from 'lucide-react';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
@@ -1155,9 +1156,15 @@ function useBookingLoader(bookingId: string, userId: string | undefined): Bookin
   const loadInvoices = useCallback(async () => {
     try {
       const accessToken = await fetchAccessToken();
-      const response = await fetch(`/api/organizer/bookings/${bookingId}/invoices`, {
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      });
+      const organizationId = getCurrentOrganizationId();
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      };
+      if (organizationId) {
+        headers['X-Organization-Id'] = organizationId;
+      }
+      const response = await fetch(`/api/organizer/bookings/${bookingId}/invoices`, { headers });
       if (response.ok) {
         const data = (await response.json()) as { invoices?: Invoice[] };
         setInvoices(data.invoices ?? []);
