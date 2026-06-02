@@ -31,17 +31,5 @@
       "Read(.env.local)",
       "Read(.env.production)"
     ]
-  },
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/user-prompt-submit.py\""
-          }
-        ]
-      }
-    ]
   }
 }
