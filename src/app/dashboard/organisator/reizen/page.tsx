@@ -9,6 +9,7 @@ import {
   getTripStatusColor,
   getTripStatusText,
 } from '@/lib/helpers/trip-utils';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -105,7 +106,7 @@ async function resolveAuthUser(router: ReturnType<typeof useRouter>): Promise<Us
     router.push('/login');
     return null;
   }
-  const userData = await userService.getById(authUser.id);
+  const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
   if (!userData) {
     router.push('/login');
     return null;
