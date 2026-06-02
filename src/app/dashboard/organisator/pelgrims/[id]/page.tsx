@@ -272,35 +272,35 @@ function formatMobileWithDialCode(countryCode: string | null, mobile: string): s
 
 function EditableMobileField({
   isEditing,
-  mobile,
-  countryCode,
-  editMobile,
-  editCountryCode,
-  onChange,
+  pilgrim,
+  editData,
+  setEditData,
 }: {
   isEditing: boolean;
-  mobile: string;
-  countryCode: string;
-  editMobile: string;
-  editCountryCode: string;
-  onChange: (next: { mobile: string; countryCode: string }) => void;
+  pilgrim: Pilgrim;
+  editData: Partial<Pilgrim>;
+  setEditData: (data: Partial<Pilgrim>) => void;
 }) {
+  const storedMobile = pilgrim.mobile ?? '';
+  const storedCountryCode = pilgrim.country_code ?? DEFAULT_COUNTRY_CODE;
+
   if (!isEditing) {
-    return <DataField label="Mobiel" value={formatMobileWithDialCode(countryCode, mobile)} />;
+    return (
+      <DataField label="Mobiel" value={formatMobileWithDialCode(storedCountryCode, storedMobile)} />
+    );
   }
+
+  const editingMobile = editData.mobile ?? storedMobile;
+  const editingCountryCode = editData.country_code ?? storedCountryCode;
+
   return (
     <div>
       <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
       <MobileWithCountryField
-        countryCode={editCountryCode || countryCode || DEFAULT_COUNTRY_CODE}
-        phone={editMobile}
-        onCountryChange={(code) => onChange({ mobile: editMobile, countryCode: code })}
-        onPhoneChange={(value) =>
-          onChange({
-            mobile: value,
-            countryCode: editCountryCode || countryCode || DEFAULT_COUNTRY_CODE,
-          })
-        }
+        countryCode={editingCountryCode}
+        phone={editingMobile}
+        onCountryChange={(code) => setEditData({ ...editData, country_code: code })}
+        onPhoneChange={(value) => setEditData({ ...editData, mobile: value })}
       />
     </div>
   );
@@ -687,13 +687,9 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
       <div className="space-y-4">
         <EditableMobileField
           isEditing={isEditing}
-          mobile={pilgrim.mobile || ''}
-          countryCode={pilgrim.country_code || ''}
-          editMobile={editData.mobile || ''}
-          editCountryCode={editData.country_code || ''}
-          onChange={({ mobile, countryCode }) =>
-            setEditData({ ...editData, mobile, country_code: countryCode })
-          }
+          pilgrim={pilgrim}
+          editData={editData}
+          setEditData={setEditData}
         />
         <EditableTextField
           isEditing={isEditing}
