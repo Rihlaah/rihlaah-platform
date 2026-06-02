@@ -28,6 +28,8 @@ import {
   Wallet,
 } from 'lucide-react';
 
+import { userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -861,18 +863,14 @@ export default function BookingAnalyticsPage() {
           return;
         }
 
-        const { data: userData } = await supabase
-          .from('users')
-          .select('*, organizations(*)')
-          .eq('auth_user_id', authUser.id)
-          .single();
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
 
         if (!userData) {
           router.push('/login');
           return;
         }
 
-        setUser(userData as AuthUser);
+        setUser(userData as unknown as AuthUser);
       } catch (err: unknown) {
         console.error('Error loading user:', err);
         router.push('/login');
