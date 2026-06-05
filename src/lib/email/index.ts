@@ -1,4 +1,5 @@
 export { sendActivationEmail, sendBrandedActivationEmail } from './account-activation';
+export { sendBrandedActivationReminder } from './activation-reminder';
 export { sendBrandedBookingCancellationEmail } from './booking-cancellation';
 export { sendBookingConfirmation, sendBrandedBookingConfirmation } from './booking-confirmation';
 export { sendBrandedGuideActivationEmail } from './guide-activation';
