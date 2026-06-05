@@ -630,6 +630,30 @@ export async function generateBulkActivities(
   return insertActivities(activitiesWithOpmerkingen);
 }
 
+async function fetchGuideId(authUserId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('guides')
+    .select('id')
+    .eq('auth_user_id', authUserId)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
+export async function insertActivityNotification(
+  tripId: string,
+  authUserId: string,
+  targetGroup: string,
+): Promise<void> {
+  const guideId = await fetchGuideId(authUserId);
+  await getSupabaseAdmin().from('app_notifications').insert({
+    trip_id: tripId,
+    sender_id: guideId,
+    title: 'Nieuwe activiteit op reisplanner',
+    body: 'Bekijk de reisplanner voor meer informatie.',
+    target_group: targetGroup,
+  });
+}
+
 export async function fetchTripActivities(tripId: string): Promise<ActivityData[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('activities')

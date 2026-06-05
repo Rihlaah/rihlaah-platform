@@ -6,6 +6,7 @@ import {
   createSingleActivity,
   fetchTripActivities,
   generateBulkActivities,
+  insertActivityNotification,
 } from '@/lib/services/trip/trip-schedule-service';
 
 import type { CreateSingleActivityInput } from '@/lib/services/trip/trip-schedule-service';
@@ -32,9 +33,19 @@ type ScheduleMutationBody = Partial<CreateSingleActivityInput> & { overwrite?: b
 async function dispatchScheduleMutation(
   tripId: string,
   body: ScheduleMutationBody,
+  authUserId: string,
 ): Promise<NextResponse> {
   if (body.date && body.time && body.name) {
     const activity = await createSingleActivity(tripId, body as CreateSingleActivityInput);
+
+    if (body.send_notification) {
+      try {
+        await insertActivityNotification(tripId, authUserId, body.target_group ?? 'all');
+      } catch (notifError) {
+        console.error('Activity notification failed:', notifError);
+      }
+    }
+
     return NextResponse.json({
       success: true,
       activity,
@@ -57,7 +68,7 @@ export async function POST(
   try {
     const { tripId } = await params;
 
-    await assertTripOwnership(tripId);
+    const user = await assertTripOwnership(tripId);
 
     const isArchived = await tripService.isArchived(tripId);
     if (isArchived) {
@@ -68,7 +79,7 @@ export async function POST(
     }
 
     const body = await request.json();
-    return await dispatchScheduleMutation(tripId, body);
+    return await dispatchScheduleMutation(tripId, body, user.authUserId);
   } catch (error) {
     return mapSchedulePostError(error);
   }
