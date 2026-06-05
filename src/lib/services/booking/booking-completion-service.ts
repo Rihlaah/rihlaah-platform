@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email';
+import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -970,6 +971,41 @@ async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Pr
     pilgrimId: input.pilgrim.pilgrim_id,
     pilgrimName,
     tripName: input.tripName,
+  });
+
+  await sendPassportExpiryEmail({ input, pilgrimName, expiryDate });
+}
+
+function formatDateNL(iso: string): string {
+  return new Intl.DateTimeFormat('nl-NL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
+
+async function sendPassportExpiryEmail(params: {
+  input: PilgrimActivationInput;
+  pilgrimName: string;
+  expiryDate: string;
+}): Promise<void> {
+  const { input, pilgrimName, expiryDate } = params;
+  const email = resolvePilgrimEmail(input.pilgrim);
+  if (!email || !input.tripEndDate) {
+    return;
+  }
+  const PASSPORT_VALIDITY_MONTHS = 6;
+  const requiredDate = new Date(input.tripEndDate);
+  requiredDate.setMonth(requiredDate.getMonth() + PASSPORT_VALIDITY_MONTHS);
+  await sendBrandedPassportExpiryAlert({
+    to: email,
+    pilgrimName,
+    tripName: input.tripName,
+    passportExpiryDate: formatDateNL(expiryDate),
+    requiredExpiryDate: formatDateNL(requiredDate.toISOString()),
+    branding: input.branding,
+    bookingId: input.bookingId,
+    organizationId: input.organizationId,
   });
 }
 
