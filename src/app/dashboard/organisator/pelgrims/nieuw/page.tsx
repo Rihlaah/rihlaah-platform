@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
 import { pilgrimService, userService } from '@/lib/database';
 import {
   clearPilgrimPhotoUpload,
@@ -11,6 +12,7 @@ import {
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -28,6 +30,7 @@ interface PilgrimFormData {
   profile_photo_url: string;
   email: string;
   mobile: string;
+  country_code: string;
   address: string;
   postal_code: string;
   city: string;
@@ -60,6 +63,7 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   profile_photo_url: '',
   email: '',
   mobile: '',
+  country_code: DEFAULT_COUNTRY_CODE,
   address: '',
   postal_code: '',
   city: '',
@@ -169,7 +173,7 @@ function buildPilgrimData(
     profile_photo_url: formData.profile_photo_url || undefined,
     email: formData.email,
     mobile: formData.mobile,
-    country_code: 'NL',
+    country_code: formData.country_code || DEFAULT_COUNTRY_CODE,
     address: formData.address,
     postal_code: formData.postal_code,
     city: formData.city,
@@ -505,12 +509,12 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
-                  <input
-                    type="tel"
+                  <MobileWithCountryField
+                    countryCode={formData.country_code}
+                    phone={formData.mobile}
+                    onCountryChange={(val) => handleInputChange('country_code', val)}
+                    onPhoneChange={(val) => handleInputChange('mobile', val)}
                     required
-                    value={formData.mobile}
-                    onChange={(e) => handleInputChange('mobile', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
