@@ -18,6 +18,7 @@ export interface BookingPilgrim {
   birthdate: string | null;
   gender: string | null;
   phone: string | null;
+  country_code: string | null;
   address: string | null;
   postal_code: string | null;
   city: string | null;

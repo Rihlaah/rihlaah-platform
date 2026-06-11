@@ -133,7 +133,7 @@ function initializePilgrimPersonalData(pilgrim: BookingPilgrim) {
     nationality: pilgrim.nationality || '',
     email: pilgrim.email || '',
     phone: pilgrim.phone || '',
-    countryCode: DEFAULT_COUNTRY_CODE,
+    countryCode: pilgrim.country_code || DEFAULT_COUNTRY_CODE,
     address: pilgrim.address || '',
     postalCode: pilgrim.postal_code || '',
     city: pilgrim.city || '',
