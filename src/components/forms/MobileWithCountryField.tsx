@@ -1,5 +1,7 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
+
 import {
   COUNTRY_CODES,
   DEFAULT_COUNTRY_CODE,
@@ -32,30 +34,32 @@ export default function MobileWithCountryField({
 
   return (
     <div
-      className="flex w-full overflow-hidden rounded-lg border"
+      className="flex w-full items-stretch overflow-hidden rounded-lg border bg-white"
       style={borderColor ? { borderColor } : undefined}
     >
-      <select
-        aria-label="Landcode"
-        value={selectedCode}
-        onChange={(event) => onCountryChange(event.target.value)}
-        className="appearance-none bg-gray-50 px-3 py-2 text-base focus:outline-none"
-      >
-        {COUNTRY_CODES.map((country) => (
-          <option key={country.code} value={country.code}>
-            {country.flag} {country.dialCode} — {country.name}
-          </option>
-        ))}
-      </select>
-      <span className="flex shrink-0 items-center bg-gray-50 px-3 text-base text-gray-700">
-        {selectedCountry?.dialCode ?? ''}
-      </span>
+      <div className="relative flex shrink-0 items-center gap-1 bg-gray-50 pr-2 pl-3 text-base text-gray-700">
+        <span aria-hidden>{selectedCountry?.flag ?? ''}</span>
+        <span aria-hidden>{selectedCountry?.dialCode ?? ''}</span>
+        <ChevronDown aria-hidden className="h-4 w-4 text-gray-500" />
+        <select
+          aria-label="Landcode"
+          value={selectedCode}
+          onChange={(event) => onCountryChange(event.target.value)}
+          className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+        >
+          {COUNTRY_CODES.map((country) => (
+            <option key={country.code} value={country.code}>
+              {country.flag} {country.dialCode} — {country.name}
+            </option>
+          ))}
+        </select>
+      </div>
       <input
         id={inputId}
         type="tel"
         value={phone}
         onChange={(event) => onPhoneChange(event.target.value)}
-        className="w-full px-3 py-2 focus:outline-none"
+        className="min-w-0 flex-1 px-3 py-2 focus:outline-none"
         required={required}
         aria-label={ariaLabel ?? 'Mobiel'}
       />
