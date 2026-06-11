@@ -25,7 +25,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (result.limitError) {
-      return NextResponse.json(result.limitError, { status: 403 });
+      return NextResponse.json(
+        { error: result.limitError.message, ...result.limitError },
+        { status: 403 },
+      );
     }
 
     if (result.validationError) {
