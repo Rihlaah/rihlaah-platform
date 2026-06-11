@@ -61,12 +61,19 @@ export default function BoekingenOverzichtPage() {
   );
 }
 
-function buildApiUrl(
-  baseUrl: string,
-  organizationId: string,
-  searchQuery: string,
-  selectedTripId: string,
-): string {
+interface BuildApiUrlParams {
+  baseUrl: string;
+  organizationId: string;
+  searchQuery: string;
+  selectedTripId: string;
+}
+
+function buildApiUrl({
+  baseUrl,
+  organizationId,
+  searchQuery,
+  selectedTripId,
+}: BuildApiUrlParams): string {
   const params = new URLSearchParams();
   params.append('organization_id', organizationId);
   if (searchQuery.trim()) {
@@ -188,7 +195,12 @@ function BoekingenOverzichtContent() {
         throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
       }
 
-      const url = buildApiUrl(supabaseUrl, user.organization_id, searchQuery, selectedTripId);
+      const url = buildApiUrl({
+        baseUrl: supabaseUrl,
+        organizationId: user.organization_id,
+        searchQuery,
+        selectedTripId,
+      });
       const response = await fetch(url, {
         method: 'GET',
         headers: {
