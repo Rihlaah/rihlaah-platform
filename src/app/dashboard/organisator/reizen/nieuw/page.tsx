@@ -13,6 +13,8 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
+import { resolveSubmitError } from './submit-error';
+
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
 import type { Guide, TripFormData, User } from '@/lib/types';
 
@@ -1474,16 +1476,6 @@ export default function NieuweReisPage() {
     groups_count: 0,
     pilgrim_count: 0,
   });
-
-  const resolveSubmitError = (message: string): string => {
-    if (message.includes('duplicate key value violates unique constraint')) {
-      return 'Er bestaat al een reis met deze trip_code. Probeer het opnieuw.';
-    }
-    if (message.includes('Database error')) {
-      return `Database fout: ${message}`;
-    }
-    return 'Er is een fout opgetreden bij het aanmaken van de reis. Probeer het opnieuw.';
-  };
 
   const isTripDataComplete = (): boolean => {
     const incompleteStep = findFirstIncompleteStep(5, formData);
