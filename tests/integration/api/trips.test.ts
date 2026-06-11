@@ -1,0 +1,248 @@
+import { NextRequest } from 'next/server';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+interface SupabaseResponse {
+  data?: unknown;
+  count?: number | null;
+  error: unknown;
+}
+
+const adminResponses: Record<string, SupabaseResponse> = {};
+const browserResponses: Record<string, SupabaseResponse> = {};
+let anonGetUserResponse: { data: { user: { id: string } | null }; error: unknown } = {
+  data: { user: null },
+  error: null,
+};
+
+function createQueryChain(getResponse: () => SupabaseResponse) {
+  const chain: Record<string, unknown> = {};
+  const fluentMethods = [
+    'select',
+    'eq',
+    'in',
+    'order',
+    'limit',
+    'insert',
+    'update',
+    'delete',
+    'gte',
+    'lte',
+    'not',
+    'contains',
+    'or',
+    'is',
+    'neq',
+  ];
+  for (const method of fluentMethods) {
+    chain[method] = vi.fn(() => chain);
+  }
+  chain.single = vi.fn(() => Promise.resolve(getResponse()));
+  chain.maybeSingle = vi.fn(() => Promise.resolve(getResponse()));
+  chain.then = (
+    resolve: (value: SupabaseResponse) => unknown,
+    reject?: (reason: unknown) => unknown,
+  ) => Promise.resolve(getResponse()).then(resolve, reject);
+  return chain;
+}
+
+function createMockSupabase(responses: Record<string, SupabaseResponse>) {
+  return {
+    from: vi.fn((table: string) =>
+      createQueryChain(() => responses[table] ?? { data: null, error: null }),
+    ),
+  };
+}
+
+const adminClient = createMockSupabase(adminResponses);
+const browserClient = createMockSupabase(browserResponses);
+const anonClient = {
+  auth: {
+    getUser: vi.fn(() => Promise.resolve(anonGetUserResponse)),
+  },
+};
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => adminClient,
+}));
+
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: browserClient,
+}));
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => anonClient,
+}));
+
+const { POST } = await import('@/app/api/trips/route');
+
+const ORG_ALPHA = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+const ORG_BETA = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
+const AUTH_USER_ID = 'auth-user-uuid';
+const DB_USER_ID = 'db-user-uuid';
+
+function buildValidBody(organizationId: string) {
+  return {
+    organizationId,
+    formData: {
+      trip_name: 'Test Trip',
+      trip_code: 'UMR20260101AB',
+      day_count: 14,
+      status: 'planned',
+      start_date: '2026-08-01',
+      end_date: '2026-08-14',
+    },
+  };
+}
+
+function buildPostRequest(body: unknown, authHeader = 'Bearer test-token') {
+  return new NextRequest('http://localhost:3000/api/trips', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: authHeader,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+function clearResponses(responses: Record<string, SupabaseResponse>) {
+  for (const key of Object.keys(responses)) {
+    delete responses[key];
+  }
+}
+
+beforeEach(() => {
+  clearResponses(adminResponses);
+  clearResponses(browserResponses);
+  anonGetUserResponse = { data: { user: null }, error: null };
+});
+
+describe('POST /api/trips — 403 responses always carry an `error` field', () => {
+  it('returns 403 with `error` when the authenticated user lacks organizer/admin role', async () => {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: { id: DB_USER_ID, role: ['guide'], organization_id: ORG_ALPHA },
+      error: null,
+    };
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
+    const body = (await response.json()) as { error?: string };
+
+    expect(response.status).toBe(403);
+    expect(body.error).toBe('Unauthorized - Organizer or admin access required');
+  });
+
+  it('returns 403 with `error` when an organizer posts a different organization id', async () => {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: { id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA },
+      error: null,
+    };
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_BETA)));
+    const body = (await response.json()) as { error?: string };
+
+    expect(response.status).toBe(403);
+    expect(body.error).toBe('Forbidden - Cannot create trips for other organizations');
+  });
+
+  it('returns 403 with `error` when the organization has no active subscription', async () => {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: { id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA },
+      error: null,
+    };
+    adminResponses.trips = { count: 0, data: null, error: null };
+    browserResponses.organization_subscriptions = { data: [], error: null };
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
+    const body = (await response.json()) as {
+      error?: string;
+      code?: string;
+      message?: string;
+    };
+
+    expect(response.status).toBe(403);
+    expect(body.error).toBe(
+      'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
+    );
+    expect(body.code).toBe('TRIP_LIMIT_REACHED');
+    expect(body.message).toBe(
+      'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
+    );
+  });
+
+  it('returns 403 with `error` when the active-trips limit is reached', async () => {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: { id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA },
+      error: null,
+    };
+    adminResponses.trips = { count: 5, data: null, error: null };
+    browserResponses.organization_subscriptions = {
+      data: [
+        {
+          plan_id: 'plan-1',
+          status: 'active',
+          subscription_plans: { organizers: 10, active_trips: 5 },
+        },
+      ],
+      error: null,
+    };
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
+    const body = (await response.json()) as {
+      error?: string;
+      code?: string;
+      maxActieveReizen?: number;
+    };
+
+    expect(response.status).toBe(403);
+    expect(body.code).toBe('TRIP_LIMIT_REACHED');
+    expect(body.maxActieveReizen).toBe(5);
+    expect(typeof body.error).toBe('string');
+    expect(body.error).toMatch(/maximum/i);
+  });
+});
+
+describe('POST /api/trips — happy path', () => {
+  it('returns 201 with the created trip when role, org, and subscription all pass', async () => {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: { id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA },
+      error: null,
+    };
+    adminResponses.trips = {
+      count: 0,
+      data: { id: 'trip-1', trip_name: 'Test Trip', organization_id: ORG_ALPHA },
+      error: null,
+    };
+    adminResponses.trip_settings = {
+      data: {
+        max_group_size: 15,
+        notify_on_schedule_change: true,
+        show_schedule_days_before_departure: 7,
+        send_survey_days_after_trip: 1,
+        auto_deactivate_pilgrims_days_after_trip: 14,
+      },
+      error: null,
+    };
+    browserResponses.organization_subscriptions = {
+      data: [
+        {
+          plan_id: 'plan-1',
+          status: 'active',
+          subscription_plans: { organizers: 10, active_trips: -1 },
+        },
+      ],
+      error: null,
+    };
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
+    const body = (await response.json()) as { trip?: { id?: string } };
+
+    expect(response.status).toBe(201);
+    expect(body.trip?.id).toBe('trip-1');
+  });
+});
