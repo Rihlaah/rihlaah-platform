@@ -167,7 +167,10 @@ async function createPaymentLinkForReminder(
   return paymentLink;
 }
 
-async function resolvePaymentLink(bookingId: string, amount: number): Promise<string | undefined> {
+export async function resolvePaymentLink(
+  bookingId: string,
+  amount: number,
+): Promise<string | undefined> {
   const existing = await fetchPendingPaymentLink(bookingId, amount);
   if (existing) {
     return existing;
