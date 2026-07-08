@@ -1,0 +1,78 @@
+name: Activation Reminder Emails
+
+on:
+  schedule:
+    # Dagelijks om 08:00 UTC (10:00 NL tijd) — draait altijd tegen production
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment to run the reminders against
+        required: true
+        default: production
+        type: choice
+        options:
+          - develop
+          - staging
+          - production
+
+jobs:
+  send-activation-reminders:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'production' }}
+    steps:
+      - name: Send Activation Reminder Emails
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_BYPASS_SECRET }}
+        run: |
+          # Build API URL
+          API_URL="${SITE_URL}/api/cron/activation-reminders"
+
+          # Call API
+          echo "🔄 Calling Activation Reminders API: ${API_URL}"
+          echo "⏰ Time: $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
+
+          # Follow redirects with a cookie jar (Vercel 307 + bypass cookie pattern)
+          COOKIE_JAR=$(mktemp)
+          RESPONSE=$(curl -sL -w "\n%{http_code}" \
+            -b "${COOKIE_JAR}" -c "${COOKIE_JAR}" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "x-vercel-protection-bypass: ${VERCEL_BYPASS_SECRET}" \
+            -H "x-vercel-set-bypass-cookie: true" \
+            -H "Content-Type: application/json" \
+            "${API_URL}")
+          rm -f "${COOKIE_JAR}"
+
+          # Split response body and HTTP status code
+          HTTP_BODY=$(echo "$RESPONSE" | head -n -1)
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n 1)
+
+          echo "📊 HTTP Status Code: ${HTTP_CODE}"
+          echo "📄 Response Body:"
+          echo "$HTTP_BODY" | jq '.' || echo "$HTTP_BODY"
+
+          # Check for errors
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            echo "❌ Error: API returned HTTP ${HTTP_CODE}"
+            exit 1
+          fi
+
+          # Check response body for success
+          SUCCESS=$(echo "$HTTP_BODY" | jq -r '.success // false')
+          if [ "$SUCCESS" != "true" ]; then
+            echo "❌ Error: API returned success=false"
+            echo "$HTTP_BODY" | jq '.error // .message' || echo "Unknown error"
+            exit 1
+          fi
+
+          # Log statistics
+          echo "✅ Activation Reminders executed successfully"
+          echo "$HTTP_BODY" | jq '{
+            message: .message,
+            duration: .duration,
+            sent: .sent,
+            failed: .failed,
+            results: .results
+          }' || echo "Could not parse statistics"
