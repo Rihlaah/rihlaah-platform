@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 
 import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
 import { NATIONALITIES } from '@/lib/constants/nationalities';
+import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
 export interface BookingPilgrim {
@@ -17,6 +18,7 @@ export interface BookingPilgrim {
   birthdate: string | null;
   gender: string | null;
   phone: string | null;
+  country_code: string | null;
   address: string | null;
   postal_code: string | null;
   city: string | null;
@@ -42,6 +44,7 @@ export interface PilgrimFormData {
   nationality: string;
   email: string;
   phone: string;
+  countryCode: string;
   address: string;
   postalCode: string;
   city: string;
@@ -567,6 +570,33 @@ interface ContactSectionProps {
   onShowTooltip: (pilgrimId: string | null) => void;
 }
 
+interface MobileFieldProps {
+  pilgrim: BookingPilgrim;
+  pilgrimData: PilgrimFormData;
+  settings: Settings;
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+}
+
+function MobileField({ pilgrim, pilgrimData, settings, onUpdate }: MobileFieldProps) {
+  return (
+    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
+      <label className="text-base font-medium text-gray-700 lg:pt-3">Mobiel *</label>
+      <MobileWithCountryField
+        countryCode={pilgrimData.countryCode}
+        phone={pilgrimData.phone || ''}
+        onCountryChange={(val) => onUpdate(pilgrim.id, 'countryCode', val)}
+        onPhoneChange={(val) => onUpdate(pilgrim.id, 'phone', val)}
+        borderColor={settings.buttonColor}
+        required
+      />
+    </div>
+  );
+}
+
 function ContactSection({
   pilgrim,
   isMain,
@@ -603,13 +633,11 @@ function ContactSection({
             type="email"
             required
           />
-          <TextField
-            label="Mobiel *"
-            value={pilgrimData.phone || ''}
-            onChange={(val) => onUpdate(pilgrim.id, 'phone', val)}
+          <MobileField
+            pilgrim={pilgrim}
+            pilgrimData={pilgrimData}
             settings={settings}
-            type="tel"
-            required
+            onUpdate={onUpdate}
           />
         </div>
       )}
