@@ -102,17 +102,80 @@ async function calculateOutstandingBalance(
   return Math.max(0, totalAmount - paidAmount);
 }
 
-async function fetchLatestPaymentLink(bookingId: string): Promise<string | undefined> {
+async function fetchPendingPaymentLink(
+  bookingId: string,
+  amount: number,
+): Promise<string | undefined> {
   const { data } = await getSupabaseAdmin()
     .from('booking_payments')
     .select('payment_link')
     .eq('booking_id', bookingId)
+    .eq('stripe_status', 'pending')
+    .eq('amount', amount)
     .not('payment_link', 'is', null)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
 
   return data?.payment_link || undefined;
+}
+
+async function createPaymentLinkForReminder(
+  bookingId: string,
+  amount: number,
+): Promise<string | undefined> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: paymentResult, error } = await (
+    supabase as unknown as {
+      rpc: (
+        fn: string,
+        params: Record<string, unknown>,
+      ) => Promise<{ data: unknown; error: unknown }>;
+    }
+  ).rpc('rpc_create_organizer_payment', {
+    p_booking_id: bookingId,
+    p_amount: amount,
+    p_payment_type: 'remainder',
+    p_payment_provider: 'link',
+    p_stripe_status: 'pending',
+    p_description: 'Betalingsherinnering',
+    p_payment_link: null,
+  });
+
+  if (error || !paymentResult) {
+    console.error('[paymentReminder] Failed to create payment record:', error);
+    return undefined;
+  }
+
+  const paymentRecord = (Array.isArray(paymentResult) ? paymentResult[0] : paymentResult) as Record<
+    string,
+    unknown
+  > | null;
+  const paymentId = (paymentRecord?.payment_id || paymentRecord?.id) as string | undefined;
+
+  if (!paymentId) {
+    console.error('[paymentReminder] No payment ID returned from RPC');
+    return undefined;
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://rihlaah.nl';
+  const paymentLink = `${siteUrl}/pay/${paymentId}`;
+
+  await supabase.from('booking_payments').update({ payment_link: paymentLink }).eq('id', paymentId);
+
+  return paymentLink;
+}
+
+export async function resolvePaymentLink(
+  bookingId: string,
+  amount: number,
+): Promise<string | undefined> {
+  const existing = await fetchPendingPaymentLink(bookingId, amount);
+  if (existing) {
+    return existing;
+  }
+  return createPaymentLinkForReminder(bookingId, amount);
 }
 
 function formatDateNl(dateString: string | null): string {
@@ -142,10 +205,11 @@ async function sendReminderEmail(params: {
   mainBookerEmail: string;
   customerName: string;
   outstandingBalance: string;
+  outstandingAmount: number;
   deadline: string;
 }): Promise<boolean> {
   const trip = castTripInfo(params.booking.trip);
-  const paymentLink = await fetchLatestPaymentLink(params.booking.id);
+  const paymentLink = await resolvePaymentLink(params.booking.id, params.outstandingAmount);
   const { branding } = await getOrganizationBranding(params.booking.organization_id);
 
   const result = await sendBrandedPaymentReminder({
@@ -205,6 +269,7 @@ async function validateAndSendReminder(params: {
     mainBookerEmail: mainBooker.email,
     customerName: formatCustomerName(mainBooker),
     outstandingBalance: formatCurrencyEur(balance),
+    outstandingAmount: balance,
     deadline: params.deadline,
   });
 
