@@ -1,3 +1,4 @@
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
 import type {
@@ -11,9 +12,9 @@ import type {
 
 // ─── Subscription plan helpers ────────────────────────────────────────────────
 
-type PlanLimits = { maxOrganizers: number; maxActieveReizen: number };
+export type PlanLimits = { maxOrganizers: number; maxActieveReizen: number };
 
-type PlanLimitsRow = { organizers: number; active_trips: number };
+export type PlanLimitsRow = { organizers: number; active_trips: number };
 
 type ConflictingOrganization = {
   organizationId: string;
@@ -26,7 +27,7 @@ type SubscriptionForConflict = {
   organization: { company_name: string } | { company_name: string }[] | null;
 };
 
-function extractPlanFromJoinResult(
+export function extractPlanFromJoinResult(
   raw: PlanLimitsRow | PlanLimitsRow[] | null,
 ): PlanLimitsRow | null {
   if (!raw) {
@@ -38,7 +39,7 @@ function extractPlanFromJoinResult(
   return raw;
 }
 
-function buildPlanLimits(plan: PlanLimitsRow | null): PlanLimits {
+export function buildPlanLimits(plan: PlanLimitsRow | null): PlanLimits {
   return {
     maxOrganizers: plan?.organizers ?? 0,
     maxActieveReizen: plan?.active_trips ?? 0,
@@ -390,6 +391,41 @@ export const subscriptionPlanService = {
 
   async getLimitsForOrganization(organizationId: string): Promise<PlanLimits | null> {
     const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .select(
+        `
+        plan_id,
+        status,
+        subscription_plans!inner(
+          organizers,
+          active_trips
+        )
+      `,
+      )
+      .eq('organization_id', organizationId)
+      .eq('status', 'active')
+      .order('start_date', { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error('Supabase error:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    if (!data || data.length === 0) {
+      return null;
+    }
+
+    const subscription = data[0];
+    const plan = extractPlanFromJoinResult(
+      subscription.subscription_plans as PlanLimitsRow | PlanLimitsRow[] | null,
+    );
+
+    return buildPlanLimits(plan);
+  },
+
+  async getLimitsForOrganizationAdmin(organizationId: string): Promise<PlanLimits | null> {
+    const { data, error } = await getSupabaseAdmin()
       .from('organization_subscriptions')
       .select(
         `
