@@ -154,7 +154,7 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
       error: null,
     };
     adminResponses.trips = { count: 0, data: null, error: null };
-    browserResponses.organization_subscriptions = { data: [], error: null };
+    adminResponses.organization_subscriptions = { data: [], error: null };
 
     const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
     const body = (await response.json()) as {
@@ -180,7 +180,7 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
       error: null,
     };
     adminResponses.trips = { count: 5, data: null, error: null };
-    browserResponses.organization_subscriptions = {
+    adminResponses.organization_subscriptions = {
       data: [
         {
           plan_id: 'plan-1',
@@ -228,7 +228,7 @@ describe('POST /api/trips — happy path', () => {
       },
       error: null,
     };
-    browserResponses.organization_subscriptions = {
+    adminResponses.organization_subscriptions = {
       data: [
         {
           plan_id: 'plan-1',
@@ -238,6 +238,46 @@ describe('POST /api/trips — happy path', () => {
       ],
       error: null,
     };
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
+    const body = (await response.json()) as { trip?: { id?: string } };
+
+    expect(response.status).toBe(201);
+    expect(body.trip?.id).toBe('trip-1');
+  });
+
+  it('reads the subscription via the admin (service-role) client, not the browser client', async () => {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: { id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA },
+      error: null,
+    };
+    adminResponses.trips = {
+      count: 0,
+      data: { id: 'trip-1', trip_name: 'Test Trip', organization_id: ORG_ALPHA },
+      error: null,
+    };
+    adminResponses.trip_settings = {
+      data: {
+        max_group_size: 15,
+        notify_on_schedule_change: true,
+        show_schedule_days_before_departure: 7,
+        send_survey_days_after_trip: 1,
+        auto_deactivate_pilgrims_days_after_trip: 14,
+      },
+      error: null,
+    };
+    adminResponses.organization_subscriptions = {
+      data: [
+        {
+          plan_id: 'plan-1',
+          status: 'active',
+          subscription_plans: { organizers: 10, active_trips: -1 },
+        },
+      ],
+      error: null,
+    };
+    browserResponses.organization_subscriptions = { data: [], error: null };
 
     const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
     const body = (await response.json()) as { trip?: { id?: string } };
