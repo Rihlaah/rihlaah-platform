@@ -10,6 +10,7 @@ import {
   resetPilgrimPassword,
   updatePilgrimUserStatus,
 } from '@/lib/actions/pilgrims';
+import { DEFAULT_COUNTRY_CODE, formatMobileE164 } from '@/lib/constants/country-codes';
 import { pilgrimService, userService } from '@/lib/database';
 import {
   clearPilgrimPhotoUpload,
@@ -18,6 +19,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
+import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -255,6 +257,49 @@ interface SectionEditProps {
 interface SelectOption {
   value: string;
   label: string;
+}
+
+function formatMobileWithDialCode(countryCode: string | null, mobile: string): string {
+  if (!mobile) {
+    return '-';
+  }
+  return formatMobileE164(countryCode, mobile) ?? mobile;
+}
+
+function EditableMobileField({
+  isEditing,
+  pilgrim,
+  editData,
+  setEditData,
+}: {
+  isEditing: boolean;
+  pilgrim: Pilgrim;
+  editData: Partial<Pilgrim>;
+  setEditData: (data: Partial<Pilgrim>) => void;
+}) {
+  const storedMobile = pilgrim.mobile ?? '';
+  const storedCountryCode = pilgrim.country_code ?? DEFAULT_COUNTRY_CODE;
+
+  if (!isEditing) {
+    return (
+      <DataField label="Mobiel" value={formatMobileWithDialCode(storedCountryCode, storedMobile)} />
+    );
+  }
+
+  const editingMobile = editData.mobile ?? storedMobile;
+  const editingCountryCode = editData.country_code ?? storedCountryCode;
+
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
+      <MobileWithCountryField
+        countryCode={editingCountryCode}
+        phone={editingMobile}
+        onCountryChange={(code) => setEditData({ ...editData, country_code: code })}
+        onPhoneChange={(value) => setEditData({ ...editData, mobile: value })}
+      />
+    </div>
+  );
 }
 
 function EditableTextField({
@@ -636,13 +681,11 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
         />
       </div>
       <div className="space-y-4">
-        <EditableTextField
+        <EditableMobileField
           isEditing={isEditing}
-          label="Mobiel"
-          value={pilgrim.mobile || '-'}
-          editValue={editData.mobile || ''}
-          inputType="tel"
-          onChange={(val) => setEditData({ ...editData, mobile: val })}
+          pilgrim={pilgrim}
+          editData={editData}
+          setEditData={setEditData}
         />
         <EditableTextField
           isEditing={isEditing}

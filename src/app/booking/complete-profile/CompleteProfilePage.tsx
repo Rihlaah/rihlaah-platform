@@ -218,7 +218,7 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
       bookings!inner(
         id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection,
         trip:trips!left(id, trip_name, start_date, end_date),
-        booking_pilgrims(id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
+        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
       )`,
     )
     .eq('token', token)
@@ -228,10 +228,12 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
     return null;
   }
 
-  const booking = data.bookings as unknown;
+  const booking = data.bookings as unknown as BookingRecord | null;
   if (!booking) {
     return null;
   }
+
+  await attachPilgrimCountryCodes(booking);
 
   return {
     token: {
@@ -240,8 +242,34 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
       expires_at: data.expires_at,
       used_at: data.used_at,
     },
-    booking: booking as BookingRecord,
+    booking,
   };
+}
+
+async function attachPilgrimCountryCodes(booking: BookingRecord): Promise<void> {
+  const pilgrimIds = (booking.booking_pilgrims ?? [])
+    .map((bp) => bp.pilgrim_id as string | null)
+    .filter((id): id is string => !!id);
+
+  if (pilgrimIds.length === 0) {
+    return;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data: pilgrimRows } = await supabase
+    .from('pilgrims')
+    .select('id, country_code')
+    .in('id', pilgrimIds);
+
+  const codeById = new Map<string, string | null>();
+  (pilgrimRows ?? []).forEach((row) => {
+    codeById.set(row.id as string, (row.country_code as string | null) ?? null);
+  });
+
+  (booking.booking_pilgrims ?? []).forEach((bp) => {
+    const pid = bp.pilgrim_id as string | null;
+    bp.country_code = pid ? (codeById.get(pid) ?? null) : null;
+  });
 }
 
 function isTokenExpired(tokenData: TokenRecord): boolean {
