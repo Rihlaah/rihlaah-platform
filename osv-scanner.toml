@@ -1,0 +1,18 @@
+# osv-scanner allowlist
+#
+# Only advisories WITHOUT a published fix belong here. Each entry has an
+# ignoreUntil date so the vulnerability automatically re-surfaces for review.
+# When a patched release ships, bump the dependency and delete the entry
+# instead of extending the date.
+#
+# Last reviewed: 2026-07-08
+
+[[IgnoredVulns]]
+id = "GHSA-fx2h-pf6j-xcff"
+ignoreUntil = 2026-10-01
+reason = "vite dev-server `server.fs.deny` bypass (Windows-only). No patched vite release (8.0.16) is published to npm yet. Build/dev-time dependency only; production is a static Vercel build and CI runs on Linux, so the dev server is never exposed. Bump vite and remove this entry once 8.0.16+ ships."
+
+[[IgnoredVulns]]
+id = "GHSA-v6wh-96g9-6wx3"
+ignoreUntil = 2026-10-01
+reason = "launch-editor NTLMv2 hash disclosure (Windows-only), reached transitively through vite's error overlay. No patched vite release published yet. Dev-time only; not reachable in production. Remove once vite 8.0.16+ ships."
