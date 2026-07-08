@@ -5,6 +5,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
 
 import type { BookingPilgrim, PilgrimFormData, Settings } from './CompleteProfilePilgrimCard';
@@ -131,6 +133,7 @@ function initializePilgrimPersonalData(pilgrim: BookingPilgrim) {
     nationality: pilgrim.nationality || '',
     email: pilgrim.email || '',
     phone: pilgrim.phone || '',
+    countryCode: pilgrim.country_code || DEFAULT_COUNTRY_CODE,
     address: pilgrim.address || '',
     postalCode: pilgrim.postal_code || '',
     city: pilgrim.city || '',
@@ -225,6 +228,7 @@ function copyMainBookerContact(
     ...pilgrim,
     email: mainBookerData.email,
     phone: mainBookerData.phone,
+    countryCode: mainBookerData.countryCode,
   };
 }
 
@@ -263,6 +267,7 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     nationality: cleanString(pilgrimFormData.nationality),
     email: cleanString(pilgrimFormData.email),
     phone: cleanString(pilgrimFormData.phone),
+    country_code: pilgrimFormData.countryCode || DEFAULT_COUNTRY_CODE,
     address: cleanString(pilgrimFormData.address),
     postal_code: cleanString(pilgrimFormData.postalCode),
     city: cleanString(pilgrimFormData.city),
@@ -302,6 +307,7 @@ function cleanPilgrimForDraft(bookingPilgrim: BookingPilgrim, pilgrimFormData: P
     gender: cleanString(pilgrimFormData.gender),
     email: cleanString(pilgrimFormData.email),
     phone: cleanString(pilgrimFormData.phone),
+    country_code: pilgrimFormData.countryCode || DEFAULT_COUNTRY_CODE,
     address: cleanString(pilgrimFormData.address),
     postal_code: cleanString(pilgrimFormData.postalCode),
     city: cleanString(pilgrimFormData.city),

@@ -13,6 +13,7 @@ export interface Pilgrim {
 
   email: string;
   mobile: string;
+  country_code: string;
   address: string;
   postal_code: string;
   city: string;
