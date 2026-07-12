@@ -13,6 +13,8 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
+import { resolveSubmitError } from './submit-error';
+
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
 import type { Guide, TripFormData, User } from '@/lib/types';
 
@@ -373,6 +375,94 @@ function isFlightSegmentEmpty(segment: FlightSegmentData): boolean {
     !segment.departure_airport &&
     !segment.arrival_airport
   );
+}
+
+function isStep1Complete(formData: TripCreationData): boolean {
+  return Boolean(
+    formData.trip_name.trim() &&
+    formData.start_date &&
+    formData.end_date &&
+    formData.lead_guide_id &&
+    formData.city_count > 0,
+  );
+}
+
+function isFlightSegmentComplete(segment: FlightSegmentData): boolean {
+  // flight_date is intentionally not checked: it is an optional per-segment
+  // override of the trip-level start_date/end_date (already required by
+  // step 1). The date input falls back to the trip date for display, and
+  // the "Haal op" flow does not write flight_date onto the segment.
+  return Boolean(
+    segment.flight_number.trim() &&
+    segment.flight_type &&
+    segment.departure_airport &&
+    segment.arrival_airport &&
+    segment.departure_time &&
+    segment.arrival_time &&
+    segment.airline,
+  );
+}
+
+function areAllFlightSegmentsComplete(segments: FlightSegmentData[]): boolean {
+  return segments.length > 0 && segments.every(isFlightSegmentComplete);
+}
+
+function isCityStayComplete(city: TripCreationData['cities'][number]): boolean {
+  return Boolean(city.city && city.hotel_name && city.nights > 0);
+}
+
+function areAllCityStaysComplete(formData: TripCreationData): boolean {
+  const activeCities = formData.cities.slice(0, formData.city_count);
+  return activeCities.length === formData.city_count && activeCities.every(isCityStayComplete);
+}
+
+function isTransportLegComplete(leg: TripCreationData['transportModes'][number]): boolean {
+  if (leg.mode === 'bus') {
+    return Boolean(leg.busDepartureTime);
+  }
+  if (leg.mode === 'train') {
+    return Boolean(leg.trainDepartureTime);
+  }
+  return false;
+}
+
+function areAllTransportLegsComplete(formData: TripCreationData): boolean {
+  const legCount = Math.max(formData.city_count - 1, 0);
+  const legs = formData.transportModes.slice(0, legCount);
+  return legs.length === legCount && legs.every(isTransportLegComplete);
+}
+
+function isStepComplete(step: number, formData: TripCreationData): boolean {
+  if (step === 1) {
+    return isStep1Complete(formData);
+  }
+  if (step === 2) {
+    return areAllFlightSegmentsComplete(formData.heenvlucht);
+  }
+  if (step === 3) {
+    return areAllFlightSegmentsComplete(formData.terugvlucht);
+  }
+  if (step === 4) {
+    return areAllCityStaysComplete(formData);
+  }
+  if (step === 5) {
+    return areAllTransportLegsComplete(formData);
+  }
+  return true;
+}
+
+function findFirstIncompleteStep(upToStep: number, formData: TripCreationData): number | null {
+  for (let step = 1; step <= upToStep; step++) {
+    if (!isStepComplete(step, formData)) {
+      return step;
+    }
+  }
+  return null;
+}
+
+function buildIncompleteStepMessage(step: number): string {
+  const stepLabel = STEP_NAMES[step] ?? `Stap ${step}`;
+  return `Vul alle velden in stap ${step} (${stepLabel}) in voordat u verdergaat.`;
 }
 
 function resolveArrivalTransferDateTime(
@@ -1300,6 +1390,12 @@ export default function NieuweReisPage() {
   ]);
 
   const nextStep = () => {
+    const incompleteStep = findFirstIncompleteStep(currentStep, formData);
+    if (incompleteStep !== null) {
+      setError(buildIncompleteStepMessage(incompleteStep));
+      return;
+    }
+    setError(null);
     if (currentStep < 5) {
       // Changed to 5 steps
       const newStep = currentStep + 1;
@@ -1381,18 +1477,28 @@ export default function NieuweReisPage() {
     pilgrim_count: 0,
   });
 
-  const resolveSubmitError = (message: string): string => {
-    if (message.includes('duplicate key value violates unique constraint')) {
-      return 'Er bestaat al een reis met deze trip_code. Probeer het opnieuw.';
+  const isTripDataComplete = (): boolean => {
+    const incompleteStep = findFirstIncompleteStep(5, formData);
+    if (incompleteStep !== null) {
+      setError(buildIncompleteStepMessage(incompleteStep));
+      return false;
     }
-    if (message.includes('Database error')) {
-      return `Database fout: ${message}`;
+    return true;
+  };
+
+  const resolveLeadGuideName = (): string | null => {
+    const selectedGuide = guides.find((guide) => guide.id === formData.lead_guide_id);
+    if (!selectedGuide) {
+      return null;
     }
-    return 'Er is een fout opgetreden bij het aanmaken van de reis. Probeer het opnieuw.';
+    return `${selectedGuide.first_name} ${selectedGuide.last_name}`;
   };
 
   const handleSubmit = async () => {
     if (!user?.organization_id) {
+      return;
+    }
+    if (!isTripDataComplete()) {
       return;
     }
 
@@ -1400,10 +1506,7 @@ export default function NieuweReisPage() {
       setSaving(true);
       setError(null);
 
-      const selectedGuide = guides.find((guide) => guide.id === formData.lead_guide_id);
-      const leadGuideName = selectedGuide
-        ? `${selectedGuide.first_name} ${selectedGuide.last_name}`
-        : null;
+      const leadGuideName = resolveLeadGuideName();
 
       const {
         data: { session },
