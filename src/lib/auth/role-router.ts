@@ -1,4 +1,4 @@
-import { getPrimaryRole, hasRole } from '@/lib/helpers/role-utils';
+import { filterWebAccessibleRoles, getPrimaryRole, hasRole } from '@/lib/helpers/role-utils';
 import { getCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 
@@ -13,7 +13,6 @@ interface AppRouter {
 const DASHBOARD_PATHS: Record<string, string> = {
   admin: '/dashboard/admin',
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 
@@ -24,12 +23,13 @@ function getDashboardPath(role: string): string {
 function resolveActiveRole(dbUser: UserWithOrganization): string {
   const selectedRole = getCurrentRole();
   const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+  const webRoles = filterWebAccessibleRoles(roles);
 
-  if (selectedRole && roles.includes(selectedRole as (typeof roles)[number])) {
+  if (selectedRole && webRoles.includes(selectedRole)) {
     return selectedRole;
   }
 
-  return getPrimaryRole(dbUser.role) ?? 'pilgrim';
+  return getPrimaryRole(webRoles) ?? 'pilgrim';
 }
 
 export async function checkUserRole(requiredRole: string): Promise<UserWithOrganization | null> {

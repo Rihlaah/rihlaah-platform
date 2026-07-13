@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -337,14 +338,17 @@ export default function StatistiekenPage() {
 
       const { start, end } = resolveDateRange(dateRange, customStartDate, customEndDate);
 
+      const organizationId = getCurrentOrganizationId();
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      };
+      if (organizationId) {
+        headers['X-Organization-Id'] = organizationId;
+      }
       const response = await fetch(
         `/api/organizer/statistieken?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`,
-        {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        },
+        { headers },
       );
 
       if (!response.ok) {

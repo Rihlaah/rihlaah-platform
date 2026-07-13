@@ -11,6 +11,7 @@ import {
   upsertDiscountCode,
 } from '@/lib/actions/organizer/discount-codes';
 import { tripService, userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
@@ -256,7 +257,7 @@ export default function KortingscodesPage() {
           return;
         }
 
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

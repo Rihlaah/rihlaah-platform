@@ -12,6 +12,7 @@ import {
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -1037,16 +1038,19 @@ function MijnOrganizationPageContent() {
       return;
     }
 
+    const activeOrganizationId = getCurrentOrganizationId();
     let userData;
     try {
-      userData = await userService.getById(authUser.id);
+      userData = await userService.getById(authUser.id, activeOrganizationId);
     } catch (err: unknown) {
       console.warn('Join query failed, trying simple query:', err);
-      const { data: simpleUserData, error: supabaseError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('auth_user_id', authUser.id)
-        .single();
+      let fallbackQuery = supabase.from('users').select('*').eq('auth_user_id', authUser.id);
+      if (activeOrganizationId) {
+        fallbackQuery = fallbackQuery.eq('organization_id', activeOrganizationId);
+      }
+      const { data: simpleUserData, error: supabaseError } = await fallbackQuery
+        .limit(1)
+        .maybeSingle();
 
       if (supabaseError) {
         console.error('Simple query also failed:', supabaseError);

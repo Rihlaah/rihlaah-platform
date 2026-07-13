@@ -8,6 +8,7 @@ import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 import { lookupFlightAction } from '@/lib/actions/flight-lookup';
 import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import { guideService, tripService, userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -1030,7 +1031,7 @@ export default function NieuweReisPage() {
           return;
         }
 
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Star, StarHalf } from 'lucide-react';
 
 import { userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -186,7 +187,7 @@ function FeedbackDetailContent() {
           router.push('/login');
           return;
         }
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

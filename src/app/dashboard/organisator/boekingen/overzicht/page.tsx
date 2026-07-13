@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { tripService, userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -60,8 +61,21 @@ export default function BoekingenOverzichtPage() {
   );
 }
 
-function buildApiUrl(baseUrl: string, searchQuery: string, selectedTripId: string): string {
+interface BuildApiUrlParams {
+  baseUrl: string;
+  organizationId: string;
+  searchQuery: string;
+  selectedTripId: string;
+}
+
+function buildApiUrl({
+  baseUrl,
+  organizationId,
+  searchQuery,
+  selectedTripId,
+}: BuildApiUrlParams): string {
   const params = new URLSearchParams();
+  params.append('organization_id', organizationId);
   if (searchQuery.trim()) {
     params.append('search', searchQuery.trim());
   }
@@ -181,7 +195,12 @@ function BoekingenOverzichtContent() {
         throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
       }
 
-      const url = buildApiUrl(supabaseUrl, searchQuery, selectedTripId);
+      const url = buildApiUrl({
+        baseUrl: supabaseUrl,
+        organizationId: user.organization_id,
+        searchQuery,
+        selectedTripId,
+      });
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -220,7 +239,7 @@ function BoekingenOverzichtContent() {
           return;
         }
 
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

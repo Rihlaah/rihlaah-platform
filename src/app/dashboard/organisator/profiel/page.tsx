@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { userService } from '@/lib/database';
 import { getPrimaryRole } from '@/lib/helpers/role-utils';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -117,7 +118,7 @@ export default function OrganisatorProfielPage() {
         router.push('/login');
         return;
       }
-      const dbUser = await userService.getById(authUser.id);
+      const dbUser = await userService.getById(authUser.id, getCurrentOrganizationId());
       if (!active) {
         return;
       }

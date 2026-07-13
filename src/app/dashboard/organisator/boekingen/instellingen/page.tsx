@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import DOMPurify from 'dompurify';
 
 import { userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/forms/InputField';
@@ -1842,12 +1843,13 @@ export default function BoekingenInstellingenPage() {
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
 
-  const loadSettings = useCallback(async (_organizationId: string) => {
+  const loadSettings = useCallback(async (organizationId: string) => {
     try {
       setLoading(true);
       setPageError(null);
       const accessToken = await getAccessToken();
-      const url = buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking');
+      const params = new URLSearchParams({ organization_id: organizationId });
+      const url = `${buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking')}?${params}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -1880,7 +1882,7 @@ export default function BoekingenInstellingenPage() {
           router.push('/login');
           return;
         }
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;
@@ -1909,7 +1911,8 @@ export default function BoekingenInstellingenPage() {
       setPageError(null);
       setSuccess(null);
       const accessToken = await getAccessToken();
-      const url = buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking');
+      const params = new URLSearchParams({ organization_id: user.organization_id });
+      const url = `${buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking')}?${params}`;
       const payload = buildPayload(editFormData);
       const response = await fetch(url, {
         method: 'POST',

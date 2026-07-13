@@ -14,6 +14,7 @@ import {
 interface CreateNoteInput {
   bookingId: string;
   authHeader: string | null;
+  organizationId?: string | null;
   noteText: string;
   attachments: string[];
 }
@@ -22,6 +23,7 @@ interface UpdateNoteInput {
   bookingId: string;
   noteId: string;
   authHeader: string | null;
+  organizationId?: string | null;
   noteText: string;
   attachments: string[];
 }
@@ -29,6 +31,7 @@ interface UpdateNoteInput {
 interface DeleteNoteInput {
   noteId: string;
   authHeader: string | null;
+  organizationId?: string | null;
 }
 
 interface NoteWithAuthor {
@@ -200,7 +203,10 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { dbUserId, organizationId } = await authenticateOrganizer(input.authHeader);
+  const { dbUserId, organizationId } = await authenticateOrganizer(
+    input.authHeader,
+    input.organizationId,
+  );
 
   await verifyBookingBelongsToOrg({
     bookingId: input.bookingId,
@@ -239,7 +245,10 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Note ID is required');
   }
 
-  const { dbUserId, organizationId } = await authenticateOrganizer(input.authHeader);
+  const { dbUserId, organizationId } = await authenticateOrganizer(
+    input.authHeader,
+    input.organizationId,
+  );
 
   const currentNote = await fetchNoteWithBookingId(input.noteId);
 
@@ -291,7 +300,7 @@ export async function deleteNote(input: DeleteNoteInput): Promise<void> {
     throw new OrganizerValidationError('Note ID is required');
   }
 
-  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader, input.organizationId);
   const note = await fetchNoteWithBookingId(input.noteId);
 
   await verifyBookingBelongsToOrg({

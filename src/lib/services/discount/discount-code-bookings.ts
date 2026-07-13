@@ -85,7 +85,7 @@ export async function getBookingsByDiscountCode(
   organizationId: string,
 ): Promise<GetBookingsByDiscountCodeResult> {
   try {
-    const organizer = await getAuthenticatedOrganizer();
+    const organizer = await getAuthenticatedOrganizer(organizationId);
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }

@@ -174,7 +174,7 @@ export async function upsertDiscountCode(params: UpsertParams): Promise<UpsertDi
   try {
     const validatedData = DiscountCodeFormSchema.parse(params.data);
 
-    const organizer = await getAuthenticatedOrganizer();
+    const organizer = await getAuthenticatedOrganizer(params.organizationId);
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }

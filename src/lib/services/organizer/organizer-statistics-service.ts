@@ -11,6 +11,7 @@ interface StatisticsInput {
   startDate: string;
   endDate: string;
   authHeader: string | null;
+  organizationId?: string | null;
 }
 
 // -----------------------------------------------------------
@@ -30,7 +31,7 @@ function validateDateRange(startDate: string | null, endDate: string | null): vo
 export async function getOrganizerStatistics(input: StatisticsInput): Promise<unknown> {
   validateDateRange(input.startDate, input.endDate);
 
-  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader, input.organizationId);
 
   const { data, error } = await getSupabaseAdmin().rpc('rpc_get_organizer_stats', {
     p_org_id: organizationId,
