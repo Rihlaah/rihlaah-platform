@@ -166,9 +166,7 @@ function formatDate(dateString: string): string {
 }
 
 type TripLimitCheckResult =
-  | { allowed: true }
-  | { allowed: false; maxTrips: number }
-  | { error: true };
+  { allowed: true } | { allowed: false; maxTrips: number } | { error: true };
 
 async function checkTripLimit(
   organizationId: string,

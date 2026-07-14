@@ -84,9 +84,7 @@ function getTodayString(): string {
 
 function resolveSubscriptionData(
   rawSubscription:
-    | OrganizationSubscriptionWithDetails
-    | OrganizationSubscriptionWithDetails[]
-    | null,
+    OrganizationSubscriptionWithDetails | OrganizationSubscriptionWithDetails[] | null,
 ): OrganizationSubscriptionWithDetails | null {
   if (!rawSubscription) {
     return null;

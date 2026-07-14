@@ -28,9 +28,7 @@ const DASHBOARD_TRIPS_SELECT = `
 type SummaryRow = {
   guides_info: string | null;
   begeleider:
-    | { first_name: string; last_name: string }
-    | { first_name: string; last_name: string }[]
-    | null;
+    { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null;
   groups: { count: number }[] | null;
   trip_pilgrims: { count: number }[] | null;
   [key: string]: unknown;

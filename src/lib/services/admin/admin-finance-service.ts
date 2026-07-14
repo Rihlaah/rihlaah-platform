@@ -164,9 +164,7 @@ async function fetchInvoiceStatus(
 
 function extractLogoUrl(bookingSettings: unknown): string | null {
   const settings = bookingSettings as
-    | { branding_logo_url?: string | null }
-    | { branding_logo_url?: string | null }[]
-    | null;
+    { branding_logo_url?: string | null } | { branding_logo_url?: string | null }[] | null;
 
   if (Array.isArray(settings)) {
     return settings[0]?.branding_logo_url || null;
