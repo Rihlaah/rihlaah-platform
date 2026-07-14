@@ -287,8 +287,7 @@ export default function PlanProfielPage() {
           email_support: data.email_support,
           support_24_7: data.support_24_7,
         });
-      } catch (err) {
-        console.error('Error loading plan:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het laden van het plan.');
       } finally {
         setLoading(false);
@@ -342,7 +341,6 @@ export default function PlanProfielPage() {
       setEditing(false);
       setSuccess('Plan succesvol bijgewerkt.');
     } catch (err: unknown) {
-      console.error('Error saving plan:', err);
       const message =
         err instanceof Error
           ? err.message
@@ -391,8 +389,7 @@ export default function PlanProfielPage() {
 
       // Redirect to plans list
       router.push('/dashboard/admin/abonnementen');
-    } catch (err) {
-      console.error('Error deleting plan:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het verwijderen van het plan.');
     } finally {
       setSaving(false);

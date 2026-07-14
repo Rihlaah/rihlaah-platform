@@ -49,15 +49,9 @@ async function validateWebAccess(userId: string): Promise<{ allowed: boolean; er
 
 function setRlsOrganization(): void {
   Promise.race([
-    supabase.rpc('set_current_organization').then(({ error: rpcError }) => {
-      if (rpcError) {
-        console.error('Error setting current organization:', rpcError);
-      }
-    }),
+    supabase.rpc('set_current_organization').then(({ error: _rpcError }) => {}),
     new Promise((resolve) => setTimeout(resolve, 2000)),
-  ]).catch((rpcException) => {
-    console.error('RPC execution failed or timed out:', rpcException);
-  });
+  ]).catch((_rpcException) => {});
 }
 
 async function fetchUserForOrganization(
@@ -247,7 +241,7 @@ function useModalHandlers(
         setState,
         completeLogin,
       });
-    } catch (_error) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR, showOrganizationModal: true }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
@@ -261,7 +255,7 @@ function useModalHandlers(
     setState((prev) => ({ ...prev, showRoleModal: false, loading: true }));
     try {
       await completeLogin(role);
-    } catch (_error) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR, showRoleModal: true }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
@@ -309,7 +303,7 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
       }
       setRlsOrganization();
       await processUserOrganizations(data.user.id, setState, completeLogin);
-    } catch (_err) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));

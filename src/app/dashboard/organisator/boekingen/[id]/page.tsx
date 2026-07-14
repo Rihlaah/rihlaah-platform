@@ -1169,8 +1169,8 @@ function useBookingLoader(bookingId: string, userId: string | undefined): Bookin
         const data = (await response.json()) as { invoices?: Invoice[] };
         setInvoices(data.invoices ?? []);
       }
-    } catch (err: unknown) {
-      console.error('Error loading invoices:', err);
+    } catch {
+      // intentionally ignored
     }
   }, [bookingId]);
 
@@ -1186,8 +1186,8 @@ function useBookingLoader(bookingId: string, userId: string | undefined): Bookin
       if (!supabaseError && token) {
         setCompletionToken(token as CompletionToken);
       }
-    } catch (err: unknown) {
-      console.error('Error loading completion token:', err);
+    } catch {
+      // intentionally ignored
     }
   }, [bookingId]);
 
@@ -1211,7 +1211,6 @@ function useBookingLoader(bookingId: string, userId: string | undefined): Bookin
       const data = (await response.json()) as BookingDetail;
       setBookingDetail(data);
     } catch (err: unknown) {
-      console.error('Error loading booking detail:', err);
       const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
       setPageError(message);
     } finally {
@@ -1350,7 +1349,6 @@ function usePaymentModal({
         throw new Error('Geen betaallink ontvangen');
       }
     } catch (err: unknown) {
-      console.error('Error adding payment:', err);
       const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
       setPageError(message);
     } finally {
@@ -1371,8 +1369,8 @@ function usePaymentModal({
       await navigator.clipboard.writeText(paymentLink);
       setCopiedPaymentId(paymentId);
       setTimeout(() => setCopiedPaymentId(null), 2000);
-    } catch (err: unknown) {
-      console.error('Failed to copy link:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
 
@@ -1384,8 +1382,7 @@ function usePaymentModal({
       await navigator.clipboard.writeText(generatedLink);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
-    } catch (err: unknown) {
-      console.error('Failed to copy link:', err);
+    } catch {
       setPageError('Kon link niet kopiëren');
     }
   }, [generatedLink, setPageError]);
@@ -1492,8 +1489,7 @@ function useBookingActions({
         setResendMessage({ type: 'error', text: result.message });
         setTimeout(() => setResendMessage(null), 5000);
       }
-    } catch (err: unknown) {
-      console.error('Error sending payment reminder:', err);
+    } catch {
       setResendMessage({
         type: 'error',
         text: 'Er is een fout opgetreden bij het versturen van de betalingsherinnering.',
@@ -1698,8 +1694,7 @@ export default function BookingDetailPage() {
         const { userService } = await import('@/lib/database');
         const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error fetching user:', err);
+      } catch {
         router.push('/login');
       }
     };

@@ -906,8 +906,7 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
 
   const contentType = response.headers.get('content-type');
   if (!contentType?.includes('application/json')) {
-    const text = await response.text();
-    console.error('[Stripe Connect] Non-JSON response:', text.substring(0, 200));
+    await response.text();
     throw new Error(`Server error (${response.status}): ${response.statusText}.`);
   }
 
@@ -980,8 +979,8 @@ function MijnOrganizationPageContent() {
         current: currentCount,
         max: limits?.maxOrganizers ?? -1,
       });
-    } catch (err: unknown) {
-      console.error('Error reloading organizers:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
 
@@ -989,8 +988,8 @@ function MijnOrganizationPageContent() {
     try {
       const planData = await subscriptionPlanService.getById(planId);
       setSubscriptionPlan(planData);
-    } catch (err: unknown) {
-      console.error('Error loading subscription plan:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
 
@@ -1004,8 +1003,8 @@ function MijnOrganizationPageContent() {
         try {
           subscriptionData =
             await organizationSubscriptionService.getByOrganizationId(organizationId);
-        } catch (err: unknown) {
-          console.error('Error loading organization subscription:', err);
+        } catch {
+          // intentionally ignored
         }
 
         const actualSubscriptionData = Array.isArray(subscriptionData)
@@ -1021,8 +1020,8 @@ function MijnOrganizationPageContent() {
         }
 
         await reloadOrganizers(organizationId);
-      } catch (err: unknown) {
-        console.error('Error getting organization data:', err);
+      } catch {
+        // intentionally ignored
       }
     },
     [loadSubscriptionPlan, reloadOrganizers],
@@ -1042,8 +1041,7 @@ function MijnOrganizationPageContent() {
     let userData;
     try {
       userData = await userService.getById(authUser.id, activeOrganizationId);
-    } catch (err: unknown) {
-      console.warn('Join query failed, trying simple query:', err);
+    } catch {
       let fallbackQuery = supabase.from('users').select('*').eq('auth_user_id', authUser.id);
       if (activeOrganizationId) {
         fallbackQuery = fallbackQuery.eq('organization_id', activeOrganizationId);
@@ -1053,7 +1051,6 @@ function MijnOrganizationPageContent() {
         .maybeSingle();
 
       if (supabaseError) {
-        console.error('Simple query also failed:', supabaseError);
         throw supabaseError;
       }
       userData = simpleUserData;
@@ -1078,7 +1075,6 @@ function MijnOrganizationPageContent() {
         setPageError(null);
         await loadUserData();
       } catch (err: unknown) {
-        console.error('Error loading data:', err);
         setPageError(
           `Er is een fout opgetreden bij het laden van de gegevens: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
         );
@@ -1135,8 +1131,7 @@ function MijnOrganizationPageContent() {
           setOrganization(updatedOrganization);
         }
         router.replace('/dashboard/organisator/mijn-organisatie');
-      } catch (err: unknown) {
-        console.error('Error authorizing Stripe:', err);
+      } catch {
         setPageError('Er is een fout opgetreden bij het koppelen van Stripe');
       } finally {
         setStripeAuthorizing(false);
@@ -1158,8 +1153,7 @@ function MijnOrganizationPageContent() {
             setOrganization(updatedOrganization);
           }
           router.replace('/dashboard/organisator/mijn-organisatie');
-        } catch (err: unknown) {
-          console.error('Error reloading organization after Stripe callback:', err);
+        } catch {
           setPageError('Er is een fout opgetreden bij het ophalen van de Stripe status');
         } finally {
           setStripeAuthorizing(false);
@@ -1197,7 +1191,6 @@ function MijnOrganizationPageContent() {
         setStripeConnecting(false);
       }
     } catch (err: unknown) {
-      console.error('Error connecting to Stripe:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -1234,8 +1227,7 @@ function MijnOrganizationPageContent() {
       setOrganization(updatedOrganization);
       setEditingSection(null);
       setEditFormData({});
-    } catch (err: unknown) {
-      console.error('Error updating organization:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     } finally {
       setSaving(false);
@@ -1268,11 +1260,10 @@ function MijnOrganizationPageContent() {
       });
 
       if (!emailResponse.ok) {
-        const errorData = (await emailResponse.json()) as { error?: string };
-        console.error('[sendActivationEmail] Failed:', errorData.error);
+        await emailResponse.json();
       }
-    } catch (err: unknown) {
-      console.error('[sendActivationEmail] Error:', err);
+    } catch {
+      // intentionally ignored
     }
   };
 
@@ -1326,7 +1317,6 @@ function MijnOrganizationPageContent() {
       });
       setShowAddOrganizer(false);
     } catch (err: unknown) {
-      console.error('Error adding organizer:', err);
       setPageError(resolveErrorMessage(err));
     } finally {
       setAddingOrganizer(false);

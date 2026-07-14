@@ -656,8 +656,7 @@ export default function GroupDetailPage() {
           return;
         }
         setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -677,8 +676,7 @@ export default function GroupDetailPage() {
       setPilgrims(groupData.pilgrims || []);
       setEditGroupName(groupData.group_name);
       setEditGuideId(groupData.guide_id || null);
-    } catch (err: unknown) {
-      console.error('Error loading group:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van de groep');
     } finally {
       setLoading(false);
@@ -695,8 +693,8 @@ export default function GroupDetailPage() {
         grp.pilgrims?.forEach((pilgrim: Pilgrim) => assignedPilgrimIds.add(pilgrim.id));
       });
       setAvailablePilgrims(allPilgrims.filter((pilgrim) => !assignedPilgrimIds.has(pilgrim.id)));
-    } catch (err: unknown) {
-      console.error('Error loading available pilgrims:', err);
+    } catch {
+      // intentionally ignored
     }
   }, [tripId]);
 
@@ -711,8 +709,8 @@ export default function GroupDetailPage() {
       const groups = await groupService.getByTripId(tripId);
       setAvailableGroups(groups);
       await loadAvailablePilgrims();
-    } catch (err: unknown) {
-      console.error('Error loading trip data:', err);
+    } catch {
+      // intentionally ignored
     }
   }, [tripId, user?.organization_id, loadAvailablePilgrims]);
 
@@ -765,8 +763,7 @@ export default function GroupDetailPage() {
       await groupService.update(groupId, { group_name: editGroupName, guide_id: editGuideId });
       await loadGroup();
       setIsEditing(false);
-    } catch (err: unknown) {
-      console.error('Error saving group:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     } finally {
       setSaving(false);
@@ -798,8 +795,7 @@ export default function GroupDetailPage() {
       await loadGroup();
       setShowRemoveConfirmModal(false);
       setPilgrimToRemove(null);
-    } catch (err: unknown) {
-      console.error('Error removing pilgrim:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het verwijderen van de pelgrim');
     } finally {
       setRemovingPilgrim(null);
@@ -826,8 +822,7 @@ export default function GroupDetailPage() {
         await groupService.movePilgrimToGroup(pilgrimId, groupId, targetGroupId);
         await loadGroup();
         await loadTripData();
-      } catch (err: unknown) {
-        console.error('Error moving pilgrim:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het verplaatsen van de pelgrim');
       } finally {
         setMovingPilgrim(null);
@@ -857,8 +852,7 @@ export default function GroupDetailPage() {
         await groupService.assignPilgrim(groupId, pilgrimId);
         await loadGroup();
         await loadAvailablePilgrims();
-      } catch (err: unknown) {
-        console.error('Error adding pilgrim to group:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het toevoegen van de pelgrim');
       } finally {
         setAddingPilgrim(null);
@@ -882,8 +876,7 @@ export default function GroupDetailPage() {
       }
       await groupService.delete(groupId);
       router.push(`/dashboard/organisator/reizen/${tripId}`);
-    } catch (err: unknown) {
-      console.error('Error deleting group:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het verwijderen van de groep');
     } finally {
       setDeletingGroup(false);

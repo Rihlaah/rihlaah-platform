@@ -378,8 +378,7 @@ export default function FeedbackPage() {
           return;
         }
         setUser(userData as AuthUser);
-      } catch (err: unknown) {
-        console.error(err);
+      } catch {
         router.push('/login');
       }
     };
@@ -395,7 +394,6 @@ export default function FeedbackPage() {
         .eq('organization_id', organizationId);
 
       if (tripsError) {
-        console.error('Feedback trip lookup error:', tripsError.message);
         setRows([]);
         return;
       }
@@ -425,7 +423,6 @@ export default function FeedbackPage() {
         .in('survey_submissions.trip_id', tripIds);
 
       if (supabaseError) {
-        console.error('Feedback fetch error:', supabaseError.message);
         setRows([]);
         return;
       }
@@ -439,8 +436,7 @@ export default function FeedbackPage() {
       const pilgrimsMap = await fetchPilgrimsMap(userIds);
       const grouped = groupAnswersBySubmission(typed, pilgrimsMap);
       setRows(grouped);
-    } catch (err: unknown) {
-      console.error(err);
+    } catch {
       setRows([]);
     } finally {
       setLoading(false);

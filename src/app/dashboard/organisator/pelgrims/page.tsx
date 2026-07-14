@@ -135,8 +135,7 @@ export default function PelgrimsPage() {
         }
 
         setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -203,7 +202,7 @@ export default function PelgrimsPage() {
         },
         (err: unknown) => {
           if (err instanceof Error && err.name !== 'AbortError') {
-            console.error('Count error:', err);
+            // intentionally ignored
           }
         },
       );
@@ -258,7 +257,6 @@ export default function PelgrimsPage() {
       if (err instanceof Error && err.name === 'AbortError') {
         return;
       }
-      console.error('Error fetching pilgrims:', err);
       setError('Er is een fout opgetreden bij het ophalen van de pelgrims.');
       setLoading(false);
     }

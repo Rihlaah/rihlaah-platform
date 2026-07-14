@@ -565,8 +565,7 @@ export default function AbonnementenPage() {
         const organizationsData =
           await organizationSubscriptionService.getAllOrganizationsWithSubscriptions();
         setOrganizations(organizationsData);
-      } catch (err) {
-        console.error('Error loading subscription data:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het laden van de abonnementsgegevens.');
       } finally {
         setLoading(false);
@@ -626,8 +625,7 @@ export default function AbonnementenPage() {
 
       setModalSuccess(buildSuccessMessage(enforcementResult));
       setTimeout(() => closeModal(), 3000);
-    } catch (err) {
-      console.error('Error saving subscription:', err);
+    } catch {
       setModalError('Er is een fout opgetreden bij het opslaan van het abonnement.');
     } finally {
       setSaving(false);

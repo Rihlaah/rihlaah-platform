@@ -176,7 +176,6 @@ export default function GebruikersPage() {
         const data = await response.json();
         setUsers(data);
       } catch (err: unknown) {
-        console.error('Error loading users:', err);
         setError(
           `Er is een fout opgetreden bij het laden van de gebruikers: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
         );

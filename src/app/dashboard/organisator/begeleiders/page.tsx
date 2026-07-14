@@ -71,7 +71,6 @@ async function fetchGroupsForGuide(guideId: string): Promise<GroupRecord[] | nul
     .eq('guide_id', guideId);
 
   if (supabaseError) {
-    console.error('Error fetching groups for guide:', guideId, supabaseError);
     return null;
   }
 
@@ -306,8 +305,7 @@ export default function BegeleidersPage() {
         }
 
         setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -346,8 +344,7 @@ export default function BegeleidersPage() {
       );
 
       setGuides(guidesWithGroupInfo);
-    } catch (err: unknown) {
-      console.error('Error fetching guides:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het ophalen van de begeleiders.');
     } finally {
       setLoading(false);

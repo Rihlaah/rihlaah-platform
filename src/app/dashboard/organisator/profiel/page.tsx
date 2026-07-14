@@ -124,8 +124,7 @@ export default function OrganisatorProfielPage() {
       }
       setUser(dbUser);
       setLoading(false);
-    })().catch((err) => {
-      console.error('Error loading profile:', err);
+    })().catch((_err) => {
       if (active) {
         setLoading(false);
       }

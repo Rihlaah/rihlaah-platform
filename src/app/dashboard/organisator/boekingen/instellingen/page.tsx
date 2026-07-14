@@ -1861,7 +1861,6 @@ export default function BoekingenInstellingenPage() {
       const data = await response.json();
       setSettings((data.data as OrganizationBookingSettings) || {});
     } catch (err: unknown) {
-      console.error('Error loading settings:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -1891,8 +1890,7 @@ export default function BoekingenInstellingenPage() {
         if (userData?.organization_id) {
           await loadSettings(userData.organization_id as string);
         }
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       } finally {
         setLoading(false);
@@ -1930,7 +1928,6 @@ export default function BoekingenInstellingenPage() {
       setSuccess('Instellingen succesvol opgeslagen');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
-      console.error('Error saving settings:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2004,7 +2001,6 @@ export default function BoekingenInstellingenPage() {
       setEditFormData((prev) => ({ ...prev, branding_logo_url: logoUrl }));
       await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
-      console.error('Error uploading logo:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2036,7 +2032,6 @@ export default function BoekingenInstellingenPage() {
       setEditFormData((prev) => ({ ...prev, branding_header_image_url: headerUrl }));
       await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
-      console.error('Error uploading header image:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2106,7 +2101,6 @@ export default function BoekingenInstellingenPage() {
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('default_room_config', updated);
     } catch (err: unknown) {
-      console.error('Error uploading room type image:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2160,7 +2154,6 @@ export default function BoekingenInstellingenPage() {
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('extras_config', updated);
     } catch (err: unknown) {
-      console.error('Error uploading extra image:', err);
       setPageError(
         err instanceof Error
           ? err.message

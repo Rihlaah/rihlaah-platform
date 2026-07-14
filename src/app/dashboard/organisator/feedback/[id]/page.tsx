@@ -136,7 +136,6 @@ async function fetchAnswersBySubmission(submissionId: string): Promise<{
     .eq('submission_id', submissionId);
 
   if (supabaseError) {
-    console.error('Feedback detail fetch error:', supabaseError.message);
     return { answers: [], tripName: 'Onbekende reis', tripId: null, userId: null };
   }
 
@@ -192,8 +191,7 @@ function FeedbackDetailContent() {
           router.push('/login');
           return;
         }
-      } catch (err: unknown) {
-        console.error(err);
+      } catch {
         router.push('/login');
       }
     };
@@ -229,8 +227,7 @@ function FeedbackDetailContent() {
             setPilgrimId(pilgrim.id);
           }
         }
-      } catch (err: unknown) {
-        console.error(err);
+      } catch {
         setAnswers([]);
       } finally {
         setLoading(false);

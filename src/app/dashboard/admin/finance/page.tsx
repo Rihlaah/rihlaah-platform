@@ -103,8 +103,7 @@ function FinanceContent() {
         }
 
         setUser(authUser);
-      } catch (error) {
-        console.error('Error getting user:', error);
+      } catch {
         router.push('/login');
       } finally {
         setLoading(false);
@@ -143,7 +142,6 @@ function FinanceContent() {
       const result = await response.json();
       setFinanceData(result.data || []);
     } catch (err: unknown) {
-      console.error('Error loading finance data:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -197,8 +195,7 @@ function FinanceContent() {
       } else {
         alert(result.message || 'Fout bij het bijwerken van de status');
       }
-    } catch (err: unknown) {
-      console.error('Error updating status:', err);
+    } catch {
       alert('Er is een fout opgetreden bij het bijwerken van de status');
     } finally {
       setUpdatingStatus(null);

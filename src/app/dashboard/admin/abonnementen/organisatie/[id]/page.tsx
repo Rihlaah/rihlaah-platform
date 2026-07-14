@@ -256,8 +256,7 @@ export default function AbonnementProfielPage() {
           custom_price_per_pax: subscriptionData.custom_price_per_pax,
         });
         setCustomPricePerPaxInput(subscriptionData.custom_price_per_pax?.toString() || '');
-      } catch (err) {
-        console.error('Error loading subscription:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het laden van het abonnement.');
       } finally {
         setLoading(false);
@@ -299,8 +298,7 @@ export default function AbonnementProfielPage() {
       setSubscription(updatedSubscription);
       setEditing(false);
       setSuccess('Abonnement succesvol bijgewerkt.');
-    } catch (err) {
-      console.error('Error saving subscription:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het opslaan van het abonnement.');
     } finally {
       setSaving(false);

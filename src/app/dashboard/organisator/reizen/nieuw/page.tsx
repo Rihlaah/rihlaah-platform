@@ -1044,8 +1044,7 @@ export default function NieuweReisPage() {
           const guidesData = await guideService.getByOrganizationId(userData.organization_id);
           setGuides(guidesData);
         }
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       } finally {
         setLoading(false);
@@ -1290,8 +1289,7 @@ export default function NieuweReisPage() {
         return;
       }
       applyFetchedFlightData(type, index, result.data);
-    } catch (err: unknown) {
-      console.error('Error fetching flight data:', err);
+    } catch {
       alert('Er is een fout opgetreden bij het ophalen van de vluchtgegevens.');
     }
   };
@@ -1542,7 +1540,6 @@ export default function NieuweReisPage() {
 
       router.push(`/dashboard/organisator/reizen/${newTrip.id}`);
     } catch (err: unknown) {
-      console.error('Error creating trip:', err);
       const message = err instanceof Error ? err.message : '';
       setError(resolveSubmitError(message));
     } finally {

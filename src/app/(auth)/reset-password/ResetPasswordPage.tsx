@@ -51,8 +51,7 @@ async function tryHashSessionFallback(): Promise<boolean> {
     });
 
     return !error && !!data.session;
-  } catch (_error) {
-    console.error('Error parsing hash:', _error);
+  } catch {
     return false;
   }
 }
@@ -278,7 +277,7 @@ async function submitPasswordChange(options: SubmitPasswordOptions) {
       }
     }
     setSuccess(true);
-  } catch (_err) {
+  } catch {
     setError('Er is een fout opgetreden. Probeer het opnieuw.');
   } finally {
     setLoading(false);

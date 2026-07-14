@@ -532,8 +532,7 @@ export default function AdminDashboardPage() {
           return;
         }
         setUser(result.user);
-      } catch (error) {
-        console.error('Error getting user:', error);
+      } catch {
         router.push('/login');
       } finally {
         setLoading(false);
@@ -549,7 +548,6 @@ export default function AdminDashboardPage() {
       const data = await fetchAdminStats(dateRange, customStartDate, customEndDate);
       setStatsData(data);
     } catch (error: unknown) {
-      console.error('Error loading stats:', error);
       setError(
         error instanceof Error
           ? error.message

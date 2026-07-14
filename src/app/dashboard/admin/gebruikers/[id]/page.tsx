@@ -424,8 +424,8 @@ export default function GebruikerProfielPage() {
             const info = await fetchGroupGuideInfo(userId);
             setGroupName(info.groupName);
             setGuideName(info.guideName);
-          } catch (fetchErr: unknown) {
-            console.error('Error fetching group and guide info:', fetchErr);
+          } catch {
+            // intentionally ignored
           }
         }
 
@@ -433,12 +433,11 @@ export default function GebruikerProfielPage() {
           try {
             const trips = await fetchGuideTrips(userId);
             setGuideTrips(trips);
-          } catch (fetchErr: unknown) {
-            console.error('Error fetching guide trips:', fetchErr);
+          } catch {
+            // intentionally ignored
           }
         }
-      } catch (err: unknown) {
-        console.error('Error loading user:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het laden van de gebruiker.');
       } finally {
         setLoading(false);
@@ -484,7 +483,6 @@ export default function GebruikerProfielPage() {
       setUser(updatedUser);
       setEditing(false);
     } catch (err: unknown) {
-      console.error('Error saving user:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -538,7 +536,6 @@ export default function GebruikerProfielPage() {
 
       router.push('/dashboard/admin/gebruikers');
     } catch (err: unknown) {
-      console.error('Error deleting user:', err);
       setError(
         `Er is een fout opgetreden bij het verwijderen van de gebruiker: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );

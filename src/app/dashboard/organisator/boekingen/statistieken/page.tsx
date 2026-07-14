@@ -359,7 +359,6 @@ export default function StatistiekenPage() {
       const data: StatsData = await response.json();
       setStatsData(data);
     } catch (err: unknown) {
-      console.error('Error loading stats:', err);
       const message =
         err instanceof Error
           ? err.message
@@ -381,8 +380,7 @@ export default function StatistiekenPage() {
           return;
         }
         setUser(authUser);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
