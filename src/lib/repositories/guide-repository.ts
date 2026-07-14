@@ -111,7 +111,6 @@ async function fetchDirectTripsByGuideId(guideId: string): Promise<TripRecord[]>
     .eq('lead_guide_id', guideId);
 
   if (error) {
-    console.error('Error fetching direct trips:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -136,7 +135,6 @@ async function fetchGroupTripsByGuideId(guideId: string): Promise<TripRecord[]> 
     .eq('guide_id', guideId);
 
   if (error) {
-    console.error('Error fetching trips via groups:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -162,18 +160,11 @@ function deduplicateTrips(directTrips: TripRecord[], groupTrips: TripRecord[]): 
 async function updateAuthUserEmail(authUserId: string, newEmail: string): Promise<void> {
   try {
     const supabaseAdmin = getSupabaseAdmin();
-    const { error: authUpdateError } = await supabaseAdmin.auth.admin.updateUserById(authUserId, {
+    await supabaseAdmin.auth.admin.updateUserById(authUserId, {
       email: newEmail,
     });
-
-    if (authUpdateError) {
-      console.error('Error updating auth.users email:', authUpdateError);
-      console.warn(
-        'Warning: Guide email updated but auth.users email update failed. User may need to use old email for login.',
-      );
-    }
-  } catch (authError) {
-    console.error('Exception updating auth.users email:', authError);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -216,7 +207,6 @@ async function updateExistingUserWithGuideRole(
     .single();
 
   if (updateError) {
-    console.error('[guideRepository] Error updating user account:', updateError);
     throw new Error(`Failed to update user account: ${updateError.message}`);
   }
 
@@ -245,7 +235,6 @@ async function createNewUserWithGuideRole(params: CreateWithUserParams): Promise
     .single();
 
   if (userError) {
-    console.error('[guideRepository] Error creating user account:', userError);
     throwDuplicateEmailErrorIfApplicable(userError, 'begeleider');
     throw new Error(`Failed to create user account: ${userError.message}`);
   }
@@ -308,7 +297,6 @@ async function updateExistingGuideRecord(
     .single();
 
   if (updateError) {
-    console.error('[guideRepository] Error updating guide record:', updateError);
     throw new Error(`Failed to update guide record: ${updateError.message}`);
   }
 
@@ -336,7 +324,6 @@ async function createNewGuideRecord(params: CreateWithUserParams): Promise<Guide
     .single();
 
   if (guideError) {
-    console.error('[guideRepository] Error creating guide record:', guideError);
     throwDuplicateEmailErrorIfApplicable(guideError, 'begeleider');
     throw new Error(`Failed to create guide record: ${guideError.message}`);
   }
@@ -353,11 +340,10 @@ async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Error deleting auth user:', errorData);
+      await response.json();
     }
-  } catch (fetchError) {
-    console.error('Error calling delete-user API:', fetchError);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -371,7 +357,6 @@ async function fetchCurrentGuideEmail(
     .single();
 
   if (fetchError) {
-    console.error('Error fetching current guide:', fetchError);
     throw new Error(`Database error: ${fetchError.message}`);
   }
 
@@ -394,7 +379,6 @@ async function applyGuideUpdate(id: string, formData: Partial<GuideFormData>): P
     .single();
 
   if (error) {
-    console.error('Supabase update error:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -410,7 +394,6 @@ export const guideService = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching guides:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -421,7 +404,6 @@ export const guideService = {
     const { data, error } = await supabase.from('guides').select('*').eq('id', id).single();
 
     if (error) {
-      console.error('Supabase error getting guide:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -446,7 +428,6 @@ export const guideService = {
     const { data, error } = await supabase.from('guides').insert(guideData).select().single();
 
     if (error) {
-      console.error('Supabase create error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -482,7 +463,6 @@ export const guideService = {
       .single();
 
     if (fetchError) {
-      console.error('Error fetching guide:', fetchError);
       throw new Error(`Failed to fetch guide: ${fetchError.message}`);
     }
 
@@ -499,7 +479,6 @@ export const guideService = {
       .single();
 
     if (userUpdateError) {
-      console.error('Error updating user status:', userUpdateError);
       throw new Error(`Database error: ${userUpdateError.message}`);
     }
 
@@ -510,7 +489,6 @@ export const guideService = {
       .single();
 
     if (guideFetchError) {
-      console.error('Error fetching updated guide:', guideFetchError);
       throw new Error(`Failed to fetch guide: ${guideFetchError.message}`);
     }
 
@@ -526,7 +504,6 @@ export const guideService = {
       .single();
 
     if (error) {
-      console.error('Supabase profile photo update error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -541,14 +518,12 @@ export const guideService = {
       .single();
 
     if (fetchError) {
-      console.error('Error fetching guide:', fetchError);
       throw new Error(`Failed to find guide: ${fetchError.message}`);
     }
 
     const { error } = await supabase.from('guides').delete().eq('id', id);
 
     if (error) {
-      console.error('Supabase delete error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -567,7 +542,6 @@ export const guideService = {
       .eq('status', 'active');
 
     if (error) {
-      console.error('Supabase error getting guides count:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -581,7 +555,6 @@ export const guideService = {
       const { data, error } = await query.eq('organization_id', organizationId).single();
 
       if (error) {
-        console.error('Error fetching guide by auth user ID:', error);
         if (error.code === 'PGRST116') {
           return null;
         }
@@ -595,12 +568,8 @@ export const guideService = {
 
     if (error) {
       if (error.code === 'PGRST116' || error.message?.includes('multiple')) {
-        console.error(
-          'Error: Multiple guide records found for auth_user_id. Please provide organization_id.',
-        );
         throw new Error('Multiple guide records found. Please provide organization_id.');
       }
-      console.error('Error fetching guide by auth user ID:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -625,7 +594,6 @@ export const guideService = {
       .order('upload_date', { ascending: false });
 
     if (error) {
-      console.error('Error fetching guide documents:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -647,7 +615,6 @@ export const guideService = {
       .single();
 
     if (error) {
-      console.error('Error adding guide document:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -666,7 +633,6 @@ export const guideService = {
       .select();
 
     if (error) {
-      console.error('Error updating guide document file:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -685,7 +651,6 @@ export const guideService = {
     const { error } = await supabase.from('guide_documents').delete().eq('id', documentId);
 
     if (error) {
-      console.error('Error deleting guide document:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 

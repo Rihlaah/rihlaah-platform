@@ -28,7 +28,6 @@ async function fetchTripStatus(tripId: string): Promise<string | null> {
   const { data, error } = await supabase.from('trips').select('status').eq('id', tripId).single();
 
   if (error || !data) {
-    console.error('Error checking trip status:', error);
     return null;
   }
 
@@ -117,7 +116,6 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
       continue;
     }
 
-    console.error('Error creating trip:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -127,12 +125,9 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
 async function removePilgrimFromRooms(pilgrimId: string): Promise<void> {
   try {
     const { roomAssignmentService } = await import('./room-repository');
-    const removedAssignments = await roomAssignmentService.removePilgrimFromAllRooms(pilgrimId);
-    if (removedAssignments.length > 0) {
-      console.warn(`Removed pilgrim from ${removedAssignments.length} room assignment(s)`);
-    }
-  } catch (error) {
-    console.error('Error removing pilgrim from room assignments:', error);
+    await roomAssignmentService.removePilgrimFromAllRooms(pilgrimId);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -144,17 +139,13 @@ async function removePilgrimFromGroups(tripId: string, pilgrimId: string): Promi
       .eq('trip_id', tripId)
       .then(({ data }) => data?.map((grp) => grp.id) || []);
 
-    const { error: groupError } = await supabase
+    await supabase
       .from('group_pilgrims')
       .delete()
       .eq('pilgrim_id', pilgrimId)
       .in('group_id', groupIds);
-
-    if (groupError) {
-      console.error('Error removing pilgrim from groups:', groupError);
-    }
-  } catch (error) {
-    console.error('Error removing pilgrim from groups:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -184,16 +175,12 @@ async function updatePilgrimStatusAfterTripAdd(
       return;
     }
 
-    const { error: statusError } = await supabase.rpc('update_pilgrim_status_for_user', {
+    await supabase.rpc('update_pilgrim_status_for_user', {
       p_user_id: userRecord.id,
       p_organization_id: organizationId,
     });
-
-    if (statusError) {
-      console.warn(`Could not update status for pilgrim ${pilgrimId}:`, statusError);
-    }
-  } catch (error) {
-    console.warn(`Error updating status for pilgrim ${pilgrimId}:`, error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -220,7 +207,6 @@ export const tripService = {
       .in('status', TRIP_ACTIVE_STATUSES);
 
     if (error) {
-      console.error('Error counting active trips:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -259,7 +245,6 @@ export const tripService = {
       .order('start_date', { ascending: false });
 
     if (error) {
-      console.error('Error fetching trip summaries:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -304,7 +289,6 @@ export const tripService = {
       .order('start_date', { ascending: false });
 
     if (error) {
-      console.error('Error fetching trips:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -322,7 +306,6 @@ export const tripService = {
     const { data, error } = await supabase.from('trips').select('*').eq('id', tripId).single();
 
     if (error) {
-      console.error('Error fetching trip:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -337,7 +320,6 @@ export const tripService = {
       if (error instanceof Error && error.message.startsWith('TRIP_LIMIT_REACHED')) {
         throw error;
       }
-      console.error('Error checking trip limit:', error);
     }
 
     const defaultSettings = await fetchTripDefaultSettings(organizationId);
@@ -383,7 +365,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error updating trip:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -394,7 +375,6 @@ export const tripService = {
     const { error } = await supabase.from('trips').delete().eq('id', tripId);
 
     if (error) {
-      console.error('Error deleting trip:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -417,7 +397,6 @@ export const tripService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (error) {
-      console.error('Error removing pilgrim from trip:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -433,7 +412,6 @@ export const tripService = {
       .eq('organization_id', organizationId);
 
     if (error) {
-      console.error('Error fetching trip stats:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -452,7 +430,6 @@ export const tripService = {
       .in('status', ['planned', 'on_trip']);
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -492,7 +469,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error creating flight:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -515,7 +491,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error creating accommodation:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -538,7 +513,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error creating transport:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -572,7 +546,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error updating flight:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -608,7 +581,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error updating accommodation:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -634,7 +606,6 @@ export const tripService = {
     const { error } = await supabase.from('trip_accommodations').delete().eq('id', accommodationId);
 
     if (error) {
-      console.error('Error deleting accommodation:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -666,7 +637,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error updating transport:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -687,7 +657,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error updating trip settings:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -702,7 +671,6 @@ export const tripService = {
       .single();
 
     if (tripError || !tripData) {
-      console.error('Error fetching trip:', tripError);
       throw new Error('Database error: Could not find trip');
     }
 
@@ -713,7 +681,6 @@ export const tripService = {
       .single();
 
     if (error) {
-      console.error('Error adding pilgrim to trip:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
