@@ -99,14 +99,12 @@ export default function MailLogSection({ email, organizationId }: MailLogSection
         });
 
         if (rpcError) {
-          console.error('[MailLogSection] Error fetching mail logs:', rpcError);
           setError('Kon mail logs niet ophalen');
           return;
         }
 
         setMailLogs(data || []);
-      } catch (err: unknown) {
-        console.error('[MailLogSection] Unexpected error:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het ophalen van mail logs');
       } finally {
         setLoading(false);

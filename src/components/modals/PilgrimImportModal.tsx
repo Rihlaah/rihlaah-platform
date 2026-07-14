@@ -198,8 +198,7 @@ async function runImport(
 async function handleDownloadTemplate() {
   try {
     await downloadImportTemplate();
-  } catch (downloadError) {
-    console.error('Error downloading template:', downloadError);
+  } catch {
     alert('Er is een fout opgetreden bij het downloaden van het template');
   }
 }
@@ -227,7 +226,6 @@ function usePilgrimImport(config: ImportConfig) {
     try {
       await runImport(file, config, setResult);
     } catch (err) {
-      console.error('Import error:', err);
       setError(err instanceof Error ? err.message : 'Er is een fout opgetreden');
     } finally {
       setUploading(false);

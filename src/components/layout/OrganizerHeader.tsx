@@ -160,8 +160,8 @@ async function performOrganizationSelect({
       setCurrentRole(roleToSet);
     }
     window.location.reload();
-  } catch (error) {
-    console.error('Error switching organization:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -187,8 +187,8 @@ async function performRoleSelect({
     } else {
       window.location.reload();
     }
-  } catch (error) {
-    console.error('Error switching role:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -258,8 +258,8 @@ function useLoadAuthenticatedUser(setters: UserDataSetters): void {
           setHasMultipleRoles,
           setUserRoles,
         });
-      } catch (error) {
-        console.error('Error fetching user organizations/roles:', error);
+      } catch {
+        // intentionally ignored
       }
     };
     loadAuthenticatedUser();

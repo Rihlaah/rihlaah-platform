@@ -168,7 +168,6 @@ async function executeSaveNote(params: SaveNoteParams) {
     setSelectedFiles([]);
     onClose();
   } catch (error: unknown) {
-    console.error('Error saving note:', error);
     const msg =
       error instanceof Error
         ? error.message

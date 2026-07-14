@@ -59,8 +59,7 @@ function useSettingsLoader({
     tripSettingsService
       .getOrCreate(organizationId)
       .then(setSettings)
-      .catch((loadError) => {
-        console.error('Error loading trip settings:', loadError);
+      .catch((_loadError) => {
         setError('Er is een fout opgetreden bij het laden van de instellingen');
       })
       .finally(() => setLoading(false));
@@ -99,8 +98,7 @@ function buildSaveHandler({
       });
       onSettingsUpdated?.();
       onClose();
-    } catch (saveError) {
-      console.error('Error saving trip settings:', saveError);
+    } catch {
       setError('Er is een fout opgetreden bij het opslaan van de instellingen');
     } finally {
       setSaving(false);

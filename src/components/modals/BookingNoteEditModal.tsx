@@ -226,7 +226,6 @@ async function executeEditSaveNote(params: SaveEditNoteParams) {
     await onSave(note.id, { note_text: noteText, attachments: updatedUrls });
     onClose();
   } catch (error: unknown) {
-    console.error('Error updating note:', error);
     const msg =
       error instanceof Error
         ? error.message
