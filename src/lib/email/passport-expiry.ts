@@ -33,7 +33,6 @@ export async function sendBrandedPassportExpiryAlert(
     });
 
     if (result?.error) {
-      console.error('[PassportExpiryAlert] Resend rejected email:', result.error);
       return;
     }
 
@@ -44,7 +43,7 @@ export async function sendBrandedPassportExpiryAlert(
       bookingId,
       organizationId,
     });
-  } catch (error) {
-    console.error('[PassportExpiryAlert] Failed to send email:', error);
+  } catch {
+    // intentionally ignored
   }
 }

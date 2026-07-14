@@ -8,12 +8,8 @@ interface ApiErrorOptions {
 export function apiError(
   userMessage: string,
   status: number,
-  options?: ApiErrorOptions,
+  _options?: ApiErrorOptions,
 ): NextResponse {
-  if (options?.error) {
-    const prefix = options.context ? ` [${options.context}]` : '';
-    console.error(`[API Error]${prefix}`, options.error);
-  }
   return NextResponse.json({ error: userMessage }, { status });
 }
 

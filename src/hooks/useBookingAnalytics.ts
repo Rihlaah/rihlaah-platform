@@ -115,8 +115,8 @@ async function sendAnalyticsEvent(
       deviceType: context.deviceType,
       metadata: metadata || null,
     });
-  } catch (error) {
-    console.error(`Failed to log ${eventType} event:`, error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -128,7 +128,6 @@ function trackRoomInteraction(
   const roomId = (metadata?.roomTypeCountId || metadata?.roomType) as string | undefined;
 
   if (!roomId) {
-    console.warn('interaction_rooms event missing room identifier in metadata');
     return;
   }
 
@@ -210,7 +209,6 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
     metadata?: Record<string, unknown>,
   ): Promise<void> => {
     if (!sessionId) {
-      console.warn('Cannot track event: sessionId not initialized');
       return;
     }
 

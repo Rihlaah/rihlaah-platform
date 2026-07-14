@@ -7,9 +7,8 @@ import { runPilgrimStatusUpdater } from '@/lib/services/cron/pilgrim-status-upda
 import type { NextRequest } from 'next/server';
 
 export async function GET(req: NextRequest) {
-  const { authorized, reason } = validateFlexibleCronAuth(req);
+  const { authorized } = validateFlexibleCronAuth(req);
   if (!authorized) {
-    console.error(`[UpdatePilgrimStatus] Unauthorized: ${reason}`);
     return NextResponse.json({ error: API_ERRORS.UNAUTHORIZED }, { status: 401 });
   }
 

@@ -45,7 +45,6 @@ export const sendBrandedPasswordResetEmail = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded password reset email:', error);
     return { success: false, error };
   }
 };
@@ -91,7 +90,6 @@ export const sendPasswordResetEmail = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send password reset email:', error);
     return { success: false, error };
   }
 };

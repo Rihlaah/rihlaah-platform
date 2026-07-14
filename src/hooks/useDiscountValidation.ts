@@ -231,8 +231,7 @@ async function revalidateAppliedCode(params: RevalidateParams): Promise<void> {
       setDiscountError(result.message || 'Code niet meer geldig voor dit bedrag');
       setDiscountMessage(null);
     }
-  } catch (error) {
-    console.error('Error re-validating discount code:', error);
+  } catch {
     setDiscountAmount(0);
     setDiscountCodeId(null);
     setDiscountError('Korting kon niet opnieuw worden gevalideerd. Controleer de code opnieuw.');
@@ -285,8 +284,7 @@ async function applyDiscountCode(params: ApplyParams): Promise<void> {
       setDiscountMessage(null);
       setLastValidatedCode(null);
     }
-  } catch (error) {
-    console.error('Error validating discount code:', error);
+  } catch {
     setDiscountAmount(0);
     setDiscountCodeId(null);
     setDiscountError('Er is een fout opgetreden bij het valideren van de code');
