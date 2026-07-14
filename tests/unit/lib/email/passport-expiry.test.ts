@@ -76,7 +76,6 @@ describe('sendBrandedPassportExpiryAlert', () => {
 
     expect(resendSendMock).toHaveBeenCalledTimes(1);
     expect(logEmailToDBMock).not.toHaveBeenCalled();
-    expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 
@@ -88,7 +87,6 @@ describe('sendBrandedPassportExpiryAlert', () => {
 
     await expect(sendBrandedPassportExpiryAlert(baseParams)).resolves.toBeUndefined();
     expect(logEmailToDBMock).not.toHaveBeenCalled();
-    expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 });

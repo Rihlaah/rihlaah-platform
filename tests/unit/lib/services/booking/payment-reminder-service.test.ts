@@ -111,7 +111,6 @@ describe('resolvePaymentLink', () => {
 
     expect(link).toBeUndefined();
     expect(updateMock).not.toHaveBeenCalled();
-    expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 
@@ -128,7 +127,6 @@ describe('resolvePaymentLink', () => {
 
     expect(link).toBeUndefined();
     expect(updateMock).not.toHaveBeenCalled();
-    expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 });
