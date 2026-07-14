@@ -69,3 +69,16 @@ export function hasMultipleRoles(userRole: string[] | null | undefined): boolean
   }
   return userRole.length > 1;
 }
+
+/**
+ * Roles that have no web dashboard — they are mobile-app only.
+ */
+export const WEB_BLOCKED_ROLES: readonly string[] = ['guide'];
+
+/**
+ * Filter out roles that are not accessible from the web platform.
+ * Use everywhere the web UI picks a role to display or route to.
+ */
+export function filterWebAccessibleRoles(roles: string[]): string[] {
+  return roles.filter((role) => !WEB_BLOCKED_ROLES.includes(role));
+}

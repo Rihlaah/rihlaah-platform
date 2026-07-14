@@ -109,26 +109,37 @@ export class TripNotFoundOrForbidden extends Error {
   }
 }
 
-async function authenticateViaCookieSession(): Promise<AuthenticatedUser | null> {
+async function fetchAuthUserId(): Promise<string | null> {
   const serverClient = await createSupabaseServerClient();
   const {
     data: { user },
   } = await serverClient.auth.getUser();
-  if (!user) {
+  return user?.id ?? null;
+}
+
+async function fetchDbUserForOrganization(authUserId: string, organizationId: string) {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id, role, organization_id')
+    .eq('auth_user_id', authUserId)
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  if (error || !data) {
     return null;
   }
+  return data;
+}
 
-  const dbUser = await fetchDbUser(user.id);
-  if (!dbUser) {
+async function fetchAnyDbUserRow(authUserId: string) {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id, role, organization_id')
+    .eq('auth_user_id', authUserId)
+    .maybeSingle();
+  if (error || !data) {
     return null;
   }
-
-  return {
-    authUserId: user.id,
-    dbUserId: dbUser.id,
-    role: dbUser.role,
-    organizationId: dbUser.organization_id,
-  };
+  return data;
 }
 
 async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
@@ -144,24 +155,38 @@ async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
   return data.organization_id;
 }
 
+function toAuthenticatedUser(
+  authUserId: string,
+  dbUser: { id: string; role: string[]; organization_id: string },
+): AuthenticatedUser {
+  return {
+    authUserId,
+    dbUserId: dbUser.id,
+    role: dbUser.role,
+    organizationId: dbUser.organization_id,
+  };
+}
+
 export async function assertTripOwnership(tripId: string): Promise<AuthenticatedUser> {
-  const user = await authenticateViaCookieSession();
-  if (!user) {
+  const authUserId = await fetchAuthUserId();
+  if (!authUserId) {
     throw new TripNotFoundOrForbidden();
-  }
-
-  if (!hasAnyRole(user.role, ['organizer', 'admin'])) {
-    throw new TripNotFoundOrForbidden();
-  }
-
-  if (hasRole(user.role, 'admin')) {
-    return user;
   }
 
   const tripOrganizationId = await fetchTripOrganizationId(tripId);
-  if (!tripOrganizationId || tripOrganizationId !== user.organizationId) {
+  if (!tripOrganizationId) {
     throw new TripNotFoundOrForbidden();
   }
 
-  return user;
+  const orgScopedDbUser = await fetchDbUserForOrganization(authUserId, tripOrganizationId);
+  if (orgScopedDbUser && hasAnyRole(orgScopedDbUser.role, ['organizer', 'admin'])) {
+    return toAuthenticatedUser(authUserId, orgScopedDbUser);
+  }
+
+  const anyDbUser = await fetchAnyDbUserRow(authUserId);
+  if (anyDbUser && hasRole(anyDbUser.role, 'admin')) {
+    return toAuthenticatedUser(authUserId, anyDbUser);
+  }
+
+  throw new TripNotFoundOrForbidden();
 }

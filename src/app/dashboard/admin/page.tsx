@@ -119,7 +119,6 @@ function getDateRange(
 
 const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 

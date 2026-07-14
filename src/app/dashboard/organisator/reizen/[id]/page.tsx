@@ -20,6 +20,7 @@ import {
   getTripStatusColor,
   getTripStatusText,
 } from '@/lib/helpers/trip-utils';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -424,7 +425,7 @@ export default function TripDetailPage() {
           return;
         }
 
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

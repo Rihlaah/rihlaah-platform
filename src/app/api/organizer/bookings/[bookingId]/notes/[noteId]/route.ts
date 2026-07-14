@@ -43,6 +43,7 @@ export async function PATCH(
       bookingId,
       noteId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
       noteText: body.note_text,
       attachments: Array.isArray(body.attachments) ? body.attachments : [],
     });
@@ -63,6 +64,7 @@ export async function DELETE(
     await deleteNote({
       noteId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
     });
 
     return NextResponse.json({ success: true });

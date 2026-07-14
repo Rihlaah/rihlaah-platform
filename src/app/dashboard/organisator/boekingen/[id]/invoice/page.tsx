@@ -9,6 +9,7 @@ import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -770,12 +771,15 @@ export default function InvoicePage() {
         ? `/api/organizer/bookings/${bookingId}/invoice?invoice_id=${invoiceId}`
         : `/api/organizer/bookings/${bookingId}/invoice`;
 
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      const organizationId = getCurrentOrganizationId();
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      };
+      if (organizationId) {
+        headers['X-Organization-Id'] = organizationId;
+      }
+      const response = await fetch(url, { headers });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));

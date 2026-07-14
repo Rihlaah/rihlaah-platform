@@ -59,7 +59,7 @@ async function fetchDiscountCodesFromDb(organizationId: string): Promise<GetDisc
 
 export async function getDiscountCodes(organizationId: string): Promise<GetDiscountCodesResult> {
   try {
-    const organizer = await getAuthenticatedOrganizer();
+    const organizer = await getAuthenticatedOrganizer(organizationId);
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Star, StarHalf } from 'lucide-react';
 
 import { userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable from '@/components/dashboard/DashboardTable';
 import MultiSelect from '@/components/forms/MultiSelect';
@@ -371,7 +372,7 @@ export default function FeedbackPage() {
           router.push('/login');
           return;
         }
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;
@@ -385,10 +386,30 @@ export default function FeedbackPage() {
     init();
   }, [router]);
 
-  const fetchFeedback = useCallback(async () => {
+  const fetchFeedback = useCallback(async (organizationId: string) => {
     setLoading(true);
     try {
-      const { data: rawData, error: supabaseError } = await supabase.from('survey_answers').select(`
+      const { data: tripsForOrg, error: tripsError } = await supabase
+        .from('trips')
+        .select('id')
+        .eq('organization_id', organizationId);
+
+      if (tripsError) {
+        console.error('Feedback trip lookup error:', tripsError.message);
+        setRows([]);
+        return;
+      }
+
+      const tripIds = (tripsForOrg ?? []).map((row) => row.id as string);
+      if (tripIds.length === 0) {
+        setRows([]);
+        return;
+      }
+
+      const { data: rawData, error: supabaseError } = await supabase
+        .from('survey_answers')
+        .select(
+          `
             submission_id,
             rating_value,
             question:survey_questions!inner(category),
@@ -399,7 +420,9 @@ export default function FeedbackPage() {
               submitted_at,
               trip:trips(trip_name)
             )
-          `);
+          `,
+        )
+        .in('survey_submissions.trip_id', tripIds);
 
       if (supabaseError) {
         console.error('Feedback fetch error:', supabaseError.message);
@@ -428,7 +451,7 @@ export default function FeedbackPage() {
     if (!user?.organization_id) {
       return;
     }
-    fetchFeedback();
+    fetchFeedback(user.organization_id);
   }, [user?.organization_id, fetchFeedback]);
 
   const loadTrips = useCallback(async () => {

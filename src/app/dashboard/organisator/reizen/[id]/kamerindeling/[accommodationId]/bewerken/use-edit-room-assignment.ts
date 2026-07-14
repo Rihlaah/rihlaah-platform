@@ -17,6 +17,7 @@ import {
   tripService,
   userService,
 } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 
 import { usePilgrimAssignment } from './use-pilgrim-assignment';
@@ -261,7 +262,7 @@ function useAuthUser(router: ReturnType<typeof useRouter>): User | null {
           router.push('/login');
           return;
         }
-        const userData = await userService.getById(authUser.id);
+        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
         if (!userData) {
           router.push('/login');
           return;

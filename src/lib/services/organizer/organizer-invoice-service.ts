@@ -14,12 +14,14 @@ import {
 interface InvoiceGetInput {
   bookingId: string;
   authHeader: string | null;
+  organizationId?: string | null;
   invoiceId?: string | null;
 }
 
 interface InvoicePatchInput {
   bookingId: string;
   authHeader: string | null;
+  organizationId?: string | null;
   invoiceNumber: string;
 }
 
@@ -408,7 +410,7 @@ export async function getInvoiceData(input: InvoiceGetInput): Promise<InvoiceDat
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader, input.organizationId);
   const booking = await verifyBookingAccess({ bookingId: input.bookingId, organizationId });
 
   const invoice = input.invoiceId
@@ -462,7 +464,7 @@ export async function updateInvoiceNumber(
     throw new OrganizerValidationError('invoice_number is required and must be a string');
   }
 
-  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader, input.organizationId);
 
   await verifyBookingAccess({
     bookingId: input.bookingId,
@@ -486,6 +488,7 @@ export async function updateInvoiceNumber(
 interface InvoiceListInput {
   bookingId: string;
   authHeader: string | null;
+  organizationId?: string | null;
 }
 
 interface InvoiceListItem {
@@ -500,7 +503,7 @@ export async function listInvoices(input: InvoiceListInput): Promise<InvoiceList
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader, input.organizationId);
 
   await verifyBookingAccess({
     bookingId: input.bookingId,

@@ -281,8 +281,11 @@ async function fetchRelatedDataForUser(userData: {
   return { organization, created_by_user };
 }
 
-async function buildUserWithJoin(authUserId: string): Promise<UserWithOrganization | null> {
-  const { data, error } = await supabase
+async function buildUserWithJoin(
+  authUserId: string,
+  organizationId?: string | null,
+): Promise<UserWithOrganization | null> {
+  let query = supabase
     .from('users')
     .select(
       `
@@ -291,8 +294,11 @@ async function buildUserWithJoin(authUserId: string): Promise<UserWithOrganizati
       created_by_user:users!created_by(id, first_name, last_name)
     `,
     )
-    .eq('auth_user_id', authUserId)
-    .maybeSingle();
+    .eq('auth_user_id', authUserId);
+  if (organizationId) {
+    query = query.eq('organization_id', organizationId);
+  }
+  const { data, error } = await query.limit(1).maybeSingle();
 
   if (error || !data) {
     return null;
@@ -698,17 +704,20 @@ export const userService = {
     }
   },
 
-  async getById(authUserId: string): Promise<UserWithOrganization | null> {
-    const userWithJoin = await buildUserWithJoin(authUserId);
+  async getById(
+    authUserId: string,
+    organizationId?: string | null,
+  ): Promise<UserWithOrganization | null> {
+    const userWithJoin = await buildUserWithJoin(authUserId, organizationId);
     if (userWithJoin) {
       return userWithJoin;
     }
 
-    const { data: simpleData, error: simpleError } = await supabase
-      .from('users')
-      .select('*')
-      .eq('auth_user_id', authUserId)
-      .maybeSingle();
+    let query = supabase.from('users').select('*').eq('auth_user_id', authUserId);
+    if (organizationId) {
+      query = query.eq('organization_id', organizationId);
+    }
+    const { data: simpleData, error: simpleError } = await query.limit(1).maybeSingle();
 
     if (simpleError) {
       console.error('Simple user query error:', simpleError);

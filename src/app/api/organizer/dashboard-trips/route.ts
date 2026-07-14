@@ -33,6 +33,7 @@ export async function GET(req: NextRequest) {
   try {
     const trips = await getOrganizerDashboardTrips({
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
     });
     return NextResponse.json(trips);
   } catch (error: unknown) {

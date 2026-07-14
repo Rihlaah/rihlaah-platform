@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { MoreHorizontal, Paperclip } from 'lucide-react';
 
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import BookingNoteCreateModal from '@/components/modals/BookingNoteCreateModal';
 import BookingNoteEditModal from '@/components/modals/BookingNoteEditModal';
@@ -46,13 +47,17 @@ async function getSessionToken(): Promise<string> {
 
 async function authenticatedFetch(url: string, options: RequestInit) {
   const token = await getSessionToken();
+  const organizationId = getCurrentOrganizationId();
+  const baseHeaders: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+  if (organizationId) {
+    baseHeaders['X-Organization-Id'] = organizationId;
+  }
   const response = await fetch(url, {
     ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
+    headers: { ...baseHeaders, ...options.headers },
   });
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));

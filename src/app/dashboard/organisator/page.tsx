@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { calculateTripStatus } from '@/lib/helpers/trip-utils';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -156,11 +157,11 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
     router.push('/login');
     return;
   }
-  const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-  const primaryRole = getPrimaryRole(dbUser.role);
+  const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
+  const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+  const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles));
   const roleRoutes: Record<string, string> = {
     admin: '/dashboard/admin',
-    guide: '/dashboard/guide',
     pilgrim: '/dashboard/pilgrim',
   };
   router.push((primaryRole && roleRoutes[primaryRole]) ?? '/login');
@@ -472,9 +473,12 @@ export default function DashboardPage() {
       if (!token) {
         return;
       }
-      const response = await fetch('/api/organizer/dashboard-trips', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const currentOrganizationId = getCurrentOrganizationId();
+      const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+      if (currentOrganizationId) {
+        headers['X-Organization-Id'] = currentOrganizationId;
+      }
+      const response = await fetch('/api/organizer/dashboard-trips', { headers });
       if (!response.ok) {
         console.error('Error loading trips: HTTP', response.status);
         return;

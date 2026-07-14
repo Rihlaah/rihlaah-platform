@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
+import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
@@ -82,11 +83,12 @@ function checkUserRoles(dbUserRole: string | string[]): {
   nonAdminRoles: string[];
 } {
   const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
-  const nonAdminRoles = roles.filter((role) => role !== 'admin');
+  const webRoles = filterWebAccessibleRoles(roles);
+  const nonAdminRoles = webRoles.filter((role) => role !== 'admin');
   if (nonAdminRoles.length > 1) {
     return { shouldShowRoleModal: true, roleToUse: undefined, nonAdminRoles };
   }
-  const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0];
+  const roleToUse = webRoles.includes('admin') ? 'admin' : nonAdminRoles[0];
   return { shouldShowRoleModal: false, roleToUse, nonAdminRoles };
 }
 

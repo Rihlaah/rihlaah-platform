@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
 import { guideService, userService } from '@/lib/database';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -1515,7 +1516,7 @@ export default function GuideProfilePage() {
         return;
       }
 
-      const userData = await userService.getById(authUser.id);
+      const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
       if (!userData || !userData.organization_id) {
         setPageError('Geen organisatie gevonden voor deze gebruiker');
         return;
