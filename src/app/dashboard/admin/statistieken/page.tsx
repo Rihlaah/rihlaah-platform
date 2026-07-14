@@ -137,7 +137,7 @@ function RevenueChart({ data }: { data: ChartDataPoint[] }) {
       <CartesianGrid strokeDasharray="3 3" />
       <XAxis dataKey="date" />
       <YAxis />
-      <Tooltip formatter={(value: number) => formatCurrencyValue(value)} />
+      <Tooltip formatter={(value) => formatCurrencyValue(Number(value))} />
       <Area type="monotone" dataKey="revenue" stroke="#eab308" fill="#eab308" fillOpacity={0.6} />
     </AreaChart>
   );
