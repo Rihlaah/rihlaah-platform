@@ -108,7 +108,6 @@ export async function createGuide(
 
     return { success: true, message, guideId };
   } catch (error: unknown) {
-    console.error('[guide-creation] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message };

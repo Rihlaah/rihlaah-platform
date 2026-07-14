@@ -25,37 +25,25 @@ export async function processCompletion(
 ): Promise<ProcessCompletionResult> {
   validateCompletionInput(params);
 
-  const tokenStart = Date.now();
   const context = await fetchTokenContext(params.token);
-  console.warn('[process-completion] fetchTokenContext', `${Date.now() - tokenStart}ms`);
 
-  const enrichStart = Date.now();
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
     organizationId: context.organizationId,
   });
-  console.warn(
-    '[process-completion] enrichPilgrimsWithAuth',
-    `${Date.now() - enrichStart}ms`,
-    `(${params.pilgrims.length} pilgrims)`,
-  );
 
-  const rpcStart = Date.now();
   const rpcResult = await callCompletionRpc({
     token: params.token,
     enrichedPilgrims,
     expectedVersion: context.bookingVersion,
   });
-  console.warn('[process-completion] callCompletionRpc', `${Date.now() - rpcStart}ms`);
 
-  const postStart = Date.now();
   await runPostCompletionTasks({
     enrichedPilgrims,
     organizationId: context.organizationId,
     tripId: context.tripId,
     bookingId: rpcResult.booking_id,
   });
-  console.warn('[process-completion] runPostCompletionTasks', `${Date.now() - postStart}ms`);
 
   return buildCompletionResult(rpcResult);
 }
@@ -523,20 +511,6 @@ async function callCompletionRpc(input: {
   });
 
   if (error) {
-    console.error('[process-completion] RPC error details', {
-      message: error.message,
-      details: error.details,
-      hint: error.hint,
-      code: error.code,
-      payloadSample: input.enrichedPilgrims.map((pilgrim) => ({
-        booking_pilgrim_id: pilgrim.booking_pilgrim_id,
-        medical_conditions: pilgrim.medical_conditions,
-        wheelchair_usage: pilgrim.wheelchair_usage,
-        nationality: pilgrim.nationality,
-        gender: pilgrim.gender,
-        auth_user_id: pilgrim.auth_user_id,
-      })),
-    });
     throwCompletionRpcError(error.message);
   }
   if (!data || data.length === 0) {
@@ -585,26 +559,22 @@ interface PostCompletionContext {
 
 async function runPostCompletionTasks(input: PostCompletionInput): Promise<void> {
   const context = await buildPostCompletionContext(input);
-  const tasksStart = Date.now();
   await Promise.all([
     timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
     timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
     timeTask('activatePilgrims', () => activatePilgrims(context)),
     timeTask('updateDocVerificationStatus', () => updateDocumentVerificationStatus(context)),
   ]);
-  console.warn('[process-completion] post-tasks (parallel)', `${Date.now() - tasksStart}ms`);
 }
 
 async function buildPostCompletionContext(
   input: PostCompletionInput,
 ): Promise<PostCompletionContext> {
   const supabase = getSupabaseAdmin();
-  const fetchStart = Date.now();
   const [bookingData, brandingResult] = await Promise.all([
     fetchBookingWithPilgrims(supabase, input.bookingId),
     getOrganizationBranding(input.organizationId),
   ]);
-  console.warn('[process-completion] post-task hoisted fetches', `${Date.now() - fetchStart}ms`);
   return assemblePostCompletionContext({ input, bookingData, brandingResult });
 }
 
@@ -644,9 +614,7 @@ function assemblePostCompletionContext(args: {
 }
 
 async function timeTask(label: string, fn: () => Promise<void>): Promise<void> {
-  const start = Date.now();
   await fn();
-  console.warn(`[process-completion] ${label}`, `${Date.now() - start}ms`);
 }
 
 // --- Wheelchair alert ---
@@ -697,24 +665,17 @@ function collectPilgrimsWithDraftDocuments(
   bookingPilgrims: BookingPilgrimRecord[],
 ): PilgrimWithDraftDoc[] {
   const result: PilgrimWithDraftDoc[] = [];
-  let dropped = 0;
   for (const bp of bookingPilgrims) {
     if (!bp.passport_document_url) {
       continue;
     }
     if (!bp.pilgrim_id) {
-      dropped += 1;
       continue;
     }
     result.push({
       id: bp.id,
       pilgrim_id: bp.pilgrim_id,
       passport_document_url: bp.passport_document_url,
-    });
-  }
-  if (dropped > 0) {
-    console.error('[process-completion] skipped booking_pilgrims rows with null pilgrim_id', {
-      dropped,
     });
   }
   return result;
@@ -726,10 +687,6 @@ async function migrateSingleDraftDocument(
 ): Promise<void> {
   const draftPath = extractDraftPath(pilgrim.passport_document_url);
   if (!draftPath) {
-    console.error('[process-completion] extractDraftPath returned null', {
-      bookingPilgrimId: pilgrim.id,
-      url: pilgrim.passport_document_url,
-    });
     return;
   }
 
@@ -768,11 +725,6 @@ async function moveDraftToFinal(input: {
     .move(input.draftPath, input.finalPath);
 
   if (error) {
-    console.error('[process-completion] draft move failed', {
-      draftPath: input.draftPath,
-      finalPath: input.finalPath,
-      error,
-    });
     return false;
   }
   return true;
@@ -819,11 +771,6 @@ async function createPilgrimDocumentRecord(input: {
     .single();
 
   if (error) {
-    console.error('[process-completion] pilgrim_documents insert failed', {
-      pilgrimId: input.pilgrimId,
-      fileName: input.fileName,
-      error,
-    });
     await input.supabase.storage
       .from('pilgrim-documents')
       .remove([input.documentUrl.split('/pilgrim-documents/').pop() || '']);

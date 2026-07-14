@@ -116,7 +116,6 @@ export async function attachPilgrimsToImportedBooking(input: AttachInput): Promi
     return { pilgrimsAttached: payload.length, errors: [] };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown attach error';
-    console.error('[csv-booking-import] attachPilgrimsToImportedBooking failed', err);
     return { pilgrimsAttached: 0, errors: [message] };
   }
 }

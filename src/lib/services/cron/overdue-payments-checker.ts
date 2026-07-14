@@ -101,7 +101,6 @@ async function createOverduePaymentAlert(
     });
 
   if (error) {
-    console.error(`[OverduePayments] Error creating alert for booking ${booking.id}:`, error);
     return false;
   }
   return true;
@@ -142,7 +141,6 @@ async function fetchUnpaidConfirmedBookings(): Promise<OverdueBooking[] | null> 
     .neq('payment_status', 'paid');
 
   if (error) {
-    console.error('[OverduePayments] Error fetching bookings:', error);
     return null;
   }
   return (data as unknown as OverdueBooking[]) ?? [];
@@ -175,8 +173,8 @@ export async function checkOverduePayments(): Promise<CheckerResult> {
       if (outcome === 'skipped') {
         alertsSkipped++;
       }
-    } catch (error: unknown) {
-      console.error(`[OverduePayments] Error processing booking ${booking.id}:`, error);
+    } catch {
+      // intentionally ignored
     }
   }
 

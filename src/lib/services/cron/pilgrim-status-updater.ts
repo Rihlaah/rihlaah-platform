@@ -79,7 +79,6 @@ async function fetchActiveOrganizations(): Promise<OrganizationRecord[] | null> 
     .eq('status', 'active');
 
   if (error) {
-    console.error('[PilgrimStatusUpdater] Error fetching organizations:', error);
     return null;
   }
   return (data as OrganizationRecord[]) ?? [];
@@ -95,7 +94,6 @@ async function fetchPilgrimsNeedingUpdate(
   });
 
   if (error) {
-    console.error(`[PilgrimStatusUpdater] Error for org ${organizationId}:`, error);
     return [];
   }
   return (data as PilgrimStatusRow[]) ?? [];
@@ -113,7 +111,6 @@ async function updateUserStatus(
     .eq('organization_id', organizationId);
 
   if (error) {
-    console.error(`[PilgrimStatusUpdater] Update error for user ${userId}:`, error);
     return false;
   }
   return true;
@@ -122,7 +119,7 @@ async function updateUserStatus(
 async function logStatusUpdate(params: StatusLogParams): Promise<void> {
   const { userId, organizationId, oldStatus, newStatus, currentDateString } = params;
 
-  const { error } = await getSupabaseAdmin()
+  await getSupabaseAdmin()
     .from('pilgrim_status_updates_log')
     .insert({
       user_id: userId,
@@ -132,10 +129,6 @@ async function logStatusUpdate(params: StatusLogParams): Promise<void> {
       reason: `Cronjob update voor datum ${currentDateString}`,
       update_type: 'cronjob',
     });
-
-  if (error) {
-    console.error(`[PilgrimStatusUpdater] Logging error for user ${userId}:`, error);
-  }
 }
 
 async function fetchUserRecord(userId: string): Promise<UserRecord | null> {
@@ -146,10 +139,6 @@ async function fetchUserRecord(userId: string): Promise<UserRecord | null> {
     .single();
 
   if (error || !data?.email) {
-    console.warn(
-      `[PilgrimStatusUpdater] Could not fetch user data for activation email (user ${userId}):`,
-      error,
-    );
     return null;
   }
   return data as UserRecord;
@@ -200,7 +189,6 @@ async function generateActivationLink(email: string): Promise<string | null> {
   });
 
   if (error || !data?.properties?.action_link) {
-    console.error(`[PilgrimStatusUpdater] Error generating activation link:`, error);
     return null;
   }
   return data.properties.action_link;
@@ -220,14 +208,9 @@ async function sendActivationEmailForUser(userId: string, organizationId: string
     return;
   }
 
-  const { branding, error: brandingError } = await getOrganizationBranding(organizationId);
-  if (brandingError) {
-    console.warn(
-      `[PilgrimStatusUpdater] Could not load branding for org ${organizationId}: ${brandingError}`,
-    );
-  }
+  const { branding } = await getOrganizationBranding(organizationId);
 
-  const result = await sendBrandedActivationEmail({
+  await sendBrandedActivationEmail({
     to: user.email,
     firstName: user.first_name ?? 'Beste klant',
     tripName,
@@ -236,13 +219,6 @@ async function sendActivationEmailForUser(userId: string, organizationId: string
     ccOrganization: true,
     organizationId: organizationId,
   });
-
-  if (!result.success) {
-    console.error(
-      `[PilgrimStatusUpdater] Failed to send activation email to ${user.email}:`,
-      result.error,
-    );
-  }
 }
 
 async function processPilgrimStatusUpdate(
@@ -273,11 +249,8 @@ async function processPilgrimStatusUpdate(
   if (isActivation) {
     try {
       await sendActivationEmailForUser(pilgrim.user_id, organizationId);
-    } catch (emailError: unknown) {
-      console.error(
-        `[PilgrimStatusUpdater] Error sending activation email for user ${pilgrim.user_id} (non-critical):`,
-        emailError,
-      );
+    } catch {
+      // intentionally ignored
     }
   }
 

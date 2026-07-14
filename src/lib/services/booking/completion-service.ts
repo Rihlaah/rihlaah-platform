@@ -221,7 +221,6 @@ async function fetchBookingForActivation(
     .single();
 
   if (error) {
-    console.error('[completion] Error fetching booking for activation:', error);
     return null;
   }
 
@@ -315,7 +314,6 @@ async function generateAndSendActivation(params: SendActivationParams): Promise<
   });
 
   if (linkError || !linkData?.properties?.action_link) {
-    console.error('[completion] Error generating activation link:', linkError);
     return;
   }
 
@@ -370,8 +368,8 @@ interface PostCompletionAlertParams {
 async function runPostCompletionAlerts(params: PostCompletionAlertParams): Promise<void> {
   try {
     await createWheelchairAlert(params.alertContext, params.enrichedPilgrims);
-  } catch (error) {
-    console.error('[completion] Wheelchair alert failed:', error);
+  } catch {
+    // intentionally ignored
   }
 
   for (const pilgrim of params.bookingPilgrims) {
@@ -389,14 +387,14 @@ async function runPostCompletionAlerts(params: PostCompletionAlertParams): Promi
       if (params.trip) {
         await checkPassportEarlyWarning(params.alertContext, pilgrimRef, params.trip);
       }
-    } catch (error) {
-      console.error('[completion] Passport alert failed:', error);
+    } catch {
+      // intentionally ignored
     }
 
     try {
       await createVisaApplicationAlert(params.alertContext, pilgrimRef);
-    } catch (error) {
-      console.error('[completion] Visa alert failed:', error);
+    } catch {
+      // intentionally ignored
     }
   }
 }
@@ -423,8 +421,8 @@ async function runActivationEmailFlow(params: ActivationEmailFlowParams): Promis
         organizationId: params.organizationId,
         tripName: params.tripName,
       });
-    } catch (error) {
-      console.error(`[completion] Activation failed for ${email}:`, error);
+    } catch {
+      // intentionally ignored
     }
   }
 }
@@ -509,8 +507,8 @@ async function runSideEffects(params: SideEffectParams): Promise<void> {
 async function safeMigrateDrafts(bookingId: string): Promise<void> {
   try {
     await migrateDraftDocuments(bookingId);
-  } catch (error) {
-    console.error('[completion] Draft migration failed:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -531,8 +529,8 @@ async function safeRunAlerts(
       trip: bookingData.trip,
       bookingPilgrims: bookingData.pilgrims,
     });
-  } catch (error) {
-    console.error('[completion] Alerts failed:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -549,15 +547,15 @@ async function safeRunActivations(
       bookingPilgrims: bookingData.pilgrims,
       tripName,
     });
-  } catch (error) {
-    console.error('[completion] Activation email flow failed:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
 async function safeMarkDocumentsComplete(bookingId: string): Promise<void> {
   try {
     await markDocumentsComplete(bookingId);
-  } catch (error) {
-    console.error('[completion] Document status update failed:', error);
+  } catch {
+    // intentionally ignored
   }
 }

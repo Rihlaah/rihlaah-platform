@@ -78,7 +78,6 @@ export async function updatePilgrimUserStatus(
     .eq('id', targetUserId);
 
   if (error) {
-    console.error('[updatePilgrimUserStatus] Error updating status:', error);
     return {
       success: false,
       message: 'Er is een fout opgetreden bij het bijwerken van de status.',

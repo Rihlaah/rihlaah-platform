@@ -101,7 +101,6 @@ async function fetchPilgrimPassportData(
     .single();
 
   if (error) {
-    console.error('[completion-alerts] Error fetching pilgrim passport data:', error);
     return null;
   }
 
