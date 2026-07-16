@@ -3,11 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import {
-  organizationWithOrganizersService,
-  subscriptionPlanService,
-  userService,
-} from '@/lib/database';
+import { subscriptionPlanService } from '@/lib/database';
 import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
@@ -16,10 +12,6 @@ import PageContainer from '@/components/layout/PageContainer';
 
 import type { OrganizerFormData, SubscriptionPlan } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
-
-interface DatabaseUser {
-  id: string;
-}
 
 function validateRequiredFields(formData: {
   company_name: string;
@@ -43,7 +35,6 @@ async function sendActivationEmails(organizers: OrganizerFormData[]): Promise<vo
 
 export default function NewOrganizationPage() {
   const [user, setUser] = useState<User | null>(null);
-  const [dbUser, setDbUser] = useState<DatabaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -83,13 +74,6 @@ export default function NewOrganizationPage() {
         router.push('/login');
         setLoading(false);
         return;
-      }
-
-      try {
-        const dbUserData = await userService.getById(authUser.id);
-        setDbUser(dbUserData);
-      } catch {
-        // intentionally ignored
       }
 
       setLoading(false);
@@ -169,11 +153,16 @@ export default function NewOrganizationPage() {
         return;
       }
 
-      await organizationWithOrganizersService.createOrganizationWithOrganizersAndUsers(
-        formData,
-        organizers,
-        dbUser?.id ?? undefined,
-      );
+      const response = await fetch('/api/admin/organisaties', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ organization: formData, organizers }),
+      });
+
+      if (!response.ok) {
+        setError('Er is een fout opgetreden bij het opslaan van de organisatie.');
+        return;
+      }
 
       try {
         await sendActivationEmails(organizers);
@@ -182,12 +171,8 @@ export default function NewOrganizationPage() {
       }
 
       router.push('/dashboard/admin/organisaties');
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? `Er is een fout opgetreden bij het opslaan: ${err.message}`
-          : 'Er is een onbekende fout opgetreden bij het opslaan van de organisatie.',
-      );
+    } catch {
+      setError('Er is een onbekende fout opgetreden bij het opslaan van de organisatie.');
     } finally {
       setSaving(false);
     }
