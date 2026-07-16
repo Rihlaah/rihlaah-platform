@@ -6,6 +6,7 @@ export { sendBrandedGuideActivationEmail } from './guide-activation';
 export { sendBrandedGuideAddedEmail } from './guide-added';
 export { sendBrandedInvoiceEmail, sendInvoiceEmail } from './invoice';
 export { sendBrandedPasswordResetEmail, sendPasswordResetEmail } from './password-reset';
+export { sendBrandedPaymentLinkEmail } from './payment-link';
 export { sendBrandedPaymentReceipt } from './payment-receipt';
 export { sendBrandedPaymentReminder } from './payment-reminder';
 export { sendBrandedProfileReminder } from './profile-reminder';

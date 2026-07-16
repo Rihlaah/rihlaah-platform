@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
-import { Check, Copy, FileText, Link2, Wallet } from 'lucide-react';
+import { Check, FileText, Link2, Wallet } from 'lucide-react';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
@@ -925,7 +925,6 @@ function PaymentReminderModal({
 interface PaymentModalProps {
   isOpen: boolean;
   generatedLink: string | null;
-  linkCopied: boolean;
   error: string | null;
   paymentAmount: string;
   paymentDescription: string;
@@ -936,48 +935,15 @@ interface PaymentModalProps {
   onProviderChange: (value: 'cash' | 'online') => void;
   onSubmit: () => void;
   onClose: () => void;
-  onCopyLink: () => void;
 }
 
-function PaymentLinkView({
-  generatedLink,
-  linkCopied,
-  onCopyLink,
-}: Pick<PaymentModalProps, 'generatedLink' | 'linkCopied' | 'onCopyLink'>) {
+function PaymentLinkView() {
   return (
-    <div>
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-          <Check className="h-8 w-8 text-green-600" />
-        </div>
-        <p className="text-gray-600">
-          De betaallink is succesvol aangemaakt. Kopieer de link en deel deze met de klant.
-        </p>
+    <div className="py-4 text-center">
+      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+        <Check className="h-8 w-8 text-green-600" />
       </div>
-
-      <div className="mb-6">
-        <label className="mb-2 block text-sm font-medium text-gray-700">Betaallink</label>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            readOnly
-            value={generatedLink ?? ''}
-            className="flex-1 rounded-lg border border-gray-300 bg-gray-50 px-4 py-2 text-sm"
-          />
-          <button
-            type="button"
-            onClick={onCopyLink}
-            className="rounded-lg bg-gray-100 px-4 py-2 transition-colors hover:bg-gray-200"
-            title="Kopieer link"
-          >
-            {linkCopied ? (
-              <Check className="h-5 w-5 text-green-600" />
-            ) : (
-              <Copy className="h-5 w-5 text-gray-600" />
-            )}
-          </button>
-        </div>
-      </div>
+      <p className="font-medium text-gray-700">Betaallink aangemaakt en gestuurd naar de klant.</p>
     </div>
   );
 }
@@ -1119,15 +1085,7 @@ function PaymentModal(props: PaymentModalProps) {
       closeButtonText="Sluiten"
       maxWidth="md"
     >
-      {generatedLink ? (
-        <PaymentLinkView
-          generatedLink={generatedLink}
-          linkCopied={props.linkCopied}
-          onCopyLink={props.onCopyLink}
-        />
-      ) : (
-        <PaymentForm {...props} />
-      )}
+      {generatedLink ? <PaymentLinkView /> : <PaymentForm {...props} />}
     </StandardModal>
   );
 }
@@ -1247,13 +1205,11 @@ interface PaymentModalState {
   paymentProvider: 'cash' | 'online';
   generatedLink: string | null;
   isSubmittingPayment: boolean;
-  linkCopied: boolean;
   copiedPaymentId: string | null;
   openPaymentModal: () => void;
   closePaymentModal: () => void;
   handleAddPayment: () => Promise<void>;
   copyPaymentLinkToClipboard: (link: string, id: string) => Promise<void>;
-  copyLinkToClipboard: () => Promise<void>;
   setPaymentAmount: (v: string) => void;
   setPaymentDescription: (v: string) => void;
   setPaymentProvider: (v: 'cash' | 'online') => void;
@@ -1276,7 +1232,6 @@ function usePaymentModal({
   const [paymentProvider, setPaymentProvider] = useState<'cash' | 'online'>('online');
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null);
 
   const resetPaymentForm = useCallback(() => {
@@ -1284,7 +1239,6 @@ function usePaymentModal({
     setPaymentDescription('Restbetaling');
     setPaymentProvider('online');
     setGeneratedLink(null);
-    setLinkCopied(false);
   }, []);
 
   const openPaymentModal = useCallback(() => {
@@ -1296,7 +1250,6 @@ function usePaymentModal({
     setPaymentDescription('Restbetaling');
     setPaymentProvider('online');
     setGeneratedLink(null);
-    setLinkCopied(false);
     setIsPaymentModalOpen(true);
   }, [bookingDetail]);
 
@@ -1374,19 +1327,6 @@ function usePaymentModal({
     }
   }, []);
 
-  const copyLinkToClipboard = useCallback(async () => {
-    if (!generatedLink) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(generatedLink);
-      setLinkCopied(true);
-      setTimeout(() => setLinkCopied(false), 2000);
-    } catch {
-      setPageError('Kon link niet kopiëren');
-    }
-  }, [generatedLink, setPageError]);
-
   return {
     isPaymentModalOpen,
     paymentAmount,
@@ -1394,13 +1334,11 @@ function usePaymentModal({
     paymentProvider,
     generatedLink,
     isSubmittingPayment,
-    linkCopied,
     copiedPaymentId,
     openPaymentModal,
     closePaymentModal,
     handleAddPayment,
     copyPaymentLinkToClipboard,
-    copyLinkToClipboard,
     setPaymentAmount,
     setPaymentDescription,
     setPaymentProvider,
@@ -1809,7 +1747,6 @@ export default function BookingDetailPage() {
       <PaymentModal
         isOpen={paymentModal.isPaymentModalOpen}
         generatedLink={paymentModal.generatedLink}
-        linkCopied={paymentModal.linkCopied}
         error={pageError}
         paymentAmount={paymentModal.paymentAmount}
         paymentDescription={paymentModal.paymentDescription}
@@ -1820,7 +1757,6 @@ export default function BookingDetailPage() {
         onProviderChange={paymentModal.setPaymentProvider}
         onSubmit={paymentModal.handleAddPayment}
         onClose={paymentModal.closePaymentModal}
-        onCopyLink={paymentModal.copyLinkToClipboard}
       />
     </div>
   );
