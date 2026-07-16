@@ -253,8 +253,7 @@ export default function TripDetailPage() {
   const tripDetailsQuery = useTripDetails(tripId);
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loading =
-    userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
+  const loading = userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
 
   // Scoped mutation hooks (invalidate per the README map).
   const deleteTrip = useDeleteTrip();

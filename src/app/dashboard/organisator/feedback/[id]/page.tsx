@@ -132,7 +132,10 @@ function HeaderCrumb({ id, label, hrefBase }: HeaderCrumbProps) {
     return <span>{label}</span>;
   }
   return (
-    <Link href={`${hrefBase}/${id}`} className="transition-colors hover:text-[#F4B201] hover:underline">
+    <Link
+      href={`${hrefBase}/${id}`}
+      className="transition-colors hover:text-[#F4B201] hover:underline"
+    >
       {label}
     </Link>
   );
@@ -193,7 +196,9 @@ function extractSubmissionMeta(firstAnswer: AnswerRow | undefined) {
 }
 
 /** Resolve the feedback-detail query result to page-friendly fields with defaults. */
-function resolveFeedbackDetail(data: Awaited<ReturnType<typeof fetchAnswersBySubmission>> | undefined) {
+function resolveFeedbackDetail(
+  data: Awaited<ReturnType<typeof fetchAnswersBySubmission>> | undefined,
+) {
   return {
     answers: data?.answers ?? [],
     tripName: data?.tripName ?? 'Onbekende reis',
@@ -316,7 +321,11 @@ function FeedbackDetailContent() {
             <ChevronLeft className="h-6 w-6" />
           </button>
           <div className="mx-4 flex flex-1 flex-wrap items-center justify-center gap-1 truncate text-center text-lg font-semibold text-gray-800">
-            <HeaderCrumb id={pilgrimId} label={pilgrimName} hrefBase="/dashboard/organisator/pelgrims" />
+            <HeaderCrumb
+              id={pilgrimId}
+              label={pilgrimName}
+              hrefBase="/dashboard/organisator/pelgrims"
+            />
             <span className="mx-2 text-gray-400">—</span>
             <HeaderCrumb id={tripId} label={tripName} hrefBase="/dashboard/organisator/reizen" />
           </div>

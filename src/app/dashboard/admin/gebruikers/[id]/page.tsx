@@ -378,8 +378,7 @@ function getUserRoleFlags(user: UserWithOrganization | undefined) {
 /** Derives the group/guide display names from the raw query response shape. */
 function deriveGroupGuideNames(groupGuideData: unknown) {
   const result = groupGuideData as
-    | { groupName?: string | null; guideName?: string | null }
-    | undefined;
+    { groupName?: string | null; guideName?: string | null } | undefined;
 
   return {
     groupName: result?.groupName ?? null,

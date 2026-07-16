@@ -22,7 +22,11 @@ import {
   useOrganizers,
   useUpdateOrganization,
 } from '@/hooks/queries/useOrganizations';
-import { useOrganizationSubscriptionByOrg, usePlan, usePlanLimitsViaApi } from '@/hooks/queries/useSubscriptions';
+import {
+  useOrganizationSubscriptionByOrg,
+  usePlan,
+  usePlanLimitsViaApi,
+} from '@/hooks/queries/useSubscriptions';
 
 import type {
   Organization,

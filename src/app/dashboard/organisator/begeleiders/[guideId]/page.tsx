@@ -1531,8 +1531,7 @@ function computeQueryLoadError(params: {
   if (params.isNewGuide) {
     return null;
   }
-  const hasError =
-    params.guideQueryError || params.documentsQueryError || params.travelsQueryError;
+  const hasError = params.guideQueryError || params.documentsQueryError || params.travelsQueryError;
   return hasError ? 'Er is een fout opgetreden bij het laden van de begeleider gegevens' : null;
 }
 

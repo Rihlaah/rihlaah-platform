@@ -216,7 +216,11 @@ function getStatsErrorMessage(statsError: unknown): string | null {
 }
 
 /** Whether the dashboard should show its loading state. */
-function isDashboardLoading(authLoading: boolean, hasUser: boolean, statsPending: boolean): boolean {
+function isDashboardLoading(
+  authLoading: boolean,
+  hasUser: boolean,
+  statsPending: boolean,
+): boolean {
   return authLoading || (hasUser && statsPending);
 }
 

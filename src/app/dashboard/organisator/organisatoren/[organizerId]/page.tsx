@@ -8,7 +8,11 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
-import { useDeleteOrganizer, useOrganizer, useUpdateOrganizer } from '@/hooks/queries/useOrganizations';
+import {
+  useDeleteOrganizer,
+  useOrganizer,
+  useUpdateOrganizer,
+} from '@/hooks/queries/useOrganizations';
 
 import type { Organizer, UserWithOrganization } from '@/lib/types';
 

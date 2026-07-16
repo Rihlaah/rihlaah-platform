@@ -448,8 +448,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const weatherPayload = weatherResult as
-      | { weather: WeatherItem[]; hijri?: { fullDate?: string } }
-      | undefined;
+      { weather: WeatherItem[]; hijri?: { fullDate?: string } } | undefined;
     if (!weatherPayload) {
       return;
     }
