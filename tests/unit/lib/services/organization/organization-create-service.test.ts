@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ── Admin client fake ────────────────────────────────────────────────────────
-// A single handler resolves every terminal read/write. Operations are
-// disambiguated by (table, op, terminal, count) which is unique for each call
-// the service makes.
+// Each Supabase operation the service performs maps to a unique composite key
+// `table:op:terminal:count`. Tests supply a `responses` map keyed by that
+// composite, so the dispatch stays branch-free.
 
 interface AdminCall {
   table: string;
@@ -14,10 +14,25 @@ interface AdminCall {
   filters: Record<string, unknown>;
 }
 
-type AdminHandler = (call: AdminCall) => { data?: unknown; error?: unknown; count?: number };
+interface AdminResult {
+  data?: unknown;
+  error?: unknown;
+  count?: number;
+}
+
+type Responder = (call: AdminCall) => AdminResult;
 
 const calls: AdminCall[] = [];
-let handler: AdminHandler = () => ({ data: null, error: null });
+let responses: Record<string, Responder> = {};
+
+function keyOf(call: AdminCall): string {
+  return `${call.table}:${call.op}:${call.terminal}:${call.count}`;
+}
+
+function handle(call: AdminCall): AdminResult {
+  const responder = responses[keyOf(call)];
+  return responder ? responder(call) : { data: null, error: null };
+}
 
 function makeChain(table: string) {
   const state: AdminCall = { table, op: 'select', terminal: 'await', count: false, filters: {} };
@@ -26,7 +41,7 @@ function makeChain(table: string) {
     state.terminal = terminal;
     const snapshot = { ...state, filters: { ...state.filters } };
     calls.push(snapshot);
-    return Promise.resolve(handler(snapshot));
+    return Promise.resolve(handle(snapshot));
   };
 
   const chain = {
@@ -69,7 +84,7 @@ function makeChain(table: string) {
     maybeSingle() {
       return resolve('maybeSingle');
     },
-    then(onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) {
+    then(onFulfilled: (value: AdminResult) => unknown, onRejected?: (reason: unknown) => unknown) {
       return resolve('await').then(onFulfilled, onRejected);
     },
   };
@@ -119,12 +134,20 @@ function organizer(email: string) {
   return { first_name: 'First', last_name: 'Last', email, mobile: '06', status: 'active' };
 }
 
+const ORG_INSERT = 'organizations:insert:single:false';
+const SUB_INSERT = 'organization_subscriptions:insert:single:false';
+const USER_COUNT = 'users:select:await:true';
+const USER_EXISTS = 'users:select:maybeSingle:false';
+const USER_INSERT = 'users:insert:single:false';
+const USER_ROLLBACK_FETCH = 'users:select:single:false';
+const USER_DELETE = 'users:delete:await:false';
+
 beforeEach(() => {
   calls.length = 0;
+  responses = {};
   fromMock.mockClear();
   createAuthUserMock.mockReset();
   getLimitsMock.mockReset();
-  handler = () => ({ data: null, error: null });
 });
 
 afterEach(() => {
@@ -137,12 +160,7 @@ async function importService() {
 
 describe('createOrganizationWithOrganizersAndUsers', () => {
   it('creates only the organization when there are no organizers and no plan', async () => {
-    handler = (call) => {
-      if (call.table === 'organizations' && call.op === 'insert') {
-        return { data: { id: 'org-1' }, error: null };
-      }
-      return { data: null, error: null };
-    };
+    responses = { [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }) };
 
     const { createOrganizationWithOrganizersAndUsers } = await importService();
     const result = await createOrganizationWithOrganizersAndUsers({
@@ -166,24 +184,15 @@ describe('createOrganizationWithOrganizersAndUsers', () => {
       .mockResolvedValueOnce({ success: true, userId: 'auth-2' });
 
     let insertedUsers = 0;
-    handler = (call) => {
-      if (call.table === 'organizations' && call.op === 'insert') {
-        return { data: { id: 'org-1' }, error: null };
-      }
-      if (call.table === 'organization_subscriptions' && call.op === 'insert') {
-        return { data: { id: 'sub-1' }, error: null };
-      }
-      if (call.table === 'users' && call.op === 'select' && call.count) {
-        return { count: insertedUsers, error: null };
-      }
-      if (call.table === 'users' && call.op === 'select' && call.terminal === 'maybeSingle') {
-        return { data: null, error: null };
-      }
-      if (call.table === 'users' && call.op === 'insert') {
+    responses = {
+      [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }),
+      [SUB_INSERT]: () => ({ data: { id: 'sub-1' }, error: null }),
+      [USER_COUNT]: () => ({ count: insertedUsers, error: null }),
+      [USER_EXISTS]: () => ({ data: null, error: null }),
+      [USER_INSERT]: () => {
         insertedUsers += 1;
         return { data: { id: `user-${insertedUsers}` }, error: null };
-      }
-      return { data: null, error: null };
+      },
     };
 
     const { createOrganizationWithOrganizersAndUsers } = await importService();
@@ -205,14 +214,9 @@ describe('createOrganizationWithOrganizersAndUsers', () => {
 
   it('rejects with the Dutch reason when the organization has no active plan', async () => {
     getLimitsMock.mockResolvedValue(null);
-    handler = (call) => {
-      if (call.table === 'organizations' && call.op === 'insert') {
-        return { data: { id: 'org-1' }, error: null };
-      }
-      if (call.table === 'users' && call.op === 'select' && call.count) {
-        return { count: 0, error: null };
-      }
-      return { data: null, error: null };
+    responses = {
+      [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }),
+      [USER_COUNT]: () => ({ count: 0, error: null }),
     };
 
     const { createOrganizationWithOrganizersAndUsers } = await importService();
@@ -236,34 +240,23 @@ describe('createOrganizationWithOrganizersAndUsers', () => {
       .mockResolvedValueOnce({ success: true, userId: 'auth-2' });
 
     let insertedUsers = 0;
-    handler = (call) => {
-      if (call.table === 'organizations' && call.op === 'insert') {
-        return { data: { id: 'org-1' }, error: null };
-      }
-      if (call.table === 'organization_subscriptions' && call.op === 'insert') {
-        return { data: { id: 'sub-1' }, error: null };
-      }
-      if (call.table === 'users' && call.op === 'select' && call.count) {
-        return { count: insertedUsers, error: null };
-      }
-      if (call.table === 'users' && call.op === 'select' && call.terminal === 'maybeSingle') {
-        return { data: null, error: null };
-      }
-      if (call.table === 'users' && call.op === 'insert') {
+    responses = {
+      [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }),
+      [SUB_INSERT]: () => ({ data: { id: 'sub-1' }, error: null }),
+      [USER_COUNT]: () => ({ count: insertedUsers, error: null }),
+      [USER_EXISTS]: () => ({ data: null, error: null }),
+      [USER_INSERT]: () => {
         insertedUsers += 1;
         if (insertedUsers === 2) {
           return { data: null, error: { code: '500', message: 'boom' } };
         }
         return { data: { id: `user-${insertedUsers}`, role: ['organizer'] }, error: null };
-      }
-      // rollback: fetch the created user, single role -> delete row
-      if (call.table === 'users' && call.op === 'select' && call.terminal === 'single') {
-        return { data: { id: 'user-1', role: ['organizer'] }, error: null };
-      }
-      if (call.table === 'users' && call.op === 'delete') {
-        return { data: null, error: null };
-      }
-      return { data: null, error: null };
+      },
+      [USER_ROLLBACK_FETCH]: () => ({
+        data: { id: 'user-1', role: ['organizer'] },
+        error: null,
+      }),
+      [USER_DELETE]: () => ({ data: null, error: null }),
     };
 
     const { createOrganizationWithOrganizersAndUsers } = await importService();
