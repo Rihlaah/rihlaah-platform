@@ -1,5 +1,6 @@
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { createAuthUser } from '@/lib/services/auth/auth-user-service';
+import { OrganizationBusinessRuleError } from '@/lib/services/organization/organization-errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type {
@@ -126,7 +127,9 @@ async function assertCanAddOrganizer(organizationId: string): Promise<void> {
   const limits = await subscriptionPlanService.getLimitsForOrganizationAdmin(organizationId);
 
   if (!limits) {
-    throw new Error('Geen actief abonnement gevonden. Neem contact op met uw accountmanager.');
+    throw new OrganizationBusinessRuleError(
+      'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
+    );
   }
 
   if (limits.maxOrganizers === UNLIMITED_ORGANIZERS) {
@@ -134,7 +137,7 @@ async function assertCanAddOrganizer(organizationId: string): Promise<void> {
   }
 
   if (currentCount >= limits.maxOrganizers) {
-    throw new Error(
+    throw new OrganizationBusinessRuleError(
       `Uw huidige abonnement staat maximaal ${limits.maxOrganizers} organisator(en) toe. U heeft momenteel ${currentCount} actieve organisator(en). Neem contact op met uw accountmanager om uw abonnement te upgraden.`,
     );
   }
@@ -192,7 +195,7 @@ function mapInsertUserError(error: { code?: string; message: string }): Error {
     error.message.includes('unique constraint');
 
   if (isDuplicate) {
-    return new Error(
+    return new OrganizationBusinessRuleError(
       'Er bestaat al een organisator met dit e-mailadres. Update het profiel van de huidige organisator, of gebruik een nieuw e-mailadres.',
     );
   }
@@ -322,6 +325,14 @@ async function createAllOrganizers(
 export async function createOrganizationWithOrganizersAndUsers(
   params: CreateOrganizationWithOrganizersParams,
 ): Promise<CreateOrganizationWithOrganizersResult> {
+  // Pre-flight: rejecting here keeps the organization row from being created
+  // and orphaned when the organizer limit check would fail anyway.
+  if (params.organizers.length > 0 && !params.organization.subscription_plan) {
+    throw new OrganizationBusinessRuleError(
+      'Selecteer een abonnement om organisatoren te kunnen toevoegen.',
+    );
+  }
+
   const organization = await insertOrganization(params.organization);
 
   const subscription = params.organization.subscription_plan

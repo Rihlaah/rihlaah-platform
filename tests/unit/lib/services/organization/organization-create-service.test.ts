@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { OrganizationBusinessRuleError } from '@/lib/services/organization/organization-errors';
+
 // ── Admin client fake ────────────────────────────────────────────────────────
 // Each Supabase operation the service performs maps to a unique composite key
 // `table:op:terminal:count`. Tests supply a `responses` map keyed by that
@@ -212,10 +214,27 @@ describe('createOrganizationWithOrganizersAndUsers', () => {
     });
   });
 
-  it('rejects with the Dutch reason when the organization has no active plan', async () => {
+  it('rejects before any insert when organizers are given without a plan', async () => {
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+
+    await expect(
+      createOrganizationWithOrganizersAndUsers({
+        organization: { ...baseOrganization, subscription_plan: '' },
+        organizers: [organizer('one@x.test')],
+        createdBy: 'db-user-1',
+      }),
+    ).rejects.toThrow(OrganizationBusinessRuleError);
+
+    // Pre-flight guard: nothing may have touched the database.
+    expect(calls).toHaveLength(0);
+    expect(createAuthUserMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects with the Dutch reason when the plan yields no active subscription', async () => {
     getLimitsMock.mockResolvedValue(null);
     responses = {
       [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }),
+      [SUB_INSERT]: () => ({ data: null, error: { message: 'invalid plan' } }),
       [USER_COUNT]: () => ({ count: 0, error: null }),
     };
 
@@ -223,7 +242,7 @@ describe('createOrganizationWithOrganizersAndUsers', () => {
 
     await expect(
       createOrganizationWithOrganizersAndUsers({
-        organization: { ...baseOrganization, subscription_plan: '' },
+        organization: { ...baseOrganization, subscription_plan: 'plan-1' },
         organizers: [organizer('one@x.test')],
         createdBy: 'db-user-1',
       }),
