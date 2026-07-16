@@ -3,22 +3,22 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { organizerService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import {
+  useDeleteOrganizer,
+  useOrganizer,
+  useUpdateOrganizer,
+} from '@/hooks/queries/useOrganizations';
 
-import type { Organizer, OrganizerFormData } from '@/lib/types';
-import type { User } from '@supabase/supabase-js';
+import type { OrganizerFormData } from '@/lib/types';
 
 export default function EditOrganizerPage() {
-  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [organizer, setOrganizer] = useState<Organizer | null>(null);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState<OrganizerFormData>({
     first_name: '',
@@ -47,7 +47,6 @@ export default function EditOrganizerPage() {
       const {
         data: { user: authUser },
       } = await supabase.auth.getUser();
-      setUser(authUser);
       setLoading(false);
 
       if (!authUser) {
@@ -62,52 +61,29 @@ export default function EditOrganizerPage() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
         router.push('/login');
-      } else {
-        setUser(session.user);
       }
     });
 
     return () => subscription.unsubscribe();
   }, [router]);
 
+  const organizerQuery = useOrganizer(organizerId || null);
+  const organizer = organizerQuery.data ?? null;
+  const updateOrganizerMutation = useUpdateOrganizer();
+  const deleteOrganizerMutation = useDeleteOrganizer();
+  const saving = updateOrganizerMutation.isPending || deleteOrganizerMutation.isPending;
+
   useEffect(() => {
-    const loadOrganizer = async () => {
-      if (!organizerId) {
-        return;
-      }
-
-      try {
-        setLoading(true);
-
-        const organizerData = await organizerService.getById(organizerId);
-
-        if (organizerData) {
-          setOrganizer(organizerData);
-          setFormData({
-            first_name: organizerData.first_name,
-            last_name: organizerData.last_name,
-            email: organizerData.email,
-            mobile: organizerData.mobile || '',
-            status: organizerData.status,
-          });
-        } else {
-          setError('Organisator niet gevonden');
-        }
-      } catch (err: unknown) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Er is een fout opgetreden bij het laden van de gegevens.',
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (user) {
-      loadOrganizer();
+    if (organizer) {
+      setFormData({
+        first_name: organizer.first_name,
+        last_name: organizer.last_name,
+        email: organizer.email,
+        mobile: organizer.mobile || '',
+        status: organizer.status,
+      });
     }
-  }, [user, organizerId]);
+  }, [organizer]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -122,11 +98,14 @@ export default function EditOrganizerPage() {
       return;
     }
 
-    try {
-      setSaving(true);
-      setError('');
+    setError('');
 
-      await organizerService.update(organizer.id, formData);
+    try {
+      await updateOrganizerMutation.mutateAsync({
+        organizerId: organizer.id,
+        organizationId,
+        formData,
+      });
 
       router.push(`/dashboard/admin/organisaties/${organizationId}`);
     } catch (err: unknown) {
@@ -137,8 +116,6 @@ export default function EditOrganizerPage() {
           `Er is een fout opgetreden bij het opslaan: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
         );
       }
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -151,32 +128,20 @@ export default function EditOrganizerPage() {
       return;
     }
 
+    setError('');
+
     try {
-      setSaving(true);
-      setError('');
-
-      const response = await fetch(`/api/organisatoren/${organizer.id}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete organizer');
-      }
-
-      await response.json();
+      await deleteOrganizerMutation.mutateAsync({ organizerId: organizer.id, organizationId });
 
       router.push(`/dashboard/admin/organisaties/${organizationId}`);
     } catch (err: unknown) {
       setError(
         `Er is een fout opgetreden bij het verwijderen: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );
-    } finally {
-      setSaving(false);
     }
   };
 
-  if (loading) {
+  if (loading || organizerQuery.isPending) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">

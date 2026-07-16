@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -23,6 +23,7 @@ import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useAdminStatistics } from '@/hooks/queries/useAdmin';
 
 import type { User } from '@supabase/supabase-js';
 
@@ -170,38 +171,6 @@ function buildChartData(timeline: StatsData['timeline']) {
   }));
 }
 
-async function fetchAdminStats(
-  dateRange: DateRange,
-  customStartDate: string,
-  customEndDate: string,
-): Promise<StatsData> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('No session found');
-  }
-
-  const { start, end } = getDateRange(dateRange, customStartDate, customEndDate);
-
-  const response = await fetch(
-    `/api/admin/statistieken?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`,
-    {
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-        'Content-Type': 'application/json',
-      },
-    },
-  );
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  return response.json();
-}
-
 async function getRedirectPathForNonAdmin(userId: string): Promise<string> {
   const dbUser = await userService.getById(userId);
   if (!dbUser) {
@@ -233,6 +202,27 @@ async function resolveAdminOrRedirect(): Promise<
 
   const redirectPath = await getRedirectPathForNonAdmin(authUser.id);
   return { type: 'redirect', path: redirectPath };
+}
+
+/** Builds the user-facing error message for a failed statistics fetch. */
+function getStatsErrorMessage(statsError: unknown): string | null {
+  if (!statsError) {
+    return null;
+  }
+
+  return statsError instanceof Error
+    ? statsError.message
+    : 'Er is een fout opgetreden bij het laden van de statistieken';
+}
+
+/** Whether the dashboard should show its loading state. */
+function isDashboardLoading(authLoading: boolean, hasUser: boolean, statsPending: boolean): boolean {
+  return authLoading || (hasUser && statsPending);
+}
+
+/** Builds the chart series from the stats timeline, or an empty series. */
+function getChartData(statsData: StatsData | undefined) {
+  return statsData?.timeline ? buildChartData(statsData.timeline) : [];
 }
 
 function renderChart(
@@ -515,9 +505,7 @@ function DashboardStats({
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [statsData, setStatsData] = useState<StatsData | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
@@ -535,36 +523,22 @@ export default function AdminDashboardPage() {
       } catch {
         router.push('/login');
       } finally {
-        setLoading(false);
+        setAuthLoading(false);
       }
     };
     getUser();
   }, [router]);
 
-  const loadStats = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await fetchAdminStats(dateRange, customStartDate, customEndDate);
-      setStatsData(data);
-    } catch (error: unknown) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : 'Er is een fout opgetreden bij het laden van de statistieken',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [dateRange, customStartDate, customEndDate]);
+  const { start, end } = useMemo(
+    () => getDateRange(dateRange, customStartDate, customEndDate),
+    [dateRange, customStartDate, customEndDate],
+  );
+  const statsQuery = useAdminStatistics({ start, end });
+  const statsData = statsQuery.data as StatsData | undefined;
+  const error = getStatsErrorMessage(statsQuery.error);
+  const loading = isDashboardLoading(authLoading, !!user, statsQuery.isPending);
 
-  useEffect(() => {
-    if (user) {
-      loadStats();
-    }
-  }, [user, loadStats]);
-
-  const chartData = statsData?.timeline ? buildChartData(statsData.timeline) : [];
+  const chartData = getChartData(statsData);
 
   if (loading && !statsData) {
     return (
