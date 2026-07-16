@@ -7,17 +7,17 @@ import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
 import { lookupFlightAction } from '@/lib/actions/flight-lookup';
 import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
-import { guideService, tripService, userService } from '@/lib/database';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
-import { supabase } from '@/lib/supabase/client';
+import { guideService, tripService } from '@/lib/database';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useCreateTrip } from '@/hooks/queries/useTrips';
 
 import { resolveSubmitError } from './submit-error';
 
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
-import type { Guide, TripFormData, User } from '@/lib/types';
+import type { Guide, TripFormData } from '@/lib/types';
 
 // Definieer eerst een losse type voor de form data van een vlucht segment
 export interface FlightSegmentData {
@@ -182,6 +182,23 @@ function generateFlightDetails(segments: FlightSegmentData[]): string {
       return `${seg.flight_number || 'N/A'} (${dep}-${arr})`;
     })
     .join(' • ');
+}
+
+// Safe field readers for the logistics-effect dependency list below: keeping
+// the optional-chaining lookups inside a helper (rather than inline in the
+// dependency array) is what keeps NieuweReisPage's own complexity down.
+function getLastFlightSegmentValue<K extends keyof FlightSegmentData>(
+  segments: FlightSegmentData[],
+  field: K,
+): FlightSegmentData[K] | undefined {
+  return segments[segments.length - 1]?.[field];
+}
+
+function getFirstFlightSegmentValue<K extends keyof FlightSegmentData>(
+  segments: FlightSegmentData[],
+  field: K,
+): FlightSegmentData[K] | undefined {
+  return segments[0]?.[field];
 }
 
 // --- Transport record helpers ---
@@ -953,13 +970,17 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
 }
 
 export default function NieuweReisPage() {
-  const [user, setUser] = useState<User | null>(null);
+  const router = useRouter();
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const createTrip = useCreateTrip();
   const [guides, setGuides] = useState<Guide[]>([]);
+  const [guidesLoaded, setGuidesLoaded] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+
+  const organizationId = user?.organization_id;
+  const loading = userPending || (!!organizationId && !guidesLoaded);
 
   const [formData, setFormData] = useState<TripCreationData>({
     trip_name: '',
@@ -1020,39 +1041,37 @@ export default function NieuweReisPage() {
     departureTransferOverride: false,
   });
 
+  // Redirect stays in the page; useCurrentUser only caches the auth waterfall.
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
+    if (!userPending && !user) {
+      router.push('/login');
+    }
+  }, [userPending, user, router]);
 
-        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData);
-
-        // Load guides for this organization
-        if (userData.organization_id) {
-          const guidesData = await guideService.getByOrganizationId(userData.organization_id);
+  // Load guides for this organization. No matching query hook: useGuides
+  // returns an enriched (per-guide group lookup) projection with a different
+  // shape, so the wizard dropdown keeps the plain getByOrganizationId read.
+  useEffect(() => {
+    if (!organizationId) {
+      return;
+    }
+    let active = true;
+    guideService
+      .getByOrganizationId(organizationId)
+      .then((guidesData) => {
+        if (active) {
           setGuides(guidesData);
         }
-      } catch {
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
+      })
+      .finally(() => {
+        if (active) {
+          setGuidesLoaded(true);
+        }
+      });
+    return () => {
+      active = false;
     };
-
-    getUser();
-  }, [router]);
+  }, [organizationId]);
 
   const handleInputChange = (field: string, value: unknown) => {
     setFormData((prev) => {
@@ -1350,30 +1369,41 @@ export default function NieuweReisPage() {
   }, []);
 
   // Auto-calculate logistics when relevant data changes (only in Step 5)
-  const lastHeenvluchtSegment = formData.heenvlucht[formData.heenvlucht.length - 1];
-  const firstTerugvluchtSegment = formData.terugvlucht[0];
   const heenvluchtLength = formData.heenvlucht.length;
   const terugvluchtLength = formData.terugvlucht.length;
   const cityNightsKey = formData.cities.map((city) => city.nights).join(',');
+  const lastHeenvluchtArrivalTime = getLastFlightSegmentValue(formData.heenvlucht, 'arrival_time');
+  const lastHeenvluchtArrivalAirport = getLastFlightSegmentValue(
+    formData.heenvlucht,
+    'arrival_airport',
+  );
+  const firstTerugvluchtDepartureTime = getFirstFlightSegmentValue(
+    formData.terugvlucht,
+    'departure_time',
+  );
+  const firstTerugvluchtDepartureAirport = getFirstFlightSegmentValue(
+    formData.terugvlucht,
+    'departure_airport',
+  );
 
   useEffect(() => {
     const hasValidFlightData =
       currentStep === 5 &&
       heenvluchtLength > 0 &&
-      lastHeenvluchtSegment?.arrival_time &&
+      lastHeenvluchtArrivalTime &&
       terugvluchtLength > 0 &&
-      firstTerugvluchtSegment?.departure_time &&
+      firstTerugvluchtDepartureTime &&
       formData.start_date;
 
     if (hasValidFlightData) {
       calculateLogistics();
     }
   }, [
-    lastHeenvluchtSegment?.arrival_time,
-    lastHeenvluchtSegment?.arrival_airport,
+    lastHeenvluchtArrivalTime,
+    lastHeenvluchtArrivalAirport,
     heenvluchtLength,
-    firstTerugvluchtSegment?.departure_time,
-    firstTerugvluchtSegment?.departure_airport,
+    firstTerugvluchtDepartureTime,
+    firstTerugvluchtDepartureAirport,
     terugvluchtLength,
     formData.start_date,
     formData.end_date,
@@ -1507,32 +1537,10 @@ export default function NieuweReisPage() {
 
       const leadGuideName = resolveLeadGuideName();
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('No session found');
-      }
-
-      const response = await fetch('/api/trips', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          organizationId: user.organization_id,
-          formData: buildTripPayload(leadGuideName),
-        }),
+      const newTrip = await createTrip.mutateAsync({
+        organizationId: user.organization_id,
+        formData: buildTripPayload(leadGuideName),
       });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to create trip');
-      }
-
-      const result = await response.json();
-      const newTrip = result.trip;
 
       await createAllFlights(newTrip.id);
       await createAllAccommodations(newTrip.id);

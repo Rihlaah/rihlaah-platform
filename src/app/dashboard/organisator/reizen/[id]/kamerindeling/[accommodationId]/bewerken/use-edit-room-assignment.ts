@@ -10,15 +10,17 @@ import {
 } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import {
   roomAssignmentService,
   roomAvailabilityService,
   roomTypeCountsService,
-  tripService,
-  userService,
 } from '@/lib/database';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
+import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useTripDetails } from '@/hooks/queries/useTrips';
 
 import { usePilgrimAssignment } from './use-pilgrim-assignment';
 
@@ -250,36 +252,19 @@ export interface EditRoomAssignmentHandlers {
 // ─── Sub-hooks ───────────────────────────────────────────────────────────────
 
 function useAuthUser(router: ReturnType<typeof useRouter>): User | null {
-  const [user, setUser] = useState<User | null>(null);
+  // useCurrentUser caches the auth waterfall; the redirect stays here.
+  const { data: user, isPending } = useCurrentUser();
   useEffect(() => {
-    const resolveUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-        setUser(userData);
-      } catch {
-        router.push('/login');
-      }
-    };
-    resolveUser();
-  }, [router]);
-  return user;
+    if (!isPending && !user) {
+      router.push('/login');
+    }
+  }, [isPending, user, router]);
+  return user ?? null;
 }
 
 interface TripLoaderParams {
   tripId: string;
   accommodationId: string;
-  user: User | null;
   router: ReturnType<typeof useRouter>;
   onError: (msg: string) => void;
 }
@@ -292,35 +277,36 @@ interface TripLoaderResult {
 function useTripLoader({
   tripId,
   accommodationId,
-  user,
   router,
   onError,
 }: TripLoaderParams): TripLoaderResult {
-  const [trip, setTrip] = useState<TripWithDetails | null>(null);
-  const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
+  const { data: tripData, error } = useTripDetails(tripId);
+  const trip = tripData ?? null;
+  const isArchivedTrip = trip?.status === 'archived';
 
   useEffect(() => {
-    if (!user || !tripId) {
+    if (error) {
+      onError('Fout bij het laden van reisgegevens');
+    }
+  }, [error, onError]);
+
+  useEffect(() => {
+    if (!isArchivedTrip) {
       return;
     }
-    const fetchTrip = async () => {
-      try {
-        const tripData = await tripService.getWithDetails(tripId);
-        setTrip(tripData);
-        if (tripData.status === 'archived') {
-          onError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
-          setTimeout(() => {
-            router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`);
-          }, 2000);
-          return;
-        }
-        setAccommodation(tripData.accommodations.find((acc) => acc.id === accommodationId) ?? null);
-      } catch {
-        onError('Fout bij het laden van reisgegevens');
-      }
-    };
-    fetchTrip();
-  }, [user, tripId, accommodationId, router, onError]);
+    onError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+    const timer = setTimeout(() => {
+      router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [isArchivedTrip, tripId, accommodationId, router, onError]);
+
+  const accommodation = useMemo<TripAccommodation | null>(() => {
+    if (!trip || isArchivedTrip) {
+      return null;
+    }
+    return trip.accommodations.find((acc) => acc.id === accommodationId) ?? null;
+  }, [trip, isArchivedTrip, accommodationId]);
 
   return { trip, accommodation };
 }
@@ -439,6 +425,7 @@ interface RoomNameHandlerDeps {
   setSaving: Dispatch<SetStateAction<boolean>>;
   setError: Dispatch<SetStateAction<string | null>>;
   loadRoomData: (showLoader?: boolean) => Promise<void>;
+  invalidateRoomCaches: () => void;
 }
 
 interface SaveRoomNameParams {
@@ -451,6 +438,7 @@ interface SaveRoomNameParams {
   setEditingRoomName: Dispatch<SetStateAction<boolean>>;
   setNewRoomName: Dispatch<SetStateAction<string>>;
   loadRoomData: (showLoader?: boolean) => Promise<void>;
+  invalidateRoomCaches: () => void;
 }
 
 async function persistRoomNameUpdate({
@@ -463,10 +451,12 @@ async function persistRoomNameUpdate({
   setEditingRoomName,
   setNewRoomName,
   loadRoomData,
+  invalidateRoomCaches,
 }: SaveRoomNameParams): Promise<void> {
   try {
     setSaving(true);
     await roomAvailabilityService.update(selectedRoom.id, { room_number: newRoomName.trim() });
+    invalidateRoomCaches();
     await loadRoomData();
     const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
     const updated = updatedRooms.find((room) => room.id === selectedRoom.id);
@@ -525,6 +515,7 @@ async function saveRoomNameWhenValid({
     setEditingRoomName,
     setNewRoomName,
     loadRoomData: deps.loadRoomData,
+    invalidateRoomCaches: deps.invalidateRoomCaches,
   });
 }
 
@@ -591,6 +582,7 @@ interface DeleteRoomHandlerDeps {
   setEditingRoomName: Dispatch<SetStateAction<boolean>>;
   setNewRoomName: Dispatch<SetStateAction<string>>;
   setShowDeleteRoomModal: Dispatch<SetStateAction<boolean>>;
+  invalidateRoomCaches: () => void;
 }
 
 async function executeRoomDeletion(
@@ -607,13 +599,18 @@ async function executeRoomDeletion(
     setNewRoomName,
     setSelectedRoom,
     setShowDeleteRoomModal,
+    invalidateRoomCaches,
   } = deps;
   try {
     setSaving(true);
     await removeAllAssignmentsFromRoom(selectedRoom, buildUserName(user));
     await roomAvailabilityService.delete(selectedRoom.id);
     await loadRoomData();
+    // syncRoomTypeCounts is raw-supabase orchestration with no matching hook;
+    // invalidate the shared room/occupancy caches so the read-only view page
+    // (which reads via useRooms/useTrips hooks) reflects the deletion.
     await syncRoomTypeCountsWithFallback(accommodationId);
+    invalidateRoomCaches();
     setEditingRoomName(false);
     setNewRoomName('');
     const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
@@ -698,19 +695,18 @@ function buildRoomAssignmentHandlers(params: AssembledHandlersParams): EditRoomA
 interface CoreDataDeps {
   tripId: string;
   accommodationId: string;
-  user: ReturnType<typeof useAuthUser>;
   router: ReturnType<typeof useRouter>;
   setSaving: Dispatch<SetStateAction<boolean>>;
   setError: Dispatch<SetStateAction<string | null>>;
+  invalidateRoomCaches: () => void;
 }
 
 function useCoreData(deps: CoreDataDeps) {
-  const { tripId, accommodationId, user, router, setSaving, setError } = deps;
+  const { tripId, accommodationId, router, setSaving, setError, invalidateRoomCaches } = deps;
 
   const { trip, accommodation } = useTripLoader({
     tripId,
     accommodationId,
-    user,
     router,
     onError: setError,
   });
@@ -725,6 +721,7 @@ function useCoreData(deps: CoreDataDeps) {
       setSaving,
       setError,
       loadRoomData: roomData.loadRoomData,
+      invalidateRoomCaches,
     }),
     [
       trip,
@@ -734,6 +731,7 @@ function useCoreData(deps: CoreDataDeps) {
       roomData.loadRoomData,
       setSaving,
       setError,
+      invalidateRoomCaches,
     ],
   );
   const roomNameResult = useRoomNameHandlers(roomNameDeps);
@@ -743,9 +741,13 @@ function useCoreData(deps: CoreDataDeps) {
 
 function usePilgrimHandlers(
   roomData: ReturnType<typeof useRoomDataLoader>,
-  trip: ReturnType<typeof useTripLoader>['trip'],
-  user: ReturnType<typeof useAuthUser>,
+  deps: {
+    trip: ReturnType<typeof useTripLoader>['trip'];
+    user: ReturnType<typeof useAuthUser>;
+    invalidateRoomCaches: () => void;
+  },
 ) {
+  const { trip, user, invalidateRoomCaches } = deps;
   const pilgrimRead = useMemo(
     () => ({
       trip,
@@ -764,12 +766,14 @@ function usePilgrimHandlers(
       setError: () => {},
       setSaving: () => {},
       loadRoomData: roomData.loadRoomData,
+      invalidateRoomCaches,
     }),
     [
       roomData.setRoomAvailability,
       roomData.setUnassignedPilgrims,
       roomData.setSelectedRoom,
       roomData.loadRoomData,
+      invalidateRoomCaches,
     ],
   );
   return usePilgrimAssignment(pilgrimRead, pilgrimActions);
@@ -786,6 +790,7 @@ function useDeleteRoom(
     accommodationId: string;
     setSaving: Dispatch<SetStateAction<boolean>>;
     setError: Dispatch<SetStateAction<string | null>>;
+    invalidateRoomCaches: () => void;
   },
 ) {
   const [showDeleteRoomModal, setShowDeleteRoomModal] = useState(false);
@@ -801,6 +806,7 @@ function useDeleteRoom(
     setEditingRoomName: roomNameResult.setEditingRoomName,
     setNewRoomName: roomNameResult.setNewRoomName,
     setShowDeleteRoomModal,
+    invalidateRoomCaches: deps.invalidateRoomCaches,
   });
   const handleDeleteRoom = useCallback(() => {
     setShowDeleteRoomModal(true);
@@ -857,6 +863,17 @@ function assembleResult(params: AssembleResultParams): {
   return { state, handlers };
 }
 
+// The room read/write flow keeps its optimistic local state (README forbids
+// replacing it with query-cache patches); invalidate the shared room and
+// occupancy caches after each write so the read-only view page refreshes.
+function useInvalidateRoomCaches(accommodationId: string, tripId: string): () => void {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.rooms.byAccommodation(accommodationId) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.trips.occupancy(tripId) });
+  }, [queryClient, accommodationId, tripId]);
+}
+
 export function useEditRoomAssignment(): {
   state: EditRoomAssignmentState;
   handlers: EditRoomAssignmentHandlers;
@@ -870,14 +887,16 @@ export function useEditRoomAssignment(): {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const invalidateRoomCaches = useInvalidateRoomCaches(accommodationId, tripId);
+
   const user = useAuthUser(router);
   const { trip, accommodation, roomData, roomNameResult } = useCoreData({
     tripId,
     accommodationId,
-    user,
     router,
     setSaving,
     setError,
+    invalidateRoomCaches,
   });
 
   const deleteRoom = useDeleteRoom(roomData, roomNameResult, {
@@ -886,8 +905,9 @@ export function useEditRoomAssignment(): {
     accommodationId,
     setSaving,
     setError,
+    invalidateRoomCaches,
   });
-  const pilgrimHandlers = usePilgrimHandlers(roomData, trip, user);
+  const pilgrimHandlers = usePilgrimHandlers(roomData, { trip, user, invalidateRoomCaches });
   const navigateBack = useCallback(() => {
     router.back();
   }, [router]);
