@@ -6,13 +6,7 @@ import {
   subscriptionPlanService,
 } from './subscription-repository';
 
-import type {
-  Organization,
-  OrganizationFormData,
-  OrganizationSubscription,
-  Organizer,
-  OrganizerFormData,
-} from '@/lib/types';
+import type { Organization, OrganizationFormData, Organizer, OrganizerFormData } from '@/lib/types';
 
 // ============================================================
 // Organization Repository
@@ -163,53 +157,6 @@ function buildOrganizationUpdatePayload(
     subscription_plan: formData.subscription_plan,
     updated_at: new Date().toISOString(),
   };
-}
-
-async function createOrganizationSubscription(
-  organizationId: string,
-  planId: string,
-): Promise<OrganizationSubscription | null> {
-  try {
-    const startDate = new Date();
-    const endDate = new Date();
-    endDate.setFullYear(endDate.getFullYear() + 1);
-
-    return await organizationSubscriptionService.create(
-      {
-        plan_id: planId,
-        start_date: startDate.toISOString().split('T')[0],
-        end_date: endDate.toISOString().split('T')[0],
-        status: 'active',
-      },
-      organizationId,
-    );
-  } catch {
-    return null;
-  }
-}
-
-async function createOrganizerWithAuthUser(
-  organizationId: string,
-  organizerData: OrganizerFormData,
-  createdBy?: string,
-): Promise<{ organizer: Organizer; user: Organizer }> {
-  const response = await fetch('/api/auth/create-user', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: organizerData.email, password: 'TempPassword123!' }),
-  });
-
-  const result = (await response.json()) as { userId?: string; error?: string };
-
-  if (!response.ok) {
-    throw new Error(result.error || 'Failed to create auth user');
-  }
-
-  if (!result.userId) {
-    throw new Error('No user ID returned from auth user creation');
-  }
-
-  return organizerService.createWithUser(organizationId, organizerData, result.userId, createdBy);
 }
 
 export const organizationService = {
@@ -497,11 +444,6 @@ interface CreateOrganizationWithOrganizersResult {
   organizers: Organizer[];
 }
 
-interface CreateWithUsersResult extends CreateOrganizationWithOrganizersResult {
-  users: Organizer[];
-  subscription: OrganizationSubscription | null;
-}
-
 export const organizationWithOrganizersService = {
   async createOrganizationWithOrganizers(
     organizationData: OrganizationFormData,
@@ -516,47 +458,4 @@ export const organizationWithOrganizersService = {
 
     return { organization, organizers };
   },
-
-  async createOrganizationWithOrganizersAndUsers(
-    organizationData: OrganizationFormData,
-    organizersData: OrganizerFormData[],
-    createdBy?: string,
-  ): Promise<CreateWithUsersResult> {
-    const organization = await organizationService.create(organizationData);
-
-    const subscription = organizationData.subscription_plan
-      ? await createOrganizationSubscription(organization.id, organizationData.subscription_plan)
-      : null;
-
-    const results = await createAllOrganizersWithUsers(organization.id, organizersData, createdBy);
-
-    return {
-      organization,
-      organizers: results.map((result) => result.organizer),
-      users: results.map((result) => result.user),
-      subscription,
-    };
-  },
 };
-
-async function createAllOrganizersWithUsers(
-  organizationId: string,
-  organizersData: OrganizerFormData[],
-  createdBy?: string,
-): Promise<Array<{ organizer: Organizer; user: Organizer }>> {
-  const results: Array<{ organizer: Organizer; user: Organizer }> = [];
-
-  for (const organizerData of organizersData) {
-    try {
-      const result = await createOrganizerWithAuthUser(organizationId, organizerData, createdBy);
-      results.push(result);
-    } catch (error) {
-      for (const organizerResult of results) {
-        await organizerService.delete(organizerResult.organizer.id);
-      }
-      throw error;
-    }
-  }
-
-  return results;
-}
