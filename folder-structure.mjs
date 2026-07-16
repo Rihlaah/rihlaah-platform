@@ -122,7 +122,11 @@ export const folderStructureConfig = createFolderStructure({
         // Hook files must follow use{PascalCase} pattern
         {
           name: 'hooks',
-          children: [{ name: 'use{PascalCase}.ts' }],
+          children: [
+            { name: 'use{PascalCase}.ts' },
+            // React Query hooks: one file per entity (queries + mutations)
+            { name: 'queries', children: [{ name: 'use{PascalCase}.ts' }] },
+          ],
         },
 
         // ── src/emails/ ──
