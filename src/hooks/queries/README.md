@@ -2,7 +2,10 @@
 
 One file per entity domain, named `use{Entity}.ts`, containing that entity's
 query hooks **and** mutation hooks. All keys come from the factory in
-`src/lib/query-keys.ts` — never write an inline key array.
+`src/lib/query-keys.ts` — never write an inline key array. A narrower read at
+an existing scope may extend a factory key with literal leaf segments via
+spread (`[...queryKeys.rooms.byAccommodation(id), 'availability'] as const`)
+so root/prefix invalidation still matches; never construct a key from scratch.
 
 ## Conventions
 
@@ -22,6 +25,10 @@ query hooks **and** mutation hooks. All keys come from the factory in
    use `setQueryData` patches in this codebase (no optimistic updates).
 6. **Redirect/role logic stays in pages.** `useCurrentUser()` only caches the
    auth waterfall; it never navigates.
+7. **Multi-step orchestrations** (e.g. create-auth-user → create-pilgrim →
+   upload-photo with client-side rollback) keep their existing handler in the
+   page and call `queryClient.invalidateQueries` with factory keys after
+   success. Single-call mutations always use the entity mutation hooks.
 
 ## Mutation → invalidation map
 
