@@ -1,22 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import {
-  computeWindowStatus,
-  reinvitePilgrim,
-  resetPilgrimPassword,
-  updatePilgrimUserStatus,
-} from '@/lib/actions/pilgrims';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { computeWindowStatus } from '@/lib/actions/pilgrims';
 import { DEFAULT_COUNTRY_CODE, formatMobileE164 } from '@/lib/constants/country-codes';
-import { pilgrimService, userService } from '@/lib/database';
+import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -31,6 +27,26 @@ import NoteEditModal from '@/components/modals/NoteEditModal';
 import StandardModal from '@/components/modals/StandardModal';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import EditButton from '@/components/ui/EditButton';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useCreatePilgrimNote,
+  useDeletePilgrim,
+  useDeletePilgrimDocument,
+  useDeletePilgrimNote,
+  useOverwritePilgrimDocument,
+  usePilgrim,
+  usePilgrimBookings,
+  usePilgrimDocuments,
+  usePilgrimNotes,
+  usePilgrimRelationships,
+  usePilgrimTrips,
+  useReinvitePilgrim,
+  useResetPilgrimPassword,
+  useUpdatePilgrim,
+  useUpdatePilgrimNote,
+  useUpdatePilgrimRelationship,
+  useUpdatePilgrimUserStatus,
+} from '@/hooks/queries/usePilgrims';
 
 import type { Pilgrim, User } from '@/lib/types';
 
@@ -116,36 +132,15 @@ function BackgroundUploadErrorBanner({ show, onRetry }: { show: boolean; onRetry
   );
 }
 
-interface LazyDocumentsLoadParams {
-  pilgrimId: string | null;
-  documentsLoaded: boolean;
-  documentsSectionRef: React.RefObject<HTMLDivElement | null>;
-  loadDocuments: (id: string) => Promise<void>;
-}
-
-function useLazyDocumentsLoad(params: LazyDocumentsLoadParams) {
-  const { pilgrimId, documentsLoaded, loadDocuments } = params;
-  // Trigger the load on mount once pilgrimId is known. The fetch itself is
-  // async so it does not block first paint — the original IntersectionObserver
-  // gate proved fragile in practice (the callback didn't always fire after a
-  // page refresh, leaving the documents table empty even when rows existed).
-  useEffect(() => {
-    if (!pilgrimId || documentsLoaded) {
-      return;
-    }
-    void loadDocuments(pilgrimId);
-  }, [pilgrimId, documentsLoaded, loadDocuments]);
-}
-
 interface BackgroundUploadPollingParams {
   pilgrimId: string | null;
   pilgrimPhotoUrl: string | null | undefined;
-  loadPilgrim: () => Promise<void>;
+  refetchPilgrim: () => void;
   setBackgroundUploadStatus: (status: 'idle' | 'uploading' | 'error') => void;
 }
 
 function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
-  const { pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus } = params;
+  const { pilgrimId, pilgrimPhotoUrl, refetchPilgrim, setBackgroundUploadStatus } = params;
   useEffect(() => {
     if (!pilgrimId) {
       return;
@@ -165,7 +160,7 @@ function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
       return;
     }
     const intervalId = window.setInterval(() => {
-      void loadPilgrim();
+      refetchPilgrim();
     }, 2000);
     const timeoutId = window.setTimeout(() => {
       window.clearInterval(intervalId);
@@ -174,7 +169,7 @@ function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
       window.clearInterval(intervalId);
       window.clearTimeout(timeoutId);
     };
-  }, [pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus]);
+  }, [pilgrimId, pilgrimPhotoUrl, refetchPilgrim, setBackgroundUploadStatus]);
 }
 
 function getTravelStatusClass(status: string): string {
@@ -221,6 +216,44 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<void> 
     const errorData = (await response.json()) as { error?: string };
     throw new Error(errorData.error || 'Upload mislukt');
   }
+}
+
+// No pilgrim-user hook exists (users row joined by the pilgrim's auth_user_id +
+// org). Wrapped in an inline useQuery in the page; errors are non-critical and
+// resolve to null, matching the original "intentionally ignored" behavior.
+async function fetchPilgrimUser(pilgrimData: Pilgrim): Promise<PilgrimUser | null> {
+  if (!pilgrimData.auth_user_id || !pilgrimData.organization_id) {
+    return null;
+  }
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('auth_user_id', pilgrimData.auth_user_id)
+    .eq('organization_id', pilgrimData.organization_id)
+    .maybeSingle();
+  if (error) {
+    return null;
+  }
+  return data as PilgrimUser | null;
+}
+
+async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', vars.file);
+  formData.append('pilgrimId', vars.pilgrimId);
+
+  const response = await fetch('/api/upload/pilgrim-photo', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errorData = (await response.json()) as { error?: string };
+    throw new Error(errorData.error || 'Upload mislukt');
+  }
+
+  const { url } = (await response.json()) as { url: string };
+  return url;
 }
 
 function resetDocumentForm(): void {
@@ -2298,32 +2331,84 @@ function MailLogSectionGuard({ pilgrim, user }: { pilgrim: Pilgrim; user: User |
   return <MailLogSection email={pilgrim.email} organizationId={user.organization_id} />;
 }
 
+function toRecordArray<T>(data: unknown): T[] {
+  return (data as T[] | undefined) ?? [];
+}
+
+function hasPilgrimUserLink(pilgrim: Pilgrim | null): boolean {
+  return Boolean(pilgrim?.auth_user_id) && Boolean(pilgrim?.organization_id);
+}
+
+interface ReinviteWindowState {
+  isWindowOpen: boolean;
+  availableFrom: string | null;
+}
+
+function deriveReinviteWindow(data: ReinviteWindowState | undefined): ReinviteWindowState {
+  if (!data || data.isWindowOpen) {
+    return { isWindowOpen: Boolean(data?.isWindowOpen), availableFrom: null };
+  }
+  return { isWindowOpen: false, availableFrom: data.availableFrom };
+}
+
+/**
+ * Caches every read the pilgrim detail page needs (via the shared usePilgrims
+ * hooks plus two inline queries for reads with no dedicated hook). Keeps the
+ * page component itself small; redirect/mutation logic stays in the page.
+ */
+function usePilgrimDetailData(pilgrimId: string | null) {
+  const pilgrimIdParam = pilgrimId ?? undefined;
+
+  const pilgrimQuery = usePilgrim(pilgrimIdParam);
+  const pilgrim = pilgrimQuery.data ?? null;
+
+  const pilgrimUserQuery = useQuery({
+    queryKey: [...queryKeys.pilgrims.detail(pilgrimIdParam ?? ''), 'user'] as const,
+    queryFn: () => fetchPilgrimUser(pilgrim as Pilgrim),
+    enabled: hasPilgrimUserLink(pilgrim),
+    staleTime: staleTimes.standard,
+  });
+
+  const bookingsQuery = usePilgrimBookings(pilgrimIdParam);
+  const travelsQuery = usePilgrimTrips(pilgrimIdParam);
+  const relationshipsQuery = usePilgrimRelationships(pilgrimIdParam);
+  const notesQuery = usePilgrimNotes(pilgrimIdParam);
+  const documentsQuery = usePilgrimDocuments(pilgrimIdParam);
+
+  const reinviteWindowQuery = useQuery({
+    queryKey: [...queryKeys.pilgrims.detail(pilgrimIdParam ?? ''), 'reinvite-window'] as const,
+    queryFn: () => computeWindowStatus(pilgrimId as string),
+    enabled: Boolean(pilgrimId),
+    staleTime: staleTimes.standard,
+  });
+
+  return {
+    pilgrim,
+    pilgrimUser: (pilgrimUserQuery.data as PilgrimUser | null) ?? null,
+    bookings: toRecordArray<BookingRecord>(bookingsQuery.data),
+    travels: toRecordArray<TravelRecord>(travelsQuery.data),
+    relatedPilgrims: toRecordArray<RelatedPilgrimRecord>(relationshipsQuery.data),
+    notes: toRecordArray<NoteRecord>(notesQuery.data),
+    documents: toRecordArray<DocumentRecord>(documentsQuery.data),
+    reinviteWindow: deriveReinviteWindow(reinviteWindowQuery.data),
+    isPilgrimPending: pilgrimQuery.isPending,
+    isDocumentsPending: documentsQuery.isPending,
+  };
+}
+
 export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [pilgrim, setPilgrim] = useState<Pilgrim | null>(null);
-  const [pilgrimUser, setPilgrimUser] = useState<PilgrimUser | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editData, setEditData] = useState<Partial<Pilgrim>>({});
+  const [hasSeededEditData, setHasSeededEditData] = useState(false);
   const [pilgrimId, setPilgrimId] = useState<string | null>(null);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [backgroundUploadStatus, setBackgroundUploadStatus] = useState<
     'idle' | 'uploading' | 'error'
   >('idle');
-  const [travels, setTravels] = useState<TravelRecord[]>([]);
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
-  const [documents, setDocuments] = useState<DocumentRecord[]>([]);
-  const [documentsLoaded, setDocumentsLoaded] = useState(false);
-  const [documentsLoading, setDocumentsLoading] = useState(false);
-  const documentsSectionRef = useRef<HTMLDivElement | null>(null);
-  const [relatedPilgrims, setRelatedPilgrims] = useState<RelatedPilgrimRecord[]>([]);
   const [editingRelationship, setEditingRelationship] = useState<string | null>(null);
   const [relationshipValue, setRelationshipValue] = useState<string>('');
-  const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [showNoteCreateModal, setShowNoteCreateModal] = useState(false);
   const [showNoteEditModal, setShowNoteEditModal] = useState(false);
   const [editingNote, setEditingNote] = useState<NoteRecord | null>(null);
@@ -2331,18 +2416,14 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [showNoteDeleteModal, setShowNoteDeleteModal] = useState(false);
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
   const [showAttachmentModal, setShowAttachmentModal] = useState(false);
-  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [resetPasswordMessage, setResetPasswordMessage] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
-  const [isReinviting, setIsReinviting] = useState(false);
   const [reinviteMessage, setReinviteMessage] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
-  const [isWindowOpen, setIsWindowOpen] = useState<boolean>(false);
-  const [reinviteAvailableFrom, setReinviteAvailableFrom] = useState<string | null>(null);
 
   // Close note action menu on outside click
   useEffect(() => {
@@ -2356,7 +2437,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
   const [showDocumentUpload, setShowDocumentUpload] = useState(false);
-  const [uploadingDocument, setUploadingDocument] = useState(false);
   const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
   const [deletingDocument, setDeletingDocument] = useState<string | null>(null);
 
@@ -2368,157 +2448,84 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     unwrapParams();
   }, [params]);
 
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
+  const queryClient = useQueryClient();
 
-        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
+  const { data: currentUser, isPending: isCurrentUserPending } = useCurrentUser();
+  const user = (currentUser as User | null) ?? null;
 
-        setUser(userData as User);
-      } catch {
-        router.push('/login');
-      }
-    };
+  const {
+    pilgrim,
+    pilgrimUser,
+    bookings,
+    travels,
+    relatedPilgrims,
+    notes,
+    documents,
+    reinviteWindow,
+    isPilgrimPending,
+    isDocumentsPending,
+  } = usePilgrimDetailData(pilgrimId);
 
-    getUser();
-  }, [router]);
+  const isWindowOpen = reinviteWindow.isWindowOpen;
+  const reinviteAvailableFrom = reinviteWindow.availableFrom;
 
-  const loadPilgrimUserData = useCallback(async (pilgrimData: Pilgrim) => {
-    if (!pilgrimData.auth_user_id || !pilgrimData.organization_id) {
-      return;
-    }
+  const updatePilgrimMutation = useUpdatePilgrim();
+  const deletePilgrimMutation = useDeletePilgrim();
+  const updateRelationshipMutation = useUpdatePilgrimRelationship();
+  const createNoteMutation = useCreatePilgrimNote();
+  const updateNoteMutation = useUpdatePilgrimNote();
+  const deleteNoteMutation = useDeletePilgrimNote();
+  const updateUserStatusMutation = useUpdatePilgrimUserStatus();
+  const reinviteMutation = useReinvitePilgrim();
+  const resetPasswordMutation = useResetPilgrimPassword();
+  const overwriteDocumentMutation = useOverwritePilgrimDocument();
+  const deleteDocumentMutation = useDeletePilgrimDocument();
 
-    try {
-      const { data: pilgrimUserData, error: supabaseError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('auth_user_id', pilgrimData.auth_user_id)
-        .eq('organization_id', pilgrimData.organization_id)
-        .maybeSingle();
-
-      if (supabaseError) {
-        // intentionally ignored
-      } else {
-        setPilgrimUser(pilgrimUserData as PilgrimUser | null);
-      }
-    } catch {
-      // intentionally ignored
-    }
-  }, []);
-
-  const loadPilgrimRelatedData = useCallback(async (resolvedPilgrimId: string) => {
-    // Perf: the four related-data fetches are independent (they only share
-    // the pilgrim id). Documents are deferred to a separate lazy load
-    // (see the IntersectionObserver effect lower in this component) so a
-    // pilgrim with many documents does not block first paint.
-    const results = await Promise.allSettled([
-      pilgrimService.getBookingsByPilgrimId(resolvedPilgrimId),
-      pilgrimService.getTripsByPilgrimId(resolvedPilgrimId),
-      pilgrimService.getRelatedPilgrims(resolvedPilgrimId),
-      pilgrimService.getNotesByPilgrimId(resolvedPilgrimId),
-    ]);
-
-    const [bookingsResult, tripsResult, relatedPilgrimsResult, notesResult] = results;
-
-    if (bookingsResult.status === 'fulfilled') {
-      setBookings(bookingsResult.value as BookingRecord[]);
-    } else {
-      // intentionally ignored
-    }
-
-    if (tripsResult.status === 'fulfilled') {
-      setTravels(tripsResult.value as unknown as TravelRecord[]);
-    } else {
-      // intentionally ignored
-    }
-
-    if (relatedPilgrimsResult.status === 'fulfilled') {
-      setRelatedPilgrims(relatedPilgrimsResult.value as RelatedPilgrimRecord[]);
-    } else {
-      // intentionally ignored
-    }
-
-    if (notesResult.status === 'fulfilled') {
-      setNotes(notesResult.value as NoteRecord[]);
-    } else {
-      // intentionally ignored
-    }
-  }, []);
-
-  const loadDocuments = useCallback(async (resolvedPilgrimId: string) => {
-    setDocumentsLoading(true);
-    try {
-      const data = await pilgrimService.getDocumentsByPilgrimId(resolvedPilgrimId);
-      setDocuments(data as unknown as DocumentRecord[]);
-      setDocumentsLoaded(true);
-    } catch {
-      // intentionally ignored
-    } finally {
-      setDocumentsLoading(false);
-    }
-  }, []);
-
-  const loadPilgrim = useCallback(async () => {
-    if (!pilgrimId) {
-      return;
-    }
-
-    try {
-      const pilgrimData = await pilgrimService.getById(pilgrimId);
-      setPilgrim(pilgrimData);
-      setEditData(pilgrimData);
-
-      await loadPilgrimUserData(pilgrimData);
-      await loadPilgrimRelatedData(pilgrimId);
-    } catch {
-      setError('Er is een fout opgetreden bij het laden van de pelgrim');
-    } finally {
-      setLoading(false);
-    }
-  }, [pilgrimId, loadPilgrimUserData, loadPilgrimRelatedData]);
-
-  useEffect(() => {
-    if (user && pilgrimId) {
-      void loadPilgrim();
-    }
-  }, [user, pilgrimId, loadPilgrim]);
-
-  useEffect(() => {
-    if (!pilgrimId) {
-      setIsWindowOpen(false);
-      setReinviteAvailableFrom(null);
-      return;
-    }
-    computeWindowStatus(pilgrimId)
-      .then(({ isWindowOpen: open, availableFrom }) => {
-        setIsWindowOpen(open);
-        setReinviteAvailableFrom(open ? null : availableFrom);
-      })
-      .catch(() => null);
-  }, [pilgrimId, pilgrimUser?.status]);
-
-  useLazyDocumentsLoad({
-    pilgrimId,
-    documentsLoaded,
-    documentsSectionRef,
-    loadDocuments,
+  const photoUploadMutation = useMutation({
+    mutationFn: (vars: { pilgrimId: string; file: File }) => uploadPilgrimPhoto(vars),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
   });
+  const documentUploadMutation = useMutation({
+    mutationFn: (uploadParams: UploadDocumentParams) => uploadDocumentToApi(uploadParams),
+    onSuccess: (_data, uploadParams) =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.pilgrims.documents(uploadParams.pilgrimId),
+      }),
+  });
+
+  const loading = isCurrentUserPending || isPilgrimPending;
+  const saving = updateUserStatusMutation.isPending;
+  const uploadingPhoto = photoUploadMutation.isPending;
+  const uploadingDocument = documentUploadMutation.isPending;
+  const isResettingPassword = resetPasswordMutation.isPending;
+  const isReinviting = reinviteMutation.isPending;
+
+  // Redirect/role logic stays in the page per convention; useCurrentUser only caches the fetch.
+  useEffect(() => {
+    if (!isCurrentUserPending && !currentUser) {
+      router.push('/login');
+    }
+  }, [isCurrentUserPending, currentUser, router]);
+
+  // Seed the edit buffer once from the first successful load (does not clobber
+  // in-progress edits on later background refetches).
+  useEffect(() => {
+    if (pilgrim && !hasSeededEditData) {
+      setEditData(pilgrim);
+      setHasSeededEditData(true);
+    }
+  }, [pilgrim, hasSeededEditData]);
+
+  const refetchPilgrim = useCallback(() => {
+    if (pilgrimId) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.detail(pilgrimId) });
+    }
+  }, [queryClient, pilgrimId]);
 
   useBackgroundUploadPolling({
     pilgrimId,
     pilgrimPhotoUrl: pilgrim?.profile_photo_url,
-    loadPilgrim,
+    refetchPilgrim,
     setBackgroundUploadStatus,
   });
 
@@ -2536,8 +2543,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       const updateData = { ...editData };
       delete updateData.email;
 
-      await pilgrimService.update(pilgrim.id, updateData);
-      await loadPilgrim();
+      await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
       setEditingSection(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
@@ -2560,20 +2566,12 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      await pilgrimService.updatePilgrimRelationship(
+      await updateRelationshipMutation.mutateAsync({
         pilgrimId,
-        relatedPilgrim.id,
-        relatedPilgrim.trip_id,
-        relationshipValue,
-      );
-
-      setRelatedPilgrims((prev) =>
-        prev.map((pilgrimEntry) =>
-          pilgrimEntry.id === relatedPilgrim.id && pilgrimEntry.trip_id === relatedPilgrim.trip_id
-            ? { ...pilgrimEntry, relatie: relationshipValue }
-            : pilgrimEntry,
-        ),
-      );
+        relatedPilgrimId: relatedPilgrim.id,
+        tripId: relatedPilgrim.trip_id,
+        relationshipType: relationshipValue,
+      });
 
       setEditingRelationship(null);
       setRelationshipValue('');
@@ -2593,11 +2591,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      await pilgrimService.createNote(pilgrimId, user.id, noteData);
-
-      const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId);
-      setNotes(notesData as NoteRecord[]);
-
+      await createNoteMutation.mutateAsync({ pilgrimId, userId: user.id, noteData });
       setShowNoteCreateModal(false);
     } catch {
       setError('Er is een fout opgetreden bij het aanmaken van de notitie');
@@ -2606,42 +2600,19 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const handleSaveNoteEdit = useCallback(
     async (noteId: string, data: unknown) => {
-      const response = await fetch(`/api/pilgrims/notes/${noteId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Fout bij het bijwerken van de notitie');
+      if (!pilgrimId) {
+        return;
       }
-
-      if (pilgrimId) {
-        const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId);
-        setNotes(notesData as NoteRecord[]);
-      }
+      await updateNoteMutation.mutateAsync({ pilgrimId, noteId, data });
       setShowNoteEditModal(false);
     },
-    [pilgrimId],
+    [pilgrimId, updateNoteMutation],
   );
 
   const handleDeleteNoteConfirm = useCallback(async () => {
-    if (noteToDelete) {
+    if (noteToDelete && pilgrimId) {
       try {
-        const response = await fetch(`/api/pilgrims/notes/${noteToDelete}`, {
-          method: 'DELETE',
-        });
-
-        if (!response.ok) {
-          const errorData = (await response.json()) as { error?: string };
-          throw new Error(errorData.error || 'Fout bij het verwijderen van de notitie');
-        }
-
-        if (pilgrimId) {
-          const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId);
-          setNotes(notesData as NoteRecord[]);
-        }
+        await deleteNoteMutation.mutateAsync({ pilgrimId, noteId: noteToDelete });
       } catch (err: unknown) {
         setError(
           err instanceof Error
@@ -2652,7 +2623,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
     setShowNoteDeleteModal(false);
     setNoteToDelete(null);
-  }, [noteToDelete, pilgrimId]);
+  }, [noteToDelete, pilgrimId, deleteNoteMutation]);
 
   const handleDeleteClick = () => {
     setShowDeleteModal(true);
@@ -2664,23 +2635,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      const response = await fetch(`/api/pilgrims/${pilgrim.id}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as {
-          details?: string;
-          error?: string;
-          stack?: string;
-        };
-        throw new Error(
-          errorData.details ||
-            errorData.error ||
-            'Er is een fout opgetreden bij het verwijderen van de pelgrim',
-        );
-      }
-
+      await deletePilgrimMutation.mutateAsync(pilgrim.id);
       router.push('/dashboard/organisator/pelgrims');
     } catch (err: unknown) {
       setError(
@@ -2697,28 +2652,25 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      setSaving(true);
       setError(null);
 
       const currentStatus = pilgrimUser.status || 'active';
       const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
 
-      const result = await updatePilgrimUserStatus(pilgrimUser.id, newStatus);
+      const result = await updateUserStatusMutation.mutateAsync({
+        userId: pilgrimUser.id,
+        status: newStatus,
+      });
 
       if (!result.success) {
         setError(result.message);
-        return;
       }
-
-      setPilgrimUser({ ...pilgrimUser, status: newStatus });
     } catch (err: unknown) {
       setError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het bijwerken van de status',
       );
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -2735,11 +2687,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       return;
     }
 
-    setIsResettingPassword(true);
     setResetPasswordMessage(null);
 
     try {
-      const result = await resetPilgrimPassword(pilgrimId);
+      const result = await resetPasswordMutation.mutateAsync(pilgrimId);
 
       if (result.success) {
         setResetPasswordMessage({ type: 'success', message: result.message });
@@ -2748,8 +2699,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       }
     } catch {
       setResetPasswordMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
-    } finally {
-      setIsResettingPassword(false);
     }
   };
 
@@ -2758,11 +2707,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       return;
     }
 
-    setIsReinviting(true);
     setReinviteMessage(null);
 
     try {
-      const result = await reinvitePilgrim(pilgrimId);
+      const result = await reinviteMutation.mutateAsync(pilgrimId);
 
       if (result.success) {
         setReinviteMessage({ type: 'success', message: result.message });
@@ -2771,8 +2719,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       }
     } catch {
       setReinviteMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
-    } finally {
-      setIsReinviting(false);
     }
   };
 
@@ -2793,37 +2739,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      setUploadingPhoto(true);
       setError(null);
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('pilgrimId', pilgrim.id);
-
-      const response = await fetch('/api/upload/pilgrim-photo', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Upload mislukt');
-      }
-
-      const { url: photoUrl } = (await response.json()) as { url: string };
-
-      setPilgrim((prev) => (prev ? { ...prev, profile_photo_url: photoUrl } : null));
+      const photoUrl = await photoUploadMutation.mutateAsync({ pilgrimId: pilgrim.id, file });
       setEditData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
-
-      await loadPilgrim();
     } catch (err: unknown) {
       setError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het uploaden van de foto',
       );
-    } finally {
-      setUploadingPhoto(false);
     }
   };
 
@@ -2848,20 +2773,17 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      setUploadingDocument(true);
       setError(null);
 
-      await uploadDocumentToApi({
+      // The mutation invalidates the documents query on success, so the UI
+      // only shows documents that actually persisted (no optimistic append).
+      await documentUploadMutation.mutateAsync({
         pilgrimId: pilgrim.id,
         file,
         documentName,
         documentType,
       });
 
-      // Re-fetch from the server so the UI only shows documents that
-      // actually persisted. A pure optimistic append hides read failures
-      // until the user refreshes the page.
-      await loadDocuments(pilgrim.id);
       resetDocumentForm();
       setShowDocumentUpload(false);
     } catch (err: unknown) {
@@ -2870,8 +2792,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           ? err.message
           : 'Er is een fout opgetreden bij het uploaden van het document',
       );
-    } finally {
-      setUploadingDocument(false);
     }
   };
 
@@ -2888,7 +2808,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    if (!file) {
+    if (!file || !pilgrim) {
       return;
     }
 
@@ -2902,25 +2822,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setOverwritingDocument(documentId);
       setError(null);
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('documentId', documentId);
-
-      const response = await fetch('/api/upload/pilgrim-document-overwrite', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Upload mislukt');
-      }
-
-      const { document: updatedDocument } = (await response.json()) as {
-        document: DocumentRecord;
-      };
-
-      setDocuments((prev) => prev.map((doc) => (doc.id === documentId ? updatedDocument : doc)));
+      await overwriteDocumentMutation.mutateAsync({ pilgrimId: pilgrim.id, documentId, file });
     } catch (err: unknown) {
       setError(
         err instanceof Error
@@ -2941,20 +2843,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       return;
     }
 
+    if (!pilgrim) {
+      return;
+    }
+
     try {
       setDeletingDocument(documentId);
       setError(null);
 
-      const response = await fetch(`/api/pilgrims/documents/${documentId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Fout bij het verwijderen van het document');
-      }
-
-      setDocuments((prev) => prev.filter((doc) => doc.id !== documentId));
+      await deleteDocumentMutation.mutateAsync({ pilgrimId: pilgrim.id, documentId });
     } catch (err: unknown) {
       setError(
         err instanceof Error
@@ -3097,10 +2994,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           />
 
           {/* Documenten Section */}
-          <div ref={documentsSectionRef}>
+          <div>
             <DocumentenSection
               documents={documents}
-              documentsLoading={documentsLoading && !documentsLoaded}
+              documentsLoading={isDocumentsPending}
               showDocumentUpload={showDocumentUpload}
               uploadingDocument={uploadingDocument}
               overwritingDocument={overwritingDocument}

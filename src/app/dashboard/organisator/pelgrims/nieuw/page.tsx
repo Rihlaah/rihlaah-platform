@@ -4,22 +4,24 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
-import { pilgrimService, userService } from '@/lib/database';
+import { pilgrimService } from '@/lib/database';
+import { queryKeys } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
-import { supabase } from '@/lib/supabase/client';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
-import type { Pilgrim, User } from '@/lib/types';
+import type { Pilgrim } from '@/lib/types';
 
 interface PilgrimFormData {
   first_name: string;
@@ -192,8 +194,8 @@ function buildPilgrimData(
 
 export default function NieuwePelgrimPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: user, isPending: loading } = useCurrentUser();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
@@ -202,32 +204,10 @@ export default function NieuwePelgrimPage() {
   const [formData, setFormData] = useState<PilgrimFormData>(INITIAL_FORM_DATA);
 
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData as User);
-      } catch {
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getUser();
-  }, [router]);
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [loading, user, router]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -295,6 +275,7 @@ export default function NieuwePelgrimPage() {
           markPilgrimPhotoFailed(created.pilgrimId);
         });
 
+      await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root });
       router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
     } catch (err: unknown) {
       if (authUserWasNewlyCreated && authUserId) {
