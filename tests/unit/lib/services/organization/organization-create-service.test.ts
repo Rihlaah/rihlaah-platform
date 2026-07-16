@@ -1,0 +1,284 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// ── Admin client fake ────────────────────────────────────────────────────────
+// A single handler resolves every terminal read/write. Operations are
+// disambiguated by (table, op, terminal, count) which is unique for each call
+// the service makes.
+
+interface AdminCall {
+  table: string;
+  op: 'select' | 'insert' | 'update' | 'delete';
+  terminal: 'single' | 'maybeSingle' | 'await';
+  count: boolean;
+  payload?: Record<string, unknown>;
+  filters: Record<string, unknown>;
+}
+
+type AdminHandler = (call: AdminCall) => { data?: unknown; error?: unknown; count?: number };
+
+const calls: AdminCall[] = [];
+let handler: AdminHandler = () => ({ data: null, error: null });
+
+function makeChain(table: string) {
+  const state: AdminCall = { table, op: 'select', terminal: 'await', count: false, filters: {} };
+
+  const resolve = (terminal: AdminCall['terminal']) => {
+    state.terminal = terminal;
+    const snapshot = { ...state, filters: { ...state.filters } };
+    calls.push(snapshot);
+    return Promise.resolve(handler(snapshot));
+  };
+
+  const chain = {
+    insert(payload: Record<string, unknown>) {
+      state.op = 'insert';
+      state.payload = payload;
+      return chain;
+    },
+    update(payload: Record<string, unknown>) {
+      state.op = 'update';
+      state.payload = payload;
+      return chain;
+    },
+    delete() {
+      state.op = 'delete';
+      return chain;
+    },
+    select(_columns?: unknown, options?: { count?: string; head?: boolean }) {
+      if (options?.count) {
+        state.count = true;
+      }
+      return chain;
+    },
+    eq(column: string, value: unknown) {
+      state.filters[column] = value;
+      return chain;
+    },
+    contains() {
+      return chain;
+    },
+    order() {
+      return chain;
+    },
+    limit() {
+      return chain;
+    },
+    single() {
+      return resolve('single');
+    },
+    maybeSingle() {
+      return resolve('maybeSingle');
+    },
+    then(onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) {
+      return resolve('await').then(onFulfilled, onRejected);
+    },
+  };
+
+  return chain;
+}
+
+const fromMock = vi.fn((table: string) => makeChain(table));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({ from: fromMock }),
+}));
+
+const createAuthUserMock = vi.fn();
+vi.mock('@/lib/services/auth/auth-user-service', () => ({
+  createAuthUser: (...args: unknown[]) => createAuthUserMock(...args),
+}));
+
+const getLimitsMock = vi.fn();
+vi.mock('@/lib/repositories/subscription-repository', () => ({
+  subscriptionPlanService: {
+    getLimitsForOrganizationAdmin: (...args: unknown[]) => getLimitsMock(...args),
+  },
+}));
+
+const baseOrganization = {
+  company_name: 'Reizen BV',
+  address: 'Straat 1',
+  email: 'info@reizen.test',
+  postal_code: '1000AA',
+  phone: '010',
+  city: 'Rotterdam',
+  mobile: '06',
+  status: 'active',
+  contactFirstName: 'A',
+  contactLastName: 'B',
+  contactMobile: '06',
+  contactEmail: 'contact@reizen.test',
+  iban: 'NL00',
+  vatNumber: 'NL1',
+  billingEmail: 'billing@reizen.test',
+  cocNumber: '123',
+  subscription_plan: '',
+};
+
+function organizer(email: string) {
+  return { first_name: 'First', last_name: 'Last', email, mobile: '06', status: 'active' };
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  fromMock.mockClear();
+  createAuthUserMock.mockReset();
+  getLimitsMock.mockReset();
+  handler = () => ({ data: null, error: null });
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+async function importService() {
+  return import('@/lib/services/organization/organization-create-service');
+}
+
+describe('createOrganizationWithOrganizersAndUsers', () => {
+  it('creates only the organization when there are no organizers and no plan', async () => {
+    handler = (call) => {
+      if (call.table === 'organizations' && call.op === 'insert') {
+        return { data: { id: 'org-1' }, error: null };
+      }
+      return { data: null, error: null };
+    };
+
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+    const result = await createOrganizationWithOrganizersAndUsers({
+      organization: { ...baseOrganization, subscription_plan: '' },
+      organizers: [],
+      createdBy: 'db-user-1',
+    });
+
+    expect(result.organization.id).toBe('org-1');
+    expect(result.organizers).toHaveLength(0);
+    expect(result.users).toHaveLength(0);
+    expect(result.subscription).toBeNull();
+    expect(createAuthUserMock).not.toHaveBeenCalled();
+    expect(calls.some((c) => c.table === 'organization_subscriptions')).toBe(false);
+  });
+
+  it('creates the organization, subscription and two organizer users (happy path)', async () => {
+    getLimitsMock.mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: -1 });
+    createAuthUserMock
+      .mockResolvedValueOnce({ success: true, userId: 'auth-1' })
+      .mockResolvedValueOnce({ success: true, userId: 'auth-2' });
+
+    let insertedUsers = 0;
+    handler = (call) => {
+      if (call.table === 'organizations' && call.op === 'insert') {
+        return { data: { id: 'org-1' }, error: null };
+      }
+      if (call.table === 'organization_subscriptions' && call.op === 'insert') {
+        return { data: { id: 'sub-1' }, error: null };
+      }
+      if (call.table === 'users' && call.op === 'select' && call.count) {
+        return { count: insertedUsers, error: null };
+      }
+      if (call.table === 'users' && call.op === 'select' && call.terminal === 'maybeSingle') {
+        return { data: null, error: null };
+      }
+      if (call.table === 'users' && call.op === 'insert') {
+        insertedUsers += 1;
+        return { data: { id: `user-${insertedUsers}` }, error: null };
+      }
+      return { data: null, error: null };
+    };
+
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+    const result = await createOrganizationWithOrganizersAndUsers({
+      organization: { ...baseOrganization, subscription_plan: 'plan-1' },
+      organizers: [organizer('one@x.test'), organizer('two@x.test')],
+      createdBy: 'db-user-1',
+    });
+
+    expect(result.subscription).toEqual({ id: 'sub-1' });
+    expect(result.organizers.map((u) => u.id)).toEqual(['user-1', 'user-2']);
+    expect(result.users).toEqual(result.organizers);
+    expect(createAuthUserMock).toHaveBeenCalledTimes(2);
+    expect(createAuthUserMock).toHaveBeenCalledWith({
+      email: 'one@x.test',
+      password: 'TempPassword123!',
+    });
+  });
+
+  it('rejects with the Dutch reason when the organization has no active plan', async () => {
+    getLimitsMock.mockResolvedValue(null);
+    handler = (call) => {
+      if (call.table === 'organizations' && call.op === 'insert') {
+        return { data: { id: 'org-1' }, error: null };
+      }
+      if (call.table === 'users' && call.op === 'select' && call.count) {
+        return { count: 0, error: null };
+      }
+      return { data: null, error: null };
+    };
+
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+
+    await expect(
+      createOrganizationWithOrganizersAndUsers({
+        organization: { ...baseOrganization, subscription_plan: '' },
+        organizers: [organizer('one@x.test')],
+        createdBy: 'db-user-1',
+      }),
+    ).rejects.toThrow('Geen actief abonnement gevonden. Neem contact op met uw accountmanager.');
+
+    // Limit check runs before auth-user creation.
+    expect(createAuthUserMock).not.toHaveBeenCalled();
+  });
+
+  it('rolls back the first organizer user when the second organizer fails', async () => {
+    getLimitsMock.mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: -1 });
+    createAuthUserMock
+      .mockResolvedValueOnce({ success: true, userId: 'auth-1' })
+      .mockResolvedValueOnce({ success: true, userId: 'auth-2' });
+
+    let insertedUsers = 0;
+    handler = (call) => {
+      if (call.table === 'organizations' && call.op === 'insert') {
+        return { data: { id: 'org-1' }, error: null };
+      }
+      if (call.table === 'organization_subscriptions' && call.op === 'insert') {
+        return { data: { id: 'sub-1' }, error: null };
+      }
+      if (call.table === 'users' && call.op === 'select' && call.count) {
+        return { count: insertedUsers, error: null };
+      }
+      if (call.table === 'users' && call.op === 'select' && call.terminal === 'maybeSingle') {
+        return { data: null, error: null };
+      }
+      if (call.table === 'users' && call.op === 'insert') {
+        insertedUsers += 1;
+        if (insertedUsers === 2) {
+          return { data: null, error: { code: '500', message: 'boom' } };
+        }
+        return { data: { id: `user-${insertedUsers}`, role: ['organizer'] }, error: null };
+      }
+      // rollback: fetch the created user, single role -> delete row
+      if (call.table === 'users' && call.op === 'select' && call.terminal === 'single') {
+        return { data: { id: 'user-1', role: ['organizer'] }, error: null };
+      }
+      if (call.table === 'users' && call.op === 'delete') {
+        return { data: null, error: null };
+      }
+      return { data: null, error: null };
+    };
+
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+
+    await expect(
+      createOrganizationWithOrganizersAndUsers({
+        organization: { ...baseOrganization, subscription_plan: 'plan-1' },
+        organizers: [organizer('one@x.test'), organizer('two@x.test')],
+        createdBy: 'db-user-1',
+      }),
+    ).rejects.toThrow('Failed to create user account: boom');
+
+    const deletedFirstUser = calls.some(
+      (c) => c.table === 'users' && c.op === 'delete' && c.filters.id === 'user-1',
+    );
+    expect(deletedFirstUser).toBe(true);
+  });
+});
