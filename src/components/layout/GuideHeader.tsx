@@ -59,8 +59,8 @@ function useUserOrganizationsAndRoles() {
         if (nonAdminRoles.length > 1) {
           setUserRoles(nonAdminRoles);
         }
-      } catch (error: unknown) {
-        console.error('Error fetching user organizations/roles:', error);
+      } catch {
+        // intentionally ignored
       }
     };
     fetchUserContext();
@@ -258,8 +258,8 @@ async function selectOrganization(params: {
       setUserRoles: params.setUserRoles,
       setShowRoleModal: params.setShowRoleModal,
     });
-  } catch (err: unknown) {
-    console.error('Error switching organization:', err);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -281,8 +281,8 @@ async function selectRole(params: {
     } else {
       window.location.reload();
     }
-  } catch (err: unknown) {
-    console.error('Error switching role:', err);
+  } catch {
+    // intentionally ignored
   }
 }
 

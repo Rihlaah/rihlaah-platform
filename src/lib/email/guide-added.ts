@@ -36,7 +36,6 @@ export const sendBrandedGuideAddedEmail = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded guide added email:', error);
     return { success: false, error };
   }
 };

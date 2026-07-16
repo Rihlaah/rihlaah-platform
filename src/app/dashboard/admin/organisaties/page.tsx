@@ -223,7 +223,6 @@ export default function OrganizationsPage() {
           .single();
 
         if (userError) {
-          console.error('User not found in database:', userError);
           throw new Error(
             'User not found in database. Please make sure you are added as an admin user.',
           );
@@ -236,7 +235,6 @@ export default function OrganizationsPage() {
         const data = await organizationService.getAll();
         setOrganizations(data);
       } catch (err: unknown) {
-        console.error('Error loading organizations:', err);
         setOrganizationsError(
           err instanceof Error ? err.message : 'Er is een onbekende fout opgetreden',
         );

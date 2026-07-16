@@ -289,8 +289,7 @@ function useScheduleActivities(tripId: string) {
       setError(null);
       const result = await fetchScheduleActivities(tripId);
       setActivities(result);
-    } catch (err: unknown) {
-      console.error('Error fetching activities:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het ophalen van het reisschema');
     } finally {
       setLoading(false);

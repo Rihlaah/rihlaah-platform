@@ -445,8 +445,7 @@ export default function TripDetailPage() {
             setOrganizationSlug(orgData.slug);
           }
         }
-      } catch (error) {
-        console.error('Error getting user:', error);
+      } catch {
         router.push('/login');
       }
     };
@@ -484,8 +483,7 @@ export default function TripDetailPage() {
               roomTypeCounts: roomTypeCounts || [],
               roomAssignments: roomAssignments || [],
             };
-          } catch (error) {
-            console.error(`Error loading room data for accommodation ${accommodation.id}:`, error);
+          } catch {
             accommodationDataMap[accommodation.id] = {
               roomTypeCounts: [],
               roomAssignments: [],
@@ -532,7 +530,6 @@ export default function TripDetailPage() {
 
         setTrip(tripData);
       } catch (error) {
-        console.error('Error loading trip:', error);
         if (!suppressError) {
           setError('Er is een fout opgetreden bij het laden van de reis');
         }
@@ -562,12 +559,10 @@ export default function TripDetailPage() {
           setSelectedAccommodationId(data.accommodations[0].id);
         }
       } else {
-        console.error('Failed to fetch room occupancy data:', data.error || 'Unknown error');
         // Set empty data to show "no data available" message
         setRoomOccupancyData({ accommodations: [] });
       }
-    } catch (error) {
-      console.error('Error fetching room occupancy data:', error);
+    } catch {
       // Set empty data to show "no data available" message
       setRoomOccupancyData({ accommodations: [] });
     } finally {
@@ -589,11 +584,9 @@ export default function TripDetailPage() {
       if (data.success) {
         setMedicalNeedsData(data);
       } else {
-        console.error('Failed to fetch medical needs data:', data.error || 'Unknown error');
         setMedicalNeedsData(null);
       }
-    } catch (error) {
-      console.error('Error fetching medical needs data:', error);
+    } catch {
       setMedicalNeedsData(null);
     } finally {
       setLoadingMedicalNeeds(false);
@@ -615,8 +608,7 @@ export default function TripDetailPage() {
       } else {
         setScheduleData(null);
       }
-    } catch (error) {
-      console.error('Error fetching schedule data:', error);
+    } catch {
       setScheduleData(null);
     } finally {
       setLoadingSchedule(false);
@@ -728,8 +720,7 @@ export default function TripDetailPage() {
         totalPilgrims,
         totalRevenue,
       });
-    } catch (error) {
-      console.error('Error loading booking stats:', error);
+    } catch {
       setBookings([]);
       setBookingStats({
         totalBookings: 0,
@@ -772,10 +763,10 @@ export default function TripDetailPage() {
       if (data.success) {
         setScheduleData(data.activities);
       } else {
-        console.error('Failed to create schedule:', data.error);
+        // intentionally ignored
       }
-    } catch (error) {
-      console.error('Error creating schedule:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setLoadingSchedule(false);
     }
@@ -809,10 +800,10 @@ export default function TripDetailPage() {
       if (data.success) {
         setScheduleData(data.activities);
       } else {
-        console.error('Failed to overwrite schedule:', data.error);
+        // intentionally ignored
       }
-    } catch (error) {
-      console.error('Error overwriting schedule:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setLoadingSchedule(false);
     }
@@ -1037,7 +1028,6 @@ export default function TripDetailPage() {
         accommodations: accommodations, // For template resolution
       });
     } catch (err: unknown) {
-      console.error('Error loading booking settings:', err);
       setBookingSettingsError(
         err instanceof Error
           ? err.message
@@ -1256,7 +1246,6 @@ export default function TripDetailPage() {
         },
       }));
     } catch (error) {
-      console.error('Error uploading trip header image:', error);
       setBookingSettingsError(
         error instanceof Error
           ? error.message
@@ -1358,7 +1347,6 @@ export default function TripDetailPage() {
       updated[index] = { ...updated[index], image_url: imageUrl };
       setBookingEditData({ ...bookingEditData, room_types: updated });
     } catch (error) {
-      console.error('Error uploading trip room type image:', error);
       setBookingSettingsError(
         error instanceof Error
           ? error.message
@@ -1427,7 +1415,6 @@ export default function TripDetailPage() {
       await new Promise((resolve) => setTimeout(resolve, 300));
       await loadBookingSettings();
     } catch (error) {
-      console.error('Error uploading extra image:', error);
       setBookingSettingsError(
         error instanceof Error
           ? error.message
@@ -1572,7 +1559,6 @@ export default function TripDetailPage() {
       try {
         data = JSON.parse(responseText);
       } catch (parseErr: unknown) {
-        console.error('Failed to parse response as JSON:', parseErr);
         throw new Error(`Invalid JSON response: ${responseText.substring(0, 200)}`, {
           cause: parseErr,
         });
@@ -1581,7 +1567,6 @@ export default function TripDetailPage() {
       if (!response.ok) {
         const errorMessage = data.error?.message || 'Failed to save settings';
         const errorDetails = data.error?.details;
-        console.error('Error response from API:', data);
         throw new Error(errorMessage + (errorDetails ? `: ${errorDetails}` : ''));
       }
 
@@ -1602,7 +1587,6 @@ export default function TripDetailPage() {
       // Clear success message after 3 seconds
       setTimeout(() => setBookingSettingsSuccess(null), 3000);
     } catch (err: unknown) {
-      console.error('Error saving booking settings:', err);
       setBookingSettingsError(
         err instanceof Error
           ? err.message
@@ -1665,10 +1649,10 @@ export default function TripDetailPage() {
         // This will cause the component to re-mount and fetch fresh data
         setScheduleRefreshKey((prev) => prev + 1);
       } else {
-        console.error('Failed to refresh schedule:', data.error);
+        // intentionally ignored
       }
-    } catch (error) {
-      console.error('Error refreshing schedule:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setLoadingSchedule(false);
     }
@@ -1968,8 +1952,7 @@ export default function TripDetailPage() {
     }
     try {
       await loadTrip(editingSection === 'trip-basic' && trip.status === 'archived');
-    } catch (reloadError) {
-      console.error('Error reloading trip after update:', reloadError);
+    } catch {
       if (editingSection === 'trip-basic' && trip.status === 'archived') {
         const updatedTrip = { ...trip };
         if (editData.start_date !== trip.start_date) {
@@ -2009,7 +1992,6 @@ export default function TripDetailPage() {
       setDeletedAccommodationIds([]);
       setError(null);
     } catch (err: unknown) {
-      console.error('Error saving trip:', err);
       const errorMessage =
         err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan';
       setError(errorMessage);
@@ -2062,8 +2044,7 @@ export default function TripDetailPage() {
       );
 
       setEditingFlight(null);
-    } catch (error) {
-      console.error('Error updating flight:', error);
+    } catch {
       alert('Kon vlucht niet opslaan');
     } finally {
       setIsSavingFlight(false);
@@ -2085,8 +2066,7 @@ export default function TripDetailPage() {
     try {
       await tripService.delete(trip.id);
       router.push('/dashboard/organisator/reizen');
-    } catch (error) {
-      console.error('Error deleting trip:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het verwijderen van de reis.');
     }
   };
@@ -2114,8 +2094,7 @@ export default function TripDetailPage() {
       // Reload trip to refresh pilgrim list
       await loadTrip();
       setPilgrimToRemove(null);
-    } catch (error) {
-      console.error('Error removing pilgrim from trip:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.');
     } finally {
       setRemovingPilgrim(null);
@@ -2154,8 +2133,7 @@ export default function TripDetailPage() {
 
       // Reload trip data to show new group
       await loadTrip();
-    } catch (error) {
-      console.error('Error creating group:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het aanmaken van de groep');
     } finally {
       setCreatingGroup(false);
@@ -2187,8 +2165,7 @@ export default function TripDetailPage() {
         user.organization_id,
       );
       setAvailablePilgrims(availablePilgrims);
-    } catch (error) {
-      console.error('Error loading available pilgrims:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van beschikbare pelgrims');
     }
   };
@@ -2234,8 +2211,7 @@ export default function TripDetailPage() {
 
       // Update available pilgrims list
       setAvailablePilgrims((prev) => prev.filter((pilgrim) => pilgrim.id !== pilgrimId));
-    } catch (error) {
-      console.error('Error adding pilgrim to trip:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het toevoegen van de pelgrim aan de reis');
     } finally {
       setAddingPilgrim(null);
@@ -2283,8 +2259,7 @@ export default function TripDetailPage() {
       // Reload trip data to show updated groups
       await loadTrip();
       setShowRefreshGroupsModal(false);
-    } catch (error) {
-      console.error('Error refreshing groups:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het vernieuwen van de groepen.');
     } finally {
       setRefreshingGroups(false);
@@ -2311,8 +2286,7 @@ export default function TripDetailPage() {
 
       // Reload trip data
       await loadTrip();
-    } catch (error) {
-      console.error('Error updating trip setting:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het bijwerken van de instelling');
     } finally {
       setSaving(false);
@@ -2370,8 +2344,7 @@ export default function TripDetailPage() {
 
       // Reload trip data
       await loadTrip();
-    } catch (error) {
-      console.error('Error updating trip setting:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het bijwerken van de instelling');
     } finally {
       setSaving(false);
@@ -4986,8 +4959,8 @@ export default function TripDetailPage() {
                                 await navigator.clipboard.writeText(url);
                                 setCopiedUrl(true);
                                 setTimeout(() => setCopiedUrl(false), 2000);
-                              } catch (error) {
-                                console.error('Failed to copy URL:', error);
+                              } catch {
+                                // intentionally ignored
                               }
                             }}
                             className="rounded p-2 transition-colors hover:bg-gray-100"

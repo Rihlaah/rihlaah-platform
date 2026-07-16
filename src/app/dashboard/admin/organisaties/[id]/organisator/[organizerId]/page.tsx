@@ -94,7 +94,6 @@ export default function EditOrganizerPage() {
           setError('Organisator niet gevonden');
         }
       } catch (err: unknown) {
-        console.error('Error loading organizer:', err);
         setError(
           err instanceof Error
             ? err.message
@@ -131,8 +130,6 @@ export default function EditOrganizerPage() {
 
       router.push(`/dashboard/admin/organisaties/${organizationId}`);
     } catch (err: unknown) {
-      console.error('Error saving organizer:', err);
-
       if (err instanceof Error && err.message.includes('subscription_plan')) {
         setError(err.message);
       } else {
@@ -171,7 +168,6 @@ export default function EditOrganizerPage() {
 
       router.push(`/dashboard/admin/organisaties/${organizationId}`);
     } catch (err: unknown) {
-      console.error('Error deleting organizer:', err);
       setError(
         `Er is een fout opgetreden bij het verwijderen: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );

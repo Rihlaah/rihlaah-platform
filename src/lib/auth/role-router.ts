@@ -47,8 +47,7 @@ export async function checkUserRole(requiredRole: string): Promise<UserWithOrgan
     }
 
     return dbUser;
-  } catch (error: unknown) {
-    console.error('Error checking user role:', error);
+  } catch {
     return null;
   }
 }
@@ -72,8 +71,7 @@ export async function redirectToRoleDashboard(router: AppRouter): Promise<void> 
 
     const roleToUse = resolveActiveRole(dbUser);
     router.push(getDashboardPath(roleToUse));
-  } catch (error: unknown) {
-    console.error('Error redirecting to role dashboard:', error);
+  } catch {
     router.push('/login');
   }
 }

@@ -44,7 +44,6 @@ async function downloadDraftFile(
   const { data, error } = await supabase.storage.from(STORAGE_BUCKET).download(draftPath);
 
   if (error || !data) {
-    console.error('[document-migration] Error downloading draft:', error);
     return null;
   }
 
@@ -65,7 +64,6 @@ async function uploadToFinalLocation(
   });
 
   if (error) {
-    console.error('[document-migration] Error uploading to final location:', error);
     return false;
   }
 
@@ -98,7 +96,6 @@ async function createDocumentRecord(params: DocumentRecordParams): Promise<boole
     .single();
 
   if (error) {
-    console.error('[document-migration] Error creating document record:', error);
     return false;
   }
 
@@ -106,22 +103,14 @@ async function createDocumentRecord(params: DocumentRecordParams): Promise<boole
 }
 
 async function deleteDraftFile(supabase: SupabaseClient, draftPath: string): Promise<void> {
-  const { error } = await supabase.storage.from(STORAGE_BUCKET).remove([draftPath]);
-
-  if (error) {
-    console.error('[document-migration] Error deleting draft (non-critical):', error);
-  }
+  await supabase.storage.from(STORAGE_BUCKET).remove([draftPath]);
 }
 
 async function clearDraftUrl(supabase: SupabaseClient, bookingPilgrimId: string): Promise<void> {
-  const { error } = await supabase
+  await supabase
     .from('booking_pilgrims')
     .update({ passport_document_url: null })
     .eq('id', bookingPilgrimId);
-
-  if (error) {
-    console.error('[document-migration] Error clearing draft URL (non-critical):', error);
-  }
 }
 
 async function cleanupFailedUpload(supabase: SupabaseClient, finalPath: string): Promise<void> {
@@ -212,11 +201,8 @@ export async function migrateDraftDocuments(bookingId: string): Promise<void> {
   for (const pilgrim of pilgrims) {
     try {
       await migrateSinglePilgrimDocument(supabase, pilgrim);
-    } catch (error) {
-      console.error(
-        `[document-migration] Error migrating document for pilgrim ${pilgrim.id}:`,
-        error,
-      );
+    } catch {
+      // intentionally ignored
     }
   }
 }

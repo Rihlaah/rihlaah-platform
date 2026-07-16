@@ -66,8 +66,7 @@ export default function NieuwPlanPage() {
       });
       await subscriptionPlanService.create(submitData);
       router.push('/dashboard/admin/abonnementen');
-    } catch (err) {
-      console.error('Error creating plan:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het aanmaken van het plan.');
     } finally {
       setSaving(false);

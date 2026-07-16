@@ -229,8 +229,7 @@ function useNoteCreateForm(onSave: SaveNoteCallback, onClose: () => void) {
       await buildAndSaveNote(formData, selectedFiles, onSave);
       resetForm();
       onClose();
-    } catch (error) {
-      console.error('Error saving note:', error);
+    } catch {
       alert('Er is een fout opgetreden bij het opslaan van de notitie');
     } finally {
       setSaving(false);

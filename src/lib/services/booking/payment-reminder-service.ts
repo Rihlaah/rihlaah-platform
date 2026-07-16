@@ -79,7 +79,6 @@ async function fetchBookingForReminder(bookingId: string): Promise<BookingForRem
     .single();
 
   if (error || !data) {
-    console.error('[paymentReminder] Booking fetch error:', error);
     return null;
   }
   return data as unknown as BookingForReminder;
@@ -144,7 +143,6 @@ async function createPaymentLinkForReminder(
   });
 
   if (error || !paymentResult) {
-    console.error('[paymentReminder] Failed to create payment record:', error);
     return undefined;
   }
 
@@ -155,7 +153,6 @@ async function createPaymentLinkForReminder(
   const paymentId = (paymentRecord?.payment_id || paymentRecord?.id) as string | undefined;
 
   if (!paymentId) {
-    console.error('[paymentReminder] No payment ID returned from RPC');
     return undefined;
   }
 
@@ -225,9 +222,6 @@ async function sendReminderEmail(params: {
     organizationId: params.booking.organization_id,
   });
 
-  if (!result.success) {
-    console.error('[paymentReminder] Email send error:', result.error);
-  }
   return result.success;
 }
 
@@ -302,7 +296,6 @@ export async function sendManualPaymentReminder(
 
     return validateAndSendReminder({ booking, deadline: params.deadline });
   } catch (error: unknown) {
-    console.error('[paymentReminder] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, message, error: message };

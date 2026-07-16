@@ -189,7 +189,6 @@ async function createNote(
     });
     onNotesChange();
   } catch (error: unknown) {
-    console.error('Error creating note:', error);
     alert(error instanceof Error ? error.message : 'Fout bij aanmaken notitie');
     throw error;
   }
@@ -210,7 +209,6 @@ async function updateNote({ bookingId, noteId, noteData, onNotesChange }: Update
     });
     onNotesChange();
   } catch (error: unknown) {
-    console.error('Error updating note:', error);
     alert(error instanceof Error ? error.message : 'Fout bij bijwerken notitie');
     throw error;
   }
@@ -234,7 +232,6 @@ async function deleteNote({ bookingId, noteId, onNotesChange, onMenuClose }: Del
     onNotesChange();
     onMenuClose();
   } catch (error: unknown) {
-    console.error('Error deleting note:', error);
     alert(error instanceof Error ? error.message : 'Fout bij verwijderen notitie');
   }
 }

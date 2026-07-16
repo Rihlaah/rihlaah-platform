@@ -435,8 +435,7 @@ export default function AdminStatistiekenPage() {
           return;
         }
         setUser(authUser);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -475,7 +474,6 @@ export default function AdminStatistiekenPage() {
       const data = await response.json();
       setStatsData(data);
     } catch (err: unknown) {
-      console.error('Error loading stats:', err);
       setError(
         err instanceof Error
           ? err.message

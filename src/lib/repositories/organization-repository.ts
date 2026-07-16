@@ -31,7 +31,6 @@ async function deactivateActiveOrganizers(organizationId: string): Promise<void>
     .eq('status', 'active');
 
   if (fetchError) {
-    console.error('Error fetching active organizers:', fetchError);
     return;
   }
 
@@ -40,14 +39,10 @@ async function deactivateActiveOrganizers(organizationId: string): Promise<void>
   }
 
   const organizerIds = activeOrganizers.map((org) => org.id);
-  const { error: updateError } = await supabase
+  await supabase
     .from('users')
     .update({ status: 'inactive', updated_at: new Date().toISOString() })
     .in('id', organizerIds);
-
-  if (updateError) {
-    console.error('Error deactivating organizers:', updateError);
-  }
 }
 
 async function activateInactiveOrganizersWithinLimit(
@@ -71,7 +66,6 @@ async function activateInactiveOrganizersWithinLimit(
     .order('created_at', { ascending: true });
 
   if (fetchError) {
-    console.error('Error fetching inactive organizers:', fetchError);
     return;
   }
 
@@ -85,14 +79,10 @@ async function activateInactiveOrganizersWithinLimit(
       : inactiveOrganizers.slice(0, availableSlots as number);
 
   const organizerIds = toActivate.map((org) => org.id);
-  const { error: updateError } = await supabase
+  await supabase
     .from('users')
     .update({ status: 'active', updated_at: new Date().toISOString() })
     .in('id', organizerIds);
-
-  if (updateError) {
-    console.error('Error activating organizers:', updateError);
-  }
 }
 
 async function handleActivateToActive(
@@ -144,7 +134,6 @@ async function fetchCurrentOrganizationStatus(id: string): Promise<OrgStatus> {
     .single();
 
   if (fetchError) {
-    console.error('Error fetching current organization:', fetchError);
     throw new Error(`Database error: ${fetchError.message}`);
   }
 
@@ -194,8 +183,7 @@ async function createOrganizationSubscription(
       },
       organizationId,
     );
-  } catch (error) {
-    console.error('Error creating subscription:', error);
+  } catch {
     return null;
   }
 }
@@ -214,7 +202,6 @@ async function createOrganizerWithAuthUser(
   const result = (await response.json()) as { userId?: string; error?: string };
 
   if (!response.ok) {
-    console.error('Error creating auth user:', result.error);
     throw new Error(result.error || 'Failed to create auth user');
   }
 
@@ -233,7 +220,6 @@ export const organizationService = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -247,7 +233,6 @@ export const organizationService = {
       .eq('status', 'active');
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -265,7 +250,6 @@ export const organizationService = {
       .order('created_at', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting activity data:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -310,10 +294,6 @@ export const organizationService = {
       .single();
 
     if (error) {
-      console.error('Supabase error creating organization:', {
-        message: error.message,
-        code: error.code,
-      });
       throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
     }
 
@@ -334,7 +314,6 @@ export const organizationService = {
       .single();
 
     if (error) {
-      console.error('Supabase update error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -349,7 +328,6 @@ export const organizationService = {
       .single();
 
     if (orgError || !org) {
-      console.error('Error fetching organization:', orgError);
       return { deactivated: 0, message: 'Organisatie niet gevonden' };
     }
 
@@ -364,10 +342,6 @@ export const organizationService = {
     const { error } = await supabase.from('organizations').delete().eq('id', id);
 
     if (error) {
-      console.error('Supabase error deleting organization:', {
-        message: error.message,
-        code: error.code,
-      });
       throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
     }
   },
@@ -384,7 +358,6 @@ async function deactivateAndCountOrganizers(
     .eq('status', 'active');
 
   if (fetchError) {
-    console.error('Error fetching organizers:', fetchError);
     return { deactivated: 0, message: 'Fout bij ophalen organizers' };
   }
 
@@ -400,7 +373,6 @@ async function deactivateAndCountOrganizers(
     .eq('status', 'active');
 
   if (updateError) {
-    console.error('Error deactivating organizers:', updateError);
     return { deactivated: 0, message: `Fout bij deactiveren: ${updateError.message}` };
   }
 
@@ -579,7 +551,6 @@ async function createAllOrganizersWithUsers(
       const result = await createOrganizerWithAuthUser(organizationId, organizerData, createdBy);
       results.push(result);
     } catch (error) {
-      console.error('Error creating organizer with user:', error);
       for (const organizerResult of results) {
         await organizerService.delete(organizerResult.organizer.id);
       }

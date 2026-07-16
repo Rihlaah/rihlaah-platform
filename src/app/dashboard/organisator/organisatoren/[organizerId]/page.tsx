@@ -94,8 +94,7 @@ export default function EditOrganizerPage() {
         mobile: organizerData.mobile,
         status: organizerData.status as 'active' | 'inactive' | 'pending',
       });
-    } catch (err: unknown) {
-      console.error('Error loading data:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het laden van de gegevens');
     } finally {
       setLoading(false);
@@ -124,7 +123,6 @@ export default function EditOrganizerPage() {
       setSuccess('Organisator succesvol bijgewerkt');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch (err: unknown) {
-      console.error('Error saving organizer:', err);
       setPageError(extractErrorMessage(err));
     } finally {
       setSaving(false);
@@ -159,8 +157,7 @@ export default function EditOrganizerPage() {
 
       setSuccess('Organisator succesvol verwijderd');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
-    } catch (err: unknown) {
-      console.error('Error deleting organizer:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het verwijderen van de organisator');
     } finally {
       setSaving(false);

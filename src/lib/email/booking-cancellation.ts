@@ -51,7 +51,6 @@ export const sendBrandedBookingCancellationEmail = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded booking cancellation email:', error);
     return { success: false, error };
   }
 };

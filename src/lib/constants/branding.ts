@@ -46,7 +46,6 @@ export function normalizeColor(color: string | null, fallback: string): string {
   }
 
   if (isModernColorFormat(color)) {
-    console.warn(`[branding] Modern color format detected, using fallback: ${color}`);
     return fallback;
   }
 

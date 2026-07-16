@@ -64,8 +64,7 @@ const calculateTimeUntilTrip = (startDateString: string): string => {
   try {
     const diffDays = calculateDaysDifference(startDateString);
     return formatDaysAsTimeLabel(diffDays);
-  } catch (error) {
-    console.error('Error calculating time until trip:', error);
+  } catch {
     return 'binnenkort';
   }
 };

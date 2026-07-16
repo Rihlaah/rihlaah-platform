@@ -41,8 +41,8 @@ async function dispatchScheduleMutation(
     if (body.send_notification) {
       try {
         await insertActivityNotification(tripId, authUserId, body.target_group ?? 'all');
-      } catch (notifError) {
-        console.error('Activity notification failed:', notifError);
+      } catch {
+        // intentionally ignored
       }
     }
 

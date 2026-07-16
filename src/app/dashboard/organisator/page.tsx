@@ -65,8 +65,7 @@ function loadSavedWeatherData(): WeatherState {
   }
   try {
     return JSON.parse(saved) as WeatherState;
-  } catch (err: unknown) {
-    console.error('Error parsing saved weather data:', err);
+  } catch {
     return { mekka: { temperature: null, time: null }, medina: { temperature: null, time: null } };
   }
 }
@@ -456,8 +455,8 @@ export default function DashboardPage() {
         setHijriDate(result.data.hijri.fullDate);
         localStorage.setItem('hijriDate', result.data.hijri.fullDate);
       }
-    } catch (err: unknown) {
-      console.error('Error fetching weather data:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
 
@@ -480,14 +479,13 @@ export default function DashboardPage() {
       }
       const response = await fetch('/api/organizer/dashboard-trips', { headers });
       if (!response.ok) {
-        console.error('Error loading trips: HTTP', response.status);
         return;
       }
       const allTrips = (await response.json()) as Trip[];
       setActiveTrips(filterActiveTrips(allTrips));
       setUpcomingTrips(filterUpcomingTrips(allTrips));
-    } catch (err: unknown) {
-      console.error('Error loading trips:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
 
@@ -510,7 +508,6 @@ export default function DashboardPage() {
         .order('created_at', { ascending: false });
 
       if (supabaseError) {
-        console.error('Error loading alerts:', supabaseError);
         return;
       }
 
@@ -518,8 +515,8 @@ export default function DashboardPage() {
 
       const alertData = (data ?? []) as Alert[];
       setCategoryCounts(buildCategoryCountsFromAlerts(alertData));
-    } catch (err: unknown) {
-      console.error('Error loading alerts:', err);
+    } catch {
+      // intentionally ignored
     } finally {
       setLoadingAlerts(false);
     }
@@ -556,12 +553,7 @@ export default function DashboardPage() {
       try {
         const {
           data: { user: authenticatedUser },
-          error: supabaseError,
         } = await supabase.auth.getUser();
-
-        if (supabaseError) {
-          console.error('Organizer Dashboard: Error getting user:', supabaseError);
-        }
 
         setLoading(false);
 
@@ -571,8 +563,7 @@ export default function DashboardPage() {
         }
 
         await verifyOrganizerAccess(authenticatedUser);
-      } catch (err: unknown) {
-        console.error('Organizer Dashboard: Error getting user:', err);
+      } catch {
         setLoading(false);
         router.push('/login');
       }

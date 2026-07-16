@@ -120,17 +120,13 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
 
 async function rollbackAuthUser(userId: string): Promise<void> {
   try {
-    const deleteResponse = await fetch('/api/auth/delete-user', {
+    await fetch('/api/auth/delete-user', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId }),
     });
-
-    if (!deleteResponse.ok) {
-      console.error('Failed to delete auth user during rollback');
-    }
-  } catch (rollbackErr: unknown) {
-    console.error('Error during auth user rollback cleanup:', rollbackErr);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -223,8 +219,7 @@ export default function NieuwePelgrimPage() {
         }
 
         setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       } finally {
         setLoading(false);
@@ -296,15 +291,12 @@ export default function NieuwePelgrimPage() {
       markPilgrimPhotoUploading(created.pilgrimId);
       uploadProfilePhoto(created.pilgrimId, profilePhoto)
         .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
-        .catch((uploadErr: unknown) => {
-          console.error('Background photo upload failed:', uploadErr);
+        .catch((_uploadErr: unknown) => {
           markPilgrimPhotoFailed(created.pilgrimId);
         });
 
       router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
     } catch (err: unknown) {
-      console.error('Error creating pilgrim:', err);
-
       if (authUserWasNewlyCreated && authUserId) {
         await rollbackAuthUser(authUserId);
       }

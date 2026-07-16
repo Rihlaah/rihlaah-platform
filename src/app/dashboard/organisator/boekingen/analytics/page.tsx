@@ -580,8 +580,8 @@ function applyDefaultRoomConfig(settings: OrgSettings | null, knownRoomsSet: Set
         }
       });
     }
-  } catch (err: unknown) {
-    console.error('Fout bij parsen default_room_config', err);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -871,8 +871,7 @@ export default function BookingAnalyticsPage() {
         }
 
         setUser(userData as unknown as AuthUser);
-      } catch (err: unknown) {
-        console.error('Error loading user:', err);
+      } catch {
         router.push('/login');
       } finally {
         setLoading(false);
@@ -895,7 +894,6 @@ export default function BookingAnalyticsPage() {
         .order('start_date', { ascending: false });
 
       if (supabaseError) {
-        console.error('Error loading trips:', supabaseError);
         return;
       }
 
@@ -907,8 +905,8 @@ export default function BookingAnalyticsPage() {
         });
         setTrips(sortedTrips);
       }
-    } catch (err: unknown) {
-      console.error('Error loading trips:', err);
+    } catch {
+      // intentionally ignored
     }
   }, [user]);
 
@@ -969,7 +967,6 @@ export default function BookingAnalyticsPage() {
       });
 
       if (funnelError) {
-        console.error('Error loading funnel analytics:', funnelError);
         setPageError('Fout bij het laden van funnel analytics');
         return null;
       }
@@ -981,7 +978,6 @@ export default function BookingAnalyticsPage() {
       });
 
       if (deviceError) {
-        console.error('Error loading device analytics:', deviceError);
         setPageError('Fout bij het laden van device analytics');
         return null;
       }
@@ -997,26 +993,19 @@ export default function BookingAnalyticsPage() {
       bounds: DateBounds,
       organizationId: string,
     ): Promise<BookingRecord[]> => {
-      const { data: roomInterestData, error: roomInterestError } = await supabase.rpc(
-        'get_room_interest_stats',
-        { p_trip_ids: activeTripIds, p_start_date: bounds.start, p_end_date: bounds.end },
-      );
-
-      if (roomInterestError) {
-        console.error('Error loading room interest stats:', roomInterestError);
-      }
-
-      setRoomStats((roomInterestData as RoomStatItem[]) || []);
-
-      const { data: timeData, error: timeError } = await supabase.rpc('get_time_to_convert', {
+      const { data: roomInterestData } = await supabase.rpc('get_room_interest_stats', {
         p_trip_ids: activeTripIds,
         p_start_date: bounds.start,
         p_end_date: bounds.end,
       });
 
-      if (timeError) {
-        console.error('Error loading time to convert stats:', timeError);
-      }
+      setRoomStats((roomInterestData as RoomStatItem[]) || []);
+
+      const { data: timeData } = await supabase.rpc('get_time_to_convert', {
+        p_trip_ids: activeTripIds,
+        p_start_date: bounds.start,
+        p_end_date: bounds.end,
+      });
 
       if (timeData && Array.isArray(timeData) && timeData.length > 0) {
         setTimeStats({ avg: timeData[0].avg_seconds, count: timeData[0].total_conversions });
@@ -1024,7 +1013,7 @@ export default function BookingAnalyticsPage() {
         setTimeStats(null);
       }
 
-      const { data: bookings, error: bookingsError } = await supabase
+      const { data: bookings } = await supabase
         .from('bookings')
         .select(
           'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, room_selection',
@@ -1033,10 +1022,6 @@ export default function BookingAnalyticsPage() {
         .in('trip_id', activeTripIds)
         .in('booking_status', ['confirmed', 'cancelled'])
         .order('created_at', { ascending: false });
-
-      if (bookingsError) {
-        console.error('Error loading bookings:', bookingsError);
-      }
 
       const safeBookings = (bookings as BookingRecord[]) || [];
       setAllBookings(safeBookings);
@@ -1136,7 +1121,6 @@ export default function BookingAnalyticsPage() {
       await runAnalyticsPipeline(user.organization_id);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Onbekende fout';
-      console.error('Error loading analytics:', err);
       setPageError(message || 'Er is een fout opgetreden bij het laden van de analytics');
     } finally {
       setLoading(false);
@@ -1223,8 +1207,8 @@ export default function BookingAnalyticsPage() {
         }
         try {
           countExtrasInBooking(booking, extrasCount);
-        } catch (err: unknown) {
-          console.error('Error parsing extras_selection:', err);
+        } catch {
+          // intentionally ignored
         }
       });
 
@@ -1353,8 +1337,8 @@ export default function BookingAnalyticsPage() {
           const name = resolveRoomName(item, roomMapping);
           salesMap[name] = (salesMap[name] || 0) + 1;
         });
-      } catch (err: unknown) {
-        console.error('Fout bij verwerken kamer stats voor boeking:', booking.id, err);
+      } catch {
+        // intentionally ignored
       }
     });
 

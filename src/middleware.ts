@@ -147,15 +147,12 @@ export async function middleware(request: NextRequest) {
     return handleUnauthenticated(request);
   }
 
-  const { data: isActive, error } = await supabase.rpc('is_user_active', { p_user_id: user.id });
+  const { data: isActive } = await supabase.rpc('is_user_active', { p_user_id: user.id });
   if (isActive === false) {
     await supabase.auth.signOut();
     responseRef.current.cookies.delete('sb-access-token');
     responseRef.current.cookies.delete('sb-refresh-token');
     return createLoginRedirect(request, { error: 'account_deactivated' });
-  }
-  if (error) {
-    console.error('[middleware] is_user_active RPC failed; allowing request', error);
   }
 
   if (isAdminRoute(request.nextUrl.pathname)) {

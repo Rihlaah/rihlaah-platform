@@ -132,13 +132,10 @@ async function finalizeBooking(
 }
 
 async function rollbackBooking(bookingId: string, organizationId: string): Promise<void> {
-  const { error } = await getSupabaseAdmin().rpc('rpc_rollback_imported_booking', {
+  await getSupabaseAdmin().rpc('rpc_rollback_imported_booking', {
     p_booking_id: bookingId,
     p_organization_id: organizationId,
   });
-  if (error) {
-    console.error('[csv-booking-import] Rollback failed for booking', bookingId, error);
-  }
 }
 
 interface FetchedBookingPilgrim {

@@ -227,9 +227,7 @@ async function executePilgrimRemoval({
   // between two queued deletes overwrites our optimistic state with a
   // half-deleted DB snapshot and the second pilgrim "reappears".
   if (inflightRemovals.size <= 1) {
-    actions.loadRoomData(false).catch((err: unknown) => {
-      console.error('Background reload failed:', err);
-    });
+    actions.loadRoomData(false).catch((_err: unknown) => {});
   }
 }
 
@@ -259,9 +257,7 @@ async function executePilgrimAddition({
   if (result) {
     applyRealAssignment({ actions, selectedRoomId, tempId: tempAssignment.id, result });
   }
-  actions.loadRoomData(false).catch((err: unknown) => {
-    console.error('Background reload failed:', err);
-  });
+  actions.loadRoomData(false).catch((_err: unknown) => {});
 }
 
 async function runPilgrimRemoval(
@@ -274,8 +270,7 @@ async function runPilgrimRemoval(
   try {
     actions.setSaving(true);
     await executePilgrimRemoval({ assignmentId, pilgrimId, read, actions });
-  } catch (err: unknown) {
-    console.error('Error removing pilgrim:', err);
+  } catch {
     restoreSnapshot(snapshot, actions);
     actions.setError('Fout bij het verwijderen van pelgrim');
   } finally {
@@ -332,8 +327,7 @@ async function safeAddPilgrim(
       read,
       actions,
     });
-  } catch (err: unknown) {
-    console.error('Error adding pilgrim:', err);
+  } catch {
     restoreSnapshot(snapshot, actions);
     actions.setError('Fout bij het toevoegen van pelgrim');
   } finally {

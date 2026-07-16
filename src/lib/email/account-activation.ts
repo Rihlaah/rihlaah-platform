@@ -44,7 +44,6 @@ export const sendBrandedActivationEmail = async ({
     });
 
     if (data?.error) {
-      console.error('Resend rejected branded activation email:', data.error);
       return { success: false, error: data.error };
     }
 
@@ -57,7 +56,6 @@ export const sendBrandedActivationEmail = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded activation email:', error);
     return { success: false, error };
   }
 };
@@ -107,7 +105,6 @@ export const sendActivationEmail = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send activation email:', error);
     return { success: false, error };
   }
 };

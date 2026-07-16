@@ -789,7 +789,6 @@ export default function InvoicePage() {
       const data: InvoiceData = await response.json();
       setInvoiceData(data);
     } catch (err: unknown) {
-      console.error('Error loading invoice data:', err);
       const message =
         err instanceof Error
           ? err.message
@@ -809,8 +808,7 @@ export default function InvoicePage() {
         if (!authUser) {
           router.push('/login');
         }
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -824,8 +822,7 @@ export default function InvoicePage() {
   const handlePrint = useCallback(async () => {
     try {
       await printInvoicePDF();
-    } catch (err: unknown) {
-      console.error('Print error:', err);
+    } catch {
       alert('Kon afdrukvoorbeeld niet laden.');
     }
   }, []);
@@ -834,8 +831,7 @@ export default function InvoicePage() {
     const invoiceNumber = invoiceData?.invoice.invoice_number ?? 'concept';
     try {
       await downloadInvoicePDF(invoiceNumber);
-    } catch (err: unknown) {
-      console.error('Fout bij genereren PDF:', err);
+    } catch {
       alert('Het is niet gelukt de PDF te genereren. Probeer het opnieuw.');
     }
   }, [invoiceData]);
@@ -859,8 +855,7 @@ export default function InvoicePage() {
           type: result.success ? 'success' : 'error',
           message: result.message,
         });
-      } catch (err: unknown) {
-        console.error('Error sending invoice email:', err);
+      } catch {
         setEmailMessage({ type: 'error', message: 'Er is een fout opgetreden bij het versturen.' });
       }
     });

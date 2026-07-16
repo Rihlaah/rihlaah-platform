@@ -11,7 +11,6 @@ export async function sendOrganizerActivationEmail(
     }),
   });
   if (!emailResponse.ok) {
-    const errorData = await emailResponse.json();
-    console.error('Failed to send activation email:', errorData.error);
+    await emailResponse.json();
   }
 }

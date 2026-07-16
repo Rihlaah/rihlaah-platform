@@ -138,7 +138,7 @@ function enrichRoomWithBookings(
       const pilgrimId = assignment.pilgrim?.id;
       const roomTypeBooked = pilgrimId ? (bookingMap.get(pilgrimId) ?? null) : null;
       if (pilgrimId && !bookingMap.has(pilgrimId)) {
-        console.warn(`Pilgrim ${pilgrimId} not found in booking map`);
+        // intentionally ignored
       }
       return {
         ...assignment,
@@ -163,10 +163,7 @@ async function fetchEnrichedRoomData(
     supabase.from('trip_pilgrims').select('pilgrim_id, room_type_booked').eq('trip_id', tripId),
   ]);
 
-  const { data: bookings, error: bookingsError } = bookingsResult;
-  if (bookingsError) {
-    console.error('Error loading bookings:', bookingsError);
-  }
+  const { data: bookings } = bookingsResult;
 
   const bookingMap = new Map<string, string | null>(
     bookings?.map((booking) => [booking.pilgrim_id, booking.room_type_booked]) ?? [],
@@ -221,8 +218,7 @@ async function loadAccommodationsWithRoomData(
       accommodationId,
     );
     return { accommodations, hasData: accommodations.length > 0 };
-  } catch (err: unknown) {
-    console.error('Error checking accommodations with room data:', err);
+  } catch {
     return { accommodations: [], hasData: false };
   }
 }
@@ -335,8 +331,7 @@ export function useRoomManagement(): {
           return;
         }
         setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -354,8 +349,7 @@ export function useRoomManagement(): {
           onRoomAvailabilityLoaded: setRoomAvailability,
           onUnassignedLoaded: setUnassignedPilgrims,
         });
-      } catch (err: unknown) {
-        console.error('Error loading room availability:', err);
+      } catch {
         setError('Er is een fout opgetreden bij het laden van de kamerindeling');
         return { unassigned: [], manualRemovalLog: [], enrichedData: [] };
       }
@@ -368,8 +362,7 @@ export function useRoomManagement(): {
       const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId);
       setRoomTypeCounts(countsData);
       setRoomTypes(buildRoomTypesFromCounts(countsData));
-    } catch (err: unknown) {
-      console.error('Error loading room type counts:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid');
     }
   }, [accommodationId]);
@@ -419,8 +412,7 @@ export function useRoomManagement(): {
       });
 
       setUnassignedPilgrimsWithReasons(combinedReasons);
-    } catch (err: unknown) {
-      console.error('Error loading data:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van de gegevens');
     } finally {
       setLoading(false);
@@ -480,7 +472,6 @@ export function useRoomManagement(): {
       await loadRoomTypeCounts();
       setShowConfirmationModal(true);
     } catch (err: unknown) {
-      console.error('Error saving room availability:', err);
       setError(
         resolveErrorMessage(
           err,
@@ -538,11 +529,9 @@ export function useRoomManagement(): {
         await loadRoomTypeCounts();
         setShowConfirmationModal(false);
       } else {
-        console.error('Automatic room assignment failed:', result.errors);
         setError(`Automatische kamerindeling mislukt: ${result.errors.join(', ')}`);
       }
     } catch (err: unknown) {
-      console.error('Error in automatic room assignment:', err);
       setError(
         resolveErrorMessage(err, 'Er is een fout opgetreden bij de automatische kamerindeling'),
       );
@@ -567,7 +556,6 @@ export function useRoomManagement(): {
       setShowRoomRemovalModal(false);
       setShowConfirmationModal(true);
     } catch (err: unknown) {
-      console.error('Error confirming room removal:', err);
       setError(
         resolveErrorMessage(err, 'Er is een fout opgetreden bij het verwijderen van de kamers'),
       );
@@ -592,8 +580,7 @@ export function useRoomManagement(): {
       );
       setAvailableAccommodations(accommodations as AccommodationOption[]);
       setShowCopyModal(true);
-    } catch (err: unknown) {
-      console.error('Error loading accommodations:', err);
+    } catch {
       setError('Fout bij het laden van accommodaties');
     } finally {
       setLoading(false);
@@ -615,7 +602,6 @@ export function useRoomManagement(): {
       setShowCopyConfirmationModal(false);
       setSelectedSourceAccommodation('');
     } catch (err: unknown) {
-      console.error('Error copying room data:', err);
       setError('Fout bij het kopiëren van kamerdata: ' + resolveErrorMessage(err, ''));
     } finally {
       setCopying(false);

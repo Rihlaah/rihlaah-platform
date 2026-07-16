@@ -301,7 +301,6 @@ function MeldingenContent() {
         const { data, error: supabaseError } = await sortedQuery;
 
         if (supabaseError) {
-          console.error('Error loading alerts:', supabaseError);
           return;
         }
 
@@ -323,8 +322,8 @@ function MeldingenContent() {
         });
 
         setAlerts(transformedAlerts);
-      } catch (err: unknown) {
-        console.error('Error loading alerts:', err);
+      } catch {
+        // intentionally ignored
       } finally {
         setLoadingAlerts(false);
       }
@@ -355,8 +354,7 @@ function MeldingenContent() {
 
       setOrganizerUser(resolvedOrganizerUser as OrganizerUser);
       await loadAlerts((resolvedOrganizerUser as OrganizerUser).organization_id);
-    } catch (err: unknown) {
-      console.error('Error getting user:', err);
+    } catch {
       setLoading(false);
       router.push('/login');
     }
@@ -388,15 +386,14 @@ function MeldingenContent() {
         .eq('id', alertId);
 
       if (supabaseError) {
-        console.error('Error toggling alert status:', supabaseError);
         return;
       }
 
       if (organizerUser) {
         await loadAlerts(organizerUser.organization_id);
       }
-    } catch (err: unknown) {
-      console.error('Error toggling alert status:', err);
+    } catch {
+      // intentionally ignored
     }
   };
 

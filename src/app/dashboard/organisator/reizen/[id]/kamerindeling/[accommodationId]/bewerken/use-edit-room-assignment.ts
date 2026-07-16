@@ -187,8 +187,7 @@ async function syncRoomTypeCounts(accommodationId: string): Promise<void> {
 async function syncRoomTypeCountsWithFallback(accommodationId: string): Promise<void> {
   try {
     await syncRoomTypeCounts(accommodationId);
-  } catch (err: unknown) {
-    console.error('Error updating room type counts, trying fallback:', err);
+  } catch {
     const currentRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
     const roomTypeCounts = countRoomTypeOccurrences(currentRooms);
     const fallbackCounts = Array.from(roomTypeCounts.entries()).map(([type, count]) => ({
@@ -268,8 +267,7 @@ function useAuthUser(router: ReturnType<typeof useRouter>): User | null {
           return;
         }
         setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -317,8 +315,7 @@ function useTripLoader({
           return;
         }
         setAccommodation(tripData.accommodations.find((acc) => acc.id === accommodationId) ?? null);
-      } catch (err: unknown) {
-        console.error('Error loading trip:', err);
+      } catch {
         onError('Fout bij het laden van reisgegevens');
       }
     };
@@ -379,8 +376,7 @@ async function fetchAndUpdateRoomState({
     const assignedIds = collectAssignedPilgrimIds(enrichedRooms);
     updaters.setUnassignedPilgrims(pilgrims.filter((pilgrim) => !assignedIds.has(pilgrim.id)));
     updaters.setSelectedRoom((prev) => resolveSelectedRoomAfterReload(enrichedRooms, prev));
-  } catch (err: unknown) {
-    console.error('Error loading room data:', err);
+  } catch {
     if (showLoader) {
       onError('Fout bij het laden van kamergegevens');
     }
@@ -479,8 +475,7 @@ async function persistRoomNameUpdate({
     }
     setEditingRoomName(false);
     setNewRoomName('');
-  } catch (err: unknown) {
-    console.error('Error updating room name:', err);
+  } catch {
     setError('Fout bij het bijwerken van kamernaam');
   } finally {
     setSaving(false);
@@ -624,8 +619,7 @@ async function executeRoomDeletion(
     const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
     setSelectedRoom(updatedRooms.length > 0 ? updatedRooms[0] : null);
     setShowDeleteRoomModal(false);
-  } catch (err: unknown) {
-    console.error('Error deleting room:', err);
+  } catch {
     setError('Fout bij het verwijderen van de kamer');
   } finally {
     setSaving(false);

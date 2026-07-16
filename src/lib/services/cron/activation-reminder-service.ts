@@ -71,17 +71,12 @@ async function logReminderSent(
   pilgrim: EligiblePilgrim,
   reminderType: ReminderType,
 ): Promise<void> {
-  const { error } = await getSupabaseAdmin().from('activation_reminder_logs').insert({
+  await getSupabaseAdmin().from('activation_reminder_logs').insert({
     booking_pilgrim_id: pilgrim.bookingPilgrimId,
     booking_id: pilgrim.bookingId,
     reminder_type: reminderType,
     recipient_email: pilgrim.email,
   });
-
-  if (error && error.code !== '23505') {
-    // 23505 = unique violation — race condition, not a real error
-    console.error(`[ActivationReminder] Failed to log reminder for ${pilgrim.email}:`, error);
-  }
 }
 
 // ============================================
@@ -128,14 +123,12 @@ async function sendReminder(
     });
 
     if (!result.success) {
-      console.error(`[ActivationReminder] Failed to send to ${pilgrim.email}`);
       return 'failed';
     }
 
     await logReminderSent(pilgrim, reminderType);
     return 'sent';
-  } catch (error) {
-    console.error(`[ActivationReminder] Error sending to ${pilgrim.email}:`, error);
+  } catch {
     return 'failed';
   }
 }
@@ -190,7 +183,6 @@ async function fetchEligibleForTrigger1(): Promise<EligiblePilgrim[]> {
     .lt('created_at', `${twoDaysAgo}T00:00:00.000Z`);
 
   if (mailError) {
-    console.error('[ActivationReminder] Error fetching mail_logs:', mailError);
     return [];
   }
   if (!mailLogs?.length) {
@@ -212,7 +204,6 @@ async function fetchEligibleForTrigger1(): Promise<EligiblePilgrim[]> {
     .in('email', emails);
 
   if (bpError) {
-    console.error('[ActivationReminder] Error fetching booking_pilgrims:', bpError);
     return [];
   }
   if (!bpData?.length) {
@@ -256,7 +247,6 @@ async function fetchEligibleForTripDaysTrigger(daysBeforeTrip: number): Promise<
     .eq('booking_status', 'confirmed');
 
   if (error) {
-    console.error('[ActivationReminder] Error fetching bookings:', error);
     return [];
   }
   if (!bookings?.length) {
@@ -358,7 +348,6 @@ export async function sendActivationReminders3DaysAfterActivation(): Promise<Rem
     const pilgrims = await fetchEligibleForTrigger1();
     return processEligiblePilgrims(pilgrims, '3d_after_activation');
   } catch (error) {
-    console.error('[ActivationReminder] Unhandled error in trigger 1:', error);
     return { success: false, sent: 0, failed: 0, skipped: 0, error: String(error) };
   }
 }
@@ -368,7 +357,6 @@ export async function sendActivationReminders2DaysBeforeTrip(): Promise<Reminder
     const pilgrims = await fetchEligibleForTripDaysTrigger(2);
     return processEligiblePilgrims(pilgrims, '2d_before_trip');
   } catch (error) {
-    console.error('[ActivationReminder] Unhandled error in trigger 2:', error);
     return { success: false, sent: 0, failed: 0, skipped: 0, error: String(error) };
   }
 }
@@ -378,7 +366,6 @@ export async function sendActivationReminders1DayBeforeTrip(): Promise<ReminderR
     const pilgrims = await fetchEligibleForTripDaysTrigger(1);
     return processEligiblePilgrims(pilgrims, '1d_before_trip');
   } catch (error) {
-    console.error('[ActivationReminder] Unhandled error in trigger 3:', error);
     return { success: false, sent: 0, failed: 0, skipped: 0, error: String(error) };
   }
 }

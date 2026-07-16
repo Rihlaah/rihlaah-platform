@@ -2386,8 +2386,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         }
 
         setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -2409,12 +2408,12 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         .maybeSingle();
 
       if (supabaseError) {
-        console.error('Error loading pilgrim user data:', supabaseError);
+        // intentionally ignored
       } else {
         setPilgrimUser(pilgrimUserData as PilgrimUser | null);
       }
-    } catch (err: unknown) {
-      console.error('Error loading pilgrim user data:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
 
@@ -2435,25 +2434,25 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     if (bookingsResult.status === 'fulfilled') {
       setBookings(bookingsResult.value as BookingRecord[]);
     } else {
-      console.error('Error loading bookings:', bookingsResult.reason);
+      // intentionally ignored
     }
 
     if (tripsResult.status === 'fulfilled') {
       setTravels(tripsResult.value as unknown as TravelRecord[]);
     } else {
-      console.error('Error loading trips:', tripsResult.reason);
+      // intentionally ignored
     }
 
     if (relatedPilgrimsResult.status === 'fulfilled') {
       setRelatedPilgrims(relatedPilgrimsResult.value as RelatedPilgrimRecord[]);
     } else {
-      console.error('Error loading related pilgrims:', relatedPilgrimsResult.reason);
+      // intentionally ignored
     }
 
     if (notesResult.status === 'fulfilled') {
       setNotes(notesResult.value as NoteRecord[]);
     } else {
-      console.error('Error loading notes:', notesResult.reason);
+      // intentionally ignored
     }
   }, []);
 
@@ -2463,8 +2462,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       const data = await pilgrimService.getDocumentsByPilgrimId(resolvedPilgrimId);
       setDocuments(data as unknown as DocumentRecord[]);
       setDocumentsLoaded(true);
-    } catch (err: unknown) {
-      console.error('Error loading documents:', err);
+    } catch {
+      // intentionally ignored
     } finally {
       setDocumentsLoading(false);
     }
@@ -2482,8 +2481,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       await loadPilgrimUserData(pilgrimData);
       await loadPilgrimRelatedData(pilgrimId);
-    } catch (err: unknown) {
-      console.error('Error loading pilgrim:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van de pelgrim');
     } finally {
       setLoading(false);
@@ -2542,7 +2540,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       await loadPilgrim();
       setEditingSection(null);
     } catch (err: unknown) {
-      console.error('Error updating pilgrim:', err);
       setError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
     }
   };
@@ -2580,8 +2577,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       setEditingRelationship(null);
       setRelationshipValue('');
-    } catch (err: unknown) {
-      console.error('Error updating relationship:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het bijwerken van de relatie');
     }
   };
@@ -2603,8 +2599,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setNotes(notesData as NoteRecord[]);
 
       setShowNoteCreateModal(false);
-    } catch (err: unknown) {
-      console.error('Error creating note:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het aanmaken van de notitie');
     }
   };
@@ -2648,7 +2643,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           setNotes(notesData as NoteRecord[]);
         }
       } catch (err: unknown) {
-        console.error('Error deleting note:', err);
         setError(
           err instanceof Error
             ? err.message
@@ -2689,7 +2683,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       router.push('/dashboard/organisator/pelgrims');
     } catch (err: unknown) {
-      console.error('Error deleting pilgrim:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -2719,7 +2712,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       setPilgrimUser({ ...pilgrimUser, status: newStatus });
     } catch (err: unknown) {
-      console.error('Error updating pilgrim status:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -2754,8 +2746,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       } else {
         setResetPasswordMessage({ type: 'error', message: result.message });
       }
-    } catch (err: unknown) {
-      console.error('Error resetting password:', err);
+    } catch {
       setResetPasswordMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
     } finally {
       setIsResettingPassword(false);
@@ -2778,8 +2769,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       } else {
         setReinviteMessage({ type: 'error', message: result.message });
       }
-    } catch (err: unknown) {
-      console.error('Error reinviting pilgrim:', err);
+    } catch {
       setReinviteMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
     } finally {
       setIsReinviting(false);
@@ -2827,7 +2817,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       await loadPilgrim();
     } catch (err: unknown) {
-      console.error('Error uploading photo:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -2876,7 +2865,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       resetDocumentForm();
       setShowDocumentUpload(false);
     } catch (err: unknown) {
-      console.error('Error uploading document:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -2934,7 +2922,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       setDocuments((prev) => prev.map((doc) => (doc.id === documentId ? updatedDocument : doc)));
     } catch (err: unknown) {
-      console.error('Error overwriting document:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -2969,7 +2956,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       setDocuments((prev) => prev.filter((doc) => doc.id !== documentId));
     } catch (err: unknown) {
-      console.error('Error deleting document:', err);
       setError(
         err instanceof Error
           ? err.message

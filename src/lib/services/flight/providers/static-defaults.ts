@@ -42,6 +42,5 @@ function buildDefaultFlight(carrierCode: string, flightNum: string, direction: s
 }
 
 export const staticDefaults: ProviderLookup = async ({ carrierCode, flightNum, direction }) => {
-  console.warn(`[static-defaults] filling ${direction} defaults`);
   return buildDefaultFlight(carrierCode, flightNum, direction);
 };

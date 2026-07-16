@@ -67,7 +67,6 @@ export const sendBrandedProfileReminder = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded profile reminder email:', error);
     return { success: false, error };
   }
 };

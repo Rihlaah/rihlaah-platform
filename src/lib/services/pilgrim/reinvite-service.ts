@@ -23,7 +23,6 @@ async function fetchPilgrim(pilgrimId: string): Promise<PilgrimRecord | null> {
     .single();
 
   if (error || !data) {
-    console.error('[reinvite] Error fetching pilgrim:', error);
     return null;
   }
   return data as PilgrimRecord;
@@ -112,7 +111,6 @@ async function buildAndSendEmail(params: {
   });
 
   if (linkError || !linkData?.properties?.action_link) {
-    console.error('[reinvite] Error generating activation link:', linkError);
     return false;
   }
 
@@ -266,8 +264,7 @@ export async function reinvitePilgrim(pilgrimId: string): Promise<ReinviteResult
     }
 
     return { success: true, message: 'Uitnodiging is verstuurd.' };
-  } catch (error) {
-    console.error('[reinvite] Unexpected error:', error);
+  } catch {
     return { success: false, message: 'Er is een fout opgetreden.' };
   }
 }

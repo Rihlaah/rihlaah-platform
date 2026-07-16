@@ -59,7 +59,6 @@ async function fetchActiveSubscriptionsForPlan(planId: string): Promise<Subscrip
     .eq('status', 'active');
 
   if (error) {
-    console.error('Error fetching active subscriptions:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -115,11 +114,8 @@ async function findConflictingOrganizations(
       if (conflict) {
         results.push(conflict);
       }
-    } catch (error) {
-      console.error(
-        `Error checking active trips for organization ${subscription.organization_id}:`,
-        error,
-      );
+    } catch {
+      // intentionally ignored
     }
   }
 
@@ -181,7 +177,6 @@ async function persistSubscriptionPlanUpdate(
     .single();
 
   if (error) {
-    console.error('Supabase error:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -205,16 +200,12 @@ async function deactivateExpiredSubscriptions(expiredIds: string[]): Promise<voi
   }
 
   try {
-    const { error } = await supabase
+    await supabase
       .from('organization_subscriptions')
       .update({ status: 'inactive', updated_at: new Date().toISOString() })
       .in('id', expiredIds);
-
-    if (error) {
-      console.error('Error deactivating expired subscriptions:', error);
-    }
-  } catch (error) {
-    console.error('Error deactivating expired subscriptions:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -250,7 +241,6 @@ async function fetchActiveSubscriptionRecords(
     .order('start_date', { ascending: false });
 
   if (error) {
-    console.error('Error fetching subscriptions:', error);
     return [];
   }
 
@@ -269,8 +259,8 @@ async function deactivateOrganizationIfActive(organizationId: string): Promise<v
       const { organizationService } = await import('@/lib/database');
       await organizationService.update(organizationId, { status: 'inactive' });
     }
-  } catch (deactivateError) {
-    console.error('Error deactivating organization:', deactivateError);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -281,9 +271,7 @@ async function enforceOrganizerLimitsOnPlanChange(
     const { organizerService } = await import('@/lib/database');
     const enforcementResult = await organizerService.enforceOrganizerLimits(organizationId);
     return { enforcementResult };
-  } catch (enforcementError) {
-    console.error('Error enforcing organizer limits:', enforcementError);
-    console.warn('Warning: Subscription updated but organizer limit enforcement failed');
+  } catch {
     return {};
   }
 }
@@ -301,7 +289,6 @@ async function fetchCurrentSubscriptionMeta(id: string): Promise<{
     .single();
 
   if (error) {
-    console.error('Error fetching current subscription:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -350,7 +337,6 @@ async function persistOrganizationSubscriptionUpdate(
     .single();
 
   if (error) {
-    console.error('Supabase error:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -367,7 +353,6 @@ export const subscriptionPlanService = {
       .order('price', { ascending: true });
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -382,7 +367,6 @@ export const subscriptionPlanService = {
       .single();
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -408,7 +392,6 @@ export const subscriptionPlanService = {
       .limit(1);
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -443,7 +426,6 @@ export const subscriptionPlanService = {
       .limit(1);
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -474,7 +456,6 @@ export const subscriptionPlanService = {
       .single();
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -493,7 +474,6 @@ export const subscriptionPlanService = {
     const { error } = await supabase.from('subscription_plans').delete().eq('id', id);
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -515,7 +495,6 @@ export const organizationSubscriptionService = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -529,7 +508,6 @@ export const organizationSubscriptionService = {
       .order('company_name', { ascending: true });
 
     if (orgError) {
-      console.error('Supabase error fetching organizations:', orgError);
       throw new Error(`Database error: ${orgError.message}`);
     }
 
@@ -544,7 +522,6 @@ export const organizationSubscriptionService = {
       .order('start_date', { ascending: false });
 
     if (subError) {
-      console.error('Supabase error fetching subscriptions:', subError);
       throw new Error(`Database error: ${subError.message}`);
     }
 
@@ -573,7 +550,6 @@ export const organizationSubscriptionService = {
       .single();
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -612,12 +588,6 @@ export const organizationSubscriptionService = {
       .limit(1);
 
     if (error) {
-      console.error('Supabase error getting subscription by organization ID:', {
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-        code: error.code,
-      });
       throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
     }
 
@@ -643,12 +613,6 @@ export const organizationSubscriptionService = {
       .single();
 
     if (error) {
-      console.error('Supabase error details:', {
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-        code: error.code,
-      });
       throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
     }
 
@@ -710,7 +674,6 @@ export const organizationSubscriptionService = {
       .order('start_date', { ascending: false });
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -721,7 +684,6 @@ export const organizationSubscriptionService = {
     const { error } = await supabase.from('organization_subscriptions').delete().eq('id', id);
 
     if (error) {
-      console.error('Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },

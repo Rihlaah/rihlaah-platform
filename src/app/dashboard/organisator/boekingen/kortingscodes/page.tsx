@@ -238,7 +238,6 @@ export default function KortingscodesPage() {
       setDiscountCodes(codesResult.data || []);
       setTrips(tripsData || []);
     } catch (err: unknown) {
-      console.error('Error fetching data:', err);
       const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
       setPageError(message);
     } finally {
@@ -264,8 +263,7 @@ export default function KortingscodesPage() {
         }
 
         setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -310,7 +308,6 @@ export default function KortingscodesPage() {
       await fetchData();
       handleModalClose();
     } catch (err: unknown) {
-      console.error('Error saving discount code:', err);
       const message =
         err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan';
       setPageError(message);
@@ -336,7 +333,6 @@ export default function KortingscodesPage() {
       handleModalClose();
       await fetchData();
     } catch (err: unknown) {
-      console.error('Error deleting discount code:', err);
       const message =
         err instanceof Error ? err.message : 'Er is een fout opgetreden bij het verwijderen';
       toast.error(message);

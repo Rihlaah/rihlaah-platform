@@ -88,8 +88,8 @@ export default function NewOrganizationPage() {
       try {
         const dbUserData = await userService.getById(authUser.id);
         setDbUser(dbUserData);
-      } catch (err: unknown) {
-        console.error('Error fetching database user:', err);
+      } catch {
+        // intentionally ignored
       }
 
       setLoading(false);
@@ -115,8 +115,8 @@ export default function NewOrganizationPage() {
       try {
         const plans = await subscriptionPlanService.getAll();
         setSubscriptionPlans(plans);
-      } catch (err: unknown) {
-        console.error('Error loading subscription plans:', err);
+      } catch {
+        // intentionally ignored
       }
     };
 
@@ -177,13 +177,12 @@ export default function NewOrganizationPage() {
 
       try {
         await sendActivationEmails(organizers);
-      } catch (emailError) {
-        console.error('Error sending activation emails:', emailError);
+      } catch {
+        // intentionally ignored
       }
 
       router.push('/dashboard/admin/organisaties');
     } catch (err: unknown) {
-      console.error('Error saving organization:', err);
       setError(
         err instanceof Error
           ? `Er is een fout opgetreden bij het opslaan: ${err.message}`

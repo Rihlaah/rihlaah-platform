@@ -77,18 +77,14 @@ export async function logEmailToDB({
     }
 
     const supabaseAdmin = getSupabaseAdmin();
-    const { error: insertError } = await supabaseAdmin.from('mail_logs').insert({
+    await supabaseAdmin.from('mail_logs').insert({
       booking_id: finalBookingId,
       organization_id: finalOrganizationId,
       recipient_email: email,
       subject,
       category,
     });
-
-    if (insertError) {
-      console.error('[logEmailToDB] Failed to log email:', insertError);
-    }
-  } catch (error) {
-    console.error('[logEmailToDB] Unexpected error while logging email:', error);
+  } catch {
+    // intentionally ignored
   }
 }

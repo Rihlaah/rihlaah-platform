@@ -99,8 +99,7 @@ async function uploadProfilePhoto(guideId: string, photo: File): Promise<void> {
   });
 
   if (!uploadResponse.ok) {
-    const errorData = (await uploadResponse.json()) as { error?: string };
-    console.error('Guide created but profile photo upload failed:', errorData.error);
+    await uploadResponse.json();
   }
 }
 
@@ -135,8 +134,7 @@ export default function NieuweBegeleiderPage() {
         }
 
         setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         redirectToLogin();
       } finally {
         setLoading(false);
@@ -196,7 +194,6 @@ export default function NieuweBegeleiderPage() {
       await submitGuideForm();
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
-      console.error('Error creating guide:', err);
       const message =
         err instanceof Error
           ? err.message

@@ -41,8 +41,7 @@ async function navigateToNewTrip(context: NewTripNavigationContext): Promise<voi
       return;
     }
     onLimitReached(result.maxTrips);
-  } catch (err: unknown) {
-    console.error('Error checking trip limit:', err);
+  } catch {
     router.push('/dashboard/organisator/reizen/nieuw');
   }
 }
@@ -229,8 +228,7 @@ export default function ReizenPage() {
       // skips trip_pilgrims/groups/trip_accommodations nested selects.
       const tripsData = await tripService.getSummaryByOrganizationId(user.organization_id);
       setTrips(tripsData);
-    } catch (err: unknown) {
-      console.error('Error loading trips:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van de reizen');
     } finally {
       setLoading(false);

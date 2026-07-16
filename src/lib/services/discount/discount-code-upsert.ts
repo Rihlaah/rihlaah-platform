@@ -92,14 +92,7 @@ async function updateExistingCode(
 }
 
 async function deleteOldTripRelationships(codeId: string): Promise<void> {
-  const { error } = await getSupabaseAdmin()
-    .from('discount_code_trips')
-    .delete()
-    .eq('discount_code_id', codeId);
-
-  if (error) {
-    console.error('[upsertDiscountCode] Error deleting old trip relationships:', error);
-  }
+  await getSupabaseAdmin().from('discount_code_trips').delete().eq('discount_code_id', codeId);
 }
 
 async function createNewCode(
@@ -131,11 +124,7 @@ async function insertTripRelationships(discountCodeId: string, tripIds: string[]
     trip_id: tripId,
   }));
 
-  const { error } = await getSupabaseAdmin().from('discount_code_trips').insert(relationships);
-
-  if (error) {
-    console.error('[upsertDiscountCode] Error creating trip relationships:', error);
-  }
+  await getSupabaseAdmin().from('discount_code_trips').insert(relationships);
 }
 
 interface UpsertParams {
@@ -191,7 +180,6 @@ export async function upsertDiscountCode(params: UpsertParams): Promise<UpsertDi
     if (error instanceof z.ZodError) {
       return { success: false, error: error.issues[0]?.message || 'Validatiefout' };
     }
-    console.error('[upsertDiscountCode] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, error: message };

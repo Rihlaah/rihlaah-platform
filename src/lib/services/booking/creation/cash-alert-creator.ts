@@ -22,7 +22,7 @@ export async function createCashBookingAlert(params: CashAlertParams): Promise<v
         action_link: `/dashboard/organisator/boekingen/${params.bookingId}`,
         is_resolved: false,
       });
-  } catch (error) {
-    console.error('[booking/create] Failed to create alert for cash booking:', error);
+  } catch {
+    // intentionally ignored
   }
 }

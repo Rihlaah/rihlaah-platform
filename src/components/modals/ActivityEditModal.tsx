@@ -218,8 +218,8 @@ function useActivitySaveHandlers({
     try {
       await performSave({ formData, activity, isCreateMode, onSave, onCreate });
       onClose();
-    } catch (error) {
-      console.error('Error saving activity:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setIsLoading(false);
     }
@@ -233,8 +233,8 @@ function useActivitySaveHandlers({
     try {
       await onDelete(activity.id);
       onClose();
-    } catch (error) {
-      console.error('Error deleting activity:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setIsDeleting(false);
     }

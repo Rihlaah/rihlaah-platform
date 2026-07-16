@@ -24,7 +24,6 @@ async function fetchPilgrim(pilgrimId: string): Promise<PilgrimRecord | null> {
     .single();
 
   if (error || !data) {
-    console.error('[passwordReset] Error fetching pilgrim:', error);
     return null;
   }
   return data as PilgrimRecord;
@@ -49,7 +48,6 @@ async function verifyUserRecord(pilgrim: PilgrimRecord): Promise<boolean> {
     .maybeSingle();
 
   if (error) {
-    console.error('[passwordReset] Error fetching user record:', error);
     return false;
   }
   return data !== null;
@@ -68,7 +66,6 @@ async function generateRecoveryLink(email: string): Promise<string | null> {
   });
 
   if (error || !data?.properties?.action_link) {
-    console.error('[passwordReset] Error generating recovery link:', error);
     return null;
   }
   return data.properties.action_link;
@@ -90,9 +87,6 @@ async function sendResetEmail(params: {
     organizationId: params.organizationId,
   });
 
-  if (!result.success) {
-    console.error('[passwordReset] Error sending email:', result.error);
-  }
   return result.success;
 }
 
@@ -131,7 +125,6 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<PasswordR
 
     return { success: true, message: `Wachtwoord reset e-mail verstuurd naar ${pilgrim.email}` };
   } catch (error: unknown) {
-    console.error('[passwordReset] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message };

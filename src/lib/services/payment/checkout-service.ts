@@ -130,8 +130,8 @@ async function generateCompletionToken(bookingId: string): Promise<void> {
   try {
     const supabase = getSupabaseAdmin();
     await supabase.rpc('rpc_generate_booking_completion_token', { p_booking_id: bookingId });
-  } catch (tokenError) {
-    console.error('[booking/checkout] Error generating completion token:', tokenError);
+  } catch {
+    // intentionally ignored
   }
 }
 

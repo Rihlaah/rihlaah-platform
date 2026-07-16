@@ -56,8 +56,7 @@ function formatDate(dateString: string | null | undefined): string {
       day: '2-digit',
     };
     return new Date(dateString).toLocaleDateString('nl-NL', options);
-  } catch (error) {
-    console.error('Error formatting date:', dateString, error);
+  } catch {
     return '-';
   }
 }
@@ -68,8 +67,7 @@ function formatDateForInput(dateString: string | null | undefined): string {
   }
   try {
     return new Date(dateString).toISOString().split('T')[0];
-  } catch (error) {
-    console.error('Error formatting date for input:', dateString, error);
+  } catch {
     return '';
   }
 }
@@ -1199,8 +1197,8 @@ export default function OrganizationProfilePage() {
       try {
         const dbUserData = await userService.getById(authUser.id);
         setDbUser(dbUserData);
-      } catch (err) {
-        console.error('Error fetching database user:', err);
+      } catch {
+        // intentionally ignored
       }
 
       setLoading(false);
@@ -1229,8 +1227,7 @@ export default function OrganizationProfilePage() {
     try {
       setLoading(true);
       await loadCoreData();
-    } catch (err) {
-      console.error('Error loading data:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van de gegevens.');
     } finally {
       setLoading(false);
@@ -1281,8 +1278,7 @@ export default function OrganizationProfilePage() {
     try {
       const limit = await loadOrganizerLimit(organizationId);
       setOrganizerLimit(limit);
-    } catch (limitError) {
-      console.error('Error loading organizer limit:', limitError);
+    } catch {
       const currentCount = await organizerService.getActiveCountByOrganizationId(organizationId);
       setOrganizerLimit({ current: currentCount, max: null });
     }
@@ -1301,8 +1297,8 @@ export default function OrganizationProfilePage() {
 
       await deactivateExpiredSubscription(subscriptionData, organizationData, organizationId);
       await reloadAfterExpiry(subscriptionData);
-    } catch (subError) {
-      console.error('Error loading subscription:', subError);
+    } catch {
+      // intentionally ignored
     }
   };
 
@@ -1369,7 +1365,6 @@ export default function OrganizationProfilePage() {
       setEditing(false);
       await loadData();
     } catch (err) {
-      console.error('Error saving organization:', err);
       handleSaveError(err);
     } finally {
       setIsSaving(false);
@@ -1410,8 +1405,8 @@ export default function OrganizationProfilePage() {
 
       try {
         await sendOrganizerActivationEmail(newOrganizer.email, newOrganizer.first_name);
-      } catch (emailError) {
-        console.error('Error sending activation email:', emailError);
+      } catch {
+        // intentionally ignored
       }
 
       const organizersData = await organizerService.getByOrganizationId(organization.id);
@@ -1419,7 +1414,6 @@ export default function OrganizationProfilePage() {
       resetNewOrganizerForm();
       setShowAddOrganizer(false);
     } catch (err) {
-      console.error('Error adding organizer:', err);
       handleAddOrganizerError(err);
     } finally {
       setIsSaving(false);
@@ -1437,8 +1431,7 @@ export default function OrganizationProfilePage() {
       const dbUserData = await userService.getById(user.id);
       setDbUser(dbUserData);
       return dbUserData?.id || null;
-    } catch (err) {
-      console.error('Error fetching dbUser:', err);
+    } catch {
       return null;
     }
   };
@@ -1524,8 +1517,7 @@ export default function OrganizationProfilePage() {
       );
       setSubscriptionSuccess(successMessage);
       setEditingSubscription(false);
-    } catch (err) {
-      console.error('Error saving subscription:', err);
+    } catch {
       setSubscriptionError('Er is een fout opgetreden bij het opslaan van het abonnement.');
     } finally {
       setSubscriptionSaving(false);
@@ -1574,7 +1566,6 @@ export default function OrganizationProfilePage() {
       await response.json();
       router.push('/dashboard/admin/organisaties');
     } catch (err) {
-      console.error('Error deleting organization:', err);
       setError(
         `Er is een fout opgetreden bij het verwijderen van de organisatie: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );

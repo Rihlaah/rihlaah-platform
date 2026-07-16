@@ -217,7 +217,6 @@ function BoekingenOverzichtContent() {
       const data: BookingsApiResponse = await response.json();
       setBookings(data.bookings || []);
     } catch (err: unknown) {
-      console.error('Error loading bookings:', err);
       const message =
         err instanceof Error
           ? err.message
@@ -246,8 +245,7 @@ function BoekingenOverzichtContent() {
         }
 
         setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
+      } catch {
         router.push('/login');
       }
     };
@@ -265,8 +263,8 @@ function BoekingenOverzichtContent() {
       try {
         const allTrips = await tripService.getByOrganizationId(user.organization_id);
         setTrips(allTrips);
-      } catch (err: unknown) {
-        console.error('Error loading trips:', err);
+      } catch {
+        // intentionally ignored
       }
     };
 

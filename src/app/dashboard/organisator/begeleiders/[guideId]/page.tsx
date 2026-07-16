@@ -1436,12 +1436,12 @@ export default function GuideProfilePage() {
         .maybeSingle();
 
       if (supabaseError) {
-        console.error('Error loading guide user data:', supabaseError);
+        // intentionally ignored
       } else {
         setGuideUser(fetchedGuideUser as User | null);
       }
-    } catch (err: unknown) {
-      console.error('Error loading guide user data:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
 
@@ -1527,8 +1527,7 @@ export default function GuideProfilePage() {
       } else {
         await loadExistingGuide(userData.organization_id);
       }
-    } catch (err: unknown) {
-      console.error('Error loading guide data:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het laden van de begeleider gegevens');
     } finally {
       setLoading(false);
@@ -1578,8 +1577,7 @@ export default function GuideProfilePage() {
       setGuide(updatedGuide);
       setEditingSection(null);
       updateFormDataFromGuide(updatedGuide);
-    } catch (err: unknown) {
-      console.error('Error saving guide:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het opslaan van de begeleider');
     } finally {
       setSaving(false);
@@ -1606,7 +1604,6 @@ export default function GuideProfilePage() {
 
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
-      console.error('Error deleting guide:', err);
       const message =
         err instanceof Error
           ? err.message
@@ -1641,8 +1638,7 @@ export default function GuideProfilePage() {
       }
 
       alert(`Er is een herstelmail verzonden naar ${guide.email}.`);
-    } catch (err: unknown) {
-      console.error('Error sending reset email:', err);
+    } catch {
       alert('Er is iets misgegaan bij het versturen van de mail.');
     }
   };
@@ -1659,8 +1655,7 @@ export default function GuideProfilePage() {
       const newStatus = guideUser.status === 'active' ? 'inactive' : 'active';
       const updatedUser = await userService.updateStatus(guideUser.id, newStatus);
       setGuideUser(updatedUser as User);
-    } catch (err: unknown) {
-      console.error('Error updating guide status:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het wijzigen van de accountstatus');
     } finally {
       setSaving(false);
@@ -1706,7 +1701,6 @@ export default function GuideProfilePage() {
       setGuide(updatedGuide);
       setFormData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
     } catch (err: unknown) {
-      console.error('Error uploading photo:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -1809,7 +1803,6 @@ export default function GuideProfilePage() {
       setShowDocumentUpload(false);
       resetDocumentForm();
     } catch (err: unknown) {
-      console.error('Error uploading document:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -1862,7 +1855,6 @@ export default function GuideProfilePage() {
       const { document: updatedDocument } = responseData;
       setDocuments((prev) => prev.map((doc) => (doc.id === documentId ? updatedDocument : doc)));
     } catch (err: unknown) {
-      console.error('Error overwriting document:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -1895,7 +1887,6 @@ export default function GuideProfilePage() {
 
       setDocuments((prev) => prev.filter((doc) => doc.id !== documentId));
     } catch (err: unknown) {
-      console.error('Error deleting document:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2080,8 +2071,7 @@ async function parseOverwriteErrorMessage(response: Response): Promise<string> {
   try {
     const errorData = await response.json();
     return errorData.error || 'Upload mislukt';
-  } catch (parseErr: unknown) {
-    console.error('Error parsing response:', parseErr);
+  } catch {
     return defaultMessage;
   }
 }

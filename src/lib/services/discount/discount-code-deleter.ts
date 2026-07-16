@@ -26,14 +26,7 @@ async function fetchCodeForDeletion(
 }
 
 async function deleteTripRelationships(codeId: string): Promise<void> {
-  const { error } = await getSupabaseAdmin()
-    .from('discount_code_trips')
-    .delete()
-    .eq('discount_code_id', codeId);
-
-  if (error) {
-    console.error('[deleteDiscountCode] Error deleting trip relationships:', error);
-  }
+  await getSupabaseAdmin().from('discount_code_trips').delete().eq('discount_code_id', codeId);
 }
 
 async function deleteCodeFromDb(codeId: string, organizationId: string): Promise<string | null> {
@@ -44,7 +37,6 @@ async function deleteCodeFromDb(codeId: string, organizationId: string): Promise
     .eq('organization_id', organizationId);
 
   if (error) {
-    console.error('[deleteDiscountCode] Error deleting code:', error);
     return `Database error: ${error.message}`;
   }
   return null;
@@ -90,7 +82,6 @@ export async function deleteDiscountCode(
     revalidatePath(DISCOUNT_CODES_PATH);
     return { success: true };
   } catch (error: unknown) {
-    console.error('[deleteDiscountCode] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, error: message };

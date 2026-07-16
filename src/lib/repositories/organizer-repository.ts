@@ -18,7 +18,6 @@ async function fetchActiveOrganizerCount(organizationId: string): Promise<number
     .eq('status', 'active');
 
   if (error) {
-    console.error('Supabase error getting organizers count from users table:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -81,7 +80,6 @@ async function updateExistingUserWithOrganizerRole(
     .single();
 
   if (updateError) {
-    console.error('Error updating user account:', updateError);
     throw new Error(`Failed to update user account: ${updateError.message}`);
   }
 
@@ -125,8 +123,6 @@ async function createNewUserWithOrganizerRole(options: NewUserOptions): Promise<
     .single();
 
   if (userError) {
-    console.error('Error creating user account:', userError);
-
     if (
       userError.code === '23505' ||
       userError.message.includes('unique_user_email_per_org') ||
@@ -157,7 +153,6 @@ async function enforceExcessDeactivations(
     .order('created_at', { ascending: false });
 
   if (fetchError) {
-    console.error('Error fetching active organizers:', fetchError);
     throw new Error(`Database error: ${fetchError.message}`);
   }
 
@@ -181,7 +176,7 @@ async function enforceExcessDeactivations(
       .contains('role', ['organizer']);
 
     if (userError) {
-      console.error(`Error deactivating user for ${organizer.email}:`, userError);
+      // intentionally ignored
     } else {
       deactivatedCount++;
       deactivatedEmails.push(organizer.email);
@@ -205,7 +200,6 @@ async function removeOrganizerRole(userId: string, currentRoles: string[]): Prom
     .eq('id', userId);
 
   if (updateError) {
-    console.error('Error updating user roles:', updateError);
     throw new Error(`Database error: ${updateError.message}`);
   }
 }
@@ -214,7 +208,6 @@ async function deleteOrganizerUserRecord(userId: string): Promise<void> {
   const { error: deleteError } = await supabase.from('users').delete().eq('id', userId);
 
   if (deleteError) {
-    console.error('Error deleting organizer from users table:', deleteError);
     throw new Error(`Database error: ${deleteError.message}`);
   }
 }
@@ -229,7 +222,6 @@ export const organizerService = {
       .order('created_at', { ascending: false });
 
     if (usersError) {
-      console.error('Error fetching organizers from users table:', usersError);
       throw usersError;
     }
 
@@ -245,7 +237,6 @@ export const organizerService = {
       .single();
 
     if (error) {
-      console.error('Supabase error getting organizer from users table:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -261,8 +252,7 @@ export const organizerService = {
   ): Promise<{ canAdd: boolean; reason: string | null }> {
     try {
       return await checkOrganizerLimit(organizationId);
-    } catch (error) {
-      console.error('Error checking organizer limit:', error);
+    } catch {
       return {
         canAdd: false,
         reason: 'Er is een fout opgetreden bij het controleren van de limiet. Probeer het opnieuw.',
@@ -292,7 +282,6 @@ export const organizerService = {
       const excessCount = currentCount - limits.maxOrganizers;
       return enforceExcessDeactivations(organizationId, excessCount);
     } catch (error) {
-      console.error('Error enforcing organizer limits:', error);
       throw new Error(
         `Database error: ${error instanceof Error ? error.message : 'Unknown error'}`,
         { cause: error },
@@ -317,7 +306,6 @@ export const organizerService = {
       .single();
 
     if (error) {
-      console.error('Supabase error creating organizer:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -338,11 +326,8 @@ export const organizerService = {
         if (!limitCheck.canAdd) {
           throw new Error(limitCheck.reason || 'Organizer limiet bereikt');
         }
-      } catch (error) {
-        console.warn(
-          'Limit check failed in createWithUser, assuming already checked in UI:',
-          error,
-        );
+      } catch {
+        // intentionally ignored
       }
     }
 
@@ -406,7 +391,6 @@ export const organizerService = {
         const result = await this.createWithUser(organizationId, organizer, authUserId);
         results.push(result);
       } catch (error) {
-        console.error(`Error creating organizer ${i + 1}:`, error);
         for (const result of results) {
           await this.delete(result.organizer.id);
         }
@@ -426,7 +410,6 @@ export const organizerService = {
       .single();
 
     if (fetchError) {
-      console.error('Error fetching current organizer from users table:', fetchError);
       throw new Error(`Database error: ${fetchError.message}`);
     }
 
@@ -439,7 +422,7 @@ export const organizerService = {
   },
 
   async propagateStatusToUser(email: string, formData: Partial<OrganizerFormData>): Promise<void> {
-    const { error: userUpdateError } = await supabase
+    await supabase
       .from('users')
       .update({
         status: formData.status,
@@ -448,10 +431,6 @@ export const organizerService = {
         updated_at: new Date().toISOString(),
       })
       .eq('email', email);
-
-    if (userUpdateError) {
-      console.error('Error updating corresponding user:', userUpdateError);
-    }
   },
 
   async update(id: string, formData: Partial<OrganizerFormData>): Promise<Organizer> {
@@ -475,7 +454,6 @@ export const organizerService = {
       .single();
 
     if (error) {
-      console.error('Supabase update error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -495,7 +473,6 @@ export const organizerService = {
       .single();
 
     if (fetchError) {
-      console.error('Error fetching organizer for deletion from users table:', fetchError);
       throw new Error(`Database error: ${fetchError.message}`);
     }
 

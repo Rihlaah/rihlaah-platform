@@ -41,7 +41,6 @@ export async function logAnalyticsEvent(input: LogAnalyticsEventInput) {
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Unexpected error in logAnalyticsEvent:', error);
     const message = error instanceof Error ? error.message : 'Unknown error';
     return { success: false, error: message };
   }

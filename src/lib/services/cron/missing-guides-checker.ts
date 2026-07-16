@@ -53,7 +53,6 @@ async function fetchUpcomingTrips(
     .neq('status', 'cancelled');
 
   if (error) {
-    console.error('[MissingGuides] Error fetching trips:', error);
     return null;
   }
   return (data as TripRecord[]) ?? [];
@@ -67,7 +66,6 @@ async function fetchGroupsWithoutGuide(tripId: string): Promise<GroupRecord[]> {
     .is('guide_id', null);
 
   if (error) {
-    console.error(`[MissingGuides] Error fetching groups for trip ${tripId}:`, error);
     return [];
   }
   return (data as GroupRecord[]) ?? [];
@@ -148,9 +146,6 @@ async function processGroupGuideCheck(
 
   const created = await insertMissingGuideAlertWithFallback({ trip, group, urgency, message });
   if (!created) {
-    console.error(
-      `[MissingGuides] Failed to create alert for group ${group.id} on trip ${trip.id}`,
-    );
     return 'ignored';
   }
   return 'created';
@@ -177,11 +172,8 @@ async function processTripGuideChecks(
       if (outcome === 'skipped') {
         skipped++;
       }
-    } catch (error: unknown) {
-      console.error(
-        `[MissingGuides] Error processing group ${group.id} on trip ${trip.id}:`,
-        error,
-      );
+    } catch {
+      // intentionally ignored
     }
   }
 
@@ -209,8 +201,8 @@ export async function checkMissingGuides(): Promise<CheckerResult> {
       alertsCreated += created;
       alertsSkipped += skipped;
       groupsChecked += checked;
-    } catch (error: unknown) {
-      console.error(`[MissingGuides] Error processing trip ${trip.id}:`, error);
+    } catch {
+      // intentionally ignored
     }
   }
 

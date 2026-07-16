@@ -560,10 +560,7 @@ async function sendCancellationEmailIfNeeded(
     stripe: responseData.stripe_refunded || 0,
     cash: responseData.cash_refunded || 0,
   };
-  const emailResult = await sendBookingCancellationEmail(bookingId, refundDetails);
-  if (!emailResult.success) {
-    console.warn('[CancelBookingModal] Failed to send cancellation email:', emailResult.error);
-  }
+  await sendBookingCancellationEmail(bookingId, refundDetails);
 }
 
 type PaymentLoaderState = {
@@ -588,7 +585,6 @@ function usePaymentLoader(isOpen: boolean, bookingId: string): PaymentLoaderStat
         setTotalPaid(data.totalPaid);
         setHasStripePayment(data.hasStripe);
       } catch (err: unknown) {
-        console.error('Error fetching payment data:', err);
         setFetchError(err instanceof Error ? err.message : 'Fout bij ophalen betalingsgegevens');
       } finally {
         setFetchingData(false);
@@ -693,7 +689,6 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
       onClose();
     }
   } catch (err: unknown) {
-    console.error('Error cancelling booking:', err);
     setError(
       err instanceof Error
         ? err.message

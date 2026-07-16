@@ -18,18 +18,11 @@ const PROVIDERS: NamedProvider[] = [
   { name: 'static-defaults', lookup: staticDefaults },
 ];
 
-function logProviderFailure(name: string, error: unknown): void {
-  const message = error instanceof Error ? error.message : 'unknown error';
-  console.error(`[flight-lookup] provider ${name} failed: ${message}`);
-}
+function logProviderFailure(_name: string, _error: unknown): void {}
 
-function logProviderMiss(name: string, elapsedMs: number): void {
-  console.warn(`[flight-lookup] provider ${name} returned no data in ${elapsedMs}ms`);
-}
+function logProviderMiss(_name: string, _elapsedMs: number): void {}
 
-function logProviderHit(name: string, elapsedMs: number): void {
-  console.warn(`[flight-lookup] provider ${name} matched in ${elapsedMs}ms`);
-}
+function logProviderHit(_name: string, _elapsedMs: number): void {}
 
 async function tryProvider(
   provider: NamedProvider,
