@@ -4,6 +4,7 @@ import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
 import { createOrganizationWithOrganizersAndUsers } from '@/lib/services/organization/organization-create-service';
+import { OrganizationBusinessRuleError } from '@/lib/services/organization/organization-errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createOrganizationWithOrganizersSchema } from '@/lib/validations';
@@ -67,6 +68,11 @@ export async function POST(request: NextRequest) {
       usersCreated: result.users.length,
     });
   } catch (error) {
+    if (error instanceof OrganizationBusinessRuleError) {
+      // Business-rule rejections carry curated Dutch messages meant for the
+      // admin UI; only unexpected errors stay generic.
+      return apiError(error.message, 422);
+    }
     return apiError(GENERIC_ERROR, 500, { error, context: 'admin-organisaties' });
   }
 }

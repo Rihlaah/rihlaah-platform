@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { OrganizationBusinessRuleError } from '@/lib/services/organization/organization-errors';
+
 const createServiceMock = vi.fn();
 vi.mock('@/lib/services/organization/organization-create-service', () => ({
   createOrganizationWithOrganizersAndUsers: (...args: unknown[]) => createServiceMock(...args),
@@ -124,6 +126,23 @@ describe('POST /api/admin/organisaties', () => {
     };
     expect(passed.createdBy).toBe('db-user-1');
     expect(passed.organization).not.toHaveProperty('created_by');
+  });
+
+  it('returns 422 with the curated message for business-rule rejections', async () => {
+    createServiceMock.mockRejectedValue(
+      new OrganizationBusinessRuleError(
+        'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
+      ),
+    );
+
+    const { POST } = await import('@/app/api/admin/organisaties/route');
+    const res = await POST(makeRequest({ organization: validOrganization, organizers: [] }));
+
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.error).toBe(
+      'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
+    );
   });
 
   it('returns a generic Dutch 500 when the service throws', async () => {
