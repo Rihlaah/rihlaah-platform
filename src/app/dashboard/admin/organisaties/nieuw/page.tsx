@@ -160,7 +160,12 @@ export default function NewOrganizationPage() {
       });
 
       if (!response.ok) {
-        setError('Er is een fout opgetreden bij het opslaan van de organisatie.');
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        setError(
+          response.status === 422 && body?.error
+            ? body.error
+            : 'Er is een fout opgetreden bij het opslaan van de organisatie.',
+        );
         return;
       }
 
