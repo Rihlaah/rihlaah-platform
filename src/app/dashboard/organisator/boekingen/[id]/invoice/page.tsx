@@ -13,6 +13,7 @@ import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
 interface InvoiceData {
   invoice: {
@@ -747,6 +748,7 @@ export default function InvoicePage() {
   const router = useRouter();
   const bookingId = params.id as string;
 
+  const { data: user, isPending: userPending } = useCurrentUser();
   const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -800,20 +802,10 @@ export default function InvoicePage() {
   }, [bookingId]);
 
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-        }
-      } catch {
-        router.push('/login');
-      }
-    };
-    getUser();
-  }, [router]);
+    if (!userPending && !user) {
+      router.push('/login');
+    }
+  }, [userPending, user, router]);
 
   useEffect(() => {
     loadInvoiceData();

@@ -6,8 +6,6 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { Check, FileText, Link2, Wallet } from 'lucide-react';
 
-import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
@@ -17,8 +15,14 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
-
-import type { UserWithOrganization } from '@/lib/types';
+import {
+  useBooking,
+  useBookingInvoices,
+  useCreateBookingPayment,
+  useResendBookingCompletionEmail,
+  useSendManualPaymentReminder,
+} from '@/hooks/queries/useBookings';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
 interface RoomSelectionItem {
   room_type_label: string;
@@ -372,35 +376,6 @@ function computeOutstandingAmount(booking: BookingDetail['booking']): number {
   }
   const paidAmount = sumPaidPayments(booking.payments ?? []);
   return (booking.total_amount ?? 0) - paidAmount;
-}
-
-// --- API helpers ---
-
-async function fetchAccessToken(): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('No session found');
-  }
-  return session.access_token;
-}
-
-function buildSupabaseBaseUrl(): string {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) {
-    throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
-  }
-  return supabaseUrl.replace(/\/$/, '');
-}
-
-async function parseErrorResponse(response: Response, fallback: string): Promise<string> {
-  try {
-    const errorData = (await response.json()) as { error?: { message?: string } };
-    return errorData.error?.message ?? fallback;
-  } catch {
-    return `HTTP ${response.status}: ${response.statusText}`;
-  }
 }
 
 // --- Sub-components ---
@@ -1092,45 +1067,13 @@ function PaymentModal(props: PaymentModalProps) {
 
 // --- Custom hooks ---
 
-interface BookingLoaderState {
-  bookingDetail: BookingDetail | null;
-  loading: boolean;
-  pageError: string | null;
-  invoices: Invoice[];
-  completionToken: CompletionToken | null;
-  loadBookingDetail: () => Promise<void>;
-  loadInvoices: () => Promise<void>;
-  loadCompletionToken: () => Promise<void>;
-  setPageError: (error: string | null) => void;
-}
-
-function useBookingLoader(bookingId: string, userId: string | undefined): BookingLoaderState {
-  const [bookingDetail, setBookingDetail] = useState<BookingDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+/**
+ * No dedicated query hook wraps `booking_completion_tokens` — kept as a
+ * manual read (verbatim query), gated on `bookingId` only now that
+ * booking/invoices are hook-driven with their own `enabled` gating.
+ */
+function useCompletionToken(bookingId: string) {
   const [completionToken, setCompletionToken] = useState<CompletionToken | null>(null);
-
-  const loadInvoices = useCallback(async () => {
-    try {
-      const accessToken = await fetchAccessToken();
-      const organizationId = getCurrentOrganizationId();
-      const headers: Record<string, string> = {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      };
-      if (organizationId) {
-        headers['X-Organization-Id'] = organizationId;
-      }
-      const response = await fetch(`/api/organizer/bookings/${bookingId}/invoices`, { headers });
-      if (response.ok) {
-        const data = (await response.json()) as { invoices?: Invoice[] };
-        setInvoices(data.invoices ?? []);
-      }
-    } catch {
-      // intentionally ignored
-    }
-  }, [bookingId]);
 
   const loadCompletionToken = useCallback(async () => {
     try {
@@ -1149,53 +1092,14 @@ function useBookingLoader(bookingId: string, userId: string | undefined): Bookin
     }
   }, [bookingId]);
 
-  const loadBookingDetail = useCallback(async () => {
-    try {
-      setLoading(true);
-      setPageError(null);
-      const accessToken = await fetchAccessToken();
-      const cleanUrl = buildSupabaseBaseUrl();
-      const response = await fetch(
-        `${cleanUrl}/functions/v1/organizer-booking-detail/${bookingId}`,
-        {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        },
-      );
-      if (!response.ok) {
-        const errorMessage = await parseErrorResponse(response, 'Failed to load booking details');
-        throw new Error(errorMessage);
-      }
-      const data = (await response.json()) as BookingDetail;
-      setBookingDetail(data);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
-      setPageError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [bookingId]);
-
   useEffect(() => {
-    if (!userId || !bookingId) {
+    if (!bookingId) {
       return;
     }
-    loadBookingDetail();
-    loadInvoices();
     loadCompletionToken();
-  }, [userId, bookingId, loadBookingDetail, loadInvoices, loadCompletionToken]);
+  }, [bookingId, loadCompletionToken]);
 
-  return {
-    bookingDetail,
-    loading,
-    pageError,
-    invoices,
-    completionToken,
-    loadBookingDetail,
-    loadInvoices,
-    loadCompletionToken,
-    setPageError,
-  };
+  return { completionToken, loadCompletionToken };
 }
 
 interface PaymentModalState {
@@ -1216,14 +1120,14 @@ interface PaymentModalState {
 }
 
 interface UsePaymentModalParams {
-  bookingDetail: BookingDetail | null;
-  loadBookingDetail: () => Promise<void>;
+  bookingDetail: BookingDetail | undefined;
+  refetchBookingDetail: () => void;
   setPageError: (error: string | null) => void;
 }
 
 function usePaymentModal({
   bookingDetail,
-  loadBookingDetail,
+  refetchBookingDetail,
   setPageError,
 }: UsePaymentModalParams): PaymentModalState {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -1231,8 +1135,8 @@ function usePaymentModal({
   const [paymentDescription, setPaymentDescription] = useState('Restbetaling');
   const [paymentProvider, setPaymentProvider] = useState<'cash' | 'online'>('online');
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
-  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null);
+  const createPaymentMutation = useCreateBookingPayment();
 
   const resetPaymentForm = useCallback(() => {
     setPaymentAmount('');
@@ -1256,8 +1160,8 @@ function usePaymentModal({
   const closePaymentModal = useCallback(() => {
     setIsPaymentModalOpen(false);
     resetPaymentForm();
-    loadBookingDetail();
-  }, [loadBookingDetail, resetPaymentForm]);
+    refetchBookingDetail();
+  }, [refetchBookingDetail, resetPaymentForm]);
 
   const handleAddPayment = useCallback(async () => {
     if (!bookingDetail?.booking) {
@@ -1268,44 +1172,26 @@ function usePaymentModal({
       setPageError('Voer een geldig bedrag in');
       return;
     }
-    setIsSubmittingPayment(true);
     setPageError(null);
     try {
-      const accessToken = await fetchAccessToken();
-      const cleanUrl = buildSupabaseBaseUrl();
       const paymentType = derivePaymentType(paymentDescription);
-      const response = await fetch(`${cleanUrl}/functions/v1/organizer-payment-create`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          booking_id: bookingDetail.booking.id,
-          amount,
-          description: paymentDescription,
-          provider: paymentProvider,
-          payment_type: paymentType,
-        }),
+      const data = await createPaymentMutation.mutateAsync({
+        bookingId: bookingDetail.booking.id,
+        amount,
+        description: paymentDescription,
+        provider: paymentProvider,
+        paymentType,
       });
-      if (!response.ok) {
-        const errorMessage = await parseErrorResponse(
-          response,
-          'Fout bij het aanmaken van betaling',
-        );
-        throw new Error(errorMessage);
-      }
-      const data = (await response.json()) as { payment_link?: string };
       if (paymentProvider === 'cash') {
         closePaymentModal();
       } else if (data.payment_link) {
         setGeneratedLink(data.payment_link);
-        loadBookingDetail();
       } else {
         throw new Error('Geen betaallink ontvangen');
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
       setPageError(message);
-    } finally {
-      setIsSubmittingPayment(false);
     }
   }, [
     bookingDetail,
@@ -1313,7 +1199,7 @@ function usePaymentModal({
     paymentDescription,
     paymentProvider,
     closePaymentModal,
-    loadBookingDetail,
+    createPaymentMutation,
     setPageError,
   ]);
 
@@ -1333,7 +1219,7 @@ function usePaymentModal({
     paymentDescription,
     paymentProvider,
     generatedLink,
-    isSubmittingPayment,
+    isSubmittingPayment: createPaymentMutation.isPending,
     copiedPaymentId,
     openPaymentModal,
     closePaymentModal,
@@ -1364,7 +1250,7 @@ interface BookingActionsState {
 
 interface UseBookingActionsParams {
   bookingId: string;
-  bookingDetail: BookingDetail | null;
+  bookingDetail: BookingDetail | undefined;
   loadCompletionToken: () => Promise<void>;
 }
 
@@ -1373,7 +1259,6 @@ function useBookingActions({
   bookingDetail,
   loadCompletionToken,
 }: UseBookingActionsParams): BookingActionsState {
-  const [isResendingEmail, setIsResendingEmail] = useState(false);
   const [resendMessage, setResendMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -1382,13 +1267,13 @@ function useBookingActions({
   const [selectedDeadline, setSelectedDeadline] = useState<string>('48 uur');
   const [customDeadlineValue, setCustomDeadlineValue] = useState<string>('');
   const [customDeadlineUnit, setCustomDeadlineUnit] = useState<'dagen' | 'uur'>('dagen');
-  const [isSendingReminder, setIsSendingReminder] = useState(false);
+  const resendEmailMutation = useResendBookingCompletionEmail();
+  const reminderMutation = useSendManualPaymentReminder();
 
   const handleResendCompletionEmail = useCallback(async () => {
-    setIsResendingEmail(true);
     setResendMessage(null);
     try {
-      const result = await resendBookingCompletionEmail(bookingId);
+      const result = await resendEmailMutation.mutateAsync(bookingId);
       if (result.success) {
         setResendMessage({ type: 'success', text: result.message });
         loadCompletionToken();
@@ -1399,23 +1284,20 @@ function useBookingActions({
     } catch {
       setResendMessage({ type: 'error', text: 'Er is een fout opgetreden' });
       setTimeout(() => setResendMessage(null), 5000);
-    } finally {
-      setIsResendingEmail(false);
     }
-  }, [bookingId, loadCompletionToken]);
+  }, [bookingId, loadCompletionToken, resendEmailMutation]);
 
   const handleSendPaymentReminder = useCallback(async () => {
     if (!bookingDetail?.booking) {
       return;
     }
-    setIsSendingReminder(true);
     setResendMessage(null);
     try {
       const deadlineString =
         selectedDeadline === 'Anders' && customDeadlineValue && customDeadlineUnit
           ? `${customDeadlineValue} ${customDeadlineUnit}`
           : selectedDeadline;
-      const result = await sendManualPaymentReminder(bookingId, deadlineString);
+      const result = await reminderMutation.mutateAsync({ bookingId, deadline: deadlineString });
       if (result.success) {
         setResendMessage({ type: 'success', text: result.message });
         setIsPaymentReminderModalOpen(false);
@@ -1433,10 +1315,15 @@ function useBookingActions({
         text: 'Er is een fout opgetreden bij het versturen van de betalingsherinnering.',
       });
       setTimeout(() => setResendMessage(null), 5000);
-    } finally {
-      setIsSendingReminder(false);
     }
-  }, [bookingDetail, bookingId, selectedDeadline, customDeadlineValue, customDeadlineUnit]);
+  }, [
+    bookingDetail,
+    bookingId,
+    selectedDeadline,
+    customDeadlineValue,
+    customDeadlineUnit,
+    reminderMutation,
+  ]);
 
   const closeReminderModal = useCallback(() => {
     setIsPaymentReminderModalOpen(false);
@@ -1446,13 +1333,13 @@ function useBookingActions({
   }, []);
 
   return {
-    isResendingEmail,
+    isResendingEmail: resendEmailMutation.isPending,
     resendMessage,
     isPaymentReminderModalOpen,
     selectedDeadline,
     customDeadlineValue,
     customDeadlineUnit,
-    isSendingReminder,
+    isSendingReminder: reminderMutation.isPending,
     handleResendCompletionEmail,
     handleSendPaymentReminder,
     closeReminderModal,
@@ -1614,48 +1501,36 @@ function ErrorScreen({ message }: ErrorScreenProps) {
 export default function BookingDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const [user, setUser] = useState<UserWithOrganization | null>(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
 
   const bookingId = params.id as string;
 
+  const { data: user, isPending: userPending } = useCurrentUser();
+
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        const { userService } = await import('@/lib/database');
-        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-        setUser(userData);
-      } catch {
-        router.push('/login');
-      }
-    };
-    fetchUser();
-  }, [router]);
+    if (!userPending && !user) {
+      router.push('/login');
+    }
+  }, [userPending, user, router]);
 
-  const {
+  const bookingQuery = useBooking(bookingId);
+  const bookingDetail = bookingQuery.data as BookingDetail | undefined;
+  const invoicesQuery = useBookingInvoices(bookingId);
+  const invoices = (invoicesQuery.data ?? []) as unknown as Invoice[];
+  const { completionToken, loadCompletionToken } = useCompletionToken(bookingId);
+
+  const [manualPageError, setManualPageError] = useState<string | null>(null);
+  const pageError = manualPageError ?? bookingQuery.error?.message ?? null;
+
+  const paymentModal = usePaymentModal({
     bookingDetail,
-    loading,
-    pageError,
-    invoices,
-    completionToken,
-    loadBookingDetail,
-    loadInvoices,
-    loadCompletionToken,
-    setPageError,
-  } = useBookingLoader(bookingId, user?.organization_id);
-
-  const paymentModal = usePaymentModal({ bookingDetail, loadBookingDetail, setPageError });
+    refetchBookingDetail: bookingQuery.refetch,
+    setPageError: setManualPageError,
+  });
 
   const bookingActions = useBookingActions({ bookingId, bookingDetail, loadCompletionToken });
 
-  if (loading) {
+  if (bookingQuery.isPending) {
     return <LoadingScreen />;
   }
 
@@ -1702,11 +1577,7 @@ export default function BookingDetailPage() {
           onNavigate={(path) => router.push(path)}
         />
 
-        <BookingNotesSection
-          bookingId={bookingId}
-          notes={booking.notes ?? []}
-          onNotesChange={loadBookingDetail}
-        />
+        <BookingNotesSection bookingId={bookingId} notes={booking.notes ?? []} />
 
         <BeheerCard
           booking={booking}
@@ -1725,10 +1596,6 @@ export default function BookingDetailPage() {
         onClose={() => setIsCancelModalOpen(false)}
         bookingId={bookingId}
         bookingNumber={booking.booking_number}
-        onSuccess={() => {
-          loadBookingDetail();
-          loadInvoices();
-        }}
       />
 
       <PaymentReminderModal

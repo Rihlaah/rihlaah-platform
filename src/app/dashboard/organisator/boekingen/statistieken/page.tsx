@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -15,14 +15,12 @@ import {
   YAxis,
 } from 'recharts';
 
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
-import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
-
-import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useOrganizerStatistics } from '@/hooks/queries/useStats';
 
 interface StatsData {
   kpis: {
@@ -313,85 +311,47 @@ function TopTripsList({ topTrips }: TopTripsListProps) {
   );
 }
 
-export default function StatistiekenPage() {
+interface StatistiekenPageData {
+  statsData: StatsData | null;
+  loading: boolean;
+  pageError: string | null;
+}
+
+function useStatistiekenData(
+  dateRange: DateRange,
+  customStartDate: string,
+  customEndDate: string,
+): StatistiekenPageData {
   const router = useRouter();
-  const [user, setUser] = useState<SupabaseUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
-  const [statsData, setStatsData] = useState<StatsData | null>(null);
+  const { data: user, isPending: userPending } = useCurrentUser();
+
+  const { start, end } = resolveDateRange(dateRange, customStartDate, customEndDate);
+  const statsQuery = useOrganizerStatistics(user?.organization_id ?? null, { start, end });
+
+  useEffect(() => {
+    if (!userPending && !user) {
+      router.push('/login');
+    }
+  }, [userPending, user, router]);
+
+  return {
+    statsData: (statsQuery.data as StatsData | undefined) ?? null,
+    loading: userPending || statsQuery.isPending,
+    pageError: statsQuery.error?.message ?? null,
+  };
+}
+
+export default function StatistiekenPage() {
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
   const [chartView, setChartView] = useState<ChartView>('revenue');
 
-  const loadStats = useCallback(async () => {
-    try {
-      setLoading(true);
-      setPageError(null);
-
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('No session found');
-      }
-
-      const { start, end } = resolveDateRange(dateRange, customStartDate, customEndDate);
-
-      const organizationId = getCurrentOrganizationId();
-      const headers: Record<string, string> = {
-        Authorization: `Bearer ${session.access_token}`,
-        'Content-Type': 'application/json',
-      };
-      if (organizationId) {
-        headers['X-Organization-Id'] = organizationId;
-      }
-      const response = await fetch(
-        `/api/organizer/statistieken?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`,
-        { headers },
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const data: StatsData = await response.json();
-      setStatsData(data);
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het laden van de statistieken';
-      setPageError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [dateRange, customStartDate, customEndDate]);
-
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        setUser(authUser);
-      } catch {
-        router.push('/login');
-      }
-    };
-    getUser();
-  }, [router]);
-
-  useEffect(() => {
-    if (user) {
-      loadStats();
-    }
-  }, [user, loadStats]);
+  const { statsData, loading, pageError } = useStatistiekenData(
+    dateRange,
+    customStartDate,
+    customEndDate,
+  );
 
   if (loading && !statsData) {
     return (
