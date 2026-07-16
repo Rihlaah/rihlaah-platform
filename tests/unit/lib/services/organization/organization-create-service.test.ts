@@ -142,6 +142,7 @@ const USER_COUNT = 'users:select:await:true';
 const USER_EXISTS = 'users:select:maybeSingle:false';
 const USER_INSERT = 'users:insert:single:false';
 const USER_ROLLBACK_FETCH = 'users:select:single:false';
+const USER_UPDATE = 'users:update:single:false';
 const USER_DELETE = 'users:delete:await:false';
 
 beforeEach(() => {
@@ -292,5 +293,73 @@ describe('createOrganizationWithOrganizersAndUsers', () => {
       (c) => c.table === 'users' && c.op === 'delete' && c.filters.id === 'user-1',
     );
     expect(deletedFirstUser).toBe(true);
+  });
+
+  it('omits the organization status when the form leaves it unselected', async () => {
+    responses = { [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }) };
+
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+    await createOrganizationWithOrganizersAndUsers({
+      organization: { ...baseOrganization, status: '' },
+      organizers: [],
+      createdBy: 'db-user-1',
+    });
+
+    const orgInsert = calls.find((c) => c.table === 'organizations' && c.op === 'insert');
+    // undefined is stripped at serialization, so the column falls back to its
+    // DB default ('pending') instead of tripping organizations_status_check.
+    expect(orgInsert?.payload?.status).toBeUndefined();
+  });
+
+  it('defaults organizer status to active when the form leaves it unselected', async () => {
+    getLimitsMock.mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: -1 });
+    createAuthUserMock.mockResolvedValueOnce({ success: true, userId: 'auth-1' });
+
+    responses = {
+      [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }),
+      [SUB_INSERT]: () => ({ data: { id: 'sub-1' }, error: null }),
+      [USER_COUNT]: () => ({ count: 0, error: null }),
+      [USER_EXISTS]: () => ({ data: null, error: null }),
+      [USER_INSERT]: () => ({ data: { id: 'user-1' }, error: null }),
+    };
+
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+    await createOrganizationWithOrganizersAndUsers({
+      organization: { ...baseOrganization, subscription_plan: 'plan-1' },
+      organizers: [{ ...organizer('one@x.test'), status: '' }],
+      createdBy: 'db-user-1',
+    });
+
+    const userInsert = calls.find((c) => c.table === 'users' && c.op === 'insert');
+    // users_status_check only allows active/inactive and the users.status column default is
+    // still the pre-rename 'actief', so the service must send an explicit valid value.
+    expect(userInsert?.payload?.status).toBe('active');
+  });
+
+  it('leaves the existing status untouched when updating a user with an unselected status', async () => {
+    getLimitsMock.mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: -1 });
+    createAuthUserMock.mockResolvedValueOnce({ success: true, userId: 'auth-1' });
+
+    responses = {
+      [ORG_INSERT]: () => ({ data: { id: 'org-1' }, error: null }),
+      [SUB_INSERT]: () => ({ data: { id: 'sub-1' }, error: null }),
+      [USER_COUNT]: () => ({ count: 0, error: null }),
+      [USER_EXISTS]: () => ({ data: { id: 'user-1', role: ['pilgrim'] }, error: null }),
+      [USER_UPDATE]: () => ({
+        data: { id: 'user-1', role: ['pilgrim', 'organizer'] },
+        error: null,
+      }),
+    };
+
+    const { createOrganizationWithOrganizersAndUsers } = await importService();
+    await createOrganizationWithOrganizersAndUsers({
+      organization: { ...baseOrganization, subscription_plan: 'plan-1' },
+      organizers: [{ ...organizer('one@x.test'), status: '' }],
+      createdBy: 'db-user-1',
+    });
+
+    const userUpdate = calls.find((c) => c.table === 'users' && c.op === 'update');
+    expect(userUpdate).toBeDefined();
+    expect(userUpdate?.payload?.status).toBeUndefined();
   });
 });

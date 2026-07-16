@@ -55,7 +55,9 @@ async function insertOrganization(formData: OrganizationFormData): Promise<Organ
       phone: formData.phone,
       city: formData.city,
       mobile: formData.mobile,
-      status: formData.status,
+      // The form defaults status to '', which violates organizations_status_check;
+      // omit it so the column default ('pending') applies.
+      status: formData.status || undefined,
       contact_first_name: formData.contactFirstName,
       contact_last_name: formData.contactLastName,
       contact_mobile: formData.contactMobile,
@@ -173,7 +175,9 @@ async function updateUserWithOrganizerRole(
       first_name: formData.first_name,
       last_name: formData.last_name,
       mobile: formData.mobile,
-      status: formData.status,
+      // '' means "not selected" — leave the existing status untouched rather than
+      // writing a value users_status_check rejects.
+      status: formData.status || undefined,
       updated_at: new Date().toISOString(),
     })
     .eq('id', existingUser.id)
@@ -216,7 +220,9 @@ async function insertOrganizerUser(params: OrganizerUserParams): Promise<Organiz
       mobile: formData.mobile,
       role: ['organizer'],
       organization_id: organizationId,
-      status: formData.status,
+      // '' violates users_status_check, and the users.status column default is still the
+      // pre-rename 'actief' (also invalid), so an explicit fallback is required here.
+      status: formData.status || 'active',
       created_by: createdBy,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
