@@ -34,8 +34,20 @@ export {
   phoneSchema,
   uuidSchema,
 } from './common.schema';
-export type { BookingNoteInput, UpdateUserInput } from './organization.schema';
-export { bookingNoteSchema, updateUserSchema } from './organization.schema';
+export type {
+  BookingNoteInput,
+  CreateOrganizationWithOrganizersInput,
+  OrganizationFormDataInput,
+  OrganizerFormDataInput,
+  UpdateUserInput,
+} from './organization.schema';
+export {
+  bookingNoteSchema,
+  createOrganizationWithOrganizersSchema,
+  organizationFormDataSchema,
+  organizerFormDataSchema,
+  updateUserSchema,
+} from './organization.schema';
 export type { UpdatePilgrimInput } from './pilgrim.schema';
 export { updatePilgrimSchema } from './pilgrim.schema';
 export type { CreateTripInput, TripFormDataInput } from './trip.schema';
