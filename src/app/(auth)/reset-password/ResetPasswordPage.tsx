@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { decideRecoverySessionStrategy, establishRecoverySession } from '@/lib/auth/reset-password';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 
@@ -28,32 +29,6 @@ function isDashboardUser(roles: string[] | null): boolean {
 
 function isAppOnlyUser(roles: string[] | null): boolean {
   return roles?.some((role) => role === 'guide' || role === 'pilgrim') ?? false;
-}
-
-async function tryHashSessionFallback(): Promise<boolean> {
-  const hash = typeof window !== 'undefined' ? window.location.hash : '';
-  if (!hash || !hash.includes('access_token')) {
-    return false;
-  }
-
-  try {
-    const params = new URLSearchParams(hash.substring(1));
-    const accessToken = params.get('access_token');
-    const refreshToken = params.get('refresh_token');
-
-    if (!accessToken || !refreshToken) {
-      return false;
-    }
-
-    const { data, error } = await supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
-    });
-
-    return !error && !!data.session;
-  } catch {
-    return false;
-  }
 }
 
 function LoadingView() {
@@ -284,18 +259,34 @@ async function submitPasswordChange(options: SubmitPasswordOptions) {
   }
 }
 
+const recoveryAuthClient = {
+  setSession: (credentials: { access_token: string; refresh_token: string }) =>
+    supabase.auth.setSession(credentials),
+  exchangeCodeForSession: (authCode: string) => supabase.auth.exchangeCodeForSession(authCode),
+};
+
 function useSessionInit(setIsValidSession: (value: boolean) => void) {
   useEffect(() => {
     const initSession = async () => {
+      // Apply recovery credentials from the URL BEFORE reusing any existing
+      // session. A pre-existing session may belong to a different account, and
+      // reusing it would change the wrong user's password.
+      const strategy = decideRecoverySessionStrategy({
+        hash: typeof window !== 'undefined' ? window.location.hash : '',
+        search: typeof window !== 'undefined' ? window.location.search : '',
+      });
+      if (strategy.kind !== 'none') {
+        const established = await establishRecoverySession(recoveryAuthClient, strategy);
+        if (established) {
+          setIsValidSession(true);
+        }
+        return;
+      }
+
       const {
         data: { session },
       } = await supabase.auth.getSession();
       if (session) {
-        setIsValidSession(true);
-        return;
-      }
-      const hashResult = await tryHashSessionFallback();
-      if (hashResult) {
         setIsValidSession(true);
       }
     };
