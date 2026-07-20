@@ -129,3 +129,15 @@ export function resolveSuccessCopyVariant(roles: string[] | null): SuccessCopyVa
 
   return 'neutral';
 }
+
+/**
+ * Whether an auth-state-change event should mark the reset session valid.
+ * Only genuinely recovery-relevant events qualify: PASSWORD_RECOVERY (the
+ * recovery link was consumed) and SIGNED_IN (e.g. supabase-js's auto
+ * detectSessionInUrl won the `?code=` exchange). Crucially, INITIAL_SESSION
+ * must NOT qualify — it fires with any pre-existing (possibly wrong-account)
+ * session and would let a stale session hijack the password update.
+ */
+export function shouldValidateFromAuthEvent(event: string): boolean {
+  return event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN';
+}

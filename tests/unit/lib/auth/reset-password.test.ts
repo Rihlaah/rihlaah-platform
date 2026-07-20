@@ -7,6 +7,7 @@ import {
   parseRecoveryCode,
   type RecoveryAuthClient,
   resolveSuccessCopyVariant,
+  shouldValidateFromAuthEvent,
 } from '@/lib/auth/reset-password';
 
 describe('parseHashRecoveryTokens', () => {
@@ -181,5 +182,27 @@ describe('resolveSuccessCopyVariant', () => {
 
   it('returns neutral for an empty role list', () => {
     expect(resolveSuccessCopyVariant([])).toBe('neutral');
+  });
+});
+
+describe('shouldValidateFromAuthEvent', () => {
+  it('validates on PASSWORD_RECOVERY', () => {
+    expect(shouldValidateFromAuthEvent('PASSWORD_RECOVERY')).toBe(true);
+  });
+
+  it('validates on SIGNED_IN', () => {
+    expect(shouldValidateFromAuthEvent('SIGNED_IN')).toBe(true);
+  });
+
+  it('does NOT validate on INITIAL_SESSION (a stale session must not pass)', () => {
+    expect(shouldValidateFromAuthEvent('INITIAL_SESSION')).toBe(false);
+  });
+
+  it('does NOT validate on TOKEN_REFRESHED', () => {
+    expect(shouldValidateFromAuthEvent('TOKEN_REFRESHED')).toBe(false);
+  });
+
+  it('does NOT validate on SIGNED_OUT', () => {
+    expect(shouldValidateFromAuthEvent('SIGNED_OUT')).toBe(false);
   });
 });

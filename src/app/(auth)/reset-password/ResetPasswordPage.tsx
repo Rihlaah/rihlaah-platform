@@ -7,7 +7,9 @@ import { useRouter } from 'next/navigation';
 import {
   decideRecoverySessionStrategy,
   establishRecoverySession,
+  type RecoverySessionStrategy,
   resolveSuccessCopyVariant,
+  shouldValidateFromAuthEvent,
 } from '@/lib/auth/reset-password';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
@@ -270,7 +272,51 @@ const recoveryAuthClient = {
   exchangeCodeForSession: (authCode: string) => supabase.auth.exchangeCodeForSession(authCode),
 };
 
-function useSessionInit(setIsValidSession: (value: boolean) => void) {
+async function getSessionUserId(): Promise<string | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session?.user?.id ?? null;
+}
+
+interface RecoveryInitHandlers {
+  setIsValidSession: (value: boolean) => void;
+  setError: (message: string) => void;
+}
+
+// Recovery credentials are present in the URL. Establish the recovery session
+// and NEVER fall back to a pre-existing (possibly wrong-account) session: a
+// stale session must not be reused to change the wrong user's password.
+async function initFromRecoveryCredentials(
+  strategy: Exclude<RecoverySessionStrategy, { kind: 'none' }>,
+  handlers: RecoveryInitHandlers,
+): Promise<void> {
+  const preExistingUserId = await getSessionUserId();
+
+  const established = await establishRecoverySession(recoveryAuthClient, strategy);
+  if (established) {
+    handlers.setIsValidSession(true);
+    return;
+  }
+
+  // Establishment failed. supabase-js's auto detectSessionInUrl may still have
+  // won the `?code=` exchange race and minted the recovery session. Trust the
+  // current session ONLY when it belongs to a different user than the
+  // pre-existing one — i.e. it was freshly minted from the recovery link, not a
+  // stale login left over from before.
+  const currentUserId = await getSessionUserId();
+  if (currentUserId && currentUserId !== preExistingUserId) {
+    handlers.setIsValidSession(true);
+    return;
+  }
+
+  handlers.setError('De herstel-link is ongeldig of verlopen. Vraag een nieuwe link aan.');
+}
+
+function useSessionInit(
+  setIsValidSession: (value: boolean) => void,
+  setError: (message: string) => void,
+) {
   useEffect(() => {
     const initSession = async () => {
       // Apply recovery credentials from the URL BEFORE reusing any existing
@@ -281,13 +327,12 @@ function useSessionInit(setIsValidSession: (value: boolean) => void) {
         search: typeof window !== 'undefined' ? window.location.search : '',
       });
       if (strategy.kind !== 'none') {
-        const established = await establishRecoverySession(recoveryAuthClient, strategy);
-        if (established) {
-          setIsValidSession(true);
-        }
+        await initFromRecoveryCredentials(strategy, { setIsValidSession, setError });
         return;
       }
 
+      // No recovery params in the URL: reuse an existing session. This covers a
+      // page refresh after the recovery link was already consumed.
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -300,14 +345,14 @@ function useSessionInit(setIsValidSession: (value: boolean) => void) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' || session) {
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (shouldValidateFromAuthEvent(event)) {
         setIsValidSession(true);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [setIsValidSession]);
+  }, [setIsValidSession, setError]);
 }
 
 function ResetPasswordForm() {
@@ -320,7 +365,7 @@ function ResetPasswordForm() {
   const [isValidSession, setIsValidSession] = useState(false);
   const router = useRouter();
 
-  useSessionInit(setIsValidSession);
+  useSessionInit(setIsValidSession, setError);
 
   const handleResetPassword = (event: React.FormEvent) => {
     event.preventDefault();
