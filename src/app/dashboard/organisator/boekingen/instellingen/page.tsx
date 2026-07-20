@@ -1,14 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import DOMPurify from 'dompurify';
 
-import { userService } from '@/lib/database';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
-import { supabase } from '@/lib/supabase/client';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -16,6 +13,12 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import RichTextEditor from '@/components/ui/RichTextEditor';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useOrgBookingSettings,
+  useUpdateOrgBookingSettings,
+  useUploadOrgBrandingImage,
+} from '@/hooks/queries/useSettings';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 
@@ -92,40 +95,7 @@ interface OrganizationBookingSettings {
   updated_at?: string;
 }
 
-interface AuthenticatedUser {
-  id: string;
-  organization_id?: string;
-  [key: string]: unknown;
-}
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function buildEdgeFunctionUrl(path: string): string {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) {
-    throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
-  }
-  return `${supabaseUrl.replace(/\/$/, '')}${path}`;
-}
-
-async function getAccessToken(): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('No session found');
-  }
-  return session.access_token;
-}
-
-async function extractApiErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const errorData = await response.json();
-    return (errorData.error?.message as string) || fallback;
-  } catch {
-    return `HTTP ${response.status}: ${response.statusText}`;
-  }
-}
 
 function generateId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
@@ -1809,30 +1779,46 @@ function ReisinformatieSection({
   );
 }
 
-// ─── Upload handlers ───────────────────────────────────────────────────────────
-
-async function uploadImageToApi(apiPath: string, formData: FormData): Promise<string> {
-  const response = await fetch(apiPath, { method: 'POST', body: formData });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error((errorData.error as string) || 'Upload mislukt');
-  }
-
-  const data = await response.json();
-  return data.url as string;
-}
-
 // ─── Main page component ───────────────────────────────────────────────────────
 
-export default function BoekingenInstellingenPage() {
+function useInstellingenSettings() {
   const router = useRouter();
-  const [user, setUser] = useState<AuthenticatedUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const organizationId = user?.organization_id ?? null;
+  const settingsQuery = useOrgBookingSettings(organizationId ?? '');
+  const updateSettingsMutation = useUpdateOrgBookingSettings(organizationId ?? '');
+  const uploadBrandingMutation = useUploadOrgBrandingImage(organizationId ?? '');
+
+  useEffect(() => {
+    if (!userPending && !user) {
+      router.push('/login');
+    }
+  }, [userPending, user, router]);
+
+  return {
+    user,
+    organizationId,
+    settings: (settingsQuery.data ?? null) as OrganizationBookingSettings | null,
+    settingsError: settingsQuery.error,
+    loading: userPending || (!!organizationId && settingsQuery.isPending),
+    updateSettingsMutation,
+    uploadBrandingMutation,
+  };
+}
+
+export default function BoekingenInstellingenPage() {
+  const {
+    user,
+    organizationId,
+    settings,
+    settingsError,
+    loading,
+    updateSettingsMutation,
+    uploadBrandingMutation,
+  } = useInstellingenSettings();
   const [saving, setSaving] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [settings, setSettings] = useState<OrganizationBookingSettings | null>(null);
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<OrganizationBookingSettings>({});
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -1843,86 +1829,26 @@ export default function BoekingenInstellingenPage() {
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
 
-  const loadSettings = useCallback(async (organizationId: string) => {
-    try {
-      setLoading(true);
-      setPageError(null);
-      const accessToken = await getAccessToken();
-      const params = new URLSearchParams({ organization_id: organizationId });
-      const url = `${buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking')}?${params}`;
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      });
-      if (!response.ok) {
-        const errorMessage = await extractApiErrorMessage(response, 'Failed to load settings');
-        throw new Error(errorMessage);
-      }
-      const data = await response.json();
-      setSettings((data.data as OrganizationBookingSettings) || {});
-    } catch (err: unknown) {
+  useEffect(() => {
+    if (settingsError) {
       setPageError(
-        err instanceof Error
-          ? err.message
+        settingsError instanceof Error
+          ? settingsError.message
           : 'Er is een fout opgetreden bij het laden van de instellingen',
       );
-    } finally {
-      setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-        setUser(userData as unknown as AuthenticatedUser);
-        if (userData?.organization_id) {
-          await loadSettings(userData.organization_id as string);
-        }
-      } catch {
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getUser();
-  }, [router, loadSettings]);
+  }, [settingsError]);
 
   const handleSaveSettings = async () => {
-    if (!user?.organization_id) {
+    if (!organizationId) {
       return;
     }
     try {
       setSaving(true);
       setPageError(null);
       setSuccess(null);
-      const accessToken = await getAccessToken();
-      const params = new URLSearchParams({ organization_id: user.organization_id });
-      const url = `${buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking')}?${params}`;
       const payload = buildPayload(editFormData);
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) {
-        const errorMessage = await extractApiErrorMessage(response, 'Failed to save settings');
-        throw new Error(errorMessage);
-      }
-      const data = await response.json();
-      setSettings(data.data as OrganizationBookingSettings);
+      await updateSettingsMutation.mutateAsync(payload);
       setEditingSection(null);
       setEditFormData({});
       setSuccess('Instellingen succesvol opgeslagen');
@@ -1996,10 +1922,11 @@ export default function BoekingenInstellingenPage() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('organizationId', user.organization_id as string);
-      const logoUrl = await uploadImageToApi('/api/upload/organization-logo', formData);
-      setSettings((prev) => (prev ? { ...prev, branding_logo_url: logoUrl } : null));
+      const logoUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/organization-logo',
+        formData,
+      });
       setEditFormData((prev) => ({ ...prev, branding_logo_url: logoUrl }));
-      await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
       setPageError(
         err instanceof Error
@@ -2027,10 +1954,11 @@ export default function BoekingenInstellingenPage() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('organizationId', user.organization_id as string);
-      const headerUrl = await uploadImageToApi('/api/upload/organization-header-image', formData);
-      setSettings((prev) => (prev ? { ...prev, branding_header_image_url: headerUrl } : null));
+      const headerUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/organization-header-image',
+        formData,
+      });
       setEditFormData((prev) => ({ ...prev, branding_header_image_url: headerUrl }));
-      await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
       setPageError(
         err instanceof Error
@@ -2096,7 +2024,10 @@ export default function BoekingenInstellingenPage() {
       formData.append('file', file);
       formData.append('organizationId', user!.organization_id as string);
       formData.append('roomTypeName', roomName);
-      const imageUrl = await uploadImageToApi('/api/upload/room-type-image', formData);
+      const imageUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/room-type-image',
+        formData,
+      });
       const updated = [...rooms];
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('default_room_config', updated);
@@ -2149,7 +2080,10 @@ export default function BoekingenInstellingenPage() {
       formData.append('file', file);
       formData.append('organizationId', user!.organization_id as string);
       formData.append('extraName', extraName);
-      const imageUrl = await uploadImageToApi('/api/upload/extra-image', formData);
+      const imageUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/extra-image',
+        formData,
+      });
       const updated = [...extras];
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('extras_config', updated);

@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { subscriptionPlanService } from '@/lib/database';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
+import { useCreatePlan } from '@/hooks/queries/useSubscriptions';
 
 import type { SubscriptionPlanFormData } from '@/lib/types';
 
@@ -41,18 +41,18 @@ export default function NieuwPlanPage() {
   const [pricePerPaxInput, setPricePerPaxInput] = useState<string>('0');
   const [organizersInput, setOrganizersInput] = useState<string>('1');
   const [actieveReizenInput, setActieveReizenInput] = useState<string>('1');
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const createPlanMutation = useCreatePlan();
+  const saving = createPlanMutation.isPending;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setError('');
 
     const pricePerPax = pricePerPaxInput === '' ? 0 : parseFloat(pricePerPaxInput) || 0;
     if (pricePerPax < 0) {
       setError('Prijs per pelgrim moet een positief getal zijn.');
-      setSaving(false);
       return;
     }
 
@@ -64,12 +64,10 @@ export default function NieuwPlanPage() {
         organizersInput,
         actieveReizenInput,
       });
-      await subscriptionPlanService.create(submitData);
+      await createPlanMutation.mutateAsync(submitData);
       router.push('/dashboard/admin/abonnementen');
     } catch {
       setError('Er is een fout opgetreden bij het aanmaken van het plan.');
-    } finally {
-      setSaving(false);
     }
   };
 

@@ -2,7 +2,29 @@ import { Resend } from 'resend';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-export const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazily construct the Resend client. Building it at module-eval time throws
+// when RESEND_API_KEY is absent (e.g. the security-test CI env), which crashes
+// SSR for every page whose module graph transitively imports this file — even
+// pages that never send email. Defer construction to first use so the key is
+// only required when an email is actually sent.
+let resendClient: Resend | null = null;
+
+function getResendClient(): Resend {
+  if (!resendClient) {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      throw new Error('RESEND_API_KEY is not set');
+    }
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}
+
+export const resend: Pick<Resend, 'emails'> = {
+  get emails() {
+    return getResendClient().emails;
+  },
+};
 
 interface LogEmailToDBParams {
   bookingId?: string | null;

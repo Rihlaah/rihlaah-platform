@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -20,6 +20,7 @@ import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useAdminStatistics } from '@/hooks/queries/useAdmin';
 
 import type { User } from '@supabase/supabase-js';
 
@@ -413,12 +414,30 @@ function BetalingsStatusCard({ paymentStatus }: { paymentStatus: StatsData['paym
   );
 }
 
+/** Builds the user-facing error message for a failed statistics fetch. */
+function getStatsErrorMessage(statsError: unknown): string | null {
+  if (!statsError) {
+    return null;
+  }
+
+  return statsError instanceof Error
+    ? statsError.message
+    : 'Er is een fout opgetreden bij het laden van de statistieken';
+}
+
+/** Whether the statistics page should show its loading state. */
+function isStatisticsLoading(
+  authLoading: boolean,
+  hasUser: boolean,
+  statsPending: boolean,
+): boolean {
+  return authLoading || (hasUser && statsPending);
+}
+
 export default function AdminStatistiekenPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [statsData, setStatsData] = useState<StatsData | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
@@ -435,6 +454,7 @@ export default function AdminStatistiekenPage() {
           return;
         }
         setUser(authUser);
+        setAuthLoading(false);
       } catch {
         router.push('/login');
       }
@@ -442,53 +462,14 @@ export default function AdminStatistiekenPage() {
     getUser();
   }, [router]);
 
-  const loadStats = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('No session found');
-      }
-
-      const { start, end } = computeDateRange(dateRange, customStartDate, customEndDate);
-
-      const response = await fetch(
-        `/api/admin/statistieken?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`,
-        {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      setStatsData(data);
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het laden van de statistieken',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [dateRange, customStartDate, customEndDate]);
-
-  useEffect(() => {
-    if (user) {
-      loadStats();
-    }
-  }, [user, loadStats]);
+  const { start, end } = useMemo(
+    () => computeDateRange(dateRange, customStartDate, customEndDate),
+    [dateRange, customStartDate, customEndDate],
+  );
+  const statsQuery = useAdminStatistics({ start, end });
+  const statsData = statsQuery.data as StatsData | undefined;
+  const error = getStatsErrorMessage(statsQuery.error);
+  const loading = isStatisticsLoading(authLoading, !!user, statsQuery.isPending);
 
   const getChartData = () => {
     if (!statsData?.timeline) {

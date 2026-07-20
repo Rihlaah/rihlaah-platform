@@ -3,21 +3,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { tripService, userService } from '@/lib/database';
+import { tripService } from '@/lib/database';
 import {
   calculateTripStatus,
   getTripStatusColor,
   getTripStatusText,
 } from '@/lib/helpers/trip-utils';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import StandardModal from '@/components/modals/StandardModal';
 import TripSettingsModal from '@/components/modals/TripSettingsModal';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useTripSummaries } from '@/hooks/queries/useTrips';
 
-import type { Trip, User } from '@/lib/types';
+import type { Trip } from '@/lib/types';
 
 interface NewTripNavigationContext {
   organizationId: string;
@@ -51,6 +52,14 @@ function getLimitModalMessage(maxActieveReizen: number | null): string {
     return `Het maximum van ${maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`;
   }
   return 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.';
+}
+
+// Reads the organization id off the current user with a safe fallback.
+// Extracted so the optional-chaining/nullish-coalescing lookup lives in one
+// place instead of being duplicated (once for the query hook, once for the
+// settings modal) directly inside ReizenPage.
+function resolveOrganizationId(user: { organization_id?: string } | null | undefined): string {
+  return user?.organization_id ?? '';
 }
 
 interface EmptyStateFlags {
@@ -95,22 +104,6 @@ function resolveEmptyStateFlags(
     showSearchEmpty: hasNoResults && hasSearch,
     showNoTrips: hasNoResults && !hasSearch && allTrips.length === 0,
   };
-}
-
-async function resolveAuthUser(router: ReturnType<typeof useRouter>): Promise<User | null> {
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser();
-  if (!authUser) {
-    router.push('/login');
-    return null;
-  }
-  const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-  if (!userData) {
-    router.push('/login');
-    return null;
-  }
-  return userData;
 }
 
 const STATUS_SORT_ORDER = { planned: 0, on_trip: 1, archived: 2 };
@@ -197,55 +190,39 @@ async function checkTripLimit(
 }
 
 export default function ReizenPage() {
-  const [user, setUser] = useState<User | null>(null);
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const organizationId = resolveOrganizationId(user);
+
+  // Perf: list view only needs summary fields. getSummaryByOrganizationId
+  // skips trip_pilgrims/groups/trip_accommodations nested selects.
+  const {
+    data: tripsData,
+    isPending: tripsPending,
+    error: tripsError,
+  } = useTripSummaries(organizationId);
+  const trips = tripsData ?? [];
+  const loading = userPending || tripsPending;
+  const error = tripsError ? 'Er is een fout opgetreden bij het laden van de reizen' : null;
+
   const [searchTerm, setSearchTerm] = useState('');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [maxActieveReizen, setMaxActieveReizen] = useState<number | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-  const router = useRouter();
 
   useEffect(() => {
-    resolveAuthUser(router)
-      .then(setUser)
-      .catch(() => router.push('/login'));
-  }, [router]);
-
-  const loadTrips = useCallback(async () => {
-    if (!user?.organization_id) {
-      return;
+    if (!userPending && !user) {
+      router.push('/login');
     }
-
-    try {
-      setLoading(true);
-      setError(null);
-
-      // Perf: list view only needs summary fields. getSummaryByOrganizationId
-      // skips trip_pilgrims/groups/trip_accommodations nested selects.
-      const tripsData = await tripService.getSummaryByOrganizationId(user.organization_id);
-      setTrips(tripsData);
-    } catch {
-      setError('Er is een fout opgetreden bij het laden van de reizen');
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.organization_id]);
-
-  useEffect(() => {
-    if (user) {
-      loadTrips();
-    }
-  }, [user, loadTrips]);
+  }, [userPending, user, router]);
 
   const filteredTrips = filterTripsBySearch(trips, searchTerm);
   const sortedTrips = [...filteredTrips].sort(buildTripComparator(sortField, sortDirection));
   const emptyState = resolveEmptyStateFlags(sortedTrips, trips, searchTerm);
   const limitModalMessage = getLimitModalMessage(maxActieveReizen);
-  const organizationId = user?.organization_id ?? '';
 
   const handleSort = (field: string) => {
     if (sortField === field) {

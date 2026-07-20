@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { createAuthUser } from '@/lib/auth/auth-admin';
 import {
   organizationService,
@@ -11,6 +13,7 @@ import {
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
+import { queryKeys } from '@/lib/query-keys';
 import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -21,6 +24,11 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import StandardModal from '@/components/modals/StandardModal';
+import { useDeleteOrganization, useUpdateOrganization } from '@/hooks/queries/useOrganizations';
+import {
+  useCreateOrganizationSubscription,
+  useUpdateOrganizationSubscription,
+} from '@/hooks/queries/useSubscriptions';
 
 import type {
   Organization,
@@ -1180,6 +1188,11 @@ export default function OrganizationProfilePage() {
   const router = useRouter();
   const params = useParams();
   const organizationId = params.id as string;
+  const queryClient = useQueryClient();
+  const updateOrganizationMutation = useUpdateOrganization();
+  const deleteOrganizationMutation = useDeleteOrganization();
+  const updateSubscriptionMutation = useUpdateOrganizationSubscription();
+  const createSubscriptionMutation = useCreateOrganizationSubscription();
 
   useEffect(() => {
     const getUser = async () => {
@@ -1343,24 +1356,27 @@ export default function OrganizationProfilePage() {
     try {
       setIsSaving(true);
       setError('');
-      await organizationService.update(organization.id, {
-        company_name: organization.company_name,
-        address: organization.address,
-        email: organization.email,
-        postal_code: organization.postal_code,
-        phone: organization.phone,
-        city: organization.city,
-        mobile: organization.mobile,
-        status: organization.status,
-        contactFirstName: organization.contact_first_name,
-        contactLastName: organization.contact_last_name,
-        contactMobile: organization.contact_mobile,
-        contactEmail: organization.contact_email,
-        iban: organization.iban,
-        vatNumber: organization.vat_number,
-        billingEmail: organization.billing_email,
-        cocNumber: organization.coc_number,
-        subscription_plan: organization.subscription_plan ?? undefined,
+      await updateOrganizationMutation.mutateAsync({
+        organizationId: organization.id,
+        formData: {
+          company_name: organization.company_name,
+          address: organization.address,
+          email: organization.email,
+          postal_code: organization.postal_code,
+          phone: organization.phone,
+          city: organization.city,
+          mobile: organization.mobile,
+          status: organization.status,
+          contactFirstName: organization.contact_first_name,
+          contactLastName: organization.contact_last_name,
+          contactMobile: organization.contact_mobile,
+          contactEmail: organization.contact_email,
+          iban: organization.iban,
+          vatNumber: organization.vat_number,
+          billingEmail: organization.billing_email,
+          cocNumber: organization.coc_number,
+          subscription_plan: organization.subscription_plan ?? undefined,
+        },
       });
       setEditing(false);
       await loadData();
@@ -1411,6 +1427,11 @@ export default function OrganizationProfilePage() {
 
       const organizersData = await organizerService.getByOrganizationId(organization.id);
       setOrganizers(organizersData);
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.organizers.byOrganization(organization.id),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.organizations.detail(organization.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.plans.limits(organization.id) });
       resetNewOrganizerForm();
       setShowAddOrganizer(false);
     } catch (err) {
@@ -1528,16 +1549,20 @@ export default function OrganizationProfilePage() {
     orgId: string,
   ): Promise<{ deactivated: number; message: string } | null> => {
     if (subscription) {
-      const result = await organizationSubscriptionService.update(
-        subscription.id,
-        subscriptionFormData,
-      );
+      const result = await updateSubscriptionMutation.mutateAsync({
+        subscriptionId: subscription.id,
+        organizationId: orgId,
+        formData: subscriptionFormData,
+      });
       return (
         (result as { enforcementResult?: { deactivated: number; message: string } })
           .enforcementResult ?? null
       );
     }
-    await organizationSubscriptionService.create(subscriptionFormData, orgId);
+    await createSubscriptionMutation.mutateAsync({
+      organizationId: orgId,
+      formData: subscriptionFormData,
+    });
     return null;
   };
 
@@ -1554,16 +1579,8 @@ export default function OrganizationProfilePage() {
       setDeleting(true);
       setError('');
 
-      const response = await fetch(`/api/organisaties/${organization.id}`, {
-        method: 'DELETE',
-      });
+      await deleteOrganizationMutation.mutateAsync(organization.id);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete organization');
-      }
-
-      await response.json();
       router.push('/dashboard/admin/organisaties');
     } catch (err) {
       setError(

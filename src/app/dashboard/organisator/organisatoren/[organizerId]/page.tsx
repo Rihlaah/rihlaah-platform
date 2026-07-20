@@ -1,15 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { organizerService, userService } from '@/lib/database';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
-import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useDeleteOrganizer,
+  useOrganizer,
+  useUpdateOrganizer,
+} from '@/hooks/queries/useOrganizations';
 
 import type { Organizer, UserWithOrganization } from '@/lib/types';
 
@@ -34,16 +37,109 @@ function extractErrorMessage(err: unknown): string {
   return 'Er is een fout opgetreden bij het opslaan van de organisator';
 }
 
+function resolveLoadError(
+  organizer: Organizer | null | undefined,
+  organizerIsError: boolean,
+  user: UserWithOrganization | null | undefined,
+): string {
+  if (organizerIsError) {
+    return 'Er is een fout opgetreden bij het laden van de gegevens';
+  }
+  if (!organizer) {
+    return 'Organisator niet gevonden';
+  }
+  if (user && organizer.organization_id !== user.organization_id) {
+    return 'Je hebt geen toegang tot deze organisator';
+  }
+  return '';
+}
+
+// --- Derived-state helpers (kept outside the component to stay out of its
+// own complexity budget — see .claude/rules/clean-code.md) ---
+
+function computeIsLoading(userPending: boolean, organizerPending: boolean): boolean {
+  return userPending || organizerPending;
+}
+
+function computeIsSaving(updating: boolean, deleting: boolean): boolean {
+  return updating || deleting;
+}
+
+interface PageErrorParams {
+  loading: boolean;
+  organizer: Organizer | null | undefined;
+  organizerIsError: boolean;
+  user: UserWithOrganization | null | undefined;
+  actionError: string;
+}
+
+function resolvePageError({
+  loading,
+  organizer,
+  organizerIsError,
+  user,
+  actionError,
+}: PageErrorParams): string {
+  if (loading) {
+    return '';
+  }
+  return resolveLoadError(organizer, organizerIsError, user) || actionError;
+}
+
+function shouldBlockOnLoadError(
+  pageError: string,
+  organizer: Organizer | null | undefined,
+): boolean {
+  return !!pageError && !organizer;
+}
+
+function resolveSaveButtonLabel(saving: boolean): string {
+  return saving ? 'Opslaan...' : 'Opslaan';
+}
+
+function ErrorBanner({ message }: { message: string }) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
+      <p className="text-red-600">{message}</p>
+    </div>
+  );
+}
+
+function SuccessBanner({ message }: { message: string }) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4">
+      <p className="text-green-600">{message}</p>
+    </div>
+  );
+}
+
 export default function EditOrganizerPage() {
   const router = useRouter();
   const params = useParams();
   const organizerId = params.organizerId as string;
 
-  const [_user, setUser] = useState<UserWithOrganization | null>(null);
-  const [organizer, setOrganizer] = useState<Organizer | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [pageError, setPageError] = useState('');
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const {
+    data: organizer,
+    isPending: organizerPending,
+    isError: organizerIsError,
+  } = useOrganizer(organizerId);
+  const updateOrganizerMutation = useUpdateOrganizer();
+  const deleteOrganizerMutation = useDeleteOrganizer();
+
+  const loading = computeIsLoading(userPending, organizerPending);
+  const saving = computeIsSaving(
+    updateOrganizerMutation.isPending,
+    deleteOrganizerMutation.isPending,
+  );
+
+  const [actionError, setActionError] = useState('');
   const [success, setSuccess] = useState('');
 
   const [formData, setFormData] = useState<OrganizerFormData>({
@@ -54,78 +150,48 @@ export default function EditOrganizerPage() {
     status: 'active',
   });
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setPageError('');
-
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-      if (!authUser) {
-        router.push('/login');
-        return;
-      }
-
-      const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-      if (!userData) {
-        setPageError('Gebruiker niet gevonden');
-        return;
-      }
-
-      setUser(userData as UserWithOrganization);
-
-      const organizerData = await organizerService.getById(organizerId);
-      if (!organizerData) {
-        setPageError('Organisator niet gevonden');
-        return;
-      }
-
-      if (organizerData.organization_id !== userData.organization_id) {
-        setPageError('Je hebt geen toegang tot deze organisator');
-        return;
-      }
-
-      setOrganizer(organizerData);
-      setFormData({
-        first_name: organizerData.first_name,
-        last_name: organizerData.last_name,
-        email: organizerData.email,
-        mobile: organizerData.mobile,
-        status: organizerData.status as 'active' | 'inactive' | 'pending',
-      });
-    } catch {
-      setPageError('Er is een fout opgetreden bij het laden van de gegevens');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (!userPending && !user) {
+      router.push('/login');
     }
-  }, [organizerId, router]);
+  }, [userPending, user, router]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (organizer) {
+      setFormData({
+        first_name: organizer.first_name,
+        last_name: organizer.last_name,
+        email: organizer.email,
+        mobile: organizer.mobile,
+        status: organizer.status as 'active' | 'inactive' | 'pending',
+      });
+    }
+  }, [organizer]);
+
+  const pageError = resolvePageError({ loading, organizer, organizerIsError, user, actionError });
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = async () => {
+    if (!organizer) {
+      return;
+    }
+
+    setActionError('');
+    setSuccess('');
+
     try {
-      setSaving(true);
-      setPageError('');
-      setSuccess('');
-
-      if (!organizer) {
-        return;
-      }
-
-      await organizerService.update(organizer.id, formData);
+      await updateOrganizerMutation.mutateAsync({
+        organizerId: organizer.id,
+        organizationId: organizer.organization_id,
+        formData,
+      });
       setSuccess('Organisator succesvol bijgewerkt');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch (err: unknown) {
-      setPageError(extractErrorMessage(err));
-    } finally {
-      setSaving(false);
+      setActionError(extractErrorMessage(err));
     }
   };
 
@@ -142,25 +208,17 @@ export default function EditOrganizerPage() {
       return;
     }
 
+    setActionError('');
+
     try {
-      setSaving(true);
-      setPageError('');
-
-      const response = await fetch(`/api/organisatoren/${organizer.id}`, {
-        method: 'DELETE',
+      await deleteOrganizerMutation.mutateAsync({
+        organizerId: organizer.id,
+        organizationId: organizer.organization_id,
       });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error ?? 'Failed to delete organizer');
-      }
-
       setSuccess('Organisator succesvol verwijderd');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch {
-      setPageError('Er is een fout opgetreden bij het verwijderen van de organisator');
-    } finally {
-      setSaving(false);
+      setActionError('Er is een fout opgetreden bij het verwijderen van de organisator');
     }
   };
 
@@ -189,7 +247,7 @@ export default function EditOrganizerPage() {
     );
   }
 
-  if (pageError && !organizer) {
+  if (shouldBlockOnLoadError(pageError, organizer)) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader />
@@ -222,17 +280,9 @@ export default function EditOrganizerPage() {
         <div className="rounded-lg bg-white p-8 shadow">
           <SectionTitle title="Gegevens" className="mb-6" />
 
-          {pageError && (
-            <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
-              <p className="text-red-600">{pageError}</p>
-            </div>
-          )}
+          <ErrorBanner message={pageError} />
 
-          {success && (
-            <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4">
-              <p className="text-green-600">{success}</p>
-            </div>
-          )}
+          <SuccessBanner message={success} />
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
@@ -320,7 +370,7 @@ export default function EditOrganizerPage() {
                 disabled={saving}
                 className="rounded-lg bg-yellow-400 px-6 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saving ? 'Opslaan...' : 'Opslaan'}
+                {resolveSaveButtonLabel(saving)}
               </button>
             </div>
           </div>

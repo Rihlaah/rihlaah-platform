@@ -1,19 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { createGuide } from '@/lib/actions/guides';
-import { userService } from '@/lib/database';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
-import { supabase } from '@/lib/supabase/client';
+import { queryKeys } from '@/lib/query-keys';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
-
-import type { User } from '@/lib/types/user';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
 interface GuideFormData {
   first_name: string;
@@ -105,8 +104,8 @@ async function uploadProfilePhoto(guideId: string, photo: File): Promise<void> {
 
 export default function NieuweBegeleiderPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: user, isPending: loading } = useCurrentUser();
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
@@ -114,35 +113,11 @@ export default function NieuweBegeleiderPage() {
 
   const [formData, setFormData] = useState<GuideFormData>(initialFormData);
 
-  const redirectToLogin = useCallback(() => router.push('/login'), [router]);
-
   useEffect(() => {
-    const fetchAuthenticatedUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          redirectToLogin();
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id, getCurrentOrganizationId());
-        if (!userData) {
-          redirectToLogin();
-          return;
-        }
-
-        setUser(userData as User);
-      } catch {
-        redirectToLogin();
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAuthenticatedUser();
-  }, [redirectToLogin]);
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [loading, user, router]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -192,6 +167,7 @@ export default function NieuweBegeleiderPage() {
     setSaving(true);
     try {
       await submitGuideForm();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.guides.root });
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
       const message =

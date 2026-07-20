@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { subscriptionPlanService } from '@/lib/database';
+import { useQueryClient } from '@tanstack/react-query';
+
+import { queryKeys } from '@/lib/query-keys';
 import DataField from '@/components/forms/DataField';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import StandardModal from '@/components/modals/StandardModal';
+import { useDeletePlan, usePlan } from '@/hooks/queries/useSubscriptions';
 
 import type { SubscriptionPlan, SubscriptionPlanFormData } from '@/lib/types';
 
@@ -245,8 +248,11 @@ export default function PlanProfielPage() {
   const router = useRouter();
   const params = useParams();
   const planId = params.id as string;
+  const queryClient = useQueryClient();
 
-  const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
+  const { data: plan, isPending: loading } = usePlan(planId);
+  const deletePlanMutation = useDeletePlan();
+
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
     name: '',
     price: 0,
@@ -257,7 +263,6 @@ export default function PlanProfielPage() {
     support_24_7: false,
   });
   const [editing, setEditing] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -267,35 +272,19 @@ export default function PlanProfielPage() {
   >([]);
 
   useEffect(() => {
-    const loadPlan = async () => {
-      if (!planId) {
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError('');
-
-        const data = await subscriptionPlanService.getById(planId);
-        setPlan(data);
-        setFormData({
-          name: data.name,
-          price: data.price,
-          price_per_pax: data.price_per_pax || 0,
-          organizers: data.organizers,
-          active_trips: data.active_trips,
-          email_support: data.email_support,
-          support_24_7: data.support_24_7,
-        });
-      } catch {
-        setError('Er is een fout opgetreden bij het laden van het plan.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadPlan();
-  }, [planId]);
+    if (!plan) {
+      return;
+    }
+    setFormData({
+      name: plan.name,
+      price: plan.price,
+      price_per_pax: plan.price_per_pax || 0,
+      organizers: plan.organizers,
+      active_trips: plan.active_trips,
+      email_support: plan.email_support,
+      support_24_7: plan.support_24_7,
+    });
+  }, [plan?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleTripLimitError = (errorData: {
     error?: string;
@@ -336,8 +325,8 @@ export default function PlanProfielPage() {
         );
       }
 
-      const reloadedPlan = await subscriptionPlanService.getById(plan.id);
-      setPlan(reloadedPlan);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.plans.root });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.root });
       setEditing(false);
       setSuccess('Plan succesvol bijgewerkt.');
     } catch (err: unknown) {
@@ -385,7 +374,7 @@ export default function PlanProfielPage() {
       setSaving(true);
       setError('');
 
-      await subscriptionPlanService.delete(plan.id);
+      await deletePlanMutation.mutateAsync(plan.id);
 
       // Redirect to plans list
       router.push('/dashboard/admin/abonnementen');
