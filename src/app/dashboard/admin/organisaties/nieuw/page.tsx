@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { userService } from '@/lib/database';
 import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
@@ -13,10 +12,6 @@ import { useCreateOrganizationWithOrganizers } from '@/hooks/queries/useOrganiza
 import { usePlans } from '@/hooks/queries/useSubscriptions';
 
 import type { OrganizerFormData } from '@/lib/types';
-
-interface DatabaseUser {
-  id: string;
-}
 
 function validateRequiredFields(formData: {
   company_name: string;
@@ -39,7 +34,6 @@ async function sendActivationEmails(organizers: OrganizerFormData[]): Promise<vo
 }
 
 export default function NewOrganizationPage() {
-  const [dbUser, setDbUser] = useState<DatabaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -79,13 +73,6 @@ export default function NewOrganizationPage() {
         router.push('/login');
         setLoading(false);
         return;
-      }
-
-      try {
-        const dbUserData = await userService.getById(authUser.id);
-        setDbUser(dbUserData);
-      } catch {
-        // intentionally ignored
       }
 
       setLoading(false);
@@ -151,7 +138,6 @@ export default function NewOrganizationPage() {
       await createOrganizationMutation.mutateAsync({
         organizationData: formData,
         organizersData: organizers,
-        createdBy: dbUser?.id ?? undefined,
       });
 
       try {
@@ -164,7 +150,7 @@ export default function NewOrganizationPage() {
     } catch (err: unknown) {
       setError(
         err instanceof Error
-          ? `Er is een fout opgetreden bij het opslaan: ${err.message}`
+          ? err.message
           : 'Er is een onbekende fout opgetreden bij het opslaan van de organisatie.',
       );
     } finally {

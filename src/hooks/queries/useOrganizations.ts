@@ -2,11 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import {
-  organizationService,
-  organizationWithOrganizersService,
-  organizerService,
-} from '@/lib/database';
+import { organizationService, organizerService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 
@@ -172,23 +168,47 @@ export function useDeleteOrganization() {
 interface CreateOrganizationVars {
   organizationData: OrganizationFormData;
   organizersData: OrganizerFormData[];
-  createdBy?: string;
+}
+
+interface CreateOrganizationResult {
+  organizationId: string;
+}
+
+const CREATE_ORGANIZATION_ERROR = 'Er is een fout opgetreden bij het opslaan van de organisatie.';
+
+// Creation runs on the server route so the privileged writes use the
+// service-role admin client and the enforced organizer-limit check; the
+// browser never holds those keys. created_by is derived from the session
+// server-side, so it is intentionally not sent from here.
+async function postCreateOrganization({
+  organizationData,
+  organizersData,
+}: CreateOrganizationVars): Promise<CreateOrganizationResult> {
+  const response = await fetch('/api/admin/organisaties', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ organization: organizationData, organizers: organizersData }),
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(
+      response.status === 422 && body?.error ? body.error : CREATE_ORGANIZATION_ERROR,
+    );
+  }
+
+  return (await response.json()) as CreateOrganizationResult;
 }
 
 /** Create an organization together with its organizers + auth users (admin). */
 export function useCreateOrganizationWithOrganizers() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ organizationData, organizersData, createdBy }: CreateOrganizationVars) =>
-      organizationWithOrganizersService.createOrganizationWithOrganizersAndUsers(
-        organizationData,
-        organizersData,
-        createdBy,
-      ),
+    mutationFn: postCreateOrganization,
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.organizations.root });
       queryClient.invalidateQueries({
-        queryKey: queryKeys.organizers.byOrganization(result.organization.id),
+        queryKey: queryKeys.organizers.byOrganization(result.organizationId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.root });
     },
