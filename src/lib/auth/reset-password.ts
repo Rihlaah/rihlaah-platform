@@ -108,3 +108,24 @@ export async function establishRecoverySession(
 
   return false;
 }
+
+export type SuccessCopyVariant = 'app' | 'dashboard' | 'neutral';
+
+/**
+ * Maps a user's roles to which post-reset success message to show:
+ * - `app`: guide/pilgrim -> finish signing in from the mobile app
+ * - `dashboard`: admin/organizer -> being redirected to the web dashboard
+ * - `neutral`: unknown/empty roles -> can now log in with the new password
+ *   (avoids promising a dashboard redirect that never happens).
+ */
+export function resolveSuccessCopyVariant(roles: string[] | null): SuccessCopyVariant {
+  if (roles?.some((role) => role === 'guide' || role === 'pilgrim')) {
+    return 'app';
+  }
+
+  if (roles?.some((role) => role === 'admin' || role === 'organizer')) {
+    return 'dashboard';
+  }
+
+  return 'neutral';
+}

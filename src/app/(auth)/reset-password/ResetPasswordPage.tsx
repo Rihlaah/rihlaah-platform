@@ -4,7 +4,11 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { decideRecoverySessionStrategy, establishRecoverySession } from '@/lib/auth/reset-password';
+import {
+  decideRecoverySessionStrategy,
+  establishRecoverySession,
+  resolveSuccessCopyVariant,
+} from '@/lib/auth/reset-password';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 
@@ -23,14 +27,6 @@ function extractRolesFromRows(userRows: { role: string | string[] }[] | null): s
   return Array.from(rolesSet);
 }
 
-function isDashboardUser(roles: string[] | null): boolean {
-  return roles?.some((role) => role === 'admin' || role === 'organizer') ?? false;
-}
-
-function isAppOnlyUser(roles: string[] | null): boolean {
-  return roles?.some((role) => role === 'guide' || role === 'pilgrim') ?? false;
-}
-
 function LoadingView() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
@@ -44,6 +40,22 @@ function LoadingView() {
   );
 }
 
+function SuccessMessage({ userRole }: { userRole: string[] | null }) {
+  const variant = resolveSuccessCopyVariant(userRole);
+  if (variant === 'app') {
+    return (
+      <p className="text-sm">
+        Je kunt dit venster nu sluiten. Open de Rihlaah app op je phone om in te loggen met je
+        nieuwe wachtwoord.
+      </p>
+    );
+  }
+  if (variant === 'dashboard') {
+    return <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>;
+  }
+  return <p className="text-sm">Je kunt nu inloggen met je nieuwe wachtwoord.</p>;
+}
+
 function SuccessView({ userRole }: { userRole: string[] | null }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
@@ -53,14 +65,7 @@ function SuccessView({ userRole }: { userRole: string[] | null }) {
         </div>
         <div className="rounded-md border border-green-200 bg-green-50 px-6 py-4 text-center text-green-600">
           <h2 className="mb-2 font-semibold">Wachtwoord succesvol gewijzigd!</h2>
-          {isAppOnlyUser(userRole) ? (
-            <p className="text-sm">
-              Je kunt dit venster nu sluiten. Open de Rihlaah app op je phone om in te loggen met je
-              nieuwe wachtwoord.
-            </p>
-          ) : (
-            <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>
-          )}
+          <SuccessMessage userRole={userRole} />
         </div>
       </div>
     </div>
@@ -247,7 +252,7 @@ async function submitPasswordChange(options: SubmitPasswordOptions) {
     if (authData?.user?.id) {
       const roleArray = await fetchUserRoleAfterReset(authData.user.id);
       setUserRole(roleArray);
-      if (isDashboardUser(roleArray)) {
+      if (resolveSuccessCopyVariant(roleArray) === 'dashboard') {
         setTimeout(onDashboardRedirect, 2000);
       }
     }
