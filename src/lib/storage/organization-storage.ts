@@ -14,8 +14,7 @@ export function getCurrentOrganizationId(): string | null {
 
   try {
     return localStorage.getItem(STORAGE_KEY);
-  } catch (error) {
-    console.error('Error reading current organization ID from storage:', error);
+  } catch {
     return null;
   }
 }
@@ -31,8 +30,8 @@ export function setCurrentOrganizationId(organizationId: string): void {
 
   try {
     localStorage.setItem(STORAGE_KEY, organizationId);
-  } catch (error) {
-    console.error('Error saving current organization ID to storage:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -46,7 +45,7 @@ export function clearCurrentOrganizationId(): void {
 
   try {
     localStorage.removeItem(STORAGE_KEY);
-  } catch (error) {
-    console.error('Error clearing current organization ID from storage:', error);
+  } catch {
+    // intentionally ignored
   }
 }

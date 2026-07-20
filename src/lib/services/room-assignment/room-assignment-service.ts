@@ -196,24 +196,19 @@ export async function performAutomaticRoomAssignment(
   tripId: string,
   assignedBy: string,
 ): Promise<RoomAssignmentOutcome> {
-  try {
-    await wipeExistingAssignmentsForAccommodation(accommodationId);
-    const [roomRows, pilgrims] = await Promise.all([
-      fetchRooms(accommodationId),
-      fetchPilgrims(tripId),
-    ]);
-    if (pilgrims.length === 0) {
-      return buildEmptyOutcome();
-    }
-    const rooms = buildRoomDefinitions(roomRows);
-    const { adults, babies } = partitionPilgrims(pilgrims);
-    const allocation = allocate(adults, rooms);
-    attachBabiesToBookingRooms(babies, allocation, pilgrims);
-    await persistAssignments(allocation.assignments, assignedBy);
-    await persistRoomGenderTypes(allocation.roomGenderUpdates);
-    return buildSuccessOutcome(allocation, rooms);
-  } catch (error: unknown) {
-    console.error('Error in AutomaticRoomAssignmentService:', error);
-    throw error;
+  await wipeExistingAssignmentsForAccommodation(accommodationId);
+  const [roomRows, pilgrims] = await Promise.all([
+    fetchRooms(accommodationId),
+    fetchPilgrims(tripId),
+  ]);
+  if (pilgrims.length === 0) {
+    return buildEmptyOutcome();
   }
+  const rooms = buildRoomDefinitions(roomRows);
+  const { adults, babies } = partitionPilgrims(pilgrims);
+  const allocation = allocate(adults, rooms);
+  attachBabiesToBookingRooms(babies, allocation, pilgrims);
+  await persistAssignments(allocation.assignments, assignedBy);
+  await persistRoomGenderTypes(allocation.roomGenderUpdates);
+  return buildSuccessOutcome(allocation, rooms);
 }

@@ -197,7 +197,6 @@ async function fetchOrganizationDirectly(organizationId: string): Promise<OrgRec
 
   const { data, error } = results[0].value;
   if (error) {
-    console.error('Error fetching organization directly:', error);
     return null;
   }
 
@@ -214,13 +213,11 @@ async function fetchOrganizationViaAdmin(organizationId: string): Promise<OrgRec
       .maybeSingle();
 
     if (error) {
-      console.error('Error fetching organization via admin client:', error);
       return null;
     }
 
     return data;
-  } catch (error) {
-    console.error('Error using admin client for organization fetch:', error);
+  } catch {
     return null;
   }
 }
@@ -232,8 +229,7 @@ async function fetchOrganizationViaApi(organizationId: string): Promise<OrgRecor
       return null;
     }
     return response.json() as Promise<OrgRecord>;
-  } catch (error) {
-    console.error('Error fetching organization via API:', error);
+  } catch {
     return null;
   }
 }
@@ -281,8 +277,11 @@ async function fetchRelatedDataForUser(userData: {
   return { organization, created_by_user };
 }
 
-async function buildUserWithJoin(authUserId: string): Promise<UserWithOrganization | null> {
-  const { data, error } = await supabase
+async function buildUserWithJoin(
+  authUserId: string,
+  organizationId?: string | null,
+): Promise<UserWithOrganization | null> {
+  let query = supabase
     .from('users')
     .select(
       `
@@ -291,8 +290,11 @@ async function buildUserWithJoin(authUserId: string): Promise<UserWithOrganizati
       created_by_user:users!created_by(id, first_name, last_name)
     `,
     )
-    .eq('auth_user_id', authUserId)
-    .maybeSingle();
+    .eq('auth_user_id', authUserId);
+  if (organizationId) {
+    query = query.eq('organization_id', organizationId);
+  }
+  const { data, error } = await query.limit(1).maybeSingle();
 
   if (error || !data) {
     return null;
@@ -356,13 +358,11 @@ async function fetchCreatorUser(createdBy: string | null | undefined): Promise<C
       .single();
 
     if (error) {
-      console.error('Could not fetch creator user:', error);
       return null;
     }
 
     return data as CreatorUser;
-  } catch (error) {
-    console.error('Exception fetching creator user:', error);
+  } catch {
     return null;
   }
 }
@@ -376,8 +376,7 @@ function extractFilePathFromUrl(url: string, bucketName: string): string | null 
 
   try {
     return extractPathByFormat(url, bucketName);
-  } catch (error) {
-    console.error('Error extracting file path from URL:', error);
+  } catch {
     return null;
   }
 }
@@ -432,10 +431,7 @@ async function deleteStorageBucket(
     return;
   }
 
-  const { error } = await supabaseAdmin.storage.from(bucketName).remove(paths);
-  if (error) {
-    console.error(`Error deleting files from ${bucketName}:`, error);
-  }
+  await supabaseAdmin.storage.from(bucketName).remove(paths);
 }
 
 // ─── Pilgrim storage helpers ──────────────────────────────────────────────────
@@ -469,7 +465,6 @@ async function collectPilgrimNoteAttachmentPaths(
     .eq('pilgrim_id', pilgrimId);
 
   if (error) {
-    console.error('Error fetching pilgrim notes for storage cleanup:', error);
     return [];
   }
 
@@ -542,8 +537,8 @@ async function deletePilgrimStorageFiles(authUserId: string): Promise<void> {
     await deleteStorageBucket(supabaseAdmin, 'pilgrim-photos', pilgrimPhotoPaths);
     await deleteStorageBucket(supabaseAdmin, 'pilgrim-documents', pilgrimDocPaths);
     await deleteStorageBucket(supabaseAdmin, 'note-attachments', noteAttachmentPaths);
-  } catch (error) {
-    console.error('Error deleting pilgrim storage files:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -596,8 +591,8 @@ async function deleteGuideStorageFiles(authUserId: string): Promise<void> {
 
     await deleteStorageBucket(supabaseAdmin, 'guide-photos', guidePhotoPaths);
     await deleteStorageBucket(supabaseAdmin, 'guide-documents', guideDocPaths);
-  } catch (error) {
-    console.error('Error deleting guide storage files:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -614,9 +609,6 @@ async function findPilgrimId(
     .single();
 
   if (error) {
-    if (error.code !== 'PGRST116') {
-      console.error('Pilgrim lookup error:', error);
-    }
     return null;
   }
 
@@ -664,54 +656,49 @@ function buildGuideNameFromGroup(group: GroupData): string | null {
 
 export const userService = {
   async getAll(): Promise<UserWithOrganization[]> {
-    try {
-      const { data: simpleData, error: simpleError } = await supabase
-        .from('users')
-        .select('*')
-        .order('created_at', { ascending: false });
+    const { data: simpleData, error: simpleError } = await supabase
+      .from('users')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-      if (simpleError) {
-        console.error('Simple users query error:', simpleError);
-        throw new Error(`Database error: ${simpleError.message}`);
-      }
+    if (simpleError) {
+      throw new Error(`Database error: ${simpleError.message}`);
+    }
 
-      const { data, error } = await supabase
-        .from('users')
-        .select(
-          `
+    const { data, error } = await supabase
+      .from('users')
+      .select(
+        `
           *,
           organization:organizations(id, company_name),
           created_by_user:users!created_by(id, first_name, last_name, role)
         `,
-        )
-        .order('created_at', { ascending: false });
+      )
+      .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Full users query with joins error:', error);
-        return simpleData as UserWithOrganization[];
-      }
-
-      return data as UserWithOrganization[];
-    } catch (error) {
-      console.error('UserRepository getAll error:', error);
-      throw error;
+    if (error) {
+      return simpleData as UserWithOrganization[];
     }
+
+    return data as UserWithOrganization[];
   },
 
-  async getById(authUserId: string): Promise<UserWithOrganization | null> {
-    const userWithJoin = await buildUserWithJoin(authUserId);
+  async getById(
+    authUserId: string,
+    organizationId?: string | null,
+  ): Promise<UserWithOrganization | null> {
+    const userWithJoin = await buildUserWithJoin(authUserId, organizationId);
     if (userWithJoin) {
       return userWithJoin;
     }
 
-    const { data: simpleData, error: simpleError } = await supabase
-      .from('users')
-      .select('*')
-      .eq('auth_user_id', authUserId)
-      .maybeSingle();
+    let query = supabase.from('users').select('*').eq('auth_user_id', authUserId);
+    if (organizationId) {
+      query = query.eq('organization_id', organizationId);
+    }
+    const { data: simpleData, error: simpleError } = await query.limit(1).maybeSingle();
 
     if (simpleError) {
-      console.error('Simple user query error:', simpleError);
       throw new Error(`Database error: ${simpleError.message}`);
     }
 
@@ -734,7 +721,6 @@ export const userService = {
       .maybeSingle();
 
     if (simpleError) {
-      console.error('User by auth and organization query error:', simpleError);
       throw new Error(`Database error: ${simpleError.message}`);
     }
 
@@ -754,7 +740,6 @@ export const userService = {
       .not('organization_id', 'is', null);
 
     if (error) {
-      console.error('Error fetching user organizations:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -765,8 +750,7 @@ export const userService = {
     const organizationPromises = data.map(async (user) => {
       try {
         return await buildOrganizationEntry(user.organization_id, user.role, user.status);
-      } catch (err) {
-        console.error(`Error processing organization ${user.organization_id}:`, err);
+      } catch {
         return {
           organization_id: user.organization_id,
           role: user.role as UserOrganization['role'],
@@ -799,8 +783,7 @@ export const userService = {
         groupName: group.group_name ?? null,
         guideName: buildGuideNameFromGroup(group),
       };
-    } catch (error) {
-      console.error('getPilgrimGroupAndGuide exception:', error);
+    } catch {
       return { groupName: null, guideName: null };
     }
   },
@@ -818,7 +801,6 @@ export const userService = {
       .single();
 
     if (userError) {
-      console.error('getByDatabaseId Supabase error:', userError);
       throw new Error(`Database error: ${userError.message}`);
     }
 
@@ -839,7 +821,6 @@ export const userService = {
       .single();
 
     if (error) {
-      console.error('User update error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -858,7 +839,6 @@ export const userService = {
       .single();
 
     if (error) {
-      console.error('User status update error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -873,7 +853,6 @@ export const userService = {
       .single();
 
     if (fetchError) {
-      console.error('Error fetching user for deletion:', fetchError);
       throw new Error(`Database error: ${fetchError.message}`);
     }
 
@@ -885,15 +864,14 @@ export const userService = {
       try {
         await deletePilgrimStorageFiles(user.auth_user_id);
         await deleteGuideStorageFiles(user.auth_user_id);
-      } catch (storageError) {
-        console.error('Error during storage cleanup:', storageError);
+      } catch {
+        // intentionally ignored
       }
     }
 
     const { error: deleteError } = await supabase.from('users').delete().eq('id', id);
 
     if (deleteError) {
-      console.error('Error deleting user record:', deleteError);
       throw new Error(`Database error: ${deleteError.message}`);
     }
   },
@@ -906,7 +884,6 @@ export const userService = {
       .eq('status', 'active');
 
     if (error) {
-      console.error('getActiveCountByRole Supabase error:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -925,7 +902,6 @@ export const userService = {
       .order('created_at', { ascending: true });
 
     if (error) {
-      console.error('Error fetching pilgrim activity data:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 

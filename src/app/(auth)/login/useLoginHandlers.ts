@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
+import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
@@ -48,15 +49,9 @@ async function validateWebAccess(userId: string): Promise<{ allowed: boolean; er
 
 function setRlsOrganization(): void {
   Promise.race([
-    supabase.rpc('set_current_organization').then(({ error: rpcError }) => {
-      if (rpcError) {
-        console.error('Error setting current organization:', rpcError);
-      }
-    }),
+    supabase.rpc('set_current_organization').then(({ error: _rpcError }) => {}),
     new Promise((resolve) => setTimeout(resolve, 2000)),
-  ]).catch((rpcException) => {
-    console.error('RPC execution failed or timed out:', rpcException);
-  });
+  ]).catch((_rpcException) => {});
 }
 
 async function fetchUserForOrganization(
@@ -82,11 +77,12 @@ function checkUserRoles(dbUserRole: string | string[]): {
   nonAdminRoles: string[];
 } {
   const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
-  const nonAdminRoles = roles.filter((role) => role !== 'admin');
+  const webRoles = filterWebAccessibleRoles(roles);
+  const nonAdminRoles = webRoles.filter((role) => role !== 'admin');
   if (nonAdminRoles.length > 1) {
     return { shouldShowRoleModal: true, roleToUse: undefined, nonAdminRoles };
   }
-  const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0];
+  const roleToUse = webRoles.includes('admin') ? 'admin' : nonAdminRoles[0];
   return { shouldShowRoleModal: false, roleToUse, nonAdminRoles };
 }
 
@@ -245,7 +241,7 @@ function useModalHandlers(
         setState,
         completeLogin,
       });
-    } catch (_error) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR, showOrganizationModal: true }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
@@ -259,7 +255,7 @@ function useModalHandlers(
     setState((prev) => ({ ...prev, showRoleModal: false, loading: true }));
     try {
       await completeLogin(role);
-    } catch (_error) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR, showRoleModal: true }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
@@ -307,7 +303,7 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
       }
       setRlsOrganization();
       await processUserOrganizations(data.user.id, setState, completeLogin);
-    } catch (_err) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));

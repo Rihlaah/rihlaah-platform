@@ -20,7 +20,6 @@ export async function GET(
     if (error instanceof TripNotFoundOrForbidden) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
-    console.error('[GET /api/trips/[tripId]/groups]', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

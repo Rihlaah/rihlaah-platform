@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { useImportPilgrims } from '@/hooks/queries/useBookings';
+
 interface ImportResult {
   success: Array<{ row: number; name: string; email: string }>;
   errors: Array<{ row: number; name: string; error: string }>;
@@ -29,14 +31,6 @@ async function downloadImportTemplate() {
   link.click();
   document.body.removeChild(link);
   window.URL.revokeObjectURL(url);
-}
-
-async function postImportFile(file: File, tripId: string, organizationId: string) {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('tripId', tripId);
-  formData.append('organizationId', organizationId);
-  return fetch('/api/import/pilgrims', { method: 'POST', body: formData });
 }
 
 function ImportInstructions() {
@@ -176,16 +170,23 @@ interface ImportConfig {
   onClose: () => void;
 }
 
-async function runImport(
-  file: File,
-  config: ImportConfig,
-  setResult: (result: ImportResult) => void,
-) {
-  const response = await postImportFile(file, config.tripId, config.organizationId);
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || 'Import mislukt');
-  }
+interface RunImportParams {
+  file: File;
+  config: ImportConfig;
+  setResult: (result: ImportResult) => void;
+  importPilgrims: (vars: {
+    file: File;
+    tripId: string;
+    organizationId: string;
+  }) => Promise<unknown>;
+}
+
+async function runImport({ file, config, setResult, importPilgrims }: RunImportParams) {
+  const data = (await importPilgrims({
+    file,
+    tripId: config.tripId,
+    organizationId: config.organizationId,
+  })) as { results: ImportResult };
   setResult(data.results);
   if (data.results.errors.length === 0) {
     setTimeout(() => {
@@ -198,8 +199,7 @@ async function runImport(
 async function handleDownloadTemplate() {
   try {
     await downloadImportTemplate();
-  } catch (downloadError) {
-    console.error('Error downloading template:', downloadError);
+  } catch {
     alert('Er is een fout opgetreden bij het downloaden van het template');
   }
 }
@@ -209,6 +209,7 @@ function usePilgrimImport(config: ImportConfig) {
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const importMutation = useImportPilgrims();
 
   const handleFileChange = (selectedFile: File) => {
     setFile(selectedFile);
@@ -225,9 +226,8 @@ function usePilgrimImport(config: ImportConfig) {
     setError(null);
     setResult(null);
     try {
-      await runImport(file, config, setResult);
+      await runImport({ file, config, setResult, importPilgrims: importMutation.mutateAsync });
     } catch (err) {
-      console.error('Import error:', err);
       setError(err instanceof Error ? err.message : 'Er is een fout opgetreden');
     } finally {
       setUploading(false);

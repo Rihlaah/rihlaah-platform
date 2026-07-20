@@ -41,6 +41,7 @@ export async function GET(
     const invoices = await listInvoices({
       bookingId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
     });
 
     return NextResponse.json({ invoices });

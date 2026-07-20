@@ -31,7 +31,6 @@ async function generateActivationLink(email: string): Promise<string | null> {
   });
 
   if (error || !data?.properties?.action_link) {
-    console.error('[guide-email] Error generating activation link:', error);
     return null;
   }
 

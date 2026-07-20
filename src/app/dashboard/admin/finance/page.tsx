@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { updateInvoiceStatus } from '@/lib/actions/finance';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
@@ -11,8 +10,7 @@ import DashboardTable from '@/components/dashboard/DashboardTable';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
-
-import type { User } from '@supabase/supabase-js';
+import { useAdminFinance, useUpdateInvoiceStatus } from '@/hooks/queries/useAdmin';
 
 interface FinanceData {
   organization_id: string;
@@ -24,6 +22,27 @@ interface FinanceData {
   variabele_kosten: number;
   totaal_bedrag: number;
   invoice_status: 'open' | 'paid';
+}
+
+/** Parses a URL search-param number, falling back when the param is absent. */
+function parseNumberParam(paramValue: string | null, fallback: number): number {
+  return parseInt(paramValue || String(fallback), 10);
+}
+
+/** Extracts the finance rows from the raw query response shape. */
+function extractFinanceData(financeResponse: unknown): FinanceData[] {
+  return ((financeResponse as { data?: FinanceData[] } | undefined)?.data ?? []) as FinanceData[];
+}
+
+/** Builds the user-facing error message for a failed finance-data fetch. */
+function getFinanceErrorMessage(financeError: unknown): string | null {
+  if (!financeError) {
+    return null;
+  }
+
+  return financeError instanceof Error
+    ? financeError.message
+    : 'Er is een fout opgetreden bij het laden van de financiële data';
 }
 
 const MONTHS = [
@@ -44,11 +63,7 @@ const MONTHS = [
 function FinanceContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [financeData, setFinanceData] = useState<FinanceData[]>([]);
-  const [dataLoading, setDataLoading] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   // Get month and year from URL params, default to current month
@@ -57,10 +72,10 @@ function FinanceContent() {
   const defaultYear = currentDate.getFullYear();
 
   const [selectedMonth, setSelectedMonth] = useState<number>(
-    parseInt(searchParams.get('month') || String(defaultMonth), 10),
+    parseNumberParam(searchParams.get('month'), defaultMonth),
   );
   const [selectedYear, setSelectedYear] = useState<number>(
-    parseInt(searchParams.get('year') || String(defaultYear), 10),
+    parseNumberParam(searchParams.get('year'), defaultYear),
   );
 
   useEffect(() => {
@@ -101,10 +116,7 @@ function FinanceContent() {
           }
           return;
         }
-
-        setUser(authUser);
-      } catch (error) {
-        console.error('Error getting user:', error);
+      } catch {
         router.push('/login');
       } finally {
         setLoading(false);
@@ -113,52 +125,15 @@ function FinanceContent() {
     getUser();
   }, [router]);
 
-  const loadFinanceData = useCallback(async () => {
-    try {
-      setDataLoading(true);
-      setError(null);
+  const {
+    data: financeResponse,
+    isPending: dataLoading,
+    error: financeError,
+  } = useAdminFinance({ month: selectedMonth, year: selectedYear });
+  const financeData = extractFinanceData(financeResponse);
+  const error = getFinanceErrorMessage(financeError);
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('No session found');
-      }
-
-      const response = await fetch(
-        `/api/admin/finance?month=${selectedMonth}&year=${selectedYear}`,
-        {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      setFinanceData(result.data || []);
-    } catch (err: unknown) {
-      console.error('Error loading finance data:', err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het laden van de financiële data',
-      );
-    } finally {
-      setDataLoading(false);
-    }
-  }, [selectedMonth, selectedYear]);
-
-  useEffect(() => {
-    if (user) {
-      loadFinanceData();
-    }
-  }, [user, loadFinanceData]);
+  const updateInvoiceStatusMutation = useUpdateInvoiceStatus();
 
   // Update URL when month/year changes
   useEffect(() => {
@@ -180,25 +155,17 @@ function FinanceContent() {
     setUpdatingStatus(updateKey);
 
     try {
-      const result = await updateInvoiceStatus({
+      const result = await updateInvoiceStatusMutation.mutateAsync({
         organizationId,
         month: selectedMonth,
         year: selectedYear,
         newStatus,
       });
 
-      if (result.success) {
-        // Update local state
-        setFinanceData((prev) =>
-          prev.map((item) =>
-            item.organization_id === organizationId ? { ...item, invoice_status: newStatus } : item,
-          ),
-        );
-      } else {
+      if (!result.success) {
         alert(result.message || 'Fout bij het bijwerken van de status');
       }
-    } catch (err: unknown) {
-      console.error('Error updating status:', err);
+    } catch {
       alert('Er is een fout opgetreden bij het bijwerken van de status');
     } finally {
       setUpdatingStatus(null);

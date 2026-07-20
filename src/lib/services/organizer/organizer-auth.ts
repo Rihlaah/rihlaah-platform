@@ -38,12 +38,16 @@ async function verifySupabaseUser(accessToken: string): Promise<string> {
 
 async function fetchUserOrganization(
   authUserId: string,
+  requestedOrganizationId?: string | null,
 ): Promise<{ dbUserId: string; organizationId: string }> {
-  const { data, error } = await getSupabaseAdmin()
+  let query = getSupabaseAdmin()
     .from('users')
     .select('id, organization_id')
-    .eq('auth_user_id', authUserId)
-    .single();
+    .eq('auth_user_id', authUserId);
+  if (requestedOrganizationId) {
+    query = query.eq('organization_id', requestedOrganizationId);
+  }
+  const { data, error } = await query.limit(1).maybeSingle();
 
   if (error || !data || !data.organization_id) {
     throw new OrganizerForbiddenError('User organization not found');
@@ -53,10 +57,11 @@ async function fetchUserOrganization(
 
 export async function authenticateOrganizer(
   authHeader: string | null,
+  requestedOrganizationId?: string | null,
 ): Promise<AuthenticatedOrganizer> {
   const accessToken = extractBearerToken(authHeader);
   const userId = await verifySupabaseUser(accessToken);
-  const { dbUserId, organizationId } = await fetchUserOrganization(userId);
+  const { dbUserId, organizationId } = await fetchUserOrganization(userId, requestedOrganizationId);
 
   return { userId, dbUserId, organizationId };
 }

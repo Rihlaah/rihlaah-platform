@@ -52,7 +52,6 @@ export async function callCreateBookingRpc(params: BookingRpcParams): Promise<Bo
   });
 
   if (error) {
-    console.error('[booking/create] RPC error:', error);
     throw new Error(translateRpcError(error.message));
   }
 

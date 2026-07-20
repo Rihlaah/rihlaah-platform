@@ -4,20 +4,29 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { createAuthUser } from '@/lib/auth/auth-admin';
-import {
-  organizationService,
-  organizationSubscriptionService,
-  organizerService,
-  subscriptionPlanService,
-  userService,
-} from '@/lib/database';
+import { organizerService } from '@/lib/database';
+import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useActiveOrganizerCount,
+  useOrganization,
+  useOrganizers,
+  useUpdateOrganization,
+} from '@/hooks/queries/useOrganizations';
+import {
+  useOrganizationSubscriptionByOrg,
+  usePlan,
+  usePlanLimitsViaApi,
+} from '@/hooks/queries/useSubscriptions';
 
 import type {
   Organization,
@@ -58,14 +67,6 @@ interface NewOrganizerFormData {
 interface OrganizerLimit {
   current: number;
   max: number | null;
-}
-
-interface SubscriptionLimits {
-  maxOrganizers?: number;
-}
-
-interface LimitsApiResponse {
-  limits: SubscriptionLimits;
 }
 
 interface CanAddApiResponse {
@@ -150,6 +151,73 @@ function resolveErrorMessage(err: unknown): string {
     return String((err as Record<string, unknown>).message);
   }
   return 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator';
+}
+
+// --- Derived-state helpers (kept outside the component to stay out of its
+// own complexity budget — see .claude/rules/clean-code.md) ---
+
+function resolveOrganizationId(user: UserWithOrganization | null | undefined): string | null {
+  return user?.organization_id ?? null;
+}
+
+function resolveOrganizationRecordId(organization: Organization | null | undefined): string | null {
+  return organization?.id ?? null;
+}
+
+function resolvePlanId(
+  organizationSubscription: OrganizationSubscriptionWithDetails | null | undefined,
+  organization: Organization | null | undefined,
+): string | null {
+  return organizationSubscription?.plan_id ?? organization?.subscription_plan ?? null;
+}
+
+interface LoadingStateParams {
+  userPending: boolean;
+  organizationId: string | null;
+  organizationPending: boolean;
+  organizersPending: boolean;
+  organizerCountPending: boolean;
+  planLimitsPending: boolean;
+  subscriptionPending: boolean;
+}
+
+function computeLoadingState({
+  userPending,
+  organizationId,
+  organizationPending,
+  organizersPending,
+  organizerCountPending,
+  planLimitsPending,
+  subscriptionPending,
+}: LoadingStateParams): boolean {
+  if (userPending) {
+    return true;
+  }
+  const dataPending =
+    !!organizationId &&
+    (organizationPending ||
+      organizersPending ||
+      organizerCountPending ||
+      planLimitsPending ||
+      subscriptionPending);
+  return dataPending;
+}
+
+function computeOrganizerLimit(
+  activeOrganizerCount: number | undefined,
+  planLimits: { maxOrganizers?: number } | null | undefined,
+): OrganizerLimit | null {
+  if (activeOrganizerCount === undefined) {
+    return null;
+  }
+  return { current: activeOrganizerCount, max: planLimits?.maxOrganizers ?? -1 };
+}
+
+function shouldBlockOnPageError(
+  pageError: string | null,
+  organization: Organization | null | undefined,
+): pageError is string {
+  return !!pageError && !organization;
 }
 
 // --- Reusable editable field component ---
@@ -573,8 +641,8 @@ function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
 
 interface SubscriptionPlanSectionProps {
   organization: Organization;
-  subscriptionPlan: SubscriptionPlan | null;
-  organizationSubscription: OrganizationSubscriptionWithDetails | null;
+  subscriptionPlan: SubscriptionPlan | null | undefined;
+  organizationSubscription: OrganizationSubscriptionWithDetails | null | undefined;
   stripeAuthorizing: boolean;
   stripeConnecting: boolean;
   onConnectStripe: () => void;
@@ -588,6 +656,9 @@ function SubscriptionPlanSection({
   stripeConnecting,
   onConnectStripe,
 }: SubscriptionPlanSectionProps) {
+  const plan = subscriptionPlan ?? null;
+  const subscription = organizationSubscription ?? null;
+
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
       <SectionTitle title="Abonnementsplan" className="mb-6" />
@@ -596,24 +667,24 @@ function SubscriptionPlanSection({
         <div>
           <p className="mb-1 font-bold text-gray-800">Huidig plan</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionPlanName(subscriptionPlan, organization)}
+            {resolveSubscriptionPlanName(plan, organization)}
           </p>
         </div>
         <div>
           <p className="mb-1 font-bold text-gray-800">Startdatum</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionDate(organizationSubscription?.start_date, subscriptionPlan)}
+            {resolveSubscriptionDate(subscription?.start_date, plan)}
           </p>
         </div>
         <div>
           <p className="mb-1 font-bold text-gray-800">Einddatum</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionDate(organizationSubscription?.end_date, subscriptionPlan)}
+            {resolveSubscriptionDate(subscription?.end_date, plan)}
           </p>
         </div>
       </div>
 
-      {subscriptionPlan && <PlanDetails subscriptionPlan={subscriptionPlan} />}
+      {plan && <PlanDetails subscriptionPlan={plan} />}
 
       <div className="mt-8 border-t border-gray-200 pt-8">
         <SectionTitle title="Stripe Connect" />
@@ -905,8 +976,7 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
 
   const contentType = response.headers.get('content-type');
   if (!contentType?.includes('application/json')) {
-    const text = await response.text();
-    console.error('[Stripe Connect] Non-JSON response:', text.substring(0, 200));
+    await response.text();
     throw new Error(`Server error (${response.status}): ${response.statusText}.`);
   }
 
@@ -926,14 +996,36 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
 function MijnOrganizationPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [user, setUser] = useState<UserWithOrganization | null>(null);
-  const [organization, setOrganization] = useState<Organization | null>(null);
-  const [subscriptionPlan, setSubscriptionPlan] = useState<SubscriptionPlan | null>(null);
-  const [organizationSubscription, setOrganizationSubscription] =
-    useState<OrganizationSubscriptionWithDetails | null>(null);
-  const [organizers, setOrganizers] = useState<Organizer[]>([]);
-  const [organizerLimit, setOrganizerLimit] = useState<OrganizerLimit | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const organizationId = resolveOrganizationId(user);
+
+  const { data: organization, isPending: organizationPending } = useOrganization(organizationId);
+  const organizationRecordId = resolveOrganizationRecordId(organization);
+  const { data: organizationSubscription, isPending: subscriptionPending } =
+    useOrganizationSubscriptionByOrg(organizationId);
+  const planId = resolvePlanId(organizationSubscription, organization);
+  const { data: subscriptionPlan } = usePlan(planId);
+  const { data: organizers = [], isPending: organizersPending } = useOrganizers(organizationId);
+  const { data: activeOrganizerCount, isPending: organizerCountPending } =
+    useActiveOrganizerCount(organizationId);
+  const { data: planLimits, isPending: planLimitsPending } = usePlanLimitsViaApi(organizationId);
+
+  const updateOrganizationMutation = useUpdateOrganization();
+
+  const loading = computeLoadingState({
+    userPending,
+    organizationId,
+    organizationPending,
+    organizersPending,
+    organizerCountPending,
+    planLimitsPending,
+    subscriptionPending,
+  });
+
+  const organizerLimit = computeOrganizerLimit(activeOrganizerCount, planLimits);
+
   const [pageError, setPageError] = useState<string | null>(null);
 
   const [stripeConnecting, setStripeConnecting] = useState(false);
@@ -941,7 +1033,7 @@ function MijnOrganizationPageContent() {
 
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<EditFormData>({});
-  const [saving, setSaving] = useState(false);
+  const saving = updateOrganizationMutation.isPending;
 
   const [showAddOrganizer, setShowAddOrganizer] = useState(false);
   const [newOrganizerData, setNewOrganizerData] = useState<NewOrganizerFormData>({
@@ -953,150 +1045,11 @@ function MijnOrganizationPageContent() {
   });
   const [addingOrganizer, setAddingOrganizer] = useState(false);
 
-  const reloadOrganizers = useCallback(async (organizationId: string) => {
-    try {
-      const accessToken = await getSessionToken();
-      if (!accessToken) {
-        throw new Error('No session found');
-      }
-
-      const [organizersData, currentCount, limitsResponse] = await Promise.all([
-        organizerService.getByOrganizationId(organizationId),
-        organizerService.getActiveCountByOrganizationId(organizationId),
-        fetch(`/api/subscription-plans/limits?organization_id=${organizationId}`, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }),
-      ]);
-
-      let limits: SubscriptionLimits | null = null;
-      if (limitsResponse.ok) {
-        const data = (await limitsResponse.json()) as LimitsApiResponse;
-        limits = data.limits;
-      }
-
-      setOrganizers(organizersData);
-      setOrganizerLimit({
-        current: currentCount,
-        max: limits?.maxOrganizers ?? -1,
-      });
-    } catch (err: unknown) {
-      console.error('Error reloading organizers:', err);
-    }
-  }, []);
-
-  const loadSubscriptionPlan = useCallback(async (planId: string) => {
-    try {
-      const planData = await subscriptionPlanService.getById(planId);
-      setSubscriptionPlan(planData);
-    } catch (err: unknown) {
-      console.error('Error loading subscription plan:', err);
-    }
-  }, []);
-
-  const loadOrganizationData = useCallback(
-    async (organizationId: string) => {
-      try {
-        const organizationData = await organizationService.getById(organizationId);
-        setOrganization(organizationData);
-
-        let subscriptionData = null;
-        try {
-          subscriptionData =
-            await organizationSubscriptionService.getByOrganizationId(organizationId);
-        } catch (err: unknown) {
-          console.error('Error loading organization subscription:', err);
-        }
-
-        const actualSubscriptionData = Array.isArray(subscriptionData)
-          ? subscriptionData[0]
-          : subscriptionData;
-
-        setOrganizationSubscription(actualSubscriptionData ?? null);
-
-        if (actualSubscriptionData?.plan_id) {
-          await loadSubscriptionPlan(actualSubscriptionData.plan_id);
-        } else if (organizationData?.subscription_plan) {
-          await loadSubscriptionPlan(organizationData.subscription_plan);
-        }
-
-        await reloadOrganizers(organizationId);
-      } catch (err: unknown) {
-        console.error('Error getting organization data:', err);
-      }
-    },
-    [loadSubscriptionPlan, reloadOrganizers],
-  );
-
-  const loadUserData = useCallback(async () => {
-    const {
-      data: { user: authUser },
-    } = await supabase.auth.getUser();
-
-    if (!authUser) {
+  useEffect(() => {
+    if (!userPending && !user) {
       router.push('/login');
-      return;
     }
-
-    let userData;
-    try {
-      userData = await userService.getById(authUser.id);
-    } catch (err: unknown) {
-      console.warn('Join query failed, trying simple query:', err);
-      const { data: simpleUserData, error: supabaseError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('auth_user_id', authUser.id)
-        .single();
-
-      if (supabaseError) {
-        console.error('Simple query also failed:', supabaseError);
-        throw supabaseError;
-      }
-      userData = simpleUserData;
-    }
-
-    if (!userData) {
-      setPageError('Gebruiker niet gevonden');
-      return;
-    }
-
-    setUser(userData as UserWithOrganization);
-
-    if (userData.organization_id) {
-      await loadOrganizationData(userData.organization_id as string);
-    }
-  }, [router, loadOrganizationData]);
-
-  useEffect(() => {
-    const init = async () => {
-      try {
-        setLoading(true);
-        setPageError(null);
-        await loadUserData();
-      } catch (err: unknown) {
-        console.error('Error loading data:', err);
-        setPageError(
-          `Er is een fout opgetreden bij het laden van de gegevens: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-    init();
-  }, [loadUserData]);
-
-  useEffect(() => {
-    if (user?.organization_id) {
-      reloadOrganizers(user.organization_id);
-    }
-  }, [user?.organization_id, reloadOrganizers]);
-
-  useEffect(() => {
-    const reloadParam = searchParams.get('reload');
-    if (reloadParam && user?.organization_id) {
-      reloadOrganizers(user.organization_id);
-    }
-  }, [searchParams, user?.organization_id, reloadOrganizers]);
+  }, [userPending, user, router]);
 
   const handleStripeOAuthCode = useCallback(
     async (code: string) => {
@@ -1116,7 +1069,7 @@ function MijnOrganizationPageContent() {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ code, state: state ?? organization?.id }),
+          body: JSON.stringify({ code, state: state ?? organizationRecordId }),
         });
 
         if (!response.ok) {
@@ -1126,19 +1079,19 @@ function MijnOrganizationPageContent() {
           return;
         }
 
-        if (organization?.id) {
-          const updatedOrganization = await organizationService.getById(organization.id);
-          setOrganization(updatedOrganization);
+        if (organizationRecordId) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.organizations.detail(organizationRecordId),
+          });
         }
         router.replace('/dashboard/organisator/mijn-organisatie');
-      } catch (err: unknown) {
-        console.error('Error authorizing Stripe:', err);
+      } catch {
         setPageError('Er is een fout opgetreden bij het koppelen van Stripe');
       } finally {
         setStripeAuthorizing(false);
       }
     },
-    [searchParams, organization?.id, router],
+    [searchParams, organizationRecordId, router, queryClient],
   );
 
   useEffect(() => {
@@ -1149,13 +1102,13 @@ function MijnOrganizationPageContent() {
       if (stripeConnect === 'success') {
         setStripeAuthorizing(true);
         try {
-          if (organization?.id) {
-            const updatedOrganization = await organizationService.getById(organization.id);
-            setOrganization(updatedOrganization);
+          if (organizationRecordId) {
+            await queryClient.invalidateQueries({
+              queryKey: queryKeys.organizations.detail(organizationRecordId),
+            });
           }
           router.replace('/dashboard/organisator/mijn-organisatie');
-        } catch (err: unknown) {
-          console.error('Error reloading organization after Stripe callback:', err);
+        } catch {
           setPageError('Er is een fout opgetreden bij het ophalen van de Stripe status');
         } finally {
           setStripeAuthorizing(false);
@@ -1168,7 +1121,7 @@ function MijnOrganizationPageContent() {
     };
 
     handleStripeCallback();
-  }, [searchParams, organization?.id, router, handleStripeOAuthCode]);
+  }, [searchParams, organizationRecordId, router, handleStripeOAuthCode, queryClient]);
 
   const handleConnectStripe = async () => {
     if (!user?.organization_id) {
@@ -1193,7 +1146,6 @@ function MijnOrganizationPageContent() {
         setStripeConnecting(false);
       }
     } catch (err: unknown) {
-      console.error('Error connecting to Stripe:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -1223,18 +1175,16 @@ function MijnOrganizationPageContent() {
     if (!organization) {
       return;
     }
-    setSaving(true);
     try {
       const mappedFormData = buildMappedFormData(editFormData);
-      const updatedOrganization = await organizationService.update(organization.id, mappedFormData);
-      setOrganization(updatedOrganization);
+      await updateOrganizationMutation.mutateAsync({
+        organizationId: organization.id,
+        formData: mappedFormData,
+      });
       setEditingSection(null);
       setEditFormData({});
-    } catch (err: unknown) {
-      console.error('Error updating organization:', err);
+    } catch {
       setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -1264,11 +1214,10 @@ function MijnOrganizationPageContent() {
       });
 
       if (!emailResponse.ok) {
-        const errorData = (await emailResponse.json()) as { error?: string };
-        console.error('[sendActivationEmail] Failed:', errorData.error);
+        await emailResponse.json();
       }
-    } catch (err: unknown) {
-      console.error('[sendActivationEmail] Error:', err);
+    } catch {
+      // intentionally ignored
     }
   };
 
@@ -1311,7 +1260,16 @@ function MijnOrganizationPageContent() {
       );
 
       await sendActivationEmail(newOrganizerData.email, newOrganizerData.first_name);
-      await reloadOrganizers(user.organization_id);
+
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.organizers.byOrganization(user.organization_id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.organizations.detail(user.organization_id),
+        }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.plans.limits(user.organization_id) }),
+      ]);
 
       setNewOrganizerData({
         first_name: '',
@@ -1322,7 +1280,6 @@ function MijnOrganizationPageContent() {
       });
       setShowAddOrganizer(false);
     } catch (err: unknown) {
-      console.error('Error adding organizer:', err);
       setPageError(resolveErrorMessage(err));
     } finally {
       setAddingOrganizer(false);
@@ -1339,7 +1296,7 @@ function MijnOrganizationPageContent() {
     return <LoadingSkeleton />;
   }
 
-  if (pageError && !organization) {
+  if (shouldBlockOnPageError(pageError, organization)) {
     return <PageErrorState message={pageError} />;
   }
 

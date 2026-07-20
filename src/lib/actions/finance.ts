@@ -89,7 +89,6 @@ async function executeInvoiceUpdate(input: UpdateInvoiceInput): Promise<UpdateIn
     .single();
 
   if (error) {
-    console.error('[finance] Error upserting payment status:', error);
     return {
       success: false,
       message: 'Fout bij het bijwerken van de factuurstatus.',
@@ -123,7 +122,6 @@ export async function updateInvoiceStatus(
 
     return result;
   } catch (error: unknown) {
-    console.error('[finance] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message, error: message };

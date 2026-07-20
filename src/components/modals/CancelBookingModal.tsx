@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useState } from 'react';
 
 import { sendBookingCancellationEmail } from '@/lib/actions/booking';
-import { supabase } from '@/lib/supabase/client';
+import { useBooking, useCancelBooking } from '@/hooks/queries/useBookings';
 
 import StandardModal from './StandardModal';
 
@@ -28,29 +28,16 @@ interface CancelBookingModalProps {
   onClose: () => void;
   bookingId: string;
   bookingNumber: string;
-  onSuccess: () => void;
 }
+
+type CancelBookingFn = (vars: {
+  bookingId: string;
+  refundAmount: number;
+  reason: string;
+}) => Promise<unknown>;
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount);
-}
-
-function getSupabaseCleanUrl() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) {
-    throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
-  }
-  return supabaseUrl.replace(/\/$/, '');
-}
-
-async function getSessionToken(): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('No session found');
-  }
-  return session.access_token;
 }
 
 function calculateTotalPaid(payments: PaymentRecord[]) {
@@ -491,57 +478,6 @@ function CancelFormContent({
   );
 }
 
-async function fetchBookingPaymentData(bookingId: string) {
-  const token = await getSessionToken();
-  const cleanUrl = getSupabaseCleanUrl();
-
-  const response = await fetch(`${cleanUrl}/functions/v1/organizer-booking-detail/${bookingId}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch booking details');
-  }
-
-  const data = await response.json();
-  const payments = data.booking.payments || [];
-
-  return {
-    totalPaid: calculateTotalPaid(payments),
-    hasStripe: hasStripePayments(payments),
-  };
-}
-
-async function submitCancellation(bookingId: string, refundAmount: number, reason: string) {
-  const token = await getSessionToken();
-  const cleanUrl = getSupabaseCleanUrl();
-
-  const response = await fetch(`${cleanUrl}/functions/v1/cancel-booking`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      booking_id: bookingId,
-      refund_amount: refundAmount,
-      reason: reason || undefined,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error(
-      errorData.error || errorData.details || `HTTP ${response.status}: ${response.statusText}`,
-    );
-  }
-
-  return response.json();
-}
-
 async function sendCancellationEmailIfNeeded(
   responseData: {
     success?: boolean;
@@ -560,10 +496,7 @@ async function sendCancellationEmailIfNeeded(
     stripe: responseData.stripe_refunded || 0,
     cash: responseData.cash_refunded || 0,
   };
-  const emailResult = await sendBookingCancellationEmail(bookingId, refundDetails);
-  if (!emailResult.success) {
-    console.warn('[CancelBookingModal] Failed to send cancellation email:', emailResult.error);
-  }
+  await sendBookingCancellationEmail(bookingId, refundDetails);
 }
 
 type PaymentLoaderState = {
@@ -573,33 +506,23 @@ type PaymentLoaderState = {
   fetchError: string | null;
 };
 
+/**
+ * Wraps the same organizer-booking-detail read `useBooking` already exposes.
+ * Passing `undefined` while the modal is closed relies on the hook's own
+ * `enabled: Boolean(bookingId)` gate, matching the old `if (isOpen) ...` gate.
+ * Sharing the query key with the parent page's own `useBooking(bookingId)`
+ * call also means opening this modal no longer triggers a duplicate fetch.
+ */
 function usePaymentLoader(isOpen: boolean, bookingId: string): PaymentLoaderState {
-  const [totalPaid, setTotalPaid] = useState(0);
-  const [hasStripePayment, setHasStripePayment] = useState(false);
-  const [fetchingData, setFetchingData] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const bookingQuery = useBooking(isOpen ? bookingId : undefined);
+  const payments = (bookingQuery.data?.booking.payments ?? []) as PaymentRecord[];
 
-  useEffect(() => {
-    const loadPaymentData = async () => {
-      try {
-        setFetchingData(true);
-        setFetchError(null);
-        const data = await fetchBookingPaymentData(bookingId);
-        setTotalPaid(data.totalPaid);
-        setHasStripePayment(data.hasStripe);
-      } catch (err: unknown) {
-        console.error('Error fetching payment data:', err);
-        setFetchError(err instanceof Error ? err.message : 'Fout bij ophalen betalingsgegevens');
-      } finally {
-        setFetchingData(false);
-      }
-    };
-    if (isOpen) {
-      loadPaymentData();
-    }
-  }, [isOpen, bookingId]);
-
-  return { totalPaid, hasStripePayment, fetchingData, fetchError };
+  return {
+    totalPaid: calculateTotalPaid(payments),
+    hasStripePayment: hasStripePayments(payments),
+    fetchingData: bookingQuery.isPending,
+    fetchError: bookingQuery.error?.message ?? null,
+  };
 }
 
 type FormState = {
@@ -644,26 +567,41 @@ function formReducer(state: FormState, action: FormAction): FormState {
 }
 
 type SubmitCancellationParams = {
+  cancelBookingMutation: CancelBookingFn;
   bookingId: string;
   refundAction: RefundAction;
   refundAmount: string;
   totalPaid: number;
   reason: string;
-  onSuccess: () => void;
   onClose: () => void;
   setLoading: (v: boolean) => void;
   setError: (v: string | null) => void;
   setSuccessData: (v: SuccessData | null) => void;
 };
 
+async function callCancelMutation(vars: {
+  cancelBookingMutation: CancelBookingFn;
+  bookingId: string;
+  amount: number;
+  reason: string;
+}) {
+  const { cancelBookingMutation, bookingId, amount, reason } = vars;
+  return (await cancelBookingMutation({ bookingId, refundAmount: amount, reason })) as {
+    success?: boolean;
+    total_refunded?: number;
+    stripe_refunded?: number;
+    cash_refunded?: number;
+  };
+}
+
 async function executeSubmitCancellation(params: SubmitCancellationParams) {
   const {
+    cancelBookingMutation,
     bookingId,
     refundAction,
     refundAmount,
     totalPaid,
     reason,
-    onSuccess,
     onClose,
     setLoading,
     setError,
@@ -680,7 +618,12 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
       }
     }
     const amount = calculateRefundAmount(refundAction, totalPaid, refundAmount);
-    const responseData = await submitCancellation(bookingId, amount, reason);
+    const responseData = await callCancelMutation({
+      cancelBookingMutation,
+      bookingId,
+      amount,
+      reason,
+    });
     await sendCancellationEmailIfNeeded(responseData, bookingId, amount);
     if (amount > 0) {
       setSuccessData({
@@ -689,11 +632,9 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
         cash_refunded: responseData.cash_refunded || 0,
       });
     } else {
-      onSuccess();
       onClose();
     }
   } catch (err: unknown) {
-    console.error('Error cancelling booking:', err);
     setError(
       err instanceof Error
         ? err.message
@@ -725,7 +666,6 @@ type CancelFormHookParams = {
   isOpen: boolean;
   bookingId: string;
   totalPaid: number;
-  onSuccess: () => void;
   onClose: () => void;
 };
 
@@ -737,7 +677,7 @@ type CancelFormHookResult = {
 };
 
 function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResult {
-  const { isOpen, bookingId, totalPaid, onSuccess, onClose } = params;
+  const { isOpen, bookingId, totalPaid, onClose } = params;
   const [form, dispatch] = useReducer(formReducer, {
     refundAction: 'full_refund',
     refundAmount: '',
@@ -746,6 +686,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
     successData: null,
   });
   const [loading, setLoading] = useState(false);
+  const cancelMutation = useCancelBooking();
 
   useEffect(() => {
     if (!isOpen) {
@@ -759,12 +700,12 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
 
   const handleSubmit = () =>
     executeSubmitCancellation({
+      cancelBookingMutation: cancelMutation.mutateAsync,
       bookingId,
       refundAction: form.refundAction,
       refundAmount: form.refundAmount,
       totalPaid,
       reason: form.reason,
-      onSuccess,
       onClose,
       setLoading,
       setError,
@@ -809,7 +750,6 @@ export default function CancelBookingModal({
   onClose,
   bookingId,
   bookingNumber: _bookingNumber,
-  onSuccess,
 }: CancelBookingModalProps) {
   const { totalPaid, hasStripePayment, fetchingData, fetchError } = usePaymentLoader(
     isOpen,
@@ -819,7 +759,6 @@ export default function CancelBookingModal({
     isOpen,
     bookingId,
     totalPaid,
-    onSuccess,
     onClose,
   });
 
@@ -846,10 +785,7 @@ export default function CancelBookingModal({
         fetchingData={fetchingData}
         successData={form.successData}
         formProps={formProps}
-        onDone={() => {
-          onSuccess();
-          onClose();
-        }}
+        onDone={onClose}
       />
     </StandardModal>
   );

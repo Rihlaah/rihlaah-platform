@@ -39,7 +39,6 @@ async function generateActivationLink(email: string): Promise<string | null> {
   });
 
   if (error || !data?.properties?.action_link) {
-    console.error('[send-organizer-activation] Error generating activation link:', error);
     return null;
   }
 
@@ -61,7 +60,6 @@ async function sendActivationEmail(
   });
 
   if (!result.success) {
-    console.error('[send-organizer-activation] Failed to send activation email:', result.error);
     return { success: false, error: 'Failed to send activation email' };
   }
 

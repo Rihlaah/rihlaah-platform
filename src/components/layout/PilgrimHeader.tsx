@@ -158,8 +158,8 @@ function useInitialUserData(setters: UserDataSetters): void {
           return;
         }
         await loadUserRoles(user.id, setters);
-      } catch (error) {
-        console.error('Error fetching user organizations/roles:', error);
+      } catch {
+        // intentionally ignored
       }
     };
     fetchUserData();
@@ -267,8 +267,8 @@ function createPilgrimOrganizationHandler(params: {
         setUserRoles: params.setUserRoles,
         setShowRoleModal: params.setShowRoleModal,
       });
-    } catch (error) {
-      console.error('Error switching organization:', error);
+    } catch {
+      // intentionally ignored
     }
   };
 }
@@ -284,8 +284,8 @@ function createPilgrimRoleHandler(
     }
     try {
       await applyRoleSelection({ role, setShowRoleModal, router });
-    } catch (error) {
-      console.error('Error switching role:', error);
+    } catch {
+      // intentionally ignored
     }
   };
 }

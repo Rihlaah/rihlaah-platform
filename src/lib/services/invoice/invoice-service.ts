@@ -38,45 +38,36 @@ interface MainPilgrim {
 
 async function fetchInvoiceData(bookingId: string, invoiceId: string): Promise<InvoiceData | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('invoices')
     .select('id, invoice_number, total_amount, type, invoice_date, created_at')
     .eq('id', invoiceId)
     .eq('booking_id', bookingId)
     .single();
 
-  if (error) {
-    console.error('[invoice-service] Error fetching invoice:', error);
-  }
   return data;
 }
 
 async function fetchBookingData(bookingId: string): Promise<BookingData | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('bookings')
     .select('id, booking_number, organization_id, total_amount, room_selection, extras_selection')
     .eq('id', bookingId)
     .single();
 
-  if (error) {
-    console.error('[invoice-service] Error fetching booking:', error);
-  }
   return data;
 }
 
 async function fetchMainPilgrim(bookingId: string): Promise<MainPilgrim | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('booking_pilgrims')
     .select('first_name, last_name, email')
     .eq('booking_id', bookingId)
     .eq('type', 'main')
     .single();
 
-  if (error) {
-    console.error('[invoice-service] Error fetching main pilgrim:', error);
-  }
   return data;
 }
 
@@ -208,7 +199,6 @@ function isValidationError(
 }
 
 function formatEmailError(error: unknown): EmailInvoiceResult {
-  console.error('[invoice-service] Unexpected error:', error);
   const message = error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
   return { success: false, message };
 }
@@ -249,7 +239,6 @@ export async function emailInvoiceToCustomer({
     });
 
     if (!emailResult.success) {
-      console.error('[invoice-service] Error sending email:', emailResult.error);
       return { success: false, message: 'Fout bij het versturen van de e-mail.' };
     }
 

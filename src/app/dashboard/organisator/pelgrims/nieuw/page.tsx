@@ -4,19 +4,24 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { pilgrimService, userService } from '@/lib/database';
+import { useQueryClient } from '@tanstack/react-query';
+
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { pilgrimService } from '@/lib/database';
+import { queryKeys } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
-import { supabase } from '@/lib/supabase/client';
+import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
-import type { Pilgrim, User } from '@/lib/types';
+import type { Pilgrim } from '@/lib/types';
 
 interface PilgrimFormData {
   first_name: string;
@@ -28,6 +33,7 @@ interface PilgrimFormData {
   profile_photo_url: string;
   email: string;
   mobile: string;
+  country_code: string;
   address: string;
   postal_code: string;
   city: string;
@@ -60,6 +66,7 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   profile_photo_url: '',
   email: '',
   mobile: '',
+  country_code: DEFAULT_COUNTRY_CODE,
   address: '',
   postal_code: '',
   city: '',
@@ -115,17 +122,13 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
 
 async function rollbackAuthUser(userId: string): Promise<void> {
   try {
-    const deleteResponse = await fetch('/api/auth/delete-user', {
+    await fetch('/api/auth/delete-user', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId }),
     });
-
-    if (!deleteResponse.ok) {
-      console.error('Failed to delete auth user during rollback');
-    }
-  } catch (rollbackErr: unknown) {
-    console.error('Error during auth user rollback cleanup:', rollbackErr);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -169,6 +172,7 @@ function buildPilgrimData(
     profile_photo_url: formData.profile_photo_url || undefined,
     email: formData.email,
     mobile: formData.mobile,
+    country_code: formData.country_code || DEFAULT_COUNTRY_CODE,
     address: formData.address,
     postal_code: formData.postal_code,
     city: formData.city,
@@ -190,8 +194,8 @@ function buildPilgrimData(
 
 export default function NieuwePelgrimPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: user, isPending: loading } = useCurrentUser();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
@@ -200,33 +204,10 @@ export default function NieuwePelgrimPage() {
   const [formData, setFormData] = useState<PilgrimFormData>(INITIAL_FORM_DATA);
 
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getUser();
-  }, [router]);
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [loading, user, router]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -290,15 +271,13 @@ export default function NieuwePelgrimPage() {
       markPilgrimPhotoUploading(created.pilgrimId);
       uploadProfilePhoto(created.pilgrimId, profilePhoto)
         .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
-        .catch((uploadErr: unknown) => {
-          console.error('Background photo upload failed:', uploadErr);
+        .catch((_uploadErr: unknown) => {
           markPilgrimPhotoFailed(created.pilgrimId);
         });
 
+      await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root });
       router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
     } catch (err: unknown) {
-      console.error('Error creating pilgrim:', err);
-
       if (authUserWasNewlyCreated && authUserId) {
         await rollbackAuthUser(authUserId);
       }
@@ -504,12 +483,12 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
-                  <input
-                    type="tel"
+                  <MobileWithCountryField
+                    countryCode={formData.country_code}
+                    phone={formData.mobile}
+                    onCountryChange={(val) => handleInputChange('country_code', val)}
+                    onPhoneChange={(val) => handleInputChange('mobile', val)}
                     required
-                    value={formData.mobile}
-                    onChange={(e) => handleInputChange('mobile', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>

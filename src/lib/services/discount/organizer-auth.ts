@@ -7,7 +7,9 @@ interface AuthorizedOrganizer {
   role: string[] | null;
 }
 
-export async function getAuthenticatedOrganizer(): Promise<AuthorizedOrganizer | null> {
+export async function getAuthenticatedOrganizer(
+  organizationId: string,
+): Promise<AuthorizedOrganizer | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user: authUser },
@@ -22,7 +24,8 @@ export async function getAuthenticatedOrganizer(): Promise<AuthorizedOrganizer |
     .from('users')
     .select('organization_id, role')
     .eq('auth_user_id', authUser.id)
-    .single();
+    .eq('organization_id', organizationId)
+    .maybeSingle();
 
   if (!dbUser || !hasRole(dbUser.role, 'organizer')) {
     return null;

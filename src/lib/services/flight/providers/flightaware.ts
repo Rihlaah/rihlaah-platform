@@ -53,8 +53,7 @@ function extractBootstrapJson(html: string): FlightAwareBootstrap | null {
   }
   try {
     return JSON.parse(match[1]) as FlightAwareBootstrap;
-  } catch (error) {
-    console.error('[flightaware] failed to parse bootstrap json:', error);
+  } catch {
     return null;
   }
 }
@@ -91,8 +90,7 @@ function formatTimeInZone(unixSeconds: number | null, timeZone: string | undefin
       minute: '2-digit',
       hour12: false,
     }).format(new Date(unixSeconds * UNIX_MS_MULTIPLIER));
-  } catch (error) {
-    console.error('[flightaware] failed to format time:', error);
+  } catch {
     return 'Onbekend';
   }
 }
@@ -130,27 +128,22 @@ function mapFlight({ flight, carrierCode, flightNum, direction }: MapInput): Fli
 
 export const flightaware: ProviderLookup = async ({ carrierCode, flightNum, date, direction }) => {
   const url = buildUrl(carrierCode, flightNum, date);
-  console.warn(`[flightaware] GET ${url}`);
   try {
     const response = await fetch(url, { headers: { 'user-agent': BROWSER_USER_AGENT } });
-    console.warn(`[flightaware] status=${response.status}`);
     if (!response.ok) {
       return null;
     }
     const html = await response.text();
     const bootstrap = extractBootstrapJson(html);
     if (!bootstrap) {
-      console.warn('[flightaware] bootstrap not found in html');
       return null;
     }
     const flight = pickFirstFlight(bootstrap);
     if (!flight || !flight.origin?.iata || !flight.destination?.iata) {
-      console.warn('[flightaware] no usable flight entry');
       return null;
     }
     return mapFlight({ flight, carrierCode, flightNum, direction });
-  } catch (error) {
-    console.error('[flightaware] fetch/parse failed:', error);
+  } catch {
     return null;
   }
 };

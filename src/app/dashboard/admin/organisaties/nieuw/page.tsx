@@ -3,23 +3,15 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import {
-  organizationWithOrganizersService,
-  subscriptionPlanService,
-  userService,
-} from '@/lib/database';
 import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
 import PageContainer from '@/components/layout/PageContainer';
+import { useCreateOrganizationWithOrganizers } from '@/hooks/queries/useOrganizations';
+import { usePlans } from '@/hooks/queries/useSubscriptions';
 
-import type { OrganizerFormData, SubscriptionPlan } from '@/lib/types';
-import type { User } from '@supabase/supabase-js';
-
-interface DatabaseUser {
-  id: string;
-}
+import type { OrganizerFormData } from '@/lib/types';
 
 function validateRequiredFields(formData: {
   company_name: string;
@@ -42,8 +34,6 @@ async function sendActivationEmails(organizers: OrganizerFormData[]): Promise<vo
 }
 
 export default function NewOrganizationPage() {
-  const [user, setUser] = useState<User | null>(null);
-  const [dbUser, setDbUser] = useState<DatabaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -68,28 +58,21 @@ export default function NewOrganizationPage() {
   });
 
   const [organizers, setOrganizers] = useState<OrganizerFormData[]>([]);
-  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
+  const { data: subscriptionPlans = [] } = usePlans();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const createOrganizationMutation = useCreateOrganizationWithOrganizers();
 
   useEffect(() => {
     const getUser = async () => {
       const {
         data: { user: authUser },
       } = await supabase.auth.getUser();
-      setUser(authUser);
 
       if (!authUser) {
         router.push('/login');
         setLoading(false);
         return;
-      }
-
-      try {
-        const dbUserData = await userService.getById(authUser.id);
-        setDbUser(dbUserData);
-      } catch (err: unknown) {
-        console.error('Error fetching database user:', err);
       }
 
       setLoading(false);
@@ -102,28 +85,11 @@ export default function NewOrganizationPage() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
         router.push('/login');
-      } else {
-        setUser(session.user);
       }
     });
 
     return () => subscription.unsubscribe();
   }, [router]);
-
-  useEffect(() => {
-    const loadSubscriptionPlans = async () => {
-      try {
-        const plans = await subscriptionPlanService.getAll();
-        setSubscriptionPlans(plans);
-      } catch (err: unknown) {
-        console.error('Error loading subscription plans:', err);
-      }
-    };
-
-    if (user) {
-      loadSubscriptionPlans();
-    }
-  }, [user]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -169,24 +135,22 @@ export default function NewOrganizationPage() {
         return;
       }
 
-      await organizationWithOrganizersService.createOrganizationWithOrganizersAndUsers(
-        formData,
-        organizers,
-        dbUser?.id ?? undefined,
-      );
+      await createOrganizationMutation.mutateAsync({
+        organizationData: formData,
+        organizersData: organizers,
+      });
 
       try {
         await sendActivationEmails(organizers);
-      } catch (emailError) {
-        console.error('Error sending activation emails:', emailError);
+      } catch {
+        // intentionally ignored
       }
 
       router.push('/dashboard/admin/organisaties');
     } catch (err: unknown) {
-      console.error('Error saving organization:', err);
       setError(
         err instanceof Error
-          ? `Er is een fout opgetreden bij het opslaan: ${err.message}`
+          ? err.message
           : 'Er is een onbekende fout opgetreden bij het opslaan van de organisatie.',
       );
     } finally {

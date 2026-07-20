@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { organizationService } from '@/lib/database';
 import { hasRole } from '@/lib/helpers/role-utils';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable from '@/components/dashboard/DashboardTable';
@@ -12,11 +11,19 @@ import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import { useOrganizations } from '@/hooks/queries/useOrganizations';
 
 import type { Organization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 type SortableOrgField = 'company_name' | 'city';
+
+function resolveQueryErrorMessage(error: unknown): string {
+  if (!error) {
+    return '';
+  }
+  return error instanceof Error ? error.message : 'Er is een onbekende fout opgetreden';
+}
 
 function OrganizationsLoadingState() {
   return (
@@ -175,9 +182,7 @@ export default function OrganizationsPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [organizationsLoading, setOrganizationsLoading] = useState(true);
-  const [organizationsError, setOrganizationsError] = useState('');
+  const [roleError, setRoleError] = useState('');
   const [sortField, setSortField] = useState<SortableOrgField>('company_name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const router = useRouter();
@@ -211,19 +216,21 @@ export default function OrganizationsPage() {
   }, [router]);
 
   useEffect(() => {
-    const loadOrganizations = async () => {
+    const checkAdminRole = async () => {
+      if (!user) {
+        return;
+      }
+
       try {
-        setOrganizationsLoading(true);
-        setOrganizationsError('');
+        setRoleError('');
 
         const { data: userData, error: userError } = await supabase
           .from('users')
           .select('*')
-          .eq('auth_user_id', user?.id)
+          .eq('auth_user_id', user.id)
           .single();
 
         if (userError) {
-          console.error('User not found in database:', userError);
           throw new Error(
             'User not found in database. Please make sure you are added as an admin user.',
           );
@@ -232,23 +239,22 @@ export default function OrganizationsPage() {
         if (!hasRole(userData?.role, 'admin')) {
           throw new Error('User does not have admin role');
         }
-
-        const data = await organizationService.getAll();
-        setOrganizations(data);
       } catch (err: unknown) {
-        console.error('Error loading organizations:', err);
-        setOrganizationsError(
-          err instanceof Error ? err.message : 'Er is een onbekende fout opgetreden',
-        );
-      } finally {
-        setOrganizationsLoading(false);
+        setRoleError(err instanceof Error ? err.message : 'Er is een onbekende fout opgetreden');
       }
     };
 
-    if (user) {
-      loadOrganizations();
-    }
+    checkAdminRole();
   }, [user]);
+
+  const {
+    data: organizationsData,
+    isPending: organizationsLoading,
+    error: organizationsQueryError,
+  } = useOrganizations();
+  const organizations = organizationsData ?? [];
+  const queryErrorMessage = resolveQueryErrorMessage(organizationsQueryError);
+  const organizationsError = roleError || queryErrorMessage;
 
   const handleSort = (field: SortableOrgField) => {
     if (sortField === field) {

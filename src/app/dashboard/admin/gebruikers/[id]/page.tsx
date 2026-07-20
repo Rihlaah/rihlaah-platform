@@ -3,15 +3,20 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { userService } from '@/lib/database';
 import { hasRole } from '@/lib/helpers/role-utils';
-import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import {
+  useAdminUser,
+  useDeleteAdminUser,
+  useUpdateAdminUser,
+  useUserGroupGuide,
+  useUserGuideTrips,
+} from '@/hooks/queries/useAdmin';
 
 import type { UserWithOrganization } from '@/lib/types';
 
@@ -357,27 +362,37 @@ function ActionsSection({ onDelete, deleting }: { onDelete: () => void; deleting
   );
 }
 
-async function fetchGroupGuideInfo(userId: string) {
-  const response = await fetch(`/api/users/${userId}/group-guide`);
-  if (!response.ok) {
-    return { groupName: null, guideName: null };
-  }
-  const result = await response.json();
-  return { groupName: result.groupName || null, guideName: result.guideName || null };
-}
-
-async function fetchGuideTrips(userId: string): Promise<string[]> {
-  const response = await fetch(`/api/users/${userId}/guide-trips`);
-  if (!response.ok) {
-    return [];
-  }
-  const result = await response.json();
-  return result.trips || [];
-}
-
 function getDeleteConfirmMessage(user: UserWithOrganization): string {
   const prefix = hasRole(user.role, 'admin') ? 'deze admin' : 'deze gebruiker';
   return `Weet je zeker dat je ${prefix} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.`;
+}
+
+/** Whether the profile's pilgrim/guide travel sections should be shown. */
+function getUserRoleFlags(user: UserWithOrganization | undefined) {
+  return {
+    isPilgrim: !!user && hasRole(user.role, 'pilgrim'),
+    isGuide: !!user && hasRole(user.role, 'guide'),
+  };
+}
+
+/** Derives the group/guide display names from the raw query response shape. */
+function deriveGroupGuideNames(groupGuideData: unknown) {
+  const result = groupGuideData as
+    { groupName?: string | null; guideName?: string | null } | undefined;
+
+  return {
+    groupName: result?.groupName ?? null,
+    guideName: result?.guideName ?? null,
+  };
+}
+
+/** Normalizes the guide-trips query response into a plain string array. */
+function deriveGuideTrips(guideTripsData: unknown): string[] {
+  if (Array.isArray(guideTripsData)) {
+    return guideTripsData as string[];
+  }
+
+  return (guideTripsData as { trips?: string[] } | undefined)?.trips ?? [];
 }
 
 export default function GebruikerProfielPage() {
@@ -385,16 +400,10 @@ export default function GebruikerProfielPage() {
   const params = useParams();
   const userId = params.id as string;
 
-  const [user, setUser] = useState<UserWithOrganization | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: user, isPending: loading } = useAdminUser(userId);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [groupName, setGroupName] = useState<string | null>(null);
-  const [guideName, setGuideName] = useState<string | null>(null);
-  const [guideTrips, setGuideTrips] = useState<string[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [formData, setFormData] = useState<PersonalInfoFormData>({
     first_name: '',
     last_name: '',
@@ -402,51 +411,26 @@ export default function GebruikerProfielPage() {
     status: 'active',
   });
 
+  const { isPilgrim, isGuide } = getUserRoleFlags(user);
+  const { data: groupGuideData } = useUserGroupGuide(isPilgrim ? userId : null);
+  const { data: guideTripsData } = useUserGuideTrips(isGuide ? userId : null);
+
+  const { groupName, guideName } = deriveGroupGuideNames(groupGuideData);
+  const guideTrips = deriveGuideTrips(guideTripsData);
+
+  const updateAdminUserMutation = useUpdateAdminUser();
+  const deleteAdminUserMutation = useDeleteAdminUser();
+
   useEffect(() => {
-    const loadUser = async () => {
-      if (!userId) {
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const data = await userService.getByDatabaseId(userId);
-        setUser(data);
-        setFormData({
-          first_name: data.first_name || '',
-          last_name: data.last_name || '',
-          email: data.email,
-          status: data.status,
-        });
-
-        if (hasRole(data.role, 'pilgrim')) {
-          try {
-            const info = await fetchGroupGuideInfo(userId);
-            setGroupName(info.groupName);
-            setGuideName(info.guideName);
-          } catch (fetchErr: unknown) {
-            console.error('Error fetching group and guide info:', fetchErr);
-          }
-        }
-
-        if (hasRole(data.role, 'guide')) {
-          try {
-            const trips = await fetchGuideTrips(userId);
-            setGuideTrips(trips);
-          } catch (fetchErr: unknown) {
-            console.error('Error fetching guide trips:', fetchErr);
-          }
-        }
-      } catch (err: unknown) {
-        console.error('Error loading user:', err);
-        setError('Er is een fout opgetreden bij het laden van de gebruiker.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadUser();
-  }, [userId]);
+    if (user && !editing) {
+      setFormData({
+        first_name: user.first_name || '',
+        last_name: user.last_name || '',
+        email: user.email,
+        status: user.status,
+      });
+    }
+  }, [user, editing]);
 
   const handleSave = async () => {
     if (!user) {
@@ -454,46 +438,18 @@ export default function GebruikerProfielPage() {
     }
 
     try {
-      setSaving(true);
       setError(null);
-
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('No session found');
-      }
-
-      const response = await fetch(`/api/users/${user.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to update user');
-      }
-
-      await response.json();
-
-      const updatedUser = await userService.getByDatabaseId(userId);
-      setUser(updatedUser);
+      await updateAdminUserMutation.mutateAsync({ userId: user.id, formData });
       setEditing(false);
     } catch (err: unknown) {
-      console.error('Error saving user:', err);
       setError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het opslaan van de gebruiker.',
       );
-    } finally {
-      setSaving(false);
     }
   };
+  const saving = updateAdminUserMutation.isPending;
 
   const handleCancel = () => {
     if (user) {
@@ -513,38 +469,29 @@ export default function GebruikerProfielPage() {
     }
 
     setShowDeleteModal(false);
-    setDeleting(true);
     setError(null);
 
     try {
-      const response = await fetch(`/api/users/${user.id}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete user');
-      }
-
-      const result = await response.json();
+      const result = (await deleteAdminUserMutation.mutateAsync(user.id)) as {
+        warning?: string;
+        details?: string;
+      };
 
       if (result.warning) {
         setError(
           `Gebruiker verwijderd, maar auth user kon niet worden verwijderd: ${result.details}`,
         );
-        setDeleting(false);
         return;
       }
 
       router.push('/dashboard/admin/gebruikers');
     } catch (err: unknown) {
-      console.error('Error deleting user:', err);
       setError(
         `Er is een fout opgetreden bij het verwijderen van de gebruiker: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );
-      setDeleting(false);
     }
   };
+  const deleting = deleteAdminUserMutation.isPending;
 
   if (loading) {
     return <GebruikerLoadingSkeleton />;

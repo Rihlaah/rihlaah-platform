@@ -85,6 +85,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const { dbUserId, organizationId } = await authenticateOrganizer(
       request.headers.get('authorization'),
+      request.headers.get('x-organization-id'),
     );
     const formData = await request.formData();
     const fileBuffer = await readUploadedFile(formData);

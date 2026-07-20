@@ -26,7 +26,6 @@ export async function fetchSuccessfulPayments(bookingId: string): Promise<Paymen
     );
 
   if (error) {
-    console.warn('[payment] Error fetching payments:', error);
     return [];
   }
 

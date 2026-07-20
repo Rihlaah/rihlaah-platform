@@ -43,7 +43,6 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
     .or('price_per_person.is.null,price_per_person.lte.0');
 
   if (error) {
-    console.error('[UnpricedRooms] Error fetching unpriced rooms:', error);
     return null;
   }
   return (data as unknown as UnpricedRoomRecord[]) ?? [];
@@ -65,7 +64,6 @@ async function hasExistingUnpricedRoomAlert(tripId: string, roomType: string): P
     .eq('is_resolved', false);
 
   if (error) {
-    console.error(`[UnpricedRooms] Error checking existing alerts for trip ${tripId}:`, error);
     return false;
   }
 
@@ -87,10 +85,6 @@ async function createUnpricedRoomAlert(room: UnpricedRoomRecord, trip: TripInfo)
     });
 
   if (error) {
-    console.error(
-      `[UnpricedRooms] Error creating alert for trip ${trip.id} room ${room.room_type}:`,
-      error,
-    );
     return false;
   }
   return true;
@@ -144,8 +138,8 @@ export async function checkUnpricedRooms(): Promise<UnpricedRoomCheckerResult> {
       if (outcome === 'skipped') {
         notificationsSkipped++;
       }
-    } catch (error: unknown) {
-      console.error(`[UnpricedRooms] Error processing room ${room.id}:`, error);
+    } catch {
+      // intentionally ignored
     }
   }
 

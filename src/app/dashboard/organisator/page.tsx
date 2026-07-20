@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { calculateTripStatus } from '@/lib/helpers/trip-utils';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -14,6 +15,8 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import TripCard from '@/components/ui/TripCard';
+import { useDashboardAlerts } from '@/hooks/queries/useAlerts';
+import { useDashboardTrips, useWeather } from '@/hooks/queries/useStats';
 
 import type { Trip } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
@@ -30,10 +33,6 @@ interface Alert {
   action_link: string | null;
   is_resolved: boolean;
   created_at: string;
-}
-
-interface OrganizerUser {
-  organization_id: string;
 }
 
 interface WeatherItem {
@@ -64,8 +63,7 @@ function loadSavedWeatherData(): WeatherState {
   }
   try {
     return JSON.parse(saved) as WeatherState;
-  } catch (err: unknown) {
-    console.error('Error parsing saved weather data:', err);
+  } catch {
     return { mekka: { temperature: null, time: null }, medina: { temperature: null, time: null } };
   }
 }
@@ -156,11 +154,11 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
     router.push('/login');
     return;
   }
-  const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-  const primaryRole = getPrimaryRole(dbUser.role);
+  const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
+  const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+  const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles));
   const roleRoutes: Record<string, string> = {
     admin: '/dashboard/admin',
-    guide: '/dashboard/guide',
     pilgrim: '/dashboard/pilgrim',
   };
   router.push((primaryRole && roleRoutes[primaryRole]) ?? '/login');
@@ -427,124 +425,50 @@ function UpcomingTripsSection({ upcomingTrips }: UpcomingTripsSectionProps) {
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
-  const [activeTrips, setActiveTrips] = useState<Trip[]>([]);
-  const [upcomingTrips, setUpcomingTrips] = useState<Trip[]>([]);
   const [weatherData, setWeatherData] = useState<WeatherState>(loadSavedWeatherData);
   const [hijriDate, setHijriDate] = useState<string>(loadSavedHijriDate);
-  const [loadingAlerts, setLoadingAlerts] = useState(false);
-  const [totalAlertsCount, setTotalAlertsCount] = useState(0);
-  const [categoryCounts, setCategoryCounts] = useState<CategoryCounts>({
-    Financieel: 0,
-    Operationeel: 0,
-    Documentatie: 0,
-    PaymentFailed: 0,
-  });
   const router = useRouter();
 
-  const fetchWeatherData = useCallback(async () => {
-    try {
-      const response = await fetch('/api/weather');
-      const result = await response.json();
-      if (!result.success) {
-        return;
-      }
-      const weather = buildWeatherFromItems(result.data.weather as WeatherItem[]);
-      setWeatherData(weather);
-      localStorage.setItem('weatherData', JSON.stringify(weather));
-      if (result.data.hijri?.fullDate) {
-        setHijriDate(result.data.hijri.fullDate);
-        localStorage.setItem('hijriDate', result.data.hijri.fullDate);
-      }
-    } catch (err: unknown) {
-      console.error('Error fetching weather data:', err);
-    }
-  }, []);
+  // Perf: trips/weather/alerts are independent. React Query fires all three
+  // enabled queries concurrently, so the dashboard paints after the slowest
+  // of the three rather than the sum — same effect as the old Promise.all.
+  const organizationId = getCurrentOrganizationId();
+  const { data: weatherResult } = useWeather();
+  const { data: tripsData } = useDashboardTrips(organizationId);
+  const { data: alertsResult, isPending: loadingAlerts } = useDashboardAlerts(organizationId);
 
-  const loadTrips = useCallback(async (_organizationId: string) => {
-    try {
-      // Perf: fetch via /api/organizer/dashboard-trips. The route runs the
-      // summary query with the service-role client, skipping per-row RLS
-      // evaluation that was dominating cold-cache latency.
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (!token) {
-        return;
-      }
-      const response = await fetch('/api/organizer/dashboard-trips', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) {
-        console.error('Error loading trips: HTTP', response.status);
-        return;
-      }
-      const allTrips = (await response.json()) as Trip[];
-      setActiveTrips(filterActiveTrips(allTrips));
-      setUpcomingTrips(filterUpcomingTrips(allTrips));
-    } catch (err: unknown) {
-      console.error('Error loading trips:', err);
-    }
-  }, []);
+  const allTrips = (tripsData ?? []) as Trip[];
+  const activeTrips = filterActiveTrips(allTrips);
+  const upcomingTrips = filterUpcomingTrips(allTrips);
 
-  const loadAlerts = useCallback(async (organizationId: string) => {
-    setLoadingAlerts(true);
-    try {
-      const {
-        data,
-        error: supabaseError,
-        count,
-      } = await supabase
-        .from('org_alerts')
-        // Perf: 'estimated' avoids a full Seq Scan to compute the exact count.
-        // The dashboard badge does not need single-row accuracy; an estimate
-        // is fine for a "you have N alerts" indicator and is dramatically
-        // faster on large alert tables.
-        .select('*', { count: 'estimated' })
-        .eq('organization_id', organizationId)
-        .eq('is_resolved', false)
-        .order('created_at', { ascending: false });
-
-      if (supabaseError) {
-        console.error('Error loading alerts:', supabaseError);
-        return;
-      }
-
-      setTotalAlertsCount(count ?? 0);
-
-      const alertData = (data ?? []) as Alert[];
-      setCategoryCounts(buildCategoryCountsFromAlerts(alertData));
-    } catch (err: unknown) {
-      console.error('Error loading alerts:', err);
-    } finally {
-      setLoadingAlerts(false);
-    }
-  }, []);
-
-  const handleAccessGranted = useCallback(
-    async (resolvedOrganizerUser: OrganizerUser) => {
-      // Perf: trips/weather/alerts are independent. Run them concurrently so
-      // the dashboard paints after the slowest of the three rather than the
-      // sum (~150–400 ms saved on warm cache, more on cold cache).
-      await Promise.all([
-        loadTrips(resolvedOrganizerUser.organization_id),
-        fetchWeatherData(),
-        loadAlerts(resolvedOrganizerUser.organization_id),
-      ]);
-    },
-    [loadTrips, fetchWeatherData, loadAlerts],
+  const totalAlertsCount = alertsResult?.count ?? 0;
+  const categoryCounts = buildCategoryCountsFromAlerts(
+    (alertsResult?.alerts ?? []) as unknown as Alert[],
   );
+
+  useEffect(() => {
+    const weatherPayload = weatherResult as
+      { weather: WeatherItem[]; hijri?: { fullDate?: string } } | undefined;
+    if (!weatherPayload) {
+      return;
+    }
+    const weather = buildWeatherFromItems(weatherPayload.weather);
+    setWeatherData(weather);
+    localStorage.setItem('weatherData', JSON.stringify(weather));
+    if (weatherPayload.hijri?.fullDate) {
+      setHijriDate(weatherPayload.hijri.fullDate);
+      localStorage.setItem('hijriDate', weatherPayload.hijri.fullDate);
+    }
+  }, [weatherResult]);
 
   const verifyOrganizerAccess = useCallback(
     async (authenticatedUser: User) => {
       const resolvedOrganizerUser = await checkUserRole('organizer');
       if (!resolvedOrganizerUser) {
         await redirectByRole(authenticatedUser.id, router);
-        return;
       }
-      await handleAccessGranted(resolvedOrganizerUser as OrganizerUser);
     },
-    [router, handleAccessGranted],
+    [router],
   );
 
   useEffect(() => {
@@ -552,12 +476,7 @@ export default function DashboardPage() {
       try {
         const {
           data: { user: authenticatedUser },
-          error: supabaseError,
         } = await supabase.auth.getUser();
-
-        if (supabaseError) {
-          console.error('Organizer Dashboard: Error getting user:', supabaseError);
-        }
 
         setLoading(false);
 
@@ -567,8 +486,7 @@ export default function DashboardPage() {
         }
 
         await verifyOrganizerAccess(authenticatedUser);
-      } catch (err: unknown) {
-        console.error('Organizer Dashboard: Error getting user:', err);
+      } catch {
         setLoading(false);
         router.push('/login');
       }

@@ -20,7 +20,6 @@ export async function getPilgrimDocuments(pilgrimId: string): Promise<PilgrimDoc
     .order('upload_date', { ascending: false });
 
   if (error) {
-    console.error('[pilgrim-documents] read failed:', error);
     throw new Error('Failed to load pilgrim documents');
   }
 

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { createAuthUser } from '@/lib/auth/auth-admin';
 import {
   organizationService,
@@ -11,6 +13,7 @@ import {
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
+import { queryKeys } from '@/lib/query-keys';
 import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -21,6 +24,11 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import StandardModal from '@/components/modals/StandardModal';
+import { useDeleteOrganization, useUpdateOrganization } from '@/hooks/queries/useOrganizations';
+import {
+  useCreateOrganizationSubscription,
+  useUpdateOrganizationSubscription,
+} from '@/hooks/queries/useSubscriptions';
 
 import type {
   Organization,
@@ -56,8 +64,7 @@ function formatDate(dateString: string | null | undefined): string {
       day: '2-digit',
     };
     return new Date(dateString).toLocaleDateString('nl-NL', options);
-  } catch (error) {
-    console.error('Error formatting date:', dateString, error);
+  } catch {
     return '-';
   }
 }
@@ -68,8 +75,7 @@ function formatDateForInput(dateString: string | null | undefined): string {
   }
   try {
     return new Date(dateString).toISOString().split('T')[0];
-  } catch (error) {
-    console.error('Error formatting date for input:', dateString, error);
+  } catch {
     return '';
   }
 }
@@ -84,9 +90,7 @@ function getTodayString(): string {
 
 function resolveSubscriptionData(
   rawSubscription:
-    | OrganizationSubscriptionWithDetails
-    | OrganizationSubscriptionWithDetails[]
-    | null,
+    OrganizationSubscriptionWithDetails | OrganizationSubscriptionWithDetails[] | null,
 ): OrganizationSubscriptionWithDetails | null {
   if (!rawSubscription) {
     return null;
@@ -1184,6 +1188,11 @@ export default function OrganizationProfilePage() {
   const router = useRouter();
   const params = useParams();
   const organizationId = params.id as string;
+  const queryClient = useQueryClient();
+  const updateOrganizationMutation = useUpdateOrganization();
+  const deleteOrganizationMutation = useDeleteOrganization();
+  const updateSubscriptionMutation = useUpdateOrganizationSubscription();
+  const createSubscriptionMutation = useCreateOrganizationSubscription();
 
   useEffect(() => {
     const getUser = async () => {
@@ -1201,8 +1210,8 @@ export default function OrganizationProfilePage() {
       try {
         const dbUserData = await userService.getById(authUser.id);
         setDbUser(dbUserData);
-      } catch (err) {
-        console.error('Error fetching database user:', err);
+      } catch {
+        // intentionally ignored
       }
 
       setLoading(false);
@@ -1231,8 +1240,7 @@ export default function OrganizationProfilePage() {
     try {
       setLoading(true);
       await loadCoreData();
-    } catch (err) {
-      console.error('Error loading data:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van de gegevens.');
     } finally {
       setLoading(false);
@@ -1283,8 +1291,7 @@ export default function OrganizationProfilePage() {
     try {
       const limit = await loadOrganizerLimit(organizationId);
       setOrganizerLimit(limit);
-    } catch (limitError) {
-      console.error('Error loading organizer limit:', limitError);
+    } catch {
       const currentCount = await organizerService.getActiveCountByOrganizationId(organizationId);
       setOrganizerLimit({ current: currentCount, max: null });
     }
@@ -1303,8 +1310,8 @@ export default function OrganizationProfilePage() {
 
       await deactivateExpiredSubscription(subscriptionData, organizationData, organizationId);
       await reloadAfterExpiry(subscriptionData);
-    } catch (subError) {
-      console.error('Error loading subscription:', subError);
+    } catch {
+      // intentionally ignored
     }
   };
 
@@ -1349,29 +1356,31 @@ export default function OrganizationProfilePage() {
     try {
       setIsSaving(true);
       setError('');
-      await organizationService.update(organization.id, {
-        company_name: organization.company_name,
-        address: organization.address,
-        email: organization.email,
-        postal_code: organization.postal_code,
-        phone: organization.phone,
-        city: organization.city,
-        mobile: organization.mobile,
-        status: organization.status,
-        contactFirstName: organization.contact_first_name,
-        contactLastName: organization.contact_last_name,
-        contactMobile: organization.contact_mobile,
-        contactEmail: organization.contact_email,
-        iban: organization.iban,
-        vatNumber: organization.vat_number,
-        billingEmail: organization.billing_email,
-        cocNumber: organization.coc_number,
-        subscription_plan: organization.subscription_plan ?? undefined,
+      await updateOrganizationMutation.mutateAsync({
+        organizationId: organization.id,
+        formData: {
+          company_name: organization.company_name,
+          address: organization.address,
+          email: organization.email,
+          postal_code: organization.postal_code,
+          phone: organization.phone,
+          city: organization.city,
+          mobile: organization.mobile,
+          status: organization.status,
+          contactFirstName: organization.contact_first_name,
+          contactLastName: organization.contact_last_name,
+          contactMobile: organization.contact_mobile,
+          contactEmail: organization.contact_email,
+          iban: organization.iban,
+          vatNumber: organization.vat_number,
+          billingEmail: organization.billing_email,
+          cocNumber: organization.coc_number,
+          subscription_plan: organization.subscription_plan ?? undefined,
+        },
       });
       setEditing(false);
       await loadData();
     } catch (err) {
-      console.error('Error saving organization:', err);
       handleSaveError(err);
     } finally {
       setIsSaving(false);
@@ -1412,16 +1421,20 @@ export default function OrganizationProfilePage() {
 
       try {
         await sendOrganizerActivationEmail(newOrganizer.email, newOrganizer.first_name);
-      } catch (emailError) {
-        console.error('Error sending activation email:', emailError);
+      } catch {
+        // intentionally ignored
       }
 
       const organizersData = await organizerService.getByOrganizationId(organization.id);
       setOrganizers(organizersData);
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.organizers.byOrganization(organization.id),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.organizations.detail(organization.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.plans.limits(organization.id) });
       resetNewOrganizerForm();
       setShowAddOrganizer(false);
     } catch (err) {
-      console.error('Error adding organizer:', err);
       handleAddOrganizerError(err);
     } finally {
       setIsSaving(false);
@@ -1439,8 +1452,7 @@ export default function OrganizationProfilePage() {
       const dbUserData = await userService.getById(user.id);
       setDbUser(dbUserData);
       return dbUserData?.id || null;
-    } catch (err) {
-      console.error('Error fetching dbUser:', err);
+    } catch {
       return null;
     }
   };
@@ -1526,8 +1538,7 @@ export default function OrganizationProfilePage() {
       );
       setSubscriptionSuccess(successMessage);
       setEditingSubscription(false);
-    } catch (err) {
-      console.error('Error saving subscription:', err);
+    } catch {
       setSubscriptionError('Er is een fout opgetreden bij het opslaan van het abonnement.');
     } finally {
       setSubscriptionSaving(false);
@@ -1538,16 +1549,20 @@ export default function OrganizationProfilePage() {
     orgId: string,
   ): Promise<{ deactivated: number; message: string } | null> => {
     if (subscription) {
-      const result = await organizationSubscriptionService.update(
-        subscription.id,
-        subscriptionFormData,
-      );
+      const result = await updateSubscriptionMutation.mutateAsync({
+        subscriptionId: subscription.id,
+        organizationId: orgId,
+        formData: subscriptionFormData,
+      });
       return (
         (result as { enforcementResult?: { deactivated: number; message: string } })
           .enforcementResult ?? null
       );
     }
-    await organizationSubscriptionService.create(subscriptionFormData, orgId);
+    await createSubscriptionMutation.mutateAsync({
+      organizationId: orgId,
+      formData: subscriptionFormData,
+    });
     return null;
   };
 
@@ -1564,19 +1579,10 @@ export default function OrganizationProfilePage() {
       setDeleting(true);
       setError('');
 
-      const response = await fetch(`/api/organisaties/${organization.id}`, {
-        method: 'DELETE',
-      });
+      await deleteOrganizationMutation.mutateAsync(organization.id);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete organization');
-      }
-
-      await response.json();
       router.push('/dashboard/admin/organisaties');
     } catch (err) {
-      console.error('Error deleting organization:', err);
       setError(
         `Er is een fout opgetreden bij het verwijderen van de organisatie: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );

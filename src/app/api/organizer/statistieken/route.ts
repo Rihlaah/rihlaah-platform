@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
       startDate: searchParams.get('start_date') ?? '',
       endDate: searchParams.get('end_date') ?? '',
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
     });
 
     return NextResponse.json(stats);

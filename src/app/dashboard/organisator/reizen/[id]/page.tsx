@@ -4,22 +4,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
 import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import {
-  groupService,
   pilgrimService,
   roomAssignmentService,
   roomTypeCountsService,
   tripService,
-  userService,
 } from '@/lib/database';
 import {
   calculateTripStatus,
   getTripStatusColor,
   getTripStatusText,
 } from '@/lib/helpers/trip-utils';
+import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -37,6 +37,16 @@ import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
 import RichTextEditor from '@/components/ui/RichTextEditor';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useCreateGroup } from '@/hooks/queries/useGroups';
+import {
+  useDeleteTrip,
+  useMedicalNeeds,
+  useRefreshGroups,
+  useRoomOccupancy,
+  useTripDetails,
+  useTripSchedule,
+} from '@/hooks/queries/useTrips';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -47,7 +57,6 @@ import type {
   RoomTypeCount,
   TripFlight,
   TripWithDetails,
-  User,
 } from '@/lib/types';
 
 interface RoomOccupancyRoom {
@@ -233,10 +242,28 @@ function isForeignOrgTrip(
 export default function TripDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const tripId = params.id as string;
+  const queryClient = useQueryClient();
+
+  const { data: user, isPending: userPending } = useCurrentUser();
+
+  // Trip detail read is cached via useTripDetails; a local mirror (seeded by
+  // the sync effect below) preserves the page's optimistic setTrip updates and
+  // the IDOR guard. Refetches go through queryClient.invalidateQueries.
+  const tripDetailsQuery = useTripDetails(tripId);
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loading = userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
+
+  // Scoped mutation hooks (invalidate per the README map).
+  const deleteTrip = useDeleteTrip();
+  const refreshGroups = useRefreshGroups(tripId);
+  const createGroup = useCreateGroup(tripId);
+
+  // Sub-resource reads (error-UX preserved by branching, not try/catch).
+  const roomOccupancyQuery = useRoomOccupancy(tripId);
+  const medicalNeedsQuery = useMedicalNeeds(tripId);
+  const scheduleQuery = useTripSchedule(tripId);
   const [activeTab, setActiveTab] = useState<'reisinformatie' | 'statistieken' | 'boekingen'>(
     'reisinformatie',
   );
@@ -265,19 +292,22 @@ export default function TripDetailPage() {
   const [accommodationsToDelete, setAccommodationsToDelete] = useState<string[]>([]);
   const [deletedAccommodationIds, setDeletedAccommodationIds] = useState<string[]>([]);
 
-  // Room occupancy state
-  const [roomOccupancyData, setRoomOccupancyData] = useState<RoomOccupancyData | null>(null);
+  // Room occupancy / medical needs derive from cached queries. Old code
+  // swallowed fetch errors to defaults; preserved by branching on query state.
   const [selectedAccommodationId, setSelectedAccommodationId] = useState<string | null>(null);
-  const [loadingRoomOccupancy, setLoadingRoomOccupancy] = useState(false);
-  const [medicalNeedsData, setMedicalNeedsData] = useState<MedicalNeedsData | null>(null);
-  const [loadingMedicalNeeds, setLoadingMedicalNeeds] = useState(false);
+  const roomOccupancyData: RoomOccupancyData | null =
+    roomOccupancyQuery.data ?? (roomOccupancyQuery.isError ? { accommodations: [] } : null);
+  const loadingRoomOccupancy = roomOccupancyQuery.isPending;
+  const medicalNeedsData: MedicalNeedsData | null = medicalNeedsQuery.data ?? null;
+  const loadingMedicalNeeds = medicalNeedsQuery.isPending;
 
   // Flight editing state
   const [editingFlight, setEditingFlight] = useState<TripFlight | null>(null);
   const [isSavingFlight, setIsSavingFlight] = useState(false);
 
-  // Schedule state
-  const [scheduleData, setScheduleData] = useState<ActivityData[] | null>(null);
+  // Schedule read comes from useTripSchedule (error → null, as before).
+  // loadingSchedule stays local: it drives the generate/overwrite buttons.
+  const scheduleData: ActivityData[] | null = scheduleQuery.data ?? null;
   const [loadingSchedule, setLoadingSchedule] = useState(false);
   const [showScheduleOverwriteModal, setShowScheduleOverwriteModal] = useState(false);
   const [scheduleRefreshKey, setScheduleRefreshKey] = useState(0);
@@ -327,9 +357,6 @@ export default function TripDetailPage() {
     totalPilgrims: 0,
     totalRevenue: 0,
   });
-
-  // Get tripId from params (renamed from id to tripId for consistency)
-  const tripId = params.id as string;
 
   // Helper function to get filtered pilgrims
   const getFilteredPilgrims = () => {
@@ -413,45 +440,61 @@ export default function TripDetailPage() {
     setCurrentPage(1); // Reset to first page when sorting changes
   };
 
+  // Redirect stays in the page; useCurrentUser only caches the auth waterfall.
   useEffect(() => {
-    const getUser = async () => {
+    if (!userPending && !user) {
+      router.push('/login');
+    }
+  }, [userPending, user, router]);
+
+  // Organization slug — no matching query hook, kept as a direct read.
+  useEffect(() => {
+    const orgId = user?.organization_id;
+    if (!orgId) {
+      return;
+    }
+    let active = true;
+    void (async () => {
       try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
+        const { data: orgData } = await supabase
+          .from('organizations')
+          .select('slug')
+          .eq('id', orgId)
+          .single();
+        if (active && orgData?.slug) {
+          setOrganizationSlug(orgData.slug);
         }
-
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData);
-
-        // Load organization slug
-        if (userData.organization_id) {
-          const { data: orgData } = await supabase
-            .from('organizations')
-            .select('slug')
-            .eq('id', userData.organization_id)
-            .single();
-
-          if (orgData?.slug) {
-            setOrganizationSlug(orgData.slug);
-          }
-        }
-      } catch (error) {
-        console.error('Error getting user:', error);
-        router.push('/login');
+      } catch {
+        // slug is best-effort; ignore load failures
       }
+    })();
+    return () => {
+      active = false;
     };
+  }, [user?.organization_id]);
 
-    getUser();
-  }, [router]);
+  // Seed the local trip mirror from the cached query + IDOR guard.
+  useEffect(() => {
+    const tripData = tripDetailsQuery.data;
+    if (!tripData) {
+      return;
+    }
+    // Defence-in-depth against cross-org IDOR: even if the backend regressed to
+    // leaking foreign-org trips, refuse to render them.
+    if (isForeignOrgTrip(tripData, user?.organization_id)) {
+      router.replace('/dashboard/organisator/reizen');
+      return;
+    }
+    setTrip(tripData);
+  }, [tripDetailsQuery.data, user?.organization_id, router]);
+
+  // Default-select the first accommodation for the occupancy view.
+  useEffect(() => {
+    const accommodations = roomOccupancyQuery.data?.accommodations;
+    if (!selectedAccommodationId && accommodations && accommodations.length > 0) {
+      setSelectedAccommodationId(accommodations[0].id);
+    }
+  }, [roomOccupancyQuery.data, selectedAccommodationId]);
 
   // Reset to first page when trip data changes
   useEffect(() => {
@@ -483,8 +526,7 @@ export default function TripDetailPage() {
               roomTypeCounts: roomTypeCounts || [],
               roomAssignments: roomAssignments || [],
             };
-          } catch (error) {
-            console.error(`Error loading room data for accommodation ${accommodation.id}:`, error);
+          } catch {
             accommodationDataMap[accommodation.id] = {
               roomTypeCounts: [],
               roomAssignments: [],
@@ -508,119 +550,11 @@ export default function TripDetailPage() {
     };
   }, [updateTimeout]);
 
-  const loadTrip = useCallback(
-    async (suppressError: boolean = false) => {
-      if (!params.id) {
-        return;
-      }
-
-      try {
-        setLoading(true);
-        if (!suppressError) {
-          setError(null);
-        }
-
-        const tripData = await tripService.getWithDetails(tripId);
-
-        // Defence-in-depth against cross-org IDOR: even if the backend
-        // regressed to leaking foreign-org trips, refuse to render them.
-        if (isForeignOrgTrip(tripData, user?.organization_id)) {
-          router.replace('/dashboard/organisator/reizen');
-          return;
-        }
-
-        setTrip(tripData);
-      } catch (error) {
-        console.error('Error loading trip:', error);
-        if (!suppressError) {
-          setError('Er is een fout opgetreden bij het laden van de reis');
-        }
-        throw error; // Re-throw so calling code can handle it
-      } finally {
-        setLoading(false);
-      }
-    },
-    [params.id, tripId, user?.organization_id, router],
+  // Refetch the cached trip detail (replaces the old imperative loadTrip()).
+  const refreshTrip = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.trips.detail(tripId) }),
+    [queryClient, tripId],
   );
-
-  // Fetch room occupancy data
-  const fetchRoomOccupancyData = useCallback(async () => {
-    if (!tripId) {
-      return;
-    }
-
-    setLoadingRoomOccupancy(true);
-    try {
-      const response = await fetch(`/api/trips/${tripId}/room-occupancy`);
-      const data = await response.json();
-
-      if (data.success) {
-        setRoomOccupancyData(data);
-        // Set first accommodation as default if none selected
-        if (!selectedAccommodationId && data.accommodations.length > 0) {
-          setSelectedAccommodationId(data.accommodations[0].id);
-        }
-      } else {
-        console.error('Failed to fetch room occupancy data:', data.error || 'Unknown error');
-        // Set empty data to show "no data available" message
-        setRoomOccupancyData({ accommodations: [] });
-      }
-    } catch (error) {
-      console.error('Error fetching room occupancy data:', error);
-      // Set empty data to show "no data available" message
-      setRoomOccupancyData({ accommodations: [] });
-    } finally {
-      setLoadingRoomOccupancy(false);
-    }
-  }, [tripId, selectedAccommodationId]);
-
-  // Fetch medical needs data
-  const fetchMedicalNeedsData = useCallback(async () => {
-    if (!tripId) {
-      return;
-    }
-
-    setLoadingMedicalNeeds(true);
-    try {
-      const response = await fetch(`/api/trips/${tripId}/medical-needs`);
-      const data = await response.json();
-
-      if (data.success) {
-        setMedicalNeedsData(data);
-      } else {
-        console.error('Failed to fetch medical needs data:', data.error || 'Unknown error');
-        setMedicalNeedsData(null);
-      }
-    } catch (error) {
-      console.error('Error fetching medical needs data:', error);
-      setMedicalNeedsData(null);
-    } finally {
-      setLoadingMedicalNeeds(false);
-    }
-  }, [tripId]);
-
-  const fetchScheduleData = useCallback(async () => {
-    if (!tripId) {
-      return;
-    }
-
-    setLoadingSchedule(true);
-    try {
-      const response = await fetch(`/api/trips/${tripId}/schedule`);
-      const data = await response.json();
-
-      if (data.activities) {
-        setScheduleData(data.activities);
-      } else {
-        setScheduleData(null);
-      }
-    } catch (error) {
-      console.error('Error fetching schedule data:', error);
-      setScheduleData(null);
-    } finally {
-      setLoadingSchedule(false);
-    }
-  }, [tripId]);
 
   // Load bookings and calculate statistics
   // eslint-disable-next-line complexity -- booking stats calculation with multiple data transforms
@@ -727,8 +661,7 @@ export default function TripDetailPage() {
         totalPilgrims,
         totalRevenue,
       });
-    } catch (error) {
-      console.error('Error loading booking stats:', error);
+    } catch {
       setBookings([]);
       setBookingStats({
         totalBookings: 0,
@@ -769,12 +702,12 @@ export default function TripDetailPage() {
       }
 
       if (data.success) {
-        setScheduleData(data.activities);
+        await queryClient.invalidateQueries({ queryKey: queryKeys.trips.schedule(tripId) });
       } else {
-        console.error('Failed to create schedule:', data.error);
+        // intentionally ignored
       }
-    } catch (error) {
-      console.error('Error creating schedule:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setLoadingSchedule(false);
     }
@@ -806,12 +739,12 @@ export default function TripDetailPage() {
       const data = await response.json();
 
       if (data.success) {
-        setScheduleData(data.activities);
+        await queryClient.invalidateQueries({ queryKey: queryKeys.trips.schedule(tripId) });
       } else {
-        console.error('Failed to overwrite schedule:', data.error);
+        // intentionally ignored
       }
-    } catch (error) {
-      console.error('Error overwriting schedule:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setLoadingSchedule(false);
     }
@@ -1036,7 +969,6 @@ export default function TripDetailPage() {
         accommodations: accommodations, // For template resolution
       });
     } catch (err: unknown) {
-      console.error('Error loading booking settings:', err);
       setBookingSettingsError(
         err instanceof Error
           ? err.message
@@ -1046,15 +978,6 @@ export default function TripDetailPage() {
       setBookingSettingsLoading(false);
     }
   }, [tripId, user, trip]);
-
-  useEffect(() => {
-    if (user && tripId) {
-      loadTrip();
-      fetchRoomOccupancyData();
-      fetchMedicalNeedsData();
-      fetchScheduleData();
-    }
-  }, [user, tripId, loadTrip, fetchRoomOccupancyData, fetchMedicalNeedsData, fetchScheduleData]);
 
   // Load booking settings when booking tab is active
   useEffect(() => {
@@ -1255,7 +1178,6 @@ export default function TripDetailPage() {
         },
       }));
     } catch (error) {
-      console.error('Error uploading trip header image:', error);
       setBookingSettingsError(
         error instanceof Error
           ? error.message
@@ -1357,7 +1279,6 @@ export default function TripDetailPage() {
       updated[index] = { ...updated[index], image_url: imageUrl };
       setBookingEditData({ ...bookingEditData, room_types: updated });
     } catch (error) {
-      console.error('Error uploading trip room type image:', error);
       setBookingSettingsError(
         error instanceof Error
           ? error.message
@@ -1426,7 +1347,6 @@ export default function TripDetailPage() {
       await new Promise((resolve) => setTimeout(resolve, 300));
       await loadBookingSettings();
     } catch (error) {
-      console.error('Error uploading extra image:', error);
       setBookingSettingsError(
         error instanceof Error
           ? error.message
@@ -1571,7 +1491,6 @@ export default function TripDetailPage() {
       try {
         data = JSON.parse(responseText);
       } catch (parseErr: unknown) {
-        console.error('Failed to parse response as JSON:', parseErr);
         throw new Error(`Invalid JSON response: ${responseText.substring(0, 200)}`, {
           cause: parseErr,
         });
@@ -1580,7 +1499,6 @@ export default function TripDetailPage() {
       if (!response.ok) {
         const errorMessage = data.error?.message || 'Failed to save settings';
         const errorDetails = data.error?.details;
-        console.error('Error response from API:', data);
         throw new Error(errorMessage + (errorDetails ? `: ${errorDetails}` : ''));
       }
 
@@ -1601,7 +1519,6 @@ export default function TripDetailPage() {
       // Clear success message after 3 seconds
       setTimeout(() => setBookingSettingsSuccess(null), 3000);
     } catch (err: unknown) {
-      console.error('Error saving booking settings:', err);
       setBookingSettingsError(
         err instanceof Error
           ? err.message
@@ -1658,16 +1575,16 @@ export default function TripDetailPage() {
       const data = await response.json();
 
       if (data.success) {
-        setScheduleData(data.activities);
+        await queryClient.invalidateQueries({ queryKey: queryKeys.trips.schedule(tripId) });
 
         // Force refresh of the TripSchedule component by updating the key
         // This will cause the component to re-mount and fetch fresh data
         setScheduleRefreshKey((prev) => prev + 1);
       } else {
-        console.error('Failed to refresh schedule:', data.error);
+        // intentionally ignored
       }
-    } catch (error) {
-      console.error('Error refreshing schedule:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setLoadingSchedule(false);
     }
@@ -1965,22 +1882,18 @@ export default function TripDetailPage() {
     if (!trip || !editingSection) {
       return;
     }
-    try {
-      await loadTrip(editingSection === 'trip-basic' && trip.status === 'archived');
-    } catch (reloadError) {
-      console.error('Error reloading trip after update:', reloadError);
-      if (editingSection === 'trip-basic' && trip.status === 'archived') {
-        const updatedTrip = { ...trip };
-        if (editData.start_date !== trip.start_date) {
-          updatedTrip.start_date = editData.start_date;
-        }
-        if (editData.end_date !== trip.end_date) {
-          updatedTrip.end_date = editData.end_date;
-        }
-        setTrip(updatedTrip);
-      } else {
-        setError('Reis is bijgewerkt, maar kon niet worden herladen. Ververs de pagina.');
-      }
+    // Section mutations already hit the DB via tripService; invalidation
+    // refetches the cached trip (and rooms for accommodation edits).
+    await queryClient.invalidateQueries({ queryKey: queryKeys.trips.detail(tripId) });
+    // The reizen overview caches its own summary list; without invalidating it a
+    // just-edited name/date keeps showing stale there until a manual refresh.
+    // Mirrors invalidateTripWrite in useTrips.ts (detail + list on every write).
+    const organizationId = user?.organization_id;
+    if (organizationId) {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.trips.list(organizationId) });
+    }
+    if (editingSection === 'verblijf' || editingSection === 'trip-basic') {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.rooms.root });
     }
   };
 
@@ -2008,7 +1921,6 @@ export default function TripDetailPage() {
       setDeletedAccommodationIds([]);
       setError(null);
     } catch (err: unknown) {
-      console.error('Error saving trip:', err);
       const errorMessage =
         err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan';
       setError(errorMessage);
@@ -2060,9 +1972,11 @@ export default function TripDetailPage() {
           : null,
       );
 
+      // Keep the cached trip detail consistent with the raw flight update.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.trips.detail(tripId) });
+
       setEditingFlight(null);
-    } catch (error) {
-      console.error('Error updating flight:', error);
+    } catch {
       alert('Kon vlucht niet opslaan');
     } finally {
       setIsSavingFlight(false);
@@ -2082,10 +1996,9 @@ export default function TripDetailPage() {
     }
 
     try {
-      await tripService.delete(trip.id);
+      await deleteTrip.mutateAsync(trip.id);
       router.push('/dashboard/organisator/reizen');
-    } catch (error) {
-      console.error('Error deleting trip:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het verwijderen van de reis.');
     }
   };
@@ -2110,11 +2023,10 @@ export default function TripDetailPage() {
     try {
       setRemovingPilgrim(pilgrimToRemove.id);
       await tripService.removePilgrimFromTrip(trip.id, pilgrimToRemove.id);
-      // Reload trip to refresh pilgrim list
-      await loadTrip();
+      // Refetch the cached trip to refresh the pilgrim list.
+      await refreshTrip();
       setPilgrimToRemove(null);
-    } catch (error) {
-      console.error('Error removing pilgrim from trip:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.');
     } finally {
       setRemovingPilgrim(null);
@@ -2143,18 +2055,16 @@ export default function TripDetailPage() {
       const nextGroupNumber = existingGroups.length + 1;
       const groupName = `Groep ${nextGroupNumber}`;
 
-      // Create new group
-      await groupService.create({
-        trip_id: trip.id,
-        group_name: groupName,
-        guide_id: null,
-        max_pilgrims: trip.max_group_size || 15,
-      });
-
-      // Reload trip data to show new group
-      await loadTrip();
-    } catch (error) {
-      console.error('Error creating group:', error);
+      // Create new group (the hook invalidates groups.byTrip + trips.detail).
+      await createGroup.mutateAsync([
+        {
+          trip_id: trip.id,
+          group_name: groupName,
+          guide_id: null,
+          max_pilgrims: trip.max_group_size || 15,
+        },
+      ]);
+    } catch {
       setError('Er is een fout opgetreden bij het aanmaken van de groep');
     } finally {
       setCreatingGroup(false);
@@ -2186,8 +2096,7 @@ export default function TripDetailPage() {
         user.organization_id,
       );
       setAvailablePilgrims(availablePilgrims);
-    } catch (error) {
-      console.error('Error loading available pilgrims:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het laden van beschikbare pelgrims');
     }
   };
@@ -2228,13 +2137,12 @@ export default function TripDetailPage() {
         throw new Error(errorData.error || 'Failed to add pilgrim to trip');
       }
 
-      // Reload trip data
-      await loadTrip();
+      // Refetch the cached trip data
+      await refreshTrip();
 
       // Update available pilgrims list
       setAvailablePilgrims((prev) => prev.filter((pilgrim) => pilgrim.id !== pilgrimId));
-    } catch (error) {
-      console.error('Error adding pilgrim to trip:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het toevoegen van de pelgrim aan de reis');
     } finally {
       setAddingPilgrim(null);
@@ -2265,25 +2173,10 @@ export default function TripDetailPage() {
       setRefreshingGroups(true);
       setError(null);
 
-      const response = await fetch(`/api/trips/${trip.id}/refresh-groups`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to refresh groups');
-      }
-
-      await response.json();
-
-      // Reload trip data to show updated groups
-      await loadTrip();
+      // The hook POSTs /refresh-groups and invalidates groups.byTrip + trips.detail.
+      await refreshGroups.mutateAsync();
       setShowRefreshGroupsModal(false);
-    } catch (error) {
-      console.error('Error refreshing groups:', error);
+    } catch {
       setError('Er is een fout opgetreden bij het vernieuwen van de groepen.');
     } finally {
       setRefreshingGroups(false);
@@ -2308,10 +2201,9 @@ export default function TripDetailPage() {
         [field]: finalValue,
       });
 
-      // Reload trip data
-      await loadTrip();
-    } catch (error) {
-      console.error('Error updating trip setting:', error);
+      // Refetch the cached trip data
+      await refreshTrip();
+    } catch {
       setError('Er is een fout opgetreden bij het bijwerken van de instelling');
     } finally {
       setSaving(false);
@@ -2367,10 +2259,9 @@ export default function TripDetailPage() {
         [field]: newValue,
       });
 
-      // Reload trip data
-      await loadTrip();
-    } catch (error) {
-      console.error('Error updating trip setting:', error);
+      // Refetch the cached trip data
+      await refreshTrip();
+    } catch {
       setError('Er is een fout opgetreden bij het bijwerken van de instelling');
     } finally {
       setSaving(false);
@@ -4985,8 +4876,8 @@ export default function TripDetailPage() {
                                 await navigator.clipboard.writeText(url);
                                 setCopiedUrl(true);
                                 setTimeout(() => setCopiedUrl(false), 2000);
-                              } catch (error) {
-                                console.error('Failed to copy URL:', error);
+                              } catch {
+                                // intentionally ignored
                               }
                             }}
                             className="rounded p-2 transition-colors hover:bg-gray-100"
@@ -6455,7 +6346,7 @@ export default function TripDetailPage() {
           onClose={() => setShowImportModal(false)}
           tripId={trip.id}
           organizationId={user.organization_id!}
-          onImportComplete={loadTrip}
+          onImportComplete={refreshTrip}
         />
       )}
 

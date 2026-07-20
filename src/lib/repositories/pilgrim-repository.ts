@@ -165,7 +165,6 @@ async function createUserRecord(
     .single();
 
   if (userError) {
-    console.error('Error creating user record:', userError);
     throwDuplicatePilgrimEmailErrorIfApplicable(userError);
     throw new Error(`Failed to create user record: ${userError.message}`);
   }
@@ -193,13 +192,9 @@ function throwDuplicatePilgrimEmailErrorIfApplicable(error: {
 
 async function rollbackUserCreation(userId: string): Promise<void> {
   try {
-    const { error: deleteUserError } = await supabase.from('users').delete().eq('id', userId);
-
-    if (deleteUserError) {
-      console.error('Error deleting user from public.users during rollback:', deleteUserError);
-    }
-  } catch (rollbackError) {
-    console.error('Error during rollback cleanup:', rollbackError);
+    await supabase.from('users').delete().eq('id', userId);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -220,8 +215,6 @@ async function createPilgrimRecord(
     .single();
 
   if (pilgrimError) {
-    console.error('Error creating pilgrim record:', pilgrimError);
-
     if (rollbackUserId) {
       await rollbackUserCreation(rollbackUserId);
     }
@@ -242,11 +235,10 @@ async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Error deleting auth user:', errorData);
+      await response.json();
     }
-  } catch (fetchError) {
-    console.error('Error calling delete-user API:', fetchError);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -256,8 +248,8 @@ async function removePilgrimFromRoomsBeforeDeletion(pilgrimId: string): Promise<
     if (removedAssignments.length > 0) {
       // Room assignments removed silently — no logging needed
     }
-  } catch (removalError) {
-    console.error('Error removing pilgrim from room assignments before deletion:', removalError);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -276,7 +268,6 @@ async function fetchStoredRelationships(
     .in('trip_id', tripIds);
 
   if (relationshipsError) {
-    console.error('Error fetching stored relationships:', relationshipsError);
     return [];
   }
 
@@ -385,7 +376,6 @@ export const pilgrimService = {
       .order('last_name', { ascending: true });
 
     if (error) {
-      console.error('Error fetching all pilgrims:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -411,7 +401,6 @@ export const pilgrimService = {
       .order('last_name', { ascending: true });
 
     if (error) {
-      console.error('Error fetching pilgrims:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -426,7 +415,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error fetching pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -440,7 +428,6 @@ export const pilgrimService = {
       const { data, error } = await query.eq('organization_id', organizationId).single();
 
       if (error) {
-        console.error('Error fetching pilgrim:', error);
         throw new Error(`Database error: ${error.message}`);
       }
 
@@ -451,12 +438,8 @@ export const pilgrimService = {
 
     if (error) {
       if (error.code === 'PGRST116' || error.message?.includes('multiple')) {
-        console.error(
-          'Error: Multiple pilgrim records found for auth_user_id. Please provide organization_id.',
-        );
         throw new Error('Multiple pilgrim records found. Please provide organization_id.');
       }
-      console.error('Error fetching pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -470,7 +453,6 @@ export const pilgrimService = {
       .eq('organization_id', organizationId);
 
     if (pilgrimsError) {
-      console.error('Error fetching pilgrims:', pilgrimsError);
       throw new Error(`Database error: ${pilgrimsError.message}`);
     }
 
@@ -493,7 +475,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error creating pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -510,7 +491,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error updating pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -518,14 +498,9 @@ export const pilgrimService = {
   },
 
   async updateStatus(pilgrimId: string, _status: 'Actief' | 'Inactief'): Promise<Pilgrim> {
-    console.warn(
-      'pilgrimRepository.updateStatus() is deprecated. Use userService.updateStatus() instead.',
-    );
-
     const { data, error } = await supabase.from('pilgrims').select().eq('id', pilgrimId).single();
 
     if (error) {
-      console.error('Error fetching pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -540,7 +515,6 @@ export const pilgrimService = {
       .single();
 
     if (fetchError) {
-      console.error('Error fetching pilgrim:', fetchError);
       throw new Error(`Failed to find pilgrim: ${fetchError.message}`);
     }
 
@@ -549,7 +523,6 @@ export const pilgrimService = {
     const { error: deleteError } = await supabase.from('pilgrims').delete().eq('id', pilgrimId);
 
     if (deleteError) {
-      console.error('Error deleting pilgrim:', deleteError);
       throw new Error(`Database error: ${deleteError.message}`);
     }
 
@@ -617,7 +590,6 @@ export const pilgrimService = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching pilgrim trips:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -641,7 +613,6 @@ export const pilgrimService = {
     const { error } = await supabase.from('pilgrim_documents').delete().eq('id', documentId);
 
     if (error) {
-      console.error('Error deleting pilgrim document:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -655,7 +626,6 @@ export const pilgrimService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (bookingsError) {
-      console.error('Error fetching pilgrim booking records:', bookingsError);
       throw new Error(`Database error: ${bookingsError.message}`);
     }
 
@@ -695,7 +665,6 @@ export const pilgrimService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (bookingPilgrimsError) {
-      console.error('Error fetching pilgrim bookings:', bookingPilgrimsError);
       throw new Error(`Database error: ${bookingPilgrimsError.message}`);
     }
 
@@ -738,7 +707,6 @@ export const pilgrimService = {
       .single();
 
     if (checkError && checkError.code !== 'PGRST116') {
-      console.error('Error checking existing relationship:', checkError);
       throw new Error(`Database error: ${checkError.message}`);
     }
 
@@ -767,7 +735,6 @@ export const pilgrimService = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching pilgrim notes:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -801,7 +768,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error creating note:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -825,7 +791,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error updating note:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -836,7 +801,6 @@ export const pilgrimService = {
     const { error } = await supabase.from('pilgrim_notes').delete().eq('id', noteId);
 
     if (error) {
-      console.error('Error deleting note:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -860,7 +824,6 @@ async function fetchOverlappingTripIds(params: {
     .gt('end_date', params.targetStart);
 
   if (error) {
-    console.error('Error fetching overlapping trips:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -878,7 +841,6 @@ async function fetchPilgrimIdsOnTrips(tripIds: string[]): Promise<string[]> {
     .in('trip_id', tripIds);
 
   if (error) {
-    console.error('Error fetching pilgrims on trips:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -897,7 +859,6 @@ async function filterAvailablePilgrims(
     .single();
 
   if (targetTripError || !targetTrip) {
-    console.error('Error fetching target trip:', targetTripError);
     throw new Error('Target trip not found');
   }
 
@@ -953,7 +914,6 @@ async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[
     .neq('pilgrim_id', pilgrimId);
 
   if (relatedError) {
-    console.error('Error fetching related pilgrims:', relatedError);
     throw new Error(`Database error: ${relatedError.message}`);
   }
 
@@ -988,7 +948,6 @@ async function updateExistingRelationship(
     .eq('id', relationshipId);
 
   if (updateError) {
-    console.error('Error updating relationship:', updateError);
     throw new Error(`Database error: ${updateError.message}`);
   }
 }
@@ -1004,7 +963,6 @@ async function createNewRelationship(params: PilgrimRelationshipParams): Promise
   });
 
   if (insertError) {
-    console.error('Error creating relationship:', insertError);
     throw new Error(`Database error: ${insertError.message}`);
   }
 }

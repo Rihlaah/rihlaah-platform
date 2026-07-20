@@ -40,7 +40,6 @@ async function searchUserByEmail(supabase: SupabaseClient, email: string): Promi
     });
 
     if (error) {
-      console.error('[pilgrim-creation] Error listing users:', error);
       return null;
     }
 

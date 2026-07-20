@@ -20,7 +20,6 @@ import type { User } from '@supabase/supabase-js';
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
   admin: '/dashboard/admin',
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 
@@ -29,15 +28,16 @@ function getDashboardPathForRole(role: string): string {
 }
 
 async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string> {
-  const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
+  const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
   const selectedRole = getCurrentRole();
   const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+  const webRoles = filterWebAccessibleRoles(roles);
 
-  if (selectedRole && roles.includes(selectedRole as (typeof roles)[number])) {
+  if (selectedRole && webRoles.includes(selectedRole)) {
     return selectedRole;
   }
 
-  return getPrimaryRole(roles) ?? 'pilgrim';
+  return getPrimaryRole(webRoles) ?? 'pilgrim';
 }
 
 export default function DashboardPage() {
@@ -196,8 +196,9 @@ export default function DashboardPage() {
 
       await updateLastLogin();
 
-      const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-      const primaryRole = getPrimaryRole(dbUser.role) ?? 'pilgrim';
+      const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
+      const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+      const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles)) ?? 'pilgrim';
       router.push(getDashboardPathForRole(primaryRole));
     } catch {
       setUserOrganizations(userOrganizations);

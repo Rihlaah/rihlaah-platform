@@ -32,7 +32,6 @@ async function fetchRoomTypeCounts(ids: string[]): Promise<Map<string, RoomTypeC
     .in('id', ids);
 
   if (error) {
-    console.error('[booking/create] Error fetching room type counts:', error);
     throw new Error(`Failed to fetch room type counts: ${error.message}`);
   }
 

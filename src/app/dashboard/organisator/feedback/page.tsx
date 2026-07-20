@@ -1,17 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Star, StarHalf } from 'lucide-react';
 
-import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
 import DashboardTable from '@/components/dashboard/DashboardTable';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import { useFeedback } from '@/hooks/queries/useAlerts';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useTripList } from '@/hooks/queries/useTrips';
 
 import type { Column } from '@/components/dashboard/DashboardTable';
 
@@ -69,12 +70,6 @@ export interface FeedbackRow {
   transport: number;
   religieuze_begeleiding: number;
   aanbeveling: number; // NPS 0-10, display with 2 decimals
-}
-
-interface PilgrimRecord {
-  auth_user_id: string | null;
-  first_name: string | null;
-  last_name: string | null;
 }
 
 function buildCategoryAverages(answers: SurveyAnswerRow[]): Map<string, number[]> {
@@ -322,138 +317,52 @@ function renderCategoryValue(value: number) {
   return <span className="text-gray-700">{value.toFixed(1).replace('.', ',')}</span>;
 }
 
-async function fetchPilgrimsMap(userIds: string[]): Promise<Record<string, string>> {
-  const map: Record<string, string> = {};
-  if (userIds.length === 0) {
-    return map;
-  }
-  const { data } = await supabase
-    .from('pilgrims')
-    .select('auth_user_id, first_name, last_name')
-    .in('auth_user_id', userIds);
-
-  if (data) {
-    (data as PilgrimRecord[]).forEach((pilgrim) => {
-      const fullName = [pilgrim.first_name, pilgrim.last_name].filter(Boolean).join(' ');
-      if (pilgrim.auth_user_id) {
-        map[pilgrim.auth_user_id] = fullName;
-      }
-    });
-  }
-  return map;
-}
-
-interface AuthUser {
-  id: string;
-  organization_id?: string;
-}
-
 export default function FeedbackPage() {
   const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<FeedbackRow[]>([]);
-  const [trips, setTrips] = useState<
-    { id: string; trip_name: string; start_date?: string | null }[]
-  >([]);
   const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
 
-  useEffect(() => {
-    const init = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-        setUser(userData as AuthUser);
-      } catch (err: unknown) {
-        console.error(err);
-        router.push('/login');
-      }
-    };
-    init();
-  }, [router]);
-
-  const fetchFeedback = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data: rawData, error: supabaseError } = await supabase.from('survey_answers').select(`
-            submission_id,
-            rating_value,
-            question:survey_questions!inner(category),
-            submission:survey_submissions!inner(
-              id,
-              user_id,
-              trip_id,
-              submitted_at,
-              trip:trips(trip_name)
-            )
-          `);
-
-      if (supabaseError) {
-        console.error('Feedback fetch error:', supabaseError.message);
-        setRows([]);
-        return;
-      }
-
-      const typed = (rawData ?? []) as unknown as SurveyAnswerRow[];
-
-      const userIds = [
-        ...new Set(typed.map((row) => row.submission?.user_id).filter(Boolean)),
-      ] as string[];
-
-      const pilgrimsMap = await fetchPilgrimsMap(userIds);
-      const grouped = groupAnswersBySubmission(typed, pilgrimsMap);
-      setRows(grouped);
-    } catch (err: unknown) {
-      console.error(err);
-      setRows([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: currentUser, isPending: isUserPending } = useCurrentUser();
+  const organizationId = currentUser?.organization_id ?? null;
 
   useEffect(() => {
-    if (!user?.organization_id) {
+    if (isUserPending) {
       return;
     }
-    fetchFeedback();
-  }, [user?.organization_id, fetchFeedback]);
-
-  const loadTrips = useCallback(async () => {
-    if (!user?.organization_id) {
-      return;
+    if (!currentUser) {
+      router.push('/login');
     }
-    const { data } = await supabase
-      .from('trips')
-      .select('id, trip_name, start_date')
-      .eq('organization_id', user.organization_id)
-      .order('start_date', { ascending: false });
+  }, [isUserPending, currentUser, router]);
 
-    if (data) {
-      const sortedTrips = [...data].sort((tripA, tripB) => {
-        const dateA = tripA.start_date ? new Date(tripA.start_date).getTime() : 0;
-        const dateB = tripB.start_date ? new Date(tripB.start_date).getTime() : 0;
-        return dateB - dateA;
-      });
-      setTrips(sortedTrips);
+  const feedbackQuery = useFeedback(organizationId);
+  const tripListQuery = useTripList(organizationId ?? '');
+
+  const rows = useMemo(() => {
+    if (!feedbackQuery.data) {
+      return [];
     }
-  }, [user?.organization_id]);
+    return groupAnswersBySubmission(
+      feedbackQuery.data.answers as unknown as SurveyAnswerRow[],
+      feedbackQuery.data.pilgrimsMap,
+    );
+  }, [feedbackQuery.data]);
 
-  useEffect(() => {
-    loadTrips();
-  }, [loadTrips]);
+  const loading = feedbackQuery.isPending;
+
+  const trips = useMemo(() => {
+    const tripRows = (tripListQuery.data ?? []).map((trip) => ({
+      id: trip.id,
+      trip_name: trip.trip_name,
+      start_date: trip.start_date as string | null | undefined,
+    }));
+    return [...tripRows].sort((tripA, tripB) => {
+      const dateA = tripA.start_date ? new Date(tripA.start_date).getTime() : 0;
+      const dateB = tripB.start_date ? new Date(tripB.start_date).getTime() : 0;
+      return dateB - dateA;
+    });
+  }, [tripListQuery.data]);
 
   const visibleRows = rows.filter((row) => {
     const { start, end } = resolveDateRange(dateRange, customStartDate, customEndDate);

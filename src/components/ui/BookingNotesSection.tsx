@@ -4,9 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 
 import { MoreHorizontal, Paperclip } from 'lucide-react';
 
-import { supabase } from '@/lib/supabase/client';
 import BookingNoteCreateModal from '@/components/modals/BookingNoteCreateModal';
 import BookingNoteEditModal from '@/components/modals/BookingNoteEditModal';
+import {
+  useCreateBookingNote,
+  useDeleteBookingNote,
+  useUpdateBookingNote,
+} from '@/hooks/queries/useBookings';
 
 interface BookingNote {
   id: string;
@@ -21,8 +25,16 @@ interface BookingNote {
 interface BookingNotesSectionProps {
   bookingId: string;
   notes: BookingNote[];
-  onNotesChange: () => void;
 }
+
+type NoteData = { note_text: string; attachments?: string[] | null };
+type CreateNoteFn = (vars: { bookingId: string; noteData: NoteData }) => Promise<void>;
+type UpdateNoteFn = (vars: {
+  bookingId: string;
+  noteId: string;
+  noteData: NoteData;
+}) => Promise<void>;
+type DeleteNoteFn = (vars: { bookingId: string; noteId: string }) => Promise<void>;
 
 function formatDateTime(dateString: string) {
   const date = new Date(dateString);
@@ -32,33 +44,6 @@ function formatDateTime(dateString: string) {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
-
-async function getSessionToken(): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('No session found');
-  }
-  return session.access_token;
-}
-
-async function authenticatedFetch(url: string, options: RequestInit) {
-  const token = await getSessionToken();
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-  }
-  return response;
 }
 
 function NoteAttachments({ attachments }: { attachments: string[] }) {
@@ -172,64 +157,51 @@ function NoteCard({
   );
 }
 
-async function createNote(
-  bookingId: string,
-  noteData: { note_text: string; attachments?: string[] },
-  onNotesChange: () => void,
-) {
+async function createNote(createNoteMutation: CreateNoteFn, bookingId: string, noteData: NoteData) {
   try {
-    await authenticatedFetch(`/api/organizer/bookings/${bookingId}/notes`, {
-      method: 'POST',
-      body: JSON.stringify(noteData),
-    });
-    onNotesChange();
+    await createNoteMutation({ bookingId, noteData });
   } catch (error: unknown) {
-    console.error('Error creating note:', error);
     alert(error instanceof Error ? error.message : 'Fout bij aanmaken notitie');
     throw error;
   }
 }
 
 type UpdateNoteParams = {
+  updateNoteMutation: UpdateNoteFn;
   bookingId: string;
   noteId: string;
-  noteData: { note_text: string; attachments?: string[] | null };
-  onNotesChange: () => void;
+  noteData: NoteData;
 };
 
-async function updateNote({ bookingId, noteId, noteData, onNotesChange }: UpdateNoteParams) {
+async function updateNote({ updateNoteMutation, bookingId, noteId, noteData }: UpdateNoteParams) {
   try {
-    await authenticatedFetch(`/api/organizer/bookings/${bookingId}/notes/${noteId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(noteData),
-    });
-    onNotesChange();
+    await updateNoteMutation({ bookingId, noteId, noteData });
   } catch (error: unknown) {
-    console.error('Error updating note:', error);
     alert(error instanceof Error ? error.message : 'Fout bij bijwerken notitie');
     throw error;
   }
 }
 
 type DeleteNoteParams = {
+  deleteNoteMutation: DeleteNoteFn;
   bookingId: string;
   noteId: string;
-  onNotesChange: () => void;
   onMenuClose: () => void;
 };
 
-async function deleteNote({ bookingId, noteId, onNotesChange, onMenuClose }: DeleteNoteParams) {
+async function deleteNote({
+  deleteNoteMutation,
+  bookingId,
+  noteId,
+  onMenuClose,
+}: DeleteNoteParams) {
   if (!confirm('Weet je zeker dat je deze notitie wilt verwijderen?')) {
     return;
   }
   try {
-    await authenticatedFetch(`/api/organizer/bookings/${bookingId}/notes/${noteId}`, {
-      method: 'DELETE',
-    });
-    onNotesChange();
+    await deleteNoteMutation({ bookingId, noteId });
     onMenuClose();
   } catch (error: unknown) {
-    console.error('Error deleting note:', error);
     alert(error instanceof Error ? error.message : 'Fout bij verwijderen notitie');
   }
 }
@@ -299,7 +271,7 @@ function useMenuOutsideClick(
   }, [openMenuId, menuRefs, setOpenMenuId]);
 }
 
-function useNoteEditHandlers(bookingId: string, onNotesChange: () => void) {
+function useNoteEditHandlers(bookingId: string, updateNoteMutation: UpdateNoteFn) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingNote, setEditingNote] = useState<BookingNote | null>(null);
 
@@ -313,11 +285,8 @@ function useNoteEditHandlers(bookingId: string, onNotesChange: () => void) {
     setEditingNote(null);
   };
 
-  const handleUpdateNote = async (
-    noteId: string,
-    noteData: { note_text: string; attachments?: string[] | null },
-  ) => {
-    await updateNote({ bookingId, noteId, noteData, onNotesChange });
+  const handleUpdateNote = async (noteId: string, noteData: NoteData) => {
+    await updateNote({ updateNoteMutation, bookingId, noteId, noteData });
     closeEditModal();
   };
 
@@ -329,7 +298,7 @@ function NotesPanel({
   bookingId,
   openMenuId,
   menuRefs,
-  onNotesChange,
+  deleteNoteMutation,
   onToggleMenu,
   onEdit,
   onOpenCreate,
@@ -338,7 +307,7 @@ function NotesPanel({
   bookingId: string;
   openMenuId: string | null;
   menuRefs: React.MutableRefObject<{ [key: string]: HTMLDivElement | null }>;
-  onNotesChange: () => void;
+  deleteNoteMutation: DeleteNoteFn;
   onToggleMenu: (noteId: string) => void;
   onEdit: (note: BookingNote) => void;
   onOpenCreate: () => void;
@@ -362,7 +331,12 @@ function NotesPanel({
         onToggleMenu={onToggleMenu}
         onEdit={onEdit}
         onDelete={(noteId) =>
-          deleteNote({ bookingId, noteId, onNotesChange, onMenuClose: () => onToggleMenu('') })
+          deleteNote({
+            deleteNoteMutation,
+            bookingId,
+            noteId,
+            onMenuClose: () => onToggleMenu(''),
+          })
         }
         onCloseMenu={() => onToggleMenu('')}
       />
@@ -375,7 +349,7 @@ function NotesModals({
   showCreateModal,
   showEditModal,
   editingNote,
-  onNotesChange,
+  createNoteMutation,
   onCloseCreate,
   onCloseEdit,
   onUpdateNote,
@@ -384,20 +358,17 @@ function NotesModals({
   showCreateModal: boolean;
   showEditModal: boolean;
   editingNote: BookingNote | null;
-  onNotesChange: () => void;
+  createNoteMutation: CreateNoteFn;
   onCloseCreate: () => void;
   onCloseEdit: () => void;
-  onUpdateNote: (
-    noteId: string,
-    noteData: { note_text: string; attachments?: string[] | null },
-  ) => Promise<void>;
+  onUpdateNote: (noteId: string, noteData: NoteData) => Promise<void>;
 }) {
   return (
     <>
       <BookingNoteCreateModal
         isOpen={showCreateModal}
         onClose={onCloseCreate}
-        onSave={(noteData) => createNote(bookingId, noteData, onNotesChange)}
+        onSave={(noteData) => createNote(createNoteMutation, bookingId, noteData)}
       />
       <BookingNoteEditModal
         key={editingNote?.id ?? 'no-note'}
@@ -410,16 +381,15 @@ function NotesModals({
   );
 }
 
-export default function BookingNotesSection({
-  bookingId,
-  notes,
-  onNotesChange,
-}: BookingNotesSectionProps) {
+export default function BookingNotesSection({ bookingId, notes }: BookingNotesSectionProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const createNoteMutation = useCreateBookingNote();
+  const updateNoteMutation = useUpdateBookingNote();
+  const deleteNoteMutation = useDeleteBookingNote();
   const { showEditModal, editingNote, openEditModal, closeEditModal, handleUpdateNote } =
-    useNoteEditHandlers(bookingId, onNotesChange);
+    useNoteEditHandlers(bookingId, updateNoteMutation.mutateAsync);
 
   useMenuOutsideClick(openMenuId, menuRefs, setOpenMenuId);
 
@@ -438,7 +408,7 @@ export default function BookingNotesSection({
         bookingId={bookingId}
         openMenuId={openMenuId}
         menuRefs={menuRefs}
-        onNotesChange={onNotesChange}
+        deleteNoteMutation={deleteNoteMutation.mutateAsync}
         onToggleMenu={handleToggleMenu}
         onEdit={handleEditClick}
         onOpenCreate={() => setShowCreateModal(true)}
@@ -448,7 +418,7 @@ export default function BookingNotesSection({
         showCreateModal={showCreateModal}
         showEditModal={showEditModal}
         editingNote={editingNote}
-        onNotesChange={onNotesChange}
+        createNoteMutation={createNoteMutation.mutateAsync}
         onCloseCreate={() => setShowCreateModal(false)}
         onCloseEdit={closeEditModal}
         onUpdateNote={handleUpdateNote}

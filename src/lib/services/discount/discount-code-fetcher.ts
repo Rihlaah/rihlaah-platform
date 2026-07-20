@@ -50,7 +50,6 @@ async function fetchDiscountCodesFromDb(organizationId: string): Promise<GetDisc
     .order('created_at', { ascending: false });
 
   if (error) {
-    console.error('[getDiscountCodes] Error fetching codes:', error);
     return { success: false, error: `Database error: ${error.message}` };
   }
 
@@ -59,7 +58,7 @@ async function fetchDiscountCodesFromDb(organizationId: string): Promise<GetDisc
 
 export async function getDiscountCodes(organizationId: string): Promise<GetDiscountCodesResult> {
   try {
-    const organizer = await getAuthenticatedOrganizer();
+    const organizer = await getAuthenticatedOrganizer(organizationId);
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }
@@ -73,7 +72,6 @@ export async function getDiscountCodes(organizationId: string): Promise<GetDisco
 
     return fetchDiscountCodesFromDb(organizationId);
   } catch (error: unknown) {
-    console.error('[getDiscountCodes] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, error: message };
