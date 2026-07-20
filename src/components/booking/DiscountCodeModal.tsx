@@ -657,7 +657,6 @@ function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organizationI
       }
       setBookings(result.data || []);
     } catch (fetchError: unknown) {
-      console.error('Error loading bookings:', fetchError);
       const message =
         fetchError instanceof Error ? fetchError.message : 'Er is een fout opgetreden';
       setBookingsError(message);

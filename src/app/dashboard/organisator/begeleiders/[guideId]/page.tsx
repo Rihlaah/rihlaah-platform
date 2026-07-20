@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
-import { guideService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -13,6 +12,19 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import EditButton from '@/components/ui/EditButton';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useDeleteGuide,
+  useDeleteGuideDocument,
+  useGuide,
+  useGuideDocuments,
+  useGuideTravels,
+  useOverwriteGuideDocument,
+  useUpdateGuide,
+  useUpdateGuideProfilePhoto,
+  useUpdateGuideUserStatus,
+  useUploadGuideDocument,
+} from '@/hooks/queries/useGuides';
 
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
 
@@ -1377,27 +1389,41 @@ function buildToggleLabel(saving: boolean, status: string | undefined): string {
 
 // ─── Page Component ───────────────────────────────────────────────────────────
 
-export default function GuideProfilePage() {
-  const router = useRouter();
-  const params = useParams();
-  const guideId = params.guideId as string;
+function buildNewGuideStub(organizationId: string): Guide {
+  return {
+    id: '',
+    first_name: '',
+    last_name: '',
+    email: '',
+    mobile: '',
+    profile_photo_url: undefined,
+    organization_id: organizationId,
+    auth_user_id: undefined,
+    group_id: undefined,
+    status: 'active',
+    date_of_birth: '',
+    nationality: '',
+    gender: undefined,
+    preferred_language: 'Nederlands',
+    address: '',
+    postal_code: '',
+    city: '',
+    emergency_contact_relationship: '',
+    emergency_contact_name: '',
+    emergency_contact_mobile: '',
+    passport_number: '',
+    passport_expiry_date: '',
+    visa_status: '',
+    visa_expiry_date: '',
+    medical_conditions: '',
+    wheelchair: false,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  } as Guide;
+}
 
-  const [guide, setGuide] = useState<Guide | null>(null);
-  const [guideUser, setGuideUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [editingSection, setEditingSection] = useState<string | null>(null);
-  const [travels, setTravels] = useState<GuideTravel[]>([]);
-  const [documents, setDocuments] = useState<GuideDocument[]>([]);
-  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [uploadingDocument, setUploadingDocument] = useState(false);
-  const [showDocumentUpload, setShowDocumentUpload] = useState(false);
-  const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
-  const [deletingDocument, setDeletingDocument] = useState<string | null>(null);
-  const [formData, setFormData] = useState<GuideFormData>({
+function createEmptyGuideFormData(): GuideFormData {
+  return {
     first_name: '',
     last_name: '',
     email: '',
@@ -1420,136 +1446,272 @@ export default function GuideProfilePage() {
     visa_expiry_date: '',
     medical_conditions: '',
     wheelchair: false,
-  });
+  };
+}
 
-  const loadGuideUserData = useCallback(async (guideData: GuideWithAuthUserId) => {
-    if (!guideData.auth_user_id || !guideData.organization_id) {
+// ─── Derived-value helpers (pure — keep the page component's complexity low) ──
+
+interface OrgScopedUser {
+  organization_id?: string | null;
+}
+
+function resolveActiveGuideId(isNewGuide: boolean, guideId: string): string | undefined {
+  return isNewGuide ? undefined : guideId;
+}
+
+function resolveOrganizationId(currentUser: OrgScopedUser | null | undefined): string | null {
+  return currentUser?.organization_id ?? null;
+}
+
+function resolveGuide(params: {
+  isNewGuide: boolean;
+  organizationId: string | null;
+  fetchedGuide: Guide | undefined;
+}): Guide | null {
+  if (!params.isNewGuide) {
+    return params.fetchedGuide ?? null;
+  }
+  return params.organizationId ? buildNewGuideStub(params.organizationId) : null;
+}
+
+function isSaving(updatePending: boolean, statusPending: boolean): boolean {
+  return updatePending || statusPending;
+}
+
+function computeIsLoading(params: {
+  isCurrentUserPending: boolean;
+  isNewGuide: boolean;
+  isGuideUserLoading: boolean;
+  guideQueryPending: boolean;
+  documentsQueryPending: boolean;
+  travelsQueryPending: boolean;
+}): boolean {
+  if (params.isCurrentUserPending) {
+    return true;
+  }
+  if (params.isNewGuide) {
+    return false;
+  }
+  const guideDataPending =
+    params.guideQueryPending || params.documentsQueryPending || params.travelsQueryPending;
+  return guideDataPending || params.isGuideUserLoading;
+}
+
+function computeNoOrgError(params: {
+  isCurrentUserPending: boolean;
+  currentUser: OrgScopedUser | null | undefined;
+}): string | null {
+  if (params.isCurrentUserPending || !params.currentUser) {
+    return null;
+  }
+  return params.currentUser.organization_id
+    ? null
+    : 'Geen organisatie gevonden voor deze gebruiker';
+}
+
+function computeOrgMismatchError(params: {
+  isNewGuide: boolean;
+  fetchedGuide: Guide | undefined;
+  organizationId: string | null;
+}): string | null {
+  if (params.isNewGuide || !params.fetchedGuide || !params.organizationId) {
+    return null;
+  }
+  return params.fetchedGuide.organization_id !== params.organizationId
+    ? 'Je hebt geen toegang tot deze begeleider'
+    : null;
+}
+
+function computeQueryLoadError(params: {
+  isNewGuide: boolean;
+  guideQueryError: boolean;
+  documentsQueryError: boolean;
+  travelsQueryError: boolean;
+}): string | null {
+  if (params.isNewGuide) {
+    return null;
+  }
+  const hasError = params.guideQueryError || params.documentsQueryError || params.travelsQueryError;
+  return hasError ? 'Er is een fout opgetreden bij het laden van de begeleider gegevens' : null;
+}
+
+interface PageErrorInput {
+  actionError: string | null;
+  isCurrentUserPending: boolean;
+  currentUser: OrgScopedUser | null | undefined;
+  isNewGuide: boolean;
+  fetchedGuide: Guide | undefined;
+  organizationId: string | null;
+  queryErrors: { guide: boolean; documents: boolean; travels: boolean };
+}
+
+function resolvePageError(input: PageErrorInput): string | null {
+  return (
+    input.actionError ??
+    computeNoOrgError({
+      isCurrentUserPending: input.isCurrentUserPending,
+      currentUser: input.currentUser,
+    }) ??
+    computeOrgMismatchError({
+      isNewGuide: input.isNewGuide,
+      fetchedGuide: input.fetchedGuide,
+      organizationId: input.organizationId,
+    }) ??
+    computeQueryLoadError({
+      isNewGuide: input.isNewGuide,
+      guideQueryError: input.queryErrors.guide,
+      documentsQueryError: input.queryErrors.documents,
+      travelsQueryError: input.queryErrors.travels,
+    })
+  );
+}
+
+// ─── State-cluster hooks (kept local to the page) ────────────────────────────
+
+/** Owns the manual users-row lookup for a guide (no query hook covers it). */
+function useGuideUserAccount(isNewGuide: boolean, fetchedGuide: Guide | undefined) {
+  const [guideUser, setGuideUser] = useState<User | null>(null);
+  const [isGuideUserLoading, setIsGuideUserLoading] = useState(false);
+
+  const authUserId = (fetchedGuide as GuideWithAuthUserId | undefined)?.auth_user_id;
+  const guideOrgId = fetchedGuide?.organization_id;
+
+  // No hook covers this read (users row joined by guide auth_user_id/org) — kept manual.
+  useEffect(() => {
+    if (isNewGuide || !authUserId || !guideOrgId) {
+      setGuideUser(null);
+      setIsGuideUserLoading(false);
       return;
     }
-    try {
-      const { data: fetchedGuideUser, error: supabaseError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('auth_user_id', guideData.auth_user_id)
-        .eq('organization_id', guideData.organization_id)
-        .maybeSingle();
+    let cancelled = false;
+    setIsGuideUserLoading(true);
+    supabase
+      .from('users')
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .eq('organization_id', guideOrgId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) {
+          return;
+        }
+        if (!error) {
+          setGuideUser(data as User | null);
+        }
+        setIsGuideUserLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isNewGuide, authUserId, guideOrgId]);
 
-      if (supabaseError) {
-        console.error('Error loading guide user data:', supabaseError);
-      } else {
-        setGuideUser(fetchedGuideUser as User | null);
-      }
-    } catch (err: unknown) {
-      console.error('Error loading guide user data:', err);
+  return { guideUser, setGuideUser, isGuideUserLoading };
+}
+
+/** Owns the edit-form buffer and seeds it once from the first successful load. */
+function useSeededGuideForm(guide: Guide | null, guideUser: User | null) {
+  const [formData, setFormData] = useState<GuideFormData>(createEmptyGuideFormData);
+  const [editingSection, setEditingSection] = useState<string | null>(null);
+  const [hasSeededFormData, setHasSeededFormData] = useState(false);
+
+  const guideUserStatus = guideUser?.status;
+
+  // Seed the edit-form buffer once from the first successful load, matching the
+  // original one-time seeding (does not clobber in-progress edits on later refetches).
+  useEffect(() => {
+    if (guide && !hasSeededFormData) {
+      setFormData(buildFormDataFromGuide(guide, guideUserStatus));
+      setHasSeededFormData(true);
     }
-  }, []);
+  }, [guide, guideUserStatus, hasSeededFormData]);
 
-  const loadExistingGuide = useCallback(
-    async (organizationId: string) => {
-      const guideData = await guideService.getById(guideId);
+  return { formData, setFormData, editingSection, setEditingSection };
+}
 
-      if (guideData.organization_id !== organizationId) {
-        setPageError('Je hebt geen toegang tot deze begeleider');
-        return;
-      }
+export default function GuideProfilePage() {
+  const router = useRouter();
+  const params = useParams();
+  const guideId = params.guideId as string;
+  const isNewGuide = guideId === 'nieuw';
 
-      setGuide(guideData);
-      setFormData(buildFormDataFromGuide(guideData, guideUser?.status));
+  const { data: currentUser, isPending: isCurrentUserPending } = useCurrentUser();
+  const organizationId = resolveOrganizationId(currentUser);
 
-      await loadGuideUserData(guideData as GuideWithAuthUserId);
+  const activeGuideId = resolveActiveGuideId(isNewGuide, guideId);
+  const guideQuery = useGuide(activeGuideId);
+  const documentsQuery = useGuideDocuments(activeGuideId);
+  const travelsQuery = useGuideTravels(activeGuideId);
 
-      const [travelsData, documentsData] = await Promise.all([
-        guideService.getTravelsByGuideId(guideId),
-        guideService.getDocumentsByGuideId(guideId),
-      ]);
-      setTravels(travelsData);
-      setDocuments(documentsData);
-    },
-    [guideId, guideUser?.status, loadGuideUserData],
+  const updateGuideMutation = useUpdateGuide();
+  const deleteGuideMutation = useDeleteGuide();
+  const updateGuideUserStatusMutation = useUpdateGuideUserStatus();
+  const updateGuideProfilePhotoMutation = useUpdateGuideProfilePhoto();
+  const uploadGuideDocumentMutation = useUploadGuideDocument();
+  const overwriteGuideDocumentMutation = useOverwriteGuideDocument();
+  const deleteGuideDocumentMutation = useDeleteGuideDocument();
+
+  const fetchedGuide = guideQuery.data;
+  const guide = resolveGuide({ isNewGuide, organizationId, fetchedGuide });
+  const travels = travelsQuery.data ?? [];
+  const documents = documentsQuery.data ?? [];
+
+  const { guideUser, setGuideUser, isGuideUserLoading } = useGuideUserAccount(
+    isNewGuide,
+    fetchedGuide,
+  );
+  const { formData, setFormData, editingSection, setEditingSection } = useSeededGuideForm(
+    guide,
+    guideUser,
   );
 
-  const loadNewGuide = useCallback(async (organizationId: string) => {
-    setGuide({
-      id: '',
-      first_name: '',
-      last_name: '',
-      email: '',
-      mobile: '',
-      profile_photo_url: undefined,
-      organization_id: organizationId,
-      auth_user_id: undefined,
-      group_id: undefined,
-      status: 'active',
-      date_of_birth: '',
-      nationality: '',
-      gender: undefined,
-      preferred_language: 'Nederlands',
-      address: '',
-      postal_code: '',
-      city: '',
-      emergency_contact_relationship: '',
-      emergency_contact_name: '',
-      emergency_contact_mobile: '',
-      passport_number: '',
-      passport_expiry_date: '',
-      visa_status: '',
-      visa_expiry_date: '',
-      medical_conditions: '',
-      wheelchair: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    } as Guide);
-    setTravels([]);
-    setDocuments([]);
-  }, []);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [showDocumentUpload, setShowDocumentUpload] = useState(false);
+  const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
+  const [deletingDocument, setDeletingDocument] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-      if (!authUser) {
-        router.push('/login');
-        return;
-      }
-
-      const userData = await userService.getById(authUser.id);
-      if (!userData || !userData.organization_id) {
-        setPageError('Geen organisatie gevonden voor deze gebruiker');
-        return;
-      }
-
-      if (guideId === 'nieuw') {
-        await loadNewGuide(userData.organization_id);
-      } else {
-        await loadExistingGuide(userData.organization_id);
-      }
-    } catch (err: unknown) {
-      console.error('Error loading guide data:', err);
-      setPageError('Er is een fout opgetreden bij het laden van de begeleider gegevens');
-    } finally {
-      setLoading(false);
-    }
-  }, [guideId, router, loadNewGuide, loadExistingGuide]);
-
+  // Redirect/role logic stays in the page per convention; useCurrentUser only caches the fetch.
   useEffect(() => {
-    if (guideId) {
-      loadData();
+    if (!isCurrentUserPending && !currentUser) {
+      router.push('/login');
     }
-  }, [guideId, loadData]);
+  }, [isCurrentUserPending, currentUser, router]);
+
+  const loading = computeIsLoading({
+    isCurrentUserPending,
+    isNewGuide,
+    isGuideUserLoading,
+    guideQueryPending: guideQuery.isPending,
+    documentsQueryPending: documentsQuery.isPending,
+    travelsQueryPending: travelsQuery.isPending,
+  });
+
+  const pageError = resolvePageError({
+    actionError,
+    isCurrentUserPending,
+    currentUser,
+    isNewGuide,
+    fetchedGuide,
+    organizationId,
+    queryErrors: {
+      guide: guideQuery.isError,
+      documents: documentsQuery.isError,
+      travels: travelsQuery.isError,
+    },
+  });
+
+  const saving = isSaving(updateGuideMutation.isPending, updateGuideUserStatusMutation.isPending);
+  const deleting = deleteGuideMutation.isPending;
+  const uploadingDocument = uploadGuideDocumentMutation.isPending;
 
   const handleInputChange = (field: keyof GuideFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const updateFormDataFromGuide = useCallback(
-    (guideData: Guide) => {
-      setFormData(buildFormDataFromGuide(guideData, guideUser?.status));
-    },
-    [guideUser?.status],
-  );
+  const updateFormDataFromGuide = (guideData: Guide) => {
+    setFormData(buildFormDataFromGuide(guideData, guideUser?.status));
+  };
 
   const handleEditSection = (section: string) => {
     if (guide) {
@@ -1564,8 +1726,7 @@ export default function GuideProfilePage() {
     }
 
     try {
-      setSaving(true);
-      setPageError(null);
+      setActionError(null);
 
       const dataToSave: Partial<GuideFormData> = {
         ...formData,
@@ -1573,15 +1734,14 @@ export default function GuideProfilePage() {
         gender: (formData.gender as 'male' | 'female' | 'other' | undefined) || undefined,
       };
 
-      const updatedGuide = await guideService.update(guide.id, dataToSave);
-      setGuide(updatedGuide);
+      const updatedGuide = await updateGuideMutation.mutateAsync({
+        guideId: guide.id,
+        formData: dataToSave,
+      });
       setEditingSection(null);
       updateFormDataFromGuide(updatedGuide);
-    } catch (err: unknown) {
-      console.error('Error saving guide:', err);
-      setPageError('Er is een fout opgetreden bij het opslaan van de begeleider');
-    } finally {
-      setSaving(false);
+    } catch {
+      setActionError('Er is een fout opgetreden bij het opslaan van de begeleider');
     }
   };
 
@@ -1591,28 +1751,16 @@ export default function GuideProfilePage() {
     }
 
     try {
-      setDeleting(true);
-      setPageError(null);
-
-      const response = await fetch(`/api/guides/${guide.id}`, { method: 'DELETE' });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(
-          errorData.error || 'Er is een fout opgetreden bij het verwijderen van de begeleider',
-        );
-      }
-
+      setActionError(null);
+      await deleteGuideMutation.mutateAsync(guide.id);
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
-      console.error('Error deleting guide:', err);
       const message =
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het verwijderen van de begeleider';
-      setPageError(message);
+      setActionError(message);
     } finally {
-      setDeleting(false);
       setDeleteConfirmation(null);
     }
   };
@@ -1640,8 +1788,7 @@ export default function GuideProfilePage() {
       }
 
       alert(`Er is een herstelmail verzonden naar ${guide.email}.`);
-    } catch (err: unknown) {
-      console.error('Error sending reset email:', err);
+    } catch {
       alert('Er is iets misgegaan bij het versturen van de mail.');
     }
   };
@@ -1652,17 +1799,16 @@ export default function GuideProfilePage() {
     }
 
     try {
-      setSaving(true);
-      setPageError(null);
+      setActionError(null);
 
       const newStatus = guideUser.status === 'active' ? 'inactive' : 'active';
-      const updatedUser = await userService.updateStatus(guideUser.id, newStatus);
+      const updatedUser = await updateGuideUserStatusMutation.mutateAsync({
+        userId: guideUser.id,
+        status: newStatus,
+      });
       setGuideUser(updatedUser as User);
-    } catch (err: unknown) {
-      console.error('Error updating guide status:', err);
-      setPageError('Er is een fout opgetreden bij het wijzigen van de accountstatus');
-    } finally {
-      setSaving(false);
+    } catch {
+      setActionError('Er is een fout opgetreden bij het wijzigen van de accountstatus');
     }
   };
 
@@ -1673,18 +1819,18 @@ export default function GuideProfilePage() {
     }
 
     if (!file.type.startsWith('image/')) {
-      setPageError('Alleen afbeeldingen zijn toegestaan');
+      setActionError('Alleen afbeeldingen zijn toegestaan');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setPageError('Bestand is te groot. Maximum 5MB toegestaan');
+      setActionError('Bestand is te groot. Maximum 5MB toegestaan');
       return;
     }
 
     try {
       setUploadingPhoto(true);
-      setPageError(null);
+      setActionError(null);
 
       const uploadData = new FormData();
       uploadData.append('file', file);
@@ -1701,12 +1847,10 @@ export default function GuideProfilePage() {
       }
 
       const { url: photoUrl } = await response.json();
-      const updatedGuide = await guideService.updateProfilePhoto(guide.id, photoUrl);
-      setGuide(updatedGuide);
+      await updateGuideProfilePhotoMutation.mutateAsync({ guideId: guide.id, photoUrl });
       setFormData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
     } catch (err: unknown) {
-      console.error('Error uploading photo:', err);
-      setPageError(
+      setActionError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het uploaden van de foto',
@@ -1737,41 +1881,10 @@ export default function GuideProfilePage() {
     return null;
   };
 
-  interface DocumentUploadParams {
-    file: File;
-    guideId: string;
-    documentName: string;
-    documentType: string;
-  }
-
-  const buildDocumentUploadPayload = (params: DocumentUploadParams): FormData => {
-    const uploadData = new FormData();
-    uploadData.append('file', params.file);
-    uploadData.append('guideId', params.guideId);
-    uploadData.append('documentName', params.documentName);
-    if (params.documentType) {
-      uploadData.append('documentType', params.documentType);
-    }
-    return uploadData;
-  };
-
   const resetDocumentForm = () => {
     (document.getElementById('documentName') as HTMLInputElement).value = '';
     (document.getElementById('documentType') as HTMLSelectElement).value = '';
     (document.getElementById('documentFile') as HTMLInputElement).value = '';
-  };
-
-  const submitDocumentUpload = async (params: DocumentUploadParams) => {
-    const uploadData = buildDocumentUploadPayload(params);
-    const response = await fetch('/api/upload/guide-document', {
-      method: 'POST',
-      body: uploadData,
-    });
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Upload mislukt');
-    }
-    return response.json();
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1784,38 +1897,32 @@ export default function GuideProfilePage() {
     const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
 
     if (!documentName) {
-      setPageError('Document naam is vereist');
+      setActionError('Document naam is vereist');
       return;
     }
 
     const validationError = validateDocumentFile(file);
     if (validationError) {
-      setPageError(validationError);
+      setActionError(validationError);
       return;
     }
 
     try {
-      setUploadingDocument(true);
-      setPageError(null);
-      const responseData = await submitDocumentUpload({
-        file,
+      setActionError(null);
+      await uploadGuideDocumentMutation.mutateAsync({
         guideId: guide.id,
+        file,
         documentName,
         documentType,
       });
-      const { document: newDocument } = responseData;
-      setDocuments((prev) => [newDocument, ...prev]);
       setShowDocumentUpload(false);
       resetDocumentForm();
     } catch (err: unknown) {
-      console.error('Error uploading document:', err);
-      setPageError(
+      setActionError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het uploaden van het document',
       );
-    } finally {
-      setUploadingDocument(false);
     }
   };
 
@@ -1824,45 +1931,22 @@ export default function GuideProfilePage() {
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    if (!file) {
+    if (!file || !guide) {
       return;
     }
 
     const validationError = validateDocumentFile(file);
     if (validationError) {
-      setPageError(validationError);
+      setActionError(validationError);
       return;
     }
 
     try {
       setOverwritingDocument(documentId);
-      setPageError(null);
-
-      const uploadData = new FormData();
-      uploadData.append('file', file);
-      uploadData.append('documentId', documentId);
-
-      const response = await fetch('/api/upload/guide-document-overwrite', {
-        method: 'POST',
-        body: uploadData,
-      });
-
-      if (!response.ok) {
-        const errorMessage = await parseOverwriteErrorMessage(response);
-        throw new Error(errorMessage);
-      }
-
-      const responseData = await response.json();
-
-      if (!responseData.document) {
-        throw new Error('Geen document data ontvangen van server');
-      }
-
-      const { document: updatedDocument } = responseData;
-      setDocuments((prev) => prev.map((doc) => (doc.id === documentId ? updatedDocument : doc)));
+      setActionError(null);
+      await overwriteGuideDocumentMutation.mutateAsync({ guideId: guide.id, documentId, file });
     } catch (err: unknown) {
-      console.error('Error overwriting document:', err);
-      setPageError(
+      setActionError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het overschrijven van het document',
@@ -1883,19 +1967,10 @@ export default function GuideProfilePage() {
 
     try {
       setDeletingDocument(documentId);
-      setPageError(null);
-
-      const response = await fetch(`/api/guides/documents/${documentId}`, { method: 'DELETE' });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Fout bij het verwijderen van het document');
-      }
-
-      setDocuments((prev) => prev.filter((doc) => doc.id !== documentId));
+      setActionError(null);
+      await deleteGuideDocumentMutation.mutateAsync(documentId);
     } catch (err: unknown) {
-      console.error('Error deleting document:', err);
-      setPageError(
+      setActionError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het verwijderen van het document',
@@ -2072,15 +2147,4 @@ export default function GuideProfilePage() {
       </PageContainer>
     </div>
   );
-}
-
-async function parseOverwriteErrorMessage(response: Response): Promise<string> {
-  const defaultMessage = `HTTP ${response.status}: ${response.statusText}`;
-  try {
-    const errorData = await response.json();
-    return errorData.error || 'Upload mislukt';
-  } catch (parseErr: unknown) {
-    console.error('Error parsing response:', parseErr);
-    return defaultMessage;
-  }
 }

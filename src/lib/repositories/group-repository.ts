@@ -308,7 +308,6 @@ async function fetchTripPilgrimsWithBookingData(
     .in('pilgrim_id', pilgrimIds);
 
   if (error) {
-    console.error('Error fetching pilgrims with booking data:', error);
     return [];
   }
 
@@ -734,7 +733,6 @@ export const groupService = {
       .order('group_name', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting groups:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -754,7 +752,6 @@ export const groupService = {
       .order('group_name', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting group summaries:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -771,7 +768,6 @@ export const groupService = {
       .single();
 
     if (error) {
-      console.error('Supabase error getting group:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -788,7 +784,6 @@ export const groupService = {
       .single();
 
     if (error) {
-      console.error('Supabase error creating group:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -810,7 +805,6 @@ export const groupService = {
       .single();
 
     if (error) {
-      console.error('Supabase error updating group:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -821,7 +815,6 @@ export const groupService = {
     const { error } = await supabase.from('groups').delete().eq('id', groupId);
 
     if (error) {
-      console.error('Supabase error deleting group:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -844,7 +837,6 @@ export const groupService = {
     const { data, error } = await client.from('group_pilgrims').insert(assignments).select();
 
     if (error) {
-      console.error('Error batch assigning pilgrims:', error);
       throw error;
     }
 
@@ -865,7 +857,6 @@ export const groupService = {
       .single();
 
     if (error) {
-      console.error('Supabase error assigning pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -880,7 +871,6 @@ export const groupService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (error) {
-      console.error('Supabase error removing pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },

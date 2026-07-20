@@ -125,12 +125,10 @@ async function insertPilgrimDocumentRecord(params: InsertPilgrimDocumentParams) 
     .single();
 
   if (error) {
-    console.error('[pilgrim-document] insert failed:', { pilgrimId, error });
     throw new Error(error.message);
   }
 
   if (!data) {
-    console.error('[pilgrim-document] insert returned no row:', { pilgrimId });
     throw new Error('Failed to persist pilgrim document record');
   }
 

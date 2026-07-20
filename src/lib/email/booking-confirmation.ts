@@ -75,7 +75,6 @@ export const sendBookingConfirmation = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send email:', error);
     return { success: false, error };
   }
 };
@@ -121,7 +120,6 @@ export const sendBrandedBookingConfirmation = async (
     });
 
     if (data?.error) {
-      console.error('Resend rejected branded booking confirmation:', data.error);
       return { success: false, error: data.error };
     }
 
@@ -135,7 +133,6 @@ export const sendBrandedBookingConfirmation = async (
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded booking confirmation:', error);
     return { success: false, error };
   }
 };

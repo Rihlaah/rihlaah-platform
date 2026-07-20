@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { userService } from '@/lib/database';
 import { getPrimaryRole } from '@/lib/helpers/role-utils';
-import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
 import type { UserWithOrganization } from '@/lib/types';
 
@@ -92,7 +91,7 @@ function ProfileDetails({ user }: ProfileDetailsProps) {
   );
 }
 
-function renderProfileBody(loading: boolean, user: UserWithOrganization | null) {
+function renderProfileBody(loading: boolean, user: UserWithOrganization | null | undefined) {
   if (loading) {
     return <LoadingState />;
   }
@@ -104,35 +103,13 @@ function renderProfileBody(loading: boolean, user: UserWithOrganization | null) 
 
 export default function OrganisatorProfielPage() {
   const router = useRouter();
-  const [user, setUser] = useState<UserWithOrganization | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: user, isPending: loading } = useCurrentUser();
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-      if (!authUser) {
-        router.push('/login');
-        return;
-      }
-      const dbUser = await userService.getById(authUser.id);
-      if (!active) {
-        return;
-      }
-      setUser(dbUser);
-      setLoading(false);
-    })().catch((err) => {
-      console.error('Error loading profile:', err);
-      if (active) {
-        setLoading(false);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [router]);
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [loading, user, router]);
 
   return (
     <div className="min-h-screen bg-gray-50">

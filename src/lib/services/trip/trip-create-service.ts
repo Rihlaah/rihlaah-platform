@@ -120,7 +120,7 @@ async function checkTripLimitForOrganization(
   const activeTripsCount = count ?? 0;
 
   try {
-    const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
+    const limits = await subscriptionPlanService.getLimitsForOrganizationAdmin(organizationId);
 
     if (!limits) {
       return {

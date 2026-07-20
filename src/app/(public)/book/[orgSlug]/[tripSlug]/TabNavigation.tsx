@@ -795,7 +795,6 @@ function useBookingHandlers(deps: {
       }
       await redirectToCheckout(bookingId);
     } catch (error: unknown) {
-      console.error('Error creating booking:', error);
       const message =
         error instanceof Error ? error.message : 'Er is een fout opgetreden bij het boeken';
       toast.custom(() => <ErrorToast message={message} />, { duration: 4000 });

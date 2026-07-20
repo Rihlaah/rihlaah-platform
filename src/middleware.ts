@@ -28,7 +28,6 @@ const ADMIN_API_PREFIX = '/api/admin';
 
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 
@@ -148,8 +147,8 @@ export async function middleware(request: NextRequest) {
     return handleUnauthenticated(request);
   }
 
-  const { data: isActive, error } = await supabase.rpc('is_user_active', { p_user_id: user.id });
-  if (error || isActive !== true) {
+  const { data: isActive } = await supabase.rpc('is_user_active', { p_user_id: user.id });
+  if (isActive === false) {
     await supabase.auth.signOut();
     responseRef.current.cookies.delete('sb-access-token');
     responseRef.current.cookies.delete('sb-refresh-token');

@@ -59,7 +59,6 @@ export const sendInvoiceEmail = async (params: SendInvoiceEmailParams) => {
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send invoice email:', error);
     return { success: false, error };
   }
 };
@@ -109,7 +108,6 @@ export const sendBrandedInvoiceEmail = async (params: SendBrandedInvoiceEmailPar
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded invoice email:', error);
     return { success: false, error };
   }
 };

@@ -2,13 +2,19 @@
 
 import 'dayjs/locale/nl';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 
 import ActivityEditModal from '@/components/modals/ActivityEditModal';
+import {
+  useCreateActivity,
+  useDeleteActivity,
+  useTripSchedule,
+  useUpdateActivity,
+} from '@/hooks/queries/useTrips';
 
 dayjs.extend(isSameOrAfter);
 dayjs.locale('nl');
@@ -36,51 +42,6 @@ interface TripScheduleProps {
   startDate: string;
   endDate: string;
   tripStatus?: string;
-}
-
-async function fetchScheduleActivities(tripId: string): Promise<Activity[]> {
-  const response = await fetch(`/api/trips/${tripId}/schedule`);
-  if (!response.ok) {
-    throw new Error('Failed to fetch activities');
-  }
-  const data = await response.json();
-  return data.activities || [];
-}
-
-async function createActivity(
-  tripId: string,
-  newActivity: Omit<Activity, 'id'>,
-): Promise<Activity> {
-  const response = await fetch(`/api/trips/${tripId}/schedule`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...newActivity, trip_id: tripId }),
-  });
-  if (!response.ok) {
-    throw new Error('Failed to create activity');
-  }
-  const data = await response.json();
-  return data.activity;
-}
-
-async function updateActivity(tripId: string, activity: Activity): Promise<void> {
-  const response = await fetch(`/api/trips/${tripId}/schedule/${activity.id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(activity),
-  });
-  if (!response.ok) {
-    throw new Error('Failed to update activity');
-  }
-}
-
-async function deleteActivity(tripId: string, activityId: string): Promise<void> {
-  const response = await fetch(`/api/trips/${tripId}/schedule/${activityId}`, {
-    method: 'DELETE',
-  });
-  if (!response.ok) {
-    throw new Error('Failed to delete activity');
-  }
 }
 
 function generateDays(startDate: string, endDate: string, activities: Activity[]): DayActivities[] {
@@ -279,50 +240,34 @@ function DayContent({
 }
 
 function useScheduleActivities(tripId: string) {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const scheduleQuery = useTripSchedule(tripId);
+  const createActivity = useCreateActivity(tripId);
+  const updateActivity = useUpdateActivity(tripId);
+  const deleteActivity = useDeleteActivity(tripId);
 
-  const loadActivities = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const result = await fetchScheduleActivities(tripId);
-      setActivities(result);
-    } catch (err: unknown) {
-      console.error('Error fetching activities:', err);
-      setError('Er is een fout opgetreden bij het ophalen van het reisschema');
-    } finally {
-      setLoading(false);
-    }
-  }, [tripId]);
-
-  useEffect(() => {
-    loadActivities();
-  }, [loadActivities]);
+  // fetchTripSchedule returns null when there are no activities; the schedule
+  // view expects an array, so fall back to [] (matches the old `|| []`).
+  const activities: Activity[] = scheduleQuery.data ?? [];
 
   const handleSaveNewActivity = async (newActivity: Omit<Activity, 'id'>) => {
-    const created = await createActivity(tripId, newActivity);
-    setActivities((prev) => [...prev, created]);
+    await createActivity.mutateAsync(newActivity);
   };
 
   const handleSaveActivity = async (updatedActivity: Activity) => {
-    await updateActivity(tripId, updatedActivity);
-    setActivities((prev) =>
-      prev.map((item) => (item.id === updatedActivity.id ? updatedActivity : item)),
-    );
+    await updateActivity.mutateAsync(updatedActivity);
   };
 
   const handleDeleteActivity = async (activityId: string) => {
-    await deleteActivity(tripId, activityId);
-    setActivities((prev) => prev.filter((item) => item.id !== activityId));
+    await deleteActivity.mutateAsync(activityId);
   };
 
   return {
     activities,
-    loading,
-    error,
-    loadActivities,
+    loading: scheduleQuery.isPending,
+    error: scheduleQuery.error
+      ? 'Er is een fout opgetreden bij het ophalen van het reisschema'
+      : null,
+    loadActivities: scheduleQuery.refetch,
     handleSaveNewActivity,
     handleSaveActivity,
     handleDeleteActivity,

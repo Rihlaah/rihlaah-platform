@@ -32,7 +32,6 @@ async function fetchBookingForCompletion(bookingId: string): Promise<BookingWith
     .single();
 
   if (error || !data) {
-    console.error('[completionEmail] Booking fetch error:', error);
     return null;
   }
   return data as unknown as BookingWithPilgrims;
@@ -62,7 +61,6 @@ async function createCompletionToken(bookingId: string): Promise<string | null> 
   });
 
   if (error) {
-    console.error('[completionEmail] Token creation error:', error);
     return null;
   }
   return token;
@@ -76,8 +74,7 @@ async function sendCompletionEmailViaService(params: {
   try {
     await sendBookingConfirmation(params);
     return true;
-  } catch (error) {
-    console.error('[completionEmail] Email send failed:', error);
+  } catch {
     return false;
   }
 }
@@ -119,7 +116,6 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<B
     revalidatePath(`/dashboard/organisator/boekingen/${bookingId}`);
     return { success: true, message: `Boekingsbevestiging gestuurd naar ${mainBooker.email}` };
   } catch (error: unknown) {
-    console.error('[completionEmail] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, message, error: message };

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { hasRole } from '@/lib/helpers/role-utils';
@@ -8,6 +8,7 @@ import DashboardTable from '@/components/dashboard/DashboardTable';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import { useAdminUsers } from '@/hooks/queries/useAdmin';
 
 import type { UserWithOrganization } from '@/lib/types';
 
@@ -133,60 +134,15 @@ function SearchInput({ value, onChange }: { value: string; onChange: (value: str
 
 export default function GebruikersPage() {
   const router = useRouter();
-  const [users, setUsers] = useState<UserWithOrganization[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<SortableField>('first_name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const { supabase } = await import('@/lib/supabase/client');
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-
-        if (!user) {
-          throw new Error('Not authenticated');
-        }
-
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!session?.access_token) {
-          throw new Error('No session found');
-        }
-
-        const response = await fetch('/api/admin/users', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || `Failed to fetch users: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        setUsers(data);
-      } catch (err: unknown) {
-        console.error('Error loading users:', err);
-        setError(
-          `Er is een fout opgetreden bij het laden van de gebruikers: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadUsers();
-  }, []);
+  const { data: usersData, isPending: loading, error: usersError } = useAdminUsers();
+  const users = (usersData ?? []) as UserWithOrganization[];
+  const error = usersError
+    ? `Er is een fout opgetreden bij het laden van de gebruikers: ${usersError instanceof Error ? usersError.message : 'Onbekende fout'}`
+    : null;
 
   const handleSort = (field: SortableField) => {
     if (sortField === field) {

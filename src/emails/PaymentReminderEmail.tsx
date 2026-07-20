@@ -64,8 +64,7 @@ const calculateTimeUntilTrip = (startDateString: string): string => {
   try {
     const diffDays = calculateDaysDifference(startDateString);
     return formatDaysAsTimeLabel(diffDays);
-  } catch (error) {
-    console.error('Error calculating time until trip:', error);
+  } catch {
     return 'binnenkort';
   }
 };
@@ -104,11 +103,7 @@ const PaymentInstructions = ({
       Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
     </Text>
     {paymentLink ? (
-      <Text style={styles.paragraph}>
-        Je hebt eerder een betaallink per mail ontvangen, gebruik deze link om te betalen. Mocht je
-        de betaallink kwijt zijn of liever contant willen betalen, neem dan contact met ons op om de
-        de betaling in orde te maken.
-      </Text>
+      <Text style={styles.paragraph}>Klik op de knop hieronder om direct te betalen.</Text>
     ) : (
       <Text style={styles.paragraph}>Neem contact met ons op om de betaling in orde te maken.</Text>
     )}
@@ -155,7 +150,12 @@ export const PaymentReminderEmail = ({
   const previewText = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
 
   return (
-    <EmailLayout previewText={previewText} headerTitle="Betalingsherinnering" branding={branding}>
+    <EmailLayout
+      previewText={previewText}
+      headerTitle="Betalingsherinnering"
+      branding={branding}
+      cta={paymentLink ? { text: 'Betaal nu', link: paymentLink } : undefined}
+    >
       <Section style={styles.section}>
         <Text style={styles.greeting}>Beste {customerName},</Text>
         <Text style={styles.paragraph}>

@@ -15,7 +15,6 @@ export async function GET(req: NextRequest) {
 
   const { authorized, reason } = validateStrictCronAuth(req);
   if (!authorized) {
-    console.error(`[DailyChecks] Unauthorized: ${reason}`);
     const status = reason?.includes('not configured') ? 500 : 401;
     const message = reason?.includes('not configured')
       ? API_ERRORS.CONFIG

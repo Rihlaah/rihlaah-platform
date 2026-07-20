@@ -27,7 +27,6 @@ async function fetchBookingForCancellation(
     .single();
 
   if (error || !data) {
-    console.error('[cancellationEmail] Booking fetch error:', error);
     return null;
   }
   return data as unknown as BookingForCancellation;
@@ -64,13 +63,11 @@ export async function sendBookingCancellationEmail(
     });
 
     if (!emailResult.success) {
-      console.error('[cancellationEmail] Email send error:', emailResult.error);
       return { success: false, message: 'Kon de email niet versturen' };
     }
 
     return { success: true, message: `Annuleringsbevestiging gestuurd naar ${mainBooker.email}` };
   } catch (error: unknown) {
-    console.error('[cancellationEmail] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, message, error: message };

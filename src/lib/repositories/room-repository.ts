@@ -87,7 +87,6 @@ async function isTripArchived(tripId: string): Promise<boolean> {
   const { data, error } = await supabase.from('trips').select('status').eq('id', tripId).single();
 
   if (error || !data) {
-    console.error('Error checking trip status:', error);
     return false;
   }
 
@@ -275,7 +274,6 @@ async function bulkDeleteAssignments(assignmentIds: string[]): Promise<void> {
   const { error } = await supabase.from('room_assignments').delete().in('id', assignmentIds);
 
   if (error) {
-    console.error('Supabase error bulk deleting room assignments:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -284,7 +282,6 @@ async function bulkDeleteRooms(roomIds: string[]): Promise<void> {
   const { error } = await supabase.from('room_availability').delete().in('id', roomIds);
 
   if (error) {
-    console.error('Supabase error bulk deleting rooms:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -297,7 +294,6 @@ async function bulkInsertRooms(newRooms: NewRoomRecord[]): Promise<void> {
   const { error } = await supabase.from('room_availability').insert(newRooms).select();
 
   if (error) {
-    console.error('Supabase error bulk inserting rooms:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -435,7 +431,6 @@ async function upsertRoomTypeCountsViaRpc(
   });
 
   if (error) {
-    console.error('Supabase RPC error bulk upserting room type counts:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -543,7 +538,6 @@ export const roomTypeCountsService = {
       .eq('accommodation_id', accommodationId);
 
     if (error) {
-      console.error('Supabase error deleting room type counts:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -616,7 +610,6 @@ export const roomAvailabilityService = {
       .single();
 
     if (error) {
-      console.error('Supabase error creating room availability:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -642,7 +635,6 @@ export const roomAvailabilityService = {
       .single();
 
     if (error) {
-      console.error('Supabase error updating room availability:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -655,7 +647,6 @@ export const roomAvailabilityService = {
     const { error } = await supabase.from('room_availability').delete().eq('id', roomId);
 
     if (error) {
-      console.error('Supabase error deleting room availability:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -802,7 +793,6 @@ export const roomAssignmentService = {
       .order('assigned_at', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting room assignments:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -835,7 +825,6 @@ export const roomAssignmentService = {
       .single();
 
     if (error) {
-      console.error('Supabase error assigning pilgrim to room:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -858,7 +847,6 @@ export const roomAssignmentService = {
     const { error } = await supabase.from('room_assignments').delete().eq('id', assignmentId);
 
     if (error) {
-      console.error('Supabase error removing pilgrim from room:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -879,7 +867,6 @@ export const roomAssignmentService = {
       .maybeSingle();
 
     if (fetchError) {
-      console.error('Supabase error fetching room assignment:', fetchError);
       throw new Error(`Database error: ${fetchError.message}`);
     }
 
@@ -887,7 +874,6 @@ export const roomAssignmentService = {
     // the row. Treat as success rather than surfacing "Assignment not found"
     // to the UI when the user did nothing wrong.
     if (!assignment) {
-      console.warn('[room-assignments] already removed:', { assignmentId });
       return;
     }
 
@@ -903,7 +889,6 @@ export const roomAssignmentService = {
     const { error } = await supabase.from('room_assignments').delete().eq('id', assignmentId);
 
     if (error) {
-      console.error('Supabase error removing pilgrim from room:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -950,7 +935,6 @@ export const roomAssignmentService = {
       .order('assigned_at', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting room assignments for pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -968,7 +952,6 @@ export const roomAssignmentService = {
     const { error } = await supabase.from('room_assignments').delete().in('id', assignmentIds);
 
     if (error) {
-      console.error('Supabase error removing pilgrim from all rooms:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -993,7 +976,6 @@ export const roomAssignmentService = {
       .eq('trip_id', tripId);
 
     if (tripError) {
-      console.error('Supabase error getting trip pilgrims:', tripError);
       throw new Error(`Database error: ${tripError.message}`);
     }
 
@@ -1008,7 +990,6 @@ export const roomAssignmentService = {
       .eq('room_availability.accommodation_id', accommodationId);
 
     if (assignmentError) {
-      console.error('Supabase error getting room assignments:', assignmentError);
       throw new Error(`Database error: ${assignmentError.message}`);
     }
 
@@ -1032,7 +1013,6 @@ export const roomAssignmentService = {
       const { runAutomaticRoomAssignment } = await import('@/lib/actions/room-assignment');
       return await runAutomaticRoomAssignment(accommodationId, tripId, assignedBy);
     } catch (error) {
-      console.error('Error in automatic room assignment:', error);
       const message = error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Automatic room assignment failed: ${message}`, { cause: error });
     }
@@ -1051,28 +1031,23 @@ export const roomCopyService = {
     fromAccommodationId: string,
     toAccommodationId: string,
   ): Promise<RoomTypeCount[]> {
-    try {
-      const sourceRoomTypeCounts =
-        await roomTypeCountsService.getByAccommodationId(fromAccommodationId);
+    const sourceRoomTypeCounts =
+      await roomTypeCountsService.getByAccommodationId(fromAccommodationId);
 
-      if (sourceRoomTypeCounts.length === 0) {
-        throw new Error('Geen kamerbeschikbaarheid gevonden in de bron-accommodatie');
-      }
-
-      await roomTypeCountsService.deleteByAccommodationId(toAccommodationId);
-
-      const roomTypeCountsToCopy = sourceRoomTypeCounts.map((rtc) => ({
-        room_type: rtc.room_type,
-        count: rtc.count,
-        remarks: rtc.remarks,
-      }));
-
-      await roomTypeCountsService.upsert(toAccommodationId, roomTypeCountsToCopy);
-      return roomTypeCountsService.getByAccommodationId(toAccommodationId);
-    } catch (error) {
-      console.error('Error copying room type counts:', error);
-      throw error;
+    if (sourceRoomTypeCounts.length === 0) {
+      throw new Error('Geen kamerbeschikbaarheid gevonden in de bron-accommodatie');
     }
+
+    await roomTypeCountsService.deleteByAccommodationId(toAccommodationId);
+
+    const roomTypeCountsToCopy = sourceRoomTypeCounts.map((rtc) => ({
+      room_type: rtc.room_type,
+      count: rtc.count,
+      remarks: rtc.remarks,
+    }));
+
+    await roomTypeCountsService.upsert(toAccommodationId, roomTypeCountsToCopy);
+    return roomTypeCountsService.getByAccommodationId(toAccommodationId);
   },
 
   /**
@@ -1082,48 +1057,43 @@ export const roomCopyService = {
     fromAccommodationId: string,
     toAccommodationId: string,
   ): Promise<RoomAvailability[]> {
-    try {
-      const sourceRoomAvailability =
-        await roomAvailabilityService.getByAccommodationId(fromAccommodationId);
+    const sourceRoomAvailability =
+      await roomAvailabilityService.getByAccommodationId(fromAccommodationId);
 
-      if (sourceRoomAvailability.length === 0) {
-        throw new Error('Geen kamerindeling gevonden in de bron-accommodatie');
-      }
-
-      const existingRooms = await roomAvailabilityService.getByAccommodationId(toAccommodationId);
-      for (const room of existingRooms) {
-        await roomAvailabilityService.delete(room.id);
-      }
-
-      const copiedRooms: RoomAvailability[] = [];
-
-      for (const sourceRoom of sourceRoomAvailability) {
-        const newRoom = await roomAvailabilityService.create({
-          accommodation_id: toAccommodationId,
-          room_number: sourceRoom.room_number,
-          room_type: sourceRoom.room_type,
-          max_occupancy: sourceRoom.max_occupancy,
-          is_available: sourceRoom.is_available,
-        });
-
-        if (sourceRoom.assignments && sourceRoom.assignments.length > 0) {
-          for (const assignment of sourceRoom.assignments) {
-            await roomAssignmentService.assignPilgrim({
-              room_availability_id: newRoom.id,
-              pilgrim_id: assignment.pilgrim_id,
-              assigned_by: assignment.assigned_by ?? undefined,
-            });
-          }
-        }
-
-        copiedRooms.push(newRoom);
-      }
-
-      return copiedRooms;
-    } catch (error) {
-      console.error('Error copying room assignments:', error);
-      throw error;
+    if (sourceRoomAvailability.length === 0) {
+      throw new Error('Geen kamerindeling gevonden in de bron-accommodatie');
     }
+
+    const existingRooms = await roomAvailabilityService.getByAccommodationId(toAccommodationId);
+    for (const room of existingRooms) {
+      await roomAvailabilityService.delete(room.id);
+    }
+
+    const copiedRooms: RoomAvailability[] = [];
+
+    for (const sourceRoom of sourceRoomAvailability) {
+      const newRoom = await roomAvailabilityService.create({
+        accommodation_id: toAccommodationId,
+        room_number: sourceRoom.room_number,
+        room_type: sourceRoom.room_type,
+        max_occupancy: sourceRoom.max_occupancy,
+        is_available: sourceRoom.is_available,
+      });
+
+      if (sourceRoom.assignments && sourceRoom.assignments.length > 0) {
+        for (const assignment of sourceRoom.assignments) {
+          await roomAssignmentService.assignPilgrim({
+            room_availability_id: newRoom.id,
+            pilgrim_id: assignment.pilgrim_id,
+            assigned_by: assignment.assigned_by ?? undefined,
+          });
+        }
+      }
+
+      copiedRooms.push(newRoom);
+    }
+
+    return copiedRooms;
   },
 
   async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
@@ -1133,7 +1103,6 @@ export const roomCopyService = {
     });
 
     if (error) {
-      console.error('RPC Copy Error:', error);
       throw new Error(`Kopiëren mislukt: ${error.message}`);
     }
 
@@ -1144,39 +1113,34 @@ export const roomCopyService = {
     tripId: string,
     excludeAccommodationId?: string,
   ): Promise<AccommodationWithRoomData[]> {
-    try {
-      const { data: accommodations, error: accommodationsError } = await supabase
-        .from('trip_accommodations')
-        .select('*')
-        .eq('trip_id', tripId)
-        .order('check_in_date', { ascending: true });
+    const { data: accommodations, error: accommodationsError } = await supabase
+      .from('trip_accommodations')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('check_in_date', { ascending: true });
 
-      if (accommodationsError) {
-        throw new Error(`Database error: ${accommodationsError.message}`);
-      }
-
-      const accommodationsWithData: AccommodationWithRoomData[] = [];
-
-      for (const accommodation of accommodations ?? []) {
-        if (excludeAccommodationId && accommodation.id === excludeAccommodationId) {
-          continue;
-        }
-
-        const roomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodation.id);
-
-        if (roomTypeCounts.length > 0) {
-          accommodationsWithData.push({
-            ...accommodation,
-            hasRoomData: true,
-            roomTypeCounts: roomTypeCounts.length,
-          });
-        }
-      }
-
-      return accommodationsWithData;
-    } catch (error) {
-      console.error('Error getting accommodations with room data:', error);
-      throw error;
+    if (accommodationsError) {
+      throw new Error(`Database error: ${accommodationsError.message}`);
     }
+
+    const accommodationsWithData: AccommodationWithRoomData[] = [];
+
+    for (const accommodation of accommodations ?? []) {
+      if (excludeAccommodationId && accommodation.id === excludeAccommodationId) {
+        continue;
+      }
+
+      const roomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodation.id);
+
+      if (roomTypeCounts.length > 0) {
+        accommodationsWithData.push({
+          ...accommodation,
+          hasRoomData: true,
+          roomTypeCounts: roomTypeCounts.length,
+        });
+      }
+    }
+
+    return accommodationsWithData;
   },
 };

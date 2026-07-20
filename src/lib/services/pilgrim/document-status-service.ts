@@ -28,7 +28,6 @@ async function updateDocumentVerificationStatus(
     .eq('id', pilgrimId);
 
   if (error) {
-    console.error('[documentStatus] Error updating pilgrim:', error);
     return 'Fout bij het bijwerken van de status.';
   }
   return null;
@@ -51,7 +50,6 @@ export async function updatePilgrimDocumentStatus(
     revalidatePath(`/dashboard/organisator/pelgrims/${pilgrimId}`);
     return { success: true, message: `Status bijgewerkt naar ${status}` };
   } catch (error: unknown) {
-    console.error('[documentStatus] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message };

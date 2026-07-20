@@ -1,14 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
+import { organizationSubscriptionService } from '@/lib/database';
 import DashboardTable from '@/components/dashboard/DashboardTable';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import SectionTitle from '@/components/layout/SectionTitle';
 import StandardModal from '@/components/modals/StandardModal';
+import {
+  useCreateOrganizationSubscription,
+  useOrganizationsWithSubscriptions,
+  usePlans,
+  useUpdateOrganizationSubscription,
+} from '@/hooks/queries/useSubscriptions';
 
 import type {
   OrganizationSubscriptionFormData,
@@ -220,38 +226,6 @@ function parseCustomPriceInput(input: string): number | null {
     return null;
   }
   return parseFloat(trimmed) || null;
-}
-
-async function updateExistingSubscription(
-  subscriptionId: string,
-  data: OrganizationSubscriptionFormData,
-) {
-  const result = (await organizationSubscriptionService.update(
-    subscriptionId,
-    data,
-  )) as SubscriptionUpdateResult;
-  return result.enforcementResult;
-}
-
-async function createOrUpdateSubscription(
-  org: OrganizationWithSubscription,
-  data: OrganizationSubscriptionFormData,
-) {
-  if (org.subscription) {
-    return updateExistingSubscription(org.subscription.id, data);
-  }
-
-  const existing = await organizationSubscriptionService.getByOrganizationId(org.organization.id);
-
-  const isDuplicate =
-    existing && existing.plan_id === data.plan_id && existing.start_date === data.start_date;
-
-  if (isDuplicate) {
-    return updateExistingSubscription(existing.id, data);
-  }
-
-  await organizationSubscriptionService.create(data, org.organization.id);
-  return undefined;
 }
 
 function buildSuccessMessage(enforcementResult: SubscriptionUpdateResult['enforcementResult']) {
@@ -508,6 +482,21 @@ function SubscriptionModalContent({
   );
 }
 
+/** Display name for the organization currently open in the subscription modal. */
+function getSelectedOrganizationName(
+  selectedOrganization: OrganizationWithSubscription | null,
+): string {
+  return selectedOrganization?.organization.company_name || '';
+}
+
+/** Whether the subscription modal should be rendered as open. */
+function isSubscriptionModalOpen(
+  showModal: boolean,
+  selectedOrganization: OrganizationWithSubscription | null,
+): boolean {
+  return showModal && selectedOrganization !== null;
+}
+
 function AbonnementenLoadingSkeleton() {
   return (
     <div className="min-h-screen bg-gray-50">
@@ -531,10 +520,17 @@ function AbonnementenLoadingSkeleton() {
 
 export default function AbonnementenPage() {
   const router = useRouter();
-  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [organizations, setOrganizations] = useState<OrganizationWithSubscription[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const plansQuery = usePlans();
+  const organizationsQuery = useOrganizationsWithSubscriptions();
+  const updateSubscription = useUpdateOrganizationSubscription();
+  const createSubscription = useCreateOrganizationSubscription();
+  const plans = plansQuery.data ?? [];
+  const organizations = organizationsQuery.data ?? [];
+  const loading = plansQuery.isPending || organizationsQuery.isPending;
+  const error =
+    plansQuery.error || organizationsQuery.error
+      ? 'Er is een fout opgetreden bij het laden van de abonnementsgegevens.'
+      : '';
 
   // Modal state
   const [showModal, setShowModal] = useState(false);
@@ -552,29 +548,6 @@ export default function AbonnementenPage() {
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState('');
   const [modalSuccess, setModalSuccess] = useState('');
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        setLoading(true);
-        setError('');
-
-        const plansData = await subscriptionPlanService.getAll();
-        setPlans(plansData);
-
-        const organizationsData =
-          await organizationSubscriptionService.getAllOrganizationsWithSubscriptions();
-        setOrganizations(organizationsData);
-      } catch (err) {
-        console.error('Error loading subscription data:', err);
-        setError('Er is een fout opgetreden bij het laden van de abonnementsgegevens.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, []);
 
   const handlePlanRowClick = (item: SubscriptionPlan) => {
     router.push(`/dashboard/admin/abonnementen/plan/${item.id}`);
@@ -618,16 +591,38 @@ export default function AbonnementenPage() {
         custom_price_per_pax: customPricePerPax,
       };
 
-      const enforcementResult = await createOrUpdateSubscription(selectedOrganization, submitData);
+      const organizationId = selectedOrganization.organization.id;
+      let enforcementResult: SubscriptionUpdateResult['enforcementResult'];
 
-      const organizationsData =
-        await organizationSubscriptionService.getAllOrganizationsWithSubscriptions();
-      setOrganizations(organizationsData);
+      if (selectedOrganization.subscription) {
+        const result = (await updateSubscription.mutateAsync({
+          subscriptionId: selectedOrganization.subscription.id,
+          organizationId,
+          formData: submitData,
+        })) as SubscriptionUpdateResult;
+        enforcementResult = result.enforcementResult;
+      } else {
+        const existing = await organizationSubscriptionService.getByOrganizationId(organizationId);
+        const isDuplicate =
+          existing &&
+          existing.plan_id === submitData.plan_id &&
+          existing.start_date === submitData.start_date;
+
+        if (isDuplicate) {
+          const result = (await updateSubscription.mutateAsync({
+            subscriptionId: existing.id,
+            organizationId,
+            formData: submitData,
+          })) as SubscriptionUpdateResult;
+          enforcementResult = result.enforcementResult;
+        } else {
+          await createSubscription.mutateAsync({ organizationId, formData: submitData });
+        }
+      }
 
       setModalSuccess(buildSuccessMessage(enforcementResult));
       setTimeout(() => closeModal(), 3000);
-    } catch (err) {
-      console.error('Error saving subscription:', err);
+    } catch {
       setModalError('Er is een fout opgetreden bij het opslaan van het abonnement.');
     } finally {
       setSaving(false);
@@ -664,8 +659,8 @@ export default function AbonnementenPage() {
       </PageContainer>
 
       <StandardModal
-        isOpen={showModal && selectedOrganization !== null}
-        title={selectedOrganization?.organization.company_name || ''}
+        isOpen={isSubscriptionModalOpen(showModal, selectedOrganization)}
+        title={getSelectedOrganizationName(selectedOrganization)}
         onClose={closeModal}
         showCloseButton={false}
         maxWidth="md"

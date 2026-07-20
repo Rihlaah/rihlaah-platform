@@ -41,7 +41,6 @@ async function fetchUpcomingTrips(
     .neq('status', 'cancelled');
 
   if (error) {
-    console.error('[VisaRequirements] Error fetching trips:', error);
     return null;
   }
   return (data as TripRecord[]) ?? [];
@@ -56,7 +55,6 @@ async function fetchTripPilgrims(tripId: string): Promise<TripPilgrimRow[]> {
     .eq('trip_id', tripId);
 
   if (error) {
-    console.error(`[VisaRequirements] Error fetching pilgrims for trip ${tripId}:`, error);
     return [];
   }
   return (data as unknown as TripPilgrimRow[]) ?? [];
@@ -97,7 +95,6 @@ async function pilgrimHasVisaDocument(pilgrimId: string): Promise<boolean> {
     .limit(1);
 
   if (error) {
-    console.error(`[VisaRequirements] Error checking documents for pilgrim ${pilgrimId}:`, error);
     return true;
   }
   return (data?.length ?? 0) > 0;
@@ -140,10 +137,6 @@ async function createVisaAlert(
     });
 
   if (error) {
-    console.error(
-      `[VisaRequirements] Error creating alert for pilgrim ${pilgrim.id} on trip ${trip.id}:`,
-      error,
-    );
     return false;
   }
   return true;
@@ -198,11 +191,8 @@ async function processTripVisaChecks(
       if (outcome === 'skipped') {
         skipped++;
       }
-    } catch (error: unknown) {
-      console.error(
-        `[VisaRequirements] Error processing pilgrim ${pilgrim.id} on trip ${trip.id}:`,
-        error,
-      );
+    } catch {
+      // intentionally ignored
     }
   }
 
@@ -230,8 +220,8 @@ export async function checkVisaRequirements(): Promise<CheckerResult> {
       alertsCreated += created;
       alertsSkipped += skipped;
       pilgrimsChecked += checked;
-    } catch (error: unknown) {
-      console.error(`[VisaRequirements] Error processing trip ${trip.id}:`, error);
+    } catch {
+      // intentionally ignored
     }
   }
 

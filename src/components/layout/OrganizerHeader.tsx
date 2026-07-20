@@ -8,6 +8,7 @@ import { BarChart3 } from 'lucide-react';
 
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
+import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import {
   getCurrentOrganizationId,
   setCurrentOrganizationId,
@@ -28,7 +29,7 @@ import type { User } from '@supabase/supabase-js';
 
 function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-  return roles.filter((role) => role !== 'admin');
+  return filterWebAccessibleRoles(roles).filter((role) => role !== 'admin');
 }
 
 function isBeheerPageActive(currentPage: string): boolean {
@@ -64,13 +65,14 @@ function resolveRoleAfterOrganizationSwitch(userData: { role: string | string[] 
   roleToSet: string | null;
 } {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-  const nonAdminRoles = roles.filter((role) => role !== 'admin');
+  const webRoles = filterWebAccessibleRoles(roles);
+  const nonAdminRoles = webRoles.filter((role) => role !== 'admin');
 
   if (nonAdminRoles.length > 1) {
     return { nonAdminRoles, roleToSet: null };
   }
 
-  const roleToSet = roles.includes('admin') ? 'admin' : (nonAdminRoles[0] ?? null);
+  const roleToSet = webRoles.includes('admin') ? 'admin' : (nonAdminRoles[0] ?? null);
   return { nonAdminRoles, roleToSet };
 }
 
@@ -158,8 +160,8 @@ async function performOrganizationSelect({
       setCurrentRole(roleToSet);
     }
     window.location.reload();
-  } catch (error) {
-    console.error('Error switching organization:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -180,15 +182,13 @@ async function performRoleSelect({
     setCurrentRole(role);
     if (role === 'organizer') {
       pushRoute('/dashboard/organisator');
-    } else if (role === 'guide') {
-      pushRoute('/dashboard/guide');
     } else if (role === 'pilgrim') {
       pushRoute('/dashboard/pilgrim');
     } else {
       window.location.reload();
     }
-  } catch (error) {
-    console.error('Error switching role:', error);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -258,8 +258,8 @@ function useLoadAuthenticatedUser(setters: UserDataSetters): void {
           setHasMultipleRoles,
           setUserRoles,
         });
-      } catch (error) {
-        console.error('Error fetching user organizations/roles:', error);
+      } catch {
+        // intentionally ignored
       }
     };
     loadAuthenticatedUser();

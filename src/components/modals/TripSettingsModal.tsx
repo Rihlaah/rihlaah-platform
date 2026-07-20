@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { tripSettingsService } from '@/lib/database';
+import { useTripSettings, useUpdateTripSettings } from '@/hooks/queries/useSettings';
 
 import type { TripSettings } from '@/lib/types';
 
@@ -33,53 +33,18 @@ interface UseTripSettingsStateParams {
   onSettingsUpdated?: () => void;
 }
 
-interface SettingsLoaderParams {
-  isOpen: boolean;
-  organizationId: string;
-  setSettings: (s: TripSettings) => void;
-  setLoading: (v: boolean) => void;
-  setError: (msg: string | null) => void;
-}
-
-function useSettingsLoader({
-  isOpen,
-  organizationId,
-  setSettings,
-  setLoading,
-  setError,
-}: SettingsLoaderParams) {
-  useEffect(() => {
-    if (!isOpen || !organizationId) {
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    tripSettingsService
-      .getOrCreate(organizationId)
-      .then(setSettings)
-      .catch((loadError) => {
-        console.error('Error loading trip settings:', loadError);
-        setError('Er is een fout opgetreden bij het laden van de instellingen');
-      })
-      .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, organizationId]);
-}
-
 interface SaveHandlerParams {
   settings: TripSettings | null;
-  setSaving: (v: boolean) => void;
-  setError: (msg: string | null) => void;
+  updateSettings: ReturnType<typeof useUpdateTripSettings>;
+  setSaveError: (msg: string | null) => void;
   onClose: () => void;
   onSettingsUpdated?: () => void;
 }
 
 function buildSaveHandler({
   settings,
-  setSaving,
-  setError,
+  updateSettings,
+  setSaveError,
   onClose,
   onSettingsUpdated,
 }: SaveHandlerParams) {
@@ -87,48 +52,37 @@ function buildSaveHandler({
     if (!settings) {
       return;
     }
-    setSaving(true);
-    setError(null);
+    setSaveError(null);
     try {
-      await tripSettingsService.update(settings.id, {
-        max_group_size: settings.max_group_size,
-        notify_on_schedule_change: settings.notify_on_schedule_change,
-        show_schedule_days_before_departure: settings.show_schedule_days_before_departure,
-        send_survey_days_after_trip: settings.send_survey_days_after_trip,
-        auto_deactivate_pilgrims_days_after_trip: settings.auto_deactivate_pilgrims_days_after_trip,
-      });
+      await updateSettings.mutateAsync([
+        settings.id,
+        {
+          max_group_size: settings.max_group_size,
+          notify_on_schedule_change: settings.notify_on_schedule_change,
+          show_schedule_days_before_departure: settings.show_schedule_days_before_departure,
+          send_survey_days_after_trip: settings.send_survey_days_after_trip,
+          auto_deactivate_pilgrims_days_after_trip:
+            settings.auto_deactivate_pilgrims_days_after_trip,
+        },
+      ]);
       onSettingsUpdated?.();
       onClose();
-    } catch (saveError) {
-      console.error('Error saving trip settings:', saveError);
-      setError('Er is een fout opgetreden bij het opslaan van de instellingen');
-    } finally {
-      setSaving(false);
+    } catch {
+      setSaveError('Er is een fout opgetreden bij het opslaan van de instellingen');
     }
   };
 }
 
-function useTripSettingsState({
-  isOpen,
-  organizationId,
-  onClose,
-  onSettingsUpdated,
-}: UseTripSettingsStateParams): TripSettingsStateResult {
-  const [settings, setSettings] = useState<TripSettings | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+interface SettingsMutators {
+  handleMaxGroepsgrootteChange: (delta: number) => void;
+  handleToggleChange: (field: keyof TripSettings) => void;
+  handleDaysChange: (field: keyof TripSettings, delta: number) => void;
+}
 
-  useSettingsLoader({ isOpen, organizationId, setSettings, setLoading, setError });
-
-  const handleSave = buildSaveHandler({
-    settings,
-    setSaving,
-    setError,
-    onClose,
-    onSettingsUpdated,
-  });
-
+function buildSettingsMutators(
+  settings: TripSettings | null,
+  setSettings: (s: TripSettings) => void,
+): SettingsMutators {
   const handleMaxGroepsgrootteChange = (delta: number) => {
     if (!settings) {
       return;
@@ -153,15 +107,50 @@ function useTripSettingsState({
     setSettings({ ...settings, [field]: newValue });
   };
 
+  return { handleMaxGroepsgrootteChange, handleToggleChange, handleDaysChange };
+}
+
+function useTripSettingsState({
+  isOpen,
+  organizationId,
+  onClose,
+  onSettingsUpdated,
+}: UseTripSettingsStateParams): TripSettingsStateResult {
+  const settingsQuery = useTripSettings(organizationId);
+  const updateSettings = useUpdateTripSettings(organizationId);
+
+  // Local editable draft. Seeded from the cached query data and re-seeded each
+  // time the modal reopens — mirrors the previous fetch-on-open behavior, which
+  // discarded any unsaved local edits.
+  const [settings, setSettings] = useState<TripSettings | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && settingsQuery.data) {
+      setSettings(settingsQuery.data);
+    }
+  }, [isOpen, settingsQuery.data]);
+
+  const loadError = settingsQuery.error
+    ? 'Er is een fout opgetreden bij het laden van de instellingen'
+    : null;
+
+  const handleSave = buildSaveHandler({
+    settings,
+    updateSettings,
+    setSaveError,
+    onClose,
+    onSettingsUpdated,
+  });
+  const mutators = buildSettingsMutators(settings, setSettings);
+
   return {
     settings,
-    loading,
-    saving,
-    error,
+    loading: settingsQuery.isLoading,
+    saving: updateSettings.isPending,
+    error: saveError ?? loadError,
     handleSave,
-    handleMaxGroepsgrootteChange,
-    handleToggleChange,
-    handleDaysChange,
+    ...mutators,
   };
 }
 

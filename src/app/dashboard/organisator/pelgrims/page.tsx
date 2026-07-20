@@ -1,16 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { usePilgrims, usePilgrimsCount } from '@/hooks/queries/usePilgrims';
 
-import type { Pilgrim, User } from '@/lib/types';
+import type { Pilgrim } from '@/lib/types';
 
 const PAGE_SIZE = 50;
 
@@ -28,32 +28,12 @@ interface PilgrimWithTrips extends Pilgrim {
   trip_pilgrims?: TripPilgrimEntry[];
 }
 
-async function enrichPilgrimsWithTrips(
-  basicPilgrims: PilgrimWithTrips[],
-): Promise<PilgrimWithTrips[]> {
-  if (basicPilgrims.length === 0) {
-    return basicPilgrims;
-  }
-
-  const pilgrimIds = basicPilgrims.map((pilgrim) => pilgrim.id);
-
-  const { data: tripData } = await supabase
-    .from('trip_pilgrims')
-    .select('pilgrim_id, trips ( trip_name, status )')
-    .in('pilgrim_id', pilgrimIds);
-
-  const tripsMap: Record<string, TripPilgrimEntry[]> = {};
-  (tripData as TripPilgrimEntry[] | null)?.forEach((item) => {
-    if (!tripsMap[item.pilgrim_id]) {
-      tripsMap[item.pilgrim_id] = [];
-    }
-    tripsMap[item.pilgrim_id].push(item);
-  });
-
-  return basicPilgrims.map((pilgrim) => ({
-    ...pilgrim,
-    trip_pilgrims: tripsMap[pilgrim.id] || [],
-  }));
+function paginationButtonClass(disabled: boolean): string {
+  return `rounded-lg px-4 py-2 font-medium transition-colors ${
+    disabled
+      ? 'cursor-not-allowed bg-gray-200 text-gray-400'
+      : 'bg-yellow-400 text-white hover:bg-yellow-500'
+  }`;
 }
 
 function AvatarFallback({ initial }: { initial: string }) {
@@ -102,50 +82,19 @@ function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
 }
 
 export default function PelgrimsPage() {
-  const [user, setUser] = useState<User | null>(null);
-  const [pilgrims, setPilgrims] = useState<Pilgrim[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: user, isPending: isUserPending } = useCurrentUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
-  const totalCountRef = useRef(0);
-  const abortControllerRef = useRef<AbortController | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      }
-    };
-
-    getUser();
-  }, [router]);
-
-  useEffect(() => {
-    totalCountRef.current = totalCount;
-  }, [totalCount]);
+    if (!isUserPending && !user) {
+      router.push('/login');
+    }
+  }, [isUserPending, user, router]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -158,120 +107,22 @@ export default function PelgrimsPage() {
     };
   }, [searchTerm]);
 
-  const buildDataQuery = useCallback(
-    (term: string | null) => {
-      let dataQuery = supabase
-        .from('pilgrims')
-        .select('id, first_name, last_name, email, mobile, profile_photo_url, created_at')
-        .eq('organization_id', user!.organization_id)
-        .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+  const organizationId = user?.organization_id;
 
-      if (term) {
-        dataQuery = dataQuery.ilike('search_text', term);
-      }
+  const {
+    data: pilgrims,
+    isPending: loading,
+    isError,
+  } = usePilgrims({
+    organizationId,
+    page,
+    search: debouncedSearchTerm,
+    sortField,
+    sortDirection,
+  });
 
-      if (sortField && ['first_name', 'last_name', 'email'].includes(sortField)) {
-        dataQuery = dataQuery.order(sortField, { ascending: sortDirection === 'asc' });
-      } else {
-        dataQuery = dataQuery.order('created_at', { ascending: false });
-      }
-
-      return dataQuery;
-    },
-    [user, page, sortField, sortDirection],
-  );
-
-  const runBackgroundCount = useCallback(
-    (organizationId: string, term: string | null, signal: AbortSignal) => {
-      let countQuery = supabase
-        .from('pilgrims')
-        .select('id', { count: 'exact', head: true })
-        .eq('organization_id', organizationId);
-
-      if (term) {
-        countQuery = countQuery.ilike('search_text', term);
-      }
-
-      countQuery.then(
-        ({ count, error: supabaseError }) => {
-          if (signal.aborted || supabaseError || count === null) {
-            return;
-          }
-          setTotalCount(count);
-          totalCountRef.current = count;
-        },
-        (err: unknown) => {
-          if (err instanceof Error && err.name !== 'AbortError') {
-            console.error('Count error:', err);
-          }
-        },
-      );
-    },
-    [],
-  );
-
-  const loadAndEnrichPilgrims = useCallback(
-    async (term: string | null, signal: AbortSignal): Promise<PilgrimWithTrips[] | null> => {
-      const { data: basicPilgrims, error: supabaseError } = await buildDataQuery(term);
-      if (signal.aborted) {
-        return null;
-      }
-      if (supabaseError) {
-        throw supabaseError;
-      }
-      const enriched = await enrichPilgrimsWithTrips((basicPilgrims || []) as PilgrimWithTrips[]);
-      if (signal.aborted) {
-        return null;
-      }
-      return enriched;
-    },
-    [buildDataQuery],
-  );
-
-  const fetchPilgrims = useCallback(async () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-    const signal = controller.signal;
-
-    try {
-      setLoading(true);
-      const term = debouncedSearchTerm ? `%${debouncedSearchTerm}%` : null;
-      const enrichedPilgrims = await loadAndEnrichPilgrims(term, signal);
-
-      if (enrichedPilgrims === null) {
-        return;
-      }
-
-      setPilgrims(enrichedPilgrims as Pilgrim[]);
-      setLoading(false);
-
-      const organizationId = user!.organization_id;
-      const isFirstPageOrEmpty = page === 0 || totalCountRef.current === 0;
-      if (isFirstPageOrEmpty && organizationId) {
-        runBackgroundCount(organizationId, term, signal);
-      }
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        return;
-      }
-      console.error('Error fetching pilgrims:', err);
-      setError('Er is een fout opgetreden bij het ophalen van de pelgrims.');
-      setLoading(false);
-    }
-  }, [user, page, debouncedSearchTerm, loadAndEnrichPilgrims, runBackgroundCount]);
-
-  useEffect(() => {
-    if (!user) {
-      return;
-    }
-    const timeoutId = setTimeout(() => {
-      void fetchPilgrims();
-    }, 0);
-    return () => clearTimeout(timeoutId);
-  }, [user, fetchPilgrims]);
+  const { data: totalCount = 0 } = usePilgrimsCount(organizationId, debouncedSearchTerm);
+  const pilgrimResults = pilgrims ?? [];
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -341,13 +192,15 @@ export default function PelgrimsPage() {
     );
   }
 
-  if (error) {
+  if (isError) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-red-800">{error}</p>
+            <p className="text-red-800">
+              Er is een fout opgetreden bij het ophalen van de pelgrims.
+            </p>
           </div>
         </div>
       </div>
@@ -401,7 +254,7 @@ export default function PelgrimsPage() {
         </div>
 
         <DashboardTable
-          data={pilgrims}
+          data={pilgrimResults}
           columns={columns}
           onSort={handleSort}
           sortField={sortField}
@@ -410,7 +263,7 @@ export default function PelgrimsPage() {
           loading={false}
         />
 
-        {pilgrims.length === 0 && !loading && (
+        {pilgrimResults.length === 0 && (
           <div className="py-12 text-center">
             {searchTerm.trim() ? (
               <p className="text-base text-gray-500">
@@ -428,11 +281,7 @@ export default function PelgrimsPage() {
               type="button"
               onClick={() => setPage(page - 1)}
               disabled={page === 0}
-              className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                page === 0
-                  ? 'cursor-not-allowed bg-gray-200 text-gray-400'
-                  : 'bg-yellow-400 text-white hover:bg-yellow-500'
-              }`}
+              className={paginationButtonClass(page === 0)}
             >
               Vorige
             </button>
@@ -443,11 +292,7 @@ export default function PelgrimsPage() {
               type="button"
               onClick={() => setPage(page + 1)}
               disabled={(page + 1) * PAGE_SIZE >= totalCount}
-              className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                (page + 1) * PAGE_SIZE >= totalCount
-                  ? 'cursor-not-allowed bg-gray-200 text-gray-400'
-                  : 'bg-yellow-400 text-white hover:bg-yellow-500'
-              }`}
+              className={paginationButtonClass((page + 1) * PAGE_SIZE >= totalCount)}
             >
               Volgende
             </button>

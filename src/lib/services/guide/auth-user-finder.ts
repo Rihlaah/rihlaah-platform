@@ -15,7 +15,6 @@ async function searchAuthUsersByPage(
   const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
 
   if (error) {
-    console.error('[auth-user-finder] Error listing users:', error);
     return { found: null, hasMore: false };
   }
 

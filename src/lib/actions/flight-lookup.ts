@@ -35,7 +35,6 @@ function toErrorResult(error: unknown): FlightLookupActionResult {
   if (error instanceof FlightLookupError) {
     return { ok: false, error: error.message, statusCode: error.statusCode };
   }
-  console.error('[flight-lookup] unexpected error:', error);
   return {
     ok: false,
     error: 'Er is een fout opgetreden bij het ophalen van de vluchtgegevens',

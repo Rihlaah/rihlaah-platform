@@ -74,8 +74,7 @@ export async function validateDiscountCode(
       codeId: discount.id,
       codeType: discount.discount_type,
     };
-  } catch (error: unknown) {
-    console.error('[discount-validation] Unexpected error:', error);
+  } catch {
     return {
       success: false,
       message: 'Er is een fout opgetreden bij het valideren van de code.',

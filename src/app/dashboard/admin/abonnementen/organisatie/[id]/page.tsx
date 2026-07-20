@@ -3,11 +3,15 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
 import DataField from '@/components/forms/DataField';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import {
+  useOrganizationSubscription,
+  usePlans,
+  useUpdateOrganizationSubscription,
+} from '@/hooks/queries/useSubscriptions';
 
 import type {
   OrganizationSubscriptionFormData,
@@ -207,15 +211,23 @@ function SubscriptionEditForm({
   );
 }
 
+/** Page title for the subscription profile: the organization name, or a fallback. */
+function getSubscriptionPageTitle(subscription: OrganizationSubscriptionWithDetails): string {
+  return subscription.organization?.company_name || 'Onbekende organisatie';
+}
+
 export default function AbonnementProfielPage() {
   const router = useRouter();
   const params = useParams();
   const subscriptionId = params.id as string;
 
-  const [subscription, setSubscription] = useState<OrganizationSubscriptionWithDetails | null>(
-    null,
-  );
-  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const subscriptionQuery = useOrganizationSubscription(subscriptionId);
+  const plansQuery = usePlans();
+  const updateSubscription = useUpdateOrganizationSubscription();
+  const subscription = subscriptionQuery.data ?? null;
+  const plans = plansQuery.data ?? [];
+  const loading = subscriptionQuery.isPending || plansQuery.isPending;
+
   const [formData, setFormData] = useState<OrganizationSubscriptionFormData>({
     plan_id: '',
     start_date: '',
@@ -226,46 +238,25 @@ export default function AbonnementProfielPage() {
   // Use string value for custom_price_per_pax input to allow clearing
   const [customPricePerPaxInput, setCustomPricePerPaxInput] = useState<string>('');
   const [editing, setEditing] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
   useEffect(() => {
-    const loadData = async () => {
-      if (!subscriptionId) {
-        return;
-      }
+    if (!subscriptionQuery.data) {
+      return;
+    }
 
-      try {
-        setLoading(true);
-        setError('');
-
-        const [subscriptionData, plansData] = await Promise.all([
-          organizationSubscriptionService.getById(subscriptionId),
-          subscriptionPlanService.getAll(),
-        ]);
-
-        setSubscription(subscriptionData);
-        setPlans(plansData);
-        setFormData({
-          plan_id: subscriptionData.plan_id,
-          start_date: subscriptionData.start_date,
-          end_date: subscriptionData.end_date,
-          status: subscriptionData.status,
-          custom_price_per_pax: subscriptionData.custom_price_per_pax,
-        });
-        setCustomPricePerPaxInput(subscriptionData.custom_price_per_pax?.toString() || '');
-      } catch (err) {
-        console.error('Error loading subscription:', err);
-        setError('Er is een fout opgetreden bij het laden van het abonnement.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [subscriptionId]);
+    const subscriptionData = subscriptionQuery.data;
+    setFormData({
+      plan_id: subscriptionData.plan_id,
+      start_date: subscriptionData.start_date,
+      end_date: subscriptionData.end_date,
+      status: subscriptionData.status,
+      custom_price_per_pax: subscriptionData.custom_price_per_pax,
+    });
+    setCustomPricePerPaxInput(subscriptionData.custom_price_per_pax?.toString() || '');
+  }, [subscriptionQuery.data]);
 
   const handleSave = async () => {
     if (!subscription) {
@@ -292,15 +283,15 @@ export default function AbonnementProfielPage() {
         custom_price_per_pax: customPricePerPax,
       };
 
-      await organizationSubscriptionService.update(subscription.id, submitData);
+      await updateSubscription.mutateAsync({
+        subscriptionId: subscription.id,
+        organizationId: subscription.organization.id,
+        formData: submitData,
+      });
 
-      // Reload subscription data
-      const updatedSubscription = await organizationSubscriptionService.getById(subscription.id);
-      setSubscription(updatedSubscription);
       setEditing(false);
       setSuccess('Abonnement succesvol bijgewerkt.');
-    } catch (err) {
-      console.error('Error saving subscription:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het opslaan van het abonnement.');
     } finally {
       setSaving(false);
@@ -361,7 +352,7 @@ export default function AbonnementProfielPage() {
           >
             ← Terug naar abonnementen
           </button>
-          <PageTitle title={subscription.organization?.company_name || 'Onbekende organisatie'} />
+          <PageTitle title={getSubscriptionPageTitle(subscription)} />
         </div>
 
         {error && (

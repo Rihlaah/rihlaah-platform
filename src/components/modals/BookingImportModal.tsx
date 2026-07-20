@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { toast } from 'sonner';
 
-import { supabase } from '@/lib/supabase/client';
+import { useImportBookings } from '@/hooks/queries/useBookings';
 
 interface ImportedBookingResultDto {
   reference: string;
@@ -50,23 +50,6 @@ async function downloadTemplate(): Promise<void> {
   link.click();
   document.body.removeChild(link);
   window.URL.revokeObjectURL(url);
-}
-
-async function postImport(file: File, dryRun: boolean): Promise<ImportOutcomeDto> {
-  const session = (await supabase.auth.getSession()).data.session;
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('dryRun', dryRun ? 'true' : 'false');
-  const response = await fetch('/api/import/bookings', {
-    method: 'POST',
-    body: formData,
-    headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
-  });
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json.error ?? 'Import mislukt');
-  }
-  return json as ImportOutcomeDto;
 }
 
 function CloseButton({ onClose }: { onClose: () => void }) {
@@ -345,6 +328,7 @@ function useBookingImport(onImportComplete: () => void) {
   const [uploading, setUploading] = useState(false);
   const [outcome, setOutcome] = useState<ImportOutcomeDto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const importMutation = useImportBookings();
 
   const submit = async () => {
     if (!file) {
@@ -355,7 +339,7 @@ function useBookingImport(onImportComplete: () => void) {
     setError(null);
     setOutcome(null);
     try {
-      const result = await postImport(file, dryRun);
+      const result = (await importMutation.mutateAsync({ file, dryRun })) as ImportOutcomeDto;
       setOutcome(result);
       if (result.report.status === 'succeeded' || result.report.status === 'partial') {
         toast.success(`Import voltooid: ${result.report.status}`);

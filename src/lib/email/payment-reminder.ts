@@ -36,8 +36,7 @@ function calculateTimeUntilTrip(startDateString: string): string {
   try {
     const diffDays = calculateDaysDifference(startDateString);
     return formatDaysAsHumanReadable(diffDays);
-  } catch (error) {
-    console.error('Error calculating time until trip:', error);
+  } catch {
     return 'binnenkort';
   }
 }
@@ -100,7 +99,6 @@ export const sendBrandedPaymentReminder = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded payment reminder email:', error);
     return { success: false, error };
   }
 };

@@ -1,18 +1,18 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Check } from 'lucide-react';
 
-import { checkUserRole } from '@/lib/auth-utils';
-import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import { useAlerts, useResolveAlert } from '@/hooks/queries/useAlerts';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
-import type { User } from '@supabase/supabase-js';
+import type { UserWithOrganization } from '@/lib/types';
 
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'PaymentFailed';
 type AlertUrgency = 'high' | 'medium' | 'info';
@@ -34,19 +34,10 @@ interface Alert {
   created_at: string;
 }
 
-interface OrganizerUser {
-  organization_id: string;
-}
-
 interface RawAlertRow {
   resolved_by?: string | null;
   category: string;
   [key: string]: unknown;
-}
-
-interface RawUserRow {
-  auth_user_id: string;
-  first_name: string | null;
 }
 
 const VALID_CATEGORIES: AlertCategory[] = [
@@ -122,35 +113,6 @@ function applyClientSideSort(alerts: Alert[], options: SortOptions): Alert[] {
   return alerts;
 }
 
-async function fetchResolvedByUserMap(
-  rawAlerts: RawAlertRow[],
-): Promise<Record<string, { first_name: string | null }>> {
-  const resolvedByUserIds = [
-    ...new Set(rawAlerts.filter((alert) => alert.resolved_by).map((alert) => alert.resolved_by)),
-  ] as string[];
-
-  if (resolvedByUserIds.length === 0) {
-    return {};
-  }
-
-  const { data: usersData } = await supabase
-    .from('users')
-    .select('auth_user_id, first_name')
-    .in('auth_user_id', resolvedByUserIds);
-
-  if (!usersData) {
-    return {};
-  }
-
-  return (usersData as RawUserRow[]).reduce<Record<string, { first_name: string | null }>>(
-    (accumulator, userData) => {
-      accumulator[userData.auth_user_id] = { first_name: userData.first_name };
-      return accumulator;
-    },
-    {},
-  );
-}
-
 function transformRawAlert(
   rawAlert: RawAlertRow,
   userDataMap: Record<string, { first_name: string | null }>,
@@ -211,18 +173,42 @@ function AlertsTable({
   );
 }
 
+// --- Derived-state helpers (kept outside the component to stay out of its
+// own complexity budget — see .claude/rules/clean-code.md) ---
+
+function resolveOrganizationId(
+  currentUser: UserWithOrganization | null | undefined,
+): string | null {
+  return currentUser?.organization_id ?? null;
+}
+
+function resolveIsOrganizer(currentUser: UserWithOrganization | null | undefined): boolean {
+  return currentUser?.role?.includes('organizer') ?? false;
+}
+
 function MeldingenContent() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [organizerUser, setOrganizerUser] = useState<OrganizerUser | null>(null);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [loadingAlerts, setLoadingAlerts] = useState(false);
   const [activeTab, setActiveTab] = useState<AlertTab>('actueel');
   const [selectedCategories, setSelectedCategories] = useState<AlertCategory[]>([]);
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  const { data: currentUser, isPending: isUserPending } = useCurrentUser();
+  const organizationId = resolveOrganizationId(currentUser);
+  const isOrganizer = resolveIsOrganizer(currentUser);
+
+  useEffect(() => {
+    if (isUserPending) {
+      return;
+    }
+    if (!currentUser || !isOrganizer) {
+      router.push('/login');
+    }
+  }, [isUserPending, currentUser, isOrganizer, router]);
+
+  const isHistorieTab = activeTab === 'historie';
+  const alertsQuery = useAlerts(organizationId, isHistorieTab);
 
   useEffect(() => {
     const categoryParam = searchParams.get('category');
@@ -253,150 +239,54 @@ function MeldingenContent() {
     }
   };
 
+  const alerts = useMemo(() => {
+    if (!alertsQuery.data) {
+      return [];
+    }
+    let transformedAlerts = alertsQuery.data.alerts.map((rawAlert) =>
+      transformRawAlert(rawAlert as unknown as RawAlertRow, alertsQuery.data.resolvedByUserMap),
+    );
+
+    // KNOWN GAP vs the old server-side query: useAlerts only filters on
+    // organization_id + is_resolved, so the historie tab's 30-day
+    // resolved_at window is re-applied here client-side.
+    if (isHistorieTab) {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      transformedAlerts = transformedAlerts.filter(
+        (alert) => alert.resolved_at && new Date(alert.resolved_at) >= thirtyDaysAgo,
+      );
+    }
+
+    transformedAlerts = transformedAlerts.filter((alert) =>
+      matchesSelectedCategories(alert, selectedCategories),
+    );
+
+    return applyClientSideSort(transformedAlerts, { sortField, sortDirection, activeTab });
+  }, [alertsQuery.data, isHistorieTab, selectedCategories, sortField, sortDirection, activeTab]);
+
+  const loadingAlerts = alertsQuery.isPending;
+
   const totalOpen = alerts.filter((alert) => !alert.is_resolved).length;
   const highUrgency = alerts.filter(
     (alert) => !alert.is_resolved && alert.urgency === 'high',
   ).length;
 
-  const buildBaseQuery = useCallback(
-    (organizationId: string) => {
-      let query = supabase.from('org_alerts').select('*').eq('organization_id', organizationId);
-
-      if (activeTab === 'actueel') {
-        query = query.eq('is_resolved', false);
-      } else {
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-        query = query.eq('is_resolved', true).gte('resolved_at', thirtyDaysAgo.toISOString());
-      }
-      return query;
-    },
-    [activeTab],
-  );
-
-  const applyQuerySort = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (query: any) => {
-      if (sortField) {
-        const ascending = sortDirection === 'asc';
-        if (sortField === 'created_at' || sortField === 'resolved_at') {
-          return query.order(sortField, { ascending });
-        }
-        return query;
-      }
-      if (activeTab === 'actueel') {
-        return query.order('created_at', { ascending: false });
-      }
-      return query.order('resolved_at', { ascending: false });
-    },
-    [sortField, sortDirection, activeTab],
-  );
-
-  const loadAlerts = useCallback(
-    async (organizationId: string) => {
-      setLoadingAlerts(true);
-      try {
-        const baseQuery = buildBaseQuery(organizationId);
-        const sortedQuery = applyQuerySort(baseQuery);
-        const { data, error: supabaseError } = await sortedQuery;
-
-        if (supabaseError) {
-          console.error('Error loading alerts:', supabaseError);
-          return;
-        }
-
-        const rawAlerts = (data ?? []) as RawAlertRow[];
-        const userDataMap = await fetchResolvedByUserMap(rawAlerts);
-
-        let transformedAlerts = rawAlerts.map((rawAlert) =>
-          transformRawAlert(rawAlert, userDataMap),
-        );
-
-        transformedAlerts = transformedAlerts.filter((alert) =>
-          matchesSelectedCategories(alert, selectedCategories),
-        );
-
-        transformedAlerts = applyClientSideSort(transformedAlerts, {
-          sortField,
-          sortDirection,
-          activeTab,
-        });
-
-        setAlerts(transformedAlerts);
-      } catch (err: unknown) {
-        console.error('Error loading alerts:', err);
-      } finally {
-        setLoadingAlerts(false);
-      }
-    },
-    [buildBaseQuery, applyQuerySort, selectedCategories, sortField, sortDirection, activeTab],
-  );
-
-  const initializeUser = useCallback(async () => {
-    try {
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-
-      setUser(authUser);
-      setLoading(false);
-
-      if (!authUser) {
-        router.push('/login');
-        return;
-      }
-
-      const resolvedOrganizerUser = await checkUserRole('organizer');
-
-      if (!resolvedOrganizerUser) {
-        router.push('/login');
-        return;
-      }
-
-      setOrganizerUser(resolvedOrganizerUser as OrganizerUser);
-      await loadAlerts((resolvedOrganizerUser as OrganizerUser).organization_id);
-    } catch (err: unknown) {
-      console.error('Error getting user:', err);
-      setLoading(false);
-      router.push('/login');
-    }
-  }, [router, loadAlerts]);
-
-  useEffect(() => {
-    initializeUser();
-  }, [initializeUser]);
-
-  useEffect(() => {
-    if (organizerUser) {
-      loadAlerts(organizerUser.organization_id);
-    }
-  }, [activeTab, selectedCategories, sortField, sortDirection, organizerUser, loadAlerts]);
+  const resolveAlertMutation = useResolveAlert();
 
   const toggleAlertStatus = async (alertId: string, currentStatus: boolean) => {
-    if (!user) {
+    if (!currentUser) {
       return;
     }
 
     try {
-      const updateData = currentStatus
-        ? { is_resolved: false, resolved_at: null, resolved_by: null }
-        : { is_resolved: true, resolved_at: new Date().toISOString(), resolved_by: user.id };
-
-      const { error: supabaseError } = await supabase
-        .from('org_alerts')
-        .update(updateData)
-        .eq('id', alertId);
-
-      if (supabaseError) {
-        console.error('Error toggling alert status:', supabaseError);
-        return;
-      }
-
-      if (organizerUser) {
-        await loadAlerts(organizerUser.organization_id);
-      }
-    } catch (err: unknown) {
-      console.error('Error toggling alert status:', err);
+      await resolveAlertMutation.mutateAsync({
+        alertId,
+        currentStatus,
+        userId: currentUser.auth_user_id,
+      });
+    } catch {
+      // intentionally ignored
     }
   };
 
@@ -503,7 +393,7 @@ function MeldingenContent() {
     },
   ];
 
-  if (loading) {
+  if (isUserPending) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
