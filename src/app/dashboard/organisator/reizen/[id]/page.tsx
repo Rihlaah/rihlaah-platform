@@ -1885,6 +1885,13 @@ export default function TripDetailPage() {
     // Section mutations already hit the DB via tripService; invalidation
     // refetches the cached trip (and rooms for accommodation edits).
     await queryClient.invalidateQueries({ queryKey: queryKeys.trips.detail(tripId) });
+    // The reizen overview caches its own summary list; without invalidating it a
+    // just-edited name/date keeps showing stale there until a manual refresh.
+    // Mirrors invalidateTripWrite in useTrips.ts (detail + list on every write).
+    const organizationId = user?.organization_id;
+    if (organizationId) {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.trips.list(organizationId) });
+    }
     if (editingSection === 'verblijf' || editingSection === 'trip-basic') {
       await queryClient.invalidateQueries({ queryKey: queryKeys.rooms.root });
     }
