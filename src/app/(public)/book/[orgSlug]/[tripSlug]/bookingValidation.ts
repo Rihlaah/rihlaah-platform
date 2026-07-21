@@ -18,14 +18,14 @@ const REQUIRED_FIELD_RULES: Array<{
   useTrim?: boolean;
 }> = [
   { key: 'aanhef', label: 'Aanhef' },
-  { key: 'first_name', label: 'FirstName', useTrim: true },
-  { key: 'last_name', label: 'LastName', useTrim: true },
-  { key: 'address', label: 'Address', useTrim: true },
-  { key: 'postal_code', label: 'PostalCode', useTrim: true },
-  { key: 'city', label: 'City', useTrim: true },
+  { key: 'first_name', label: 'Voornaam', useTrim: true },
+  { key: 'last_name', label: 'Achternaam', useTrim: true },
+  { key: 'address', label: 'Adres', useTrim: true },
+  { key: 'postal_code', label: 'Postcode', useTrim: true },
+  { key: 'city', label: 'Stad', useTrim: true },
   { key: 'land', label: 'Land', useTrim: true },
-  { key: 'date_of_birth', label: 'DateOfBirth' },
-  { key: 'phone', label: 'Phone', useTrim: true },
+  { key: 'date_of_birth', label: 'Geboortedatum' },
+  { key: 'phone', label: 'Telefoon', useTrim: true },
   { key: 'emailadres', label: 'E-mailadres', useTrim: true },
 ];
 
@@ -55,7 +55,7 @@ export function validatePostalCode(postal_code: string, land: string): string | 
   if (landUpper === 'NEDERLAND' || landUpper === 'NL') {
     const dutchPostalCodeRegex = /^\d{4}\s?[A-Z]{2}$/;
     if (!dutchPostalCodeRegex.test(postalCodeTrimmed)) {
-      return 'PostalCode moet het formaat 1234 AB hebben (Nederland)';
+      return 'Postcode moet het formaat 1234 AB hebben (Nederland)';
     }
     return null;
   }
@@ -63,7 +63,7 @@ export function validatePostalCode(postal_code: string, land: string): string | 
   if (landUpper === 'BELGIË' || landUpper === 'BELGIE' || landUpper === 'BE') {
     const belgianPostalCodeRegex = /^\d{4}$/;
     if (!belgianPostalCodeRegex.test(postalCodeTrimmed)) {
-      return 'PostalCode moet het formaat 1234 hebben (België)';
+      return 'Postcode moet het formaat 1234 hebben (België)';
     }
     return null;
   }
