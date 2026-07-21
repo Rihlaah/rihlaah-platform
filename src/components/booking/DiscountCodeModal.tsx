@@ -703,16 +703,20 @@ async function executeDiscountCodeDeletion(params: {
   onDelete: ((codeId: string) => Promise<void>) | undefined;
   setDeleting: (d: boolean) => void;
   setShowDeleteConfirmation: (s: boolean) => void;
+  setDeleteError: (message: string | null) => void;
 }) {
   if (!params.editingCode?.id || !params.onDelete) {
     return;
   }
   try {
     params.setDeleting(true);
+    params.setDeleteError(null);
     await params.onDelete(params.editingCode.id);
     params.setShowDeleteConfirmation(false);
-  } catch {
-    /* Error handled in parent */
+  } catch (err: unknown) {
+    params.setDeleteError(
+      err instanceof Error ? err.message : 'Er is een fout opgetreden bij het verwijderen',
+    );
   } finally {
     params.setDeleting(false);
   }
@@ -763,6 +767,7 @@ function buildDiscountCodeHandlers(params: {
   onDelete: UseDiscountCodeModalParams['onDelete'];
   setDeleting: React.Dispatch<React.SetStateAction<boolean>>;
   setShowDeleteConfirmation: React.Dispatch<React.SetStateAction<boolean>>;
+  setDeleteError: React.Dispatch<React.SetStateAction<string | null>>;
 }) {
   return {
     handleBookingClick: (bookingId: string) => {
@@ -782,14 +787,27 @@ function buildDiscountCodeHandlers(params: {
         onDelete: params.onDelete,
         setDeleting: params.setDeleting,
         setShowDeleteConfirmation: params.setShowDeleteConfirmation,
+        setDeleteError: params.setDeleteError,
       }),
+    handleDeleteCancel: () => {
+      params.setShowDeleteConfirmation(false);
+      params.setDeleteError(null);
+    },
   };
 }
 
 function useDeleteConfirmationState() {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  return { showDeleteConfirmation, setShowDeleteConfirmation, deleting, setDeleting };
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  return {
+    showDeleteConfirmation,
+    setShowDeleteConfirmation,
+    deleting,
+    setDeleting,
+    deleteError,
+    setDeleteError,
+  };
 }
 
 function useDiscountCodeModal({
@@ -829,6 +847,7 @@ function useDiscountCodeModal({
     onDelete,
     setDeleting: deleteState.setDeleting,
     setShowDeleteConfirmation: deleteState.setShowDeleteConfirmation,
+    setDeleteError: deleteState.setDeleteError,
   });
 
   return {
@@ -850,11 +869,13 @@ function DeleteConfirmation({
   onConfirm,
   onCancel,
   isLoading,
+  errorMessage,
 }: {
   isOpen: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   isLoading: boolean;
+  errorMessage: string | null;
 }) {
   return (
     <ConfirmationModal
@@ -867,6 +888,7 @@ function DeleteConfirmation({
       onCancel={onCancel}
       isLoading={isLoading}
       destructive={true}
+      errorMessage={errorMessage}
     />
   );
 }
@@ -971,8 +993,9 @@ function DiscountCodeModalBody({
         <DeleteConfirmation
           isOpen={modal.showDeleteConfirmation}
           onConfirm={modal.handleDelete}
-          onCancel={() => modal.setShowDeleteConfirmation(false)}
+          onCancel={modal.handleDeleteCancel}
           isLoading={modal.deleting}
+          errorMessage={modal.deleteError}
         />
       )}
     </>

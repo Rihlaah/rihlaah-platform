@@ -68,7 +68,7 @@ export async function deleteDiscountCode(
       return {
         success: false,
         error:
-          'Deze kortingscode is al gebruikt door boekingen en kan niet verwijderd worden. Deactiveer de code in city daarvan om de historie te bewaren.',
+          'Deze kortingscode is al gebruikt door boekingen en kan niet verwijderd worden. Deactiveer de code in plaats daarvan om de historie te bewaren.',
       };
     }
 
