@@ -253,11 +253,6 @@ export default function NieuwePelgrimPage() {
       return;
     }
 
-    if (!profilePhoto) {
-      setError('Profielfoto is verplicht.');
-      return;
-    }
-
     setSaving(true);
 
     let authUserId: string | undefined = undefined;
@@ -268,12 +263,14 @@ export default function NieuwePelgrimPage() {
       authUserId = created.authUserId;
       authUserWasNewlyCreated = created.authUserWasNewlyCreated;
 
-      markPilgrimPhotoUploading(created.pilgrimId);
-      uploadProfilePhoto(created.pilgrimId, profilePhoto)
-        .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
-        .catch((_uploadErr: unknown) => {
-          markPilgrimPhotoFailed(created.pilgrimId);
-        });
+      if (profilePhoto) {
+        markPilgrimPhotoUploading(created.pilgrimId);
+        uploadProfilePhoto(created.pilgrimId, profilePhoto)
+          .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
+          .catch((_uploadErr: unknown) => {
+            markPilgrimPhotoFailed(created.pilgrimId);
+          });
+      }
 
       await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root });
       router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
@@ -329,7 +326,7 @@ export default function NieuwePelgrimPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Profile Photo */}
             <div>
-              <SectionTitle title="Profielfoto *" />
+              <SectionTitle title="Profielfoto" />
               <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (
