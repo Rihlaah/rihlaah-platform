@@ -2,7 +2,6 @@ import 'server-only';
 
 import { FlightLookupError } from '../types';
 import { flightaware } from './flightaware';
-import { staticDefaults } from './static-defaults';
 
 import type { FlightData, ProviderLookup, ProviderLookupInput } from '../types';
 
@@ -13,10 +12,7 @@ interface NamedProvider {
   lookup: ProviderLookup;
 }
 
-const PROVIDERS: NamedProvider[] = [
-  { name: 'flightaware', lookup: flightaware },
-  { name: 'static-defaults', lookup: staticDefaults },
-];
+const PROVIDERS: NamedProvider[] = [{ name: 'flightaware', lookup: flightaware }];
 
 function logProviderFailure(_name: string, _error: unknown): void {}
 
