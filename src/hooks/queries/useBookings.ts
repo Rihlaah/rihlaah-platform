@@ -267,23 +267,6 @@ async function importBookingsCsv(vars: { file: File; dryRun: boolean }): Promise
   return json;
 }
 
-async function importPilgrimsCsv(vars: {
-  file: File;
-  tripId: string;
-  organizationId: string;
-}): Promise<unknown> {
-  const formData = new FormData();
-  formData.append('file', vars.file);
-  formData.append('tripId', vars.tripId);
-  formData.append('organizationId', vars.organizationId);
-  const response = await fetch('/api/import/pilgrims', { method: 'POST', body: formData });
-  const json = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(json.error ?? 'Import mislukt');
-  }
-  return json;
-}
-
 const BOOKING_WRITE_CASCADE = [
   queryKeys.bookings.root,
   queryKeys.rooms.root,
@@ -377,21 +360,6 @@ export function useImportBookings() {
             queryKeys.groups.root,
             queryKeys.alerts.root,
           ]),
-  });
-}
-
-/** Import pilgrims into a trip from CSV. */
-export function useImportPilgrims() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: { file: File; tripId: string; organizationId: string }) =>
-      importPilgrimsCsv(vars),
-    onSuccess: () =>
-      invalidateRoots(queryClient, [
-        queryKeys.pilgrims.root,
-        queryKeys.trips.root,
-        queryKeys.groups.root,
-      ]),
   });
 }
 
