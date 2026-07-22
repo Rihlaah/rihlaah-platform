@@ -149,10 +149,6 @@ export default function NieuweBegeleiderPage() {
       setFormError('Geen organisatie gevonden');
       return false;
     }
-    if (!profilePhoto) {
-      setFormError('Profielfoto is verplicht.');
-      return false;
-    }
     return true;
   };
 
@@ -232,7 +228,7 @@ export default function NieuweBegeleiderPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Profile Photo */}
             <div>
-              <SectionTitle title="Profielfoto *" />
+              <SectionTitle title="Profielfoto" />
               <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (
