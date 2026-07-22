@@ -60,11 +60,26 @@ async function fetchTripPilgrims(tripId: string): Promise<TripPilgrimRow[]> {
   return (data as unknown as TripPilgrimRow[]) ?? [];
 }
 
+const VISA_STATUS_LABELS: Record<string, string> = {
+  'To request': 'Aan te vragen',
+  Requested: 'Aangevraagd',
+  Expired: 'Verlopen',
+  Valid: 'Geldig',
+};
+
+export function formatVisaStatusLabel(status: string | null): string {
+  if (!status) {
+    return 'Leeg';
+  }
+  return VISA_STATUS_LABELS[status] ?? status;
+}
+
 function collectVisaIssues(pilgrim: PilgrimRecord, tripEndDate: string): string[] {
   const issues: string[] = [];
 
   if (pilgrim.visa_status !== 'Valid') {
-    issues.push(`VisaStatus is '${pilgrim.visa_status}' in city van 'Valid'`);
+    const currentStatusLabel = formatVisaStatusLabel(pilgrim.visa_status);
+    issues.push(`Visum status is '${currentStatusLabel}' in plaats van 'Geldig'`);
   }
 
   if (!pilgrim.visa_expiry_date) {
