@@ -4,6 +4,13 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import {
+  decideRecoverySessionStrategy,
+  establishRecoverySession,
+  type RecoverySessionStrategy,
+  resolveSuccessCopyVariant,
+  shouldValidateFromAuthEvent,
+} from '@/lib/auth/reset-password';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 
@@ -22,40 +29,6 @@ function extractRolesFromRows(userRows: { role: string | string[] }[] | null): s
   return Array.from(rolesSet);
 }
 
-function isDashboardUser(roles: string[] | null): boolean {
-  return roles?.some((role) => role === 'admin' || role === 'organizer') ?? false;
-}
-
-function isAppOnlyUser(roles: string[] | null): boolean {
-  return roles?.some((role) => role === 'guide' || role === 'pilgrim') ?? false;
-}
-
-async function tryHashSessionFallback(): Promise<boolean> {
-  const hash = typeof window !== 'undefined' ? window.location.hash : '';
-  if (!hash || !hash.includes('access_token')) {
-    return false;
-  }
-
-  try {
-    const params = new URLSearchParams(hash.substring(1));
-    const accessToken = params.get('access_token');
-    const refreshToken = params.get('refresh_token');
-
-    if (!accessToken || !refreshToken) {
-      return false;
-    }
-
-    const { data, error } = await supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
-    });
-
-    return !error && !!data.session;
-  } catch {
-    return false;
-  }
-}
-
 function LoadingView() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
@@ -69,6 +42,22 @@ function LoadingView() {
   );
 }
 
+function SuccessMessage({ userRole }: { userRole: string[] | null }) {
+  const variant = resolveSuccessCopyVariant(userRole);
+  if (variant === 'app') {
+    return (
+      <p className="text-sm">
+        Je kunt dit venster nu sluiten. Open de Rihlaah app op je phone om in te loggen met je
+        nieuwe wachtwoord.
+      </p>
+    );
+  }
+  if (variant === 'dashboard') {
+    return <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>;
+  }
+  return <p className="text-sm">Je kunt nu inloggen met je nieuwe wachtwoord.</p>;
+}
+
 function SuccessView({ userRole }: { userRole: string[] | null }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
@@ -78,14 +67,7 @@ function SuccessView({ userRole }: { userRole: string[] | null }) {
         </div>
         <div className="rounded-md border border-green-200 bg-green-50 px-6 py-4 text-center text-green-600">
           <h2 className="mb-2 font-semibold">Wachtwoord succesvol gewijzigd!</h2>
-          {isAppOnlyUser(userRole) ? (
-            <p className="text-sm">
-              Je kunt dit venster nu sluiten. Open de Rihlaah app op je phone om in te loggen met je
-              nieuwe wachtwoord.
-            </p>
-          ) : (
-            <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>
-          )}
+          <SuccessMessage userRole={userRole} />
         </div>
       </div>
     </div>
@@ -272,7 +254,7 @@ async function submitPasswordChange(options: SubmitPasswordOptions) {
     if (authData?.user?.id) {
       const roleArray = await fetchUserRoleAfterReset(authData.user.id);
       setUserRole(roleArray);
-      if (isDashboardUser(roleArray)) {
+      if (resolveSuccessCopyVariant(roleArray) === 'dashboard') {
         setTimeout(onDashboardRedirect, 2000);
       }
     }
@@ -284,18 +266,77 @@ async function submitPasswordChange(options: SubmitPasswordOptions) {
   }
 }
 
-function useSessionInit(setIsValidSession: (value: boolean) => void) {
+const recoveryAuthClient = {
+  setSession: (credentials: { access_token: string; refresh_token: string }) =>
+    supabase.auth.setSession(credentials),
+  exchangeCodeForSession: (authCode: string) => supabase.auth.exchangeCodeForSession(authCode),
+};
+
+async function getSessionUserId(): Promise<string | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session?.user?.id ?? null;
+}
+
+interface RecoveryInitHandlers {
+  setIsValidSession: (value: boolean) => void;
+  setError: (message: string) => void;
+}
+
+// Recovery credentials are present in the URL. Establish the recovery session
+// and NEVER fall back to a pre-existing (possibly wrong-account) session: a
+// stale session must not be reused to change the wrong user's password.
+async function initFromRecoveryCredentials(
+  strategy: Exclude<RecoverySessionStrategy, { kind: 'none' }>,
+  handlers: RecoveryInitHandlers,
+): Promise<void> {
+  const preExistingUserId = await getSessionUserId();
+
+  const established = await establishRecoverySession(recoveryAuthClient, strategy);
+  if (established) {
+    handlers.setIsValidSession(true);
+    return;
+  }
+
+  // Establishment failed. supabase-js's auto detectSessionInUrl may still have
+  // won the `?code=` exchange race and minted the recovery session. Trust the
+  // current session ONLY when it belongs to a different user than the
+  // pre-existing one — i.e. it was freshly minted from the recovery link, not a
+  // stale login left over from before.
+  const currentUserId = await getSessionUserId();
+  if (currentUserId && currentUserId !== preExistingUserId) {
+    handlers.setIsValidSession(true);
+    return;
+  }
+
+  handlers.setError('De herstel-link is ongeldig of verlopen. Vraag een nieuwe link aan.');
+}
+
+function useSessionInit(
+  setIsValidSession: (value: boolean) => void,
+  setError: (message: string) => void,
+) {
   useEffect(() => {
     const initSession = async () => {
+      // Apply recovery credentials from the URL BEFORE reusing any existing
+      // session. A pre-existing session may belong to a different account, and
+      // reusing it would change the wrong user's password.
+      const strategy = decideRecoverySessionStrategy({
+        hash: typeof window !== 'undefined' ? window.location.hash : '',
+        search: typeof window !== 'undefined' ? window.location.search : '',
+      });
+      if (strategy.kind !== 'none') {
+        await initFromRecoveryCredentials(strategy, { setIsValidSession, setError });
+        return;
+      }
+
+      // No recovery params in the URL: reuse an existing session. This covers a
+      // page refresh after the recovery link was already consumed.
       const {
         data: { session },
       } = await supabase.auth.getSession();
       if (session) {
-        setIsValidSession(true);
-        return;
-      }
-      const hashResult = await tryHashSessionFallback();
-      if (hashResult) {
         setIsValidSession(true);
       }
     };
@@ -304,14 +345,14 @@ function useSessionInit(setIsValidSession: (value: boolean) => void) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' || session) {
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (shouldValidateFromAuthEvent(event)) {
         setIsValidSession(true);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [setIsValidSession]);
+  }, [setIsValidSession, setError]);
 }
 
 function ResetPasswordForm() {
@@ -324,7 +365,7 @@ function ResetPasswordForm() {
   const [isValidSession, setIsValidSession] = useState(false);
   const router = useRouter();
 
-  useSessionInit(setIsValidSession);
+  useSessionInit(setIsValidSession, setError);
 
   const handleResetPassword = (event: React.FormEvent) => {
     event.preventDefault();

@@ -447,6 +447,7 @@ export const subscriptionPlanService = {
       .insert({
         name: formData.name,
         price: formData.price,
+        price_per_pax: formData.price_per_pax,
         organizers: formData.organizers,
         active_trips: formData.active_trips,
         email_support: formData.email_support,

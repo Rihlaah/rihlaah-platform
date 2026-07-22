@@ -297,15 +297,10 @@ async function submitDiscountCodeDelete({
   if (!organizationId) {
     return;
   }
-  try {
-    await deleteMutation.mutateAsync({ codeId, organizationId });
-    toast.success('Kortingscode succesvol verwijderd');
-    onSuccess();
-  } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : 'Er is een fout opgetreden bij het verwijderen';
-    toast.error(message);
-  }
+  // Errors propagate to the delete confirmation dialog, which shows them inline.
+  await deleteMutation.mutateAsync({ codeId, organizationId });
+  toast.success('Kortingscode succesvol verwijderd');
+  onSuccess();
 }
 
 // --- Derived-state helpers (kept outside the component to stay out of its

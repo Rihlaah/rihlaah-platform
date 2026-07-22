@@ -154,7 +154,8 @@ export function useUpdateOrganization() {
 export function useDeleteOrganization() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (organizationId: string) => requestDelete(`/api/organisaties/${organizationId}`),
+    mutationFn: (organizationId: string) =>
+      requestDelete(`/api/admin/organisaties/${organizationId}`),
     onSuccess: (_data, organizationId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.organizations.root });
       queryClient.invalidateQueries({

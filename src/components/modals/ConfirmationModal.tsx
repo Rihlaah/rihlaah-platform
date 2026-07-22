@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { TriangleAlert } from 'lucide-react';
+
 import StandardModal from './StandardModal';
 
 interface ConfirmationModalProps {
@@ -16,6 +18,16 @@ interface ConfirmationModalProps {
   requireTextInput?: boolean;
   confirmationText?: string;
   destructive?: boolean;
+  errorMessage?: string | null;
+}
+
+function ConfirmationErrorNotice({ message }: { message: string }) {
+  return (
+    <div className="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-left">
+      <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+      <p className="text-red-800">{message}</p>
+    </div>
+  );
 }
 
 interface ConfirmationTextInputProps {
@@ -103,6 +115,7 @@ function isTextMatch(input: string, expected: string) {
 interface ConfirmationModalBodyProps extends ConfirmationActionsProps, ConfirmationTextInputProps {
   message: string;
   requireTextInput: boolean;
+  errorMessage: string | null;
 }
 
 function ConfirmationModalBody(props: ConfirmationModalBodyProps) {
@@ -110,11 +123,12 @@ function ConfirmationModalBody(props: ConfirmationModalBodyProps) {
     props;
   const { onCancel, onConfirm, isLoading, isConfirmDisabled, cancelButtonText, confirmButtonText } =
     props;
-  const { destructive } = props;
+  const { destructive, errorMessage } = props;
 
   return (
     <div className="text-center">
       <p className="text-lg-custom mb-8 text-gray-800">{message}</p>
+      {errorMessage && <ConfirmationErrorNotice message={errorMessage} />}
       {requireTextInput && (
         <ConfirmationTextInput
           inputValue={inputValue}
@@ -152,6 +166,7 @@ function buildBodyProps(
   return {
     message: modal.message,
     requireTextInput: modal.requireTextInput,
+    errorMessage: modal.errorMessage,
     confirmationText: modal.confirmationText,
     cancelButtonText: modal.cancelButtonText,
     confirmButtonText: modal.confirmButtonText,
@@ -243,6 +258,7 @@ export default function ConfirmationModal({
   requireTextInput = false,
   confirmationText = '',
   destructive = false,
+  errorMessage = null,
 }: ConfirmationModalProps) {
   const state = useConfirmationModalState({
     requireTextInput,
@@ -264,6 +280,7 @@ export default function ConfirmationModal({
     requireTextInput,
     confirmationText,
     destructive,
+    errorMessage,
   };
 
   return (

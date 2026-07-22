@@ -2261,12 +2261,6 @@ function BeheerSection({
         />
         <button
           type="button"
-          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
-        >
-          AVG anonimiseren
-        </button>
-        <button
-          type="button"
           onClick={onDeleteClick}
           className="rounded bg-red-600 px-4 py-2 text-sm text-white transition-colors hover:bg-red-700"
         >
