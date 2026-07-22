@@ -31,7 +31,6 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
-import PilgrimImportModal from '@/components/modals/PilgrimImportModal';
 import StandardModal from '@/components/modals/StandardModal';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
@@ -274,8 +273,6 @@ export default function TripDetailPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [editData, setEditData] = useState<Record<string, any>>({});
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [showAddPilgrimChoiceModal, setShowAddPilgrimChoiceModal] = useState(false);
   const [showManualAddModal, setShowManualAddModal] = useState(false);
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -2072,16 +2069,11 @@ export default function TripDetailPage() {
   };
 
   // Pilgrim management functions
-  const handleAddPilgrimClick = () => {
+  const handleAddPilgrimClick = async () => {
     if (trip?.status === 'archived') {
       setError('Pelgrims kunnen niet worden toegevoegd aan een gearchiveerde reis');
       return;
     }
-    setShowAddPilgrimChoiceModal(true);
-  };
-
-  const handleManualAddChoice = async () => {
-    setShowAddPilgrimChoiceModal(false);
     setShowManualAddModal(true);
 
     try {
@@ -2099,11 +2091,6 @@ export default function TripDetailPage() {
     } catch {
       setError('Er is een fout opgetreden bij het laden van beschikbare pelgrims');
     }
-  };
-
-  const handleImportChoice = () => {
-    setShowAddPilgrimChoiceModal(false);
-    setShowImportModal(true);
   };
 
   const handleAddPilgrimToTrip = async (pilgrimId: string) => {
@@ -2153,10 +2140,6 @@ export default function TripDetailPage() {
     setShowManualAddModal(false);
     setSearchQuery('');
     setAvailablePilgrims([]);
-  };
-
-  const handleCloseChoiceModal = () => {
-    setShowAddPilgrimChoiceModal(false);
   };
 
   const handleRoomManagementClick = (accommodationId: string) => {
@@ -6338,44 +6321,6 @@ export default function TripDetailPage() {
         cancelButtonText="Annuleer"
         isLoading={bookingSettingsSaving}
       />
-
-      {/* Pilgrim Import Modal */}
-      {trip && user && (
-        <PilgrimImportModal
-          isOpen={showImportModal}
-          onClose={() => setShowImportModal(false)}
-          tripId={trip.id}
-          organizationId={user.organization_id!}
-          onImportComplete={refreshTrip}
-        />
-      )}
-
-      {/* Add Pilgrim Choice Modal */}
-      <StandardModal
-        isOpen={showAddPilgrimChoiceModal}
-        title="Pelgrim toevoegen aan reis"
-        onClose={handleCloseChoiceModal}
-        showCloseButton={false}
-      >
-        <div className="text-center">
-          <p className="mb-8 text-lg text-gray-800">Hoe wil je pelgrims toevoegen aan deze reis?</p>
-
-          <div className="flex justify-center space-x-4">
-            <button
-              onClick={handleManualAddChoice}
-              className="min-w-[180px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600"
-            >
-              Handmatig toevoegen
-            </button>
-            <button
-              onClick={handleImportChoice}
-              className="min-w-[180px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50"
-            >
-              Importeren
-            </button>
-          </div>
-        </div>
-      </StandardModal>
 
       {/* Manual Add Pilgrim Modal */}
       <StandardModal
