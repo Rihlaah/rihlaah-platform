@@ -1,0 +1,210 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { PilgrimCompletionData } from '@/lib/services/booking/booking-types';
+
+// The service transitively imports `@/lib/email` (Resend) at module load.
+// Provide a key so no real client is constructed during the dynamic import.
+process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
+
+// --- Mock fixtures controlled per test -------------------------------------
+
+const createUserMock = vi.fn(async () => ({
+  data: { user: { id: 'unexpected-auth-id' } },
+  error: null,
+}));
+const insertMock = vi.fn();
+
+let usersMatchingEmailIn: Array<{ email: string; auth_user_id: string }> = [];
+let existingUserByEmail: Record<string, { id: string; auth_user_id: string } | null> = {};
+let mainBookingPilgrimId: string | null = null;
+
+type Filters = Record<string, unknown>;
+type Mode = 'await' | 'maybeSingle' | 'single';
+
+function resolveResponse(table: string, filters: Filters, mode: Mode) {
+  if (table === 'booking_pilgrims') {
+    return { data: mainBookingPilgrimId ? { id: mainBookingPilgrimId } : null, error: null };
+  }
+  if (table === 'users') {
+    if (mode === 'await') {
+      const emails = (filters['email'] as string[] | undefined) || [];
+      const data = usersMatchingEmailIn.filter((row) => emails.includes(row.email.toLowerCase()));
+      return { data, error: null };
+    }
+    if ('email' in filters) {
+      return { data: existingUserByEmail[filters['email'] as string] ?? null, error: null };
+    }
+    if ('auth_user_id' in filters) {
+      return { data: null, error: null };
+    }
+  }
+  return { data: null, error: null };
+}
+
+function makeQueryBuilder(table: string) {
+  const filters: Filters = {};
+  const builder = {
+    select: () => builder,
+    in: (col: string, vals: unknown) => {
+      filters[col] = vals;
+      return builder;
+    },
+    eq: (col: string, val: unknown) => {
+      filters[col] = val;
+      return builder;
+    },
+    not: () => builder,
+    ilike: (col: string, val: unknown) => {
+      filters[col] = val;
+      return builder;
+    },
+    limit: () => builder,
+    order: () => builder,
+    maybeSingle: () => Promise.resolve(resolveResponse(table, filters, 'maybeSingle')),
+    single: () => Promise.resolve(resolveResponse(table, filters, 'single')),
+    then: (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+      Promise.resolve(resolveResponse(table, filters, 'await')).then(onFulfilled, onRejected),
+    insert: (row: unknown) => {
+      insertMock(table, row);
+      return {
+        select: () => ({
+          single: () => Promise.resolve({ data: { id: 'new-user' }, error: null }),
+        }),
+      };
+    },
+    update: () => ({ eq: () => Promise.resolve({ data: null, error: null }) }),
+  };
+  return builder;
+}
+
+const fromMock = vi.fn((table: string) => makeQueryBuilder(table));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({
+    from: fromMock,
+    auth: { admin: { createUser: createUserMock, generateLink: vi.fn(), listUsers: vi.fn() } },
+    rpc: vi.fn(),
+  }),
+}));
+
+vi.mock('@/lib/actions/branding', () => ({ getOrganizationBranding: vi.fn() }));
+vi.mock('@/lib/email', () => ({ sendBrandedActivationEmail: vi.fn() }));
+vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: vi.fn() }));
+
+const ORG_ID = 'org-1';
+
+beforeEach(() => {
+  createUserMock.mockClear();
+  insertMock.mockClear();
+  fromMock.mockClear();
+  usersMatchingEmailIn = [];
+  existingUserByEmail = {};
+  mainBookingPilgrimId = null;
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+function importService() {
+  return import('@/lib/services/booking/booking-completion-service');
+}
+
+describe('enrichPilgrimsWithAuth (dependent two-pass)', () => {
+  it('gives a dependent the main booker auth id and skips account creation', async () => {
+    mainBookingPilgrimId = 'bp-main';
+    usersMatchingEmailIn = [{ email: 'main@example.com', auth_user_id: 'auth-main' }];
+    existingUserByEmail = {
+      'main@example.com': { id: 'u-main', auth_user_id: 'auth-main' },
+    };
+
+    const pilgrims: PilgrimCompletionData[] = [
+      {
+        booking_pilgrim_id: 'bp-main',
+        first_name: 'Zahra',
+        last_name: 'A',
+        email: 'main@example.com',
+      },
+      {
+        booking_pilgrim_id: 'bp-baby',
+        first_name: 'Badr',
+        last_name: 'A',
+        use_main_booker_data: true,
+        // no email
+      },
+    ];
+
+    const { enrichPilgrimsWithAuth } = await importService();
+    const result = await enrichPilgrimsWithAuth({ pilgrims, organizationId: ORG_ID });
+
+    const main = result.find((p) => p.booking_pilgrim_id === 'bp-main');
+    const baby = result.find((p) => p.booking_pilgrim_id === 'bp-baby');
+
+    expect(main?.auth_user_id).toBe('auth-main');
+    expect(baby?.auth_user_id).toBe('auth-main');
+    expect(baby?.email).toBeUndefined();
+
+    // No auth account and no users row for the dependent.
+    expect(createUserMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves dependents with a null auth id when the main booker has no email', async () => {
+    mainBookingPilgrimId = 'bp-main';
+
+    const pilgrims: PilgrimCompletionData[] = [
+      { booking_pilgrim_id: 'bp-main', first_name: 'Zahra', last_name: 'A' }, // no email
+      {
+        booking_pilgrim_id: 'bp-baby',
+        first_name: 'Badr',
+        last_name: 'A',
+        use_main_booker_data: true,
+      },
+    ];
+
+    const { enrichPilgrimsWithAuth } = await importService();
+    const result = await enrichPilgrimsWithAuth({ pilgrims, organizationId: ORG_ID });
+
+    const main = result.find((p) => p.booking_pilgrim_id === 'bp-main');
+    const baby = result.find((p) => p.booking_pilgrim_id === 'bp-baby');
+
+    expect(main?.auth_user_id).toBeNull();
+    expect(baby?.auth_user_id).toBeNull();
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it('does not alter a normal pilgrim that has its own email', async () => {
+    mainBookingPilgrimId = 'bp-main';
+    usersMatchingEmailIn = [
+      { email: 'main@example.com', auth_user_id: 'auth-main' },
+      { email: 'kid@example.com', auth_user_id: 'auth-kid' },
+    ];
+    existingUserByEmail = {
+      'main@example.com': { id: 'u-main', auth_user_id: 'auth-main' },
+      'kid@example.com': { id: 'u-kid', auth_user_id: 'auth-kid' },
+    };
+
+    const pilgrims: PilgrimCompletionData[] = [
+      {
+        booking_pilgrim_id: 'bp-main',
+        first_name: 'Zahra',
+        last_name: 'A',
+        email: 'main@example.com',
+      },
+      {
+        booking_pilgrim_id: 'bp-kid',
+        first_name: 'Yusuf',
+        last_name: 'A',
+        email: 'kid@example.com',
+        use_main_booker_data: false,
+      },
+    ];
+
+    const { enrichPilgrimsWithAuth } = await importService();
+    const result = await enrichPilgrimsWithAuth({ pilgrims, organizationId: ORG_ID });
+
+    const kid = result.find((p) => p.booking_pilgrim_id === 'bp-kid');
+    expect(kid?.auth_user_id).toBe('auth-kid');
+    expect(kid?.email).toBe('kid@example.com');
+  });
+});
