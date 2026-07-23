@@ -547,7 +547,7 @@ function NationalityField({ pilgrim, pilgrimData, settings, onUpdate }: FieldPro
         value={pilgrimData.nationality || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'nationality', val)}
         options={NATIONALITIES}
-        placeholder="Zoek nationality..."
+        placeholder="Zoek nationaliteit..."
         className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
         style={{ borderColor: settings.buttonColor }}
         required
