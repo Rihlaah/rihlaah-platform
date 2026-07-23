@@ -14,6 +14,7 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { mapPersonTypeLabelToDependentLabel } from '@/lib/utils/dependent-pilgrim-label';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
@@ -36,6 +37,7 @@ import {
   useOverwritePilgrimDocument,
   usePilgrim,
   usePilgrimBookings,
+  usePilgrimDependentInfo,
   usePilgrimDocuments,
   usePilgrimNotes,
   usePilgrimRelationships,
@@ -48,6 +50,7 @@ import {
   useUpdatePilgrimUserStatus,
 } from '@/hooks/queries/usePilgrims';
 
+import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
 
 interface PilgrimUser {
@@ -111,6 +114,22 @@ interface CreateNoteData {
 }
 
 type TravelStatus = 'on_trip' | 'planned' | 'archived';
+
+function DependentPilgrimNotice({ dependentInfo }: { dependentInfo: PilgrimDependentInfo | null }) {
+  if (!dependentInfo) {
+    return null;
+  }
+
+  const mainBookerName = dependentInfo.mainBooker
+    ? `${dependentInfo.mainBooker.first_name} ${dependentInfo.mainBooker.last_name}`
+    : 'de hoofdboeker';
+
+  return (
+    <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
+      <p className="text-blue-800">Deze pelgrim reist als afhankelijke van {mainBookerName}.</p>
+    </div>
+  );
+}
 
 function BackgroundUploadErrorBanner({ show, onRetry }: { show: boolean; onRetry: () => void }) {
   if (!show) {
@@ -556,15 +575,30 @@ interface PersonalFieldsProps {
   isEditing: boolean;
   editData: Partial<Pilgrim>;
   setEditData: (data: Partial<Pilgrim>) => void;
+  dependentTypeLabel?: string;
 }
 
-function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalFieldsProps) {
+function DependentTypeField({ dependentTypeLabel }: { dependentTypeLabel?: string }) {
+  if (!dependentTypeLabel) {
+    return null;
+  }
+  return <DataField label="Type pelgrim" value={dependentTypeLabel} />;
+}
+
+function PersonalFields({
+  pilgrim,
+  isEditing,
+  editData,
+  setEditData,
+  dependentTypeLabel,
+}: PersonalFieldsProps) {
   const gebDatum = pilgrim.date_of_birth
     ? new Date(pilgrim.date_of_birth).toLocaleDateString('nl-NL')
     : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
+      <DependentTypeField dependentTypeLabel={dependentTypeLabel} />
       <EditableTextField
         isEditing={isEditing}
         label="Voornaam"
@@ -625,11 +659,13 @@ function PersoonsgegevensSection({
   uploadingPhoto,
   backgroundUploadStatus,
   onPhotoUpload,
+  dependentTypeLabel,
 }: SectionEditProps & {
   pilgrim: Pilgrim;
   uploadingPhoto: boolean;
   backgroundUploadStatus: 'idle' | 'uploading' | 'error';
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  dependentTypeLabel?: string;
 }) {
   const isEditing = editingSection === 'persoonsgegevens';
 
@@ -649,6 +685,7 @@ function PersoonsgegevensSection({
             isEditing={isEditing}
             editData={editData}
             setEditData={setEditData}
+            dependentTypeLabel={dependentTypeLabel}
           />
         </div>
         <ProfilePhoto
@@ -2368,6 +2405,7 @@ function usePilgrimDetailData(pilgrimId: string | null) {
   const relationshipsQuery = usePilgrimRelationships(pilgrimIdParam);
   const notesQuery = usePilgrimNotes(pilgrimIdParam);
   const documentsQuery = usePilgrimDocuments(pilgrimIdParam);
+  const dependentInfoQuery = usePilgrimDependentInfo(pilgrimIdParam);
 
   const reinviteWindowQuery = useQuery({
     queryKey: [...queryKeys.pilgrims.detail(pilgrimIdParam ?? ''), 'reinvite-window'] as const,
@@ -2384,6 +2422,7 @@ function usePilgrimDetailData(pilgrimId: string | null) {
     relatedPilgrims: toRecordArray<RelatedPilgrimRecord>(relationshipsQuery.data),
     notes: toRecordArray<NoteRecord>(notesQuery.data),
     documents: toRecordArray<DocumentRecord>(documentsQuery.data),
+    dependentInfo: (dependentInfoQuery.data as PilgrimDependentInfo | null) ?? null,
     reinviteWindow: deriveReinviteWindow(reinviteWindowQuery.data),
     isPilgrimPending: pilgrimQuery.isPending,
     isDocumentsPending: documentsQuery.isPending,
@@ -2455,6 +2494,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     relatedPilgrims,
     notes,
     documents,
+    dependentInfo,
     reinviteWindow,
     isPilgrimPending,
     isDocumentsPending,
@@ -2922,6 +2962,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           <PageTitle title={`${pilgrim.first_name} ${pilgrim.last_name}`} />
         </div>
 
+        <DependentPilgrimNotice dependentInfo={dependentInfo} />
+
         {error && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{error}</p>
@@ -2952,6 +2994,11 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             uploadingPhoto={uploadingPhoto}
             backgroundUploadStatus={backgroundUploadStatus}
             onPhotoUpload={handlePhotoUpload}
+            dependentTypeLabel={
+              dependentInfo
+                ? mapPersonTypeLabelToDependentLabel(dependentInfo.personTypeLabel)
+                : undefined
+            }
           />
 
           {/* Contact Information */}
