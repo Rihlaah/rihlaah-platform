@@ -37,6 +37,28 @@ interface BookingPilgrimRecord {
   booking_id: string;
 }
 
+interface OwnBookingPilgrimRow {
+  booking_id: string;
+  type: string;
+  person_type_label: string | null;
+}
+
+interface DependentListRow {
+  pilgrim_id: string;
+  type: string;
+  person_type_label: string | null;
+}
+
+export interface PilgrimMainBooker {
+  first_name: string;
+  last_name: string;
+}
+
+export interface PilgrimDependentInfo {
+  personTypeLabel: string | null;
+  mainBooker: PilgrimMainBooker | null;
+}
+
 interface RelatedPilgrimBookingRecord {
   id: string;
   pilgrim_id: string | null;
@@ -368,6 +390,60 @@ function stripNonUpdatablePilgrimFields(
   return sanitized as Partial<PilgrimCreateInput>;
 }
 
+// A pilgrim counts as "dependent" when their most recent booking_pilgrims
+// row has a type other than 'main' (booking_pilgrims.type is the source of
+// truth for this — pilgrims has no type/person_type_label column of its
+// own). No booking link, or a 'main' row, means "not dependent".
+async function fetchOwnBookingPilgrimRow(pilgrimId: string): Promise<OwnBookingPilgrimRow | null> {
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('booking_id, type, person_type_label')
+    .eq('pilgrim_id', pilgrimId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[pilgrimService.getDependentInfo] failed to load booking_pilgrims row:', error);
+    return null;
+  }
+  return data as OwnBookingPilgrimRow | null;
+}
+
+async function fetchMainBookerForBooking(bookingId: string): Promise<PilgrimMainBooker | null> {
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('first_name, last_name')
+    .eq('booking_id', bookingId)
+    .eq('type', 'main')
+    .maybeSingle();
+
+  if (error) {
+    console.error('[pilgrimService.getDependentInfo] failed to load main booker:', error);
+    return null;
+  }
+  return data as PilgrimMainBooker | null;
+}
+
+// Keeps only the most recent booking_pilgrims row per pilgrim_id (rows must
+// already be ordered newest-first), then drops main-booker rows.
+function buildDependentLabelMap(rows: DependentListRow[]): Map<string, string | null> {
+  const latestRowByPilgrimId = new Map<string, DependentListRow>();
+  for (const row of rows) {
+    if (!latestRowByPilgrimId.has(row.pilgrim_id)) {
+      latestRowByPilgrimId.set(row.pilgrim_id, row);
+    }
+  }
+
+  const labelMap = new Map<string, string | null>();
+  for (const [pilgrimId, row] of latestRowByPilgrimId) {
+    if (row.type !== 'main') {
+      labelMap.set(pilgrimId, row.person_type_label);
+    }
+  }
+  return labelMap;
+}
+
 export const pilgrimService = {
   async getAll(): Promise<Pilgrim[]> {
     const { data, error } = await supabase
@@ -444,6 +520,45 @@ export const pilgrimService = {
     }
 
     return data as Pilgrim | null;
+  },
+
+  /**
+   * Dependent-pilgrim info for the profile page notice + type label. Returns
+   * null when the pilgrim has no booking link or is the main booker — the
+   * caller renders no badge/notice in that case (unchanged UI).
+   */
+  async getDependentInfo(pilgrimId: string): Promise<PilgrimDependentInfo | null> {
+    const ownRow = await fetchOwnBookingPilgrimRow(pilgrimId);
+    if (!ownRow || ownRow.type === 'main') {
+      return null;
+    }
+
+    const mainBooker = await fetchMainBookerForBooking(ownRow.booking_id);
+    return { personTypeLabel: ownRow.person_type_label, mainBooker };
+  },
+
+  /**
+   * Batched dependent-status lookup for the pelgrims overview list. Returns
+   * pilgrim_id -> person_type_label for every dependent pilgrim in the
+   * given list; pilgrims absent from the map are not dependents.
+   */
+  async getDependentLabelsByPilgrimIds(pilgrimIds: string[]): Promise<Map<string, string | null>> {
+    if (pilgrimIds.length === 0) {
+      return new Map();
+    }
+
+    const { data, error } = await supabase
+      .from('booking_pilgrims')
+      .select('pilgrim_id, type, person_type_label, created_at')
+      .in('pilgrim_id', pilgrimIds)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[pilgrimService.getDependentLabelsByPilgrimIds] failed to load rows:', error);
+      return new Map();
+    }
+
+    return buildDependentLabelMap((data ?? []) as DependentListRow[]);
   },
 
   async getAvailableForTrip(tripId: string, organizationId: string): Promise<Pilgrim[]> {
