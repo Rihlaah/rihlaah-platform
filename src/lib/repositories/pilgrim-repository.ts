@@ -45,8 +45,25 @@ interface OwnBookingPilgrimRow {
 
 interface DependentListRow {
   pilgrim_id: string;
+  booking_id: string;
   type: string;
   person_type_label: string | null;
+}
+
+interface MainBookingPilgrimRow {
+  pilgrim_id: string | null;
+  first_name: string;
+  last_name: string;
+}
+
+interface MainPilgrimIdByBookingRow {
+  booking_id: string;
+  pilgrim_id: string | null;
+}
+
+interface PilgrimAuthRow {
+  id: string;
+  auth_user_id: string | null;
 }
 
 export interface PilgrimMainBooker {
@@ -390,10 +407,14 @@ function stripNonUpdatablePilgrimFields(
   return sanitized as Partial<PilgrimCreateInput>;
 }
 
-// A pilgrim counts as "dependent" when their most recent booking_pilgrims
-// row has a type other than 'main' (booking_pilgrims.type is the source of
-// truth for this — pilgrims has no type/person_type_label column of its
-// own). No booking link, or a 'main' row, means "not dependent".
+// A pilgrim only ever CANDIDATES as "dependent" when their most recent
+// booking_pilgrims row has a type other than 'main' (booking_pilgrims.type
+// is the source of truth for this — pilgrims has no type/person_type_label
+// column of its own). No booking link, or a 'main' row, means "not
+// dependent" outright. person_type_label is a PRICING category, not a
+// dependent marker (e.g. adult co-travelers are type='additional' with
+// label 'Volwassenen' but have their own account) — see
+// isSharedAuthOrUnclaimedChild for the actual dependent test.
 async function fetchOwnBookingPilgrimRow(pilgrimId: string): Promise<OwnBookingPilgrimRow | null> {
   const { data, error } = await supabase
     .from('booking_pilgrims')
@@ -410,10 +431,12 @@ async function fetchOwnBookingPilgrimRow(pilgrimId: string): Promise<OwnBookingP
   return data as OwnBookingPilgrimRow | null;
 }
 
-async function fetchMainBookerForBooking(bookingId: string): Promise<PilgrimMainBooker | null> {
+async function fetchMainBookingPilgrimRow(
+  bookingId: string,
+): Promise<MainBookingPilgrimRow | null> {
   const { data, error } = await supabase
     .from('booking_pilgrims')
-    .select('first_name, last_name')
+    .select('pilgrim_id, first_name, last_name')
     .eq('booking_id', bookingId)
     .eq('type', 'main')
     .maybeSingle();
@@ -422,23 +445,126 @@ async function fetchMainBookerForBooking(bookingId: string): Promise<PilgrimMain
     console.error('[pilgrimService.getDependentInfo] failed to load main booker:', error);
     return null;
   }
-  return data as PilgrimMainBooker | null;
+  return data as MainBookingPilgrimRow | null;
+}
+
+async function fetchPilgrimAuthUserId(pilgrimId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('pilgrims')
+    .select('auth_user_id')
+    .eq('id', pilgrimId)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[pilgrimService] failed to load pilgrim auth_user_id:', error);
+    return null;
+  }
+  return (data as { auth_user_id: string | null } | null)?.auth_user_id ?? null;
+}
+
+async function fetchAuthUserIdsByPilgrimIds(
+  pilgrimIds: string[],
+): Promise<Map<string, string | null>> {
+  if (pilgrimIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await supabase
+    .from('pilgrims')
+    .select('id, auth_user_id')
+    .in('id', pilgrimIds);
+
+  if (error) {
+    console.error('[pilgrimService] failed to load pilgrim auth_user_ids:', error);
+    return new Map();
+  }
+  return new Map(((data ?? []) as PilgrimAuthRow[]).map((row) => [row.id, row.auth_user_id]));
+}
+
+async function fetchMainPilgrimIdsByBookingIds(
+  bookingIds: string[],
+): Promise<Map<string, string | null>> {
+  if (bookingIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('booking_id, pilgrim_id')
+    .in('booking_id', bookingIds)
+    .eq('type', 'main');
+
+  if (error) {
+    console.error('[pilgrimService] failed to load main booking_pilgrims rows:', error);
+    return new Map();
+  }
+  return new Map(
+    ((data ?? []) as MainPilgrimIdByBookingRow[]).map((row) => [row.booking_id, row.pilgrim_id]),
+  );
+}
+
+interface DependentTestParams {
+  ownAuthUserId: string | null;
+  mainAuthUserId: string | null;
+  personTypeLabel: string | null;
+}
+
+// The actual dependent test (see the block comment above
+// fetchOwnBookingPilgrimRow for why type!=='main' alone isn't enough):
+// - shares the main booker's (non-null) auth_user_id, OR
+// - has no auth account yet and is explicitly a baby/child by label.
+// An adult co-traveler with their own auth_user_id, or an unclaimed adult
+// (null auth, label 'Volwassenen'), is indeterminate/not-dependent by this
+// rule — no badge (safe default).
+function isSharedAuthOrUnclaimedChild(params: DependentTestParams): boolean {
+  const { ownAuthUserId, mainAuthUserId, personTypeLabel } = params;
+
+  if (ownAuthUserId && mainAuthUserId) {
+    return ownAuthUserId === mainAuthUserId;
+  }
+  if (!ownAuthUserId) {
+    const normalized = (personTypeLabel ?? '').toLowerCase();
+    return normalized.includes('baby') || normalized.includes('kind');
+  }
+  return false;
 }
 
 // Keeps only the most recent booking_pilgrims row per pilgrim_id (rows must
 // already be ordered newest-first), then drops main-booker rows.
-function buildDependentLabelMap(rows: DependentListRow[]): Map<string, string | null> {
+function selectLatestNonMainRows(rows: DependentListRow[]): DependentListRow[] {
   const latestRowByPilgrimId = new Map<string, DependentListRow>();
   for (const row of rows) {
     if (!latestRowByPilgrimId.has(row.pilgrim_id)) {
       latestRowByPilgrimId.set(row.pilgrim_id, row);
     }
   }
+  return [...latestRowByPilgrimId.values()].filter((row) => row.type !== 'main');
+}
+
+async function resolveDependentLabels(
+  candidates: DependentListRow[],
+): Promise<Map<string, string | null>> {
+  const bookingIds = [...new Set(candidates.map((row) => row.booking_id))];
+  const mainPilgrimIdByBookingId = await fetchMainPilgrimIdsByBookingIds(bookingIds);
+
+  const mainPilgrimIds = [...mainPilgrimIdByBookingId.values()].filter((id): id is string =>
+    Boolean(id),
+  );
+  const ownPilgrimIds = candidates.map((row) => row.pilgrim_id);
+  const authUserIdByPilgrimId = await fetchAuthUserIdsByPilgrimIds([
+    ...new Set([...ownPilgrimIds, ...mainPilgrimIds]),
+  ]);
 
   const labelMap = new Map<string, string | null>();
-  for (const [pilgrimId, row] of latestRowByPilgrimId) {
-    if (row.type !== 'main') {
-      labelMap.set(pilgrimId, row.person_type_label);
+  for (const row of candidates) {
+    const mainPilgrimId = mainPilgrimIdByBookingId.get(row.booking_id) ?? null;
+    const isDependent = isSharedAuthOrUnclaimedChild({
+      ownAuthUserId: authUserIdByPilgrimId.get(row.pilgrim_id) ?? null,
+      mainAuthUserId: mainPilgrimId ? (authUserIdByPilgrimId.get(mainPilgrimId) ?? null) : null,
+      personTypeLabel: row.person_type_label,
+    });
+    if (isDependent) {
+      labelMap.set(row.pilgrim_id, row.person_type_label);
     }
   }
   return labelMap;
@@ -524,8 +650,9 @@ export const pilgrimService = {
 
   /**
    * Dependent-pilgrim info for the profile page notice + type label. Returns
-   * null when the pilgrim has no booking link or is the main booker — the
-   * caller renders no badge/notice in that case (unchanged UI).
+   * null when the pilgrim has no booking link, is the main booker, or fails
+   * the shared-auth/unclaimed-child test (see isSharedAuthOrUnclaimedChild)
+   * — the caller renders no badge/notice in that case (unchanged UI).
    */
   async getDependentInfo(pilgrimId: string): Promise<PilgrimDependentInfo | null> {
     const ownRow = await fetchOwnBookingPilgrimRow(pilgrimId);
@@ -533,14 +660,37 @@ export const pilgrimService = {
       return null;
     }
 
-    const mainBooker = await fetchMainBookerForBooking(ownRow.booking_id);
+    const [ownAuthUserId, mainRow] = await Promise.all([
+      fetchPilgrimAuthUserId(pilgrimId),
+      fetchMainBookingPilgrimRow(ownRow.booking_id),
+    ]);
+    // Only needed for the shared-auth branch of isSharedAuthOrUnclaimedChild
+    // — skip the extra round trip when own has no auth account yet.
+    const mainAuthUserId =
+      ownAuthUserId && mainRow?.pilgrim_id
+        ? await fetchPilgrimAuthUserId(mainRow.pilgrim_id)
+        : null;
+
+    const isDependent = isSharedAuthOrUnclaimedChild({
+      ownAuthUserId,
+      mainAuthUserId,
+      personTypeLabel: ownRow.person_type_label,
+    });
+    if (!isDependent) {
+      return null;
+    }
+
+    const mainBooker = mainRow
+      ? { first_name: mainRow.first_name, last_name: mainRow.last_name }
+      : null;
     return { personTypeLabel: ownRow.person_type_label, mainBooker };
   },
 
   /**
    * Batched dependent-status lookup for the pelgrims overview list. Returns
    * pilgrim_id -> person_type_label for every dependent pilgrim in the
-   * given list; pilgrims absent from the map are not dependents.
+   * given list (see isSharedAuthOrUnclaimedChild); pilgrims absent from the
+   * map are not dependents.
    */
   async getDependentLabelsByPilgrimIds(pilgrimIds: string[]): Promise<Map<string, string | null>> {
     if (pilgrimIds.length === 0) {
@@ -549,7 +699,7 @@ export const pilgrimService = {
 
     const { data, error } = await supabase
       .from('booking_pilgrims')
-      .select('pilgrim_id, type, person_type_label, created_at')
+      .select('pilgrim_id, booking_id, type, person_type_label, created_at')
       .in('pilgrim_id', pilgrimIds)
       .order('created_at', { ascending: false });
 
@@ -558,7 +708,8 @@ export const pilgrimService = {
       return new Map();
     }
 
-    return buildDependentLabelMap((data ?? []) as DependentListRow[]);
+    const candidates = selectLatestNonMainRows((data ?? []) as DependentListRow[]);
+    return resolveDependentLabels(candidates);
   },
 
   async getAvailableForTrip(tripId: string, organizationId: string): Promise<Pilgrim[]> {
