@@ -72,21 +72,20 @@ function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
 
 function DependentBadge({ personTypeLabel }: { personTypeLabel: string | null | undefined }) {
   return (
-    <span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 text-xs leading-5 font-semibold text-amber-800">
+    <span className="inline-flex rounded-full bg-amber-100 px-2 text-xs leading-5 font-semibold text-amber-800">
       {mapPersonTypeLabelToDependentLabel(personTypeLabel)}
     </span>
   );
 }
 
-function PilgrimNameCell({ pilgrim }: { pilgrim: PilgrimWithTrips }) {
+function PilgrimEmailCell({ pilgrim }: { pilgrim: PilgrimWithTrips }) {
   const isDependent = pilgrim.dependent_person_type_label !== undefined;
 
-  return (
-    <span className="inline-flex items-center font-medium">
-      {pilgrim.first_name}
-      {isDependent && <DependentBadge personTypeLabel={pilgrim.dependent_person_type_label} />}
-    </span>
-  );
+  if (isDependent) {
+    return <DependentBadge personTypeLabel={pilgrim.dependent_person_type_label} />;
+  }
+
+  return <>{pilgrim.email}</>;
 }
 
 function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
@@ -162,7 +161,7 @@ export default function PelgrimsPage() {
     },
     {
       header: 'Voornaam',
-      render: (pilgrim) => <PilgrimNameCell pilgrim={pilgrim} />,
+      render: (pilgrim) => pilgrim.first_name,
       sortable: true,
       field: 'first_name',
     },
@@ -174,7 +173,7 @@ export default function PelgrimsPage() {
     },
     {
       header: 'E-mailadres',
-      render: (pilgrim) => pilgrim.email,
+      render: (pilgrim) => <PilgrimEmailCell pilgrim={pilgrim} />,
       sortable: true,
       field: 'email',
     },
