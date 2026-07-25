@@ -14,7 +14,6 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
-import { mapPersonTypeLabelToDependentLabel } from '@/lib/utils/dependent-pilgrim-label';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
@@ -575,30 +574,15 @@ interface PersonalFieldsProps {
   isEditing: boolean;
   editData: Partial<Pilgrim>;
   setEditData: (data: Partial<Pilgrim>) => void;
-  dependentTypeLabel?: string;
 }
 
-function DependentTypeField({ dependentTypeLabel }: { dependentTypeLabel?: string }) {
-  if (!dependentTypeLabel) {
-    return null;
-  }
-  return <DataField label="Type pelgrim" value={dependentTypeLabel} />;
-}
-
-function PersonalFields({
-  pilgrim,
-  isEditing,
-  editData,
-  setEditData,
-  dependentTypeLabel,
-}: PersonalFieldsProps) {
+function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalFieldsProps) {
   const gebDatum = pilgrim.date_of_birth
     ? new Date(pilgrim.date_of_birth).toLocaleDateString('nl-NL')
     : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
-      <DependentTypeField dependentTypeLabel={dependentTypeLabel} />
       <EditableTextField
         isEditing={isEditing}
         label="Voornaam"
@@ -659,13 +643,11 @@ function PersoonsgegevensSection({
   uploadingPhoto,
   backgroundUploadStatus,
   onPhotoUpload,
-  dependentTypeLabel,
 }: SectionEditProps & {
   pilgrim: Pilgrim;
   uploadingPhoto: boolean;
   backgroundUploadStatus: 'idle' | 'uploading' | 'error';
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  dependentTypeLabel?: string;
 }) {
   const isEditing = editingSection === 'persoonsgegevens';
 
@@ -685,7 +667,6 @@ function PersoonsgegevensSection({
             isEditing={isEditing}
             editData={editData}
             setEditData={setEditData}
-            dependentTypeLabel={dependentTypeLabel}
           />
         </div>
         <ProfilePhoto
@@ -2994,11 +2975,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             uploadingPhoto={uploadingPhoto}
             backgroundUploadStatus={backgroundUploadStatus}
             onPhotoUpload={handlePhotoUpload}
-            dependentTypeLabel={
-              dependentInfo
-                ? mapPersonTypeLabelToDependentLabel(dependentInfo.personTypeLabel)
-                : undefined
-            }
           />
 
           {/* Contact Information */}
