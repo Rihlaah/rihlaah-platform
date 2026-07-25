@@ -161,7 +161,7 @@ export default function PelgrimsPage() {
     },
     {
       header: 'Voornaam',
-      render: (pilgrim) => pilgrim.first_name,
+      render: (pilgrim) => <span className="font-medium">{pilgrim.first_name}</span>,
       sortable: true,
       field: 'first_name',
     },
