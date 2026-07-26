@@ -22,7 +22,7 @@ export default defineConfig({
     // { name: 'webkit',  use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
-    command: process.env.CI ? 'npm run dev' : 'pnpm dev',
+    command: process.env.CI ? 'npm run dev:ci' : 'pnpm dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
