@@ -42,17 +42,30 @@ src/
 
 All commands run from the sub-repo root with `pnpm`. The most useful subset:
 
-| Command                             | What it does                                          |
-| ----------------------------------- | ----------------------------------------------------- |
-| `pnpm dev`                          | Dev server (Turbopack) on `http://localhost:3000`     |
-| `pnpm build`                        | Production build (Turbopack)                          |
-| `pnpm lint`                         | ESLint, `--max-warnings 0`                            |
-| `pnpm lint:fix`                     | ESLint with autofix                                   |
-| `pnpm format` / `pnpm format:check` | Prettier                                              |
-| `pnpm type-check`                   | `tsc --noEmit`                                        |
-| `pnpm check:folders`                | Folder-size limit (Python) + structure ESLint config  |
-| `pnpm check:structure`              | Structure-only ESLint config                          |
-| `pnpm validate`                     | `lint && type-check && build` (the local pre-PR gate) |
+| Command                             | What it does                                           |
+| ----------------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                          | Alias for `pnpm dev:dev`                               |
+| `pnpm dev:ci`                       | Dev server on ambient env, no env file (CI/Playwright) |
+| `pnpm dev:dev`                      | Dev server (Turbopack, `:3000`) with `.env.dev`        |
+| `pnpm dev:local`                    | Dev server with `.env.localdb`                         |
+| `pnpm dev:prod`                     | Dev server with `.env.prod`                            |
+| `pnpm dev:staging`                  | Dev server with `.env.staging`                         |
+| `pnpm build`                        | Production build (Turbopack)                           |
+| `pnpm lint`                         | ESLint, `--max-warnings 0`                             |
+| `pnpm lint:fix`                     | ESLint with autofix                                    |
+| `pnpm format` / `pnpm format:check` | Prettier                                               |
+| `pnpm type-check`                   | `tsc --noEmit`                                         |
+| `pnpm check:folders`                | Folder-size limit (Python) + structure ESLint config   |
+| `pnpm check:structure`              | Structure-only ESLint config                           |
+| `pnpm validate`                     | `lint && type-check && build` (the local pre-PR gate)  |
+
+The `dev:*` scripts inject their env file explicitly (`node --env-file=... next
+dev`) because Next.js only auto-loads `.env` / `.env.local` — `.env.dev`,
+`.env.localdb`, `.env.staging` and `.env.prod` are non-standard names. All
+`.env*` files are gitignored, so each environment file has to be created
+locally before its script will run — `dev:prod` reads `.env.prod`. CI has no
+env files at all, so the Playwright web server boots via `dev:ci`, which relies
+on the ambient env the workflow injects.
 
 ### Tests
 
