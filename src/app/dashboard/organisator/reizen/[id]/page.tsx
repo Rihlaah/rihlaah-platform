@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
@@ -26,6 +26,7 @@ import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolba
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
+import SelectField from '@/components/forms/SelectField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -237,6 +238,30 @@ function isForeignOrgTrip(
   return tripData.organization_id !== userOrganizationId;
 }
 
+// Must match the trip_pilgrims.room_type_booked CHECK constraint's bookable subset.
+const ROOM_TYPES_BOOKED_ALLOWED = ['2-persoons', '3-persoons', '4-persoons'];
+
+// Room types this trip's accommodations actually offer for booking, so the
+// manual-add modal only lists options the organizer could pick on the
+// booking page. Falls back to the full allowed list when nothing bookable
+// has been configured yet.
+function collectBookableRoomTypes(
+  accommodationData: Record<string, { roomTypeCounts: RoomTypeCount[] }>,
+): string[] {
+  const bookableTypes = new Set<string>();
+  Object.values(accommodationData).forEach(({ roomTypeCounts }) => {
+    roomTypeCounts.forEach((roomTypeCount) => {
+      const isBookable = Boolean((roomTypeCount as { is_bookable?: boolean }).is_bookable);
+      if (isBookable && ROOM_TYPES_BOOKED_ALLOWED.includes(roomTypeCount.room_type)) {
+        bookableTypes.add(roomTypeCount.room_type);
+      }
+    });
+  });
+
+  const matched = ROOM_TYPES_BOOKED_ALLOWED.filter((roomType) => bookableTypes.has(roomType));
+  return matched.length > 0 ? matched : [...ROOM_TYPES_BOOKED_ALLOWED];
+}
+
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
 export default function TripDetailPage() {
   const params = useParams();
@@ -269,6 +294,10 @@ export default function TripDetailPage() {
   const [accommodationData, setAccommodationData] = useState<
     Record<string, { roomTypeCounts: RoomTypeCount[]; roomAssignments: RoomAssignment[] }>
   >({});
+  const bookableRoomTypeOptions = useMemo(
+    () => collectBookableRoomTypes(accommodationData),
+    [accommodationData],
+  );
   const [editingSection, setEditingSection] = useState<string | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [editData, setEditData] = useState<Record<string, any>>({});
@@ -277,6 +306,9 @@ export default function TripDetailPage() {
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null);
+  const [selectedPilgrimForAdd, setSelectedPilgrimForAdd] = useState<Pilgrim | null>(null);
+  const [roomTypeBookedForAdd, setRoomTypeBookedForAdd] = useState('');
+  const [addPilgrimRoomTypeError, setAddPilgrimRoomTypeError] = useState<string | null>(null);
   const [showRefreshGroupsModal, setShowRefreshGroupsModal] = useState(false);
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null);
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null);
@@ -2093,10 +2125,29 @@ export default function TripDetailPage() {
     }
   };
 
-  const handleAddPilgrimToTrip = async (pilgrimId: string) => {
-    if (!trip) {
+  const handleSelectPilgrimForAdd = (pilgrim: Pilgrim) => {
+    setSelectedPilgrimForAdd(pilgrim);
+    setRoomTypeBookedForAdd('');
+    setAddPilgrimRoomTypeError(null);
+  };
+
+  const handleBackToPilgrimList = () => {
+    setSelectedPilgrimForAdd(null);
+    setRoomTypeBookedForAdd('');
+    setAddPilgrimRoomTypeError(null);
+  };
+
+  const handleAddPilgrimToTrip = async () => {
+    if (!trip || !selectedPilgrimForAdd) {
       return;
     }
+
+    if (!roomTypeBookedForAdd) {
+      setAddPilgrimRoomTypeError('Selecteer een kamertype');
+      return;
+    }
+
+    const pilgrimId = selectedPilgrimForAdd.id;
 
     try {
       setAddingPilgrim(pilgrimId);
@@ -2116,7 +2167,7 @@ export default function TripDetailPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ pilgrimId }),
+        body: JSON.stringify({ pilgrimId, roomTypeBooked: roomTypeBookedForAdd }),
       });
 
       if (!response.ok) {
@@ -2127,8 +2178,10 @@ export default function TripDetailPage() {
       // Refetch the cached trip data
       await refreshTrip();
 
-      // Update available pilgrims list
+      // Update available pilgrims list and reset back to the list step
       setAvailablePilgrims((prev) => prev.filter((pilgrim) => pilgrim.id !== pilgrimId));
+      setSelectedPilgrimForAdd(null);
+      setRoomTypeBookedForAdd('');
     } catch {
       setError('Er is een fout opgetreden bij het toevoegen van de pelgrim aan de reis');
     } finally {
@@ -2140,6 +2193,9 @@ export default function TripDetailPage() {
     setShowManualAddModal(false);
     setSearchQuery('');
     setAvailablePilgrims([]);
+    setSelectedPilgrimForAdd(null);
+    setRoomTypeBookedForAdd('');
+    setAddPilgrimRoomTypeError(null);
   };
 
   const handleRoomManagementClick = (accommodationId: string) => {
@@ -6329,11 +6385,58 @@ export default function TripDetailPage() {
         onClose={handleCloseManualAddModal}
         showCloseButton={false}
       >
-        {availablePilgrims.length === 0 ? (
+        {selectedPilgrimForAdd && (
+          <div className="space-y-4">
+            <div>
+              <p className="font-medium text-gray-800">
+                {selectedPilgrimForAdd.first_name} {selectedPilgrimForAdd.last_name}
+              </p>
+              <p className="text-lg text-gray-500">{selectedPilgrimForAdd.email}</p>
+            </div>
+            <div>
+              <label className="mb-1 block text-base font-medium text-gray-700">Kamertype</label>
+              <SelectField
+                value={roomTypeBookedForAdd}
+                onChange={(value) => {
+                  setRoomTypeBookedForAdd(value);
+                  setAddPilgrimRoomTypeError(null);
+                }}
+                options={bookableRoomTypeOptions.map((roomType) => ({
+                  value: roomType,
+                  label: roomType,
+                }))}
+                placeholder="Selecteer kamertype"
+                className="w-full"
+              />
+              {addPilgrimRoomTypeError && (
+                <p className="mt-1 text-lg text-red-600">{addPilgrimRoomTypeError}</p>
+              )}
+            </div>
+            <div className="flex justify-center gap-4">
+              <button
+                type="button"
+                onClick={handleBackToPilgrimList}
+                className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50"
+              >
+                Terug
+              </button>
+              <button
+                type="button"
+                onClick={handleAddPilgrimToTrip}
+                disabled={addingPilgrim === selectedPilgrimForAdd.id}
+                className="rounded-lg bg-yellow-500 px-4 py-2 text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {addingPilgrim === selectedPilgrimForAdd.id ? 'Toevoegen...' : 'Toevoegen'}
+              </button>
+            </div>
+          </div>
+        )}
+        {!selectedPilgrimForAdd && availablePilgrims.length === 0 && (
           <p className="text-center text-lg text-gray-800">
             Alle pelgrims zijn al gekoppeld aan een reis.
           </p>
-        ) : (
+        )}
+        {!selectedPilgrimForAdd && availablePilgrims.length > 0 && (
           <>
             <div className="mb-4">
               <input
@@ -6378,11 +6481,10 @@ export default function TripDetailPage() {
                       </div>
                     </div>
                     <button
-                      onClick={() => handleAddPilgrimToTrip(pilgrim.id)}
-                      disabled={addingPilgrim === pilgrim.id}
-                      className="rounded-lg bg-yellow-500 px-4 py-2 text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      onClick={() => handleSelectPilgrimForAdd(pilgrim)}
+                      className="rounded-lg bg-yellow-500 px-4 py-2 text-white transition-colors hover:bg-yellow-600"
                     >
-                      {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
+                      Toevoegen
                     </button>
                   </div>
                 ))}
