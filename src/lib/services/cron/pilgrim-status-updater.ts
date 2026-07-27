@@ -178,6 +178,17 @@ async function fetchNextTripName(pilgrimId: string): Promise<string> {
   return row.trip?.trip_name ?? 'je reis';
 }
 
+async function hasAccountActivationEmailBeenSent(email: string): Promise<boolean> {
+  const { data } = await getSupabaseAdmin()
+    .from('mail_logs')
+    .select('id')
+    .eq('category', 'account_activation')
+    .eq('recipient_email', email)
+    .maybeSingle();
+
+  return Boolean(data);
+}
+
 async function generateActivationLink(email: string): Promise<string | null> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rihlaah.com';
   const redirectUrl = `${siteUrl}/reset-password`;
@@ -194,10 +205,19 @@ async function generateActivationLink(email: string): Promise<string | null> {
   return data.properties.action_link;
 }
 
-async function sendActivationEmailForUser(userId: string, organizationId: string): Promise<void> {
+export async function sendActivationEmailForUser(
+  userId: string,
+  organizationId: string,
+): Promise<'sent' | 'skipped'> {
   const user = await fetchUserRecord(userId);
   if (!user) {
-    return;
+    return 'skipped';
+  }
+
+  // Dedup: another path (this cron, the reconciliation cron, or a resend)
+  // may already have mailed this address — never send a second activation email.
+  if (await hasAccountActivationEmailBeenSent(user.email)) {
+    return 'skipped';
   }
 
   const pilgrim = await fetchPilgrimRecord(user.auth_user_id, organizationId);
@@ -205,7 +225,7 @@ async function sendActivationEmailForUser(userId: string, organizationId: string
 
   const activationLink = await generateActivationLink(user.email);
   if (!activationLink) {
-    return;
+    return 'skipped';
   }
 
   const { branding } = await getOrganizationBranding(organizationId);
@@ -219,6 +239,8 @@ async function sendActivationEmailForUser(userId: string, organizationId: string
     ccOrganization: true,
     organizationId: organizationId,
   });
+
+  return 'sent';
 }
 
 async function processPilgrimStatusUpdate(
