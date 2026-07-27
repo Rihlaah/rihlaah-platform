@@ -23,13 +23,14 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(
       {
-        success: true,
+        success: result.success,
         message: 'Missing activation emails completed',
         duration: `${Date.now() - startTime}ms`,
         sent: result.sent,
         failed: result.failed,
         skipped: result.skipped,
         remaining: result.remaining,
+        ...(result.error ? { error: result.error } : {}),
       },
       { status: 200 },
     );
