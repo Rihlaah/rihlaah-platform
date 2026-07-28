@@ -27,10 +27,15 @@ async function fetchTripOrganization(tripId: string): Promise<string | null> {
   return data.organization_id;
 }
 
-async function insertTripPilgrimLink(tripId: string, pilgrimId: string) {
+async function insertTripPilgrimLink(tripId: string, pilgrimId: string, roomTypeBooked: string) {
   const { data, error } = await getSupabaseAdmin()
     .from('trip_pilgrims')
-    .insert({ trip_id: tripId, pilgrim_id: pilgrimId })
+    .insert({
+      trip_id: tripId,
+      pilgrim_id: pilgrimId,
+      room_type_booked: roomTypeBooked,
+      co_bookers_together: false,
+    })
     .select()
     .single();
 
@@ -185,8 +190,9 @@ export async function addPilgrimToTrip(params: {
   authHeader: string | null;
   tripId: string;
   pilgrimId: string;
+  roomTypeBooked: string;
 }): Promise<AddPilgrimResult> {
-  const { authHeader, tripId, pilgrimId } = params;
+  const { authHeader, tripId, pilgrimId, roomTypeBooked } = params;
 
   const authResult = await guardOrganizerOrAdmin(authHeader);
   if (!authResult.user) {
@@ -211,7 +217,7 @@ export async function addPilgrimToTrip(params: {
     };
   }
 
-  const linkData = await insertTripPilgrimLink(tripId, pilgrimId);
+  const linkData = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);
 
   await activateAfterLink({ pilgrimId, tripId, organizationId: tripOrganizationId });
 
