@@ -125,14 +125,18 @@ function extractTokenContext(data: RawTokenData): TokenContext {
 
 // --- Pilgrim enrichment (auth user creation) ---
 
-async function enrichPilgrimsWithAuth(input: {
+export async function enrichPilgrimsWithAuth(input: {
   pilgrims: PilgrimCompletionData[];
   organizationId: string;
 }): Promise<PilgrimCompletionData[]> {
   const emails = collectDistinctEmails(input.pilgrims);
   const authIdByEmail = await batchFindAuthUserIds(emails);
+  const mainBookerBookingPilgrimId = await findMainBookerBookingPilgrimId(input.pilgrims);
 
-  return Promise.all(
+  // Pass 1: create/find auth users and public users for every pilgrim that
+  // has an email. Email-less pilgrims come back with auth_user_id = null and
+  // no auth account / users row of their own.
+  const enrichedPilgrims = await Promise.all(
     input.pilgrims.map((pilgrim) =>
       enrichSinglePilgrim({
         pilgrim,
@@ -141,6 +145,66 @@ async function enrichPilgrimsWithAuth(input: {
       }),
     ),
   );
+
+  // Pass 2: dependents (use_main_booker_data + no email) inherit the main
+  // booker's auth_user_id so they resolve to the same login without an
+  // account or users row of their own.
+  const mainBookerAuthId = resolveMainBookerAuthId(enrichedPilgrims, mainBookerBookingPilgrimId);
+  return enrichedPilgrims.map((pilgrim) => applyDependentAuthId(pilgrim, mainBookerAuthId));
+}
+
+// Identify the main booker by locating the booking_pilgrims row of type 'main'
+// among the submitted pilgrims. Returns null when it cannot be determined.
+async function findMainBookerBookingPilgrimId(
+  pilgrims: PilgrimCompletionData[],
+): Promise<string | null> {
+  const bookingPilgrimIds = pilgrims
+    .map((pilgrim) => pilgrim.booking_pilgrim_id)
+    .filter((id): id is string => Boolean(id));
+  if (!bookingPilgrimIds.length) {
+    return null;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('id')
+    .in('id', bookingPilgrimIds)
+    .eq('type', 'main')
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+  return (data.id as string) || null;
+}
+
+function resolveMainBookerAuthId(
+  pilgrims: PilgrimCompletionData[],
+  mainBookerBookingPilgrimId: string | null,
+): string | null {
+  if (!mainBookerBookingPilgrimId) {
+    return null;
+  }
+  const mainBooker = pilgrims.find(
+    (pilgrim) => pilgrim.booking_pilgrim_id === mainBookerBookingPilgrimId,
+  );
+  return mainBooker?.auth_user_id ?? null;
+}
+
+function isDependentWithoutEmail(pilgrim: PilgrimCompletionData): boolean {
+  return Boolean(pilgrim.use_main_booker_data) && !pilgrim.email;
+}
+
+function applyDependentAuthId(
+  pilgrim: PilgrimCompletionData,
+  mainBookerAuthId: string | null,
+): PilgrimCompletionData {
+  if (!isDependentWithoutEmail(pilgrim)) {
+    return pilgrim;
+  }
+  return { ...pilgrim, auth_user_id: mainBookerAuthId };
 }
 
 function collectDistinctEmails(pilgrims: PilgrimCompletionData[]): string[] {

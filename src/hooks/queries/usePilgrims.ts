@@ -12,6 +12,7 @@ import { pilgrimService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 
+import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim } from '@/lib/types';
 
 const PILGRIM_PAGE_SIZE = 50;
@@ -28,6 +29,12 @@ interface TripPilgrimEntry {
 
 interface PilgrimWithTrips extends Pilgrim {
   trip_pilgrims?: TripPilgrimEntry[];
+}
+
+export interface PilgrimWithDependentInfo extends PilgrimWithTrips {
+  // Absent = not a dependent (no badge). Present (incl. null) = dependent,
+  // value is the raw booking_pilgrims.person_type_label.
+  dependent_person_type_label?: string | null;
 }
 
 interface PilgrimListOptions {
@@ -68,7 +75,24 @@ async function enrichPilgrimsWithTrips(
   }));
 }
 
-async function fetchPilgrimPage(options: PilgrimListOptions): Promise<PilgrimWithTrips[]> {
+async function enrichPilgrimsWithDependentLabel(
+  basicPilgrims: PilgrimWithTrips[],
+): Promise<PilgrimWithDependentInfo[]> {
+  if (basicPilgrims.length === 0) {
+    return basicPilgrims;
+  }
+
+  const pilgrimIds = basicPilgrims.map((pilgrim) => pilgrim.id);
+  const labelMap = await pilgrimService.getDependentLabelsByPilgrimIds(pilgrimIds);
+
+  return basicPilgrims.map((pilgrim) =>
+    labelMap.has(pilgrim.id)
+      ? { ...pilgrim, dependent_person_type_label: labelMap.get(pilgrim.id) ?? null }
+      : pilgrim,
+  );
+}
+
+async function fetchPilgrimPage(options: PilgrimListOptions): Promise<PilgrimWithDependentInfo[]> {
   const { organizationId, page, search, sortField, sortDirection } = options;
   const term = search ? `%${search}%` : null;
 
@@ -92,7 +116,8 @@ async function fetchPilgrimPage(options: PilgrimListOptions): Promise<PilgrimWit
   if (error) {
     throw error;
   }
-  return enrichPilgrimsWithTrips((data ?? []) as PilgrimWithTrips[]);
+  const withTrips = await enrichPilgrimsWithTrips((data ?? []) as PilgrimWithTrips[]);
+  return enrichPilgrimsWithDependentLabel(withTrips);
 }
 
 async function fetchPilgrimCount(
@@ -150,6 +175,16 @@ export function usePilgrim(pilgrimId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.pilgrims.detail(pilgrimId ?? ''),
     queryFn: () => pilgrimService.getById(pilgrimId!),
+    enabled: Boolean(pilgrimId),
+    staleTime: staleTimes.standard,
+  });
+}
+
+/** Dependent-pilgrim info (type label + main booker) for the profile page notice/label. */
+export function usePilgrimDependentInfo(pilgrimId: string | undefined) {
+  return useQuery<PilgrimDependentInfo | null>({
+    queryKey: [...queryKeys.pilgrims.detail(pilgrimId ?? ''), 'dependent-info'] as const,
+    queryFn: () => pilgrimService.getDependentInfo(pilgrimId!),
     enabled: Boolean(pilgrimId),
     staleTime: staleTimes.standard,
   });
