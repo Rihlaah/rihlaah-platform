@@ -237,6 +237,21 @@ function isForeignOrgTrip(
   return tripData.organization_id !== userOrganizationId;
 }
 
+// Trip settings whose window shifts pilgrim activation/deactivation timing —
+// a change here can move pilgrims in or out of their activation window.
+const WINDOW_AFFECTING_TRIP_SETTINGS = new Set([
+  'show_schedule_days_before_departure',
+  'auto_deactivate_pilgrims_days_after_trip',
+]);
+
+// Fire-and-forget: asks the Edge Function to re-check this trip's pilgrims
+// after a manual change that could move the activation window. Never blocks
+// the UI and never surfaces an error — the nightly cron self-heals anything
+// missed here.
+function requestPilgrimReconcile(tripId: string): void {
+  void fetch(`/api/trips/${tripId}/reconcile-pilgrims`, { method: 'POST' }).catch(() => {});
+}
+
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
 export default function TripDetailPage() {
   const params = useParams();
@@ -1809,6 +1824,10 @@ export default function TripDetailPage() {
     }
 
     await tripService.update(trip.id, updateData);
+
+    if ('start_date' in updateData || 'end_date' in updateData) {
+      requestPilgrimReconcile(trip.id);
+    }
   };
 
   const saveActiveTripBasicInfo = async () => {
@@ -1816,7 +1835,14 @@ export default function TripDetailPage() {
       return;
     }
     const { accommodations: _accommodations, ...tripUpdateData } = editData;
+    const datesChanged =
+      editData.start_date !== trip.start_date || editData.end_date !== trip.end_date;
+
     await tripService.update(trip.id, tripUpdateData);
+
+    if (datesChanged) {
+      requestPilgrimReconcile(trip.id);
+    }
 
     if (editData.accommodations) {
       await saveAccommodationChanges({
@@ -2183,6 +2209,10 @@ export default function TripDetailPage() {
       await tripService.updateSettings(trip.id, {
         [field]: finalValue,
       });
+
+      if (WINDOW_AFFECTING_TRIP_SETTINGS.has(field)) {
+        requestPilgrimReconcile(trip.id);
+      }
 
       // Refetch the cached trip data
       await refreshTrip();
