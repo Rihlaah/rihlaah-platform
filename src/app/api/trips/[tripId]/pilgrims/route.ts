@@ -5,8 +5,8 @@ import { addPilgrimToTrip } from '@/lib/services/trip/trip-pilgrim-link-service'
 
 import type { NextRequest } from 'next/server';
 
-// Must match the trip_pilgrims.room_type_booked CHECK constraint's bookable subset.
-const ALLOWED_ROOM_TYPES_BOOKED = ['2-persoons', '3-persoons', '4-persoons'] as const;
+// Must match the trip_pilgrims.room_type_booked CHECK constraint.
+const ALLOWED_ROOM_TYPES_BOOKED = ['1-persoons', '2-persoons', '3-persoons', '4-persoons'] as const;
 
 function isValidRoomTypeBooked(
   value: unknown,
@@ -31,7 +31,7 @@ export async function POST(
 
     if (!isValidRoomTypeBooked(roomTypeBooked)) {
       return NextResponse.json(
-        { error: 'roomTypeBooked must be one of 2-persoons, 3-persoons, 4-persoons' },
+        { error: 'roomTypeBooked must be one of 1-persoons, 2-persoons, 3-persoons, 4-persoons' },
         { status: 400 },
       );
     }

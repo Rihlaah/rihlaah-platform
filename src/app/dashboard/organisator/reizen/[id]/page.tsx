@@ -238,8 +238,8 @@ function isForeignOrgTrip(
   return tripData.organization_id !== userOrganizationId;
 }
 
-// Must match the trip_pilgrims.room_type_booked CHECK constraint's bookable subset.
-const ROOM_TYPES_BOOKED_ALLOWED = ['2-persoons', '3-persoons', '4-persoons'];
+// Must match the trip_pilgrims.room_type_booked CHECK constraint.
+const ROOM_TYPES_BOOKED_ALLOWED = ['1-persoons', '2-persoons', '3-persoons', '4-persoons'];
 
 // Room types this trip's accommodations actually offer for booking, so the
 // manual-add modal only lists options the organizer could pick on the

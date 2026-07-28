@@ -48,12 +48,28 @@ describe('POST /api/trips/[tripId]/pilgrims', () => {
     const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
 
     const res = await POST(
-      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '5-persoons' }),
       makeParams(),
     );
 
     expect(res.status).toBe(400);
     expect(addPilgrimToTripMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts 1-persoons as a valid roomTypeBooked', async () => {
+    addPilgrimToTripMock.mockResolvedValue({ linkData: { id: 'link-1' } });
+
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(res.status).toBe(200);
+    expect(addPilgrimToTripMock).toHaveBeenCalledWith(
+      expect.objectContaining({ roomTypeBooked: '1-persoons' }),
+    );
   });
 
   it('forwards a valid roomTypeBooked to the service and returns 200', async () => {
