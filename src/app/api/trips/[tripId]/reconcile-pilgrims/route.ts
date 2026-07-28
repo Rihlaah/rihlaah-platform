@@ -1,0 +1,31 @@
+import { NextResponse } from 'next/server';
+
+import { apiError } from '@/lib/helpers/api-error';
+import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
+import { triggerPilgrimStatusReconciliation } from '@/lib/services/trip/trip-pilgrim-reconcile-service';
+
+import type { NextRequest } from 'next/server';
+
+export async function POST(
+  _request: NextRequest,
+  { params }: { params: Promise<{ tripId: string }> },
+) {
+  try {
+    const { tripId } = await params;
+
+    await assertTripOwnership(tripId);
+
+    await triggerPilgrimStatusReconciliation(tripId);
+
+    return NextResponse.json({ success: true }, { status: 202 });
+  } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+    console.error('[trips/reconcile-pilgrims] Edge Function trigger failed:', error);
+    return apiError('Er is een fout opgetreden bij het bijwerken van de pelgrimstatus.', 500, {
+      error,
+      context: 'reconcile-pilgrims',
+    });
+  }
+}
