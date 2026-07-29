@@ -62,6 +62,19 @@ function normalizeCategory(rawCategory: string): AlertCategory {
   return capitalized as AlertCategory;
 }
 
+// Reuses CATEGORY_DB_MAP (already the source of truth for the Dutch filter
+// button labels) instead of introducing a second English-to-Dutch mapping.
+const CATEGORY_LABEL_BY_DB_VALUE: Record<string, string> = Object.fromEntries(
+  Object.entries(CATEGORY_DB_MAP).map(([dutchLabel, dbValue]) => [dbValue, dutchLabel]),
+);
+
+function getCategoryLabel(category: AlertCategory): string {
+  if (category === 'PaymentFailed') {
+    return 'Mislukte betaling';
+  }
+  return CATEGORY_LABEL_BY_DB_VALUE[category.toLowerCase()] ?? category;
+}
+
 function matchesSelectedCategories(alert: Alert, selectedCategories: AlertCategory[]): boolean {
   if (selectedCategories.length === 0) {
     return true;
@@ -342,11 +355,7 @@ function MeldingenContent() {
           <div className="text-base font-medium break-words whitespace-normal text-gray-900">
             {alert.message}
           </div>
-          <div className="mt-1 text-base text-gray-500">
-            {alert.category === 'PaymentFailed'
-              ? 'Mislukte betaling'
-              : alert.category.charAt(0).toUpperCase() + alert.category.slice(1).toLowerCase()}
-          </div>
+          <div className="mt-1 text-base text-gray-500">{getCategoryLabel(alert.category)}</div>
         </div>
       ),
       className: 'text-left whitespace-normal',
