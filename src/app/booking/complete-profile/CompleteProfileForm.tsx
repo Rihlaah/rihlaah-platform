@@ -158,12 +158,15 @@ function initializePilgrimDocumentData(pilgrim: BookingPilgrim) {
 }
 
 function initializePilgrimFormData(pilgrim: BookingPilgrim): PilgrimFormData {
+  const isBaby = (pilgrim.person_type_label || '').toLowerCase().includes('baby');
   return {
     ...initializePilgrimPersonalData(pilgrim),
     ...initializePilgrimDocumentData(pilgrim),
-    useMainBookerData: false,
-    useMainBookerAddress: false,
-    useMainBookerEmergencyContact: false,
+    // Babies never have their own email/login, so default them to the main
+    // booker's account and hide the contact section automatically.
+    useMainBookerData: isBaby,
+    useMainBookerAddress: isBaby,
+    useMainBookerEmergencyContact: isBaby,
   };
 }
 
@@ -224,9 +227,12 @@ function copyMainBookerContact(
   pilgrim: PilgrimFormData,
   mainBookerData: PilgrimFormData,
 ): PilgrimFormData {
+  // Copy phone / country code only. The email is deliberately NOT copied:
+  // sharing the main booker's email makes the RPC dedupe the dependent onto
+  // the main booker's pilgrims row and overwrite it. The dependent stays
+  // email-less and inherits the main booker's auth account server-side.
   return {
     ...pilgrim,
-    email: mainBookerData.email,
     phone: mainBookerData.phone,
     countryCode: mainBookerData.countryCode,
   };
@@ -258,6 +264,7 @@ function applyMainBookerDataToSubmission(
 }
 
 function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: PilgrimFormData) {
+  const useMainBookerData = pilgrimFormData.useMainBookerData ?? false;
   return {
     booking_pilgrim_id: bookingPilgrim.id,
     first_name: cleanString(pilgrimFormData.firstName),
@@ -265,7 +272,9 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     birthdate: cleanString(pilgrimFormData.birthdate),
     gender: cleanString(pilgrimFormData.gender),
     nationality: cleanString(pilgrimFormData.nationality),
-    email: cleanString(pilgrimFormData.email),
+    // Dependents reuse the main booker's account; they must never carry an
+    // email or the RPC dedupes them onto the main booker's pilgrims row.
+    email: useMainBookerData ? null : cleanString(pilgrimFormData.email),
     phone: cleanString(pilgrimFormData.phone),
     country_code: pilgrimFormData.countryCode || DEFAULT_COUNTRY_CODE,
     address: cleanString(pilgrimFormData.address),
@@ -282,6 +291,7 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     emergency_contact_mobile: cleanString(pilgrimFormData.emergencyContactPhone),
     emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
     preferred_contact_method: null,
+    use_main_booker_data: useMainBookerData,
   };
 }
 

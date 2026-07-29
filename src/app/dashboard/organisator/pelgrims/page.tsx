@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { mapPersonTypeLabelToDependentLabel } from '@/lib/utils/dependent-pilgrim-label';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -26,6 +27,8 @@ interface TripPilgrimEntry {
 
 interface PilgrimWithTrips extends Pilgrim {
   trip_pilgrims?: TripPilgrimEntry[];
+  // Absent = not a dependent (no badge). Present (incl. null) = dependent.
+  dependent_person_type_label?: string | null;
 }
 
 function paginationButtonClass(disabled: boolean): string {
@@ -65,6 +68,24 @@ function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
       )}
     </div>
   );
+}
+
+function DependentBadge({ personTypeLabel }: { personTypeLabel: string | null | undefined }) {
+  return (
+    <span className="inline-flex rounded-full bg-amber-100 px-2 text-xs leading-5 font-semibold text-amber-800">
+      {mapPersonTypeLabelToDependentLabel(personTypeLabel)}
+    </span>
+  );
+}
+
+function PilgrimEmailCell({ pilgrim }: { pilgrim: PilgrimWithTrips }) {
+  const isDependent = pilgrim.dependent_person_type_label !== undefined;
+
+  if (isDependent) {
+    return <DependentBadge personTypeLabel={pilgrim.dependent_person_type_label} />;
+  }
+
+  return <>{pilgrim.email}</>;
 }
 
 function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
@@ -152,7 +173,7 @@ export default function PelgrimsPage() {
     },
     {
       header: 'E-mailadres',
-      render: (pilgrim) => pilgrim.email,
+      render: (pilgrim) => <PilgrimEmailCell pilgrim={pilgrim} />,
       sortable: true,
       field: 'email',
     },
