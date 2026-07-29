@@ -842,14 +842,16 @@ export default function GroupDetailPage() {
           );
           return;
         }
-        await movePilgrim.mutateAsync([pilgrimId, groupId, targetGroupId]);
+        await movePilgrim.mutateAsync([
+          { pilgrimId, fromGroupId: groupId, toGroupId: targetGroupId, tripId },
+        ]);
       } catch {
         setError('Er is een fout opgetreden bij het verplaatsen van de pelgrim');
       } finally {
         setMovingPilgrim(null);
       }
     },
-    [availableGroups, trip, groupId, movePilgrim],
+    [availableGroups, trip, groupId, movePilgrim, tripId],
   );
 
   const handleAddPilgrimClick = useCallback(() => {
@@ -869,14 +871,14 @@ export default function GroupDetailPage() {
           setError(capacityError);
           return;
         }
-        await assignPilgrim.mutateAsync([groupId, pilgrimId]);
+        await assignPilgrim.mutateAsync([{ groupId, pilgrimId, tripId }]);
       } catch {
         setError('Er is een fout opgetreden bij het toevoegen van de pelgrim');
       } finally {
         setAddingPilgrim(null);
       }
     },
-    [pilgrims.length, trip, groupId, assignPilgrim],
+    [pilgrims.length, trip, groupId, assignPilgrim, tripId],
   );
 
   // ---------------------------------------------------------------------------

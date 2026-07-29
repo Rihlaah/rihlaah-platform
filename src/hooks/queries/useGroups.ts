@@ -109,7 +109,7 @@ export function useAssignPilgrimToGroup(tripId: string) {
   return useMutation({
     mutationFn: (args: Parameters<typeof groupService.assignPilgrim>) =>
       groupService.assignPilgrim(...args),
-    onSuccess: (_data, args) => invalidateGroupMembership(queryClient, tripId, args[1]),
+    onSuccess: (_data, args) => invalidateGroupMembership(queryClient, tripId, args[0].pilgrimId),
   });
 }
 
@@ -129,6 +129,6 @@ export function useMovePilgrimToGroup(tripId: string) {
   return useMutation({
     mutationFn: (args: Parameters<typeof groupService.movePilgrimToGroup>) =>
       groupService.movePilgrimToGroup(...args),
-    onSuccess: (_data, args) => invalidateGroupMembership(queryClient, tripId, args[0]),
+    onSuccess: (_data, args) => invalidateGroupMembership(queryClient, tripId, args[0].pilgrimId),
   });
 }
