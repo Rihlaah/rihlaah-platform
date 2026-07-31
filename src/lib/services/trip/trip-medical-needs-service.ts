@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { parseMedicalConditionsList } from '@/lib/utils/medical-conditions';
 
 export interface MedicalCondition {
   condition: string;
@@ -26,13 +27,6 @@ interface TripPilgrimRow {
   pilgrim: PilgrimMedicalData | null;
 }
 
-function splitMedicalConditions(rawConditions: string): string[] {
-  return rawConditions
-    .split(/[,;.\n\r]+/)
-    .map((condition) => condition.trim())
-    .filter((condition) => condition.length > 0);
-}
-
 function normalizeConditionName(condition: string): string {
   return condition.charAt(0).toUpperCase() + condition.slice(1).toLowerCase();
 }
@@ -41,7 +35,7 @@ function aggregateConditionsFromPilgrim(
   conditions: string,
   conditionsMap: Map<string, number>,
 ): void {
-  const splitConditions = splitMedicalConditions(conditions);
+  const splitConditions = parseMedicalConditionsList(conditions);
   for (const condition of splitConditions) {
     const normalized = normalizeConditionName(condition);
     conditionsMap.set(normalized, (conditionsMap.get(normalized) ?? 0) + 1);
