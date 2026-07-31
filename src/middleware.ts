@@ -21,6 +21,7 @@ const PUBLIC_PATHS = [
   '/favicon.ico',
   '/forgot-password',
   '/reset-password',
+  '/reset-app',
 ];
 
 const ADMIN_PATH_PREFIX = '/dashboard/admin';
