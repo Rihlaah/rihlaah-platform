@@ -3,6 +3,7 @@ import 'server-only';
 import { FlightLookupError } from '../types';
 import { flightaware } from './flightaware';
 import { flightstats } from './flightstats';
+import { flightview } from './flightview';
 
 import type { FlightData, ProviderLookup, ProviderLookupInput } from '../types';
 
@@ -14,6 +15,7 @@ interface NamedProvider {
 }
 
 const PROVIDERS: NamedProvider[] = [
+  { name: 'flightview', lookup: flightview },
   { name: 'flightstats', lookup: flightstats },
   { name: 'flightaware', lookup: flightaware },
 ];
