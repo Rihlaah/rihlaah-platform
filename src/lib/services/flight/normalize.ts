@@ -90,7 +90,7 @@ export function parseFlightNumber(raw: string): ParsedFlightNumber {
   const match = raw
     .trim()
     .toUpperCase()
-    .match(/^([A-Z]{2})(\d{1,4}[A-Z]?)$/);
+    .match(/^([A-Z][A-Z0-9]|[0-9][A-Z])(\d{1,4}[A-Z]?)$/);
 
   if (!match) {
     throw new FlightLookupError(
