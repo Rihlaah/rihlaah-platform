@@ -58,16 +58,6 @@ function extractBootstrapJson(html: string): FlightAwareBootstrap | null {
   }
 }
 
-function pickFirstFlight(bootstrap: FlightAwareBootstrap): FlightAwareFlight | null {
-  const flightsMap = bootstrap.flights ?? {};
-  const firstKey = Object.keys(flightsMap)[0];
-  if (!firstKey) {
-    return null;
-  }
-  const entries = flightsMap[firstKey]?.activityLog?.flights ?? [];
-  return entries[0] ?? null;
-}
-
 function pickScheduled(times: FlightAwareTimes | undefined): number | null {
   return times?.scheduled ?? times?.estimated ?? times?.actual ?? null;
 }
@@ -77,6 +67,41 @@ function stripTimeZonePrefix(tz: string | undefined): string | undefined {
     return undefined;
   }
   return tz.startsWith(TZ_PREFIX) ? tz.slice(1) : tz;
+}
+
+function localDateString(unixSeconds: number, timeZone: string): string | null {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(unixSeconds * UNIX_MS_MULTIPLIER));
+  } catch {
+    return null;
+  }
+}
+
+function matchesRequestedDate(flight: FlightAwareFlight, date: string): boolean {
+  const timeZone = stripTimeZonePrefix(flight.origin?.TZ);
+  const scheduled = pickScheduled(flight.gateDepartureTimes);
+  if (!timeZone || !scheduled) {
+    return false;
+  }
+  return localDateString(scheduled, timeZone) === date;
+}
+
+function pickFlightForDate(
+  bootstrap: FlightAwareBootstrap,
+  date: string,
+): FlightAwareFlight | null {
+  const flightsMap = bootstrap.flights ?? {};
+  const firstKey = Object.keys(flightsMap)[0];
+  if (!firstKey) {
+    return null;
+  }
+  const entries = flightsMap[firstKey]?.activityLog?.flights ?? [];
+  return entries.find((flight) => matchesRequestedDate(flight, date)) ?? null;
 }
 
 function formatTimeInZone(unixSeconds: number | null, timeZone: string | undefined): string {
@@ -138,7 +163,7 @@ export const flightaware: ProviderLookup = async ({ carrierCode, flightNum, date
     if (!bootstrap) {
       return null;
     }
-    const flight = pickFirstFlight(bootstrap);
+    const flight = pickFlightForDate(bootstrap, date);
     if (!flight || !flight.origin?.iata || !flight.destination?.iata) {
       return null;
     }

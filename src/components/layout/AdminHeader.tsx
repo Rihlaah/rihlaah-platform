@@ -32,15 +32,16 @@ function isBeheerActive(currentPage: AdminPage) {
   return BEHEER_PAGES.includes(currentPage);
 }
 
+const NAV_LINK_BASE_CLASS =
+  'text-base font-medium text-gray-700 hover:text-gray-900 transition-colors px-3 py-2 rounded-md';
+
 function getNavLinkClass(currentPage: AdminPage, page: string) {
-  const baseClass =
-    'text-base font-medium text-gray-700 hover:text-gray-900 transition-colors px-3 py-2 rounded-md';
   const isActive = currentPage === page || (page === 'beheer' && isBeheerActive(currentPage));
 
   if (isActive) {
-    return `${baseClass} text-yellow-600 bg-yellow-50`;
+    return `${NAV_LINK_BASE_CLASS} text-yellow-600 bg-yellow-50`;
   }
-  return baseClass;
+  return NAV_LINK_BASE_CLASS;
 }
 
 function BeheerDropdownPanel({
@@ -108,6 +109,20 @@ function BeheerDropdown({
   );
 }
 
+function CrmNavLink() {
+  const crmUrl = process.env.NEXT_PUBLIC_CRM_URL;
+
+  if (!crmUrl) {
+    return null;
+  }
+
+  return (
+    <a href={crmUrl} target="_blank" rel="noopener noreferrer" className={NAV_LINK_BASE_CLASS}>
+      CRM
+    </a>
+  );
+}
+
 function AdminNavLinks({
   currentPage,
   activeDropdown,
@@ -139,6 +154,7 @@ function AdminNavLinks({
       >
         Gebruikers
       </Link>
+      <CrmNavLink />
       <BeheerDropdown
         currentPage={currentPage}
         isOpen={activeDropdown === 'beheer'}
