@@ -38,6 +38,39 @@ const SV214_INPUT = {
   direction: 'heen',
 };
 
+const WRONG_DATE_FLIGHT = {
+  origin: {
+    iata: 'AMS',
+    altIdent: 'AMS',
+    friendlyName: 'Amsterdam Schiphol',
+    TZ: ':Europe/Amsterdam',
+  },
+  destination: {
+    iata: 'JED',
+    altIdent: 'JED',
+    friendlyName: "King Abdulaziz Int'l",
+    TZ: ':Asia/Riyadh',
+  },
+  // 2026-05-18 15:55 Europe/Amsterdam — one day before the requested date.
+  gateDepartureTimes: { scheduled: 1779112500, estimated: null, actual: null },
+  gateArrivalTimes: { scheduled: 1779133500, estimated: null, actual: null },
+  takeoffTimes: { scheduled: 1779113100 },
+  landingTimes: { scheduled: 1779132900 },
+};
+
+const MULTI_DATE_BOOTSTRAP = {
+  flights: {
+    'SVA214-1778998620-airline-1562p:0': {
+      activityLog: {
+        flights: [
+          WRONG_DATE_FLIGHT,
+          SV214_BOOTSTRAP.flights['SVA214-1778998620-airline-1562p:0'].activityLog.flights[0],
+        ],
+      },
+    },
+  },
+};
+
 function buildHtml(bootstrap: unknown): string {
   return `<!DOCTYPE html><html><body><script>
     var trackpollBootstrap = ${JSON.stringify(bootstrap)};
@@ -113,6 +146,23 @@ describe('flightaware provider — SV214 happy path on 2026-05-19', () => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
     expect(headers['user-agent']).toMatch(/Mozilla/);
   });
+
+  it('picks the activity log entry matching the requested date, ignoring other dates', async () => {
+    stubFetchOk(buildHtml(MULTI_DATE_BOOTSTRAP));
+
+    const result = await flightaware(SV214_INPUT);
+
+    expect(result).toEqual({
+      flight_number: 'SV214',
+      airline: 'Saudia',
+      departure_airport: 'Amsterdam - Amsterdam Airport Schiphol',
+      departure_time: '15:55',
+      arrival_airport: 'Jeddah - King Abdulaziz International Airport',
+      arrival_time: '22:45',
+      flight_type: 'direct',
+      direction: 'heen',
+    });
+  });
 });
 
 describe('flightaware provider — failure modes fall back to null', () => {
@@ -164,6 +214,18 @@ describe('flightaware provider — failure modes fall back to null', () => {
 
   it('returns null when fetch itself throws (network error)', async () => {
     stubFetchThrowing();
+    expect(await flightaware(SV214_INPUT)).toBeNull();
+  });
+
+  it('returns null when no activity log entry matches the requested date', async () => {
+    const onlyWrongDate = {
+      flights: {
+        'SVA214-1778998620-airline-1562p:0': {
+          activityLog: { flights: [WRONG_DATE_FLIGHT] },
+        },
+      },
+    };
+    stubFetchOk(buildHtml(onlyWrongDate));
     expect(await flightaware(SV214_INPUT)).toBeNull();
   });
 });
