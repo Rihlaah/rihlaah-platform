@@ -2,6 +2,8 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
+import { appHostnameFor, bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const INTERNAL_PREFIXES = ['/api/internal', '/api/webhooks', '/api/cron'];
@@ -42,6 +44,44 @@ function isPublicRoute(pathname: string): boolean {
 
 function isAdminRoute(pathname: string): boolean {
   return pathname.startsWith(ADMIN_PATH_PREFIX) || pathname.startsWith(ADMIN_API_PREFIX);
+}
+
+// Booking hosts (book.rihlaah.com and friends) serve the public booking flow
+// with the branded URL left in the address bar. The host header is the source
+// of truth — nextUrl.hostname can be normalized by the platform.
+function urlOnHost(request: NextRequest, host: string, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.host = host;
+  url.pathname = pathname;
+  return url;
+}
+
+function appHostUrl(request: NextRequest, bookingHost: string) {
+  const appHostname = appHostnameFor(bookingHost);
+  const port = bookingHost.split(':')[1];
+  const targetHost = port ? `${appHostname}:${port}` : appHostname;
+  return urlOnHost(request, targetHost, request.nextUrl.pathname);
+}
+
+function bookingRewrite(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  return NextResponse.rewrite(url);
+}
+
+function handleBookingHost(request: NextRequest, host: string) {
+  const action = bookingHostAction(request.nextUrl.pathname);
+
+  if (action.kind === 'rewrite') {
+    return bookingRewrite(request, action.path);
+  }
+  if (action.kind === 'redirect') {
+    return NextResponse.redirect(urlOnHost(request, host, action.path), 308);
+  }
+  if (action.kind === 'app-host') {
+    return NextResponse.redirect(appHostUrl(request, host), 302);
+  }
+  return NextResponse.next();
 }
 
 function createLoginRedirect(request: NextRequest, params?: Record<string, string>) {
@@ -130,6 +170,11 @@ function createSupabaseMiddlewareClient(
 }
 
 export async function middleware(request: NextRequest) {
+  const host = request.headers.get('host') ?? '';
+  if (isBookingHost(host)) {
+    return handleBookingHost(request, host);
+  }
+
   if (isInternalRoute(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
