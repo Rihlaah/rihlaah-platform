@@ -1,3 +1,4 @@
+import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 // ── Types ───────────────────────────────────────────────────────────────
@@ -79,8 +80,7 @@ export async function uploadDraftDocument(params: UploadDraftParams): Promise<Up
   await verifyPilgrimBelongsToBooking(bookingPilgrimId, bookingId);
 
   const filePath = buildFilePath(bookingPilgrimId, file.name);
-  await uploadFileToStorage(filePath, file);
-  const publicUrl = getPublicUrl(filePath);
+  const publicUrl = await uploadEncryptedDraftDocument(filePath, file);
 
   await updatePilgrimDocumentUrl(bookingPilgrimId, publicUrl, filePath);
 
@@ -139,25 +139,23 @@ function buildFilePath(bookingPilgrimId: string, originalFileName: string): stri
   return `drafts/${bookingPilgrimId}/${timestamp}_${sanitizedName}`;
 }
 
-async function uploadFileToStorage(filePath: string, file: File): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-
-  const { error } = await supabase.storage.from('pilgrim-documents').upload(filePath, buffer, {
-    contentType: file.type,
-    upsert: false,
-  });
-
-  if (error) {
-    throw new Error(`Fout bij het uploaden van het document: ${error.message}`);
+/**
+ * Uploads the draft passport through the `document-upload` Edge Function so
+ * it is encrypted at rest (card #157). Returns the public URL, which keeps
+ * the exact shape previously produced by `getPublicUrl()`.
+ */
+async function uploadEncryptedDraftDocument(filePath: string, file: File): Promise<string> {
+  try {
+    const uploaded = await uploadDocument({
+      bucket: 'pilgrim-documents',
+      path: filePath,
+      file,
+    });
+    return uploaded.publicUrl;
+  } catch (uploadError) {
+    console.error('[draft-service] document upload failed:', uploadError);
+    throw new Error('Fout bij het uploaden van het document', { cause: uploadError });
   }
-}
-
-function getPublicUrl(filePath: string): string {
-  const supabase = getSupabaseAdmin();
-  const { data } = supabase.storage.from('pilgrim-documents').getPublicUrl(filePath);
-  return data.publicUrl;
 }
 
 async function updatePilgrimDocumentUrl(
