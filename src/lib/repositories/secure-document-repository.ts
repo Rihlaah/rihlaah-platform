@@ -1,5 +1,3 @@
-import { supabase } from '@/lib/supabase/client';
-
 /**
  * Data access for the encrypted-document Edge Functions (card #157).
  *
@@ -58,7 +56,13 @@ function getServiceRoleKey(): string {
   return key;
 }
 
+/**
+ * Loaded on demand: `viewDocument` only ever runs in the browser, while
+ * `uploadDocument` is called from server code that must not instantiate a
+ * browser Supabase client at module load.
+ */
 async function getSessionAccessToken(): Promise<string> {
+  const { supabase } = await import('@/lib/supabase/client');
   const { data } = await supabase.auth.getSession();
   const accessToken = data.session?.access_token;
   if (!accessToken) {
