@@ -50,6 +50,12 @@ async function downloadDraftFile(
   return data;
 }
 
+/**
+ * Moves already-stored bytes from `drafts/` to their final path. This is a
+ * byte-for-byte copy of what `downloadDraftFile` returned, so an encrypted
+ * object stays encrypted — it must NOT go through the `document-upload`
+ * Edge Function, which would encrypt the ciphertext a second time (#157).
+ */
 async function uploadToFinalLocation(
   supabase: SupabaseClient,
   finalPath: string,
