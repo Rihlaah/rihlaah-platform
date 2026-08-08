@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Check } from 'lucide-react';
 
+import { resolveOrganizerGuardRedirect } from '@/lib/auth/dashboard-guard';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -207,18 +208,24 @@ function MeldingenContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const { data: currentUser, isPending: isUserPending } = useCurrentUser();
+  const { data: currentUser, isPending: isUserPending, isError: isUserError } = useCurrentUser();
   const organizationId = resolveOrganizationId(currentUser);
   const isOrganizer = resolveIsOrganizer(currentUser);
 
+  // Second gate only — src/middleware.ts already blocks unauthenticated requests.
+  // `replace` keeps the back-stack intact so Back returns to the dashboard
+  // instead of replaying a stale guard failure (Trello #108).
   useEffect(() => {
-    if (isUserPending) {
-      return;
+    const redirectTarget = resolveOrganizerGuardRedirect({
+      isPending: isUserPending,
+      isError: isUserError,
+      user: currentUser,
+      isOrganizer,
+    });
+    if (redirectTarget) {
+      router.replace(redirectTarget);
     }
-    if (!currentUser || !isOrganizer) {
-      router.push('/login');
-    }
-  }, [isUserPending, currentUser, isOrganizer, router]);
+  }, [isUserPending, isUserError, currentUser, isOrganizer, router]);
 
   const isHistorieTab = activeTab === 'historie';
   const alertsQuery = useAlerts(organizationId, isHistorieTab);
