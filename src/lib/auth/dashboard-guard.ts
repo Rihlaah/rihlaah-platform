@@ -24,29 +24,56 @@ export function isSignedOutAuthEvent(event: AuthChangeEvent): boolean {
   return event === 'SIGNED_OUT';
 }
 
-/** Where an organizer-only page should send the current visitor, if anywhere. */
-export type OrganizerGuardRedirect = '/login' | '/dashboard' | null;
+/** Where a dashboard page should send the current visitor, if anywhere. */
+export type DashboardGuardRedirect = '/login' | '/dashboard' | null;
 
-export interface OrganizerGuardState {
+export interface DashboardGuardState {
   /** The current-user query has not resolved yet. */
   isPending: boolean;
   /** The current-user query failed — a transient result, not proof of sign-out. */
   isError: boolean;
   /** Resolved user row, or `null` when there is definitively no signed-in user. */
   user: unknown;
-  /** Whether that user carries the `organizer` role. */
-  isOrganizer: boolean;
+  /**
+   * Whether the resolved user may view this page. Pages that gate on a role
+   * pass their own check; pages that only require a signed-in user omit it.
+   */
+  hasRequiredRole?: boolean;
 }
 
-export function resolveOrganizerGuardRedirect(state: OrganizerGuardState): OrganizerGuardRedirect {
-  if (state.isPending || state.isError) {
+export function resolveDashboardGuardRedirect({
+  isPending,
+  isError,
+  user,
+  hasRequiredRole = true,
+}: DashboardGuardState): DashboardGuardRedirect {
+  if (isPending || isError) {
     return null;
   }
-  if (!state.user) {
+  if (!user) {
     return '/login';
   }
-  if (!state.isOrganizer) {
-    return '/dashboard';
+  return hasRequiredRole ? null : '/dashboard';
+}
+
+/** Outcome of an awaited `supabase.auth.getUser()` call. */
+export interface AuthUserLookup {
+  /** The auth user the lookup returned, if any. */
+  user: unknown;
+  /** The error the lookup returned, if any. */
+  error: unknown;
+}
+
+/**
+ * Where an `await supabase.auth.getUser()` result should send the visitor.
+ *
+ * A failed lookup (offline, 5xx from GoTrue) resolves to a null user just like
+ * a real sign-out does, so it must not be treated as one — the middleware owns
+ * the authoritative gate.
+ */
+export function resolveAuthLookupRedirect({ user, error }: AuthUserLookup): '/login' | null {
+  if (error) {
+    return null;
   }
-  return null;
+  return user ? null : '/login';
 }

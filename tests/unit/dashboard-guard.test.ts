@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { isSignedOutAuthEvent, resolveOrganizerGuardRedirect } from '@/lib/auth/dashboard-guard';
+import {
+  isSignedOutAuthEvent,
+  resolveAuthLookupRedirect,
+  resolveDashboardGuardRedirect,
+} from '@/lib/auth/dashboard-guard';
 
-import type { OrganizerGuardState } from '@/lib/auth/dashboard-guard';
+import type { DashboardGuardState } from '@/lib/auth/dashboard-guard';
 import type { AuthChangeEvent } from '@supabase/supabase-js';
 
 const ORGANIZER = { id: 'user-1', role: ['organizer'] };
 const PILGRIM = { id: 'user-2', role: ['pilgrim'] };
 
-function guardState(overrides: Partial<OrganizerGuardState> = {}): OrganizerGuardState {
+function guardState(overrides: Partial<DashboardGuardState> = {}): DashboardGuardState {
   return {
     isPending: false,
     isError: false,
     user: ORGANIZER,
-    isOrganizer: true,
     ...overrides,
   };
 }
@@ -36,40 +39,58 @@ describe('isSignedOutAuthEvent', () => {
   });
 });
 
-describe('resolveOrganizerGuardRedirect', () => {
+describe('resolveDashboardGuardRedirect', () => {
   it('stays put while the current-user query is still pending', () => {
-    expect(resolveOrganizerGuardRedirect(guardState({ isPending: true, user: undefined }))).toBe(
+    expect(resolveDashboardGuardRedirect(guardState({ isPending: true, user: undefined }))).toBe(
       null,
     );
   });
 
   it('stays put when the current-user query failed transiently', () => {
-    expect(resolveOrganizerGuardRedirect(guardState({ isError: true, user: undefined }))).toBe(
+    expect(resolveDashboardGuardRedirect(guardState({ isError: true, user: undefined }))).toBe(
       null,
     );
   });
 
-  it('keeps a resolved organizer on the page', () => {
-    expect(resolveOrganizerGuardRedirect(guardState())).toBe(null);
+  it('keeps a resolved user on the page', () => {
+    expect(resolveDashboardGuardRedirect(guardState())).toBe(null);
   });
 
   it('sends a resolved signed-out visitor to /login', () => {
-    expect(resolveOrganizerGuardRedirect(guardState({ user: null, isOrganizer: false }))).toBe(
-      '/login',
-    );
+    expect(resolveDashboardGuardRedirect(guardState({ user: null }))).toBe('/login');
   });
 
-  it('sends a signed-in non-organizer to the dispatcher, not to /login', () => {
-    expect(resolveOrganizerGuardRedirect(guardState({ user: PILGRIM, isOrganizer: false }))).toBe(
-      '/dashboard',
-    );
+  it('lets a signed-in user through on pages that do not gate on a role', () => {
+    expect(resolveDashboardGuardRedirect(guardState({ user: PILGRIM }))).toBe(null);
   });
 
-  it('does not redirect a pending non-organizer before the role is known', () => {
+  it('sends a signed-in user without the required role to the dispatcher, not to /login', () => {
     expect(
-      resolveOrganizerGuardRedirect(
-        guardState({ isPending: true, user: undefined, isOrganizer: false }),
+      resolveDashboardGuardRedirect(guardState({ user: PILGRIM, hasRequiredRole: false })),
+    ).toBe('/dashboard');
+  });
+
+  it('does not redirect on a pending role check before the role is known', () => {
+    expect(
+      resolveDashboardGuardRedirect(
+        guardState({ isPending: true, user: undefined, hasRequiredRole: false }),
       ),
     ).toBe(null);
+  });
+});
+
+describe('resolveAuthLookupRedirect', () => {
+  it('sends a confirmed signed-out visitor to /login', () => {
+    expect(resolveAuthLookupRedirect({ user: null, error: null })).toBe('/login');
+  });
+
+  it('keeps a signed-in visitor on the page', () => {
+    expect(resolveAuthLookupRedirect({ user: ORGANIZER, error: null })).toBe(null);
+  });
+
+  // GoTrue returns { user: null, error } when it cannot answer — indistinguishable
+  // from a sign-out unless the error is inspected.
+  it('stays put when the lookup itself failed', () => {
+    expect(resolveAuthLookupRedirect({ user: null, error: new Error('fetch failed') })).toBe(null);
   });
 });
