@@ -7,7 +7,7 @@ import { getUserData } from './user-data';
 import type { UserWithOrganization } from '@/lib/types';
 
 interface AppRouter {
-  push: (path: string) => void;
+  replace: (path: string) => void;
 }
 
 const DASHBOARD_PATHS: Record<string, string> = {
@@ -52,6 +52,13 @@ export async function checkUserRole(requiredRole: string): Promise<UserWithOrgan
   }
 }
 
+/**
+ * Sends the visitor to the dashboard for their active role.
+ *
+ * Navigates with `replace`: this is a dispatcher, so the page it forwards from
+ * must not stay in the back-stack — Back would land on it and re-dispatch
+ * (Trello #108).
+ */
 export async function redirectToRoleDashboard(router: AppRouter): Promise<void> {
   try {
     const {
@@ -59,19 +66,19 @@ export async function redirectToRoleDashboard(router: AppRouter): Promise<void> 
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push('/login');
+      router.replace('/login');
       return;
     }
 
     const dbUser = await getUserData(user.id);
     if (!dbUser) {
-      router.push('/login');
+      router.replace('/login');
       return;
     }
 
     const roleToUse = resolveActiveRole(dbUser);
-    router.push(getDashboardPath(roleToUse));
+    router.replace(getDashboardPath(roleToUse));
   } catch {
-    router.push('/login');
+    router.replace('/login');
   }
 }
