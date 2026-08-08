@@ -12,19 +12,19 @@ export interface CheckerResult {
   error?: string;
 }
 
-interface BookingPayment {
+export interface BookingPayment {
   id: string;
   amount: number | null;
   stripe_status: string | null;
-  payment_provider: string | null;
+  payment_type: string | null;
 }
 
-interface TripRef {
+export interface TripRef {
   id: string;
   start_date: string;
 }
 
-interface OverdueBooking {
+export interface OverdueBooking {
   id: string;
   booking_number: string;
   total_amount: number | null;
@@ -34,21 +34,20 @@ interface OverdueBooking {
   booking_payments: BookingPayment[];
 }
 
-function isPaymentSuccessful(payment: BookingPayment): boolean {
-  if (payment.stripe_status) {
-    return payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded';
-  }
-  if (
-    payment.payment_provider === 'cash' ||
-    payment.payment_provider === 'contant' ||
-    payment.payment_provider === 'imported'
-  ) {
-    return true;
-  }
-  return true;
+// Source of truth: rpc_check_and_update_booking_payment_status
+// (rihlaah-backend supabase/migrations/20240101_initial_schema.sql) counts a
+// payment only when it succeeded, isn't a refund, and has a positive amount.
+// Default is deny — a NULL/unknown stripe_status (e.g. an imported booking's
+// payment row) never counts as paid here.
+export function isPaymentSuccessful(payment: BookingPayment): boolean {
+  const isSuccessfulStatus =
+    payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded';
+  const isNotRefund = payment.payment_type !== 'refund';
+  const hasPositiveAmount = (payment.amount ?? 0) > 0;
+  return isSuccessfulStatus && isNotRefund && hasPositiveAmount;
 }
 
-function calculateOutstandingBalance(booking: OverdueBooking): number {
+export function calculateOutstandingBalance(booking: OverdueBooking): number {
   const successfulPayments = (booking.booking_payments ?? []).filter(isPaymentSuccessful);
   const totalPaid = successfulPayments.reduce(
     (sum, payment) => sum + (Number(payment.amount) || 0),
@@ -135,7 +134,7 @@ async function fetchUnpaidConfirmedBookings(): Promise<OverdueBooking[] | null> 
     .select(
       `id, booking_number, total_amount, organization_id, trip_id,
        trip:trips!inner(id, start_date),
-       booking_payments(id, amount, stripe_status, payment_provider)`,
+       booking_payments(id, amount, stripe_status, payment_type)`,
     )
     .eq('booking_status', 'confirmed')
     .neq('payment_status', 'paid');
