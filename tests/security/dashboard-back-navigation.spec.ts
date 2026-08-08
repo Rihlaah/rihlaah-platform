@@ -4,6 +4,8 @@ import type { Page } from '@playwright/test';
 
 // Session-integrity regression for Trello #108: pressing browser Back on
 // /dashboard/organisator/meldingen bounced a signed-in organizer to /login.
+// The same racy guard lived on every other dashboard page, so the assertions
+// below run against a spread of them, not just meldingen.
 //
 // This lives in the security suite because that is the only Playwright config
 // wired with real Supabase credentials and run on every PR — tests/e2e still
@@ -17,6 +19,20 @@ const ORGANIZER_USER = {
 
 const ORGANIZER_DASHBOARD_PATH = '/dashboard/organisator';
 const MELDINGEN_PATH = '/dashboard/organisator/meldingen';
+
+/**
+ * One page per shape the old guard came in: the `useCurrentUser` list guard, a
+ * detail page, a page whose guard lived in an extracted hook, and the page the
+ * bug was reported on.
+ */
+const GUARDED_PATHS = [
+  MELDINGEN_PATH,
+  '/dashboard/organisator/pelgrims',
+  '/dashboard/organisator/reizen',
+  '/dashboard/organisator/boekingen/overzicht',
+  '/dashboard/organisator/begeleiders',
+  '/dashboard/organisator/profiel',
+];
 
 /** How long a guard bounce needs to be absent before we call the URL settled. */
 const SETTLE_MS = 2_000;
@@ -44,7 +60,7 @@ async function expectSettledOn(page: Page, expectedPath: string): Promise<void> 
   expect(currentPath(page)).toBe(expectedPath);
 }
 
-test.describe('Organizer meldingen — back-navigation (regression #108)', () => {
+test.describe('Dashboard back-navigation (regression #108)', () => {
   test('Back from meldingen returns to the organizer dashboard and stays there', async ({
     page,
   }) => {
@@ -68,5 +84,25 @@ test.describe('Organizer meldingen — back-navigation (regression #108)', () =>
 
     await page.reload();
     await expectSettledOn(page, MELDINGEN_PATH);
+  });
+
+  // One login for the whole sweep: each iteration re-enters from the dashboard,
+  // so the entry Back must land on is always the dashboard.
+  test('Back never lands on /login from any guarded dashboard page', async ({ page }) => {
+    test.slow();
+    await loginAsOrganizer(page);
+
+    for (const path of GUARDED_PATHS) {
+      await test.step(`Back from ${path}`, async () => {
+        await page.goto(ORGANIZER_DASHBOARD_PATH);
+        await expectSettledOn(page, ORGANIZER_DASHBOARD_PATH);
+
+        await page.goto(path);
+        await expectSettledOn(page, path);
+
+        await page.goBack();
+        await expectSettledOn(page, ORGANIZER_DASHBOARD_PATH);
+      });
+    }
   });
 });
