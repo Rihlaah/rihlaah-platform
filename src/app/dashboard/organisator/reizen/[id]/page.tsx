@@ -48,6 +48,7 @@ import {
   useTripDetails,
   useTripSchedule,
 } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -485,12 +486,7 @@ export default function TripDetailPage() {
     setCurrentPage(1); // Reset to first page when sorting changes
   };
 
-  // Redirect stays in the page; useCurrentUser only caches the auth waterfall.
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   // Organization slug — no matching query hook, kept as a direct read.
   useEffect(() => {

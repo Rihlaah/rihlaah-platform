@@ -48,6 +48,7 @@ import {
   useUpdatePilgrimRelationship,
   useUpdatePilgrimUserStatus,
 } from '@/hooks/queries/usePilgrims';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
@@ -2515,12 +2516,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const isResettingPassword = resetPasswordMutation.isPending;
   const isReinviting = reinviteMutation.isPending;
 
-  // Redirect/role logic stays in the page per convention; useCurrentUser only caches the fetch.
-  useEffect(() => {
-    if (!isCurrentUserPending && !currentUser) {
-      router.push('/login');
-    }
-  }, [isCurrentUserPending, currentUser, router]);
+  useDashboardGuard();
 
   // Seed the edit buffer once from the first successful load (does not clobber
   // in-progress edits on later background refetches).

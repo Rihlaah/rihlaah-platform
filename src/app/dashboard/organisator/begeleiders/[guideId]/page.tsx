@@ -25,6 +25,7 @@ import {
   useUpdateGuideUserStatus,
   useUploadGuideDocument,
 } from '@/hooks/queries/useGuides';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
 
@@ -1671,12 +1672,7 @@ export default function GuideProfilePage() {
   const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
   const [deletingDocument, setDeletingDocument] = useState<string | null>(null);
 
-  // Redirect/role logic stays in the page per convention; useCurrentUser only caches the fetch.
-  useEffect(() => {
-    if (!isCurrentUserPending && !currentUser) {
-      router.push('/login');
-    }
-  }, [isCurrentUserPending, currentUser, router]);
+  useDashboardGuard();
 
   const loading = computeIsLoading({
     isCurrentUserPending,
