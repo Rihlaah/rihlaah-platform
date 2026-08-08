@@ -56,6 +56,30 @@ function getServiceRoleKey(): string {
   return key;
 }
 
+const MODERN_SECRET_KEY_PREFIX = 'sb_secret_';
+
+function isModernSecretKey(key: string): boolean {
+  return key.startsWith(MODERN_SECRET_KEY_PREFIX);
+}
+
+/**
+ * `SUPABASE_SERVICE_ROLE_KEY` may hold either the legacy service_role JWT
+ * (sent as `Authorization: Bearer <jwt>`) or a modern `sb_secret_...` key,
+ * which authenticates via the `apikey` header alone. Sending a modern key
+ * inside `Authorization: Bearer sb_secret_...` is rejected as an invalid
+ * JWT, so the two forms can't share one header.
+ */
+function buildUploadAuthHeaders(accessToken: string | undefined): Record<string, string> {
+  if (accessToken) {
+    return { Authorization: `Bearer ${accessToken}`, apikey: getAnonKey() };
+  }
+  const serviceKey = getServiceRoleKey();
+  if (isModernSecretKey(serviceKey)) {
+    return { apikey: serviceKey };
+  }
+  return { Authorization: `Bearer ${serviceKey}`, apikey: getAnonKey() };
+}
+
 /**
  * Loaded on demand: `viewDocument` only ever runs in the browser, while
  * `uploadDocument` is called from server code that must not instantiate a
@@ -176,10 +200,7 @@ function buildUploadFormData(params: UploadDocumentParams): FormData {
 export async function uploadDocument(params: UploadDocumentParams): Promise<UploadedDocument> {
   const response = await fetch(`${getSupabaseUrl()}${DOCUMENT_UPLOAD_PATH}`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${params.accessToken ?? getServiceRoleKey()}`,
-      apikey: getAnonKey(),
-    },
+    headers: buildUploadAuthHeaders(params.accessToken),
     body: buildUploadFormData(params),
   });
 

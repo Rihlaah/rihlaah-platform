@@ -208,6 +208,22 @@ describe('uploadDocument', () => {
     expect(getSessionMock).not.toHaveBeenCalled();
   });
 
+  it('authenticates server-side calls with a modern secret key via apikey, not Authorization', async () => {
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'sb_secret_abc123');
+    const { uploadDocument } = await importRepository();
+    const fetchMock = mockFetch(buildFakeResponse({ ok: true, status: HTTP_OK, json: {} }));
+
+    await uploadDocument({
+      bucket: 'guide-documents',
+      path: 'guide-documents/abc.pdf',
+      file: file(),
+    });
+
+    const headers = lastRequestInit(fetchMock).headers as Record<string, string>;
+    expect(headers).toMatchObject({ apikey: 'sb_secret_abc123' });
+    expect(headers.Authorization).toBeUndefined();
+  });
+
   it('authenticates browser calls with the supplied session token', async () => {
     const { uploadDocument } = await importRepository();
     const fetchMock = mockFetch(buildFakeResponse({ ok: true, status: HTTP_OK, json: {} }));
