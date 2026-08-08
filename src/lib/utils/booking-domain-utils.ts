@@ -57,6 +57,21 @@ export function appHostnameFor(bookingHost: string): string {
   return APP_APEX_HOST;
 }
 
+// Only ever returns one of our own booking origins (or null) — the host
+// header can pick the environment, never an arbitrary return-URL target.
+export function bookingBaseUrlFor(host: string | null): string | null {
+  if (!host || !isBookingHost(host)) {
+    return null;
+  }
+  const hostname = hostnameOf(host);
+
+  if (hostname === LOCAL_BOOKING_HOST) {
+    return `http://${host.toLowerCase()}`;
+  }
+
+  return `https://${hostname}`;
+}
+
 export function bookingOriginFor(appOrigin: string): string | null {
   const url = new URL(appOrigin);
   const isAppHost = url.hostname === APP_APEX_HOST || url.hostname.endsWith(`.${APP_APEX_HOST}`);

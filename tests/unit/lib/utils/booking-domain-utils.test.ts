@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   appHostnameFor,
+  bookingBaseUrlFor,
   bookingHostAction,
   bookingOriginFor,
   buildBookingUrl,
@@ -78,6 +79,42 @@ describe('appHostnameFor', () => {
 
   it('falls back to the app apex for an unknown host', () => {
     expect(appHostnameFor('example.com')).toBe('app.rihlaah.com');
+  });
+});
+
+describe('bookingBaseUrlFor', () => {
+  it('returns the https origin for the booking apex', () => {
+    expect(bookingBaseUrlFor('book.rihlaah.com')).toBe('https://book.rihlaah.com');
+  });
+
+  it('keeps the environment label', () => {
+    expect(bookingBaseUrlFor('staging.book.rihlaah.com')).toBe('https://staging.book.rihlaah.com');
+    expect(bookingBaseUrlFor('test.book.rihlaah.com')).toBe('https://test.book.rihlaah.com');
+  });
+
+  it('strips an explicit port from real booking hosts', () => {
+    expect(bookingBaseUrlFor('book.rihlaah.com:443')).toBe('https://book.rihlaah.com');
+  });
+
+  it('uses http and keeps the port for the local booking host', () => {
+    expect(bookingBaseUrlFor('book.localhost:3000')).toBe('http://book.localhost:3000');
+    expect(bookingBaseUrlFor('book.localhost')).toBe('http://book.localhost');
+  });
+
+  it('matches case-insensitively', () => {
+    expect(bookingBaseUrlFor('BOOK.RIHLAAH.COM')).toBe('https://book.rihlaah.com');
+  });
+
+  it('returns null for app hosts, so the legacy base URL applies', () => {
+    expect(bookingBaseUrlFor('app.rihlaah.com')).toBeNull();
+    expect(bookingBaseUrlFor('test.app.rihlaah.com')).toBeNull();
+  });
+
+  it('returns null for non-booking hosts and a missing host', () => {
+    expect(bookingBaseUrlFor('notbook.rihlaah.com')).toBeNull();
+    expect(bookingBaseUrlFor('localhost:3000')).toBeNull();
+    expect(bookingBaseUrlFor(null)).toBeNull();
+    expect(bookingBaseUrlFor('')).toBeNull();
   });
 });
 
