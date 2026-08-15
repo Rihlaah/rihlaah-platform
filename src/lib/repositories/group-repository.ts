@@ -1,3 +1,4 @@
+import { reportRepositoryError } from '@/lib/observability/report-error';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
@@ -867,6 +868,7 @@ export const groupService = {
     const { data, error } = await client.from('group_pilgrims').insert(assignments).select();
 
     if (error) {
+      reportRepositoryError('group-repository.batchAssignPilgrims', error);
       throw error;
     }
 
@@ -887,6 +889,7 @@ export const groupService = {
       .single();
 
     if (error) {
+      reportRepositoryError('group-repository.assignPilgrim', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -901,6 +904,7 @@ export const groupService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (error) {
+      reportRepositoryError('group-repository.removePilgrim', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
