@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { hasRole } from '@/lib/helpers/role-utils';
 import { createOrganizationWithOrganizersAndUsers } from '@/lib/services/organization/organization-create-service';
 import { OrganizationBusinessRuleError } from '@/lib/services/organization/organization-errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -15,9 +16,16 @@ const RATE_LIMIT_MAX = 10;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const GENERIC_ERROR = 'Er is een fout opgetreden bij het opslaan van de organisatie.';
 
-// Derives created_by from the authenticated session cookie only. Middleware
-// already gated /api/admin/* to active admins, so this never trusts the body.
-async function resolveCreatedBy(): Promise<string | null> {
+interface CallerDbUser {
+  id: string;
+  role: string[];
+}
+
+// Resolves the caller's db user (id + role) from the authenticated session
+// cookie only, so created_by is never trusted from the body. Middleware
+// already gated /api/admin/* to active admins; the role check here is
+// defense-in-depth against a bypass of that gate.
+async function resolveCallerDbUser(): Promise<CallerDbUser | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -29,11 +37,11 @@ async function resolveCreatedBy(): Promise<string | null> {
 
   const { data } = await getSupabaseAdmin()
     .from('users')
-    .select('id')
+    .select('id, role')
     .eq('auth_user_id', user.id)
     .maybeSingle();
 
-  return (data?.id as string | undefined) ?? null;
+  return (data as CallerDbUser | null) ?? null;
 }
 
 export async function POST(request: NextRequest) {
@@ -48,18 +56,21 @@ export async function POST(request: NextRequest) {
       return apiError(API_ERRORS.RATE_LIMITED, 429);
     }
 
+    const caller = await resolveCallerDbUser();
+    if (!caller || !hasRole(caller.role, 'admin')) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const body = await request.json();
     const validation = validateBody(createOrganizationWithOrganizersSchema, body);
     if (!validation.success) {
       return validation.response;
     }
 
-    const createdBy = await resolveCreatedBy();
-
     const result = await createOrganizationWithOrganizersAndUsers({
       organization: validation.data.organization,
       organizers: validation.data.organizers,
-      createdBy,
+      createdBy: caller.id,
     });
 
     return NextResponse.json({
