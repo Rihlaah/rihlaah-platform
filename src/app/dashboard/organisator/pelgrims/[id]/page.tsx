@@ -14,6 +14,7 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
@@ -1633,9 +1634,9 @@ function DocumentRow({
       </td>
       <td className="px-6 py-4 font-medium whitespace-nowrap">
         <div className="flex items-center justify-end space-x-4" style={{ marginRight: '50px' }}>
-          <button
-            type="button"
-            onClick={() => window.open(doc.document_url, '_blank')}
+          <SecureDocumentViewButton
+            source="pilgrim_documents"
+            documentId={doc.id}
             className="text-yellow-400 transition-colors hover:text-yellow-500"
             title="Document bekijken"
           >
@@ -1658,7 +1659,7 @@ function DocumentRow({
                 d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
               />
             </svg>
-          </button>
+          </SecureDocumentViewButton>
           <div className="relative">
             <input
               type="file"

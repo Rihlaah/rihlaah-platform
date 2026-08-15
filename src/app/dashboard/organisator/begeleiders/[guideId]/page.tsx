@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase/client';
+import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -1172,13 +1173,14 @@ function DocumentRow({
       </td>
       <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
         <div className="flex items-center justify-end space-x-4" style={{ marginRight: '50px' }}>
-          <button
-            onClick={() => window.open(document.document_url, '_blank')}
+          <SecureDocumentViewButton
+            source="guide_documents"
+            documentId={document.id}
             className="text-yellow-400 transition-colors hover:text-yellow-500"
             title="Document bekijken"
           >
             <ViewDocumentIcon />
-          </button>
+          </SecureDocumentViewButton>
           <div className="relative flex items-center">
             <input
               type="file"
