@@ -10,6 +10,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { usePilgrims, usePilgrimsCount } from '@/hooks/queries/usePilgrims';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Pilgrim } from '@/lib/types';
 
@@ -103,7 +104,7 @@ function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
 }
 
 export default function PelgrimsPage() {
-  const { data: user, isPending: isUserPending } = useCurrentUser();
+  const { data: user } = useCurrentUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [sortField, setSortField] = useState<string | null>(null);
@@ -111,11 +112,7 @@ export default function PelgrimsPage() {
   const [page, setPage] = useState(0);
   const router = useRouter();
 
-  useEffect(() => {
-    if (!isUserPending && !user) {
-      router.push('/login');
-    }
-  }, [isUserPending, user, router]);
+  useDashboardGuard();
 
   useEffect(() => {
     const handler = setTimeout(() => {

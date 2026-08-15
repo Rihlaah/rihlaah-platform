@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { guideService } from '@/lib/database';
+import { hasRole } from '@/lib/helpers/role-utils';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -23,6 +24,7 @@ import {
   useUpdateGroup,
 } from '@/hooks/queries/useGroups';
 import { useTrip, useTripDetails } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Group, Guide, Pilgrim, Trip } from '@/lib/types';
 
@@ -691,27 +693,10 @@ export default function GroupDetailPage() {
   const movePilgrim = useMovePilgrimToGroup(tripId);
 
   // ---------------------------------------------------------------------------
-  // Auth (redirect + role gate stay in the page)
+  // Auth
   // ---------------------------------------------------------------------------
 
-  useEffect(() => {
-    if (userPending) {
-      return;
-    }
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    let active = true;
-    import('@/lib/helpers/role-utils').then(({ hasRole }) => {
-      if (active && !hasRole(user.role, 'organizer')) {
-        router.push('/login');
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [userPending, user, router]);
+  useDashboardGuard(hasRole(user?.role, 'organizer'));
 
   // Guide dropdown options: no matching query hook (useGuides returns an
   // enriched, differently-shaped projection), so keep the plain read.

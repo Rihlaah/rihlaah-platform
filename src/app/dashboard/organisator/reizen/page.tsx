@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { tripService } from '@/lib/database';
@@ -17,6 +17,7 @@ import StandardModal from '@/components/modals/StandardModal';
 import TripSettingsModal from '@/components/modals/TripSettingsModal';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Trip } from '@/lib/types';
 
@@ -213,11 +214,7 @@ export default function ReizenPage() {
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   const filteredTrips = filterTripsBySearch(trips, searchTerm);
   const sortedTrips = [...filteredTrips].sort(buildTripComparator(sortField, sortDirection));

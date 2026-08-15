@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Star, StarHalf } from 'lucide-react';
@@ -13,6 +13,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import { useFeedback } from '@/hooks/queries/useAlerts';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripList } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Column } from '@/components/dashboard/DashboardTable';
 
@@ -324,17 +325,10 @@ export default function FeedbackPage() {
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
 
-  const { data: currentUser, isPending: isUserPending } = useCurrentUser();
+  const { data: currentUser } = useCurrentUser();
   const organizationId = currentUser?.organization_id ?? null;
 
-  useEffect(() => {
-    if (isUserPending) {
-      return;
-    }
-    if (!currentUser) {
-      router.push('/login');
-    }
-  }, [isUserPending, currentUser, router]);
+  useDashboardGuard();
 
   const feedbackQuery = useFeedback(organizationId);
   const tripListQuery = useTripList(organizationId ?? '');

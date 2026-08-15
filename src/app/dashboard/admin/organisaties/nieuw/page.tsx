@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { isSignedOutAuthEvent, resolveAuthLookupRedirect } from '@/lib/auth/dashboard-guard';
 import { sendOrganizerActivationEmail } from '@/lib/services/auth/send-organizer-activation-email';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
@@ -67,24 +68,23 @@ export default function NewOrganizationPage() {
     const getUser = async () => {
       const {
         data: { user: authUser },
+        error: authError,
       } = await supabase.auth.getUser();
-
-      if (!authUser) {
-        router.push('/login');
-        setLoading(false);
-        return;
-      }
-
       setLoading(false);
+
+      const redirectTarget = resolveAuthLookupRedirect({ user: authUser, error: authError });
+      if (redirectTarget) {
+        router.replace(redirectTarget);
+      }
     };
 
     getUser();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || !session) {
-        router.push('/login');
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (isSignedOutAuthEvent(event)) {
+        router.replace('/login');
       }
     });
 

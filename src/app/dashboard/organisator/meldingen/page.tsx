@@ -11,6 +11,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import { useAlerts, useResolveAlert } from '@/hooks/queries/useAlerts';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { UserWithOrganization } from '@/lib/types';
 
@@ -209,16 +210,8 @@ function MeldingenContent() {
 
   const { data: currentUser, isPending: isUserPending } = useCurrentUser();
   const organizationId = resolveOrganizationId(currentUser);
-  const isOrganizer = resolveIsOrganizer(currentUser);
 
-  useEffect(() => {
-    if (isUserPending) {
-      return;
-    }
-    if (!currentUser || !isOrganizer) {
-      router.push('/login');
-    }
-  }, [isUserPending, currentUser, isOrganizer, router]);
+  useDashboardGuard(resolveIsOrganizer(currentUser));
 
   const isHistorieTab = activeTab === 'historie';
   const alertsQuery = useAlerts(organizationId, isHistorieTab);
