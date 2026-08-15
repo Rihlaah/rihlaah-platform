@@ -56,6 +56,10 @@ function makeUsersChain() {
       }
       return { data: matches[0], error: null };
     },
+    // Awaiting the chain directly (no single/maybeSingle) returns all matches —
+    // this backs fetchAllDbUserRows used by assertOrganizerOrAdminSession.
+    then: (resolve: (value: { data: UserRow[]; error: null }) => unknown) =>
+      resolve({ data: matchUserRows(filters), error: null }),
   };
   return chain;
 }
@@ -240,6 +244,36 @@ describe('assertOrgMembership', () => {
     ];
 
     await expect(assertOrgMembership(ORG_A)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('assertOrganizerOrAdminSession', () => {
+  it('returns an organizer row when the caller is staff in some org', async () => {
+    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      { id: 'org-row', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+    ];
+
+    const result = await assertOrganizerOrAdminSession();
+
+    expect(result.dbUserId).toBe('org-row');
+  });
+
+  it('throws 403 for a pilgrim-only session', async () => {
+    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+
+    await expect(assertOrganizerOrAdminSession()).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('throws 401 when there is no session', async () => {
+    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    authUser = null;
+
+    await expect(assertOrganizerOrAdminSession()).rejects.toMatchObject({ status: 401 });
   });
 });
 

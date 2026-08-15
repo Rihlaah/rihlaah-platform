@@ -159,6 +159,19 @@ async function fetchAnyDbUserRow(authUserId: string) {
   return data;
 }
 
+async function fetchAllDbUserRows(
+  authUserId: string,
+): Promise<Array<{ id: string; role: string[]; organization_id: string }>> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id, role, organization_id')
+    .eq('auth_user_id', authUserId);
+  if (error || !data) {
+    return [];
+  }
+  return data;
+}
+
 async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
@@ -250,6 +263,28 @@ export async function assertOrgMembership(organizationId: string): Promise<Authe
   }
 
   throw new OrgAccessError('Forbidden', 403);
+}
+
+/**
+ * Cookie-session staff guard for routes that are not scoped to one resource
+ * (e.g. creating an auth user, uploading a shared attachment). Requires the
+ * caller to be an organizer/admin in at least one org — a pilgrim-only session
+ * is rejected. Returns one of the caller's organizer/admin user rows.
+ * Throws `OrgAccessError` (401 no session / 403 not staff).
+ */
+export async function assertOrganizerOrAdminSession(): Promise<AuthenticatedUser> {
+  const authUserId = await fetchAuthUserId();
+  if (!authUserId) {
+    throw new OrgAccessError('Unauthorized', 401);
+  }
+
+  const rows = await fetchAllDbUserRows(authUserId);
+  const staffRow = rows.find((row) => hasAnyRole(row.role, ['organizer', 'admin']));
+  if (!staffRow) {
+    throw new OrgAccessError('Forbidden', 403);
+  }
+
+  return toAuthenticatedUser(authUserId, staffRow);
 }
 
 async function fetchAccommodationTripId(accommodationId: string): Promise<string | null> {
