@@ -1,9 +1,28 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { overwriteGuideDocument } from '@/lib/services/upload/upload-guide-service';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
+
+async function resolveGuideDocumentOrganizationId(documentId: string): Promise<string | null> {
+  const { data: document } = await getSupabaseAdmin()
+    .from('guide_documents')
+    .select('guide_id')
+    .eq('id', documentId)
+    .maybeSingle();
+  if (!document) {
+    return null;
+  }
+  const { data: guide } = await getSupabaseAdmin()
+    .from('guides')
+    .select('organization_id')
+    .eq('id', document.guide_id)
+    .maybeSingle();
+  return guide?.organization_id ?? null;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,6 +38,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Document ID is vereist' }, { status: 400 });
     }
 
+    const organizationId = await resolveGuideDocumentOrganizationId(documentId);
+    if (!organizationId) {
+      return NextResponse.json({ error: 'Document niet gevonden' }, { status: 404 });
+    }
+    await assertOrgMembership(organizationId);
+
     const { result, document } = await overwriteGuideDocument({ documentId, file });
 
     return NextResponse.json({
@@ -28,6 +53,9 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
+    if (error instanceof OrgAccessError) {
+      return NextResponse.json({ error: error.publicMessage }, { status: error.status });
+    }
     return apiError('Er is een fout opgetreden bij het overschrijven van het document', 500, {
       error,
       context: 'guide-document-overwrite',
