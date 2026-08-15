@@ -27,6 +27,16 @@ async function fetchTripOrganization(tripId: string): Promise<string | null> {
   return data.organization_id;
 }
 
+async function pilgrimBelongsToOrg(pilgrimId: string, organizationId: string): Promise<boolean> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('organization_id')
+    .eq('id', pilgrimId)
+    .maybeSingle();
+
+  return !error && data?.organization_id === organizationId;
+}
+
 async function insertTripPilgrimLink(tripId: string, pilgrimId: string, roomTypeBooked: string) {
   const { data, error } = await getSupabaseAdmin()
     .from('trip_pilgrims')
@@ -215,6 +225,12 @@ export async function addPilgrimToTrip(params: {
       authError: 'Forbidden - Cannot add pilgrims to trips from other organizations',
       authStatus: 403,
     };
+  }
+
+  // The pilgrim must belong to the trip's org too — otherwise an authorized
+  // organizer could link a pilgrim from another tenant into their own trip.
+  if (!(await pilgrimBelongsToOrg(pilgrimId, tripOrganizationId))) {
+    return { notFoundError: 'Pilgrim not found' };
   }
 
   const linkData = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);

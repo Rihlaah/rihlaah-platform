@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { deleteActivity, updateActivity } from '@/lib/services/trip/trip-activity-service';
+import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 
 import type { NextRequest } from 'next/server';
 
@@ -10,6 +11,7 @@ export async function PUT(
 ) {
   try {
     const { tripId, activityId } = await params;
+    await assertTripOwnership(tripId);
     const input = await request.json();
 
     if (!input.time || !input.name || !input.date) {
@@ -23,6 +25,9 @@ export async function PUT(
       message: 'Activiteit succesvol bijgewerkt',
     });
   } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
       return NextResponse.json(
         { error: 'Cannot update activity: trip is archived' },
@@ -42,10 +47,14 @@ export async function DELETE(
 ) {
   try {
     const { tripId, activityId } = await params;
+    await assertTripOwnership(tripId);
 
     await deleteActivity({ tripId, activityId });
     return NextResponse.json({ success: true, message: 'Activiteit succesvol verwijderd' });
   } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
       return NextResponse.json(
         { error: 'Cannot delete activity: trip is archived' },
