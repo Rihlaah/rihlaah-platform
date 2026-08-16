@@ -27,6 +27,9 @@ function createAnonClient() {
 const BEARER_PREFIX = 'Bearer ';
 const BEARER_PREFIX_LENGTH = BEARER_PREFIX.length;
 
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+
 function extractBearerToken(authHeader: string | null): string | null {
   if (!authHeader || !authHeader.startsWith(BEARER_PREFIX)) {
     return null;
@@ -254,7 +257,7 @@ export async function assertTripOwnership(tripId: string): Promise<Authenticated
 export async function assertOrgMembership(organizationId: string): Promise<AuthenticatedUser> {
   const authUserId = await fetchAuthUserId();
   if (!authUserId) {
-    throw new OrgAccessError('Unauthorized', 401);
+    throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);
   }
 
   const member = await resolveOrgMember(authUserId, organizationId);
@@ -262,7 +265,7 @@ export async function assertOrgMembership(organizationId: string): Promise<Authe
     return member;
   }
 
-  throw new OrgAccessError('Forbidden', 403);
+  throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
 }
 
 /**
@@ -275,13 +278,13 @@ export async function assertOrgMembership(organizationId: string): Promise<Authe
 export async function assertOrganizerOrAdminSession(): Promise<AuthenticatedUser> {
   const authUserId = await fetchAuthUserId();
   if (!authUserId) {
-    throw new OrgAccessError('Unauthorized', 401);
+    throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);
   }
 
   const rows = await fetchAllDbUserRows(authUserId);
   const staffRow = rows.find((row) => hasAnyRole(row.role, ['organizer', 'admin']));
   if (!staffRow) {
-    throw new OrgAccessError('Forbidden', 403);
+    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
   }
 
   return toAuthenticatedUser(authUserId, staffRow);
@@ -311,12 +314,12 @@ export async function assertAccommodationOwnership(
 ): Promise<AuthenticatedUser> {
   const tripId = await fetchAccommodationTripId(accommodationId);
   if (!tripId) {
-    throw new OrgAccessError('Forbidden', 403);
+    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
   }
 
   const organizationId = await fetchTripOrganizationId(tripId);
   if (!organizationId) {
-    throw new OrgAccessError('Forbidden', 403);
+    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
   }
 
   return assertOrgMembership(organizationId);
