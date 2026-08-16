@@ -186,3 +186,61 @@ describe('TC-ANALYTICS-02: admin statistics date-range KPI structure', () => {
     ]);
   });
 });
+
+describe('TC-ANALYTICS-07: organisation activity 5-day login window', () => {
+  const FIXED_NOW = new Date('2026-06-06T12:00:00Z');
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIXED_NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const DAYS_OUTSIDE_WINDOW = 6;
+  const DAYS_INSIDE_WINDOW = 2;
+
+  it('classifies an org whose organizer logged in 6 days ago as inactive, and 2 days ago as active', async () => {
+    const sixDaysAgo = new Date(FIXED_NOW);
+    sixDaysAgo.setDate(sixDaysAgo.getDate() - DAYS_OUTSIDE_WINDOW);
+    const twoDaysAgo = new Date(FIXED_NOW);
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - DAYS_INSIDE_WINDOW);
+
+    organizationsFixture = [
+      { id: 'org-x', company_name: 'Org X (stale login)' },
+      { id: 'org-y', company_name: 'Org Y (recent login)' },
+    ];
+    usersFixture = [
+      {
+        organization_id: 'org-x',
+        role: ['organizer'],
+        last_login: sixDaysAgo.toISOString(),
+        organizations: { id: 'org-x', company_name: 'Org X (stale login)' },
+      },
+      {
+        organization_id: 'org-y',
+        role: ['organizer'],
+        last_login: twoDaysAgo.toISOString(),
+        organizations: { id: 'org-y', company_name: 'Org Y (recent login)' },
+      },
+    ];
+
+    const { fetchAdminStatistics } = await import('@/lib/services/admin/admin-statistics-service');
+
+    const { data } = await fetchAdminStatistics(DATE_RANGE);
+
+    const activeNames = data!.organizations.active_list.map((org) => org.name);
+    const inactiveNames = data!.organizations.inactive_list.map((org) => org.name);
+
+    expect(activeNames).toContain('Org Y (recent login)');
+    expect(activeNames).not.toContain('Org X (stale login)');
+    expect(inactiveNames).toContain('Org X (stale login)');
+
+    const inactiveOrgX = data!.organizations.inactive_list.find(
+      (org) => org.name === 'Org X (stale login)',
+    );
+    expect(inactiveOrgX?.lastLogin).toBe(sixDaysAgo.toISOString());
+  });
+});
