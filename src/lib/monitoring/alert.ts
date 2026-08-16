@@ -28,18 +28,22 @@ export interface SendAlertOptions {
   dedupWindowMinutes?: number;
 }
 
+/**
+ * Matches the backend `alert-ingest` parser's contract exactly (camelCase).
+ * `source` is intentionally omitted — the backend ignores it and always
+ * forces `source: 'platform'` for this endpoint server-side.
+ */
 interface AlertIngestPayload {
-  source: 'platform';
   severity: AlertSeverity;
-  event_key: string;
+  eventKey: string;
   title: string;
   message?: string;
   context: Record<string, unknown>;
-  booking_id?: string;
-  organization_id?: string;
-  trip_id?: string;
-  dedup_key?: string;
-  dedup_window_minutes?: number;
+  bookingId?: string;
+  organizationId?: string;
+  tripId?: string;
+  dedupKey?: string;
+  dedupWindowMinutes?: number;
 }
 
 function getAlertIngestUrl(): string | null {
@@ -49,17 +53,16 @@ function getAlertIngestUrl(): string | null {
 
 function buildAlertPayload(options: SendAlertOptions): AlertIngestPayload {
   return {
-    source: 'platform',
     severity: options.severity,
-    event_key: options.eventKey,
+    eventKey: options.eventKey,
     title: options.title,
     message: options.message,
     context: options.context ?? {},
-    booking_id: options.bookingId,
-    organization_id: options.organizationId,
-    trip_id: options.tripId,
-    dedup_key: options.dedupKey,
-    dedup_window_minutes: options.dedupWindowMinutes,
+    bookingId: options.bookingId,
+    organizationId: options.organizationId,
+    tripId: options.tripId,
+    dedupKey: options.dedupKey,
+    dedupWindowMinutes: options.dedupWindowMinutes,
   };
 }
 
