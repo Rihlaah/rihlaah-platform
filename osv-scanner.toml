@@ -16,3 +16,8 @@ reason = "vite dev-server `server.fs.deny` bypass (Windows-only). No patched vit
 id = "GHSA-v6wh-96g9-6wx3"
 ignoreUntil = 2026-10-01
 reason = "launch-editor NTLMv2 hash disclosure (Windows-only), reached transitively through vite's error overlay. No patched vite release published yet. Dev-time only; not reachable in production. Remove once vite 8.0.16+ ships."
+
+[[IgnoredVulns]]
+id = "GHSA-jmr9-qjv8-65gv"
+ignoreUntil = 2026-10-01
+reason = "extract-zip 2.0.1 path handling advisory with no fixed release published. Reached only via @lhci/cli -> lighthouse -> puppeteer-core -> @puppeteer/browsers (devDependencies); used solely in CI Lighthouse runs to unpack browser archives from trusted Google sources. Not part of the production bundle. Bump the lighthouse/puppeteer chain and remove this entry once a patched extract-zip ships."
