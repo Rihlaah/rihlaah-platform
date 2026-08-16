@@ -196,6 +196,10 @@ test.describe
       .maybeSingle();
 
     const plan = planRow as CreatedPlanRow | null;
+    // Capture the id for cleanup before any assertion below can throw — otherwise a failed
+    // field assertion would leak this row into the shared develop DB.
+    createdPlanId = plan?.id;
+
     expect(plan).not.toBeNull();
     expect(plan?.price).toBe(499);
     expect(plan?.price_per_pax).toBe(15);
@@ -203,7 +207,5 @@ test.describe
     expect(plan?.active_trips).toBe(20);
     expect(plan?.email_support).toBe('Priority');
     expect(plan?.support_24_7).toBe(true);
-
-    createdPlanId = plan?.id;
   });
 });
