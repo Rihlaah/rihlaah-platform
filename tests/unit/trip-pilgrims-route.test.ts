@@ -35,6 +35,19 @@ afterEach(() => {
 });
 
 describe('POST /api/trips/[tripId]/pilgrims', () => {
+  // TC-TRIP-005: the plan's automation script expects `{ error: 'pilgrimId is
+  // required' }`, which this exercises against the real route handler.
+  it('returns 400 with "pilgrimId is required" when pilgrimId is missing', async () => {
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(makeRequest({ roomTypeBooked: '1-persoons' }), makeParams());
+    const body = (await res.json()) as { error: string };
+
+    expect(res.status).toBe(400);
+    expect(body.error).toBe('pilgrimId is required');
+    expect(addPilgrimToTripMock).not.toHaveBeenCalled();
+  });
+
   it('returns 400 when roomTypeBooked is missing', async () => {
     const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
 
