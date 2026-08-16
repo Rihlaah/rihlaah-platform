@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import { sendPaymentReceipt } from '@/lib/services/internal/internal-payment-receipt-service';
 import {
@@ -12,6 +13,26 @@ import {
 } from '@/lib/services/internal/internal-service-errors';
 
 import type { NextRequest } from 'next/server';
+
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+function reportIfUnhandled(
+  response: NextResponse,
+  bookingId: string | undefined,
+  organizationId: string | undefined,
+): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'api.internal.send-payment-receipt.unhandled',
+      title: 'Unhandled error sending a payment receipt email',
+      bookingId,
+      organizationId,
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
 
 function mapServiceError(error: unknown): NextResponse {
   if (error instanceof InternalConfigError) {
@@ -36,11 +57,14 @@ function mapServiceError(error: unknown): NextResponse {
 }
 
 export async function POST(request: NextRequest) {
+  let bookingId: string | undefined;
+  let organizationId: string | undefined;
   try {
     verifyAdminSecret(request.headers.get('x-admin-secret'));
 
     const body = await request.json();
-    const { bookingId, paymentAmount, paymentMethod, organizationId } = body;
+    ({ bookingId, organizationId } = body);
+    const { paymentAmount, paymentMethod } = body;
 
     if (!bookingId || !paymentAmount || !paymentMethod || !organizationId) {
       return NextResponse.json(
@@ -64,6 +88,6 @@ export async function POST(request: NextRequest) {
       message: result.message,
     });
   } catch (error: unknown) {
-    return mapServiceError(error);
+    return reportIfUnhandled(mapServiceError(error), bookingId, organizationId);
   }
 }
