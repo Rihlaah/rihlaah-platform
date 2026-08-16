@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const SUPABASE_URL = 'https://project.supabase.co';
 const ALERT_INGEST_SECRET = 'test-alert-secret';
+const ALERT_TIMEOUT_MS = 3000;
 
 async function importAlertModule() {
   return import('@/lib/monitoring/alert');
@@ -139,13 +140,15 @@ describe('sendAlert', () => {
 
   it('aborts the request after the timeout window', async () => {
     vi.useFakeTimers();
-    let capturedSignal: AbortSignal | undefined;
-    mockFetch((_url: unknown, init: unknown) => {
-      capturedSignal = (init as RequestInit).signal ?? undefined;
-      return new Promise(() => {
-        // never resolves — only the abort signal ends this request
-      });
-    });
+    mockFetch(
+      (_url: unknown, init: unknown) =>
+        new Promise((_resolve, reject) => {
+          // Mirrors real fetch: rejects once the AbortController fires.
+          (init as RequestInit).signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted.', 'AbortError'));
+          });
+        }),
+    );
     const { sendAlert } = await importAlertModule();
 
     const pending = sendAlert({
@@ -154,10 +157,9 @@ describe('sendAlert', () => {
       title: 'Boom',
     });
 
-    await vi.advanceTimersByTimeAsync(3000);
-    expect(capturedSignal?.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(ALERT_TIMEOUT_MS);
+    await expect(pending).resolves.toBeUndefined();
 
     vi.useRealTimers();
-    await pending;
   });
 });

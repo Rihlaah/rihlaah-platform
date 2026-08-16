@@ -1,0 +1,100 @@
+import 'server-only';
+
+/**
+ * Server-only client for the backend `alert-ingest` Edge Function
+ * (card #156 — monitoring, logging & alerting).
+ *
+ * Fire-and-forget: `sendAlert` never throws and never blocks the caller's
+ * business path. It is a silent no-op when `NEXT_PUBLIC_SUPABASE_URL` or
+ * `ALERT_INGEST_SECRET` are absent (local dev, CI, or before the manual
+ * secret setup documented in the monitoring report).
+ */
+
+const ALERT_INGEST_PATH = '/functions/v1/alert-ingest';
+const ALERT_TIMEOUT_MS = 3000;
+
+export type AlertSeverity = 'P1' | 'P2' | 'P3' | 'P4';
+
+export interface SendAlertOptions {
+  severity: AlertSeverity;
+  eventKey: string;
+  title: string;
+  message?: string;
+  context?: Record<string, unknown>;
+  bookingId?: string;
+  organizationId?: string;
+  tripId?: string;
+  dedupKey?: string;
+  dedupWindowMinutes?: number;
+}
+
+interface AlertIngestPayload {
+  source: 'platform';
+  severity: AlertSeverity;
+  event_key: string;
+  title: string;
+  message?: string;
+  context: Record<string, unknown>;
+  booking_id?: string;
+  organization_id?: string;
+  trip_id?: string;
+  dedup_key?: string;
+  dedup_window_minutes?: number;
+}
+
+function getAlertIngestUrl(): string | null {
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return baseUrl ? `${baseUrl}${ALERT_INGEST_PATH}` : null;
+}
+
+function buildAlertPayload(options: SendAlertOptions): AlertIngestPayload {
+  return {
+    source: 'platform',
+    severity: options.severity,
+    event_key: options.eventKey,
+    title: options.title,
+    message: options.message,
+    context: options.context ?? {},
+    booking_id: options.bookingId,
+    organization_id: options.organizationId,
+    trip_id: options.tripId,
+    dedup_key: options.dedupKey,
+    dedup_window_minutes: options.dedupWindowMinutes,
+  };
+}
+
+async function postAlert(url: string, secret: string, payload: AlertIngestPayload): Promise<void> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), ALERT_TIMEOUT_MS);
+  try {
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-alert-secret': secret },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Reports an event to the shared `monitoring_events` table via the backend
+ * `alert-ingest` Edge Function, which fans out to email/WhatsApp per the
+ * severity tier. Intended to be called without `await` at error/catch sites
+ * ("fire-and-forget") so alerting can never add latency to — or break — the
+ * response the caller already owes its own client.
+ */
+export async function sendAlert(options: SendAlertOptions): Promise<void> {
+  const url = getAlertIngestUrl();
+  const secret = process.env.ALERT_INGEST_SECRET;
+  if (!url || !secret) {
+    return;
+  }
+
+  try {
+    await postAlert(url, secret, buildAlertPayload(options));
+  } catch (error) {
+    console.error('[monitoring/alert] failed to send alert:', error);
+  }
+}
