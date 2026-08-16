@@ -180,7 +180,7 @@ interface RoleSelectionContext {
 
 async function signOutAndRedirectToLogin(router: ReturnType<typeof useRouter>): Promise<void> {
   await supabase.auth.signOut();
-  router.push('/login');
+  router.replace('/login');
 }
 
 async function applyRoleSelection(context: RoleSelectionContext): Promise<void> {

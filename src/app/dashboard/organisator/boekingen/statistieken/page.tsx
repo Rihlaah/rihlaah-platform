@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import {
   Area,
@@ -21,6 +20,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useOrganizerStatistics } from '@/hooks/queries/useStats';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface StatsData {
   kpis: {
@@ -322,17 +322,12 @@ function useStatistiekenData(
   customStartDate: string,
   customEndDate: string,
 ): StatistiekenPageData {
-  const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
 
   const { start, end } = resolveDateRange(dateRange, customStartDate, customEndDate);
   const statsQuery = useOrganizerStatistics(user?.organization_id ?? null, { start, end });
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   return {
     statsData: (statsQuery.data as StatsData | undefined) ?? null,

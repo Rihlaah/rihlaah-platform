@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -13,6 +13,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface GuideFormData {
   first_name: string;
@@ -113,11 +114,7 @@ export default function NieuweBegeleiderPage() {
 
   const [formData, setFormData] = useState<GuideFormData>(initialFormData);
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
-    }
-  }, [loading, user, router]);
+  useDashboardGuard();
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({

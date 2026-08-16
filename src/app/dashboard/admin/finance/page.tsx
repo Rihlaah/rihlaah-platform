@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { resolveAuthLookupRedirect } from '@/lib/auth/dashboard-guard';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
@@ -83,9 +84,13 @@ function FinanceContent() {
       try {
         const {
           data: { user: authUser },
+          error: authError,
         } = await supabase.auth.getUser();
         if (!authUser) {
-          router.push('/login');
+          const redirectTarget = resolveAuthLookupRedirect({ user: authUser, error: authError });
+          if (redirectTarget) {
+            router.replace(redirectTarget);
+          }
           return;
         }
 
@@ -100,24 +105,24 @@ function FinanceContent() {
 
             switch (primaryRole) {
               case 'organizer':
-                router.push('/dashboard/organisator');
+                router.replace('/dashboard/organisator');
                 break;
               case 'guide':
-                router.push('/dashboard/guide');
+                router.replace('/dashboard/guide');
                 break;
               case 'pilgrim':
-                router.push('/dashboard/pilgrim');
+                router.replace('/dashboard/pilgrim');
                 break;
               default:
-                router.push('/login');
+                router.replace('/login');
             }
           } else {
-            router.push('/login');
+            router.replace('/login');
           }
           return;
         }
       } catch {
-        router.push('/login');
+        router.replace('/login');
       } finally {
         setLoading(false);
       }

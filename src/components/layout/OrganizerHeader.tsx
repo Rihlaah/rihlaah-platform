@@ -293,6 +293,7 @@ interface ModalSetters {
   setShowRoleModal: (v: boolean) => void;
   setUserRoles: (v: string[]) => void;
   pushRoute: (path: string) => void;
+  replaceRoute: (path: string) => void;
 }
 
 interface OrganizerHandlers {
@@ -306,11 +307,12 @@ interface OrganizerHandlers {
 
 function createSignOutHandler(
   toggleDropdown: ModalSetters['toggleDropdown'],
-  pushRoute: ModalSetters['pushRoute'],
+  replaceRoute: ModalSetters['replaceRoute'],
 ) {
   return () => {
     toggleDropdown('user');
-    supabase.auth.signOut().then(() => pushRoute('/login'));
+    // `replace`: the dashboard must not stay in the back-stack after a sign-out.
+    supabase.auth.signOut().then(() => replaceRoute('/login'));
   };
 }
 
@@ -348,6 +350,7 @@ function useOrganizerHandlers(setters: ModalSetters): OrganizerHandlers {
     setShowRoleModal,
     setUserRoles,
     pushRoute,
+    replaceRoute,
   } = setters;
 
   const handleOrganizationSelect = async (organizationId: string) => {
@@ -371,7 +374,7 @@ function useOrganizerHandlers(setters: ModalSetters): OrganizerHandlers {
   };
 
   return {
-    handleSignOutAndCloseDropdown: createSignOutHandler(toggleDropdown, pushRoute),
+    handleSignOutAndCloseDropdown: createSignOutHandler(toggleDropdown, replaceRoute),
     ...createNavigationHandlers(pushRoute),
     ...createModalSwitchHandlers(setActiveDropdown, setShowOrganizationModal, setShowRoleModal),
     handleOrganizationSelect,
@@ -411,6 +414,7 @@ function useOrganizerHeaderData(): OrganizerHeaderHook {
     setShowRoleModal,
     setUserRoles,
     pushRoute: router.push,
+    replaceRoute: router.replace,
   });
 
   return {

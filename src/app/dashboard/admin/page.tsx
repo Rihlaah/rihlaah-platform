@@ -520,12 +520,12 @@ export default function AdminDashboardPage() {
       try {
         const result = await resolveAdminOrRedirect();
         if (result.type === 'redirect') {
-          router.push(result.path);
+          router.replace(result.path);
           return;
         }
         setUser(result.user);
       } catch {
-        router.push('/login');
+        router.replace('/login');
       } finally {
         setAuthLoading(false);
       }
