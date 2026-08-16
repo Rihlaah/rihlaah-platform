@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import {
   generateOnboardUrl,
   StripeConnectError,
@@ -8,6 +9,20 @@ import {
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
+
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+function reportIfUnhandled(response: NextResponse): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey: 'api.organizer.stripe-connect.onboard-url.unhandled',
+      title: 'Unhandled error generating a Stripe Connect onboarding link',
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
 
 function extractAccessToken(authHeader: string | null): string | null {
   if (!authHeader?.startsWith('Bearer ')) {
@@ -57,11 +72,15 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     if (error instanceof StripeConnectError) {
-      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      return reportIfUnhandled(
+        NextResponse.json({ error: error.message }, { status: error.statusCode }),
+      );
     }
-    return apiError(API_ERRORS.INTERNAL, 500, {
-      error: error,
-      context: 'stripe-connect-onboard-url',
-    });
+    return reportIfUnhandled(
+      apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+        error: error,
+        context: 'stripe-connect-onboard-url',
+      }),
+    );
   }
 }

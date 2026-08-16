@@ -1,12 +1,27 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import {
   authorizeStripeConnect,
   StripeConnectError,
 } from '@/lib/services/stripe/stripe-connect-service';
 
 import type { NextRequest } from 'next/server';
+
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+function reportIfUnhandled(response: NextResponse): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey: 'api.organizer.stripe-connect.authorize.unhandled',
+      title: 'Unhandled error authorizing a Stripe Connect account',
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,11 +39,15 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     if (error instanceof StripeConnectError) {
-      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      return reportIfUnhandled(
+        NextResponse.json({ error: error.message }, { status: error.statusCode }),
+      );
     }
-    return apiError(API_ERRORS.INTERNAL, 500, {
-      error: error,
-      context: 'stripe-connect-authorize',
-    });
+    return reportIfUnhandled(
+      apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+        error: error,
+        context: 'stripe-connect-authorize',
+      }),
+    );
   }
 }
