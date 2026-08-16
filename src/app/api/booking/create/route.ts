@@ -3,14 +3,29 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
 function extractClientIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+}
+
+function reportIfUnhandled(response: NextResponse): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey: 'api.booking.create.unhandled',
+      title: 'Unhandled error creating a booking',
+      context: { status: response.status },
+    });
+  }
+  return response;
 }
 
 export async function POST(req: NextRequest) {
@@ -29,6 +44,6 @@ export async function POST(req: NextRequest) {
     const result = await createBooking(validation.data);
     return NextResponse.json(result);
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'booking/create');
+    return reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
   }
 }
