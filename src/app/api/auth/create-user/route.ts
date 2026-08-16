@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { createAuthUser } from '@/lib/services/auth/auth-user-service';
 import { createUserSchema } from '@/lib/validations';
 
@@ -40,6 +41,11 @@ export async function POST(request: NextRequest) {
       wasAlreadyCreated: result.wasAlreadyCreated,
     });
   } catch (error) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'api.auth.create-user.unhandled',
+      title: 'Unhandled error creating an auth user',
+    });
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'create-user' });
   }
 }
