@@ -5,6 +5,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Check } from 'lucide-react';
 
+import {
+  CATEGORY_DB_MAP,
+  matchesSelectedCategories,
+  normalizeCategory,
+  VALID_CATEGORIES,
+} from '@/lib/utils/alert-category-filter';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -14,8 +20,8 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { UserWithOrganization } from '@/lib/types';
+import type { AlertCategory } from '@/lib/utils/alert-category-filter';
 
-type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'PaymentFailed';
 type AlertUrgency = 'high' | 'medium' | 'info';
 type AlertTab = 'actueel' | 'historie';
 
@@ -41,28 +47,6 @@ interface RawAlertRow {
   [key: string]: unknown;
 }
 
-const VALID_CATEGORIES: AlertCategory[] = [
-  'Financieel',
-  'Operationeel',
-  'Documentatie',
-  'PaymentFailed',
-];
-
-const CATEGORY_DB_MAP: Record<string, string> = {
-  Financieel: 'financial',
-  Operationeel: 'operational',
-  Documentatie: 'documentation',
-  PaymentFailed: 'payment_failed',
-};
-
-function normalizeCategory(rawCategory: string): AlertCategory {
-  if (rawCategory === 'payment_failed') {
-    return 'PaymentFailed';
-  }
-  const capitalized = rawCategory.charAt(0).toUpperCase() + rawCategory.slice(1).toLowerCase();
-  return capitalized as AlertCategory;
-}
-
 // Reuses CATEGORY_DB_MAP (already the source of truth for the Dutch filter
 // button labels) instead of introducing a second English-to-Dutch mapping.
 const CATEGORY_LABEL_BY_DB_VALUE: Record<string, string> = Object.fromEntries(
@@ -74,17 +58,6 @@ function getCategoryLabel(category: AlertCategory): string {
     return 'Mislukte betaling';
   }
   return CATEGORY_LABEL_BY_DB_VALUE[category.toLowerCase()] ?? category;
-}
-
-function matchesSelectedCategories(alert: Alert, selectedCategories: AlertCategory[]): boolean {
-  if (selectedCategories.length === 0) {
-    return true;
-  }
-  const alertDbCategory = CATEGORY_DB_MAP[alert.category] ?? alert.category.toLowerCase();
-  return selectedCategories.some((selected) => {
-    const selectedDb = CATEGORY_DB_MAP[selected] ?? selected.toLowerCase();
-    return selectedDb === alertDbCategory;
-  });
 }
 
 function sortByDate(
