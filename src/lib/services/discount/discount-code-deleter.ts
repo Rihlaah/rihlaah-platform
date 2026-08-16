@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { canAccessOrganization, getAuthenticatedOrganizer } from './organizer-auth';
@@ -82,6 +83,12 @@ export async function deleteDiscountCode(
     revalidatePath(DISCOUNT_CODES_PATH);
     return { success: true };
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.delete-discount-code.unhandled',
+      title: 'Unhandled error deleting a discount code',
+      organizationId,
+    });
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, error: message };

@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 
 import { z } from 'zod';
 
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { canAccessOrganization, getAuthenticatedOrganizer } from './organizer-auth';
@@ -180,6 +181,12 @@ export async function upsertDiscountCode(params: UpsertParams): Promise<UpsertDi
     if (error instanceof z.ZodError) {
       return { success: false, error: error.issues[0]?.message || 'Validatiefout' };
     }
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.upsert-discount-code.unhandled',
+      title: 'Unhandled error upserting a discount code',
+      organizationId: params.organizationId,
+    });
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, error: message };
