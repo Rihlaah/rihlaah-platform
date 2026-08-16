@@ -16,3 +16,8 @@ reason = "vite dev-server `server.fs.deny` bypass (Windows-only). No patched vit
 id = "GHSA-v6wh-96g9-6wx3"
 ignoreUntil = 2026-10-01
 reason = "launch-editor NTLMv2 hash disclosure (Windows-only), reached transitively through vite's error overlay. No patched vite release published yet. Dev-time only; not reachable in production. Remove once vite 8.0.16+ ships."
+
+[[IgnoredVulns]]
+id = "GHSA-jmr9-qjv8-65gv"
+ignoreUntil = 2026-10-01
+reason = "extract-zip zip-slip arbitrary file write (2.0.1), reached transitively only through @puppeteer/browsers (Chromium download for the Lighthouse/Puppeteer CI tooling). No patched extract-zip release is published. Dev/CI-only: it extracts browser archives fetched from Google's own servers, never attacker-supplied input, and is not part of the production Vercel build. Remove once a patched extract-zip ships."
