@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { uploadPilgrimDocument } from '@/lib/services/upload/upload-pilgrim-service';
 
 import type { NextRequest } from 'next/server';
+
+function reportUploadFailure(pilgrimId: string | undefined, reason: string): void {
+  void sendAlert({
+    severity: 'P2',
+    eventKey: 'api.upload.pilgrim-document.unhandled',
+    title: 'Unhandled error uploading a pilgrim document',
+    context: { pilgrimId, reason },
+  });
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,6 +43,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!document) {
+      reportUploadFailure(pilgrimId, 'save_failed');
       return NextResponse.json({ error: 'Document opslaan is mislukt' }, { status: 500 });
     }
 
@@ -43,6 +54,7 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
+    reportUploadFailure(undefined, 'exception');
     return apiError('Er is een fout opgetreden bij het uploaden van het document', 500, {
       error,
       context: 'pilgrim-document',
