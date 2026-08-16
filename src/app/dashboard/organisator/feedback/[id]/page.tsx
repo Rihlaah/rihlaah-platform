@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
@@ -11,7 +11,7 @@ import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
-import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface AnswerRow {
   rating_value: number | null;
@@ -249,16 +249,7 @@ function FeedbackDetailContent() {
 
   const { canPrev, canNext, prevId, nextId } = resolveNavigationState(listIds, currentId);
 
-  const { data: currentUser, isPending: isUserPending } = useCurrentUser();
-
-  useEffect(() => {
-    if (isUserPending) {
-      return;
-    }
-    if (!currentUser) {
-      router.push('/login');
-    }
-  }, [isUserPending, currentUser, router]);
+  useDashboardGuard();
 
   const detailQuery = useQuery({
     queryKey: queryKeys.feedback.detail(currentId),

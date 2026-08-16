@@ -314,7 +314,7 @@ function useGuideHeaderActions() {
     hasMultipleRoles,
     handleSignOut: async () => {
       await supabase.auth.signOut();
-      router.push('/login');
+      router.replace('/login');
     },
     handleOrganizationSelect: (id: string) =>
       selectOrganization({

@@ -18,6 +18,7 @@ import {
   useCopyRoomData,
   useUpsertRoomTypeCounts,
 } from '@/hooks/queries/useRooms';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type {
   Pilgrim,
@@ -291,7 +292,7 @@ export function useRoomManagement(): {
   const tripId = params.id as string;
   const accommodationId = params.accommodationId as string;
 
-  const { data: currentUser, isPending: userPending } = useCurrentUser();
+  const { data: currentUser } = useCurrentUser();
   const user = currentUser ?? null;
 
   const upsertRoomTypeCounts = useUpsertRoomTypeCounts({ accommodationId, tripId });
@@ -326,12 +327,7 @@ export function useRoomManagement(): {
   const [hasAccommodationsWithRoomData, setHasAccommodationsWithRoomData] = useState(false);
   const [roomTypes, setRoomTypes] = useState<RoomTypeEntry[]>(DEFAULT_ROOM_TYPES);
 
-  // Redirect stays in the page; useCurrentUser only caches the auth waterfall.
-  useEffect(() => {
-    if (!userPending && !currentUser) {
-      router.push('/login');
-    }
-  }, [userPending, currentUser, router]);
+  useDashboardGuard();
 
   const loadRoomAvailability = useCallback(
     async (tripData?: TripWithDetails) => {

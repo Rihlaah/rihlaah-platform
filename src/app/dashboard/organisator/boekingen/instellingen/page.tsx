@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 
 import DOMPurify from 'dompurify';
 
@@ -19,6 +18,7 @@ import {
   useUpdateOrgBookingSettings,
   useUploadOrgBrandingImage,
 } from '@/hooks/queries/useSettings';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 
@@ -1782,18 +1782,13 @@ function ReisinformatieSection({
 // ─── Main page component ───────────────────────────────────────────────────────
 
 function useInstellingenSettings() {
-  const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
   const organizationId = user?.organization_id ?? null;
   const settingsQuery = useOrgBookingSettings(organizationId ?? '');
   const updateSettingsMutation = useUpdateOrgBookingSettings(organizationId ?? '');
   const uploadBrandingMutation = useUploadOrgBrandingImage(organizationId ?? '');
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   return {
     user,

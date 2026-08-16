@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
@@ -54,9 +55,12 @@ export default function DashboardPage() {
       setLoading(false);
     };
 
+    // /dashboard is a pure dispatcher — it renders nothing but a spinner. Using
+    // `replace` keeps it out of the back-stack, so Back from a role dashboard
+    // goes to whatever came before instead of re-dispatching (Trello #108).
     const routeByResolvedRole = async (dbUserRole: string | string[]) => {
       const roleToUse = await resolveEffectiveRole(dbUserRole);
-      router.push(getDashboardPathForRole(roleToUse));
+      router.replace(getDashboardPathForRole(roleToUse));
     };
 
     const handleMultipleOrganizations = async (
@@ -96,13 +100,13 @@ export default function DashboardPage() {
       const dbUser = await userService.getById(authUser.id);
 
       if (!dbUser) {
-        router.push('/login');
+        router.replace('/login');
         return;
       }
 
       if (dbUser.status !== 'active') {
         await supabase.auth.signOut();
-        router.push('/login');
+        router.replace('/login');
         return;
       }
 
@@ -119,7 +123,7 @@ export default function DashboardPage() {
         setLoading(false);
 
         if (!user) {
-          router.push('/login');
+          router.replace('/login');
           return;
         }
 
@@ -133,23 +137,27 @@ export default function DashboardPage() {
         try {
           await handleSingleOrganization(user);
         } catch {
-          router.push('/login');
+          router.replace('/login');
         }
       } catch {
         setLoading(false);
-        router.push('/login');
+        router.replace('/login');
       }
     };
 
     getUser();
 
-    // Listen for auth changes
+    // Listen for auth changes. A null session is not a sign-out — supabase-js
+    // emits INITIAL_SESSION with session === null while restoring, and this
+    // dispatcher remounts on every back-navigation. See dashboard-guard.ts.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || !session) {
-        router.push('/login');
-      } else {
+      if (isSignedOutAuthEvent(event)) {
+        router.replace('/login');
+        return;
+      }
+      if (session) {
         setUser(session.user);
       }
     });
@@ -190,7 +198,7 @@ export default function DashboardPage() {
 
       if (dbUser.status !== 'active') {
         await supabase.auth.signOut();
-        router.push('/login');
+        router.replace('/login');
         return;
       }
 
@@ -199,7 +207,7 @@ export default function DashboardPage() {
       const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
       const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
       const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles)) ?? 'pilgrim';
-      router.push(getDashboardPathForRole(primaryRole));
+      router.replace(getDashboardPathForRole(primaryRole));
     } catch {
       setUserOrganizations(userOrganizations);
       setShowOrganizationModal(true);

@@ -13,6 +13,7 @@ import {
   useOrganizer,
   useUpdateOrganizer,
 } from '@/hooks/queries/useOrganizations';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Organizer, UserWithOrganization } from '@/lib/types';
 
@@ -150,11 +151,7 @@ export default function EditOrganizerPage() {
     status: 'active',
   });
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   useEffect(() => {
     if (organizer) {

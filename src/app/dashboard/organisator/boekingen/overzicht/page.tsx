@@ -11,6 +11,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import { useBookings } from '@/hooks/queries/useBookings';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface Booking {
   id: string;
@@ -173,13 +174,9 @@ function BoekingenOverzichtContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTripId, setSelectedTripId] = useState<string>('');
 
-  const { data: user, isPending: userPending } = useCurrentUser();
+  const { data: user } = useCurrentUser();
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   const tripsQuery = useTripSummaries(user?.organization_id ?? '');
   const trips = tripsQuery.data ?? [];

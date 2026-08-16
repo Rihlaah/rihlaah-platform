@@ -22,7 +22,7 @@ import {
   useResendBookingCompletionEmail,
   useSendManualPaymentReminder,
 } from '@/hooks/queries/useBookings';
-import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface RoomSelectionItem {
   room_type_label: string;
@@ -1505,13 +1505,7 @@ export default function BookingDetailPage() {
 
   const bookingId = params.id as string;
 
-  const { data: user, isPending: userPending } = useCurrentUser();
-
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   const bookingQuery = useBooking(bookingId);
   const bookingDetail = bookingQuery.data as BookingDetail | undefined;

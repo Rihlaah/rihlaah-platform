@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 
+import { resolveAuthLookupRedirect } from '@/lib/auth/dashboard-guard';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -448,15 +449,19 @@ export default function AdminStatistiekenPage() {
       try {
         const {
           data: { user: authUser },
+          error: authError,
         } = await supabase.auth.getUser();
         if (!authUser) {
-          router.push('/login');
+          const redirectTarget = resolveAuthLookupRedirect({ user: authUser, error: authError });
+          if (redirectTarget) {
+            router.replace(redirectTarget);
+          }
           return;
         }
         setUser(authUser);
         setAuthLoading(false);
       } catch {
-        router.push('/login');
+        router.replace('/login');
       }
     };
     getUser();

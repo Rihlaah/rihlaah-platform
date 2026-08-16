@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-
 import { getPrimaryRole } from '@/lib/helpers/role-utils';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { UserWithOrganization } from '@/lib/types';
 
@@ -102,14 +100,9 @@ function renderProfileBody(loading: boolean, user: UserWithOrganization | null |
 }
 
 export default function OrganisatorProfielPage() {
-  const router = useRouter();
   const { data: user, isPending: loading } = useCurrentUser();
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
-    }
-  }, [loading, user, router]);
+  useDashboardGuard();
 
   return (
     <div className="min-h-screen bg-gray-50">
