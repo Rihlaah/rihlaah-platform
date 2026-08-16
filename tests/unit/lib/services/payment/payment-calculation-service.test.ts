@@ -7,29 +7,45 @@ import { calculatePaymentSummary } from '@/lib/services/payment/payment-calculat
 
 describe('calculatePaymentSummary', () => {
   it('sums paid amounts and subtracts them from the total', () => {
+    const FIRST_PAYMENT = 300;
+    const SECOND_PAYMENT = 200;
+    const TOTAL_AMOUNT = 600;
+    const EXPECTED_PAID = FIRST_PAYMENT + SECOND_PAYMENT;
+    const EXPECTED_OUTSTANDING = TOTAL_AMOUNT - EXPECTED_PAID;
+
     const result = calculatePaymentSummary(
       [
-        { amount: 300, stripe_status: 'paid' },
-        { amount: 200, stripe_status: 'paid' },
+        { amount: FIRST_PAYMENT, stripe_status: 'paid' },
+        { amount: SECOND_PAYMENT, stripe_status: 'paid' },
       ],
-      600,
+      TOTAL_AMOUNT,
     );
 
-    expect(result.totalPaid).toBe(500);
-    expect(result.outstandingBalance).toBe(100);
+    expect(result.totalPaid).toBe(EXPECTED_PAID);
+    expect(result.outstandingBalance).toBe(EXPECTED_OUTSTANDING);
   });
 
   it('never returns a negative outstanding balance on an overpayment', () => {
-    const result = calculatePaymentSummary([{ amount: 700, stripe_status: 'paid' }], 600);
+    const OVERPAYMENT_AMOUNT = 700;
+    const TOTAL_AMOUNT = 600;
+    const NO_OUTSTANDING_BALANCE = 0;
 
-    expect(result.totalPaid).toBe(700);
-    expect(result.outstandingBalance).toBe(0);
+    const result = calculatePaymentSummary(
+      [{ amount: OVERPAYMENT_AMOUNT, stripe_status: 'paid' }],
+      TOTAL_AMOUNT,
+    );
+
+    expect(result.totalPaid).toBe(OVERPAYMENT_AMOUNT);
+    expect(result.outstandingBalance).toBe(NO_OUTSTANDING_BALANCE);
   });
 
   it('treats an empty payments list as fully outstanding', () => {
-    const result = calculatePaymentSummary([], 1000);
+    const TOTAL_AMOUNT = 1000;
+    const NO_PAYMENTS_MADE = 0;
 
-    expect(result.totalPaid).toBe(0);
-    expect(result.outstandingBalance).toBe(1000);
+    const result = calculatePaymentSummary([], TOTAL_AMOUNT);
+
+    expect(result.totalPaid).toBe(NO_PAYMENTS_MADE);
+    expect(result.outstandingBalance).toBe(TOTAL_AMOUNT);
   });
 });
