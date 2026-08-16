@@ -49,7 +49,7 @@ describe('sendAlert', () => {
     expect((init.headers as Record<string, string>)['x-alert-secret']).toBe(ALERT_INGEST_SECRET);
   });
 
-  it('sends the option shape with source fixed to platform', async () => {
+  it('sends the option shape as camelCase matching the alert-ingest contract', async () => {
     const fetchMock = mockOkFetch();
     const { sendAlert } = await importAlertModule();
 
@@ -69,18 +69,28 @@ describe('sendAlert', () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(init.body as string);
     expect(body).toEqual({
-      source: 'platform',
       severity: 'P2',
-      event_key: 'api.pilgrims.update.unhandled',
+      eventKey: 'api.pilgrims.update.unhandled',
       title: 'Failed to update pilgrim',
       message: 'RPC threw',
       context: { rpc: 'update_pilgrim' },
-      booking_id: 'booking-1',
-      organization_id: 'org-1',
-      trip_id: 'trip-1',
-      dedup_key: 'pilgrims-update',
-      dedup_window_minutes: 15,
+      bookingId: 'booking-1',
+      organizationId: 'org-1',
+      tripId: 'trip-1',
+      dedupKey: 'pilgrims-update',
+      dedupWindowMinutes: 15,
     });
+  });
+
+  it('never sends a source field — the backend forces it to platform', async () => {
+    const fetchMock = mockOkFetch();
+    const { sendAlert } = await importAlertModule();
+
+    await sendAlert({ severity: 'P1', eventKey: 'api.booking.create.unhandled', title: 'Boom' });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(body).not.toHaveProperty('source');
   });
 
   it('defaults context to an empty object when omitted', async () => {
