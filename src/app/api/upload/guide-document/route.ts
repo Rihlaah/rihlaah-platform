@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { apiError } from '@/lib/helpers/api-error';
-import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
+import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
 import { uploadGuideDocument } from '@/lib/services/upload/upload-guide-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -56,12 +56,10 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
-    if (error instanceof OrgAccessError) {
-      return NextResponse.json({ error: error.publicMessage }, { status: error.status });
-    }
-    return apiError('Er is een fout opgetreden bij het uploaden van het document', 500, {
+    return uploadErrorResponse(
       error,
-      context: 'guide-document',
-    });
+      'Er is een fout opgetreden bij het uploaden van het document',
+      'guide-document',
+    );
   }
 }
