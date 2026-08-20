@@ -90,9 +90,8 @@ async function fetchBookingWithTrip(params: { bookingId: string; organizationId:
     .single();
 
   if (error || !data) {
-    throw new InternalNotFoundError(
-      `Failed to fetch booking: ${error?.message || 'Booking not found'}`,
-    );
+    console.error('[internal-booking-confirmation-service] booking lookup failed:', error);
+    throw new InternalNotFoundError('Booking not found');
   }
   return data;
 }

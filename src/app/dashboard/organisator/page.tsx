@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { calculateTripStatus } from '@/lib/helpers/trip-utils';
@@ -151,7 +152,7 @@ function getCurrentDate() {
 async function redirectByRole(userId: string, router: ReturnType<typeof useRouter>) {
   const dbUser = await userService.getById(userId);
   if (!dbUser) {
-    router.push('/login');
+    router.replace('/login');
     return;
   }
   const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
@@ -161,7 +162,9 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
     admin: '/dashboard/admin',
     pilgrim: '/dashboard/pilgrim',
   };
-  router.push((primaryRole && roleRoutes[primaryRole]) ?? '/login');
+  // Same destinations as before — `replace` so the page a wrong-role visitor
+  // never sees does not become a back-stack entry that re-runs this guard.
+  router.replace((primaryRole && roleRoutes[primaryRole]) ?? '/login');
 }
 
 function LoadingScreen() {
@@ -481,24 +484,25 @@ export default function DashboardPage() {
         setLoading(false);
 
         if (!authenticatedUser) {
-          router.push('/login');
+          router.replace('/login');
           return;
         }
 
         await verifyOrganizerAccess(authenticatedUser);
       } catch {
         setLoading(false);
-        router.push('/login');
+        router.replace('/login');
       }
     };
 
     getUser();
 
+    // Only an explicit sign-out is authoritative here — see dashboard-guard.ts.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || !session) {
-        router.push('/login');
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (isSignedOutAuthEvent(event)) {
+        router.replace('/login');
       }
     });
 

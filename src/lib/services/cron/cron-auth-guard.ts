@@ -31,31 +31,3 @@ export function validateStrictCronAuth(req: NextRequest): { authorized: boolean;
 
   return { authorized: true };
 }
-
-/**
- * Flexible guard for update-pilgrim-status cron.
- * Accepts either a valid CRON_SECRET bearer token OR the x-vercel-cron header.
- */
-export function validateFlexibleCronAuth(req: NextRequest): {
-  authorized: boolean;
-  reason?: string;
-} {
-  const isVercelCron = req.headers.get('x-vercel-cron') === '1';
-
-  if (isVercelCron) {
-    return { authorized: true };
-  }
-
-  const secret = readCronSecret();
-  const token = extractBearerToken(req.headers.get('authorization'));
-
-  if (secret && isValidBearerToken(token, secret)) {
-    return { authorized: true };
-  }
-
-  if (!secret) {
-    return { authorized: false, reason: 'CRON_SECRET not configured and no Vercel Cron header' };
-  }
-
-  return { authorized: false, reason: 'Invalid or missing Authorization header' };
-}

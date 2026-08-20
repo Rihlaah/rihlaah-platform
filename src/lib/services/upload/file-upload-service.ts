@@ -1,8 +1,10 @@
+import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 import { extractStoragePath } from '@/lib/services/storage/storage-path-extractor';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import type { SecureDocumentBucket } from '@/lib/repositories/secure-document-repository';
+
 export const IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'] as const;
-export const IMAGE_WITH_SVG_TYPES = [...IMAGE_TYPES, 'image/svg+xml'] as const;
 export const DOCUMENT_TYPES = [
   'application/pdf',
   'image/jpeg',
@@ -78,7 +80,38 @@ async function convertToBuffer(file: File): Promise<Buffer> {
   return Buffer.from(bytes);
 }
 
+/**
+ * Buckets whose objects are encrypted at rest (card #157). Their bytes may
+ * only be written through the `document-upload` Edge Function — a direct
+ * storage upload would store readable plaintext.
+ */
+const ENCRYPTED_DOCUMENT_BUCKETS: readonly SecureDocumentBucket[] = [
+  'pilgrim-documents',
+  'guide-documents',
+];
+
+function isEncryptedDocumentBucket(bucketName: string): bucketName is SecureDocumentBucket {
+  return (ENCRYPTED_DOCUMENT_BUCKETS as readonly string[]).includes(bucketName);
+}
+
+async function uploadEncryptedDocument(
+  file: File,
+  bucket: SecureDocumentBucket,
+  filePath: string,
+): Promise<UploadResult> {
+  const uploaded = await uploadDocument({ bucket, path: filePath, file });
+  return {
+    publicUrl: uploaded.publicUrl,
+    fileName: uploaded.path.split('/').pop() ?? uploaded.path,
+    filePath: uploaded.path,
+  };
+}
+
 export async function uploadFileToStorage(file: File, config: UploadConfig): Promise<UploadResult> {
+  if (isEncryptedDocumentBucket(config.bucketName)) {
+    return uploadEncryptedDocument(file, config.bucketName, config.filePath);
+  }
+
   const supabaseAdmin = getSupabaseAdmin();
   const buffer = await convertToBuffer(file);
 

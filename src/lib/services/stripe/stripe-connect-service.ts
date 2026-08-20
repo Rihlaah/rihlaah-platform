@@ -27,39 +27,17 @@ function createStripeClient(): Stripe {
     );
   }
   return new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: '2026-06-24.dahlia',
+    apiVersion: '2026-07-29.dahlia',
   });
 }
 
 interface AuthorizeParams {
   code: string;
-  state: string | null;
+  organizationId: string;
 }
 
 interface AuthorizeResult {
   stripeAccountId: string;
-}
-
-async function resolveOrganizationId(params: {
-  state: string | null;
-  connectedAccountId: string;
-  stripe: Stripe;
-}): Promise<string> {
-  if (params.state) {
-    return params.state;
-  }
-
-  const account = await params.stripe.accounts.retrieve(params.connectedAccountId);
-  const organizationId = account.metadata?.organization_id;
-
-  if (!organizationId) {
-    throw new StripeConnectError(
-      'Could not determine organization_id. Please provide state parameter.',
-      HTTP_BAD_REQUEST,
-    );
-  }
-
-  return organizationId;
 }
 
 async function verifyOrganizationExists(organizationId: string): Promise<void> {
@@ -111,15 +89,9 @@ export async function authorizeStripeConnect(params: AuthorizeParams): Promise<A
 
   const connectedAccountId = tokenResponse.stripe_user_id;
 
-  const organizationId = await resolveOrganizationId({
-    state: params.state,
-    connectedAccountId,
-    stripe,
-  });
-
-  await verifyOrganizationExists(organizationId);
+  await verifyOrganizationExists(params.organizationId);
   await saveStripeAccountId({
-    organizationId,
+    organizationId: params.organizationId,
     stripeAccountId: connectedAccountId,
   });
 

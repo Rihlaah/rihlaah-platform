@@ -1,3 +1,4 @@
+import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -81,9 +82,7 @@ export async function uploadDraft(params: UploadDraftParams): Promise<UploadDraf
     fileName: params.file.name,
   });
 
-  const buffer = await fileToBuffer(params.file);
-  await uploadToStorage({ filePath, buffer, contentType: params.file.type });
-  const publicUrl = getStoragePublicUrl(filePath);
+  const publicUrl = await uploadDraftDocument({ filePath, file: params.file });
 
   await updatePilgrimDocumentUrl({
     bookingPilgrimId: params.bookingPilgrimId,
@@ -111,6 +110,12 @@ function validateUploadInput(params: UploadDraftParams): void {
   }
 }
 
+function assertTokenNotUsed(usedAt: string | null): void {
+  if (usedAt) {
+    throw new BookingTokenError('Ongeldige of verlopen link');
+  }
+}
+
 async function validateTokenAndPilgrimOwnership(input: {
   token: string;
   bookingPilgrimId: string;
@@ -125,6 +130,7 @@ async function validateTokenAndPilgrimOwnership(input: {
   if (error || !data) {
     throw new BookingTokenError('Ongeldige of verlopen link');
   }
+  assertTokenNotUsed(data.used_at as string | null);
   if (data.expires_at && new Date(data.expires_at as string) < new Date()) {
     throw new BookingTokenError('Link is verlopen');
   }
@@ -158,33 +164,23 @@ function generateDraftFilePath(input: { bookingPilgrimId: string; fileName: stri
   return `drafts/${input.bookingPilgrimId}/${Date.now()}_${sanitized}`;
 }
 
-async function fileToBuffer(file: File): Promise<Buffer> {
-  const bytes = await file.arrayBuffer();
-  return Buffer.from(bytes);
-}
-
-async function uploadToStorage(input: {
-  filePath: string;
-  buffer: Buffer;
-  contentType: string;
-}): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase.storage
-    .from('pilgrim-documents')
-    .upload(input.filePath, input.buffer, {
-      contentType: input.contentType,
-      upsert: false,
+/**
+ * Uploads the draft passport through the `document-upload` Edge Function so
+ * it is encrypted at rest (card #157). Returns the public URL, which keeps
+ * the exact shape previously produced by `getPublicUrl()`.
+ */
+async function uploadDraftDocument(input: { filePath: string; file: File }): Promise<string> {
+  try {
+    const uploaded = await uploadDocument({
+      bucket: 'pilgrim-documents',
+      path: input.filePath,
+      file: input.file,
     });
-
-  if (error) {
-    throw new BookingRpcError(`Fout bij het uploaden van het document: ${error.message}`);
+    return uploaded.publicUrl;
+  } catch (uploadError) {
+    console.error('[booking-draft-service] document upload failed:', uploadError);
+    throw new BookingRpcError('Fout bij het uploaden van het document');
   }
-}
-
-function getStoragePublicUrl(filePath: string): string {
-  const supabase = getSupabaseAdmin();
-  const { data } = supabase.storage.from('pilgrim-documents').getPublicUrl(filePath);
-  return data.publicUrl;
 }
 
 async function updatePilgrimDocumentUrl(input: {

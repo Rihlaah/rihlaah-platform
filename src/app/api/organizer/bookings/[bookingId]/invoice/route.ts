@@ -29,8 +29,10 @@ function mapServiceError(error: unknown, context: string): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   if (error instanceof OrganizerDatabaseError) {
+    console.error(`[${context}] database error:`, error);
     return apiError(API_ERRORS.INTERNAL, 500, { error, context });
   }
+  console.error(`[${context}] unexpected error:`, error);
   return apiError(API_ERRORS.INTERNAL, 500, { error, context });
 }
 

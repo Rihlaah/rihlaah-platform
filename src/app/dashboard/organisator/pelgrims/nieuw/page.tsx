@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -20,6 +20,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Pilgrim } from '@/lib/types';
 
@@ -203,11 +204,7 @@ export default function NieuwePelgrimPage() {
 
   const [formData, setFormData] = useState<PilgrimFormData>(INITIAL_FORM_DATA);
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
-    }
-  }, [loading, user, router]);
+  useDashboardGuard();
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({

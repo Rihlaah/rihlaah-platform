@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -8,6 +8,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useGuides } from '@/hooks/queries/useGuides';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface Guide {
   id: string;
@@ -250,11 +251,7 @@ export default function BegeleidersPage() {
     ? 'Er is een fout opgetreden bij het ophalen van de begeleiders.'
     : null;
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   const handleSort = (field: string) => {
     if (sortField === field) {

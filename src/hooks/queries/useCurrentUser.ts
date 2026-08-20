@@ -23,13 +23,12 @@ async function fetchCurrentUser(organizationId: string | null): Promise<CurrentU
  * Cached replacement for the per-page auth waterfall
  * (supabase.auth.getUser() → userService.getById(authUser.id, currentOrgId)).
  *
- * `data` is `null` when there is no signed-in user or no matching users row —
- * redirect decisions stay in the page, exactly as before:
+ * `data` is `null` when there is no signed-in user or no matching users row.
+ * Do NOT redirect on that directly — `null` is also what a still-restoring
+ * session looks like for a tick. Use the guard hook, which only acts on a
+ * resolved query and navigates with `replace`:
  *
- *   const { data: user, isPending } = useCurrentUser();
- *   useEffect(() => {
- *     if (!isPending && !user) router.push('/login');
- *   }, [isPending, user, router]);
+ *   useDashboardGuard();
  */
 export function useCurrentUser() {
   const organizationId = getCurrentOrganizationId();

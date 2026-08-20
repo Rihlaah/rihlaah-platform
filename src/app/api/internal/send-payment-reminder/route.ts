@@ -7,6 +7,7 @@ import {
   InternalAuthError,
   InternalConfigError,
   InternalEmailError,
+  InternalNotFoundError,
   InternalValidationError,
 } from '@/lib/services/internal/internal-service-errors';
 
@@ -22,11 +23,12 @@ function mapServiceError(error: unknown): NextResponse {
   if (error instanceof InternalValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+  if (error instanceof InternalNotFoundError) {
+    return NextResponse.json({ error: error.message }, { status: 404 });
+  }
   if (error instanceof InternalEmailError) {
-    return NextResponse.json(
-      { error: 'Failed to send email', details: error.details },
-      { status: 500 },
-    );
+    console.error('[send-payment-reminder] email send failed:', error.details);
+    return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
   }
   return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'send-payment-reminder' });
 }

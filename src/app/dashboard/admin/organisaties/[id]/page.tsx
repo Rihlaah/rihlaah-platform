@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
+import { isSignedOutAuthEvent, resolveAuthLookupRedirect } from '@/lib/auth/dashboard-guard';
 import {
   organizationService,
   organizationSubscriptionService,
@@ -1198,11 +1199,15 @@ export default function OrganizationProfilePage() {
     const getUser = async () => {
       const {
         data: { user: authUser },
+        error: authError,
       } = await supabase.auth.getUser();
       setUser(authUser);
 
       if (!authUser) {
-        router.push('/login');
+        const redirectTarget = resolveAuthLookupRedirect({ user: authUser, error: authError });
+        if (redirectTarget) {
+          router.replace(redirectTarget);
+        }
         setLoading(false);
         return;
       }
@@ -1222,9 +1227,11 @@ export default function OrganizationProfilePage() {
     const {
       data: { subscription: authSubscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || !session) {
-        router.push('/login');
-      } else {
+      if (isSignedOutAuthEvent(event)) {
+        router.replace('/login');
+        return;
+      }
+      if (session) {
         setUser(session.user);
       }
     });

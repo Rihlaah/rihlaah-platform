@@ -1,9 +1,20 @@
 import { NextResponse } from 'next/server';
 
-import { apiError } from '@/lib/helpers/api-error';
+import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
+import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
 import { uploadPilgrimDocument } from '@/lib/services/upload/upload-pilgrim-service';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
+
+async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('organization_id')
+    .eq('id', pilgrimId)
+    .maybeSingle();
+  return data?.organization_id ?? null;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,6 +36,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Document naam is vereist' }, { status: 400 });
     }
 
+    const organizationId = await resolvePilgrimOrganizationId(pilgrimId);
+    if (!organizationId) {
+      return NextResponse.json({ error: 'Pelgrim niet gevonden' }, { status: 404 });
+    }
+    await assertOrgMembership(organizationId);
+
     const { result, document } = await uploadPilgrimDocument({
       pilgrimId,
       documentName,
@@ -43,9 +60,10 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
-    return apiError('Er is een fout opgetreden bij het uploaden van het document', 500, {
+    return uploadErrorResponse(
       error,
-      context: 'pilgrim-document',
-    });
+      'Er is een fout opgetreden bij het uploaden van het document',
+      'pilgrim-document',
+    );
   }
 }

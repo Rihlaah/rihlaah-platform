@@ -1,12 +1,10 @@
 export type {
-  CreateAdminInput,
   CreateUserInput,
   DeleteUserByEmailInput,
   DeleteUserByIdOrEmailInput,
   ForgotPasswordInput,
 } from './auth.schema';
 export {
-  createAdminSchema,
   createUserSchema,
   deleteUserByEmailSchema,
   deleteUserByIdOrEmailSchema,
