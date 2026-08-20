@@ -104,4 +104,30 @@ describe('POST /api/trips/[tripId]/pilgrims', () => {
       }),
     );
   });
+
+  it('maps the service notFoundError (cross-org pilgrim) to 404', async () => {
+    addPilgrimToTripMock.mockResolvedValue({ notFoundError: 'Pilgrim not found' });
+
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(res.status).toBe(404);
+  });
+
+  it('maps the service authError to its status', async () => {
+    addPilgrimToTripMock.mockResolvedValue({ authError: 'Forbidden', authStatus: 403 });
+
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(res.status).toBe(403);
+  });
 });

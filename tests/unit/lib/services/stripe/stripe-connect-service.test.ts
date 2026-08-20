@@ -181,22 +181,28 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
   });
 });
 
+// NOTE: authorizeStripeConnect no longer accepts a client-supplied `state`
+// org id (nor the account-metadata fallback) — the organization now always
+// comes from the authenticated caller. The old state/metadata scenarios are
+// covered by their absence: the service type only accepts `organizationId`.
 describe('TC-ONBOARD-007: authorizeStripeConnect', () => {
   it('rejects a request with no authorization code', async () => {
     const { authorizeStripeConnect, StripeConnectError } = await importService();
 
-    await expect(authorizeStripeConnect({ code: '', state: null })).rejects.toMatchObject(
+    await expect(
+      authorizeStripeConnect({ code: '', organizationId: ORG_ID }),
+    ).rejects.toMatchObject(
       new StripeConnectError('Missing required parameter: code', HTTP_BAD_REQUEST),
     );
     expect(oauthTokenMock).not.toHaveBeenCalled();
   });
 
-  it('saves stripe_account_id on organizations when a state param is provided', async () => {
+  it("saves stripe_account_id on the caller's organization", async () => {
     oauthTokenMock.mockResolvedValue({ stripe_user_id: 'acct_connected' });
     adminResponses.organizations = { data: { id: ORG_ID }, error: null };
 
     const { authorizeStripeConnect } = await importService();
-    const result = await authorizeStripeConnect({ code: 'oauth-code', state: ORG_ID });
+    const result = await authorizeStripeConnect({ code: 'oauth-code', organizationId: ORG_ID });
 
     expect(result).toEqual({ stripeAccountId: 'acct_connected' });
     expect(accountsRetrieveMock).not.toHaveBeenCalled();
@@ -207,30 +213,15 @@ describe('TC-ONBOARD-007: authorizeStripeConnect', () => {
     });
   });
 
-  it('falls back to the connected account metadata when no state param is given', async () => {
-    oauthTokenMock.mockResolvedValue({ stripe_user_id: 'acct_connected' });
-    accountsRetrieveMock.mockResolvedValue({ metadata: { organization_id: ORG_ID } });
-    adminResponses.organizations = { data: { id: ORG_ID }, error: null };
-
-    const { authorizeStripeConnect } = await importService();
-    const result = await authorizeStripeConnect({ code: 'oauth-code', state: null });
-
-    expect(accountsRetrieveMock).toHaveBeenCalledWith('acct_connected');
-    expect(result).toEqual({ stripeAccountId: 'acct_connected' });
-  });
-
-  it('throws when neither state nor account metadata identify an organization', async () => {
-    oauthTokenMock.mockResolvedValue({ stripe_user_id: 'acct_connected' });
-    accountsRetrieveMock.mockResolvedValue({ metadata: {} });
+  it('throws when the OAuth response has no stripe_user_id', async () => {
+    oauthTokenMock.mockResolvedValue({});
 
     const { authorizeStripeConnect, StripeConnectError } = await importService();
 
-    await expect(authorizeStripeConnect({ code: 'oauth-code', state: null })).rejects.toMatchObject(
-      new StripeConnectError(
-        'Could not determine organization_id. Please provide state parameter.',
-        HTTP_BAD_REQUEST,
-      ),
-    );
+    await expect(
+      authorizeStripeConnect({ code: 'oauth-code', organizationId: ORG_ID }),
+    ).rejects.toBeInstanceOf(StripeConnectError);
+    expect(updateCalls).toHaveLength(0);
   });
 
   it('throws 404 when the organization does not exist', async () => {
@@ -240,7 +231,7 @@ describe('TC-ONBOARD-007: authorizeStripeConnect', () => {
     const { authorizeStripeConnect, StripeConnectError } = await importService();
 
     await expect(
-      authorizeStripeConnect({ code: 'oauth-code', state: ORG_ID }),
+      authorizeStripeConnect({ code: 'oauth-code', organizationId: ORG_ID }),
     ).rejects.toMatchObject(new StripeConnectError('Organization not found', HTTP_NOT_FOUND));
   });
 });
