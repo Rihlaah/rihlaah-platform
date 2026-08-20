@@ -27,6 +27,7 @@ import {
   usePlan,
   usePlanLimitsViaApi,
 } from '@/hooks/queries/useSubscriptions';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type {
   Organization,
@@ -1045,11 +1046,7 @@ function MijnOrganizationPageContent() {
   });
   const [addingOrganizer, setAddingOrganizer] = useState(false);
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   const handleStripeOAuthCode = useCallback(
     async (code: string) => {

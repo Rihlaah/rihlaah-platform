@@ -13,6 +13,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useCreateTrip } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import { resolveSubmitError } from './submit-error';
 
@@ -1041,12 +1042,7 @@ export default function NieuweReisPage() {
     departureTransferOverride: false,
   });
 
-  // Redirect stays in the page; useCurrentUser only caches the auth waterfall.
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   // Load guides for this organization. No matching query hook: useGuides
   // returns an enriched (per-guide group lookup) projection with a different

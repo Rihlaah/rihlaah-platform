@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { isSignedOutAuthEvent, resolveAuthLookupRedirect } from '@/lib/auth/dashboard-guard';
 import { hasRole } from '@/lib/helpers/role-utils';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable from '@/components/dashboard/DashboardTable';
@@ -191,12 +192,14 @@ export default function OrganizationsPage() {
     const getUser = async () => {
       const {
         data: { user: authUser },
+        error: authError,
       } = await supabase.auth.getUser();
       setUser(authUser);
       setLoading(false);
 
-      if (!authUser) {
-        router.push('/login');
+      const redirectTarget = resolveAuthLookupRedirect({ user: authUser, error: authError });
+      if (redirectTarget) {
+        router.replace(redirectTarget);
       }
     };
 
@@ -205,9 +208,11 @@ export default function OrganizationsPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || !session) {
-        router.push('/login');
-      } else {
+      if (isSignedOutAuthEvent(event)) {
+        router.replace('/login');
+        return;
+      }
+      if (session) {
         setUser(session.user);
       }
     });

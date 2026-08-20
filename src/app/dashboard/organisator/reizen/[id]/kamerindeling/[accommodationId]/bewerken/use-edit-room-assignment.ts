@@ -21,6 +21,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripDetails } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import { usePilgrimAssignment } from './use-pilgrim-assignment';
 
@@ -251,14 +252,9 @@ export interface EditRoomAssignmentHandlers {
 
 // ─── Sub-hooks ───────────────────────────────────────────────────────────────
 
-function useAuthUser(router: ReturnType<typeof useRouter>): User | null {
-  // useCurrentUser caches the auth waterfall; the redirect stays here.
-  const { data: user, isPending } = useCurrentUser();
-  useEffect(() => {
-    if (!isPending && !user) {
-      router.push('/login');
-    }
-  }, [isPending, user, router]);
+function useAuthUser(): User | null {
+  const { data: user } = useCurrentUser();
+  useDashboardGuard();
   return user ?? null;
 }
 
@@ -889,7 +885,7 @@ export function useEditRoomAssignment(): {
 
   const invalidateRoomCaches = useInvalidateRoomCaches(accommodationId, tripId);
 
-  const user = useAuthUser(router);
+  const user = useAuthUser();
   const { trip, accommodation, roomData, roomNameResult } = useCoreData({
     tripId,
     accommodationId,

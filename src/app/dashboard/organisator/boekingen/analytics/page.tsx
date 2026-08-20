@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 
 import {
   ArrowDown,
@@ -36,6 +35,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useBookingAnalytics } from '@/hooks/queries/useStats';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface Trip {
   id: string;
@@ -866,7 +866,6 @@ interface ExtraStatItem {
 // --- Main page component ---
 
 export default function BookingAnalyticsPage() {
-  const router = useRouter();
   const { data: currentUser, isPending: userPending } = useCurrentUser();
   const organizationId = useMemo(() => currentUser?.organization_id ?? null, [currentUser]);
   const [sideDataLoading, setSideDataLoading] = useState(true);
@@ -930,11 +929,7 @@ export default function BookingAnalyticsPage() {
     [pageError, bookingAnalyticsQuery.error],
   );
 
-  useEffect(() => {
-    if (!userPending && !currentUser) {
-      router.push('/login');
-    }
-  }, [userPending, currentUser, router]);
+  useDashboardGuard();
 
   const loadTrips = useCallback(async () => {
     if (!organizationId) {

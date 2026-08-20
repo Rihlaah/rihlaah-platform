@@ -21,6 +21,7 @@ import {
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -47,6 +48,7 @@ import {
   useTripDetails,
   useTripSchedule,
 } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -484,12 +486,7 @@ export default function TripDetailPage() {
     setCurrentPage(1); // Reset to first page when sorting changes
   };
 
-  // Redirect stays in the page; useCurrentUser only caches the auth waterfall.
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   // Organization slug — no matching query hook, kept as a direct read.
   useEffect(() => {
@@ -4928,37 +4925,45 @@ export default function TripDetailPage() {
                     </div>
 
                     {/* Boekings-URL */}
-                    {organizationSlug && trip?.slug && (
-                      <div className="flex items-center justify-between border-t border-gray-200 pt-2">
-                        <p className="font-bold text-gray-800">Boekings-url</p>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={`${typeof window !== 'undefined' ? window.location.origin : ''}/book/${organizationSlug}/${trip.slug}`}
-                            readOnly
-                            className="max-w-[1500px] min-w-[900px] rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700"
-                          />
-                          <button
-                            onClick={async () => {
-                              const url = `${window.location.origin}/book/${organizationSlug}/${trip.slug}`;
-                              try {
-                                await navigator.clipboard.writeText(url);
-                                setCopiedUrl(true);
-                                setTimeout(() => setCopiedUrl(false), 2000);
-                              } catch {
-                                // intentionally ignored
-                              }
-                            }}
-                            className="rounded p-2 transition-colors hover:bg-gray-100"
-                            title="Kopieer URL"
-                          >
-                            <Copy
-                              className={`h-5 w-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`}
-                            />
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                    {organizationSlug &&
+                      trip?.slug &&
+                      (() => {
+                        const bookingUrl =
+                          typeof window !== 'undefined'
+                            ? buildBookingUrl(window.location.origin, organizationSlug, trip.slug)
+                            : '';
+
+                        return (
+                          <div className="flex items-center justify-between border-t border-gray-200 pt-2">
+                            <p className="font-bold text-gray-800">Boekings-url</p>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={bookingUrl}
+                                readOnly
+                                className="max-w-[1500px] min-w-[900px] rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+                              />
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(bookingUrl);
+                                    setCopiedUrl(true);
+                                    setTimeout(() => setCopiedUrl(false), 2000);
+                                  } catch {
+                                    // intentionally ignored
+                                  }
+                                }}
+                                className="rounded p-2 transition-colors hover:bg-gray-100"
+                                title="Kopieer URL"
+                              >
+                                <Copy
+                                  className={`h-5 w-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
                   </div>
                 </div>
 

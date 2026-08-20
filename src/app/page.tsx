@@ -9,17 +9,16 @@ import Logo from '@/components/layout/Logo';
 export default function Home() {
   const router = useRouter();
 
+  // `/` renders nothing but a splash while it dispatches, so it forwards with
+  // `replace` — leaving it in the back-stack makes Back re-dispatch instead of
+  // leaving the app (Trello #108).
   useEffect(() => {
     const checkAuth = async () => {
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (user) {
-        router.push('/dashboard');
-      } else {
-        router.push('/login');
-      }
+      router.replace(user ? '/dashboard' : '/login');
     };
 
     checkAuth();

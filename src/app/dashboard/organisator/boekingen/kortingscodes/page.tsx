@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import { toast } from 'sonner';
 
@@ -17,6 +16,7 @@ import {
   useUpsertDiscountCode,
 } from '@/hooks/queries/useDiscountCodes';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
 
@@ -374,7 +374,6 @@ function DiscountCodeModalContainer({
 }
 
 export default function KortingscodesPage() {
-  const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
   const organizationId = resolveOrganizationId(user);
   const discountCodesQuery = useDiscountCodes(organizationId);
@@ -387,11 +386,7 @@ export default function KortingscodesPage() {
   const [editingCode, setEditingCode] = useState<DiscountCodeWithTrips | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!userPending && !user) {
-      router.push('/login');
-    }
-  }, [userPending, user, router]);
+  useDashboardGuard();
 
   const { discountCodesError, tripsError, discountCodes, trips } = deriveQueryState(
     discountCodesQuery,
