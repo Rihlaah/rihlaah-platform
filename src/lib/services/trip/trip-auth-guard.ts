@@ -27,6 +27,9 @@ function createAnonClient() {
 const BEARER_PREFIX = 'Bearer ';
 const BEARER_PREFIX_LENGTH = BEARER_PREFIX.length;
 
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+
 function extractBearerToken(authHeader: string | null): string | null {
   if (!authHeader || !authHeader.startsWith(BEARER_PREFIX)) {
     return null;
@@ -109,6 +112,23 @@ export class TripNotFoundOrForbidden extends Error {
   }
 }
 
+/**
+ * Raised by the generic org-ownership guards (`assertOrgMembership`,
+ * `assertAccommodationOwnership`). Carries a client-safe message + HTTP status
+ * so route handlers can translate it into a response without leaking internals.
+ */
+export class OrgAccessError extends Error {
+  readonly status: number;
+  readonly publicMessage: string;
+
+  constructor(publicMessage: string, status: number) {
+    super(publicMessage);
+    this.name = 'OrgAccessError';
+    this.publicMessage = publicMessage;
+    this.status = status;
+  }
+}
+
 async function fetchAuthUserId(): Promise<string | null> {
   const serverClient = await createSupabaseServerClient();
   const {
@@ -142,6 +162,19 @@ async function fetchAnyDbUserRow(authUserId: string) {
   return data;
 }
 
+async function fetchAllDbUserRows(
+  authUserId: string,
+): Promise<Array<{ id: string; role: string[]; organization_id: string }>> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id, role, organization_id')
+    .eq('auth_user_id', authUserId);
+  if (error || !data) {
+    return [];
+  }
+  return data;
+}
+
 async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
@@ -167,6 +200,28 @@ function toAuthenticatedUser(
   };
 }
 
+/**
+ * Resolve the cookie-session caller's membership in `organizationId`.
+ * Returns the authenticated user when they are an organizer/admin in that org,
+ * or a global admin (allowed into any org). Returns null otherwise.
+ */
+async function resolveOrgMember(
+  authUserId: string,
+  organizationId: string,
+): Promise<AuthenticatedUser | null> {
+  const orgScopedDbUser = await fetchDbUserForOrganization(authUserId, organizationId);
+  if (orgScopedDbUser && hasAnyRole(orgScopedDbUser.role, ['organizer', 'admin'])) {
+    return toAuthenticatedUser(authUserId, orgScopedDbUser);
+  }
+
+  const anyDbUser = await fetchAnyDbUserRow(authUserId);
+  if (anyDbUser && hasRole(anyDbUser.role, 'admin')) {
+    return toAuthenticatedUser(authUserId, anyDbUser);
+  }
+
+  return null;
+}
+
 export async function assertTripOwnership(tripId: string): Promise<AuthenticatedUser> {
   const authUserId = await fetchAuthUserId();
   if (!authUserId) {
@@ -178,15 +233,94 @@ export async function assertTripOwnership(tripId: string): Promise<Authenticated
     throw new TripNotFoundOrForbidden();
   }
 
-  const orgScopedDbUser = await fetchDbUserForOrganization(authUserId, tripOrganizationId);
-  if (orgScopedDbUser && hasAnyRole(orgScopedDbUser.role, ['organizer', 'admin'])) {
-    return toAuthenticatedUser(authUserId, orgScopedDbUser);
-  }
-
-  const anyDbUser = await fetchAnyDbUserRow(authUserId);
-  if (anyDbUser && hasRole(anyDbUser.role, 'admin')) {
-    return toAuthenticatedUser(authUserId, anyDbUser);
+  const member = await resolveOrgMember(authUserId, tripOrganizationId);
+  if (member) {
+    return member;
   }
 
   throw new TripNotFoundOrForbidden();
+}
+
+/**
+ * Generic cookie-session tenant guard for any org-scoped resource.
+ *
+ * Resolves the caller from the Supabase cookie session (the same session
+ * `middleware.ts` already validated for non-public routes) and requires them to
+ * be an organizer/admin in `organizationId`; a global admin is allowed into any
+ * org. Throws `OrgAccessError` (401 when there is no session, 403 when the
+ * caller is not a member) so the handler never leaks why access was denied.
+ *
+ * Use this in `[id]`/`[documentId]`/`[noteId]` handlers that currently trust the
+ * raw path id against the service-role client: resolve the resource's
+ * `organization_id`, then `await assertOrgMembership(orgId)` before mutating.
+ */
+export async function assertOrgMembership(organizationId: string): Promise<AuthenticatedUser> {
+  const authUserId = await fetchAuthUserId();
+  if (!authUserId) {
+    throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);
+  }
+
+  const member = await resolveOrgMember(authUserId, organizationId);
+  if (member) {
+    return member;
+  }
+
+  throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+}
+
+/**
+ * Cookie-session staff guard for routes that are not scoped to one resource
+ * (e.g. creating an auth user, uploading a shared attachment). Requires the
+ * caller to be an organizer/admin in at least one org — a pilgrim-only session
+ * is rejected. Returns one of the caller's organizer/admin user rows.
+ * Throws `OrgAccessError` (401 no session / 403 not staff).
+ */
+export async function assertOrganizerOrAdminSession(): Promise<AuthenticatedUser> {
+  const authUserId = await fetchAuthUserId();
+  if (!authUserId) {
+    throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);
+  }
+
+  const rows = await fetchAllDbUserRows(authUserId);
+  const staffRow = rows.find((row) => hasAnyRole(row.role, ['organizer', 'admin']));
+  if (!staffRow) {
+    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+  }
+
+  return toAuthenticatedUser(authUserId, staffRow);
+}
+
+async function fetchAccommodationTripId(accommodationId: string): Promise<string | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('trip_accommodations')
+    .select('trip_id')
+    .eq('id', accommodationId)
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+  return data.trip_id;
+}
+
+/**
+ * Cookie-session tenant guard for accommodation-scoped resources. Resolves the
+ * accommodation's owning trip → organization, then delegates to
+ * `assertOrgMembership`. Throws `OrgAccessError` (403) when the accommodation
+ * does not exist or the caller is not a member of its org.
+ */
+export async function assertAccommodationOwnership(
+  accommodationId: string,
+): Promise<AuthenticatedUser> {
+  const tripId = await fetchAccommodationTripId(accommodationId);
+  if (!tripId) {
+    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+  }
+
+  const organizationId = await fetchTripOrganizationId(tripId);
+  if (!organizationId) {
+    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+  }
+
+  return assertOrgMembership(organizationId);
 }

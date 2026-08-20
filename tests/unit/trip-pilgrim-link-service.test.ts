@@ -5,6 +5,7 @@ const TRIP_ID = '00000000-0000-0000-0000-00000000aaaa';
 const PILGRIM_ID = '00000000-0000-0000-0000-00000000bbbb';
 
 let insertedPayload: Record<string, unknown> | null = null;
+let pilgrimOrgId: string = ORG_ID;
 
 function makeTripsChain() {
   return {
@@ -33,7 +34,9 @@ function makePilgrimsChain() {
   return {
     select: () => ({
       eq: () => ({
-        // No auth_user_id — activateAfterLink bails out early (non-critical path).
+        // maybeSingle backs the pilgrimBelongsToOrg tenant check.
+        maybeSingle: async () => ({ data: { organization_id: pilgrimOrgId }, error: null }),
+        // single backs fetchPilgrimAuthUserId — no auth_user_id → activateAfterLink bails (non-critical).
         single: async () => ({ data: null, error: null }),
       }),
     }),
@@ -73,6 +76,7 @@ vi.mock('@/lib/services/trip/trip-auth-guard', () => ({
 
 beforeEach(() => {
   insertedPayload = null;
+  pilgrimOrgId = ORG_ID;
 });
 
 afterEach(() => {
@@ -97,5 +101,20 @@ describe('addPilgrimToTrip', () => {
       co_bookers_together: false,
     });
     expect(result.linkData).toBeTruthy();
+  });
+
+  it('rejects a pilgrim from a different org without inserting', async () => {
+    pilgrimOrgId = '00000000-0000-0000-0000-0000000000cc';
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+
+    const result = await addPilgrimToTrip({
+      authHeader: 'Bearer test-token',
+      tripId: TRIP_ID,
+      pilgrimId: PILGRIM_ID,
+      roomTypeBooked: '3-persoons',
+    });
+
+    expect(result.notFoundError).toBeTruthy();
+    expect(insertedPayload).toBeNull();
   });
 });
