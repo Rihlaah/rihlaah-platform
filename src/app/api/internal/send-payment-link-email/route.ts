@@ -27,10 +27,8 @@ function mapServiceError(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   if (error instanceof InternalEmailError) {
-    return NextResponse.json(
-      { error: 'Failed to send email', details: error.details },
-      { status: 500 },
-    );
+    console.error('[send-payment-link-email] email send failed:', error.details);
+    return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
   }
   return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'send-payment-link-email' });
 }

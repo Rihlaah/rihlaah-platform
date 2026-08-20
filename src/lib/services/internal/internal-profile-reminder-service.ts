@@ -1,14 +1,19 @@
 import { sendBrandedProfileReminder } from '@/lib/email';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { InternalEmailError, InternalValidationError } from './internal-service-errors';
+import {
+  InternalEmailError,
+  InternalNotFoundError,
+  InternalValidationError,
+} from './internal-service-errors';
 
 // -----------------------------------------------------------
 // Types
 // -----------------------------------------------------------
 
 interface ProfileReminderInput {
-  tokenId?: string;
+  tokenId: string;
   customerEmail: string;
   customerName: string;
   bookingNumber: string;
@@ -28,6 +33,7 @@ interface ProfileReminderResult {
 
 function validateProfileReminderInput(input: ProfileReminderInput): void {
   const missingFields =
+    !input.tokenId ||
     !input.customerEmail ||
     !input.customerName ||
     !input.bookingNumber ||
@@ -37,8 +43,43 @@ function validateProfileReminderInput(input: ProfileReminderInput): void {
 
   if (missingFields) {
     throw new InternalValidationError(
-      'customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organizationId are required',
+      'tokenId, customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organizationId are required',
     );
+  }
+}
+
+// -----------------------------------------------------------
+// Tenant verification
+// -----------------------------------------------------------
+
+async function resolveTokenBookingId(tokenId: string): Promise<string> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('booking_completion_tokens')
+    .select('booking_id')
+    .eq('id', tokenId)
+    .single();
+
+  if (error || !data) {
+    console.error('[internal-profile-reminder-service] token lookup failed:', error);
+    throw new InternalNotFoundError('Token not found');
+  }
+  return data.booking_id as string;
+}
+
+async function verifyBookingBelongsToOrganization(params: {
+  bookingId: string;
+  organizationId: string;
+}): Promise<void> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('bookings')
+    .select('id')
+    .eq('id', params.bookingId)
+    .eq('organization_id', params.organizationId)
+    .single();
+
+  if (error || !data) {
+    console.error('[internal-profile-reminder-service] booking lookup failed:', error);
+    throw new InternalNotFoundError('Booking not found');
   }
 }
 
@@ -50,6 +91,8 @@ export async function sendProfileReminder(
   input: ProfileReminderInput,
 ): Promise<ProfileReminderResult> {
   validateProfileReminderInput(input);
+  const bookingId = await resolveTokenBookingId(input.tokenId);
+  await verifyBookingBelongsToOrganization({ bookingId, organizationId: input.organizationId });
 
   const { branding } = await getOrganizationBranding(input.organizationId);
 

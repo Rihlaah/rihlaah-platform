@@ -1,14 +1,19 @@
 import { sendBrandedPaymentReminder } from '@/lib/email';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { InternalEmailError, InternalValidationError } from './internal-service-errors';
+import {
+  InternalEmailError,
+  InternalNotFoundError,
+  InternalValidationError,
+} from './internal-service-errors';
 
 // -----------------------------------------------------------
 // Types
 // -----------------------------------------------------------
 
 interface PaymentReminderInput {
-  bookingId?: string;
+  bookingId: string;
   customerEmail: string;
   customerName: string;
   bookingNumber: string;
@@ -29,6 +34,7 @@ interface PaymentReminderResult {
 
 function validatePaymentReminderInput(input: PaymentReminderInput): void {
   const missingFields =
+    !input.bookingId ||
     !input.customerEmail ||
     !input.customerName ||
     !input.bookingNumber ||
@@ -39,8 +45,29 @@ function validatePaymentReminderInput(input: PaymentReminderInput): void {
 
   if (missingFields) {
     throw new InternalValidationError(
-      'customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organizationId are required',
+      'bookingId, customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organizationId are required',
     );
+  }
+}
+
+// -----------------------------------------------------------
+// Tenant verification
+// -----------------------------------------------------------
+
+async function verifyBookingBelongsToOrganization(params: {
+  bookingId: string;
+  organizationId: string;
+}): Promise<void> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('bookings')
+    .select('id')
+    .eq('id', params.bookingId)
+    .eq('organization_id', params.organizationId)
+    .single();
+
+  if (error || !data) {
+    console.error('[internal-payment-reminder-service] booking lookup failed:', error);
+    throw new InternalNotFoundError('Booking not found');
   }
 }
 
@@ -68,6 +95,10 @@ export async function sendPaymentReminder(
   input: PaymentReminderInput,
 ): Promise<PaymentReminderResult> {
   validatePaymentReminderInput(input);
+  await verifyBookingBelongsToOrganization({
+    bookingId: input.bookingId,
+    organizationId: input.organizationId,
+  });
 
   const { branding } = await getOrganizationBranding(input.organizationId);
 

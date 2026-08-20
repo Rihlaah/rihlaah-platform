@@ -15,6 +15,24 @@ vi.mock('@/lib/services/organization/organization-manage-service', async (import
   };
 });
 
+const getUserMock = vi.fn();
+vi.mock('@/lib/supabase/server', () => ({
+  createSupabaseServerClient: async () => ({
+    auth: { getUser: getUserMock },
+  }),
+}));
+
+const maybeSingleMock = vi.fn();
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: maybeSingleMock }),
+      }),
+    }),
+  }),
+}));
+
 let ipCounter = 0;
 
 function makeRequest(id: string): NextRequest {
@@ -31,6 +49,10 @@ function makeParams(id: string): { params: Promise<{ id: string }> } {
 
 beforeEach(() => {
   deleteOrganizationMock.mockReset();
+  getUserMock.mockReset();
+  maybeSingleMock.mockReset();
+  getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
+  maybeSingleMock.mockResolvedValue({ data: { id: 'db-user-1', role: ['admin'] }, error: null });
 });
 
 afterEach(() => {
@@ -38,6 +60,19 @@ afterEach(() => {
 });
 
 describe('DELETE /api/admin/organisaties/[id]', () => {
+  it('returns 403 when the caller is not an admin', async () => {
+    maybeSingleMock.mockResolvedValueOnce({
+      data: { id: 'db-user-1', role: ['organizer'] },
+      error: null,
+    });
+
+    const { DELETE } = await import('@/app/api/admin/organisaties/[id]/route');
+    const res = await DELETE(makeRequest('org-1'), makeParams('org-1'));
+
+    expect(res.status).toBe(403);
+    expect(deleteOrganizationMock).not.toHaveBeenCalled();
+  });
+
   it('deletes the organization and returns 200', async () => {
     deleteOrganizationMock.mockResolvedValue(undefined);
 
