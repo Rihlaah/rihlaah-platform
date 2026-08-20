@@ -5,6 +5,7 @@ import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createAuthUser } from '@/lib/services/auth/auth-user-service';
+import { assertOrganizerOrAdminSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { createUserSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -13,6 +14,8 @@ const DEFAULT_PASSWORD = 'TempPassword123!';
 
 export async function POST(request: NextRequest) {
   try {
+    await assertOrganizerOrAdminSession();
+
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
     const { success: allowed } = rateLimit(`create-user:${ip}`, 10, 15 * 60 * 1000);
     if (!allowed) {
@@ -41,6 +44,9 @@ export async function POST(request: NextRequest) {
       wasAlreadyCreated: result.wasAlreadyCreated,
     });
   } catch (error) {
+    if (error instanceof OrgAccessError) {
+      return NextResponse.json({ error: error.publicMessage }, { status: error.status });
+    }
     void sendAlert({
       severity: 'P3',
       eventKey: 'api.auth.create-user.unhandled',

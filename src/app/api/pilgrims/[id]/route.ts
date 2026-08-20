@@ -5,14 +5,41 @@ import { validateBody } from '@/lib/helpers/api-validation';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { deletePilgrim, PilgrimNotFoundError } from '@/lib/services/pilgrim/pilgrim-delete-service';
 import { updatePilgrim } from '@/lib/services/pilgrim/pilgrim-update-service';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { updatePilgrimSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
+
+async function assertPilgrimOrgAccess(id: string): Promise<void> {
+  const { data } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('organization_id')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (!data) {
+    throw new PilgrimNotFoundError(id);
+  }
+  await assertOrgMembership(data.organization_id);
+}
+
+function pilgrimErrorResponse(error: unknown, context: string): NextResponse {
+  if (error instanceof PilgrimNotFoundError) {
+    return apiError(API_ERRORS.NOT_FOUND, 404, { error, context });
+  }
+  if (error instanceof OrgAccessError) {
+    return NextResponse.json({ error: error.publicMessage }, { status: error.status });
+  }
+  return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+}
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let id: string | undefined;
   try {
     ({ id } = await params);
+    await assertPilgrimOrgAccess(id);
+
     const body = await req.json();
     const validation = validateBody(updatePilgrimSchema, body);
     if (!validation.success) {
@@ -22,13 +49,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const updatedPilgrim = await updatePilgrim(id, validation.data);
     return NextResponse.json({ pilgrim: updatedPilgrim });
   } catch (error) {
-    void sendAlert({
-      severity: 'P2',
-      eventKey: 'api.pilgrims.update.unhandled',
-      title: 'Unhandled error updating a pilgrim profile',
-      context: { pilgrimId: id },
-    });
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'pilgrims-patch' });
+    if (!(error instanceof PilgrimNotFoundError) && !(error instanceof OrgAccessError)) {
+      void sendAlert({
+        severity: 'P2',
+        eventKey: 'api.pilgrims.update.unhandled',
+        title: 'Unhandled error updating a pilgrim profile',
+        context: { pilgrimId: id },
+      });
+    }
+    return pilgrimErrorResponse(error, 'pilgrims-patch');
   }
 }
 
@@ -40,6 +69,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return NextResponse.json({ error: 'Pilgrim ID is required' }, { status: 400 });
     }
 
+    await assertPilgrimOrgAccess(id);
     await deletePilgrim(id);
 
     return NextResponse.json({
@@ -47,9 +77,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       message: 'Pilgrim deleted successfully',
     });
   } catch (error) {
-    if (error instanceof PilgrimNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'pilgrims-delete' });
-    }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'pilgrims-delete' });
+    return pilgrimErrorResponse(error, 'pilgrims-delete');
   }
 }

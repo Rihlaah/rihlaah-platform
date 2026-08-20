@@ -17,6 +17,7 @@ const FALLBACK_FILENAME = 'document';
 const UNKNOWN_ERROR_CODE = 'unknown_error';
 const GENERIC_ERROR_MESSAGE = 'Er is een fout opgetreden bij het openen van het document';
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
 const CONTENT_DISPOSITION_FILENAME = /filename="([^"]+)"/;
 
 /** Error carrying the cross-repo error contract (`{ error: { message, code } }`). */
@@ -97,6 +98,16 @@ async function getSessionAccessToken(): Promise<string> {
     );
   }
   return accessToken;
+}
+
+/**
+ * True when the Edge Function refused the file for its size. The encryption
+ * envelope puts the function's effective ceiling ~64 bytes under the buckets'
+ * 10MB, so a file can pass the route's own size validation and still be
+ * rejected here — that case deserves a 413, not a generic 500.
+ */
+export function isDocumentTooLargeError(error: unknown): boolean {
+  return error instanceof SecureDocumentError && error.status === HTTP_PAYLOAD_TOO_LARGE;
 }
 
 interface EdgeFunctionErrorBody {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { isDevEnv } from '@/lib/helpers/env';
+import { hasAnyRole } from '@/lib/helpers/role-utils';
 import { GroupConsistencyError } from '@/lib/services/import/csv-booking-grouper';
 import {
   CsvImportDuplicateError,
@@ -15,10 +16,24 @@ import {
   OrganizerAuthError,
   OrganizerForbiddenError,
 } from '@/lib/services/organizer/organizer-service-errors';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
+// authenticateOrganizer only proves org membership — a pilgrim/guide of the org
+// would pass. Importing bookings is an organizer/admin action, so require the role.
+async function assertOrganizerRole(dbUserId: string): Promise<void> {
+  const { data } = await getSupabaseAdmin()
+    .from('users')
+    .select('role')
+    .eq('id', dbUserId)
+    .maybeSingle();
+  if (!data || !hasAnyRole(data.role, ['organizer', 'admin'])) {
+    throw new OrganizerForbiddenError('Organizer or admin role required');
+  }
+}
 
 function disabledInProduction(): NextResponse {
   return new NextResponse(null, { status: 404 });
@@ -87,6 +102,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       request.headers.get('authorization'),
       request.headers.get('x-organization-id'),
     );
+    await assertOrganizerRole(dbUserId);
     const formData = await request.formData();
     const fileBuffer = await readUploadedFile(formData);
     const outcome = await runCsvImport({
