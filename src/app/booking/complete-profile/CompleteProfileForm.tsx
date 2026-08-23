@@ -6,6 +6,8 @@ import { CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { ErrorToast } from '@/components/ui/ErrorToast';
+import { SuccessToast } from '@/components/ui/SuccessToast';
 
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
 
@@ -866,8 +868,10 @@ async function executeSaveDraft({
   if (!responseData.ok) {
     throw new Error(responseData.error || 'Unknown error');
   }
-  toast.success(
-    'Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.',
+  toast.custom(
+    () => (
+      <SuccessToast message="Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail." />
+    ),
     { duration: 5000 },
   );
 }
@@ -1055,8 +1059,21 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
   };
 }
 
+function validatePassportUploads(formData: Record<string, PilgrimFormData>): boolean {
+  return Object.values(formData).every((pilgrim) => pilgrim.passportDocumentUrl !== null);
+}
+
 async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<void> {
   e.preventDefault();
+  if (!validatePassportUploads(deps.formData)) {
+    toast.custom(
+      () => (
+        <ErrorToast message="Upload een kopie van het paspoort voor iedere pelgrim voordat u opslaat." />
+      ),
+      { duration: 5000 },
+    );
+    return;
+  }
   deps.setIsSubmitting(true);
   try {
     await executeSubmit(deps);
