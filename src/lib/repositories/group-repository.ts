@@ -814,6 +814,7 @@ export const groupService = {
       .single();
 
     if (error) {
+      reportRepositoryError('group-repository.create', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -835,6 +836,7 @@ export const groupService = {
       .single();
 
     if (error) {
+      reportRepositoryError('group-repository.update', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -845,6 +847,7 @@ export const groupService = {
     const { error } = await supabase.from('groups').delete().eq('id', groupId);
 
     if (error) {
+      reportRepositoryError('group-repository.delete', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
