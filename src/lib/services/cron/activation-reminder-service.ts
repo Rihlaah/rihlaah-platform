@@ -1,3 +1,4 @@
+import { buildAppLoginDeepLink } from '@/lib/auth/app-deep-link';
 import { sendBrandedActivationReminder } from '@/lib/email/activation-reminder';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -106,8 +107,7 @@ async function sendReminder(
   reminderType: ReminderType,
 ): Promise<'sent' | 'failed'> {
   try {
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
-    const loginLink = `${siteUrl}/login`;
+    const loginLink = buildAppLoginDeepLink();
     const daysUntilTrip = calculateDaysFromNow(pilgrim.tripStartDate);
     const { branding } = await getOrganizationBranding(pilgrim.organizationId);
 
