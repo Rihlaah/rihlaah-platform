@@ -182,10 +182,6 @@ test.describe
     await page.waitForURL(/\/dashboard\/admin\/abonnementen\/?$/);
     await expect(page.getByText(/fout opgetreden/i)).not.toBeVisible();
 
-    // formatPrice() renders "€499" (no space, no decimals) — see AbonnementenPage.
-    await expect(page.getByText(planName)).toBeVisible();
-    await expect(page.getByText('€499')).toBeVisible();
-
     const supabaseAdmin = getServiceRoleClient();
     const { data: planRow } = await supabaseAdmin
       .from('subscription_plans')
@@ -197,8 +193,17 @@ test.describe
 
     const plan = planRow as CreatedPlanRow | null;
     // Capture the id for cleanup before any assertion below can throw — otherwise a failed
-    // field assertion would leak this row into the shared develop DB.
+    // assertion would leak this row into the shared develop DB. This lookup has to come
+    // before the UI assertions for the same reason: they can throw too.
     createdPlanId = plan?.id;
+
+    // formatPrice() renders "€499" (no space, no decimals) — see AbonnementenPage.
+    // Scope the price to this plan's own row: an unscoped getByText('€499') is a strict-mode
+    // violation the moment any other plan shares the price — a leftover from an earlier
+    // failed run, or a concurrent run against the same shared develop project.
+    const planListRow = page.getByRole('row', { name: planName });
+    await expect(planListRow).toBeVisible();
+    await expect(planListRow.getByText('€499')).toBeVisible();
 
     expect(plan).not.toBeNull();
     expect(plan?.price).toBe(499);
