@@ -1,0 +1,115 @@
+import { NextRequest } from 'next/server';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const createBookingMock = vi.fn();
+
+vi.mock('@/lib/services/booking/booking-create-service', () => ({
+  createBooking: createBookingMock,
+}));
+
+const VALID_ORG_ID = '11111111-1111-4111-8111-111111111111';
+const VALID_TRIP_ID = '22222222-2222-4222-8222-222222222222';
+const VALID_ROOM_TYPE_COUNT_ID = '33333333-3333-4333-8333-333333333333';
+
+const validBody = {
+  organization_id: VALID_ORG_ID,
+  trip_id: VALID_TRIP_ID,
+  payment_method: 'full',
+  payment_provider: 'ideal',
+  pilgrims_count: 1,
+  main_booker: {
+    first_name: 'Fatima',
+    last_name: 'Al-Zahra',
+    emailadres: 'fatima@example.com',
+    phone: '0612345678',
+    address: 'Teststraat 1',
+    postal_code: '1234 AB',
+    city: 'Amsterdam',
+    land: 'Nederland',
+    date_of_birth: '1990-01-01',
+    aanhef: 'mevrouw',
+  },
+  room_selection: [
+    {
+      room_type_count_id: VALID_ROOM_TYPE_COUNT_ID,
+      room_type_label: 'Tweepersoonskamer',
+      quantity: 1,
+      occupancy: 1,
+    },
+  ],
+  extras_selection: [],
+  calculated_amounts: { subtotal: 2500, discount: 0, total: 2500 },
+};
+
+function makeRequest(body: unknown, headers: Record<string, string> = {}): NextRequest {
+  return new NextRequest('https://preview.test/api/booking/create', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+let ipCounter = 0;
+function uniqueIp(): string {
+  ipCounter += 1;
+  return `10.10.0.${ipCounter}`;
+}
+
+beforeEach(() => {
+  createBookingMock.mockReset();
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+async function callRoute(body: unknown, headers: Record<string, string> = {}) {
+  const { POST } = await import('@/app/api/booking/create/route');
+  return POST(makeRequest(body, headers));
+}
+
+// TC-BOOK-001 (route wiring): the endpoint validates the body, delegates to
+// createBooking(), and returns its result untouched.
+describe('POST /api/booking/create', () => {
+  it('returns 200 with the booking payload from createBooking on a valid body', async () => {
+    createBookingMock.mockResolvedValue({
+      success: true,
+      booking: {
+        id: 'bk-1',
+        booking_number: 'BK-0001',
+        created_at: '2026-01-01T00:00:00.000Z',
+        payment_status: 'unpaid',
+        booking_status: 'pending',
+        version: 1,
+      },
+    });
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(body.booking.booking_status).toBe('pending');
+    expect(body.booking.payment_status).toBe('unpaid');
+  });
+
+  it('returns 400 without calling createBooking when room_selection is empty', async () => {
+    const res = await callRoute(
+      { ...validBody, room_selection: [] },
+      { 'x-forwarded-for': uniqueIp() },
+    );
+
+    expect(res.status).toBe(400);
+    expect(createBookingMock).not.toHaveBeenCalled();
+  });
+
+  it('maps a BookingRpcError from the service to HTTP 500 without leaking the message', async () => {
+    const { BookingRpcError } = await import('@/lib/services/booking/booking-errors');
+    createBookingMock.mockRejectedValue(new BookingRpcError('internal RPC detail'));
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.status).toBe(500);
+  });
+});

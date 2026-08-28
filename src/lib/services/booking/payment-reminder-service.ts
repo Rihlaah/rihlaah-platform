@@ -215,6 +215,7 @@ async function sendReminderEmail(params: {
     bookingNumber: params.booking.booking_number,
     tripName: trip?.trip_name || 'Reis',
     startDate: formatDateNl(trip?.start_date ?? null),
+    startDateIso: trip?.start_date,
     outstandingBalance: params.outstandingBalance,
     paymentLink,
     deadline: params.deadline,

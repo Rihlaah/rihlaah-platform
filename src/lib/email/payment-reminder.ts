@@ -3,43 +3,9 @@
 import { PaymentReminderEmail } from '@/emails/PaymentReminderEmail';
 
 import { logEmailToDB, resend } from './client';
+import { calculateTimeUntilTrip } from './time-until-trip';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
-
-const MILLISECONDS_PER_DAY = 86_400_000;
-const TWO_WEEKS_IN_DAYS = 14;
-const DAYS_PER_WEEK = 7;
-
-function calculateDaysDifference(startDateString: string): number {
-  const tripDate = new Date(startDateString);
-  const today = new Date();
-
-  today.setHours(0, 0, 0, 0);
-  tripDate.setHours(0, 0, 0, 0);
-
-  const diffTime = tripDate.getTime() - today.getTime();
-  return Math.ceil(diffTime / MILLISECONDS_PER_DAY);
-}
-
-function formatDaysAsHumanReadable(diffDays: number): string {
-  if (diffDays < 0) {
-    return 'binnenkort';
-  }
-  if (diffDays < TWO_WEEKS_IN_DAYS) {
-    return diffDays === 1 ? '1 dag' : `${diffDays} dagen`;
-  }
-  const weeks = Math.round(diffDays / DAYS_PER_WEEK);
-  return weeks === 1 ? '1 week' : `${weeks} weken`;
-}
-
-function calculateTimeUntilTrip(startDateString: string): string {
-  try {
-    const diffDays = calculateDaysDifference(startDateString);
-    return formatDaysAsHumanReadable(diffDays);
-  } catch {
-    return 'binnenkort';
-  }
-}
 
 interface SendBrandedPaymentReminderParams {
   to: string;
@@ -47,6 +13,7 @@ interface SendBrandedPaymentReminderParams {
   bookingNumber: string;
   tripName: string;
   startDate: string;
+  startDateIso?: string;
   outstandingBalance: string;
   paymentLink?: string;
   deadline?: string;
@@ -60,6 +27,7 @@ export const sendBrandedPaymentReminder = async ({
   bookingNumber,
   tripName,
   startDate,
+  startDateIso,
   outstandingBalance,
   paymentLink,
   deadline = '48 uur',
@@ -67,7 +35,7 @@ export const sendBrandedPaymentReminder = async ({
   organizationId,
 }: SendBrandedPaymentReminderParams) => {
   try {
-    const timeUntilTrip = calculateTimeUntilTrip(startDate);
+    const timeUntilTrip = calculateTimeUntilTrip(startDateIso ?? startDate);
     const subject = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
 
     const data = await resend.emails.send({
@@ -80,6 +48,7 @@ export const sendBrandedPaymentReminder = async ({
         bookingNumber,
         tripName,
         startDate,
+        startDateIso,
         outstandingBalance,
         paymentLink,
         deadline,

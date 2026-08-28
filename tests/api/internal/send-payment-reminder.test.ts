@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Stub Resend key BEFORE the route handler module loads (route → service →
-// email sender → Resend client construction).
+// Stub Resend + admin secret BEFORE the route handler module loads (route ->
+// service -> email sender -> Resend client construction).
 process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 process.env.ADMIN_SECRET = 'unit-admin-secret';
 
@@ -15,22 +15,19 @@ vi.mock('@/lib/services/internal/internal-payment-reminder-service', () => ({
 
 const validBody = {
   bookingId: 'b-1',
-  customerEmail: 'booker@example.com',
-  customerName: 'Anass Rihl',
-  bookingNumber: 'BK-1',
-  tripName: 'Test Trip',
+  customerEmail: 'test@test.com',
+  customerName: 'Test Klant',
+  bookingNumber: 'BK-0001',
+  tripName: 'Umrah Reis',
   startDate: '2026-09-01',
-  outstandingBalance: 250,
-  organizationId: 'o-1',
+  outstandingBalance: 500,
+  organizationId: 'org-1',
 };
 
 function makeRequest(body: unknown, headers: Record<string, string> = {}): NextRequest {
   return new NextRequest('https://preview.test/api/internal/send-payment-reminder', {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...headers,
-    },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -43,12 +40,26 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// TC-PAY-06: missing or wrong x-admin-secret both return 401, and the
+// reminder service is never invoked.
 describe('POST /api/internal/send-payment-reminder', () => {
-  it('returns 401 when x-admin-secret is missing', async () => {
+  it('returns 401 with "Unauthorized: Invalid admin secret" when the header is missing', async () => {
     const { POST } = await import('@/app/api/internal/send-payment-reminder/route');
     const res = await POST(makeRequest(validBody));
 
     expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body.error).toBe('Unauthorized: Invalid admin secret');
+    expect(sendPaymentReminderMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 when x-admin-secret does not match', async () => {
+    const { POST } = await import('@/app/api/internal/send-payment-reminder/route');
+    const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'wrong' }));
+
+    expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body.error).toBe('Unauthorized: Invalid admin secret');
     expect(sendPaymentReminderMock).not.toHaveBeenCalled();
   });
 
@@ -70,16 +81,16 @@ describe('POST /api/internal/send-payment-reminder', () => {
     expect(res.status).toBe(400);
   });
 
-  it('delegates to sendPaymentReminder and returns 200 on success', async () => {
-    sendPaymentReminderMock.mockResolvedValue({
-      success: true,
-      email: validBody.customerEmail,
-    });
+  it('delegates to sendPaymentReminder and returns 200 on a correct admin secret', async () => {
+    sendPaymentReminderMock.mockResolvedValue({ success: true, email: validBody.customerEmail });
 
     const { POST } = await import('@/app/api/internal/send-payment-reminder/route');
     const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));
 
     expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(sendPaymentReminderMock).toHaveBeenCalledTimes(1);
     expect(sendPaymentReminderMock).toHaveBeenCalledWith(validBody);
   });
 
@@ -131,12 +142,22 @@ function buildAdminMock(overrides: Record<string, { data: unknown; error: unknow
   };
 }
 
-async function loadRealRoute(overrides: Record<string, { data: unknown; error: unknown }>) {
+const RESOLVED_PAYMENT_LINK = 'https://preview.test/pay/pay-uuid-42';
+
+// `paymentLink` is explicit (no default) because passing `undefined` to a
+// defaulted parameter would silently restore the resolved link.
+async function loadRealRoute(
+  overrides: Record<string, { data: unknown; error: unknown }>,
+  paymentLink: string | undefined,
+) {
   vi.resetModules();
   vi.doUnmock('@/lib/services/internal/internal-payment-reminder-service');
   vi.doMock('@/lib/supabase/admin', () => buildAdminMock(overrides));
   vi.doMock('@/lib/services/branding/branding-service', () => ({
     getOrganizationBranding: async () => ({ success: true, branding: {} }),
+  }));
+  vi.doMock('@/lib/services/booking/payment-reminder-service', () => ({
+    resolvePaymentLink: async () => paymentLink,
   }));
   return import('@/app/api/internal/send-payment-reminder/route');
 }
@@ -153,9 +174,10 @@ describe('POST /api/internal/send-payment-reminder (organization cross-check)', 
     const sendEmailMock = vi.fn();
     vi.doMock('@/lib/email', () => ({ sendBrandedPaymentReminder: sendEmailMock }));
 
-    const { POST } = await loadRealRoute({
-      bookings: { data: null, error: { message: 'no rows' } },
-    });
+    const { POST } = await loadRealRoute(
+      { bookings: { data: null, error: { message: 'no rows' } } },
+      RESOLVED_PAYMENT_LINK,
+    );
     const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));
 
     expect(res.status).toBe(404);
@@ -166,12 +188,32 @@ describe('POST /api/internal/send-payment-reminder (organization cross-check)', 
     const sendEmailMock = vi.fn().mockResolvedValue({ success: true });
     vi.doMock('@/lib/email', () => ({ sendBrandedPaymentReminder: sendEmailMock }));
 
-    const { POST } = await loadRealRoute({
-      bookings: { data: { id: 'b-1' }, error: null },
-    });
+    const { POST } = await loadRealRoute(
+      { bookings: { data: { id: 'b-1' }, error: null } },
+      RESOLVED_PAYMENT_LINK,
+    );
     const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));
 
     expect(res.status).toBe(200);
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(sendEmailMock.mock.calls[0]![0].paymentLink).toBe(RESOLVED_PAYMENT_LINK);
+  });
+
+  it('returns 500 and sends no email when the payment link cannot be resolved', async () => {
+    const sendEmailMock = vi.fn().mockResolvedValue({ success: true });
+    vi.doMock('@/lib/email', () => ({ sendBrandedPaymentReminder: sendEmailMock }));
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { POST } = await loadRealRoute(
+      { bookings: { data: { id: 'b-1' }, error: null } },
+      undefined,
+    );
+    const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'Failed to resolve payment link' });
+    expect(sendEmailMock).not.toHaveBeenCalled();
+
+    consoleSpy.mockRestore();
   });
 });
