@@ -74,18 +74,49 @@ afterEach(() => {
 });
 
 describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () => {
-  // KNOWN BUG (found while writing this coverage, not fixed here — see
-  // .claude/rules re: report-only): the allow-list gate checks
-  // hasRole(role, 'organizer') (English, matches the real DB role value —
-  // see CLAUDE.md naming convention), but the cross-org block a few lines
-  // later checks hasRole(role, 'organisator') (Dutch spelling). No real
-  // account ever has the Dutch string in `role`, so for every actual
-  // organizer caller this condition is always false and the cross-org guard
-  // never fires. The spec (TC-PROFILE-04) expects `success: false`; actual
-  // behavior for a genuine 'organizer' role is `success: true` — an
-  // organizer from org A can currently change the status of a pilgrim in
-  // org B. This test pins the *current* (buggy) behavior.
-  it('BUG: cross-org guard does not block an organizer (role check typo lets it through)', async () => {
+  // Was pinned as a known bug: the cross-org block checked the pre-rename
+  // 'organisator' while the DB stores 'organizer', so hasRole never matched
+  // and the guard never fired. Now asserts the spec'd behaviour.
+  it('blocks an organizer from changing a pilgrim in another organisation', async () => {
+    const { updatePilgrimUserStatus } =
+      await import('@/lib/services/pilgrim/update-status-service');
+
+    const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
+
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('andere organisaties');
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('still allows an admin to update a pilgrim in another organisation', async () => {
+    authUser = { id: 'auth-admin' };
+    userRows.push({
+      id: 'user-admin',
+      organization_id: ORG_A,
+      role: ['admin'],
+      auth_user_id: 'auth-admin',
+    });
+
+    const { updatePilgrimUserStatus } =
+      await import('@/lib/services/pilgrim/update-status-service');
+
+    const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
+
+    expect(result.success).toBe(true);
+    expect(updateMock).toHaveBeenCalled();
+  });
+
+  // role is a text[]; an account can hold both. The organizer-scoped guard
+  // must not shut an admin out of other organisations.
+  it('still allows an admin who also holds the organizer role across organisations', async () => {
+    authUser = { id: 'auth-admin-organizer' };
+    userRows.push({
+      id: 'user-admin-organizer',
+      organization_id: ORG_A,
+      role: ['organizer', 'admin'],
+      auth_user_id: 'auth-admin-organizer',
+    });
+
     const { updatePilgrimUserStatus } =
       await import('@/lib/services/pilgrim/update-status-service');
 

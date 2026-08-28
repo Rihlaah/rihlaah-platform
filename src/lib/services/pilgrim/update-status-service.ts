@@ -62,8 +62,11 @@ export async function updatePilgrimUserStatus(
     return { success: false, message: 'Gebruiker niet gevonden.' };
   }
 
+  // 'organizer' — not the pre-rename 'organisator', which hasRole never matches,
+  // so this guard silently never fired.
   if (
-    hasRole(requestingUser.role, 'organisator') &&
+    hasRole(requestingUser.role, 'organizer') &&
+    !hasRole(requestingUser.role, 'admin') &&
     requestingUser.organization_id !== targetUser.organization_id
   ) {
     return {
