@@ -1,0 +1,132 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const ACCOMMODATION_ID = 'accom-1';
+const TRIP_ID = 'trip-1';
+
+const roomAvailabilityRows = [
+  {
+    id: 'room-1',
+    room_number: '101',
+    room_type: '2-persoons',
+    max_occupancy: 2,
+    gender_type: null,
+    accommodation_id: ACCOMMODATION_ID,
+  },
+];
+
+const tripPilgrimRows = [
+  {
+    pilgrim_id: 'p1',
+    booking_number: 'BK001',
+    room_type_booked: '2-persoons',
+    co_bookers_together: true,
+    pilgrims: { id: 'p1', first_name: 'Fatima', last_name: 'Ali', gender: 'female' },
+  },
+  {
+    pilgrim_id: 'p2',
+    booking_number: 'BK001',
+    room_type_booked: '2-persoons',
+    co_bookers_together: true,
+    pilgrims: { id: 'p2', first_name: 'Sara', last_name: 'Ali', gender: 'female' },
+  },
+];
+
+const deleteInMock = vi.fn();
+const insertAssignmentsMock = vi.fn();
+const updateGenderTypeMock = vi.fn();
+
+function makeRoomAvailabilityBuilder() {
+  return {
+    select: () => ({
+      eq: () => Promise.resolve({ data: roomAvailabilityRows, error: null }),
+    }),
+    update: (patch: Record<string, unknown>) => ({
+      eq: (column: string, value: string) => {
+        updateGenderTypeMock(patch, value);
+        return Promise.resolve({ data: null, error: null });
+      },
+    }),
+  };
+}
+
+function makeRoomAssignmentsBuilder() {
+  return {
+    delete: () => ({
+      in: (column: string, ids: string[]) => {
+        deleteInMock(ids);
+        return Promise.resolve({ data: null, error: null });
+      },
+    }),
+    insert: (rows: unknown) => {
+      insertAssignmentsMock(rows);
+      return Promise.resolve({ data: null, error: null });
+    },
+  };
+}
+
+function makeTripPilgrimsBuilder() {
+  return {
+    select: () => ({
+      eq: () => Promise.resolve({ data: tripPilgrimRows, error: null }),
+    }),
+  };
+}
+
+const fromMock = vi.fn((table: string) => {
+  if (table === 'room_availability') {
+    return makeRoomAvailabilityBuilder();
+  }
+  if (table === 'room_assignments') {
+    return makeRoomAssignmentsBuilder();
+  }
+  if (table === 'trip_pilgrims') {
+    return makeTripPilgrimsBuilder();
+  }
+  throw new Error(`Unexpected table in test: ${table}`);
+});
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({ from: fromMock }),
+}));
+
+const { performAutomaticRoomAssignment } =
+  await import('@/lib/services/room-assignment/room-assignment-service');
+
+beforeEach(() => {
+  deleteInMock.mockClear();
+  insertAssignmentsMock.mockClear();
+  updateGenderTypeMock.mockClear();
+  fromMock.mockClear();
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('performAutomaticRoomAssignment', () => {
+  it('TC-ROOM-06: wipes existing assignments for the accommodation before reassigning', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    expect(deleteInMock).toHaveBeenCalledWith(['room-1']);
+    const wipeOrder = deleteInMock.mock.invocationCallOrder[0];
+    const insertOrder = insertAssignmentsMock.mock.invocationCallOrder[0];
+    expect(wipeOrder).toBeLessThan(insertOrder);
+  });
+
+  it('TC-ROOM-06: persists the newly computed assignments without duplicates', async () => {
+    const outcome = await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    expect(insertAssignmentsMock).toHaveBeenCalledTimes(1);
+    const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ pilgrim_id: string }>;
+    const pilgrimIds = inserted.map((row) => row.pilgrim_id);
+    expect(new Set(pilgrimIds).size).toBe(pilgrimIds.length);
+    expect(outcome.success).toBe(true);
+    expect(outcome.assignedPilgrims).toBe(2);
+  });
+
+  it('TC-ROOM-06: updates the room gender_type after reassignment', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    expect(updateGenderTypeMock).toHaveBeenCalledWith({ gender_type: 'Female' }, 'room-1');
+  });
+});
