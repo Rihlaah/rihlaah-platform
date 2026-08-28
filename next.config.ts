@@ -16,13 +16,21 @@ const devLocalSupabaseHosts = isDev
   ? ' http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321'
   : '';
 
+// Card #156: the browser Sentry SDK (src/instrumentation-client.ts) posts
+// error events straight to Sentry's ingest endpoint. Only relax the CSP when
+// a DSN is actually configured for this build, so environments without
+// Sentry keep the tighter policy unchanged.
+const sentryConnectHosts = process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? ' https://*.sentry.io https://*.ingest.sentry.io'
+  : '';
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${vercelToolbarHost}`,
   `style-src 'self' 'unsafe-inline'${vercelToolbarHost}`,
   `img-src 'self' data: blob: https://*.supabase.co${vercelToolbarImgHosts}`,
   `font-src 'self' data:${vercelToolbarFontHosts}`,
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${devLocalSupabaseHosts}${vercelToolbarConnectHosts}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts}`,
   `frame-src 'self'${vercelToolbarHost}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",

@@ -1,3 +1,5 @@
+import { sendAlert } from '@/lib/monitoring/alert';
+
 import { calculateDiscountResult } from './discount-calculator';
 import { fetchDiscountCode } from './discount-code-loader';
 import { validateDiscountActive } from './discount-validators/active-validator';
@@ -75,6 +77,13 @@ export async function validateDiscountCode(
       codeType: discount.discount_type,
     };
   } catch {
+    void sendAlert({
+      severity: 'P2',
+      eventKey: 'actions.validate-discount-code.unhandled',
+      title: 'Unhandled error validating a discount code',
+      organizationId: input.organizationId,
+      tripId: input.tripId,
+    });
     return {
       success: false,
       message: 'Er is een fout opgetreden bij het valideren van de code.',

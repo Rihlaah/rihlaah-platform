@@ -1,4 +1,5 @@
 import { sendBrandedInvoiceEmail, sendInvoiceEmail } from '@/lib/email';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -249,6 +250,12 @@ export async function emailInvoiceToCustomer({
       email: mainPilgrim.email,
     };
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.email-invoice-to-customer.unhandled',
+      title: 'Unhandled error emailing an invoice to a customer',
+      bookingId,
+    });
     return formatEmailError(error);
   }
 }
@@ -312,6 +319,12 @@ export async function emailInvoiceToCustomerLegacy({
       email: mainPilgrim.email,
     };
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.email-invoice-to-customer-legacy.unhandled',
+      title: 'Unhandled error emailing a legacy invoice to a customer',
+      bookingId,
+    });
     return formatEmailError(error);
   }
 }

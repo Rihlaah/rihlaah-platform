@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { processCheckout } from '@/lib/services/booking/booking-checkout-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
 import { bookingBaseUrlFor } from '@/lib/utils/booking-domain-utils';
@@ -10,10 +11,26 @@ import { checkoutSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+function reportIfUnhandled(response: NextResponse, bookingId: string | undefined): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey: 'api.booking.checkout.unhandled',
+      title: 'Unhandled error starting booking checkout',
+      bookingId,
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ): Promise<NextResponse> {
+  let bookingId: string | undefined;
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
     const { success } = rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000);
@@ -21,7 +38,7 @@ export async function POST(
       return apiError(API_ERRORS.RATE_LIMITED, 429);
     }
 
-    const { bookingId } = await params;
+    ({ bookingId } = await params);
     const body = await req.json();
     const validation = validateBody(checkoutSchema, body);
     if (!validation.success) {
@@ -45,6 +62,6 @@ export async function POST(
 
     return NextResponse.json(result);
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'booking/checkout');
+    return reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/checkout'), bookingId);
   }
 }

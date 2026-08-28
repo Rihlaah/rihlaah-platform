@@ -1,16 +1,46 @@
 import { NextResponse } from 'next/server';
 
+import { sendAlert } from '@/lib/monitoring/alert';
 import { deleteActivity, updateActivity } from '@/lib/services/trip/trip-activity-service';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 
 import type { NextRequest } from 'next/server';
 
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+interface UnhandledErrorReport {
+  response: NextResponse;
+  eventKey: string;
+  title: string;
+  tripId: string | undefined;
+}
+
+function reportIfUnhandled({
+  response,
+  eventKey,
+  title,
+  tripId,
+}: UnhandledErrorReport): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey,
+      title,
+      tripId,
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
+
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string; activityId: string }> },
 ) {
+  let tripId: string | undefined;
   try {
-    const { tripId, activityId } = await params;
+    let activityId: string;
+    ({ tripId, activityId } = await params);
     await assertTripOwnership(tripId);
     const input = await request.json();
 
@@ -37,7 +67,15 @@ export async function PUT(
     if (error instanceof Error && error.message === 'ACTIVITY_NOT_FOUND') {
       return NextResponse.json({ error: 'Activity not found' }, { status: 404 });
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return reportIfUnhandled({
+      response: NextResponse.json(
+        { error: 'Internal server error' },
+        { status: HTTP_INTERNAL_SERVER_ERROR },
+      ),
+      eventKey: 'api.trips.schedule.update.unhandled',
+      title: 'Unhandled error updating a trip schedule activity',
+      tripId,
+    });
   }
 }
 
@@ -45,8 +83,10 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string; activityId: string }> },
 ) {
+  let tripId: string | undefined;
   try {
-    const { tripId, activityId } = await params;
+    let activityId: string;
+    ({ tripId, activityId } = await params);
     await assertTripOwnership(tripId);
 
     await deleteActivity({ tripId, activityId });
@@ -61,6 +101,14 @@ export async function DELETE(
         { status: 403 },
       );
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return reportIfUnhandled({
+      response: NextResponse.json(
+        { error: 'Internal server error' },
+        { status: HTTP_INTERNAL_SERVER_ERROR },
+      ),
+      eventKey: 'api.trips.schedule.delete.unhandled',
+      title: 'Unhandled error deleting a trip schedule activity',
+      tripId,
+    });
   }
 }

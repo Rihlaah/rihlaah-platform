@@ -1,4 +1,5 @@
 import { hasRole } from '@/lib/helpers/role-utils';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -36,10 +37,11 @@ async function fetchUserWithOrg(
   return data as { id: string; organization_id: string; role: string[] };
 }
 
-export async function updatePilgrimUserStatus(
+type AuthorizedTarget = { id: string; organization_id: string; role: string[] };
+
+async function authorizeStatusChange(
   targetUserId: string,
-  status: 'active' | 'inactive' | 'pending',
-): Promise<UpdateStatusResult> {
+): Promise<AuthorizedTarget | UpdateStatusResult> {
   const requesting = await getRequestingUser();
   if (!requesting) {
     return { success: false, message: 'Niet geautoriseerd. Log opnieuw in.' };
@@ -72,12 +74,31 @@ export async function updatePilgrimUserStatus(
     };
   }
 
+  return targetUser;
+}
+
+function isAuthorizationFailure(
+  result: AuthorizedTarget | UpdateStatusResult,
+): result is UpdateStatusResult {
+  return 'success' in result;
+}
+
+async function applyStatusUpdate(
+  targetUserId: string,
+  status: 'active' | 'inactive' | 'pending',
+): Promise<UpdateStatusResult> {
   const { error } = await getSupabaseAdmin()
     .from('users')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', targetUserId);
 
   if (error) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.update-pilgrim-user-status.unhandled',
+      title: 'Unhandled error updating a pilgrim user status',
+      context: { userId: targetUserId, reason: 'db_error' },
+    });
     return {
       success: false,
       message: 'Er is een fout opgetreden bij het bijwerken van de status.',
@@ -85,4 +106,26 @@ export async function updatePilgrimUserStatus(
   }
 
   return { success: true, message: 'Status succesvol bijgewerkt.' };
+}
+
+export async function updatePilgrimUserStatus(
+  targetUserId: string,
+  status: 'active' | 'inactive' | 'pending',
+): Promise<UpdateStatusResult> {
+  try {
+    const authorization = await authorizeStatusChange(targetUserId);
+    if (isAuthorizationFailure(authorization)) {
+      return authorization;
+    }
+
+    return await applyStatusUpdate(targetUserId, status);
+  } catch (error) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.update-pilgrim-user-status.unhandled',
+      title: 'Unhandled error updating a pilgrim user status',
+      context: { userId: targetUserId, reason: 'exception' },
+    });
+    throw error;
+  }
 }

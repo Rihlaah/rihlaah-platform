@@ -1,11 +1,22 @@
 import { NextResponse } from 'next/server';
 
 import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
-import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
+import { sendAlert } from '@/lib/monitoring/alert';
+import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { uploadPilgrimDocument } from '@/lib/services/upload/upload-pilgrim-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
+
+function reportUploadFailure(pilgrimId: string | undefined, reason: string): void {
+  void sendAlert({
+    severity: 'P2',
+    eventKey: 'api.upload.pilgrim-document.unhandled',
+    title: 'Unhandled error uploading a pilgrim document',
+    context: { pilgrimId, reason },
+  });
+}
 
 async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string | null> {
   const { data } = await getSupabaseAdmin()
@@ -50,6 +61,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!document) {
+      reportUploadFailure(pilgrimId, 'save_failed');
       return NextResponse.json({ error: 'Document opslaan is mislukt' }, { status: 500 });
     }
 
@@ -60,6 +72,9 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
+    if (!(error instanceof OrgAccessError) && !isDocumentTooLargeError(error)) {
+      reportUploadFailure(undefined, 'exception');
+    }
     return uploadErrorResponse(
       error,
       'Er is een fout opgetreden bij het uploaden van het document',

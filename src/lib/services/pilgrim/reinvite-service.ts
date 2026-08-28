@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export interface ReinviteResult {
@@ -265,6 +266,12 @@ export async function reinvitePilgrim(pilgrimId: string): Promise<ReinviteResult
 
     return { success: true, message: 'Uitnodiging is verstuurd.' };
   } catch {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.reinvite-pilgrim.unhandled',
+      title: 'Unhandled error reinviting a pilgrim',
+      context: { pilgrimId },
+    });
     return { success: false, message: 'Er is een fout opgetreden.' };
   }
 }

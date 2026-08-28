@@ -1,5 +1,6 @@
 'use server';
 
+import { sendAlert } from '@/lib/monitoring/alert';
 import {
   type FlightData,
   FlightLookupError,
@@ -35,6 +36,11 @@ function toErrorResult(error: unknown): FlightLookupActionResult {
   if (error instanceof FlightLookupError) {
     return { ok: false, error: error.message, statusCode: error.statusCode };
   }
+  void sendAlert({
+    severity: 'P2',
+    eventKey: 'actions.lookup-flight.unhandled',
+    title: 'Unhandled error in the flight-lookup provider chain',
+  });
   return {
     ok: false,
     error: 'Er is een fout opgetreden bij het ophalen van de vluchtgegevens',

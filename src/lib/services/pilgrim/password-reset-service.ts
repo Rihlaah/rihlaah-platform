@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPasswordResetEmail } from '@/lib/email';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface PasswordResetResult {
@@ -125,6 +126,12 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<PasswordR
 
     return { success: true, message: `Wachtwoord reset e-mail verstuurd naar ${pilgrim.email}` };
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P2',
+      eventKey: 'actions.reset-pilgrim-password.unhandled',
+      title: 'Unhandled error resetting a pilgrim password',
+      context: { pilgrimId },
+    });
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message };
