@@ -6,6 +6,7 @@ process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 
 const OUTSTANDING_BALANCE = 250;
 const RESOLVED_PAYMENT_LINK = 'https://preview.test/pay/pay-uuid-42';
+const TRIP_START_DATE_ISO = '2026-09-01';
 
 const resolvePaymentLinkMock = vi.fn();
 const sendBrandedPaymentReminderMock = vi.fn();
@@ -47,8 +48,11 @@ beforeEach(() => {
   resolvePaymentLinkMock.mockReset();
   sendBrandedPaymentReminderMock.mockReset();
   singleMock.mockReset();
-  // Booking belongs to the caller organization.
-  singleMock.mockResolvedValue({ data: { id: 'b-1' }, error: null });
+  // Booking belongs to the caller organization, with its trip's start date.
+  singleMock.mockResolvedValue({
+    data: { id: 'b-1', trip: { start_date: TRIP_START_DATE_ISO } },
+    error: null,
+  });
   sendBrandedPaymentReminderMock.mockResolvedValue({ success: true });
 });
 
@@ -80,6 +84,29 @@ describe('sendPaymentReminder', () => {
     await sendPaymentReminder(validInput);
 
     expect(resolvePaymentLinkMock).toHaveBeenCalledWith('b-1', OUTSTANDING_BALANCE);
+  });
+
+  it('forwards the trip start date fetched from the booking lookup as startDateIso', async () => {
+    resolvePaymentLinkMock.mockResolvedValue(RESOLVED_PAYMENT_LINK);
+
+    const { sendPaymentReminder } =
+      await import('@/lib/services/internal/internal-payment-reminder-service');
+    await sendPaymentReminder(validInput);
+
+    const emailArgs = sendBrandedPaymentReminderMock.mock.calls[0]![0];
+    expect(emailArgs.startDateIso).toBe(TRIP_START_DATE_ISO);
+  });
+
+  it('forwards startDateIso as undefined when the booking has no linked trip', async () => {
+    singleMock.mockResolvedValue({ data: { id: 'b-1', trip: null }, error: null });
+    resolvePaymentLinkMock.mockResolvedValue(RESOLVED_PAYMENT_LINK);
+
+    const { sendPaymentReminder } =
+      await import('@/lib/services/internal/internal-payment-reminder-service');
+    await sendPaymentReminder(validInput);
+
+    const emailArgs = sendBrandedPaymentReminderMock.mock.calls[0]![0];
+    expect(emailArgs.startDateIso).toBeUndefined();
   });
 
   it('throws InternalPaymentLinkError and sends no email when the link cannot be resolved', async () => {
