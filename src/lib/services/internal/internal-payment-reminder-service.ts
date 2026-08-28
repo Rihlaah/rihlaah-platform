@@ -56,13 +56,18 @@ function validatePaymentReminderInput(input: PaymentReminderInput): void {
 // Tenant verification
 // -----------------------------------------------------------
 
-async function verifyBookingBelongsToOrganization(params: {
+interface BookingWithTripStartDate {
+  id: string;
+  trip: { start_date: string | null } | null;
+}
+
+async function verifyBookingAndGetTripStartDate(params: {
   bookingId: string;
   organizationId: string;
-}): Promise<void> {
+}): Promise<string | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
-    .select('id')
+    .select('id, trip:trips!left(start_date)')
     .eq('id', params.bookingId)
     .eq('organization_id', params.organizationId)
     .single();
@@ -71,6 +76,8 @@ async function verifyBookingBelongsToOrganization(params: {
     console.error('[internal-payment-reminder-service] booking lookup failed:', error);
     throw new InternalNotFoundError('Booking not found');
   }
+
+  return (data as unknown as BookingWithTripStartDate).trip?.start_date ?? null;
 }
 
 // -----------------------------------------------------------
@@ -112,7 +119,7 @@ export async function sendPaymentReminder(
   input: PaymentReminderInput,
 ): Promise<PaymentReminderResult> {
   validatePaymentReminderInput(input);
-  await verifyBookingBelongsToOrganization({
+  const tripStartDateIso = await verifyBookingAndGetTripStartDate({
     bookingId: input.bookingId,
     organizationId: input.organizationId,
   });
@@ -126,6 +133,7 @@ export async function sendPaymentReminder(
     bookingNumber: input.bookingNumber,
     tripName: input.tripName,
     startDate: input.startDate,
+    startDateIso: tripStartDateIso ?? undefined,
     outstandingBalance: formatOutstandingBalance(input.outstandingBalance),
     paymentLink,
     branding,
