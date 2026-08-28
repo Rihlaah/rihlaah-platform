@@ -66,7 +66,7 @@ beforeEach(() => {
   getUserMock.mockReset();
   maybeSingleMock.mockReset();
   getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
-  maybeSingleMock.mockResolvedValue({ data: { id: 'db-user-1' }, error: null });
+  maybeSingleMock.mockResolvedValue({ data: { id: 'db-user-1', role: ['admin'] }, error: null });
 });
 
 afterEach(() => {
@@ -74,6 +74,19 @@ afterEach(() => {
 });
 
 describe('POST /api/admin/organisaties', () => {
+  it('returns 403 when the caller is not an admin', async () => {
+    maybeSingleMock.mockResolvedValueOnce({
+      data: { id: 'db-user-1', role: ['organizer'] },
+      error: null,
+    });
+
+    const { POST } = await import('@/app/api/admin/organisaties/route');
+    const res = await POST(makeRequest({ organization: validOrganization, organizers: [] }));
+
+    expect(res.status).toBe(403);
+    expect(createServiceMock).not.toHaveBeenCalled();
+  });
+
   it('returns 400 when the organization payload is invalid', async () => {
     const { POST } = await import('@/app/api/admin/organisaties/route');
     const res = await POST(

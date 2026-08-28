@@ -5,7 +5,6 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import type { SecureDocumentBucket } from '@/lib/repositories/secure-document-repository';
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'] as const;
-export const IMAGE_WITH_SVG_TYPES = [...IMAGE_TYPES, 'image/svg+xml'] as const;
 export const DOCUMENT_TYPES = [
   'application/pdf',
   'image/jpeg',

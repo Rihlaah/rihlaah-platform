@@ -34,7 +34,7 @@ interface BookerRecord {
 // Data fetching
 // -----------------------------------------------------------
 
-async function fetchBookingWithTrip(bookingId: string) {
+async function fetchBookingWithTrip(params: { bookingId: string; organizationId: string }) {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
@@ -43,11 +43,13 @@ async function fetchBookingWithTrip(bookingId: string) {
       trip:trips!left(id, trip_name)
     `,
     )
-    .eq('id', bookingId)
+    .eq('id', params.bookingId)
+    .eq('organization_id', params.organizationId)
     .single();
 
   if (error || !data) {
-    throw new InternalNotFoundError(`Booking not found: ${error?.message || 'Unknown'}`);
+    console.error('[internal-payment-link-service] booking lookup failed:', error);
+    throw new InternalNotFoundError('Booking not found');
   }
   return data;
 }
@@ -103,7 +105,10 @@ function validateInput(input: PaymentLinkInput): void {
 export async function sendPaymentLinkEmail(input: PaymentLinkInput): Promise<PaymentLinkResult> {
   validateInput(input);
 
-  const booking = await fetchBookingWithTrip(input.bookingId);
+  const booking = await fetchBookingWithTrip({
+    bookingId: input.bookingId,
+    organizationId: input.organizationId,
+  });
   const trip = booking.trip as unknown as { id: string; trip_name: string } | null;
   const mainBooker = await fetchMainBooker(input.bookingId);
   const { branding } = await getOrganizationBranding(input.organizationId);

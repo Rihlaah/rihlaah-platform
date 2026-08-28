@@ -91,8 +91,27 @@ async function cleanupNoteAttachments(urls: string[]): Promise<void> {
   }
 }
 
+const NOTE_UPDATABLE_FIELDS = [
+  'note_text',
+  'contact_method',
+  'contact_reason',
+  'attachment_url',
+  'attachment_urls',
+] as const;
+
+function pickAllowedNoteFields(body: NoteUpdateBody): Record<string, unknown> {
+  const allowed: Record<string, unknown> = {};
+  for (const field of NOTE_UPDATABLE_FIELDS) {
+    if (field in body) {
+      allowed[field] = body[field];
+    }
+  }
+  return allowed;
+}
+
 function normalizeAttachmentUrls(body: NoteUpdateBody): Record<string, unknown> {
-  const updateData: Record<string, unknown> = { ...body };
+  const updateData = pickAllowedNoteFields(body);
+  updateData.updated_at = new Date().toISOString();
 
   if (updateData.attachment_urls === null) {
     updateData.attachment_urls = [];

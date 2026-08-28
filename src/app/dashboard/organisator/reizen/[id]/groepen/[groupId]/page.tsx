@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { guideService } from '@/lib/database';
 import { hasRole } from '@/lib/helpers/role-utils';
+import { reportRepositoryError } from '@/lib/observability/report-error';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -772,7 +773,8 @@ export default function GroupDetailPage() {
         { group_name: editGroupName, guide_id: editGuideId },
       ]);
       setIsEditing(false);
-    } catch {
+    } catch (err) {
+      reportRepositoryError('groepen.handleSaveChanges', err);
       setError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     } finally {
       setSaving(false);
@@ -803,7 +805,8 @@ export default function GroupDetailPage() {
       await removePilgrim.mutateAsync([groupId, pilgrimToRemove.id]);
       setShowRemoveConfirmModal(false);
       setPilgrimToRemove(null);
-    } catch {
+    } catch (err) {
+      reportRepositoryError('groepen.handleConfirmRemovePilgrim', err);
       setError('Er is een fout opgetreden bij het verwijderen van de pelgrim');
     } finally {
       setRemovingPilgrim(null);
@@ -830,7 +833,8 @@ export default function GroupDetailPage() {
         await movePilgrim.mutateAsync([
           { pilgrimId, fromGroupId: groupId, toGroupId: targetGroupId, tripId },
         ]);
-      } catch {
+      } catch (err) {
+        reportRepositoryError('groepen.handleMovePilgrim', err);
         setError('Er is een fout opgetreden bij het verplaatsen van de pelgrim');
       } finally {
         setMovingPilgrim(null);
@@ -857,7 +861,8 @@ export default function GroupDetailPage() {
           return;
         }
         await assignPilgrim.mutateAsync([{ groupId, pilgrimId, tripId }]);
-      } catch {
+      } catch (err) {
+        reportRepositoryError('groepen.handleAddPilgrimToGroup', err);
         setError('Er is een fout opgetreden bij het toevoegen van de pelgrim');
       } finally {
         setAddingPilgrim(null);
@@ -881,7 +886,8 @@ export default function GroupDetailPage() {
       }
       await deleteGroup.mutateAsync(groupId);
       router.push(`/dashboard/organisator/reizen/${tripId}`);
-    } catch {
+    } catch (err) {
+      reportRepositoryError('groepen.handleConfirmDeleteGroup', err);
       setError('Er is een fout opgetreden bij het verwijderen van de groep');
     } finally {
       setDeletingGroup(false);
