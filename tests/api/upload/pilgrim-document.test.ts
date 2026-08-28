@@ -4,11 +4,40 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as TripAuthGuard from '@/lib/services/trip/trip-auth-guard';
+
 const uploadPilgrimDocumentMock = vi.fn();
 
 vi.mock('@/lib/services/upload/upload-pilgrim-service', () => ({
   uploadPilgrimDocument: uploadPilgrimDocumentMock,
 }));
+
+// The route resolves the pilgrim's organization through getSupabaseAdmin() and
+// then calls assertOrgMembership() (both added by the API auth audit, #468).
+// Without these mocks the admin client throws and every request maps to a 500.
+const pilgrimOrganizationId = { value: 'org-1' as string | null };
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: pilgrimOrganizationId.value
+              ? { organization_id: pilgrimOrganizationId.value }
+              : null,
+            error: null,
+          }),
+        }),
+      }),
+    }),
+  }),
+}));
+
+const assertOrgMembershipMock = vi.fn();
+vi.mock('@/lib/services/trip/trip-auth-guard', async () => {
+  const actual = await vi.importActual<typeof TripAuthGuard>('@/lib/services/trip/trip-auth-guard');
+  return { ...actual, assertOrgMembership: assertOrgMembershipMock };
+});
 
 function makeRequest(formData: FormData): NextRequest {
   return new NextRequest('https://preview.test/api/upload/pilgrim-document', {
@@ -26,6 +55,9 @@ function makeFile(): File {
 
 beforeEach(() => {
   uploadPilgrimDocumentMock.mockReset();
+  assertOrgMembershipMock.mockReset();
+  assertOrgMembershipMock.mockResolvedValue(undefined);
+  pilgrimOrganizationId.value = 'org-1';
 });
 
 afterEach(() => {
@@ -99,5 +131,37 @@ describe('TC-PROFILE-02: POST /api/upload/pilgrim-document field validation', ()
     expect(uploadPilgrimDocumentMock).toHaveBeenCalledWith(
       expect.objectContaining({ pilgrimId: 'p1', documentName: 'Paspoort' }),
     );
+  });
+
+  it('returns 404 when the pilgrim has no resolvable organization', async () => {
+    pilgrimOrganizationId.value = null;
+
+    const formData = new FormData();
+    formData.append('file', makeFile());
+    formData.append('pilgrimId', 'unknown');
+    formData.append('documentName', 'Paspoort');
+
+    const { POST } = await import('@/app/api/upload/pilgrim-document/route');
+    const res = await POST(makeRequest(formData));
+
+    expect(res.status).toBe(404);
+    expect(uploadPilgrimDocumentMock).not.toHaveBeenCalled();
+  });
+
+  it('propagates an org-membership rejection with its own status and message', async () => {
+    const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
+    assertOrgMembershipMock.mockRejectedValue(new OrgAccessError('Geen toegang', 403));
+
+    const formData = new FormData();
+    formData.append('file', makeFile());
+    formData.append('pilgrimId', 'p1');
+    formData.append('documentName', 'Paspoort');
+
+    const { POST } = await import('@/app/api/upload/pilgrim-document/route');
+    const res = await POST(makeRequest(formData));
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'Geen toegang' });
+    expect(uploadPilgrimDocumentMock).not.toHaveBeenCalled();
   });
 });
