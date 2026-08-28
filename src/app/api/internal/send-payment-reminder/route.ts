@@ -8,6 +8,7 @@ import {
   InternalConfigError,
   InternalEmailError,
   InternalNotFoundError,
+  InternalPaymentLinkError,
   InternalValidationError,
 } from '@/lib/services/internal/internal-service-errors';
 
@@ -25,6 +26,9 @@ function mapServiceError(error: unknown): NextResponse {
   }
   if (error instanceof InternalNotFoundError) {
     return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  if (error instanceof InternalPaymentLinkError) {
+    return NextResponse.json({ error: 'Failed to resolve payment link' }, { status: 500 });
   }
   if (error instanceof InternalEmailError) {
     console.error('[send-payment-reminder] email send failed:', error.details);

@@ -1,10 +1,12 @@
 import { sendBrandedPaymentReminder } from '@/lib/email';
+import { resolvePaymentLink } from '@/lib/services/booking/payment-reminder-service';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
   InternalEmailError,
   InternalNotFoundError,
+  InternalPaymentLinkError,
   InternalValidationError,
 } from './internal-service-errors';
 
@@ -82,9 +84,24 @@ function formatOutstandingBalance(amount: number): string {
   }).format(amount);
 }
 
-function buildPaymentLink(): string {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
-  return `${siteUrl}/dashboard/reiziger`;
+/**
+ * Resolves the same real `/pay/<paymentId>` link the manual reminder flow
+ * sends. A reminder is worthless without it, so a failed resolution throws
+ * instead of degrading: the route then answers non-2xx and the cron leaves
+ * `payment_reminder_sent` false, retrying the booking on its next run.
+ */
+async function resolveRequiredPaymentLink(bookingId: string, amount: number): Promise<string> {
+  const paymentLink = await resolvePaymentLink(bookingId, amount);
+
+  if (!paymentLink) {
+    console.error(
+      '[internal-payment-reminder-service] payment link resolution failed for booking:',
+      bookingId,
+    );
+    throw new InternalPaymentLinkError('Failed to resolve payment link');
+  }
+
+  return paymentLink;
 }
 
 // -----------------------------------------------------------
@@ -100,6 +117,7 @@ export async function sendPaymentReminder(
     organizationId: input.organizationId,
   });
 
+  const paymentLink = await resolveRequiredPaymentLink(input.bookingId, input.outstandingBalance);
   const { branding } = await getOrganizationBranding(input.organizationId);
 
   const emailResult = await sendBrandedPaymentReminder({
@@ -109,7 +127,7 @@ export async function sendPaymentReminder(
     tripName: input.tripName,
     startDate: input.startDate,
     outstandingBalance: formatOutstandingBalance(input.outstandingBalance),
-    paymentLink: buildPaymentLink(),
+    paymentLink,
     branding,
     organizationId: input.organizationId,
   });

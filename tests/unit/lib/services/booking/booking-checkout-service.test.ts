@@ -1,0 +1,253 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The service constructs a Stripe client at call time via getStripe(), which
+// reads STRIPE_SECRET_KEY. Stub it before the dynamic import so the module
+// never throws BookingConfigError for a missing key.
+process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_unit';
+
+// --- Ground truth note ------------------------------------------------------
+//
+// The test-plan's TC-PAY-01/02/04 automatiseringsscript targets
+// `processCheckout` from `@/lib/services/payment/checkout-service`. That
+// module is dead code (nothing imports it — grepped, zero hits). The route
+// actually wired to POST /api/booking/[bookingId]/checkout is
+// `@/lib/services/booking/booking-checkout-service`, whose `processCheckout`
+// has a different signature (no injected `stripe` client — it builds its own
+// singleton) and different error classes (Booking*Error, not
+// CheckoutValidationError). These tests target the live module.
+
+const { sessionsCreateMock } = vi.hoisted(() => ({ sessionsCreateMock: vi.fn() }));
+
+vi.mock('stripe', () => ({
+  default: class MockStripe {
+    checkout = { sessions: { create: sessionsCreateMock } };
+  },
+}));
+
+interface BookingFixture {
+  id: string;
+  booking_number: string;
+  booking_status: string;
+  payment_status: string;
+  total_amount: number;
+  deposit_amount: number | null;
+  organization_id: string;
+  payment_provider: string | null;
+}
+
+let booking: BookingFixture | null;
+let organization: { stripe_account_id: string | null; company_name: string } | null;
+let mainBookerEmail: string | null;
+
+const rpcMock = vi.fn(async () => ({ data: null, error: null }));
+
+function resolveSingle(table: string) {
+  if (table === 'bookings') {
+    return booking
+      ? { data: booking, error: null }
+      : { data: null, error: { message: 'not found' } };
+  }
+  if (table === 'organizations') {
+    return organization
+      ? { data: organization, error: null }
+      : { data: null, error: { message: 'not found' } };
+  }
+  if (table === 'booking_pilgrims') {
+    return { data: mainBookerEmail ? { email: mainBookerEmail } : null, error: null };
+  }
+  return { data: null, error: null };
+}
+
+function makeQueryBuilder(table: string) {
+  const builder = {
+    select: () => builder,
+    eq: () => builder,
+    single: () => Promise.resolve(resolveSingle(table)),
+  };
+  return builder;
+}
+
+const fromMock = vi.fn((table: string) => makeQueryBuilder(table));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({ from: fromMock, rpc: rpcMock }),
+}));
+
+function defaultBooking(overrides: Partial<BookingFixture> = {}): BookingFixture {
+  return {
+    id: 'bk-1',
+    booking_number: 'BK-0001',
+    booking_status: 'pending',
+    payment_status: 'unpaid',
+    total_amount: 2500,
+    deposit_amount: null,
+    organization_id: 'org-1',
+    payment_provider: 'ideal',
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  booking = defaultBooking();
+  organization = { stripe_account_id: 'acct_123', company_name: 'Test Organisatie' };
+  mainBookerEmail = 'main@example.com';
+  sessionsCreateMock.mockReset();
+  sessionsCreateMock.mockResolvedValue({
+    id: 'cs_test_123',
+    url: 'https://checkout.stripe.com/c/pay/cs_test_123',
+  });
+  rpcMock.mockClear();
+  fromMock.mockClear();
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+function importService() {
+  return import('@/lib/services/booking/booking-checkout-service');
+}
+
+const BASE_URL = 'http://localhost:3000';
+const HTTP_CONFLICT = 409;
+const CENTS_PER_EURO = 100;
+
+// TC-PAY-01: happy path — pending/unpaid booking, org has a Stripe account.
+describe('processCheckout (TC-PAY-01 happy path)', () => {
+  it('returns a checkout.stripe.com URL and session_id', async () => {
+    const { processCheckout } = await importService();
+
+    const result = await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+    });
+
+    expect(result.url).toMatch(/^https:\/\/checkout\.stripe\.com/);
+    expect(result.session_id).toBe('cs_test_123');
+  });
+
+  it('creates the Stripe session with booking_id and booking_number metadata', async () => {
+    const { processCheckout } = await importService();
+
+    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+
+    const sessionParams = sessionsCreateMock.mock.calls[0][0];
+    expect(sessionParams.metadata).toMatchObject({
+      booking_id: 'bk-1',
+      booking_number: 'BK-0001',
+      payment_method: 'full',
+    });
+  });
+});
+
+// TC-PAY-02: double-payment protection — already-paid booking is rejected
+// with a conflict, and no Stripe session is created.
+describe('processCheckout conflict guard (TC-PAY-02)', () => {
+  it.each(['paid', 'partially_paid'])(
+    'rejects with BookingConflictError when payment_status is %s',
+    async (paymentStatus) => {
+      booking = defaultBooking({ payment_status: paymentStatus });
+      const { processCheckout } = await importService();
+      const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+      await expect(
+        processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL }),
+      ).rejects.toBeInstanceOf(BookingConflictError);
+      expect(sessionsCreateMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('maps the conflict to an HTTP 409 through mapBookingErrorToResponse', async () => {
+    booking = defaultBooking({ payment_status: 'paid' });
+    const { processCheckout } = await importService();
+    const { mapBookingErrorToResponse } =
+      await import('@/lib/services/booking/booking-error-mapper');
+
+    const error = await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+    }).catch((err: unknown) => err);
+
+    const response = mapBookingErrorToResponse(error, 'test');
+    expect(response.status).toBe(HTTP_CONFLICT);
+  });
+});
+
+// TC-PAY-04 / TC-BOOK-010: deposit checkout uses deposit_amount, not
+// total_amount, for the Stripe line item.
+describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', () => {
+  const DEPOSIT_AMOUNT = 500;
+  const FULL_TOTAL_AMOUNT = 2500;
+
+  it('charges deposit_amount (not total_amount) when paymentMethod is deposit', async () => {
+    booking = defaultBooking({ total_amount: 2000, deposit_amount: DEPOSIT_AMOUNT });
+    const { processCheckout } = await importService();
+
+    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'deposit', baseUrl: BASE_URL });
+
+    const sessionParams = sessionsCreateMock.mock.calls[0][0];
+    expect(sessionParams.line_items[0].price_data.unit_amount).toBe(
+      DEPOSIT_AMOUNT * CENTS_PER_EURO,
+    );
+  });
+
+  it('charges total_amount for a full payment', async () => {
+    booking = defaultBooking({ total_amount: FULL_TOTAL_AMOUNT, deposit_amount: DEPOSIT_AMOUNT });
+    const { processCheckout } = await importService();
+
+    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+
+    const sessionParams = sessionsCreateMock.mock.calls[0][0];
+    expect(sessionParams.line_items[0].price_data.unit_amount).toBe(
+      FULL_TOTAL_AMOUNT * CENTS_PER_EURO,
+    );
+  });
+
+  it('rejects with BookingValidationError when deposit is requested without a deposit_amount', async () => {
+    booking = defaultBooking({ deposit_amount: null });
+    const { processCheckout } = await importService();
+    const { BookingValidationError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(
+      processCheckout({ bookingId: 'bk-1', paymentMethod: 'deposit', baseUrl: BASE_URL }),
+    ).rejects.toBeInstanceOf(BookingValidationError);
+    expect(sessionsCreateMock).not.toHaveBeenCalled();
+  });
+});
+
+// TC-BOOK-005: resolvePaymentMethodTypes, exercised black-box through the
+// booking's payment_provider column.
+describe('processCheckout payment method resolution (TC-BOOK-005)', () => {
+  it('restricts to ["ideal"] for an iDEAL booking', async () => {
+    booking = defaultBooking({ payment_provider: 'ideal' });
+    const { processCheckout } = await importService();
+
+    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+
+    expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual(['ideal']);
+  });
+
+  it('restricts to ["card"] for a credit_card booking', async () => {
+    booking = defaultBooking({ payment_provider: 'credit_card' });
+    const { processCheckout } = await importService();
+
+    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+
+    expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual(['card']);
+  });
+
+  it('falls back to card/ideal/bancontact when no provider is set', async () => {
+    booking = defaultBooking({ payment_provider: null });
+    const { processCheckout } = await importService();
+
+    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+
+    expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual([
+      'card',
+      'ideal',
+      'bancontact',
+    ]);
+  });
+});
