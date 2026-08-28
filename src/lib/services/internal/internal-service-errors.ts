@@ -26,6 +26,13 @@ export class InternalNotFoundError extends Error {
   }
 }
 
+export class InternalPaymentLinkError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InternalPaymentLinkError';
+  }
+}
+
 export class InternalEmailError extends Error {
   readonly details?: unknown;
 

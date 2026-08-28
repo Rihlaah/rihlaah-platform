@@ -38,7 +38,7 @@ interface OrganizationRecord {
   slug: string | null;
 }
 
-interface OrgSettingsRecord {
+export interface OrgSettingsRecord {
   branding_header_background_color: string | null;
   branding_logo_url: string | null;
   branding_secondary_color: string | null;
@@ -57,7 +57,7 @@ const DEFAULT_BRANDING_VALUES = {
   backgroundColor: '#f3f4f6',
 };
 
-function extractBranding(orgSettings: OrgSettingsRecord | null) {
+export function extractBranding(orgSettings: OrgSettingsRecord | null) {
   if (!orgSettings) {
     return {
       ...DEFAULT_BRANDING_VALUES,

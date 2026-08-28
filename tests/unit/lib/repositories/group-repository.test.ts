@@ -12,13 +12,24 @@ const TRIP_ID = '00000000-0000-0000-0000-0000000000bb';
 const PILGRIM_ID = '00000000-0000-0000-0000-0000000000cc';
 const OTHER_PILGRIM_ID = '00000000-0000-0000-0000-0000000000dd';
 
+// Set by an individual test to force the next Supabase call to resolve with
+// an error instead of data — covers the reportRepositoryError + rethrow path
+// on the `create` / `update` / `delete` mutations.
+let errorToReturn: { code: string; message: string; details: string; hint: string | null } | null =
+  null;
+
 function makeInsertResult(singleData: Record<string, unknown>, listData: unknown[]) {
-  const result: PromiseLike<{ data: unknown[]; error: null }> & {
-    single: () => Promise<{ data: Record<string, unknown>; error: null }>;
+  const result: PromiseLike<{ data: unknown; error: unknown }> & {
+    single: () => Promise<{ data: unknown; error: unknown }>;
   } = {
-    single: () => Promise.resolve({ data: singleData, error: null }),
+    single: () =>
+      Promise.resolve(
+        errorToReturn ? { data: null, error: errorToReturn } : { data: singleData, error: null },
+      ),
     then: (resolve, reject) =>
-      Promise.resolve({ data: listData, error: null }).then(resolve, reject),
+      Promise.resolve(
+        errorToReturn ? { data: null, error: errorToReturn } : { data: listData, error: null },
+      ).then(resolve, reject),
   };
   return result;
 }
@@ -31,7 +42,39 @@ const insertMock = vi.fn((payload: Record<string, unknown> | Record<string, unkn
     ),
 }));
 
-const fromMock = vi.fn((_table: string) => ({ insert: insertMock }));
+// Chainable stand-in for the `.update(...).eq(...).select().single()` and
+// `.delete().eq(...)` call shapes used by groupService.update/delete.
+function makeChain(finalData: unknown) {
+  const chain: {
+    eq: () => typeof chain;
+    select: () => typeof chain;
+    single: () => Promise<{ data: unknown; error: unknown }>;
+    then: PromiseLike<{ data: unknown; error: unknown }>['then'];
+  } = {
+    eq: () => chain,
+    select: () => chain,
+    single: () =>
+      Promise.resolve(
+        errorToReturn ? { data: null, error: errorToReturn } : { data: finalData, error: null },
+      ),
+    then: (resolve, reject) =>
+      Promise.resolve(
+        errorToReturn ? { data: null, error: errorToReturn } : { data: finalData, error: null },
+      ).then(resolve, reject),
+  };
+  return chain;
+}
+
+const updateMock = vi.fn((payload: Record<string, unknown>) =>
+  makeChain({ id: GROUP_ID, ...payload }),
+);
+const deleteMock = vi.fn(() => makeChain(null));
+
+const fromMock = vi.fn((_table: string) => ({
+  insert: insertMock,
+  update: updateMock,
+  delete: deleteMock,
+}));
 
 vi.mock('@/lib/supabase/client', () => ({
   supabase: { from: (table: string) => fromMock(table) },
@@ -39,7 +82,10 @@ vi.mock('@/lib/supabase/client', () => ({
 
 beforeEach(() => {
   insertMock.mockClear();
+  updateMock.mockClear();
+  deleteMock.mockClear();
   fromMock.mockClear();
+  errorToReturn = null;
 });
 
 async function importRepository() {
@@ -87,5 +133,67 @@ describe('groupService.batchAssignPilgrims', () => {
 
     expect(result).toEqual([]);
     expect(insertMock).not.toHaveBeenCalled();
+  });
+});
+
+const PGRST116_ERROR = {
+  code: 'PGRST116',
+  message: 'JSON object requested, multiple (or no) rows returned',
+  details: 'The result contains 0 rows',
+  hint: null,
+};
+
+describe('groupService.update error reporting', () => {
+  it('reports the structured error and rejects with a Database error', async () => {
+    errorToReturn = PGRST116_ERROR;
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { groupService } = await importRepository();
+
+    await expect(groupService.update(GROUP_ID, { group_name: 'Renamed' })).rejects.toThrow(
+      /^Database error:/,
+    );
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      '[repository] group-repository.update',
+      PGRST116_ERROR,
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
+});
+
+describe('groupService.create error reporting', () => {
+  it('reports the structured error and rejects with a Database error', async () => {
+    errorToReturn = PGRST116_ERROR;
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { groupService } = await importRepository();
+
+    await expect(groupService.create({ trip_id: TRIP_ID, group_name: 'Groep 1' })).rejects.toThrow(
+      /^Database error:/,
+    );
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      '[repository] group-repository.create',
+      PGRST116_ERROR,
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
+});
+
+describe('groupService.delete error reporting', () => {
+  it('reports the structured error and rejects with a Database error', async () => {
+    errorToReturn = PGRST116_ERROR;
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { groupService } = await importRepository();
+
+    await expect(groupService.delete(GROUP_ID)).rejects.toThrow(/^Database error:/);
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      '[repository] group-repository.delete',
+      PGRST116_ERROR,
+    );
+
+    consoleErrorSpy.mockRestore();
   });
 });

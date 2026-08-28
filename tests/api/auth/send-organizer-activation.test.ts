@@ -42,7 +42,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('POST /api/auth/send-organizer-activation', () => {
+describe('POST /api/auth/send-organizer-activation — session guard', () => {
   it('returns 401 when there is no session', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
     assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
@@ -64,16 +64,44 @@ describe('POST /api/auth/send-organizer-activation', () => {
     expect(res.status).toBe(403);
     expect(sendOrganizerActivationMock).not.toHaveBeenCalled();
   });
+});
 
-  it('sends the activation email and returns 200 for an authorized caller', async () => {
+describe('TC-ONBOARD-003: POST /api/auth/send-organizer-activation', () => {
+  it('sends the activation email and returns 200 with success:true', async () => {
     sendOrganizerActivationMock.mockResolvedValue({ success: true });
 
     const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
-    const res = await POST(makeRequest({ email: 'organizer@test.com', firstName: 'Aisha' }));
+    const response = await POST(
+      makeRequest({ email: 'ahmed@testreisbureau.nl', firstName: 'Ahmed' }),
+    );
+    const body = (await response.json()) as { success: boolean; message: string };
 
-    expect(res.status).toBe(200);
-    const body = await res.json();
+    expect(response.status).toBe(200);
     expect(body).toEqual({ success: true, message: 'Activation email sent successfully' });
-    expect(sendOrganizerActivationMock).toHaveBeenCalledWith('organizer@test.com', 'Aisha');
+    expect(sendOrganizerActivationMock).toHaveBeenCalledWith('ahmed@testreisbureau.nl', 'Ahmed');
+  });
+
+  it('returns 400 when the email is missing', async () => {
+    const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
+    const response = await POST(makeRequest({ firstName: 'Ahmed' }));
+    const body = (await response.json()) as { error: string };
+
+    expect(response.status).toBe(400);
+    expect(body.error).toBe('Email is required');
+    expect(sendOrganizerActivationMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 with the service error when link generation fails', async () => {
+    sendOrganizerActivationMock.mockResolvedValue({
+      success: false,
+      error: 'Failed to generate activation link',
+    });
+
+    const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
+    const response = await POST(makeRequest({ email: 'ahmed@testreisbureau.nl' }));
+    const body = (await response.json()) as { error: string };
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe('Failed to generate activation link');
   });
 });
