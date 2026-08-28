@@ -18,6 +18,7 @@ interface PaymentReminderEmailProps {
   bookingNumber: string;
   tripName: string;
   startDate: string;
+  startDateIso?: string;
 
   // Financial
   outstandingBalance: string; // Already formatted as currency string
@@ -104,12 +105,13 @@ export const PaymentReminderEmail = ({
   bookingNumber,
   tripName,
   startDate,
+  startDateIso,
   outstandingBalance,
   paymentLink,
   deadline = '48 uur',
   branding,
 }: PaymentReminderEmailProps) => {
-  const timeUntilTrip = calculateTimeUntilTrip(startDate);
+  const timeUntilTrip = calculateTimeUntilTrip(startDateIso ?? startDate);
   const previewText = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
 
   return (

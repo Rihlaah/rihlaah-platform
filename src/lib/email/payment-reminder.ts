@@ -13,6 +13,7 @@ interface SendBrandedPaymentReminderParams {
   bookingNumber: string;
   tripName: string;
   startDate: string;
+  startDateIso?: string;
   outstandingBalance: string;
   paymentLink?: string;
   deadline?: string;
@@ -26,6 +27,7 @@ export const sendBrandedPaymentReminder = async ({
   bookingNumber,
   tripName,
   startDate,
+  startDateIso,
   outstandingBalance,
   paymentLink,
   deadline = '48 uur',
@@ -33,7 +35,7 @@ export const sendBrandedPaymentReminder = async ({
   organizationId,
 }: SendBrandedPaymentReminderParams) => {
   try {
-    const timeUntilTrip = calculateTimeUntilTrip(startDate);
+    const timeUntilTrip = calculateTimeUntilTrip(startDateIso ?? startDate);
     const subject = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
 
     const data = await resend.emails.send({
@@ -46,6 +48,7 @@ export const sendBrandedPaymentReminder = async ({
         bookingNumber,
         tripName,
         startDate,
+        startDateIso,
         outstandingBalance,
         paymentLink,
         deadline,
