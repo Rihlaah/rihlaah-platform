@@ -13,6 +13,22 @@ vi.mock('@/lib/services/organizer/organizer-auth', () => ({
   authenticateOrganizer: authenticateOrganizerMock,
 }));
 
+// The route's organizer-role guard (added by the API auth audit, #468) reads
+// the caller's role through getSupabaseAdmin(); without this mock the guard
+// throws and every request maps to a 500.
+const adminUserRole = { value: ['organizer'] as string[] };
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: { role: adminUserRole.value }, error: null }),
+        }),
+      }),
+    }),
+  }),
+}));
+
 const runCsvImportMock = vi.fn();
 vi.mock('@/lib/services/import/csv-booking-import-service', async () => {
   const actual = await vi.importActual<typeof CsvImportService>(
@@ -51,6 +67,7 @@ beforeEach(() => {
   isDevEnvMock.mockReset();
   authenticateOrganizerMock.mockReset();
   runCsvImportMock.mockReset();
+  adminUserRole.value = ['organizer'];
 });
 
 afterEach(() => {
@@ -84,6 +101,17 @@ describe('POST /api/import/bookings', () => {
 
     expect(response.status).toBe(404);
     expect(authenticateOrganizerMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a caller without the organizer/admin role with a 403', async () => {
+    isDevEnvMock.mockReturnValue(true);
+    authenticateOrganizerMock.mockResolvedValue({ dbUserId: 'user-1', organizationId: 'org-1' });
+    adminUserRole.value = ['pilgrim'];
+
+    const response = await POST(buildPostRequest(buildUploadForm()));
+
+    expect(response.status).toBe(403);
+    expect(runCsvImportMock).not.toHaveBeenCalled();
   });
 
   it('TC-IMPORT-004: maps CsvImportDuplicateError to a 409 with the existing import id', async () => {
