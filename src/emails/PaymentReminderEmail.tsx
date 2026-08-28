@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import { Column, Link, Row, Section, Text } from '@react-email/components';
 
+import { calculateTimeUntilTrip } from '@/lib/email/time-until-trip';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -29,45 +31,6 @@ interface PaymentReminderEmailProps {
   // Branding
   branding: EmailBranding;
 }
-
-// ============================================
-// Helper Functions
-// ============================================
-
-const calculateDaysDifference = (startDateString: string): number => {
-  const tripDate = new Date(startDateString);
-  const today = new Date();
-
-  today.setHours(0, 0, 0, 0);
-  tripDate.setHours(0, 0, 0, 0);
-
-  const diffTime = tripDate.getTime() - today.getTime();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-};
-
-const formatDaysAsTimeLabel = (diffDays: number): string => {
-  if (diffDays < 0) {
-    return 'binnenkort';
-  }
-  if (diffDays === 1) {
-    return '1 dag';
-  }
-  if (diffDays < 14) {
-    return `${diffDays} dagen`;
-  }
-
-  const weeks = Math.round(diffDays / 7);
-  return weeks === 1 ? '1 week' : `${weeks} weken`;
-};
-
-const calculateTimeUntilTrip = (startDateString: string): string => {
-  try {
-    const diffDays = calculateDaysDifference(startDateString);
-    return formatDaysAsTimeLabel(diffDays);
-  } catch {
-    return 'binnenkort';
-  }
-};
 
 // ============================================
 // Sub-components
