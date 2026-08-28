@@ -437,7 +437,7 @@ interface FieldProps {
 function GenderField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">Gender *</label>
+      <label className="text-base font-medium text-gray-700 lg:pt-3">Geslacht *</label>
       <div className="flex gap-12 lg:pt-3">
         <label className="flex items-center">
           <input
@@ -766,7 +766,7 @@ function AddressSection({ pilgrim, index, pilgrimData, settings, onUpdate }: Add
   return (
     <div>
       <div className="mb-4 flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-center lg:gap-4">
-        <h3 className="text-lg font-semibold text-gray-900">Addressgegevens</h3>
+        <h3 className="text-lg font-semibold text-gray-900">Adresgegevens</h3>
         {index > 0 && (
           <label className="flex cursor-pointer items-center gap-2">
             <input
@@ -785,7 +785,7 @@ function AddressSection({ pilgrim, index, pilgrimData, settings, onUpdate }: Add
       <div className="space-y-4">
         {showAddressFromMainBooker ? (
           <div className="text-base text-gray-500 italic">
-            Address wordt overgenomen van hoofdboeker
+            Adres wordt overgenomen van hoofdboeker
           </div>
         ) : (
           <AddressFields

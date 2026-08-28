@@ -264,6 +264,9 @@ test.describe
     await page.waitForURL(/\/dashboard\/admin\/organisaties\/?$/);
     await expect(page.getByText(/fout opgetreden|verplichte velden/i)).not.toBeVisible();
 
+    // TC-ADMIN-01: the new organization must be visible in the admin list UI, not just the DB.
+    await expect(page.getByText(companyName)).toBeVisible();
+
     const supabaseAdmin = getServiceRoleClient();
     const { data: organizationRow } = await supabaseAdmin
       .from('organizations')

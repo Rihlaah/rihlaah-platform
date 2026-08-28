@@ -110,6 +110,12 @@ function validateUploadInput(params: UploadDraftParams): void {
   }
 }
 
+function assertTokenNotUsed(usedAt: string | null): void {
+  if (usedAt) {
+    throw new BookingTokenError('Ongeldige of verlopen link');
+  }
+}
+
 async function validateTokenAndPilgrimOwnership(input: {
   token: string;
   bookingPilgrimId: string;
@@ -124,6 +130,7 @@ async function validateTokenAndPilgrimOwnership(input: {
   if (error || !data) {
     throw new BookingTokenError('Ongeldige of verlopen link');
   }
+  assertTokenNotUsed(data.used_at as string | null);
   if (data.expires_at && new Date(data.expires_at as string) < new Date()) {
     throw new BookingTokenError('Link is verlopen');
   }
