@@ -4003,8 +4003,8 @@ export default function TripDetailPage() {
                 </div>
               ) : (
                 <p className="text-gray-500">
-                  Er zijn nog geen groepen aangemaakt. Groepen worden automatisch aangemaakt wanneer
-                  pelgrims worden geïmporteerd.
+                  Er zijn nog geen groepen aangemaakt. Klik op &apos;Groepen indelen&apos; om alle
+                  pelgrims automatisch in groepen in te delen.
                 </p>
               )}
             </div>
