@@ -309,6 +309,21 @@ function BookNowButton(props: DemoTravelSummaryProps) {
   );
 }
 
+function buildDepositRow(
+  props: DemoTravelSummaryProps,
+  subTotal: number,
+): { label: string; amount: number } | null {
+  const showDeposit =
+    props.paymentRegulation === 'deposit' && props.depositEnabled && !!props.depositPercentage;
+  if (!showDeposit) {
+    return null;
+  }
+  return {
+    label: `Aanbetaling (${props.depositPercentage}%)`,
+    amount: (subTotal - props.discountAmount) * ((props.depositPercentage as number) / 100),
+  };
+}
+
 export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
   const { subTotal } = calculateBookingPrices({
     selectedRooms: props.selectedRooms,
@@ -325,14 +340,7 @@ export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
     setDiscountCodeId: props.setDiscountCodeId,
     setDiscountAmount: props.setDiscountAmount,
   });
-  const showDeposit =
-    props.paymentRegulation === 'deposit' && props.depositEnabled && !!props.depositPercentage;
-  const depositRow = showDeposit
-    ? {
-        label: `Aanbetaling (${props.depositPercentage}%)`,
-        amount: (subTotal - props.discountAmount) * ((props.depositPercentage as number) / 100),
-      }
-    : null;
+  const depositRow = buildDepositRow(props, subTotal);
 
   return (
     <aside className="rounded-2xl bg-white p-6 shadow-sm lg:sticky lg:top-6">
