@@ -5,6 +5,7 @@ import Image from 'next/image';
 
 import DOMPurify from 'dompurify';
 
+import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -91,6 +92,7 @@ interface OrganizationBookingSettings {
   longinfo_default?: string | null;
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
+  checkout_template?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -2143,6 +2145,7 @@ export default function BoekingenInstellingenPage() {
               currentHeaderImageUrl={currentHeaderImageUrl}
               onHeaderImageUpload={handleHeaderImageUpload}
             />
+            <CheckoutTemplateSection {...sharedSectionProps} />
             <PersonenSection {...sharedSectionProps} />
             <KamertekstenSection
               {...sharedSectionProps}
@@ -2170,6 +2173,52 @@ export default function BoekingenInstellingenPage() {
 }
 
 // ─── Remaining section components ─────────────────────────────────────────────
+
+function CheckoutTemplateSection({
+  settings,
+  editFormData,
+  editingSection,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+  onInputChange,
+}: SectionProps) {
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
+      <SectionHeader
+        title="Checkout-template"
+        sectionKey="checkout-template"
+        editingSection={editingSection}
+        saving={saving}
+        onEdit={onEdit}
+        onCancel={onCancel}
+        onSave={onSave}
+      />
+      <p className="mb-4 text-sm text-gray-500">
+        Bepaalt hoe de publieke boekingspagina eruitziet: de standaard checkout of een op maat
+        gemaakte template voor jouw organisatie.
+      </p>
+      {editingSection === 'checkout-template' ? (
+        <select
+          value={editFormData.checkout_template ?? 'basic'}
+          onChange={(e) => onInputChange('checkout_template', e.target.value)}
+          className="w-72 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
+        >
+          {CHECKOUT_TEMPLATE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <p className="font-bold text-gray-800">
+          {checkoutTemplateLabel(settings?.checkout_template)}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function PersonenSection({
   settings,

@@ -1,11 +1,11 @@
+import { BASIC_CHECKOUT_TEMPLATE } from '@/lib/utils/checkout-templates';
+
 import DemoTravelBookingPage, { type DemoTravelBookingPageProps } from './DemoTravelBookingPage';
 
 import type { ComponentType } from 'react';
 
 // Every custom checkout template implements the same props contract.
 export type CustomCheckoutTemplateProps = DemoTravelBookingPageProps;
-
-export const BASIC_CHECKOUT_TEMPLATE = 'basic';
 
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
   'demo-travel': DemoTravelBookingPage,
