@@ -137,6 +137,12 @@ export function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
+export function formatDutchPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  const match = digits.match(/^(0\d{2})(\d{3})(\d{4})$/);
+  return match ? `${match[1]} ${match[2]} ${match[3]}` : phone;
+}
+
 export function formatEuro(amount: number): string {
   return new Intl.NumberFormat('nl-NL', {
     minimumFractionDigits: 0,

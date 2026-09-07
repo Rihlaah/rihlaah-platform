@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Phone } from 'lucide-react';
 
 import { DT_COLORS } from './DemoTravelTheme';
+import { formatDutchPhone } from './DemoTravelUi';
 
 import type { DemoTravelOrgInfo } from './DemoTravelHeader';
 
@@ -40,7 +41,7 @@ function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
           style={{ borderColor: DT_COLORS.gold, color: DT_COLORS.dark }}
         >
           <Phone className="h-4 w-4" style={{ color: DT_COLORS.gold }} />
-          App of bel {org.phone}
+          App of bel {formatDutchPhone(org.phone)}
         </a>
       )}
     </div>

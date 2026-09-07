@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Menu, Phone, X } from 'lucide-react';
 
 import { DT_COLORS } from './DemoTravelTheme';
+import { formatDutchPhone } from './DemoTravelUi';
 
 export interface DemoTravelOrgInfo {
   companyName: string;
@@ -72,7 +73,7 @@ function PhonePill({ phone }: { phone: string | null }) {
       style={{ borderColor: DT_COLORS.gold, color: DT_COLORS.dark }}
     >
       <Phone className="h-4 w-4" style={{ color: DT_COLORS.gold }} />
-      App of bel {phone}
+      App of bel {formatDutchPhone(phone)}
     </a>
   );
 }

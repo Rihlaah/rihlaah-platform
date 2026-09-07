@@ -367,12 +367,14 @@ function formatMinPrice(roomtypes: GroupedRoomType[]): string {
 
 async function fetchOrganizationData(organizationId: string): Promise<OrganizationData | null> {
   const supabase = getSupabaseAdmin();
+  // Note: organizations has no website column; selecting one errors the whole
+  // query and silently dropped the org name/phone/email on this page.
   const { data } = await supabase
     .from('organizations')
-    .select('company_name, website, email, phone')
+    .select('company_name, email, phone')
     .eq('id', organizationId)
     .single();
-  return data as OrganizationData | null;
+  return data ? ({ ...data, website: null } as OrganizationData) : null;
 }
 
 // Queried separately from the main settings select so environments where the
