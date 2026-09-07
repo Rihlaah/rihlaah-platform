@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -5,6 +6,10 @@ import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defa
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
+import {
+  type CustomCheckoutTemplateProps,
+  resolveCustomTemplate,
+} from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
@@ -367,6 +372,108 @@ async function fetchOrganizationData(organizationId: string): Promise<Organizati
   return data as OrganizationData | null;
 }
 
+// Queried separately from the main settings select so environments where the
+// checkout_template migration has not landed yet keep serving the basic page.
+async function fetchCheckoutTemplate(organizationId: string): Promise<string> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('organization_booking_settings')
+    .select('checkout_template')
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  if (error || !data) {
+    return 'basic';
+  }
+  return (data as { checkout_template?: string | null }).checkout_template ?? 'basic';
+}
+
+interface SiblingTripRecord {
+  id: string;
+  trip_name: string;
+  slug: string | null;
+  start_date: string;
+  end_date: string;
+}
+
+async function fetchBookableSiblingTrips(
+  organizationId: string,
+  currentTripId: string,
+): Promise<SiblingTripRecord[]> {
+  const supabase = getSupabaseAdmin();
+  const today = new Date().toISOString().split('T')[0];
+  const { data } = await supabase
+    .from('trips')
+    .select(
+      'id, trip_name, slug, start_date, end_date, trip_booking_settings!inner(enable_booking_url, trip_is_bookable)',
+    )
+    .eq('organization_id', organizationId)
+    .neq('id', currentTripId)
+    .eq('trip_booking_settings.enable_booking_url', true)
+    .eq('trip_booking_settings.trip_is_bookable', true)
+    .gte('start_date', today)
+    .order('start_date', { ascending: true })
+    .limit(4);
+  return (data as SiblingTripRecord[] | null) ?? [];
+}
+
+async function fetchMinPricePerTrip(tripIds: string[]): Promise<Map<string, number>> {
+  const minPrices = new Map<string, number>();
+  if (tripIds.length === 0) {
+    return minPrices;
+  }
+  const supabase = getSupabaseAdmin();
+  const { data: accommodations } = await supabase
+    .from('trip_accommodations')
+    .select('id, trip_id')
+    .in('trip_id', tripIds);
+  const accommodationList = (accommodations as { id: string; trip_id: string }[] | null) ?? [];
+  if (accommodationList.length === 0) {
+    return minPrices;
+  }
+  const { data: rooms } = await supabase
+    .from('room_type_counts')
+    .select('accommodation_id, price_per_person')
+    .in(
+      'accommodation_id',
+      accommodationList.map((accommodation) => accommodation.id),
+    )
+    .gt('price_per_person', 0)
+    .eq('is_bookable', true);
+  const accommodationToTrip = new Map(
+    accommodationList.map((accommodation) => [accommodation.id, accommodation.trip_id]),
+  );
+  for (const room of (rooms as { accommodation_id: string; price_per_person: number }[] | null) ??
+    []) {
+    const tripId = accommodationToTrip.get(room.accommodation_id);
+    if (!tripId) {
+      continue;
+    }
+    const current = minPrices.get(tripId);
+    if (current === undefined || room.price_per_person < current) {
+      minPrices.set(tripId, room.price_per_person);
+    }
+  }
+  return minPrices;
+}
+
+async function fetchSiblingTrips(
+  organizationId: string,
+  currentTripId: string,
+): Promise<CustomCheckoutTemplateProps['siblingTrips']> {
+  const siblings = (await fetchBookableSiblingTrips(organizationId, currentTripId)).filter(
+    (sibling) => !!sibling.slug,
+  );
+  const minPrices = await fetchMinPricePerTrip(siblings.map((sibling) => sibling.id));
+  return siblings.map((sibling) => ({
+    slug: sibling.slug as string,
+    tripName: sibling.trip_name,
+    startDate: sibling.start_date,
+    endDate: sibling.end_date,
+    durationDays: calculateDurationDays(sibling.start_date, sibling.end_date),
+    minPrice: minPrices.get(sibling.id) ?? null,
+  }));
+}
+
 async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
@@ -698,6 +805,94 @@ function BookingPageLayout({
   );
 }
 
+function buildCustomTemplateProps(params: {
+  trip: TripRecord;
+  orgSlug: string;
+  organization: OrganizationRecord;
+  organizationData: OrganizationData | null;
+  branding: BrandingValues;
+  bookingConfig: BookingConfigValues;
+  bookingViewProps: ReturnType<typeof buildBookingViewProps>;
+  resolvedLongInfo: string | null;
+  siblingTrips: CustomCheckoutTemplateProps['siblingTrips'];
+}): CustomCheckoutTemplateProps {
+  const { trip, bookingViewProps, bookingConfig } = params;
+  return {
+    trip,
+    durationDays: bookingViewProps.durationDays,
+    formattedPrice: bookingViewProps.formattedPrice,
+    modalConfig: bookingViewProps.modalConfig,
+    longInfo: params.resolvedLongInfo,
+    faq: (bookingConfig.faq as CustomCheckoutTemplateProps['faq']) ?? null,
+    flights: bookingViewProps.flights as CustomCheckoutTemplateProps['flights'],
+    personsConfig: bookingConfig.personsConfig as CustomCheckoutTemplateProps['personsConfig'],
+    depositEnabled: bookingConfig.depositEnabled,
+    depositPercentage: bookingConfig.depositPercentage,
+    paymentProviders: bookingConfig.paymentProviders,
+    roomtypes: bookingViewProps.roomtypes,
+    extras: bookingViewProps.extras as CustomCheckoutTemplateProps['extras'],
+    tripId: trip.id,
+    organizationId: params.organization.id,
+    isSoldOut: bookingConfig.isSoldOut,
+    headerImageUrl: params.branding.headerImageUrl,
+    org: {
+      companyName: params.organizationData?.company_name ?? '',
+      phone: params.organizationData?.phone ?? null,
+      email: params.organizationData?.email ?? null,
+      website: params.organizationData?.website ?? null,
+      logoUrl: params.branding.logoUrl,
+    },
+    siblingTrips: params.siblingTrips,
+    orgSlug: params.orgSlug,
+  };
+}
+
+function buildViewPropsFromBookingData(params: {
+  trip: TripRecord;
+  organization: OrganizationRecord;
+  branding: BrandingValues;
+  bookingConfig: BookingConfigValues;
+  bookingData: NonNullable<Awaited<ReturnType<typeof fetchBookingData>>>;
+  extrasConfig: ExtraConfig[];
+  resolvedLongInfo: string | null;
+}) {
+  const { bookingData } = params;
+  return buildBookingViewProps({
+    trip: params.trip,
+    organization: params.organization,
+    branding: params.branding,
+    bookingConfig: params.bookingConfig,
+    roomtypes: bookingData.roomtypes,
+    extrasConfig: params.extrasConfig,
+    accommodations: bookingData.accommodations,
+    flights: bookingData.flights,
+    transport: bookingData.transport,
+    activities: bookingData.activities,
+    resolvedLongInfo: params.resolvedLongInfo,
+  });
+}
+
+async function renderCustomCheckout(params: {
+  trip: TripRecord;
+  orgSlug: string;
+  organization: OrganizationRecord;
+  organizationData: OrganizationData | null;
+  branding: BrandingValues;
+  bookingConfig: BookingConfigValues;
+  bookingViewProps: ReturnType<typeof buildBookingViewProps>;
+  resolvedLongInfo: string | null;
+}): Promise<React.ReactElement | null> {
+  const CustomTemplate = resolveCustomTemplate(await fetchCheckoutTemplate(params.organization.id));
+  if (!CustomTemplate) {
+    return null;
+  }
+  const siblingTrips = await fetchSiblingTrips(params.organization.id, params.trip.id);
+  const templateProps = buildCustomTemplateProps({ ...params, siblingTrips });
+  // createElement instead of JSX: the component reference comes from a module-level
+  // registry, which the react-hooks/static-components heuristic cannot see.
+  return createElement(CustomTemplate, templateProps);
+}
+
 async function resolveBookingPageData(
   trip: NonNullable<Awaited<ReturnType<typeof findTripBySlug>>>,
   organization: NonNullable<Awaited<ReturnType<typeof findOrganizationBySlug>>>,
@@ -744,26 +939,35 @@ export default async function PublicBookingPage({ params }: PageProps) {
     return <BookingNotFound organization={orgInfo} branding={orgBranding} />;
   }
 
-  const bookingViewProps = buildBookingViewProps({
+  const bookingViewProps = buildViewPropsFromBookingData({
     trip,
     organization,
     branding,
     bookingConfig,
-    roomtypes: bookingData.roomtypes,
+    bookingData,
     extrasConfig,
-    accommodations: bookingData.accommodations,
-    flights: bookingData.flights,
-    transport: bookingData.transport,
-    activities: bookingData.activities,
+    resolvedLongInfo,
+  });
+
+  const customCheckoutPage = await renderCustomCheckout({
+    trip,
+    orgSlug,
+    organization,
+    organizationData,
+    branding,
+    bookingConfig,
+    bookingViewProps,
     resolvedLongInfo,
   });
 
   return (
-    <BookingPageLayout
-      branding={branding}
-      organizationName={organizationName}
-      organizationData={organizationData}
-      bookingViewProps={bookingViewProps}
-    />
+    customCheckoutPage ?? (
+      <BookingPageLayout
+        branding={branding}
+        organizationName={organizationName}
+        organizationData={organizationData}
+        bookingViewProps={bookingViewProps}
+      />
+    )
   );
 }
