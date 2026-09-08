@@ -216,7 +216,7 @@ function LegAirportsRow({
         <div className="text-[12px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
           {durationText}
         </div>
-        <div className="text-[13px] font-bold" style={{ color: DT_COLORS.dark }}>
+        <div className="text-[13px] font-bold whitespace-nowrap" style={{ color: DT_COLORS.dark }}>
           {legDate}
         </div>
       </div>
