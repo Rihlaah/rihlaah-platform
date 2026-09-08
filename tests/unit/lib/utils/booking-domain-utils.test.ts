@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  appHostnameFor,
   bookingBaseUrlFor,
   bookingHostAction,
   bookingOriginFor,
@@ -63,34 +62,6 @@ describe('isBookingHost', () => {
   it('rejects a missing host', () => {
     expect(isBookingHost(null)).toBe(false);
     expect(isBookingHost('')).toBe(false);
-  });
-});
-
-describe('appHostnameFor', () => {
-  it('maps the booking apex to the app apex', () => {
-    expect(appHostnameFor('book.rihlaah.com')).toBe('app.rihlaah.com');
-  });
-
-  it('keeps the environment label', () => {
-    expect(appHostnameFor('staging.book.rihlaah.com')).toBe('staging.app.rihlaah.com');
-    expect(appHostnameFor('test.book.rihlaah.com')).toBe('test.app.rihlaah.com');
-  });
-
-  it('maps the local booking host to localhost', () => {
-    expect(appHostnameFor('book.localhost')).toBe('localhost');
-  });
-
-  it('strips the port from the result', () => {
-    expect(appHostnameFor('book.localhost:3000')).toBe('localhost');
-    expect(appHostnameFor('book.rihlaah.com:443')).toBe('app.rihlaah.com');
-  });
-
-  it('matches case-insensitively', () => {
-    expect(appHostnameFor('BOOK.RIHLAAH.COM')).toBe('app.rihlaah.com');
-  });
-
-  it('falls back to the app apex for an unknown host', () => {
-    expect(appHostnameFor('example.com')).toBe('app.rihlaah.com');
   });
 });
 
@@ -186,11 +157,11 @@ describe('bookingHostAction — serve', () => {
     expect(bookingHostAction('/_next/static/chunk.js')).toEqual({ kind: 'serve' });
   });
 
-  it('sends non-booking api paths to the app host, where the auth gates apply', () => {
-    expect(bookingHostAction('/api')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/api/admin/users')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/api/organizer/stripe-connect')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/api/internal/reset')).toEqual({ kind: 'app-host' });
+  it('refuses non-booking api paths instead of widening the exposed surface', () => {
+    expect(bookingHostAction('/api')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/api/admin/users')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/api/organizer/stripe-connect')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/api/internal/reset')).toEqual({ kind: 'not-found-page' });
   });
 
   it('serves favicon.ico as-is', () => {
@@ -198,9 +169,9 @@ describe('bookingHostAction — serve', () => {
   });
 
   it('does not treat a prefix look-alike as a serve path', () => {
-    expect(bookingHostAction('/bookingx')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/payx')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/apix')).toEqual({ kind: 'app-host' });
+    expect(bookingHostAction('/bookingx')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/payx')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/apix')).toEqual({ kind: 'not-found-page' });
   });
 });
 
@@ -238,18 +209,18 @@ describe('bookingHostAction — rewrite', () => {
   });
 });
 
-describe('bookingHostAction — app-host', () => {
-  it('sends the root to the app host', () => {
-    expect(bookingHostAction('/')).toEqual({ kind: 'app-host' });
+describe('bookingHostAction — not-found page', () => {
+  it('answers the root itself instead of leaving for the app host', () => {
+    expect(bookingHostAction('/')).toEqual({ kind: 'not-found-page' });
   });
 
-  it('sends single-segment paths to the app host', () => {
-    expect(bookingHostAction('/login')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/dashboard')).toEqual({ kind: 'app-host' });
+  it('answers single-segment app paths itself', () => {
+    expect(bookingHostAction('/login')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/dashboard')).toEqual({ kind: 'not-found-page' });
   });
 
-  it('sends paths deeper than org/trip to the app host', () => {
-    expect(bookingHostAction('/dashboard/organisator/reizen')).toEqual({ kind: 'app-host' });
+  it('answers paths deeper than org/trip itself', () => {
+    expect(bookingHostAction('/dashboard/organisator/reizen')).toEqual({ kind: 'not-found-page' });
   });
 });
 
@@ -363,12 +334,12 @@ describe('custom booking domains', () => {
       expect(bookingHostAction('/book', host)).toEqual({ kind: 'not-found' });
     });
 
-    it('leaves the booking apex hosts on their existing behaviour', () => {
+    it('leaves the booking apex hosts on their own behaviour', () => {
       expect(bookingHostAction('/umrah-travel/trip', 'book.rihlaah.com')).toEqual({
         kind: 'rewrite',
         path: '/book/umrah-travel/trip',
       });
-      expect(bookingHostAction('/login', 'book.rihlaah.com')).toEqual({ kind: 'app-host' });
+      expect(bookingHostAction('/login', 'book.rihlaah.com')).toEqual({ kind: 'not-found-page' });
     });
   });
 });

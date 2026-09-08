@@ -12,8 +12,8 @@ const APP_APEX_HOST = 'app.rihlaah.com';
 const LOCAL_BOOKING_HOST = 'book.localhost';
 
 // Only the API namespaces the public booking flow needs. Anything else under
-// /api falls through to the app-host redirect, where the middleware auth
-// gates apply — the booking host must not widen API exposure.
+// /api is answered as not-found — the booking host must not widen API
+// exposure, and must not hand out the app hostname either.
 const SERVE_AS_IS_PREFIXES = [
   '/booking',
   '/pay',
@@ -30,8 +30,11 @@ export type BookingHostAction =
   | { kind: 'serve' }
   | { kind: 'rewrite'; path: string }
   | { kind: 'redirect'; path: string }
-  | { kind: 'app-host' }
-  | { kind: 'not-found' };
+  // Nothing to show and nothing to say: a bare 404. This is the answer on an
+  // organization's own domain, where a Rihlaah-branded page would announce us.
+  | { kind: 'not-found' }
+  // Our own booking hosts answer for themselves, with the branded page.
+  | { kind: 'not-found-page' };
 
 function hostnameOf(host: string): string {
   return host.split(':')[0].toLowerCase();
@@ -90,19 +93,6 @@ export function isBookingHost(host: string | null): boolean {
     hostname === LOCAL_BOOKING_HOST ||
     customBookingDomains().has(hostname)
   );
-}
-
-export function appHostnameFor(bookingHost: string): string {
-  const hostname = hostnameOf(bookingHost);
-
-  if (hostname === LOCAL_BOOKING_HOST) {
-    return 'localhost';
-  }
-  if (hostname.endsWith(BOOKING_APEX_HOST)) {
-    return hostname.slice(0, -BOOKING_APEX_HOST.length) + APP_APEX_HOST;
-  }
-
-  return APP_APEX_HOST;
 }
 
 // Only ever returns a booking origin we recognize, or null: one of our own
@@ -166,7 +156,11 @@ function bookingApexAction(pathname: string): BookingHostAction {
     return { kind: 'rewrite', path: `/book/${orgTrip[1]}/${orgTrip[2]}` };
   }
 
-  return { kind: 'app-host' };
+  // Everything else — the root, /login, /dashboard, any non-booking API path —
+  // is a dead end here. It used to redirect to the matching app host, which put
+  // <env>.app.rihlaah.com in the address bar of anyone who trimmed a booking
+  // URL back to its domain. The booking host answers for itself instead.
+  return { kind: 'not-found-page' };
 }
 
 // On a custom domain the organization is implied by the host, so /<tripSlug> is
