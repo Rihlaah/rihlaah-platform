@@ -87,6 +87,17 @@ function computeDurationLabel(
 // "1px dotted #6A6965 at ~40% opacity").
 const DOTTED_LINE_COLOR = `${DT_COLORS.muted}66`;
 
+// Airport strings sometimes carry a " - <full name>" suffix (e.g.
+// "Amsterdam - Amsterdam Airport Schiphol"); the flight-leg grid only has
+// room for the short form. `truncate` on the caller is a guard for
+// anything still too long after this split.
+function shortAirportLabel(airport: string | undefined): string | undefined {
+  if (!airport) {
+    return undefined;
+  }
+  return airport.split(' - ')[0];
+}
+
 // Top-zone date row: a dotted leader line (hidden on mobile, where dates
 // stack below the title instead) stretching up to a right-aligned gold
 // plane pill + date.
@@ -107,71 +118,60 @@ function DateRow({ direction, date }: { direction: 'outbound' | 'return'; date: 
   );
 }
 
-// Bottom-zone leg column (left = Vertrek, right = Aankomst): icon + label on
-// one line, the time, then the airport (spec §7's flight-detail rows).
-function TimeColumn({
-  icon,
-  label,
-  time,
-  airport,
-  align,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  time: string;
-  airport?: string;
-  align: 'left' | 'right';
-}) {
-  const alignClasses = align === 'right' ? 'items-end text-right' : 'items-start text-left';
+// Grid row 1: Vertrek label | airline logo | Aankomst label. Every cell is
+// explicitly placed via col-start/row-start (rather than relying on
+// document-order auto-placement) so a missing sibling cell never shifts
+// this row out of alignment.
+function LegLabelsRow() {
   return (
-    <div className={`flex flex-col gap-1 ${alignClasses}`}>
-      <div className="flex items-center gap-1.5">
-        {icon}
+    <>
+      <div className="col-start-1 row-start-1 flex items-center gap-1.5">
+        <VertrekIcon />
         <span className="text-[13px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
-          {label}
+          Vertrek
         </span>
       </div>
-      <div className="text-[17px] font-medium" style={{ color: DT_COLORS.dark }}>
-        {time}
+      <div className="col-start-2 row-start-1 flex justify-center">
+        {/* Plain <img>, not next/image: these are static SVGs and next/image's
+            optimizer rejects SVG sources unless dangerouslyAllowSVG is set in
+            next.config.ts, which is outside this template's allowed paths. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`${DT_ASSETS}/logo-saudia.svg`}
+          alt="Saudi Arabian Airlines"
+          width={144}
+          height={40}
+          className="h-10 w-auto"
+        />
       </div>
-      {airport && (
-        <div className="text-[12px]" style={{ color: DT_COLORS.muted }}>
-          Airport: {airport}
-        </div>
-      )}
-    </div>
+      <div className="col-start-3 row-start-1 flex items-center justify-end gap-1.5">
+        <AankomstIcon />
+        <span className="text-[13px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
+          Aankomst
+        </span>
+      </div>
+    </>
   );
 }
 
-// Bottom-zone center column: airline logo, a dotted line broken by a small
-// gold plane glyph, the duration, then the leg date (spec §7). The date is
-// the trip-level date already shown in the white top zone (outbound ->
-// startDate, return -> endDate) -- individual flight rows don't reliably
-// carry their own flight_date, so the duration being underivable must not
-// hide the date too.
-function AirlineColumn({
-  durationLabel,
-  viaLabel,
-  legDate,
+// Grid row 2: departure time | dotted connector + plane | arrival time, all
+// vertically centered onto the same baseline by the grid's `items-center`.
+function LegTimesRow({
+  departureTime,
+  arrivalTime,
 }: {
-  durationLabel: string | null;
-  viaLabel: string;
-  legDate: string;
+  departureTime: string;
+  arrivalTime: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-2 text-center">
-      {/* Plain <img>, not next/image: these are static SVGs and next/image's
-          optimizer rejects SVG sources unless dangerouslyAllowSVG is set in
-          next.config.ts, which is outside this template's allowed paths. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`${DT_ASSETS}/logo-saudia.svg`}
-        alt="Saudi Arabian Airlines"
-        width={144}
-        height={40}
-        className="h-10 w-auto"
-      />
-      <div className="flex w-full items-center gap-1.5">
+    <>
+      <div
+        className="col-start-1 row-start-2 text-left text-[17px] font-medium"
+        style={{ color: DT_COLORS.dark }}
+      >
+        {departureTime}
+      </div>
+      <div className="col-start-2 row-start-2 flex items-center gap-1.5">
         <span
           className="h-0 flex-1 border-t border-dotted"
           style={{ borderColor: DOTTED_LINE_COLOR }}
@@ -182,18 +182,57 @@ function AirlineColumn({
           style={{ borderColor: DOTTED_LINE_COLOR }}
         />
       </div>
-      <div className="text-[12px]" style={{ color: DT_COLORS.muted }}>
-        {durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel}
+      <div
+        className="col-start-3 row-start-2 text-right text-[17px] font-medium"
+        style={{ color: DT_COLORS.dark }}
+      >
+        {arrivalTime}
       </div>
-      <div className="text-[13px] font-bold" style={{ color: DT_COLORS.dark }}>
-        {legDate}
-      </div>
-    </div>
+    </>
   );
 }
 
-// One leg's flight detail: Vertrek | airline/duration | Aankomst, three
-// columns (spec §7's "Flight/date card structure").
+// Grid row 3: departure airport | duration + leg date | arrival airport.
+function LegAirportsRow({
+  departureAirport,
+  arrivalAirport,
+  durationText,
+  legDate,
+}: {
+  departureAirport?: string;
+  arrivalAirport?: string;
+  durationText: string;
+  legDate: string;
+}) {
+  return (
+    <>
+      <div
+        className="col-start-1 row-start-3 truncate text-left text-[12px]"
+        style={{ color: DT_COLORS.muted }}
+      >
+        {departureAirport && `Airport: ${shortAirportLabel(departureAirport)}`}
+      </div>
+      <div className="col-start-2 row-start-3 flex flex-col items-center gap-0.5 text-center">
+        <div className="text-[12px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
+          {durationText}
+        </div>
+        <div className="text-[13px] font-bold" style={{ color: DT_COLORS.dark }}>
+          {legDate}
+        </div>
+      </div>
+      <div
+        className="col-start-3 row-start-3 truncate text-right text-[12px]"
+        style={{ color: DT_COLORS.muted }}
+      >
+        {arrivalAirport && `Airport: ${shortAirportLabel(arrivalAirport)}`}
+      </div>
+    </>
+  );
+}
+
+// One leg's flight detail: a tightly aligned 3-column x 3-row grid (spec
+// §7's "Flight/date card structure"), assembled from the three row
+// components above.
 function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate: string }) {
   if (legs.length === 0) {
     return null;
@@ -202,23 +241,20 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
   const last = legs[legs.length - 1];
   const viaLabel = legs.length > 1 ? `(Via ${legs[0].arrival_airport ?? 'overstap'})` : '(Nonstop)';
   const durationLabel = computeDurationLabel(first.departure_time, last.arrival_time);
+  const durationText = durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel;
 
   return (
-    <div className="grid grid-cols-3 items-center gap-2">
-      <TimeColumn
-        icon={<VertrekIcon />}
-        label="Vertrek"
-        time={formatTime(first.departure_time)}
-        airport={first.departure_airport}
-        align="left"
+    <div className="grid grid-cols-3 items-center gap-x-3 gap-y-2">
+      <LegLabelsRow />
+      <LegTimesRow
+        departureTime={formatTime(first.departure_time)}
+        arrivalTime={formatTime(last.arrival_time)}
       />
-      <AirlineColumn durationLabel={durationLabel} viaLabel={viaLabel} legDate={legDate} />
-      <TimeColumn
-        icon={<AankomstIcon />}
-        label="Aankomst"
-        time={formatTime(last.arrival_time)}
-        airport={last.arrival_airport}
-        align="right"
+      <LegAirportsRow
+        departureAirport={first.departure_airport}
+        arrivalAirport={last.arrival_airport}
+        durationText={durationText}
+        legDate={legDate}
       />
     </div>
   );
