@@ -21,12 +21,11 @@ interface DemoTravelHeroProps {
   isSoldOut: boolean;
 }
 
-function useGalleryImages(headerImageUrl: string | null): string[] {
-  const bundled = DT_GALLERY;
-  if (headerImageUrl) {
-    return [headerImageUrl, ...bundled.slice(1)];
-  }
-  return bundled;
+// The template's imagery is fixed by design (curated reference gallery) --
+// a trip's DB photo would clash with the reference's curated look, so it is
+// never substituted into the gallery.
+function useGalleryImages(): string[] {
+  return DT_GALLERY;
 }
 
 function GalleryThumbnails({
@@ -77,8 +76,8 @@ function GalleryThumbnails({
   );
 }
 
-function HeroGallery({ headerImageUrl }: { headerImageUrl: string | null }) {
-  const images = useGalleryImages(headerImageUrl);
+function HeroGallery() {
+  const images = useGalleryImages();
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
@@ -224,7 +223,7 @@ export default function DemoTravelHero(props: DemoTravelHeroProps) {
           Home &gt; {props.tripName}
         </nav>
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-          <HeroGallery headerImageUrl={props.headerImageUrl} />
+          <HeroGallery />
           <HeroBookingCard {...props} />
         </div>
       </div>
