@@ -81,6 +81,18 @@ export function customBookingDomainOrg(host: string | null): string | null {
   return customBookingDomains().get(hostnameOf(host)) ?? null;
 }
 
+// The hosts a Server Action on the booking flow may be posted from. Next.js
+// rejects an action whose `origin` header does not match the forwarded host it
+// sees and answers 500, which is what a booking host costs us: the visitor is
+// on book.rihlaah.com or the organization's own domain, while the forwarded
+// host is whatever sits in front of this deployment. Naming the booking hosts
+// here is the sanctioned escape hatch (`serverActions.allowedOrigins`) — the
+// list stays exactly as wide as the domains we already serve the flow from,
+// so every other origin keeps being rejected.
+export function bookingServerActionOrigins(): string[] {
+  return [BOOKING_APEX_HOST, `*.${BOOKING_APEX_HOST}`, ...customBookingDomains().keys()];
+}
+
 export function isBookingHost(host: string | null): boolean {
   if (!host) {
     return false;
