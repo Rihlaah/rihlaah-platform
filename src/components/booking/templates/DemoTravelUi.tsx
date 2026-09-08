@@ -69,11 +69,14 @@ interface StepperProps {
   disabled?: boolean;
 }
 
+// Global input token: creamPale bg, transparent border, 20px radius, gold
+// border on focus (spec §3) -- the stepper's chrome matches every other
+// input on the reference site.
 export function Stepper({ value, onIncrement, onDecrement, disabled = false }: StepperProps) {
   return (
     <div
-      className={`flex items-center gap-3 rounded-xl border px-4 py-2 select-none ${disabled ? 'opacity-50' : ''}`}
-      style={{ borderColor: DT_COLORS.goldLight, backgroundColor: '#fff' }}
+      className={`flex items-center gap-3 rounded-[20px] border border-transparent px-4 py-2 select-none focus-within:border-[#D2B252] ${disabled ? 'opacity-50' : ''}`}
+      style={{ backgroundColor: DT_COLORS.creamPale }}
     >
       <span className="min-w-5 text-center text-lg font-bold" style={{ color: DT_COLORS.dark }}>
         {value}

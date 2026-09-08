@@ -175,8 +175,13 @@ function ExtraCard({
 }) {
   const price = extra.price_per_person || extra.unit_price || 0;
 
+  // Same loop-item card treatment as the room cards (spec §8.2): white,
+  // radius 10px, box-shadow 0px 0px 93px 10px rgba(0,0,0,0.051), padding 16px.
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+    <div
+      className="flex flex-col gap-4 rounded-[10px] bg-white p-4 sm:flex-row sm:items-center"
+      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
+    >
       <ExtraCardImage extra={extra} />
       <ExtraCardInfo extra={extra} />
       <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">

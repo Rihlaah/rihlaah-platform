@@ -63,8 +63,12 @@ function PersonRow({
   onDecrement: () => void;
   isSoldOut: boolean;
 }) {
+  // Same loop-item card treatment as the room/extras cards (spec §8.2).
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl bg-white p-5 shadow-sm">
+    <div
+      className="flex items-center justify-between gap-4 rounded-[10px] bg-white p-4"
+      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
+    >
       <div>
         <div className="font-bold" style={{ color: DT_COLORS.dark }}>
           {person.name}

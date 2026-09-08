@@ -124,8 +124,8 @@ function SuperDealBox({
 }) {
   return (
     <div
-      className="mt-4 flex items-start justify-between rounded-xl border px-4 py-3"
-      style={{ backgroundColor: DT_COLORS.cream, borderColor: DT_COLORS.goldLight }}
+      className="mt-4 flex items-start justify-between rounded-[15px] px-4 py-3"
+      style={{ backgroundColor: DT_COLORS.creamDeep }}
     >
       <div>
         <div
@@ -192,10 +192,13 @@ function HeroBookingCard(props: DemoTravelHeroProps) {
         isSoldOut={props.isSoldOut}
       />
       <UspChecklist modalConfig={props.modalConfig} />
+      {/* Global .elementor-button token: radius 15px, padding 15px 25px, 18px/
+          500/0.01em (16px mobile), no hover color change -- just a float lift
+          (spec §3). */}
       <button
         type="button"
         onClick={scrollToBooking}
-        className="mt-6 w-full rounded-full py-3 text-sm font-bold text-white transition-transform active:scale-[0.98]"
+        className="mt-6 w-full rounded-[15px] px-[25px] py-[15px] text-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
         style={{ backgroundColor: DT_COLORS.gold }}
       >
         Bekijk pakket

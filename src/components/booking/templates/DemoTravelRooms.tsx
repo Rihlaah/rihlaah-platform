@@ -78,16 +78,22 @@ function RoomCardActions({ room, value, onIncrement, onDecrement, isSoldOut }: R
   );
 }
 
+// Loop-item card container (spec §8.2): white, radius 10px, box-shadow
+// 0px 0px 93px 10px rgba(0,0,0,0.051), padding 16px. Room image 180x179,
+// object-cover, radius 30px.
 function RoomCard(props: RoomCardProps) {
   const { room, index } = props;
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-white p-5 shadow-sm sm:flex-row sm:items-center">
-      <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl sm:h-28 sm:w-40">
+    <div
+      className="flex flex-col gap-4 rounded-[10px] bg-white p-4 sm:flex-row sm:items-center"
+      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
+    >
+      <div className="relative h-[180px] w-full shrink-0 overflow-hidden rounded-[30px] sm:h-[179px] sm:w-[180px]">
         <Image
           src={roomImage(room, index)}
           alt={room.room_type || 'Kamer'}
           fill
-          sizes="(max-width: 640px) 100vw, 160px"
+          sizes="(max-width: 640px) 100vw, 180px"
           className="object-cover"
         />
       </div>
