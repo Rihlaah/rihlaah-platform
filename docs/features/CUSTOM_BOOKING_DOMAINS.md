@@ -29,6 +29,14 @@ Server Actions, `/_next`, images, CSP, Stripe return URLs — is same-origin.
    is what keeps `bookingBaseUrlFor` from returning an attacker-chosen origin.
 4. Redeploy so the new value is live, then walk the checklist below.
 
+The same allowlist feeds `experimental.serverActions.allowedOrigins` in
+`next.config.ts` (via `bookingServerActionOrigins()`). Next.js rejects a Server
+Action whose `origin` header does not match the forwarded host it sees and
+answers **500** — so a domain that reaches us through anything other than a
+direct Vercel attachment (an organization's own reverse proxy, for example)
+needs to be registered before its booking page works. That value is read at
+**build** time, which is why step 4's redeploy is not optional.
+
 ⚠️ If the organization's apex sends `Strict-Transport-Security` with
 `includeSubDomains` (celebrityhajj.nl does), any browser that has visited the
 main site will refuse the subdomain over plain HTTP **and** refuse to click
