@@ -48,8 +48,12 @@ function GalleryThumbnails({
             key={src}
             type="button"
             onClick={() => onSelect(index)}
-            className="relative h-16 w-1/5 overflow-hidden rounded-xl border-2 transition-opacity hover:opacity-80"
-            style={{ borderColor: index === activeIndex ? DT_COLORS.gold : 'transparent' }}
+            className="relative h-16 w-1/5 overflow-hidden rounded-xl border-2 transition-opacity duration-300 ease-in-out"
+            style={{
+              borderColor: index === activeIndex ? DT_COLORS.gold : 'transparent',
+              // Reference site's slider fades non-active thumbs (spec §7).
+              opacity: index === activeIndex ? 1 : 0.4,
+            }}
             aria-label={`Foto ${index + 1}`}
           >
             <Image src={src} alt="" fill sizes="120px" className="object-cover" />
