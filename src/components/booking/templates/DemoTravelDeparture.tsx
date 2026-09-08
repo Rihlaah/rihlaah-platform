@@ -289,17 +289,23 @@ function FlightLegsGrid({
 }
 
 // The reference site's two-tone "Vertrekdatum" card (spec §4/§7): a white
-// top zone (trip name + outbound/return dates) with a gold accent bar on
-// its right edge, sitting above a light-greige bottom zone with the two
-// flight legs.
+// top zone (trip name + outbound/return dates) that reads as its OWN
+// rounded card -- shadow, gold accent bar on its right edge, proud of what
+// sits beneath it -- stacked over a separate light-greige card for the two
+// flight legs, whose top edge tucks ~10px behind the white card (a negative
+// margin pulls it up) so the two read as one seamed band rather than one
+// flush block.
 function SelectedPeriodCard(props: DemoTravelDepartureProps) {
   const hasFlights = props.flights.length > 0;
   return (
-    <div
-      className="overflow-hidden rounded-[20px]"
-      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
-    >
-      <div className="relative p-7" style={{ backgroundColor: DT_COLORS.white }}>
+    <div>
+      <div
+        className="relative z-10 overflow-hidden rounded-[20px] p-6"
+        style={{
+          backgroundColor: DT_COLORS.white,
+          boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)',
+        }}
+      >
         <div
           className="absolute top-0 right-0 h-full w-2"
           style={{ backgroundColor: DT_COLORS.gold }}
@@ -327,7 +333,7 @@ function SelectedPeriodCard(props: DemoTravelDepartureProps) {
         </div>
       </div>
       {hasFlights && (
-        <div className="p-5" style={{ backgroundColor: '#F5F2E8' }}>
+        <div className="-mt-[10px] rounded-b-[20px] p-5" style={{ backgroundColor: '#F5F2E8' }}>
           <FlightLegsGrid
             flights={props.flights}
             startDate={props.startDate}
