@@ -191,6 +191,16 @@ function TotalsBox({
   );
 }
 
+function handlePaymentRegulationChange(
+  props: DemoTravelSummaryProps,
+  method: 'full' | 'deposit',
+): void {
+  props.setPaymentRegulation(method);
+  if (props.trackEvent) {
+    props.trackEvent('interaction_payment_schedule', { method }).catch(() => {});
+  }
+}
+
 function PaymentRegulationToggles(props: DemoTravelSummaryProps) {
   if (!props.depositEnabled || !props.depositPercentage) {
     return null;
@@ -203,7 +213,7 @@ function PaymentRegulationToggles(props: DemoTravelSummaryProps) {
         </span>
         <ToggleSwitch
           checked={props.paymentRegulation === 'deposit'}
-          onChange={(checked) => props.setPaymentRegulation(checked ? 'deposit' : 'full')}
+          onChange={(checked) => handlePaymentRegulationChange(props, checked ? 'deposit' : 'full')}
           label={`Aanbetaling (${props.depositPercentage}%)`}
         />
       </div>
@@ -213,7 +223,7 @@ function PaymentRegulationToggles(props: DemoTravelSummaryProps) {
         </span>
         <ToggleSwitch
           checked={props.paymentRegulation === 'full'}
-          onChange={(checked) => props.setPaymentRegulation(checked ? 'full' : 'deposit')}
+          onChange={(checked) => handlePaymentRegulationChange(props, checked ? 'full' : 'deposit')}
           label="Volledig betalen"
         />
       </div>
