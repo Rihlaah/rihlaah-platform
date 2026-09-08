@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   appHostnameFor,
@@ -6,8 +6,20 @@ import {
   bookingHostAction,
   bookingOriginFor,
   buildBookingUrl,
+  customBookingDomainOrg,
   isBookingHost,
 } from '@/lib/utils/booking-domain-utils';
+
+const CUSTOM_DOMAINS =
+  'product.demotravel.nl=umrah-travel, Product.CelebrityHajj.nl=celebrityhajj, malformed-entry';
+
+function withCustomDomains(value?: string) {
+  if (value === undefined) {
+    delete process.env.BOOKING_CUSTOM_DOMAINS;
+    return;
+  }
+  process.env.BOOKING_CUSTOM_DOMAINS = value;
+}
 
 describe('isBookingHost', () => {
   it('accepts the booking apex host', () => {
@@ -238,5 +250,71 @@ describe('bookingHostAction — app-host', () => {
 
   it('sends paths deeper than org/trip to the app host', () => {
     expect(bookingHostAction('/dashboard/organisator/reizen')).toEqual({ kind: 'app-host' });
+  });
+});
+
+describe('custom booking domains', () => {
+  const original = process.env.BOOKING_CUSTOM_DOMAINS;
+
+  beforeEach(() => withCustomDomains(CUSTOM_DOMAINS));
+  afterEach(() => withCustomDomains(original));
+
+  describe('customBookingDomainOrg', () => {
+    it('resolves the organization that owns the domain', () => {
+      expect(customBookingDomainOrg('product.demotravel.nl')).toBe('umrah-travel');
+    });
+
+    it('matches case-insensitively and ignores the port', () => {
+      expect(customBookingDomainOrg('PRODUCT.celebrityhajj.NL:443')).toBe('celebrityhajj');
+    });
+
+    it('skips malformed entries instead of throwing', () => {
+      expect(customBookingDomainOrg('malformed-entry')).toBeNull();
+    });
+
+    it('returns null for an unregistered host', () => {
+      expect(customBookingDomainOrg('product.someoneelse.nl')).toBeNull();
+      expect(customBookingDomainOrg(null)).toBeNull();
+    });
+
+    it('picks up a change to the environment variable', () => {
+      withCustomDomains('later.example.com=later-org');
+      expect(customBookingDomainOrg('later.example.com')).toBe('later-org');
+      expect(customBookingDomainOrg('product.demotravel.nl')).toBeNull();
+    });
+  });
+
+  describe('isBookingHost', () => {
+    it('accepts a registered custom domain', () => {
+      expect(isBookingHost('product.demotravel.nl')).toBe(true);
+    });
+
+    it('rejects an unregistered custom domain', () => {
+      expect(isBookingHost('product.someoneelse.nl')).toBe(false);
+    });
+
+    it('rejects every custom domain when none are registered', () => {
+      withCustomDomains(undefined);
+      expect(isBookingHost('product.demotravel.nl')).toBe(false);
+    });
+  });
+
+  // The Stripe success/cancel URLs are built from this. Before card #184 a
+  // custom domain fell through to NEXT_PUBLIC_APP_URL, dropping the pilgrim
+  // back on our host at the conversion moment.
+  describe('bookingBaseUrlFor', () => {
+    it('returns the custom domain itself', () => {
+      expect(bookingBaseUrlFor('product.celebrityhajj.nl')).toBe(
+        'https://product.celebrityhajj.nl',
+      );
+    });
+
+    it('strips the port', () => {
+      expect(bookingBaseUrlFor('product.demotravel.nl:443')).toBe('https://product.demotravel.nl');
+    });
+
+    it('still refuses an unregistered host', () => {
+      expect(bookingBaseUrlFor('product.someoneelse.nl')).toBeNull();
+    });
   });
 });

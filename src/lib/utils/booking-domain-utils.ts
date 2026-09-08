@@ -85,7 +85,8 @@ export function isBookingHost(host: string | null): boolean {
   return (
     hostname === BOOKING_APEX_HOST ||
     hostname.endsWith(`.${BOOKING_APEX_HOST}`) ||
-    hostname === LOCAL_BOOKING_HOST
+    hostname === LOCAL_BOOKING_HOST ||
+    customBookingDomains().has(hostname)
   );
 }
 
@@ -102,8 +103,11 @@ export function appHostnameFor(bookingHost: string): string {
   return APP_APEX_HOST;
 }
 
-// Only ever returns one of our own booking origins (or null) — the host
-// header can pick the environment, never an arbitrary return-URL target.
+// Only ever returns a booking origin we recognize, or null: one of our own
+// booking hosts, or a domain registered in BOOKING_CUSTOM_DOMAINS. The host
+// header can pick the environment, never an arbitrary return-URL target — this
+// is what the Stripe success/cancel URLs are built from, so a custom domain
+// that is not registered must keep falling through to NEXT_PUBLIC_APP_URL.
 export function bookingBaseUrlFor(host: string | null): string | null {
   if (!host || !isBookingHost(host)) {
     return null;
