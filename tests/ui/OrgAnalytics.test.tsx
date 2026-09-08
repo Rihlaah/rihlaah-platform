@@ -1,10 +1,24 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
+// next/script inserts real <script> nodes into the document outside the
+// React tree and keeps them cached even after the component unmounts (by
+// design — Next avoids reloading a script that's already loaded). Clear
+// them between tests so one test's loader script can't leak into the next.
+afterEach(() => {
+  document
+    .querySelectorAll('script[src*="googletagmanager"], #org-ga-init')
+    .forEach((node) => node.remove());
+});
+
 describe('OrgAnalytics', () => {
-  it('renders the gtag.js loader and inline init script for a valid measurement id', () => {
+  // next/script dedupes inline scripts by their fixed `id` across renders
+  // (even after unmount) to avoid re-executing the same script — so this
+  // stays a single render/test covering every assertion about the output,
+  // rather than several renders that would silently no-op after the first.
+  it('renders the gtag.js loader and a cookie-default-preserving inline init script', () => {
     render(<OrgAnalytics gaId="G-ABC1234" />);
 
     const gtagScript = document.querySelector(
@@ -14,14 +28,8 @@ describe('OrgAnalytics', () => {
 
     const initScript = document.getElementById('org-ga-init');
     expect(initScript).not.toBeNull();
-    expect(initScript?.textContent).toContain("gtag('config', 'G-ABC1234');");
     expect(initScript?.textContent).toContain('window.dataLayer = window.dataLayer || [];');
-  });
-
-  it('does not set a cookie_domain override in the init script', () => {
-    render(<OrgAnalytics gaId="G-ABC1234" />);
-
-    const initScript = document.getElementById('org-ga-init');
+    expect(initScript?.textContent).toContain("gtag('config', 'G-ABC1234');");
     expect(initScript?.textContent).not.toContain('cookie_domain');
   });
 
