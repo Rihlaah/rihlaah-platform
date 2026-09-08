@@ -69,12 +69,14 @@ function FooterLinkColumns() {
         <ul key={column[0].label} className="space-y-2">
           {column.map((item) => (
             <li key={item.label}>
+              {/* Color as a Tailwind class (not inline style) so the hover
+                  state actually applies -- inline style on the same
+                  property always beats a class, hover included. */}
               <a
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="transition-colors hover:text-[#231F20]"
-                style={{ color: DT_COLORS.muted }}
+                className="text-[#6A6965] transition-colors hover:text-[#231F20]"
               >
                 {item.label}
               </a>
@@ -124,11 +126,19 @@ function FooterBottomBar() {
     >
       <p className="text-xs" style={{ color: DT_COLORS.dark }}>
         Copyright {new Date().getFullYear()} |{' '}
-        <a href="/privacy/" className="underline-offset-2 hover:underline">
+        <a
+          href="/privacy/"
+          className="underline-offset-2 hover:underline"
+          style={{ color: DT_COLORS.dark }}
+        >
           Privacy beleid
         </a>{' '}
         |{' '}
-        <a href="/algemene-voorwaarden/" className="underline-offset-2 hover:underline">
+        <a
+          href="/algemene-voorwaarden/"
+          className="underline-offset-2 hover:underline"
+          style={{ color: DT_COLORS.dark }}
+        >
           Algemene voorwaarden
         </a>
       </p>

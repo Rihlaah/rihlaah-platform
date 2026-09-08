@@ -125,10 +125,12 @@ function PhonePill({ phone }: { phone: string | null }) {
 function UmrahDropdown() {
   return (
     <div className="group relative">
+      {/* Color lives entirely in Tailwind classes (not inline style) so the
+          hover state can actually take effect -- an inline style on the same
+          property always wins over a class, hover included. */}
       <button
         type="button"
-        className="flex items-center gap-1 font-medium transition-colors"
-        style={{ color: DT_COLORS.muted }}
+        className="flex items-center gap-1 font-medium text-[#6A6965] transition-colors hover:text-[#231F20]"
       >
         Umrah
         <ChevronDown className="h-3.5 w-3.5" />
@@ -140,10 +142,9 @@ function UmrahDropdown() {
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className={`block px-4 py-3 text-[18px] font-medium hover:bg-[#F2ECD7] hover:text-[#231F20] ${
+            className={`block px-4 py-3 text-[18px] font-medium text-[#6A6965] hover:bg-[#F2ECD7] hover:text-[#231F20] ${
               index > 0 ? 'border-t border-[#231F201A]' : ''
             }`}
-            style={{ color: DT_COLORS.muted }}
           >
             {item.label}
           </a>
@@ -158,18 +159,18 @@ function DesktopNav() {
     <nav className="hidden items-center gap-6 lg:flex" aria-label="Hoofdmenu">
       <ExternalNavLink
         href={HOME_LINK.href}
-        className="font-medium transition-colors hover:text-[#231F20]"
+        className="font-medium text-[#6A6965] transition-colors hover:text-[#231F20]"
       >
-        <span style={{ color: DT_COLORS.muted }}>{HOME_LINK.label}</span>
+        {HOME_LINK.label}
       </ExternalNavLink>
       <UmrahDropdown />
       {SECONDARY_NAV_LINKS.map((item) => (
         <ExternalNavLink
           key={item.href}
           href={item.href}
-          className="font-medium transition-colors hover:text-[#231F20]"
+          className="font-medium text-[#6A6965] transition-colors hover:text-[#231F20]"
         >
-          <span style={{ color: DT_COLORS.muted }}>{item.label}</span>
+          {item.label}
         </ExternalNavLink>
       ))}
     </nav>
@@ -186,8 +187,8 @@ function MobileMenu({ open }: { open: boolean }) {
       style={{ borderColor: DT_COLORS.hairline, backgroundColor: DT_COLORS.creamPale }}
       aria-label="Mobiel menu"
     >
-      <ExternalNavLink href={HOME_LINK.href} className="py-2 font-medium">
-        <span style={{ color: DT_COLORS.muted }}>{HOME_LINK.label}</span>
+      <ExternalNavLink href={HOME_LINK.href} className="py-2 font-medium text-[#6A6965]">
+        {HOME_LINK.label}
       </ExternalNavLink>
       <span
         className="pt-2 text-xs font-bold tracking-wide uppercase opacity-60"
@@ -196,13 +197,21 @@ function MobileMenu({ open }: { open: boolean }) {
         Umrah
       </span>
       {UMRAH_DROPDOWN_LINKS.map((item) => (
-        <ExternalNavLink key={item.href} href={item.href} className="py-2 pl-3 font-medium">
-          <span style={{ color: DT_COLORS.muted }}>{item.label}</span>
+        <ExternalNavLink
+          key={item.href}
+          href={item.href}
+          className="py-2 pl-3 font-medium text-[#6A6965]"
+        >
+          {item.label}
         </ExternalNavLink>
       ))}
       {SECONDARY_NAV_LINKS.map((item) => (
-        <ExternalNavLink key={item.href} href={item.href} className="py-2 font-medium">
-          <span style={{ color: DT_COLORS.muted }}>{item.label}</span>
+        <ExternalNavLink
+          key={item.href}
+          href={item.href}
+          className="py-2 font-medium text-[#6A6965]"
+        >
+          {item.label}
         </ExternalNavLink>
       ))}
     </nav>
