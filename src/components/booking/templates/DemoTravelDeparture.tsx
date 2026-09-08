@@ -83,33 +83,70 @@ function computeDurationLabel(
   return `${hours}u ${minutes.toString().padStart(2, '0')}m`;
 }
 
-function FlightDetailRow({
+// Dotted leader lines are the muted body-text color at ~40% opacity (spec's
+// "1px dotted #6A6965 at ~40% opacity").
+const DOTTED_LINE_COLOR = `${DT_COLORS.muted}66`;
+
+// Top-zone date row: a dotted leader line (hidden on mobile, where dates
+// stack below the title instead) stretching up to a right-aligned gold
+// plane pill + date.
+function DateRow({ direction, date }: { direction: 'outbound' | 'return'; date: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        className="hidden h-0 flex-1 border-t border-dotted sm:inline-block"
+        style={{ borderColor: DOTTED_LINE_COLOR }}
+      />
+      <span className="flex shrink-0 items-center gap-2">
+        <GoldPlanePill direction={direction} className="h-[14px] w-[23px]" />
+        <span className="text-[18px] font-medium" style={{ color: DT_COLORS.dark }}>
+          {date}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+// Bottom-zone leg column (left = Vertrek, right = Aankomst): icon + label on
+// one line, the time, then the airport (spec §7's flight-detail rows).
+function TimeColumn({
   icon,
   label,
   time,
   airport,
+  align,
 }: {
   icon: React.ReactNode;
   label: string;
   time: string;
   airport?: string;
+  align: 'left' | 'right';
 }) {
+  const alignClasses = align === 'right' ? 'items-end text-right' : 'items-start text-left';
+  const labelRowClasses = align === 'right' ? 'flex-row-reverse' : '';
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {icon}
-      <span className="text-sm font-bold" style={{ color: DT_COLORS.dark }}>
-        {label} {time}
-      </span>
-      {airport && (
-        <span className="text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
-          Airport: {airport}
+    <div className={`flex flex-col gap-1 ${alignClasses}`}>
+      <div className={`flex items-center gap-1.5 ${labelRowClasses}`}>
+        {icon}
+        <span className="text-[13px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
+          {label}
         </span>
+      </div>
+      <div className="text-[17px] font-medium" style={{ color: DT_COLORS.dark }}>
+        {time}
+      </div>
+      {airport && (
+        <div className="text-[12px]" style={{ color: DT_COLORS.muted }}>
+          Airport: {airport}
+        </div>
       )}
     </div>
   );
 }
 
-function AirlineRow({
+// Bottom-zone center column: airline logo, a dotted line broken by a small
+// gold plane glyph, the duration, then the leg date (spec §7).
+function AirlineColumn({
   durationLabel,
   viaLabel,
   flightDate,
@@ -119,7 +156,7 @@ function AirlineRow({
   flightDate?: string;
 }) {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3">
+    <div className="flex flex-col items-center gap-2 px-2 text-center">
       {/* Plain <img>, not next/image: these are static SVGs and next/image's
           optimizer rejects SVG sources unless dangerouslyAllowSVG is set in
           next.config.ts, which is outside this template's allowed paths. */}
@@ -127,34 +164,35 @@ function AirlineRow({
       <img
         src={`${DT_ASSETS}/logo-saudia.svg`}
         alt="Saudi Arabian Airlines"
-        width={72}
-        height={20}
-        className="h-5 w-auto"
+        width={144}
+        height={40}
+        className="h-10 w-auto"
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`${DT_ASSETS}/flight-connector.svg`}
-        alt=""
-        aria-hidden="true"
-        width={22}
-        height={10}
-        className="h-2.5 w-auto opacity-70"
-      />
-      <span className="text-xs opacity-70" style={{ color: DT_COLORS.dark }}>
+      <div className="flex w-full items-center gap-1.5">
+        <span
+          className="h-0 flex-1 border-t border-dotted"
+          style={{ borderColor: DOTTED_LINE_COLOR }}
+        />
+        <GoldPlanePill direction="outbound" className="h-[8px] w-[14px]" />
+        <span
+          className="h-0 flex-1 border-t border-dotted"
+          style={{ borderColor: DOTTED_LINE_COLOR }}
+        />
+      </div>
+      <div className="text-[12px]" style={{ color: DT_COLORS.muted }}>
         {durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel}
-      </span>
+      </div>
       {flightDate && (
-        <span className="ml-auto text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
+        <div className="text-[13px] font-bold" style={{ color: DT_COLORS.dark }}>
           {flightDate}
-        </span>
+        </div>
       )}
     </div>
   );
 }
 
-// One leg's mini flight-card: Vertrek row -> Aankomst row -> solid divider ->
-// airline logo + connector + duration + date (spec §7's "Flight/date card
-// structure").
+// One leg's flight detail: Vertrek | airline/duration | Aankomst, three
+// columns (spec §7's "Flight/date card structure").
 function FlightLegCard({ legs }: { legs: TemplateFlightItem[] }) {
   if (legs.length === 0) {
     return null;
@@ -165,32 +203,33 @@ function FlightLegCard({ legs }: { legs: TemplateFlightItem[] }) {
   const durationLabel = computeDurationLabel(first.departure_time, last.arrival_time);
 
   return (
-    <div className="flex-1 px-4 py-4">
-      <FlightDetailRow
+    <div className="grid grid-cols-3 items-center gap-2">
+      <TimeColumn
         icon={<VertrekIcon />}
         label="Vertrek"
         time={formatTime(first.departure_time)}
         airport={first.departure_airport}
+        align="left"
       />
-      <div className="mt-2">
-        <FlightDetailRow
-          icon={<AankomstIcon />}
-          label="Aankomst"
-          time={formatTime(last.arrival_time)}
-          airport={last.arrival_airport}
-        />
-      </div>
-      <div className="my-3 border-t" style={{ borderColor: DT_COLORS.hairline }} />
-      <AirlineRow
+      <AirlineColumn
         durationLabel={durationLabel}
         viaLabel={viaLabel}
         flightDate={first.flight_date}
+      />
+      <TimeColumn
+        icon={<AankomstIcon />}
+        label="Aankomst"
+        time={formatTime(last.arrival_time)}
+        airport={last.arrival_airport}
+        align="right"
       />
     </div>
   );
 }
 
-function FlightStrip({ flights }: { flights: TemplateFlightItem[] }) {
+// Bottom-zone grid: the two legs side by side on >=sm, separated by a
+// vertical hairline; stacked with no divider on mobile.
+function FlightLegsGrid({ flights }: { flights: TemplateFlightItem[] }) {
   const outboundLegs = directionLegs(flights, true);
   const returnLegs = directionLegs(flights, false);
 
@@ -198,47 +237,57 @@ function FlightStrip({ flights }: { flights: TemplateFlightItem[] }) {
     return null;
   }
   return (
-    <div
-      className="mt-4 flex flex-col divide-y divide-[#0000001A] rounded-[10px] bg-white sm:flex-row sm:divide-x sm:divide-y-0"
-      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
-    >
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_1px_1fr] sm:items-stretch">
       <FlightLegCard legs={outboundLegs} />
+      <div className="hidden sm:block" style={{ backgroundColor: DT_COLORS.hairline }} />
       <FlightLegCard legs={returnLegs} />
     </div>
   );
 }
 
+// The reference site's two-tone "Vertrekdatum" card (spec §4/§7): a white
+// top zone (trip name + outbound/return dates) with a gold accent bar on
+// its right edge, sitting above a light-greige bottom zone with the two
+// flight legs.
 function SelectedPeriodCard(props: DemoTravelDepartureProps) {
+  const hasFlights = props.flights.length > 0;
   return (
     <div
-      className="rounded-[10px] bg-white p-5"
+      className="overflow-hidden rounded-[20px]"
       style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
     >
-      <div className="text-sm font-bold" style={{ color: DT_COLORS.dark }}>
-        Je geselecteerde &lsquo;umrah periode
-      </div>
-      <div className="mt-3 flex items-start justify-between gap-4">
-        <div>
-          <div className="font-bold" style={{ color: DT_COLORS.dark }}>
-            {props.tripName}
+      <div className="relative p-7" style={{ backgroundColor: DT_COLORS.white }}>
+        <div
+          className="absolute top-0 right-0 h-full w-2"
+          style={{ backgroundColor: DT_COLORS.gold }}
+        />
+        <div className="flex flex-col gap-5 pr-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+          <div className="shrink-0">
+            <div className="text-[18px] font-bold" style={{ color: DT_COLORS.dark }}>
+              Je geselecteerde &lsquo;umrah periode
+            </div>
+            <div
+              className="mt-1 text-[22px] font-medium sm:text-[24px]"
+              style={{ color: DT_COLORS.dark }}
+            >
+              {props.tripName}
+            </div>
+            <div className="mt-1 text-sm" style={{ color: DT_COLORS.muted }}>
+              {props.durationDays} dagen
+            </div>
           </div>
-          <div className="mt-1 text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
-            {props.durationDays} dagen
+          {/* Gold 28x17 date-pill plane icons, mirrored per direction (spec §4/§5). */}
+          <div className="flex flex-col gap-2 sm:min-w-0 sm:flex-1">
+            <DateRow direction="outbound" date={props.startDate} />
+            <DateRow direction="return" date={props.endDate} />
           </div>
         </div>
-        {/* Gold 28x17 date-pill plane icons, mirrored per direction (spec §4/§5). */}
-        <div className="space-y-1 text-right text-sm" style={{ color: DT_COLORS.dark }}>
-          <div className="flex items-center justify-end gap-2">
-            <GoldPlanePill direction="outbound" className="h-[14px] w-[23px]" />
-            <span>{props.startDate}</span>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <GoldPlanePill direction="return" className="h-[14px] w-[23px]" />
-            <span>{props.endDate}</span>
-          </div>
-        </div>
       </div>
-      <FlightStrip flights={props.flights} />
+      {hasFlights && (
+        <div className="p-5" style={{ backgroundColor: '#F5F2E8' }}>
+          <FlightLegsGrid flights={props.flights} />
+        </div>
+      )}
     </div>
   );
 }
