@@ -7,7 +7,7 @@ import DOMPurify from 'dompurify';
 import { type EventType, useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 import BookingFormSection from './BookingFormSection';
-import { type ExtraItem, type RoomTypeItem } from './bookingPriceUtils';
+import { calculateBookingPrices, type ExtraItem, type RoomTypeItem } from './bookingPriceUtils';
 import BookingSummary from './BookingSummary';
 import ExtrasSection from './ExtrasSection';
 import PaymentSection, { type PaymentProviders } from './PaymentSection';
@@ -572,7 +572,20 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
   const props = applyTabNavigationDefaults(rawProps);
   const bookingState = useBookingFormState({ personsConfig: props.personsConfig });
   const router = useRouter();
-  const { trackEvent } = useBookingAnalytics(props.tripId || '');
+  // Same pricing formula used at actual booking submission time (see
+  // useBookingFlow.tsx's createBooking) — reused here purely to give the GA
+  // funnel mirror a "value" for begin_checkout/add_payment_info/purchase_attempt.
+  const { total: bookingTotal } = calculateBookingPrices({
+    selectedRooms: bookingState.selectedRooms,
+    selectedExtras: bookingState.selectedExtras,
+    roomtypes: props.roomtypes,
+    extras: props.extras,
+  });
+  const { trackEvent } = useBookingAnalytics(props.tripId || '', {
+    tripSlug: props.tripSlug,
+    tripName: props.tripName,
+    bookingTotal,
+  });
 
   const handlers = useBookingHandlers(
     buildHandlerDeps({ bookingState, props, trackEvent, router }),
