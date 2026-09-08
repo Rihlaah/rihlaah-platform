@@ -1,3 +1,5 @@
+import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
+
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV === 'development';
@@ -53,6 +55,14 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: '4mb',
+      // Card #190: the booking flow answers on book.rihlaah.com and on the
+      // organizations' own domains, so a Server Action's `origin` is one of
+      // those while the forwarded host is this deployment's. Without the
+      // booking hosts listed here Next.js reads that as CSRF and returns 500
+      // — which is what broke applying a discount code through the proxy.
+      // Read at build time, like the rest of this file; adding a custom domain
+      // already requires a redeploy (docs/features/CUSTOM_BOOKING_DOMAINS.md).
+      allowedOrigins: bookingServerActionOrigins(),
     },
   },
   async headers() {

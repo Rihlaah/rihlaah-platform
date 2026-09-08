@@ -6,6 +6,7 @@ import {
   bookingHostFromHeaders,
   bookingOriginFor,
   bookingReturnBaseFor,
+  bookingServerActionOrigins,
   buildBookingUrl,
   customBookingDomainOrg,
   isBookingHost,
@@ -394,6 +395,34 @@ describe('custom booking domains', () => {
     it('rejects every custom domain when none are registered', () => {
       withCustomDomains(undefined);
       expect(isBookingHost('product.demotravel.nl')).toBe(false);
+    });
+  });
+
+  // Card #190: this list is what next.config.ts feeds to
+  // `experimental.serverActions.allowedOrigins`. A host missing from it makes
+  // every Server Action on that domain's booking page fail with a 500.
+  describe('bookingServerActionOrigins', () => {
+    it('allows the booking apex and its environment subdomains', () => {
+      // The apex is listed separately on purpose: Next.js's wildcard matcher
+      // only matches subdomains, so `*.book.rihlaah.com` never covers the apex.
+      expect(bookingServerActionOrigins()).toEqual(
+        expect.arrayContaining(['book.rihlaah.com', '*.book.rihlaah.com']),
+      );
+    });
+
+    it('allows every registered custom domain', () => {
+      expect(bookingServerActionOrigins()).toEqual(
+        expect.arrayContaining(['product.demotravel.nl', 'product.celebrityhajj.nl']),
+      );
+    });
+
+    it('never allows an unregistered domain', () => {
+      expect(bookingServerActionOrigins()).not.toContain('product.someoneelse.nl');
+    });
+
+    it('falls back to the booking hosts when no custom domain is registered', () => {
+      withCustomDomains(undefined);
+      expect(bookingServerActionOrigins()).toEqual(['book.rihlaah.com', '*.book.rihlaah.com']);
     });
   });
 
