@@ -213,9 +213,12 @@ export default function DemoTravelHero(props: DemoTravelHeroProps) {
       style={{
         backgroundColor: DT_COLORS.cream,
         backgroundImage: `url(${DT_ASSETS}/bg-product.png)`,
-        backgroundPosition: 'bottom right',
+        // Reference site: a soft diagonal white sweep painted full-width
+        // across the product section, widest at the top, anchored top
+        // center and scaled to the section's full width (spec §7).
+        backgroundPosition: 'top center',
         backgroundRepeat: 'no-repeat',
-        backgroundSize: 'contain',
+        backgroundSize: '100% auto',
       }}
     >
       <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
