@@ -243,8 +243,13 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
   const durationLabel = computeDurationLabel(first.departure_time, last.arrival_time);
   const durationText = durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel;
 
+  // The airport columns (1 & 3) get 2x the middle column's share so a name
+  // like "Amsterdam" doesn't hit `truncate`'s ellipsis the way it did under
+  // equal thirds -- `minmax(0, Nfr)` on every column (the same safety net
+  // Tailwind's own grid-cols-3 uses) keeps this from ever forcing the card
+  // wider than its container.
   return (
-    <div className="grid grid-cols-3 items-center gap-x-3 gap-y-2">
+    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)] items-center gap-x-3 gap-y-2">
       <LegLabelsRow />
       <LegTimesRow
         departureTime={formatTime(first.departure_time)}
