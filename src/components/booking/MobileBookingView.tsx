@@ -18,6 +18,7 @@ import MobileTimeline from './MobileTimeline';
 
 import type { DesktopBookingViewProps } from './DesktopBookingView';
 
+import { calculateBookingPrices } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
 
 type Tab = 'booking' | 'info' | 'faq';
@@ -792,16 +793,43 @@ function useBookingInitialization(personsConfig: unknown, bookingStep: 1 | 2) {
   return { form, selection, hasTrackedFormInteractionRef };
 }
 
+// Same pricing formula as TabNavigation.tsx's desktop tree — just gives the
+// GA funnel mirror a "value" for begin_checkout/add_payment_info/purchase_attempt.
+function buildMobileGaConfig(params: {
+  selection: ReturnType<typeof useSelectionState>;
+  props: DesktopBookingViewProps;
+}) {
+  const { selection, props } = params;
+  const { total: bookingTotal } = calculateBookingPrices({
+    selectedRooms: selection.selectedRooms,
+    selectedExtras: selection.selectedExtras,
+    roomtypes: props.roomtypes,
+    extras: props.extras,
+  });
+  return {
+    tripSlug: props.tripSlug,
+    tripName: props.trip.trip_name,
+    bookingTotal,
+    // DesktopBookingView's TabNavigation tree is always mounted alongside
+    // this one (CSS-only hidden/block split) and already mirrors view_page —
+    // firing it here too would double-count view_item per page load.
+    mirrorPageView: false,
+  };
+}
+
 function useMobileBookingState(props: DesktopBookingViewProps) {
   const { trip, personsConfig, roomtypes, extras, tripId, organizationId } = props;
   const { depositEnabled, depositPercentage } = props;
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('booking');
   const [bookingStep, setBookingStep] = useState<1 | 2>(1);
-  const { trackEvent } = useBookingAnalytics(tripId || '');
   const { form, selection, hasTrackedFormInteractionRef } = useBookingInitialization(
     personsConfig,
     bookingStep,
+  );
+  const { trackEvent } = useBookingAnalytics(
+    tripId || '',
+    buildMobileGaConfig({ selection, props }),
   );
 
   const handlers = useMobileBookingHandlers({ form, selection, roomtypes, trackEvent, tripId });
