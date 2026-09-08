@@ -13,6 +13,14 @@ export interface GaMappingContext {
   tripSlug?: string | null;
   tripName?: string | null;
   bookingTotal?: number | null;
+  // Desktop and mobile booking trees are BOTH always mounted (CSS-only
+  // hidden/block split — see DesktopBookingView/MobileBookingView), so both
+  // instantiate useBookingAnalytics and both would otherwise mirror the
+  // view_page mount effect. Set to false on exactly one instance (mobile) so
+  // view_item fires once per page load; omitted/true fires it (the default
+  // for the desktop tree and for the custom-template branch, which never
+  // mounts alongside a sibling instance).
+  mirrorPageView?: boolean;
 }
 
 interface GaItem {
@@ -38,6 +46,9 @@ function readPaymentType(metadata: Record<string, unknown> | undefined): string 
 }
 
 function mapViewPage(_metadata: unknown, context: GaMappingContext): GaEvent | null {
+  if (context.mirrorPageView === false) {
+    return null;
+  }
   const items = buildTripItems(context);
   return items ? { name: 'view_item', params: { currency: 'EUR', items } } : null;
 }
