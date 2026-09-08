@@ -152,10 +152,12 @@ function StepOneSections({
   props,
   state,
   handlers,
+  trackEvent,
 }: {
   props: DemoTravelBookingPageProps;
   state: BookingState;
   handlers: ReturnType<typeof useBookingHandlers>;
+  trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
 }) {
   return (
     <div className="space-y-12">
@@ -173,18 +175,21 @@ function StepOneSections({
         travelers={state.travelers}
         updateTraveler={handlers.updateTraveler}
         isSoldOut={props.isSoldOut}
+        trackEvent={trackEvent}
       />
       <DemoTravelRooms
         roomtypes={props.roomtypes}
         selectedRooms={state.selectedRooms}
         handleRoomChange={handlers.handleRoomChange}
         isSoldOut={props.isSoldOut}
+        trackEvent={trackEvent}
       />
       <DemoTravelExtras
         extras={props.extras}
         selectedExtras={state.selectedExtras}
         updateExtra={handlers.updateExtra}
         isSoldOut={props.isSoldOut}
+        trackEvent={trackEvent}
       />
     </div>
   );
@@ -221,12 +226,17 @@ function StepTwoContent({ props, state, handlers, trackEvent }: TabContentContex
 }
 
 function BookingTabContent(context: TabContentContext) {
-  const { props, state, handlers } = context;
+  const { props, state, handlers, trackEvent } = context;
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-5">
       <div className="lg:col-span-3">
         {state.bookingStep === 1 ? (
-          <StepOneSections props={props} state={state} handlers={handlers} />
+          <StepOneSections
+            props={props}
+            state={state}
+            handlers={handlers}
+            trackEvent={trackEvent}
+          />
         ) : (
           <StepTwoContent {...context} />
         )}
