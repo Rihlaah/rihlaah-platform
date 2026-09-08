@@ -60,9 +60,10 @@ function urlOnHost(request: NextRequest, host: string, pathname: string) {
   return url;
 }
 
-function bookingRewrite(request: NextRequest, pathname: string) {
+function bookingRewrite(request: NextRequest, pathname: string, setQuery?: Record<string, string>) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
+  Object.entries(setQuery ?? {}).forEach(([key, value]) => url.searchParams.set(key, value));
   return NextResponse.rewrite(url);
 }
 
@@ -92,7 +93,7 @@ function handleBookingHost(request: NextRequest, host: string) {
   const action = bookingHostAction(request.nextUrl.pathname, host);
 
   if (action.kind === 'rewrite') {
-    return bookingRewrite(request, action.path);
+    return bookingRewrite(request, action.path, action.setQuery);
   }
   if (action.kind === 'redirect') {
     return NextResponse.redirect(urlOnHost(request, host, action.path), 308);

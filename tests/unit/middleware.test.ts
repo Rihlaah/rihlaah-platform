@@ -35,6 +35,20 @@ describe('middleware on a booking host — rewrite', () => {
   });
 });
 
+describe('middleware on a booking host — org-scoped booking result', () => {
+  it('rewrites the org-scoped success path onto /booking/success and marks the org, keeping the query', async () => {
+    const response = await middleware(
+      requestFor('https://book.rihlaah.com/umrah-travel/booking/success?booking_id=abc'),
+    );
+
+    const rewriteUrl = new URL(response.headers.get('x-middleware-rewrite') ?? '');
+    expect(rewriteUrl.pathname).toBe('/booking/success');
+    expect(rewriteUrl.searchParams.get('booking_id')).toBe('abc');
+    expect(rewriteUrl.searchParams.get('org')).toBe('umrah-travel');
+    expect(response.headers.get('location')).toBeNull();
+  });
+});
+
 describe('middleware on a booking host — serve', () => {
   it('serves the booking flow pages as-is', async () => {
     const response = await middleware(
@@ -149,5 +163,35 @@ describe('middleware on a custom booking domain — not found', () => {
     expect(response.status).toBe(404);
     expect(response.headers.get('x-middleware-rewrite')).toBeNull();
     expect(response.headers.get('location')).toBeNull();
+  });
+});
+
+// The organization is implied by a registered custom domain, so the
+// org-scoped result path canonicalizes onto the bare /booking/... form there
+// instead of the apex hosts' rewrite-with-query behaviour.
+describe('middleware on a custom booking domain — org-scoped booking result', () => {
+  const original = process.env.BOOKING_CUSTOM_DOMAINS;
+
+  beforeEach(() => {
+    process.env.BOOKING_CUSTOM_DOMAINS = 'product.demotravel.nl=umrah-travel';
+  });
+
+  afterEach(() => {
+    if (original === undefined) {
+      delete process.env.BOOKING_CUSTOM_DOMAINS;
+    } else {
+      process.env.BOOKING_CUSTOM_DOMAINS = original;
+    }
+  });
+
+  it('redirects the org-scoped success path onto the bare form on the same host', async () => {
+    const response = await middleware(
+      requestFor('https://product.demotravel.nl/umrah-travel/booking/success?booking_id=abc'),
+    );
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe(
+      'https://product.demotravel.nl/booking/success?booking_id=abc',
+    );
   });
 });

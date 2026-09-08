@@ -2,6 +2,7 @@ import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { redirectToOrgScopedResultUrl } from '@/lib/utils/booking-result-redirect';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
@@ -15,6 +16,8 @@ const roboto = Roboto({
 interface PageProps {
   searchParams: Promise<{
     booking_id?: string;
+    // Set by the middleware rewrite of the org-scoped URL, never by links.
+    org?: string;
   }>;
 }
 
@@ -135,6 +138,8 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
+
+  await redirectToOrgScopedResultUrl('cancel', data.organization.slug, params);
 
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);

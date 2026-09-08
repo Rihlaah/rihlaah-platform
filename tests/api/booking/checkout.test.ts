@@ -60,6 +60,49 @@ describe('POST /api/booking/[bookingId]/checkout', () => {
     );
   });
 
+  // No Origin/Host header on this request, so bookingHostFromHeaders has
+  // nothing to recognize as a booking host — the booking ran on the app host.
+  it('passes a null bookingHost when neither header names a booking host', async () => {
+    processCheckoutMock.mockResolvedValue({
+      url: 'https://checkout.stripe.com/c/pay/cs_test_2',
+      session_id: 'cs_test_2',
+    });
+
+    await callRoute({ payment_method: 'full' }, { 'x-forwarded-for': uniqueIp() });
+
+    expect(processCheckoutMock).toHaveBeenCalledWith(
+      expect.objectContaining({ bookingHost: null }),
+    );
+  });
+
+  // The Origin header outranks Host so a partner's reverse-proxied domain
+  // still gets its own branded return URLs (see bookingHostFromHeaders).
+  it('passes the registered custom domain from the Origin header as bookingHost', async () => {
+    const original = process.env.BOOKING_CUSTOM_DOMAINS;
+    process.env.BOOKING_CUSTOM_DOMAINS = 'product.demotravel.nl=umrah-travel';
+    try {
+      processCheckoutMock.mockResolvedValue({
+        url: 'https://checkout.stripe.com/c/pay/cs_test_3',
+        session_id: 'cs_test_3',
+      });
+
+      await callRoute(
+        { payment_method: 'full' },
+        { 'x-forwarded-for': uniqueIp(), origin: 'https://product.demotravel.nl' },
+      );
+
+      expect(processCheckoutMock).toHaveBeenCalledWith(
+        expect.objectContaining({ bookingHost: 'product.demotravel.nl' }),
+      );
+    } finally {
+      if (original === undefined) {
+        delete process.env.BOOKING_CUSTOM_DOMAINS;
+      } else {
+        process.env.BOOKING_CUSTOM_DOMAINS = original;
+      }
+    }
+  });
+
   it('returns 400 for an invalid payment_method value', async () => {
     const res = await callRoute({ payment_method: 'crypto' }, { 'x-forwarded-for': uniqueIp() });
 
