@@ -1,11 +1,13 @@
 import { createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
+import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
+import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import {
   type CustomCheckoutTemplateProps,
   resolveCustomTemplate,
@@ -673,6 +675,7 @@ function computePriceInfo(roomtypes: GroupedRoomType[]) {
 function buildBookingViewProps(params: {
   trip: TripRecord;
   organization: OrganizationRecord;
+  tripSlug: string;
   branding: BrandingValues;
   bookingConfig: BookingConfigValues;
   roomtypes: GroupedRoomType[];
@@ -709,6 +712,7 @@ function buildBookingViewProps(params: {
     roomtypes,
     extras: extrasConfig,
     tripId: trip.id,
+    tripSlug: params.tripSlug,
     organizationId: organization.id,
     isSoldOut: bookingConfig.isSoldOut,
   };
@@ -769,6 +773,21 @@ function resolveLongInfo(params: {
     flights: params.flights as Parameters<typeof resolveTripTemplate>[0]['flights'],
     extras: [],
   });
+}
+
+function BookingPageWithAnalytics({
+  gaMeasurementId,
+  pageContent,
+}: {
+  gaMeasurementId: string | null;
+  pageContent: React.ReactElement;
+}) {
+  return (
+    <>
+      {gaMeasurementId && <OrgAnalytics gaId={gaMeasurementId} />}
+      {pageContent}
+    </>
+  );
 }
 
 function BookingPageLayout({
@@ -855,6 +874,7 @@ function buildCustomTemplateProps(params: {
 function buildViewPropsFromBookingData(params: {
   trip: TripRecord;
   organization: OrganizationRecord;
+  tripSlug: string;
   branding: BrandingValues;
   bookingConfig: BookingConfigValues;
   bookingData: NonNullable<Awaited<ReturnType<typeof fetchBookingData>>>;
@@ -865,6 +885,7 @@ function buildViewPropsFromBookingData(params: {
   return buildBookingViewProps({
     trip: params.trip,
     organization: params.organization,
+    tripSlug: params.tripSlug,
     branding: params.branding,
     bookingConfig: params.bookingConfig,
     roomtypes: bookingData.roomtypes,
@@ -933,9 +954,10 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const [organizationData, orgSettings] = await Promise.all([
+  const [organizationData, orgSettings, gaMeasurementId] = await Promise.all([
     fetchOrganizationData(organization.id),
     fetchOrgSettings(organization.id),
+    fetchOrgGaMeasurementId(organization.id),
   ]);
 
   const { organizationName, orgBranding, orgInfo } = buildOrgContext(organizationData, orgSettings);
@@ -955,6 +977,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
   const bookingViewProps = buildViewPropsFromBookingData({
     trip,
     organization,
+    tripSlug,
     branding,
     bookingConfig,
     bookingData,
@@ -975,13 +998,18 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
   });
 
   return (
-    customCheckoutPage ?? (
-      <BookingPageLayout
-        branding={branding}
-        organizationName={organizationName}
-        organizationData={organizationData}
-        bookingViewProps={bookingViewProps}
-      />
-    )
+    <BookingPageWithAnalytics
+      gaMeasurementId={gaMeasurementId}
+      pageContent={
+        customCheckoutPage ?? (
+          <BookingPageLayout
+            branding={branding}
+            organizationName={organizationName}
+            organizationData={organizationData}
+            bookingViewProps={bookingViewProps}
+          />
+        )
+      }
+    />
   );
 }

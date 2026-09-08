@@ -72,6 +72,7 @@ interface TabNavigationProps {
   extras?: ExtraItem[];
   paymentProviders?: PaymentProviders;
   tripId?: string;
+  tripSlug?: string;
   organizationId?: string;
   isVolgeboekt?: boolean;
 }

@@ -103,6 +103,7 @@ export interface DesktopBookingViewProps {
   roomtypes: BookingRoomType[];
   extras: BookingExtra[];
   tripId: string;
+  tripSlug: string;
   organizationId: string;
 }
 
@@ -383,6 +384,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         roomtypes={rest.roomtypes}
         extras={rest.extras}
         tripId={rest.tripId}
+        tripSlug={rest.tripSlug}
         organizationId={rest.organizationId}
         isVolgeboekt={isSoldOut}
       />
