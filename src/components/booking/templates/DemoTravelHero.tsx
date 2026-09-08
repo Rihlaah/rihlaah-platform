@@ -211,7 +211,10 @@ export default function DemoTravelHero(props: DemoTravelHeroProps) {
     <div
       className="relative"
       style={{
-        backgroundColor: DT_COLORS.cream,
+        // The PNG itself fades cream -> white diagonally, so it must sit on
+        // WHITE to blend into the white content area below it, not the old
+        // page-wide cream (spec §7's background layering).
+        backgroundColor: DT_COLORS.white,
         backgroundImage: `url(${DT_ASSETS}/bg-product.png)`,
         // Reference site: a soft diagonal white sweep painted full-width
         // across the product section, widest at the top, anchored top

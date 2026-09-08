@@ -291,7 +291,10 @@ export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps)
     <div
       className={`min-h-screen ${metropolis.className}`}
       style={{
-        backgroundColor: DT_COLORS.cream,
+        // Reference site: only the hero's bg-product sweep and the footer
+        // are colored -- the tab bar, booking sections, and info/photos/faq
+        // panels all sit on plain white (spec §7).
+        backgroundColor: DT_COLORS.white,
         fontSize: '18px',
         lineHeight: 1.5,
         letterSpacing: '-0.02em',
