@@ -123,10 +123,9 @@ function TimeColumn({
   align: 'left' | 'right';
 }) {
   const alignClasses = align === 'right' ? 'items-end text-right' : 'items-start text-left';
-  const labelRowClasses = align === 'right' ? 'flex-row-reverse' : '';
   return (
     <div className={`flex flex-col gap-1 ${alignClasses}`}>
-      <div className={`flex items-center gap-1.5 ${labelRowClasses}`}>
+      <div className="flex items-center gap-1.5">
         {icon}
         <span className="text-[13px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
           {label}
@@ -145,15 +144,19 @@ function TimeColumn({
 }
 
 // Bottom-zone center column: airline logo, a dotted line broken by a small
-// gold plane glyph, the duration, then the leg date (spec §7).
+// gold plane glyph, the duration, then the leg date (spec §7). The date is
+// the trip-level date already shown in the white top zone (outbound ->
+// startDate, return -> endDate) -- individual flight rows don't reliably
+// carry their own flight_date, so the duration being underivable must not
+// hide the date too.
 function AirlineColumn({
   durationLabel,
   viaLabel,
-  flightDate,
+  legDate,
 }: {
   durationLabel: string | null;
   viaLabel: string;
-  flightDate?: string;
+  legDate: string;
 }) {
   return (
     <div className="flex flex-col items-center gap-2 px-2 text-center">
@@ -182,18 +185,16 @@ function AirlineColumn({
       <div className="text-[12px]" style={{ color: DT_COLORS.muted }}>
         {durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel}
       </div>
-      {flightDate && (
-        <div className="text-[13px] font-bold" style={{ color: DT_COLORS.dark }}>
-          {flightDate}
-        </div>
-      )}
+      <div className="text-[13px] font-bold" style={{ color: DT_COLORS.dark }}>
+        {legDate}
+      </div>
     </div>
   );
 }
 
 // One leg's flight detail: Vertrek | airline/duration | Aankomst, three
 // columns (spec §7's "Flight/date card structure").
-function FlightLegCard({ legs }: { legs: TemplateFlightItem[] }) {
+function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate: string }) {
   if (legs.length === 0) {
     return null;
   }
@@ -211,11 +212,7 @@ function FlightLegCard({ legs }: { legs: TemplateFlightItem[] }) {
         airport={first.departure_airport}
         align="left"
       />
-      <AirlineColumn
-        durationLabel={durationLabel}
-        viaLabel={viaLabel}
-        flightDate={first.flight_date}
-      />
+      <AirlineColumn durationLabel={durationLabel} viaLabel={viaLabel} legDate={legDate} />
       <TimeColumn
         icon={<AankomstIcon />}
         label="Aankomst"
@@ -228,8 +225,18 @@ function FlightLegCard({ legs }: { legs: TemplateFlightItem[] }) {
 }
 
 // Bottom-zone grid: the two legs side by side on >=sm, separated by a
-// vertical hairline; stacked with no divider on mobile.
-function FlightLegsGrid({ flights }: { flights: TemplateFlightItem[] }) {
+// vertical hairline; stacked with no divider on mobile. Each leg's date is
+// the same trip-level date already shown above (outbound -> startDate,
+// return -> endDate).
+function FlightLegsGrid({
+  flights,
+  startDate,
+  endDate,
+}: {
+  flights: TemplateFlightItem[];
+  startDate: string;
+  endDate: string;
+}) {
   const outboundLegs = directionLegs(flights, true);
   const returnLegs = directionLegs(flights, false);
 
@@ -238,9 +245,9 @@ function FlightLegsGrid({ flights }: { flights: TemplateFlightItem[] }) {
   }
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_1px_1fr] sm:items-stretch">
-      <FlightLegCard legs={outboundLegs} />
+      <FlightLegCard legs={outboundLegs} legDate={startDate} />
       <div className="hidden sm:block" style={{ backgroundColor: DT_COLORS.hairline }} />
-      <FlightLegCard legs={returnLegs} />
+      <FlightLegCard legs={returnLegs} legDate={endDate} />
     </div>
   );
 }
@@ -285,7 +292,11 @@ function SelectedPeriodCard(props: DemoTravelDepartureProps) {
       </div>
       {hasFlights && (
         <div className="p-5" style={{ backgroundColor: '#F5F2E8' }}>
-          <FlightLegsGrid flights={props.flights} />
+          <FlightLegsGrid
+            flights={props.flights}
+            startDate={props.startDate}
+            endDate={props.endDate}
+          />
         </div>
       )}
     </div>
