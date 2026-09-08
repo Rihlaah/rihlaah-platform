@@ -13,9 +13,6 @@ export const DT_COLORS = {
   white: '#FFFFFF',
   green: '#2BCF94', // "5 sterren" rating star ONLY — do not reuse elsewhere
   hairline: '#0000001A', // thin neutral divider between flight-card rows
-  /** @deprecated soft interim border tint; being phased out card-by-card in favor
-   * of the spec's actual treatment (shadow cards, dashed pattern, gold focus). */
-  goldLight: '#E9D9A9',
 } as const;
 
 export const DT_ASSETS = '/checkout-templates/demo-travel';

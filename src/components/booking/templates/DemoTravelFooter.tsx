@@ -2,16 +2,30 @@
 
 import Image from 'next/image';
 
-import { Phone } from 'lucide-react';
-
 import { DT_COLORS } from './DemoTravelTheme';
-import { formatDutchPhone } from './DemoTravelUi';
+import { formatDutchPhone, PhoneIcon } from './DemoTravelUi';
 
 import type { DemoTravelOrgInfo } from './DemoTravelHeader';
 
-const FOOTER_LINKS: string[][] = [
-  ['Home', 'Reizen', 'Umrah', 'Blogs'],
-  ['Over Ons', 'Vacatures', 'Veelgestelde vragen', 'Contact'],
+interface FooterLinkItem {
+  label: string;
+  href: string;
+}
+
+// Real absolute URLs from the celebrityhajj.nl footer (spec §6).
+const FOOTER_LINK_COLUMNS: FooterLinkItem[][] = [
+  [
+    { label: 'Home', href: 'https://celebrityhajj.nl/' },
+    { label: 'Reizen', href: 'https://celebrityhajj.nl/umrah-reizen/' },
+    { label: 'Umrah', href: 'https://celebrityhajj.nl/umrah/' },
+    { label: 'Blogs', href: 'https://celebrityhajj.nl/blog/' },
+  ],
+  [
+    { label: 'Over Ons', href: 'https://celebrityhajj.nl/over-ons/' },
+    { label: 'Vacatures', href: 'https://celebrityhajj.nl/vacatures/' },
+    { label: 'Veelgestelde vragen', href: 'https://celebrityhajj.nl/veelgestelde-vragen/' },
+    { label: 'Contact', href: 'https://celebrityhajj.nl/contact/' },
+  ],
 ];
 
 function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
@@ -21,9 +35,9 @@ function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
         <Image
           src={org.logoUrl}
           alt={org.companyName}
-          width={180}
-          height={48}
-          className="h-10 w-auto object-contain"
+          width={220}
+          height={51}
+          className="h-auto w-[151px] sm:w-[220px]"
         />
       ) : (
         <span className="text-lg font-bold uppercase" style={{ color: DT_COLORS.dark }}>
@@ -37,10 +51,10 @@ function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
       {org.phone && (
         <a
           href={`tel:${org.phone.replace(/\s/g, '')}`}
-          className="mt-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium"
-          style={{ borderColor: DT_COLORS.gold, color: DT_COLORS.dark }}
+          className="mt-5 inline-flex items-center gap-[10px] rounded-[15px] px-[25px] py-[15px] text-[16px] font-medium tracking-[0.01em] transition-transform duration-200 hover:-translate-y-0.5"
+          style={{ backgroundColor: DT_COLORS.creamDeep, color: DT_COLORS.dark }}
         >
-          <Phone className="h-4 w-4" style={{ color: DT_COLORS.gold }} />
+          <PhoneIcon className="h-6 w-6" />
           App of bel {formatDutchPhone(org.phone)}
         </a>
       )}
@@ -51,17 +65,18 @@ function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
 function FooterLinkColumns() {
   return (
     <div className="flex gap-16">
-      {FOOTER_LINKS.map((column) => (
-        <ul key={column[0]} className="space-y-2">
+      {FOOTER_LINK_COLUMNS.map((column) => (
+        <ul key={column[0].label} className="space-y-2">
           {column.map((item) => (
-            <li key={item}>
+            <li key={item.label}>
               <a
-                href="#"
-                onClick={(event) => event.preventDefault()}
-                className="text-sm transition-opacity hover:opacity-60"
-                style={{ color: DT_COLORS.dark }}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-[#231F20]"
+                style={{ color: DT_COLORS.muted }}
               >
-                {item}
+                {item.label}
               </a>
             </li>
           ))}
@@ -71,47 +86,63 @@ function FooterLinkColumns() {
   );
 }
 
-function SocialIcon({ label, path }: { label: string; path: string }) {
+// aria-hidden: the accessible name comes from the wrapping <a>'s aria-label.
+function SocialIcon({ path }: { path: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill={DT_COLORS.dark}
-      className="h-4 w-4"
-      role="img"
-      aria-label={label}
-    >
+    <svg viewBox="0 0 24 24" fill={DT_COLORS.dark} className="h-[25px] w-[25px]" aria-hidden="true">
       <path d={path} />
     </svg>
   );
 }
 
-const SOCIAL_ICONS = [
+// Real hrefs to the celebrityhajj.nl social profiles (spec §6). Flat icons,
+// no background, 25px each with a 15px gap (spec §5).
+const SOCIAL_LINKS = [
   {
     label: 'TikTok',
+    href: 'https://www.tiktok.com/@celebrityhajj',
     path: 'M19.6 6.9a4.8 4.8 0 0 1-3.5-1.6v6.9a5.6 5.6 0 1 1-5.6-5.6c.2 0 .5 0 .7.1v2.9a2.7 2.7 0 1 0 1.9 2.6V2h2.9a4.8 4.8 0 0 0 3.6 4.6v2.9z',
   },
   {
     label: 'Instagram',
+    href: 'https://www.instagram.com/celebrityhajj/',
     path: 'M12 4.3c2.5 0 2.8 0 3.8.1 2.5.1 3.7 1.3 3.8 3.8 0 1 .1 1.3.1 3.8s0 2.8-.1 3.8c-.1 2.5-1.3 3.7-3.8 3.8-1 0-1.3.1-3.8.1s-2.8 0-3.8-.1c-2.5-.1-3.7-1.3-3.8-3.8 0-1-.1-1.3-.1-3.8s0-2.8.1-3.8C4.5 5.7 5.7 4.5 8.2 4.4c1-.1 1.3-.1 3.8-.1zM12 2.5c-2.6 0-2.9 0-3.9.1-3.4.2-5.3 2-5.4 5.4-.1 1-.1 1.3-.1 3.9s0 2.9.1 3.9c.2 3.4 2 5.3 5.4 5.4 1 .1 1.3.1 3.9.1s2.9 0 3.9-.1c3.4-.2 5.3-2 5.4-5.4.1-1 .1-1.3.1-3.9s0-2.9-.1-3.9c-.2-3.4-2-5.3-5.4-5.4-1-.1-1.3-.1-3.9-.1zm0 4.6a4.9 4.9 0 1 0 0 9.7 4.9 4.9 0 0 0 0-9.7zm0 8a3.1 3.1 0 1 1 0-6.3 3.1 3.1 0 0 1 0 6.3zm5.1-8.2a1.1 1.1 0 1 0 0-2.3 1.1 1.1 0 0 0 0 2.3z',
   },
   {
     label: 'Facebook',
+    href: 'https://www.facebook.com/umrah.mekka',
     path: 'M13.4 21v-8.2h2.8l.4-3.2h-3.2V7.6c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.2v3.2H10V21h3.4z',
   },
 ];
 
 function FooterBottomBar() {
   return (
+    // 2px solid gold top border with generous spacing above/below (spec §3/§7).
     <div
-      className="mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 sm:flex-row"
-      style={{ borderColor: DT_COLORS.goldLight }}
+      className="mt-16 flex flex-col items-center justify-between gap-4 pt-10 sm:flex-row"
+      style={{ borderTop: `2px solid ${DT_COLORS.gold}` }}
     >
       <p className="text-xs" style={{ color: DT_COLORS.dark }}>
-        Copyright {new Date().getFullYear()} | Privacy beleid | Algemene voorwaarden
+        Copyright {new Date().getFullYear()} |{' '}
+        <a href="/privacy/" className="underline-offset-2 hover:underline">
+          Privacy beleid
+        </a>{' '}
+        |{' '}
+        <a href="/algemene-voorwaarden/" className="underline-offset-2 hover:underline">
+          Algemene voorwaarden
+        </a>
       </p>
-      <div className="flex items-center gap-4">
-        {SOCIAL_ICONS.map((icon) => (
-          <SocialIcon key={icon.label} label={icon.label} path={icon.path} />
+      <div className="flex items-center gap-[15px]">
+        {SOCIAL_LINKS.map((icon) => (
+          <a
+            key={icon.label}
+            href={icon.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={icon.label}
+          >
+            <SocialIcon path={icon.path} />
+          </a>
         ))}
       </div>
     </div>
@@ -120,7 +151,7 @@ function FooterBottomBar() {
 
 export default function DemoTravelFooter({ org }: { org: DemoTravelOrgInfo }) {
   return (
-    <footer className="mt-20" style={{ backgroundColor: DT_COLORS.cream }}>
+    <footer className="mt-20" style={{ backgroundColor: DT_COLORS.creamPale }}>
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-10 lg:flex-row">
           <FooterBrand org={org} />
