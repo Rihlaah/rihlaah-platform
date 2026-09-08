@@ -70,7 +70,7 @@ function bookingRewrite(request: NextRequest, pathname: string) {
 }
 
 function handleBookingHost(request: NextRequest, host: string) {
-  const action = bookingHostAction(request.nextUrl.pathname);
+  const action = bookingHostAction(request.nextUrl.pathname, host);
 
   if (action.kind === 'rewrite') {
     return bookingRewrite(request, action.path);
@@ -80,6 +80,9 @@ function handleBookingHost(request: NextRequest, host: string) {
   }
   if (action.kind === 'app-host') {
     return NextResponse.redirect(appHostUrl(request, host), 302);
+  }
+  if (action.kind === 'not-found') {
+    return new NextResponse(null, { status: 404 });
   }
   return NextResponse.next();
 }
