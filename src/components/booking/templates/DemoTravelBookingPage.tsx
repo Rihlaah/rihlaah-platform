@@ -21,12 +21,13 @@ import DemoTravelSummary from './DemoTravelSummary';
 import DemoTravelTabs, { type DemoTab } from './DemoTravelTabs';
 import { metropolis } from './MetropolisFont';
 
-import type {
-  ExtraItem,
-  RoomTypeItem,
-} from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 import type { PaymentProviders } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
 
+import {
+  calculateBookingPrices,
+  type ExtraItem,
+  type RoomTypeItem,
+} from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 import {
   type PersonConfig,
   useBookingFormState,
@@ -69,6 +70,7 @@ export interface DemoTravelBookingPageProps {
   org: DemoTravelOrgInfo;
   siblingTrips: SiblingTrip[];
   orgSlug: string;
+  tripSlug: string;
 }
 
 type BookingState = ReturnType<typeof useBookingFormState>;
@@ -269,10 +271,29 @@ function buildSummaryProps({ props, state, handlers, trackEvent }: TabContentCon
   };
 }
 
+function buildDemoTravelGaConfig(props: DemoTravelBookingPageProps, state: BookingState) {
+  // Same pricing formula as TabNavigation.tsx's default checkout flow — just
+  // gives the GA funnel mirror a "value" for
+  // begin_checkout/add_payment_info/purchase_attempt. mirrorPageView is left
+  // at its default (true): this template renders instead of
+  // DesktopBookingView/MobileBookingView, never alongside them, so there's
+  // no sibling instance to double-count view_item against.
+  const { total: bookingTotal } = calculateBookingPrices({
+    selectedRooms: state.selectedRooms,
+    selectedExtras: state.selectedExtras,
+    roomtypes: props.roomtypes,
+    extras: props.extras,
+  });
+  return { tripSlug: props.tripSlug, tripName: props.trip.trip_name, bookingTotal };
+}
+
 export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps) {
   const state = useBookingFormState({ personsConfig: props.personsConfig });
   const router = useRouter();
-  const { trackEvent } = useBookingAnalytics(props.tripId || '');
+  const { trackEvent } = useBookingAnalytics(
+    props.tripId || '',
+    buildDemoTravelGaConfig(props, state),
+  );
   const handlers = useBookingHandlers(buildHandlerDeps({ props, state, trackEvent, router }));
   const [activeTab, setActiveTab] = useState<DemoTab>('booking');
 

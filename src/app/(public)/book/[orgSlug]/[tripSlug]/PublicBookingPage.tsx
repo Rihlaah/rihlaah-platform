@@ -868,6 +868,7 @@ function buildCustomTemplateProps(params: {
     },
     siblingTrips: params.siblingTrips,
     orgSlug: params.orgSlug,
+    tripSlug: bookingViewProps.tripSlug,
   };
 }
 
