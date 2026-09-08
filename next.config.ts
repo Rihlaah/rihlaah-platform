@@ -26,11 +26,11 @@ const sentryConnectHosts = process.env.NEXT_PUBLIC_SENTRY_DSN
 
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${vercelToolbarHost}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${vercelToolbarHost} https://www.googletagmanager.com`,
   `style-src 'self' 'unsafe-inline'${vercelToolbarHost}`,
-  `img-src 'self' data: blob: https://*.supabase.co${vercelToolbarImgHosts}`,
+  `img-src 'self' data: blob: https://*.supabase.co${vercelToolbarImgHosts} https://*.google-analytics.com`,
   `font-src 'self' data:${vercelToolbarFontHosts}`,
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com`,
   `frame-src 'self'${vercelToolbarHost}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
