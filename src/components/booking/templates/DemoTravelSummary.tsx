@@ -357,6 +357,34 @@ function buildDepositRow(
   };
 }
 
+// h2 global token, unmodified by any widget override on the real site: 50px /
+// weight 400 / line-height 1.1 / letter-spacing -0.05em, scaling down at the
+// 1024px/767px breakpoints (spec §1), followed by the dashed pattern divider
+// the real site draws with a repeating data-URI SVG background (spec §4).
+function PanelHeading() {
+  return (
+    <>
+      <h2
+        className="text-[35px] leading-[1.1] font-normal tracking-[-0.05em] sm:text-[40px] lg:text-[50px]"
+        style={{ color: DT_COLORS.dark }}
+      >
+        Uw selectie
+      </h2>
+      <div
+        aria-hidden="true"
+        className="my-4 h-[3px] w-full"
+        style={{
+          backgroundImage:
+            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30' fill='black' stroke='none'%3E%3Crect x='15' y='0' width='30' height='30'/%3E%3C/svg%3E\")",
+          backgroundRepeat: 'repeat-x',
+          backgroundSize: '24px 3px',
+          opacity: 0.15,
+        }}
+      />
+    </>
+  );
+}
+
 export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
   const { subTotal } = calculateBookingPrices({
     selectedRooms: props.selectedRooms,
@@ -382,28 +410,7 @@ export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
       className="rounded-[20px] bg-white p-[30px] lg:sticky lg:top-6 lg:p-[60px]"
       style={{ boxShadow: '4px 4px 93px 10px rgba(0,0,0,0.09)' }}
     >
-      {/* h2 global token, unmodified by any widget override on the real site:
-          50px / weight 400 / line-height 1.1 / letter-spacing -0.05em,
-          scaling down at the 1024px/767px breakpoints (spec §1). */}
-      <h2
-        className="text-[35px] leading-[1.1] font-normal tracking-[-0.05em] sm:text-[40px] lg:text-[50px]"
-        style={{ color: DT_COLORS.dark }}
-      >
-        Uw selectie
-      </h2>
-      {/* Dashed pattern divider: the real site draws this with a repeating
-          data-URI SVG background rather than a CSS border (spec §4). */}
-      <div
-        aria-hidden="true"
-        className="my-4 h-[3px] w-full"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30' fill='black' stroke='none'%3E%3Crect x='15' y='0' width='30' height='30'/%3E%3C/svg%3E\")",
-          backgroundRepeat: 'repeat-x',
-          backgroundSize: '24px 3px',
-          opacity: 0.15,
-        }}
-      />
+      <PanelHeading />
       <p className="mt-3 text-sm font-medium" style={{ color: DT_COLORS.dark }}>
         {props.tripName}
       </p>
