@@ -75,8 +75,12 @@ function FaqCard({
   isOpen: boolean;
   onToggle: () => void;
 }) {
+  // Same loop-item card treatment as the room/extras cards (spec §8.2).
   return (
-    <div className="rounded-xl border bg-white p-5" style={{ borderColor: DT_COLORS.goldLight }}>
+    <div
+      className="rounded-[10px] bg-white p-4"
+      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
+    >
       <button
         type="button"
         onClick={onToggle}

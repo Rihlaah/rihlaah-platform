@@ -21,12 +21,11 @@ interface DemoTravelHeroProps {
   isSoldOut: boolean;
 }
 
-function useGalleryImages(headerImageUrl: string | null): string[] {
-  const bundled = DT_GALLERY;
-  if (headerImageUrl) {
-    return [headerImageUrl, ...bundled.slice(1)];
-  }
-  return bundled;
+// The template's imagery is fixed by design (curated reference gallery) --
+// a trip's DB photo would clash with the reference's curated look, so it is
+// never substituted into the gallery.
+function useGalleryImages(): string[] {
+  return DT_GALLERY;
 }
 
 function GalleryThumbnails({
@@ -49,8 +48,12 @@ function GalleryThumbnails({
             key={src}
             type="button"
             onClick={() => onSelect(index)}
-            className="relative h-16 w-1/5 overflow-hidden rounded-xl border-2 transition-opacity hover:opacity-80"
-            style={{ borderColor: index === activeIndex ? DT_COLORS.gold : 'transparent' }}
+            className="relative h-16 w-1/5 overflow-hidden rounded-xl border-2 transition-opacity duration-300 ease-in-out"
+            style={{
+              borderColor: index === activeIndex ? DT_COLORS.gold : 'transparent',
+              // Reference site's slider fades non-active thumbs (spec §7).
+              opacity: index === activeIndex ? 1 : 0.4,
+            }}
             aria-label={`Foto ${index + 1}`}
           >
             <Image src={src} alt="" fill sizes="120px" className="object-cover" />
@@ -77,8 +80,8 @@ function GalleryThumbnails({
   );
 }
 
-function HeroGallery({ headerImageUrl }: { headerImageUrl: string | null }) {
-  const images = useGalleryImages(headerImageUrl);
+function HeroGallery() {
+  const images = useGalleryImages();
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
@@ -124,8 +127,8 @@ function SuperDealBox({
 }) {
   return (
     <div
-      className="mt-4 flex items-start justify-between rounded-xl border px-4 py-3"
-      style={{ backgroundColor: DT_COLORS.cream, borderColor: DT_COLORS.goldLight }}
+      className="mt-4 flex items-start justify-between rounded-[15px] px-4 py-3"
+      style={{ backgroundColor: DT_COLORS.creamDeep }}
     >
       <div>
         <div
@@ -134,12 +137,12 @@ function SuperDealBox({
         >
           {isSoldOut ? 'Uitverkocht' : promotionLabel}
         </div>
-        <div className="mt-0.5 text-xs" style={{ color: DT_COLORS.dark }}>
+        <div className="mt-0.5 text-[16px]" style={{ color: DT_COLORS.dark }}>
           Volledig verzorgde umrah
         </div>
       </div>
       <div className="text-right">
-        <div className="text-xs" style={{ color: DT_COLORS.dark }}>
+        <div className="text-[16px]" style={{ color: DT_COLORS.dark }}>
           Vanaf p.p.
         </div>
         <div
@@ -177,7 +180,12 @@ function scrollToBooking() {
 function HeroBookingCard(props: DemoTravelHeroProps) {
   return (
     <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
-      <h1 className="text-2xl leading-snug font-bold sm:text-3xl" style={{ color: DT_COLORS.dark }}>
+      {/* Product h1 renders at the h3 size token on the reference site: 38px /
+          weight 500 / line-height 1.1 desktop, ~28px on mobile (spec §1). */}
+      <h1
+        className="text-[28px] leading-[1.1] font-medium sm:text-[38px]"
+        style={{ color: DT_COLORS.dark }}
+      >
         {props.tripName}
       </h1>
       <ReviewLine />
@@ -187,10 +195,13 @@ function HeroBookingCard(props: DemoTravelHeroProps) {
         isSoldOut={props.isSoldOut}
       />
       <UspChecklist modalConfig={props.modalConfig} />
+      {/* Global .elementor-button token: radius 15px, padding 15px 25px, 18px/
+          500/0.01em (16px mobile), no hover color change -- just a float lift
+          (spec §3). */}
       <button
         type="button"
         onClick={scrollToBooking}
-        className="mt-6 w-full rounded-full py-3 text-sm font-bold text-white transition-transform active:scale-[0.98]"
+        className="mt-6 w-full rounded-[15px] px-[25px] py-[15px] text-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
         style={{ backgroundColor: DT_COLORS.gold }}
       >
         Bekijk pakket
@@ -204,11 +215,17 @@ export default function DemoTravelHero(props: DemoTravelHeroProps) {
     <div
       className="relative"
       style={{
-        backgroundColor: DT_COLORS.cream,
+        // The PNG itself fades cream -> white diagonally, so it must sit on
+        // WHITE to blend into the white content area below it, not the old
+        // page-wide cream (spec §7's background layering).
+        backgroundColor: DT_COLORS.white,
         backgroundImage: `url(${DT_ASSETS}/bg-product.png)`,
-        backgroundPosition: 'bottom right',
+        // Reference site: a soft diagonal white sweep painted full-width
+        // across the product section, widest at the top, anchored top
+        // center and scaled to the section's full width (spec §7).
+        backgroundPosition: 'top center',
         backgroundRepeat: 'no-repeat',
-        backgroundSize: 'contain',
+        backgroundSize: '100% auto',
       }}
     >
       <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
@@ -216,7 +233,7 @@ export default function DemoTravelHero(props: DemoTravelHeroProps) {
           Home &gt; {props.tripName}
         </nav>
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-          <HeroGallery headerImageUrl={props.headerImageUrl} />
+          <HeroGallery />
           <HeroBookingCard {...props} />
         </div>
       </div>

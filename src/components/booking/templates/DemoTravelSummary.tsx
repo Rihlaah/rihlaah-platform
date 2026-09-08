@@ -68,19 +68,35 @@ function parseActivePersons(personsConfig: PersonConfig[] | string | null): Pers
     });
 }
 
+// Price-list row (spec: sub-items in the "Uw selectie" panel render at
+// 18px / weight 500 -- e.g. day count / dates).
 function SummaryRow({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="flex items-center justify-between text-sm" style={{ color: DT_COLORS.dark }}>
+    <div
+      className="flex items-center justify-between text-[18px] font-medium"
+      style={{ color: DT_COLORS.dark }}
+    >
       <span className="opacity-70">{label}</span>
-      <span className="font-medium">{value}</span>
+      <span>{value}</span>
     </div>
   );
 }
 
-function SummaryGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function SummaryGroup({
+  title,
+  large = false,
+  children,
+}: {
+  title: string;
+  large?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="mt-5">
-      <div className="mb-2 text-sm font-bold" style={{ color: DT_COLORS.dark }}>
+      <div
+        className={large ? 'mb-2 text-[24px] font-bold' : 'mb-2 text-sm font-bold'}
+        style={{ color: DT_COLORS.dark }}
+      >
         {title}
       </div>
       <div className="space-y-1.5">{children}</div>
@@ -88,9 +104,12 @@ function SummaryGroup({ title, children }: { title: string; children: React.Reac
   );
 }
 
+// The "Vertrekdatum" sub-heading inside this panel is deliberately bolder +
+// smaller than the outer "1. Vertrekdatum" section heading: 24px / weight 700
+// vs. the outer heading's 20px / weight 500 (spec §1).
 function TripDatesGroup(props: DemoTravelSummaryProps) {
   return (
-    <SummaryGroup title="Vertrekdatum">
+    <SummaryGroup title="Vertrekdatum" large>
       <SummaryRow label="Aantal dagen:" value={props.durationDays} />
       <SummaryRow label="Heenreis:" value={props.startDate ?? '-'} />
       <SummaryRow label="Terugreis:" value={props.endDate ?? '-'} />
@@ -176,7 +195,7 @@ function TotalsBox({
       </div>
       <div
         className="mt-2 flex justify-between border-t pt-2 text-base font-bold"
-        style={{ color: DT_COLORS.dark, borderColor: DT_COLORS.goldLight }}
+        style={{ color: DT_COLORS.dark, borderColor: DT_COLORS.hairline }}
       >
         <span>Totaal</span>
         <span>€ {formatEuro(total)}</span>
@@ -191,6 +210,16 @@ function TotalsBox({
   );
 }
 
+function handlePaymentRegulationChange(
+  props: DemoTravelSummaryProps,
+  method: 'full' | 'deposit',
+): void {
+  props.setPaymentRegulation(method);
+  if (props.trackEvent) {
+    props.trackEvent('interaction_payment_schedule', { method }).catch(() => {});
+  }
+}
+
 function PaymentRegulationToggles(props: DemoTravelSummaryProps) {
   if (!props.depositEnabled || !props.depositPercentage) {
     return null;
@@ -203,7 +232,7 @@ function PaymentRegulationToggles(props: DemoTravelSummaryProps) {
         </span>
         <ToggleSwitch
           checked={props.paymentRegulation === 'deposit'}
-          onChange={(checked) => props.setPaymentRegulation(checked ? 'deposit' : 'full')}
+          onChange={(checked) => handlePaymentRegulationChange(props, checked ? 'deposit' : 'full')}
           label={`Aanbetaling (${props.depositPercentage}%)`}
         />
       </div>
@@ -213,7 +242,7 @@ function PaymentRegulationToggles(props: DemoTravelSummaryProps) {
         </span>
         <ToggleSwitch
           checked={props.paymentRegulation === 'full'}
-          onChange={(checked) => props.setPaymentRegulation(checked ? 'full' : 'deposit')}
+          onChange={(checked) => handlePaymentRegulationChange(props, checked ? 'full' : 'deposit')}
           label="Volledig betalen"
         />
       </div>
@@ -237,26 +266,28 @@ function DiscountCodeField({ discount }: { discount: ReturnType<typeof useDiscou
   return (
     <div className="mt-4">
       <div className="flex gap-2">
+        {/* Global input token: creamPale bg, transparent border, 20px radius,
+            gold border on focus (spec §3). */}
         <input
           type="text"
           value={discount.discountCode}
           onChange={(event) => discount.setDiscountCode(event.target.value)}
           placeholder="Kortingscode"
-          className="w-full rounded-lg border px-3 py-2 text-sm outline-none"
-          style={{ borderColor: DT_COLORS.goldLight, color: DT_COLORS.dark }}
+          className="w-full rounded-[20px] border border-transparent px-4 py-3 text-sm outline-none focus:border-[#D2B252]"
+          style={{ backgroundColor: DT_COLORS.creamPale, color: DT_COLORS.dark }}
         />
         <button
           type="button"
           onClick={() => discount.handleApplyDiscount()}
           disabled={discount.isValidating}
-          className="rounded-lg px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+          className="shrink-0 rounded-[15px] px-[25px] py-[15px] text-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
           style={{ backgroundColor: DT_COLORS.gold }}
         >
           {discount.isValidating ? 'Bezig...' : 'Toepassen'}
         </button>
       </div>
       {discount.discountMessage && (
-        <p className="mt-2 text-xs" style={{ color: DT_COLORS.green }}>
+        <p className="mt-2 text-xs" style={{ color: DT_COLORS.gold }}>
           {discount.discountMessage}
         </p>
       )}
@@ -294,13 +325,15 @@ function BookNowButton(props: DemoTravelSummaryProps) {
   if (props.bookingStep !== 1) {
     return null;
   }
+  // The "Boek nu" submit button overrides the global button padding to a
+  // uniform 17px on every side (spec §3), unlike the 15px/25px default.
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={disabled}
-      className={`mt-5 w-full rounded-full py-3 text-sm font-bold text-white transition-transform active:scale-[0.98] ${
-        disabled ? 'cursor-not-allowed opacity-50' : ''
+      className={`mt-5 w-full rounded-[15px] p-[17px] text-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px] ${
+        disabled ? 'cursor-not-allowed opacity-50 hover:translate-y-0' : ''
       }`}
       style={{ backgroundColor: DT_COLORS.gold }}
     >
@@ -324,6 +357,34 @@ function buildDepositRow(
   };
 }
 
+// h2 global token, unmodified by any widget override on the real site: 50px /
+// weight 400 / line-height 1.1 / letter-spacing -0.05em, scaling down at the
+// 1024px/767px breakpoints (spec §1), followed by the dashed pattern divider
+// the real site draws with a repeating data-URI SVG background (spec §4).
+function PanelHeading() {
+  return (
+    <>
+      <h2
+        className="text-[35px] leading-[1.1] font-normal tracking-[-0.05em] sm:text-[40px] lg:text-[50px]"
+        style={{ color: DT_COLORS.dark }}
+      >
+        Uw selectie
+      </h2>
+      <div
+        aria-hidden="true"
+        className="my-4 h-[3px] w-full"
+        style={{
+          backgroundImage:
+            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30' fill='black' stroke='none'%3E%3Crect x='15' y='0' width='30' height='30'/%3E%3C/svg%3E\")",
+          backgroundRepeat: 'repeat-x',
+          backgroundSize: '24px 3px',
+          opacity: 0.15,
+        }}
+      />
+    </>
+  );
+}
+
 export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
   const { subTotal } = calculateBookingPrices({
     selectedRooms: props.selectedRooms,
@@ -342,14 +403,14 @@ export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
   });
   const depositRow = buildDepositRow(props, subTotal);
 
+  // "Uw selectie" panel container (spec §8.1): white, radius 20px,
+  // box-shadow 4px 4px 93px 10px rgba(0,0,0,0.09), padding 30px -> 60px.
   return (
-    <aside className="rounded-2xl bg-white p-6 shadow-sm lg:sticky lg:top-6">
-      <h2
-        className="border-b border-dashed pb-3 text-xl font-bold"
-        style={{ color: DT_COLORS.dark, borderColor: DT_COLORS.goldLight }}
-      >
-        Uw selectie
-      </h2>
+    <aside
+      className="rounded-[20px] bg-white p-[30px] lg:sticky lg:top-6 lg:p-[60px]"
+      style={{ boxShadow: '4px 4px 93px 10px rgba(0,0,0,0.09)' }}
+    >
+      <PanelHeading />
       <p className="mt-3 text-sm font-medium" style={{ color: DT_COLORS.dark }}>
         {props.tripName}
       </p>
