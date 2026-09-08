@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { DT_COLORS, resolveExtraFallbackImage } from './DemoTravelTheme';
 import { CheckLine, formatEuro, SectionHeading, Stepper, ToggleSwitch } from './DemoTravelUi';
 
+import type { EventType } from '@/hooks/useBookingAnalytics';
+
 import {
   buildUniqueExtrasMap,
   type ExtraItem,
@@ -15,6 +17,7 @@ interface DemoTravelExtrasProps {
   selectedExtras: Record<string, number>;
   updateExtra: (key: string, delta: number) => void;
   isSoldOut: boolean;
+  trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
 function extraImage(extra: ExtraItem): string | null {
@@ -74,7 +77,7 @@ function ExtraCardPrice({ price, perBooking }: { price: number; perBooking: bool
       <div className="text-xl font-bold" style={{ color: DT_COLORS.dark }}>
         € {formatEuro(price)}
       </div>
-      <div className="text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
+      <div className="text-[16px] opacity-60" style={{ color: DT_COLORS.dark }}>
         {perBooking ? 'Per boeking' : 'Per persoon'}
       </div>
     </div>
@@ -104,6 +107,15 @@ function ExtraToggleControl({
   );
 }
 
+function trackExtraIncrement(
+  trackEvent: DemoTravelExtrasProps['trackEvent'],
+  extraKey: string,
+): void {
+  if (trackEvent) {
+    trackEvent('interaction_extras', { extraKey, delta: 1 }).catch(() => {});
+  }
+}
+
 function ExtraCardControl({
   extra,
   price,
@@ -111,6 +123,7 @@ function ExtraCardControl({
   count,
   updateExtra,
   isSoldOut,
+  trackEvent,
 }: {
   extra: ExtraItem;
   price: number;
@@ -118,12 +131,16 @@ function ExtraCardControl({
   count: number;
   updateExtra: (key: string, delta: number) => void;
   isSoldOut: boolean;
+  trackEvent?: DemoTravelExtrasProps['trackEvent'];
 }) {
   if (isToggleControl(extra, price)) {
     return (
       <ExtraToggleControl
         count={count}
-        onSelect={() => updateExtra(extraKey, 1)}
+        onSelect={() => {
+          updateExtra(extraKey, 1);
+          trackExtraIncrement(trackEvent, extraKey);
+        }}
         onClear={() => updateExtra(extraKey, -count)}
       />
     );
@@ -131,7 +148,10 @@ function ExtraCardControl({
   return (
     <Stepper
       value={count}
-      onIncrement={() => updateExtra(extraKey, 1)}
+      onIncrement={() => {
+        updateExtra(extraKey, 1);
+        trackExtraIncrement(trackEvent, extraKey);
+      }}
       onDecrement={() => updateExtra(extraKey, -1)}
       disabled={isSoldOut}
     />
@@ -144,17 +164,24 @@ function ExtraCard({
   count,
   updateExtra,
   isSoldOut,
+  trackEvent,
 }: {
   extra: ExtraItem;
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
   isSoldOut: boolean;
+  trackEvent?: DemoTravelExtrasProps['trackEvent'];
 }) {
   const price = extra.price_per_person || extra.unit_price || 0;
 
+  // Same loop-item card treatment as the room cards (spec §8.2): white,
+  // radius 10px, box-shadow 0px 0px 93px 10px rgba(0,0,0,0.051), padding 16px.
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+    <div
+      className="flex flex-col gap-4 rounded-[10px] bg-white p-4 sm:flex-row sm:items-center"
+      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
+    >
       <ExtraCardImage extra={extra} />
       <ExtraCardInfo extra={extra} />
       <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
@@ -166,6 +193,7 @@ function ExtraCard({
           count={count}
           updateExtra={updateExtra}
           isSoldOut={isSoldOut}
+          trackEvent={trackEvent}
         />
       </div>
     </div>
@@ -189,6 +217,7 @@ export default function DemoTravelExtras(props: DemoTravelExtrasProps) {
               count={props.selectedExtras[extraKey] || 0}
               updateExtra={props.updateExtra}
               isSoldOut={props.isSoldOut}
+              trackEvent={props.trackEvent}
             />
           );
         })}
