@@ -2,6 +2,10 @@
 // (book.rihlaah.com, staging.book.rihlaah.com, test.book.rihlaah.com) are
 // derived from the app hosts by swapping the "app" label for "book", so no
 // per-environment configuration is needed anywhere.
+//
+// Card #184 adds a second family: an organization can serve the same flow from
+// a domain it owns (product.celebrityhajj.nl). Those cannot be derived from
+// anything, so they are registered explicitly — see BOOKING_CUSTOM_DOMAINS.
 
 const BOOKING_APEX_HOST = 'book.rihlaah.com';
 const APP_APEX_HOST = 'app.rihlaah.com';
@@ -29,6 +33,47 @@ export type BookingHostAction =
 
 function hostnameOf(host: string): string {
   return host.split(':')[0].toLowerCase();
+}
+
+// Custom booking domains, as "<host>=<orgSlug>" pairs:
+//   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=umrah-travel,product.celebrityhajj.nl=celebrityhajj"
+// Adding an organization is one environment-variable entry and a DNS record on
+// their side; no code change. Read through a cache keyed on the raw value so
+// tests can vary it between cases without reaching into module state.
+let parsedCustomDomains: { raw: string; hosts: Map<string, string> } | null = null;
+
+function customBookingDomains(): Map<string, string> {
+  const raw = process.env.BOOKING_CUSTOM_DOMAINS ?? '';
+
+  if (parsedCustomDomains?.raw !== raw) {
+    parsedCustomDomains = { raw, hosts: parseCustomBookingDomains(raw) };
+  }
+
+  return parsedCustomDomains.hosts;
+}
+
+function parseCustomBookingDomains(raw: string): Map<string, string> {
+  const hosts = new Map<string, string>();
+
+  for (const entry of raw.split(',')) {
+    const [host, orgSlug] = entry.split('=').map((part) => part.trim());
+
+    if (host && orgSlug) {
+      hosts.set(host.toLowerCase(), orgSlug);
+    }
+  }
+
+  return hosts;
+}
+
+// The organization a registered custom booking domain belongs to, or null when
+// the host is not a custom domain.
+export function customBookingDomainOrg(host: string | null): string | null {
+  if (!host) {
+    return null;
+  }
+
+  return customBookingDomains().get(hostnameOf(host)) ?? null;
 }
 
 export function isBookingHost(host: string | null): boolean {
