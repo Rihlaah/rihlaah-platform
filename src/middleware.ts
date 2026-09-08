@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
-import { appHostnameFor, bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
+import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -25,6 +25,10 @@ const PUBLIC_PATHS = [
   '/reset-password',
   '/reset-app',
 ];
+
+// Where an unknown booking-host path is served from: the /book index, which
+// renders the branded "page not found" screen with a link to rihlaah.com.
+const BOOKING_NOT_FOUND_PATH = '/book';
 
 const ADMIN_PATH_PREFIX = '/dashboard/admin';
 const ADMIN_API_PREFIX = '/api/admin';
@@ -56,17 +60,32 @@ function urlOnHost(request: NextRequest, host: string, pathname: string) {
   return url;
 }
 
-function appHostUrl(request: NextRequest, bookingHost: string) {
-  const appHostname = appHostnameFor(bookingHost);
-  const port = bookingHost.split(':')[1];
-  const targetHost = port ? `${appHostname}:${port}` : appHostname;
-  return urlOnHost(request, targetHost, request.nextUrl.pathname);
-}
-
 function bookingRewrite(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   return NextResponse.rewrite(url);
+}
+
+function isApiRoute(pathname: string): boolean {
+  return pathname === '/api' || pathname.startsWith('/api/');
+}
+
+function emptyNotFound() {
+  return new NextResponse(null, { status: 404 });
+}
+
+// An unknown path never leaves the booking host: leaking the app hostname is
+// the one thing the branded domain exists to avoid. Visitors get the branded
+// 404 page; API callers get a bodiless 404 rather than a page of HTML.
+function bookingNotFoundPage(request: NextRequest) {
+  if (isApiRoute(request.nextUrl.pathname)) {
+    return emptyNotFound();
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = BOOKING_NOT_FOUND_PATH;
+  url.search = '';
+  return NextResponse.rewrite(url, { status: 404 });
 }
 
 function handleBookingHost(request: NextRequest, host: string) {
@@ -78,11 +97,11 @@ function handleBookingHost(request: NextRequest, host: string) {
   if (action.kind === 'redirect') {
     return NextResponse.redirect(urlOnHost(request, host, action.path), 308);
   }
-  if (action.kind === 'app-host') {
-    return NextResponse.redirect(appHostUrl(request, host), 302);
+  if (action.kind === 'not-found-page') {
+    return bookingNotFoundPage(request);
   }
   if (action.kind === 'not-found') {
-    return new NextResponse(null, { status: 404 });
+    return emptyNotFound();
   }
   return NextResponse.next();
 }
