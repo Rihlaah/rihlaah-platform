@@ -24,6 +24,34 @@ describe('mapInternalEventToGa', () => {
     expect(mapInternalEventToGa('view_page', undefined, { tripName: 'Hajj 2026' })).toBeNull();
   });
 
+  it('does not map view_page when mirrorPageView is explicitly false', () => {
+    // MobileBookingView sets this: DesktopBookingView's tree is always mounted
+    // alongside it (CSS-only hidden/block split), so only one of the two
+    // useBookingAnalytics instances should mirror view_page to GA per page load.
+    const result = mapInternalEventToGa('view_page', undefined, {
+      tripSlug: 'hajj-2026',
+      tripName: 'Hajj 2026',
+      mirrorPageView: false,
+    });
+
+    expect(result).toBeNull();
+  });
+
+  it('maps view_page when mirrorPageView is true or omitted', () => {
+    const context = { tripSlug: 'hajj-2026', tripName: 'Hajj 2026' };
+    const explicit = mapInternalEventToGa('view_page', undefined, {
+      ...context,
+      mirrorPageView: true,
+    });
+    const omitted = mapInternalEventToGa('view_page', undefined, context);
+
+    expect(explicit).toEqual(omitted);
+    expect(omitted).toEqual({
+      name: 'view_item',
+      params: { currency: 'EUR', items: [{ item_id: 'hajj-2026', item_name: 'Hajj 2026' }] },
+    });
+  });
+
   it('maps step_1_completed to begin_checkout with the booking total', () => {
     const result = mapInternalEventToGa(
       'step_1_completed',
