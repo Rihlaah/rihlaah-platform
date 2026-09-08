@@ -24,12 +24,14 @@ const SERVE_AS_IS_PREFIXES = [
 ];
 const SERVE_AS_IS_PATHS = ['/favicon.ico'];
 const ORG_TRIP_PATH = /^\/([^/]+)\/([^/]+)\/?$/;
+const TRIP_PATH = /^\/([^/]+)\/?$/;
 
 export type BookingHostAction =
   | { kind: 'serve' }
   | { kind: 'rewrite'; path: string }
   | { kind: 'redirect'; path: string }
-  | { kind: 'app-host' };
+  | { kind: 'app-host' }
+  | { kind: 'not-found' };
 
 function hostnameOf(host: string): string {
   return host.split(':')[0].toLowerCase();
@@ -144,11 +146,18 @@ export function buildBookingUrl(appOrigin: string, orgSlug: string, tripSlug: st
   return `${appOrigin}/book/${orgSlug}/${tripSlug}`;
 }
 
-export function bookingHostAction(pathname: string): BookingHostAction {
+export function bookingHostAction(pathname: string, host?: string | null): BookingHostAction {
   if (servesAsIs(pathname)) {
     return { kind: 'serve' };
   }
-  if (pathname === '/book' || pathname.startsWith('/book/')) {
+
+  const customOrg = customBookingDomainOrg(host ?? null);
+
+  return customOrg === null ? bookingApexAction(pathname) : customDomainAction(pathname, customOrg);
+}
+
+function bookingApexAction(pathname: string): BookingHostAction {
+  if (isBookPath(pathname)) {
     return { kind: 'redirect', path: pathname.slice('/book'.length) || '/' };
   }
 
@@ -158,6 +167,34 @@ export function bookingHostAction(pathname: string): BookingHostAction {
   }
 
   return { kind: 'app-host' };
+}
+
+// On a custom domain the organization is implied by the host, so /<tripSlug> is
+// the canonical URL and the longer forms redirect onto it. Two rules matter:
+// only the organization that owns the domain may be served from it, and an
+// unknown path must not bounce the visitor to our app host — on someone else's
+// domain that both leaks our hostname and looks broken.
+function customDomainAction(pathname: string, orgSlug: string): BookingHostAction {
+  const withoutBook = isBookPath(pathname) ? pathname.slice('/book'.length) || '/' : pathname;
+
+  const orgTrip = withoutBook.match(ORG_TRIP_PATH);
+  if (orgTrip) {
+    return orgTrip[1] === orgSlug
+      ? { kind: 'redirect', path: `/${orgTrip[2]}` }
+      : { kind: 'not-found' };
+  }
+
+  if (isBookPath(pathname)) {
+    return { kind: 'not-found' };
+  }
+
+  const trip = pathname.match(TRIP_PATH);
+
+  return trip ? { kind: 'rewrite', path: `/book/${orgSlug}/${trip[1]}` } : { kind: 'not-found' };
+}
+
+function isBookPath(pathname: string): boolean {
+  return pathname === '/book' || pathname.startsWith('/book/');
 }
 
 function servesAsIs(pathname: string): boolean {

@@ -317,4 +317,58 @@ describe('custom booking domains', () => {
       expect(bookingBaseUrlFor('product.someoneelse.nl')).toBeNull();
     });
   });
+
+  describe('bookingHostAction', () => {
+    const host = 'product.demotravel.nl';
+
+    it('serves the shared prefixes untouched', () => {
+      expect(bookingHostAction('/_next/static/chunk.js', host)).toEqual({ kind: 'serve' });
+      // Stripe returns here after payment.
+      expect(bookingHostAction('/booking/success', host)).toEqual({ kind: 'serve' });
+    });
+
+    it('rewrites the bare trip slug to the organization booking page', () => {
+      expect(bookingHostAction('/umrah-november-2037', host)).toEqual({
+        kind: 'rewrite',
+        path: '/book/umrah-travel/umrah-november-2037',
+      });
+    });
+
+    it('canonicalizes the org-qualified form onto the bare slug', () => {
+      expect(bookingHostAction('/umrah-travel/umrah-november-2037', host)).toEqual({
+        kind: 'redirect',
+        path: '/umrah-november-2037',
+      });
+    });
+
+    it('canonicalizes the /book form onto the bare slug', () => {
+      expect(bookingHostAction('/book/umrah-travel/umrah-november-2037', host)).toEqual({
+        kind: 'redirect',
+        path: '/umrah-november-2037',
+      });
+    });
+
+    it('refuses to serve another organization from this domain', () => {
+      expect(bookingHostAction('/celebrityhajj/some-trip', host)).toEqual({ kind: 'not-found' });
+      expect(bookingHostAction('/book/celebrityhajj/some-trip', host)).toEqual({
+        kind: 'not-found',
+      });
+    });
+
+    it('404s unknown paths instead of bouncing to the app host', () => {
+      expect(bookingHostAction('/', host)).toEqual({ kind: 'not-found' });
+      expect(bookingHostAction('/dashboard/organisator/reizen', host)).toEqual({
+        kind: 'not-found',
+      });
+      expect(bookingHostAction('/book', host)).toEqual({ kind: 'not-found' });
+    });
+
+    it('leaves the booking apex hosts on their existing behaviour', () => {
+      expect(bookingHostAction('/umrah-travel/trip', 'book.rihlaah.com')).toEqual({
+        kind: 'rewrite',
+        path: '/book/umrah-travel/trip',
+      });
+      expect(bookingHostAction('/login', 'book.rihlaah.com')).toEqual({ kind: 'app-host' });
+    });
+  });
 });
