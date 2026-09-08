@@ -266,7 +266,7 @@ function DiscountCodeField({ discount }: { discount: ReturnType<typeof useDiscou
         </button>
       </div>
       {discount.discountMessage && (
-        <p className="mt-2 text-xs" style={{ color: DT_COLORS.green }}>
+        <p className="mt-2 text-xs" style={{ color: DT_COLORS.gold }}>
           {discount.discountMessage}
         </p>
       )}

@@ -4,12 +4,12 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 
 import { DT_COLORS } from './DemoTravelTheme';
 
-export function GreenCheck({ className = 'h-4 w-4' }: { className?: string }) {
+export function GoldCheck({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
-      stroke={DT_COLORS.green}
+      stroke={DT_COLORS.gold}
       strokeWidth="3.5"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -50,7 +50,7 @@ export function PlaneIcon({ className = 'h-4 w-4' }: { className?: string }) {
 export function CheckLine({ text, bold = false }: { text: string; bold?: boolean }) {
   return (
     <div className="flex items-start gap-2">
-      <GreenCheck className="mt-0.5 h-4 w-4" />
+      <GoldCheck className="mt-0.5 h-4 w-4" />
       <span
         className={`text-sm leading-snug ${bold ? 'font-medium' : ''}`}
         style={{ color: DT_COLORS.dark }}
