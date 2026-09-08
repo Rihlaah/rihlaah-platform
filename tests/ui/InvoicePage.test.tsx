@@ -1,0 +1,136 @@
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import InvoicePage from '@/app/dashboard/organisator/boekingen/[id]/invoice/page';
+
+// Card #192: "Cannot read properties of null (reading 'map')" on the
+// organizer invoice page. Root cause - `extras_selection` is a nullable
+// jsonb column (NULL when a booking has no extras), and the page called
+// `.map()` on it unconditionally. This test drives the page through a
+// mocked API response shaped exactly like the one that crashed in
+// production (`booking.extras_selection: null`) and asserts the invoice
+// renders instead of throwing.
+
+const BOOKING_ID = 'bk-1';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => `/dashboard/organisator/boekingen/${BOOKING_ID}/invoice`,
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({ id: BOOKING_ID }),
+}));
+
+vi.mock('@/hooks/useDashboardGuard', () => ({
+  useDashboardGuard: () => undefined,
+}));
+
+vi.mock('@/components/layout/OrganizerHeader', () => ({
+  default: () => <div data-testid="organizer-header-stub" />,
+}));
+
+vi.mock('@/lib/actions/invoice', () => ({
+  emailInvoiceToCustomer: vi.fn(),
+}));
+
+const getSessionMock = vi.fn();
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: {
+    auth: {
+      getSession: (...args: unknown[]) => getSessionMock(...args),
+    },
+  },
+}));
+
+vi.mock('@/lib/storage/organization-storage', () => ({
+  getCurrentOrganizationId: () => null,
+}));
+
+// Mirrors the exact shape organizer-invoice-service.ts used to return
+// before the fix - a booking with no extras purchased has `extras_selection`
+// as SQL NULL, not `[]`.
+const invoiceApiPayload = {
+  invoice: {
+    id: 'inv-1',
+    invoice_number: 'INV-0001',
+    type: 'invoice',
+    total_amount: 500,
+    correction_amount: null,
+    invoice_date: '15-01-2026',
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  booking: {
+    id: BOOKING_ID,
+    booking_number: 'BK-0001',
+    total_amount: 500,
+    room_selection: [{ room_type_label: 'Standaard', quantity: 1, unit_price_per_person: 500 }],
+    extras_selection: null,
+    discount_amount: null,
+    discount_code_id: null,
+    created_at: '2026-01-01T00:00:00.000Z',
+    booking_pilgrims: [
+      { id: 'p-1', person_type_label: 'Volwassenen', preferred_roomtype: 'Standaard' },
+    ],
+  },
+  customer: {
+    first_name: 'Ahmed',
+    last_name: 'Yilmaz',
+    email: 'ahmed@example.com',
+    phone: '0600000000',
+    address: 'Straat 1',
+    postal_code: '1000AA',
+    city: 'Amsterdam',
+  },
+  organization: {
+    id: 'org-1',
+    company_name: 'Test Reisbureau',
+    address: 'Bedrijfsstraat 1',
+    postal_code: '2000BB',
+    city: 'Rotterdam',
+    phone: '0100000000',
+    email: 'info@test.nl',
+    coc_number: '12345678',
+    vat_number: 'NL123456789B01',
+    bankrekening: 'NL00BANK0123456789',
+  },
+  branding: { logo_url: null, button_color: '#123456' },
+  amounts: { total: 500 },
+  trip: { id: 'trip-1', trip_name: 'Umrah Reis' },
+  discount_code_name: null,
+  invoice_date: '15-01-2026',
+  original_invoice_number: null,
+};
+
+beforeEach(() => {
+  getSessionMock
+    .mockReset()
+    .mockResolvedValue({ data: { session: { access_token: 'test-token' } } });
+  global.fetch = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => invoiceApiPayload,
+  }) as unknown as typeof fetch;
+});
+
+describe('TC-BUG-192: invoice page renders when extras_selection is null', () => {
+  it('renders the invoice content instead of throwing', async () => {
+    render(<InvoicePage />);
+
+    expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
+    expect(screen.getByText('Test Reisbureau')).toBeInTheDocument();
+    expect(screen.getByText('Ahmed Yilmaz')).toBeInTheDocument();
+    // The pilgrim-derived product line still renders correctly.
+    expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
+    // Never surfaces the generic error-boundary fallback for this page.
+    expect(screen.queryByText('Er is iets misgegaan')).not.toBeInTheDocument();
+  });
+
+  it('still exposes working download/print/email actions', async () => {
+    render(<InvoicePage />);
+
+    await screen.findByText('Factuurnr INV-0001');
+
+    expect(screen.getByRole('button', { name: /download pdf/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /print/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /verstuur naar klant/i })).toBeEnabled();
+  });
+});

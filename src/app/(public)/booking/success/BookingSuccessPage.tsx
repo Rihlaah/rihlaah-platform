@@ -2,9 +2,12 @@ import { Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
+import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { redirectToOrgScopedResultUrl } from '@/lib/utils/booking-result-redirect';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
@@ -23,6 +26,8 @@ interface PageProps {
     session_id?: string;
     token?: string;
     method?: string;
+    // Set by the middleware rewrite of the org-scoped URL, never by links.
+    org?: string;
   }>;
 }
 
@@ -198,6 +203,7 @@ interface BookingData {
   trip: TripRecord;
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
+  gaMeasurementId: string | null;
 }
 
 async function fetchBookingData(bookingId: string): Promise<BookingData | null> {
@@ -215,7 +221,7 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
     return null;
   }
 
-  const [tripResult, orgResult, settingsResult] = await Promise.all([
+  const [tripResult, orgResult, settingsResult, gaMeasurementId] = await Promise.all([
     supabase
       .from('trips')
       .select('id, trip_name, start_date, end_date, slug')
@@ -233,6 +239,10 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
       )
       .eq('organization_id', booking.organization_id)
       .maybeSingle(),
+    // Separate, fail-open query (see fetchOrgGaMeasurementId) so an
+    // environment where the ga_measurement_id migration hasn't landed yet
+    // doesn't take the branding settingsResult query down with it.
+    fetchOrgGaMeasurementId(booking.organization_id),
   ]);
 
   if (!tripResult.data || !orgResult.data) {
@@ -244,6 +254,7 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
     trip: tripResult.data as TripRecord,
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
+    gaMeasurementId,
   };
 }
 
@@ -297,7 +308,7 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
 }
 
 function buildSuccessViewProps(data: BookingData, method?: string) {
-  const { booking, trip, organization, orgSettings } = data;
+  const { booking, trip, organization, orgSettings, gaMeasurementId } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
 
@@ -306,6 +317,7 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     branding,
     returnLink: buildReturnLink(organization, trip.slug),
     tripName: trip.trip_name,
+    tripSlug: trip.slug,
     dateRange: buildDateRange(trip.start_date, trip.end_date),
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
     paidAmount,
@@ -313,29 +325,11 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     organizationEmail: organization.email || '[organization.email]',
     organizationPhone: organization.phone || '[organization.phone]',
     organization,
+    gaMeasurementId,
   };
 }
 
-export default async function BookingSuccessPage({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const bookingId = params.booking_id || params.booking;
-
-  if (!bookingId) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
-  }
-
-  const data = await fetchBookingData(bookingId);
-
-  if (!data) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
-  }
-
-  if (params.method === 'cash') {
-    await processCashPayment(bookingId, data.booking.organization_id);
-  }
-
-  const props = buildSuccessViewProps(data, params.method);
-
+function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccessViewProps> }) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -352,7 +346,14 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
         }}
         maxWidth="max-w-2xl"
       >
-        <BookingSuccessTracker tripId={props.booking.trip_id} />
+        {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+        <BookingSuccessTracker
+          tripId={props.booking.trip_id}
+          bookingId={props.booking.id}
+          totalAmount={props.booking.total_amount || 0}
+          tripSlug={props.tripSlug}
+          tripName={props.tripName}
+        />
 
         <SuccessContent
           booking={props.booking}
@@ -370,6 +371,31 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
       </PublicPageLayout>
     </div>
   );
+}
+
+export default async function BookingSuccessPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const bookingId = params.booking_id || params.booking;
+
+  if (!bookingId) {
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  }
+
+  const data = await fetchBookingData(bookingId);
+
+  if (!data) {
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  }
+
+  await redirectToOrgScopedResultUrl('success', data.organization.slug, params);
+
+  if (params.method === 'cash') {
+    await processCashPayment(bookingId, data.booking.organization_id);
+  }
+
+  const props = buildSuccessViewProps(data, params.method);
+
+  return <BookingSuccessLayout props={props} />;
 }
 
 interface SuccessContentProps {

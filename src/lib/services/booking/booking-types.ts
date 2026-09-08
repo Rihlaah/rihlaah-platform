@@ -94,6 +94,9 @@ export interface CheckoutParams {
   bookingId: string;
   paymentMethod: string | undefined;
   baseUrl: string;
+  // The booking host the customer is browsing on (from bookingHostFromHeaders),
+  // or null when the booking runs on the app host — then baseUrl is used as-is.
+  bookingHost: string | null;
 }
 
 export interface CheckoutResult {

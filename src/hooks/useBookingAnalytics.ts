@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { trackGaEvent } from '@/lib/analytics/ga';
+import { type GaMappingContext, mapInternalEventToGa } from '@/lib/analytics/ga-event-mapping';
+
 import { logAnalyticsEvent } from '@/app/actions/analytics';
 
 // Simple UUID v4 generator (browser-compatible)
@@ -48,6 +51,11 @@ interface UseBookingAnalyticsReturn {
   sessionId: string | null;
   deviceType: DeviceType;
 }
+
+// Optional GA4 mirroring context. Callers that don't supply this (e.g. the
+// success-page tracker) simply get no GA mirror — mapInternalEventToGa
+// no-ops without trip/pricing context. See lib/analytics/ga-event-mapping.ts.
+export type UseBookingAnalyticsConfig = GaMappingContext;
 
 // Detect device type with improved tablet detection
 function detectDeviceType(): DeviceType {
@@ -139,6 +147,82 @@ function trackRoomInteraction(
   return sendAnalyticsEvent(context, 'interaction_rooms', metadata);
 }
 
+interface MirrorEventToGaOptions {
+  eventType: EventType;
+  metadata?: Record<string, unknown>;
+  gaContext: GaMappingContext;
+  // Omitted for call sites (like the view_page mount effect) that can never
+  // fire purchase_attempt — the dedup check below is simply skipped then.
+  hasFiredPurchaseAttempt?: React.MutableRefObject<boolean>;
+}
+
+// Mirrors an internal booking-funnel event to GA4 (trackGaEvent is a no-op
+// until OrgAnalytics has loaded gtag.js for this organization). purchase_attempt
+// isn't deduplicated by trackDeduplicatedEvent below (see its call site), so
+// it gets its own once-per-page-load guard here for the GA mirror.
+function mirrorEventToGa(options: MirrorEventToGaOptions): void {
+  const { eventType, metadata, gaContext, hasFiredPurchaseAttempt } = options;
+
+  if (eventType === 'purchase_attempt') {
+    if (hasFiredPurchaseAttempt?.current) {
+      return;
+    }
+    if (hasFiredPurchaseAttempt) {
+      hasFiredPurchaseAttempt.current = true;
+    }
+  }
+
+  const gaEvent = mapInternalEventToGa(eventType, metadata, gaContext);
+  if (gaEvent) {
+    trackGaEvent(gaEvent.name, gaEvent.params);
+  }
+}
+
+// Keeps a ref pointed at the latest gaConfig without re-running on every
+// render — the mount effect and trackEvent below both need the current
+// pricing/trip context, but neither should re-fire just because the caller
+// passed a new gaConfig object reference (refs may only be written outside
+// of render, so this update happens in an effect with no dependency array).
+function useLatestGaContext(gaConfig: GaMappingContext): React.MutableRefObject<GaMappingContext> {
+  const gaContextRef = useRef<GaMappingContext>(gaConfig);
+  useEffect(() => {
+    gaContextRef.current = gaConfig;
+  });
+  return gaContextRef;
+}
+
+function useSessionAndViewTracking(params: {
+  tripId: string;
+  gaContextRef: React.MutableRefObject<GaMappingContext>;
+}): { sessionId: string | null; deviceType: DeviceType } {
+  const { tripId, gaContextRef } = params;
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [deviceType, setDeviceType] = useState<DeviceType>('desktop');
+  const hasLoggedView = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const currentSessionId = getOrCreateSessionId();
+    const currentDeviceType = detectDeviceType();
+
+    // TODO(5E): refactor to avoid setState in effect body
+    setSessionId(currentSessionId);
+    setDeviceType(currentDeviceType);
+
+    if (!hasLoggedView.current) {
+      hasLoggedView.current = true;
+      const context = { tripId, sessionId: currentSessionId, deviceType: currentDeviceType };
+      sendAnalyticsEvent(context, 'view_page');
+      mirrorEventToGa({ eventType: 'view_page', gaContext: gaContextRef.current });
+    }
+  }, [tripId, gaContextRef]);
+
+  return { sessionId, deviceType };
+}
+
 interface DeduplicatedEventOptions {
   context: AnalyticsContext;
   eventType: EventType;
@@ -169,10 +253,12 @@ function trackDeduplicatedEvent(options: DeduplicatedEventOptions): Promise<void
  * - Auto-log view_page event on mount
  * - Helper function to track custom events
  */
-export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [deviceType, setDeviceType] = useState<DeviceType>('desktop');
-  const hasLoggedView = useRef(false);
+export function useBookingAnalytics(
+  tripId: string,
+  gaConfig: UseBookingAnalyticsConfig = {},
+): UseBookingAnalyticsReturn {
+  const gaContextRef = useLatestGaContext(gaConfig);
+  const hasFiredGaPurchaseAttempt = useRef(false);
   const loggedRoomInteractionIds = useRef<Set<string>>(new Set());
 
   const deduplicationRefs = {
@@ -185,29 +271,19 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
     interaction_payment_method: useRef(false),
   };
 
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    const currentSessionId = getOrCreateSessionId();
-    const currentDeviceType = detectDeviceType();
-
-    // TODO(5E): refactor to avoid setState in effect body
-    setSessionId(currentSessionId);
-    setDeviceType(currentDeviceType);
-
-    if (!hasLoggedView.current) {
-      hasLoggedView.current = true;
-      const context = { tripId, sessionId: currentSessionId, deviceType: currentDeviceType };
-      sendAnalyticsEvent(context, 'view_page');
-    }
-  }, [tripId]);
+  const { sessionId, deviceType } = useSessionAndViewTracking({ tripId, gaContextRef });
 
   const trackEvent = async (
     eventType: EventType,
     metadata?: Record<string, unknown>,
   ): Promise<void> => {
+    mirrorEventToGa({
+      eventType,
+      metadata,
+      gaContext: gaContextRef.current,
+      hasFiredPurchaseAttempt: hasFiredGaPurchaseAttempt,
+    });
+
     if (!sessionId) {
       return;
     }

@@ -364,8 +364,12 @@ function buildBookingResponse(params: {
     id: bk.id,
     booking_number: bk.booking_number,
     total_amount: bk.total_amount,
-    room_selection: bk.room_selection,
-    extras_selection: bk.extras_selection,
+    // extras_selection is nullable in the DB (no extras purchased -> NULL);
+    // room_selection is NOT NULL there, but both are guarded the same way
+    // the customer-facing invoice-service already does, so the invoice page
+    // never has to `.map()` over a null field.
+    room_selection: bk.room_selection ?? [],
+    extras_selection: bk.extras_selection ?? [],
     discount_amount: bk.discount_amount || null,
     discount_code_id: bk.discount_code_id || null,
     created_at: bk.created_at,

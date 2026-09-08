@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { bookingReturnBaseFor } from '@/lib/utils/booking-domain-utils';
 
 import {
   BookingConfigError,
@@ -42,6 +43,7 @@ interface BookingRecord {
 interface OrganizationRecord {
   stripe_account_id: string | null;
   company_name: string;
+  slug: string | null;
 }
 
 export async function processCheckout(params: CheckoutParams): Promise<CheckoutResult> {
@@ -72,7 +74,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
     paymentAmount,
     paymentMethodTypes,
     customerEmail,
-    baseUrl: params.baseUrl,
+    returnBaseUrl: bookingReturnBaseFor(params.bookingHost, organization.slug) ?? params.baseUrl,
     paymentMethod: params.paymentMethod,
   });
 
@@ -109,7 +111,7 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('organizations')
-    .select('stripe_account_id, company_name')
+    .select('stripe_account_id, company_name, slug')
     .eq('id', organizationId)
     .single();
 
@@ -185,7 +187,9 @@ interface CreateStripeSessionInput {
   paymentAmount: number;
   paymentMethodTypes: StripePaymentMethodType[];
   customerEmail: string | null;
-  baseUrl: string;
+  // Already org-scoped or custom-domain-branded where applicable — the
+  // /booking/... suffix is appended verbatim (see bookingReturnBaseFor).
+  returnBaseUrl: string;
   paymentMethod: string | undefined;
 }
 
@@ -207,8 +211,8 @@ function buildStripeSessionParams(
     },
     line_items: [buildLineItem(input)],
     mode: 'payment',
-    success_url: `${input.baseUrl}/booking/success?booking_id=${input.booking.id}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${input.baseUrl}/booking/cancel?booking_id=${input.booking.id}`,
+    success_url: `${input.returnBaseUrl}/booking/success?booking_id=${input.booking.id}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${input.returnBaseUrl}/booking/cancel?booking_id=${input.booking.id}`,
     customer_email: input.customerEmail || undefined,
     metadata: buildSessionMetadata(input),
   };

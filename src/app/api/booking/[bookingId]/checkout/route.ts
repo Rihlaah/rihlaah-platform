@@ -6,7 +6,7 @@ import { rateLimit } from '@/lib/helpers/rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { processCheckout } from '@/lib/services/booking/booking-checkout-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
-import { bookingBaseUrlFor } from '@/lib/utils/booking-domain-utils';
+import { bookingHostFromHeaders } from '@/lib/utils/booking-domain-utils';
 import { checkoutSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -49,15 +49,16 @@ export async function POST(
       return apiError(API_ERRORS.VALIDATION, 400);
     }
 
-    // Bookings made on a booking host must return there after Stripe;
-    // bookings made on the legacy app.../book/... URLs keep the app host.
-    const baseUrl =
-      bookingBaseUrlFor(req.headers.get('host')) ??
-      (process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin);
+    // Bookings made on a booking host must return there after Stripe; bookings
+    // made on the legacy app.../book/... URLs keep the app host. The Origin
+    // header outranks Host so a partner's reverse-proxied domain (where Host
+    // names our proxy target) still gets its own branded return URLs.
+    const bookingHost = bookingHostFromHeaders(req.headers.get('origin'), req.headers.get('host'));
     const result = await processCheckout({
       bookingId,
       paymentMethod: validation.data.payment_method,
-      baseUrl,
+      baseUrl: process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin,
+      bookingHost,
     });
 
     return NextResponse.json(result);
