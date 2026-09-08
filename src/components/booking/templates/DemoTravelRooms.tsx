@@ -6,12 +6,14 @@ import { DT_COLORS, DT_ROOM_FALLBACKS } from './DemoTravelTheme';
 import { CheckLine, formatEuro, GreenStar, SectionHeading, Stepper } from './DemoTravelUi';
 
 import type { RoomTypeItem } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
+import type { EventType } from '@/hooks/useBookingAnalytics';
 
 interface DemoTravelRoomsProps {
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
   handleRoomChange: (roomId: string, delta: number) => void;
   isSoldOut: boolean;
+  trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
 function roomImage(room: RoomTypeItem, index: number): string {
@@ -94,6 +96,21 @@ function RoomCard(props: RoomCardProps) {
   );
 }
 
+function buildRoomIncrementHandler(props: DemoTravelRoomsProps, room: RoomTypeItem) {
+  return () => {
+    props.handleRoomChange(room.id, 1);
+    if (props.trackEvent) {
+      props
+        .trackEvent('interaction_rooms', {
+          roomTypeCountId: room.id,
+          roomType: room.room_type,
+          delta: 1,
+        })
+        .catch(() => {});
+    }
+  };
+}
+
 export default function DemoTravelRooms(props: DemoTravelRoomsProps) {
   return (
     <section>
@@ -105,7 +122,7 @@ export default function DemoTravelRooms(props: DemoTravelRoomsProps) {
             room={room}
             index={index}
             value={props.selectedRooms[room.id] || 0}
-            onIncrement={() => props.handleRoomChange(room.id, 1)}
+            onIncrement={buildRoomIncrementHandler(props, room)}
             onDecrement={() => props.handleRoomChange(room.id, -1)}
             isSoldOut={props.isSoldOut}
           />
