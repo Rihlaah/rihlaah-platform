@@ -68,19 +68,35 @@ function parseActivePersons(personsConfig: PersonConfig[] | string | null): Pers
     });
 }
 
+// Price-list row (spec: sub-items in the "Uw selectie" panel render at
+// 18px / weight 500 -- e.g. day count / dates).
 function SummaryRow({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="flex items-center justify-between text-sm" style={{ color: DT_COLORS.dark }}>
+    <div
+      className="flex items-center justify-between text-[18px] font-medium"
+      style={{ color: DT_COLORS.dark }}
+    >
       <span className="opacity-70">{label}</span>
-      <span className="font-medium">{value}</span>
+      <span>{value}</span>
     </div>
   );
 }
 
-function SummaryGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function SummaryGroup({
+  title,
+  large = false,
+  children,
+}: {
+  title: string;
+  large?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="mt-5">
-      <div className="mb-2 text-sm font-bold" style={{ color: DT_COLORS.dark }}>
+      <div
+        className={large ? 'mb-2 text-[24px] font-bold' : 'mb-2 text-sm font-bold'}
+        style={{ color: DT_COLORS.dark }}
+      >
         {title}
       </div>
       <div className="space-y-1.5">{children}</div>
@@ -88,9 +104,12 @@ function SummaryGroup({ title, children }: { title: string; children: React.Reac
   );
 }
 
+// The "Vertrekdatum" sub-heading inside this panel is deliberately bolder +
+// smaller than the outer "1. Vertrekdatum" section heading: 24px / weight 700
+// vs. the outer heading's 20px / weight 500 (spec §1).
 function TripDatesGroup(props: DemoTravelSummaryProps) {
   return (
-    <SummaryGroup title="Vertrekdatum">
+    <SummaryGroup title="Vertrekdatum" large>
       <SummaryRow label="Aantal dagen:" value={props.durationDays} />
       <SummaryRow label="Heenreis:" value={props.startDate ?? '-'} />
       <SummaryRow label="Terugreis:" value={props.endDate ?? '-'} />
@@ -354,8 +373,11 @@ export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
 
   return (
     <aside className="rounded-2xl bg-white p-6 shadow-sm lg:sticky lg:top-6">
+      {/* h2 global token, unmodified by any widget override on the real site:
+          50px / weight 400 / line-height 1.1 / letter-spacing -0.05em,
+          scaling down at the 1024px/767px breakpoints (spec §1). */}
       <h2
-        className="border-b border-dashed pb-3 text-xl font-bold"
+        className="border-b border-dashed pb-3 text-[35px] leading-[1.1] font-normal tracking-[-0.05em] sm:text-[40px] lg:text-[50px]"
         style={{ color: DT_COLORS.dark, borderColor: DT_COLORS.goldLight }}
       >
         Uw selectie

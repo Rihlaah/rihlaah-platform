@@ -47,13 +47,14 @@ export function PlaneIcon({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
+// Amenity check-line text: 16px / weight 500 / line-height 1em / #231F20 (spec §8.2).
 export function CheckLine({ text, bold = false }: { text: string; bold?: boolean }) {
   return (
     <div className="flex items-start gap-2">
       <GoldCheck className="mt-0.5 h-4 w-4" />
       <span
-        className={`text-sm leading-snug ${bold ? 'font-medium' : ''}`}
-        style={{ color: DT_COLORS.dark }}
+        className="text-[16px] leading-[1]"
+        style={{ color: DT_COLORS.dark, fontWeight: bold ? 700 : 500 }}
       >
         {text}
       </span>
@@ -129,9 +130,10 @@ export function ToggleSwitch({
   );
 }
 
+// "1. Vertrekdatum" style section heading: 20px / weight 500 (spec §1, h3 override).
 export function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-5 text-2xl font-bold" style={{ color: DT_COLORS.dark }}>
+    <h2 className="mb-5 text-[20px] leading-[1.1] font-medium" style={{ color: DT_COLORS.dark }}>
       {children}
     </h2>
   );

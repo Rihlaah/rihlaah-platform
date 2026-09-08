@@ -39,12 +39,13 @@ function RoomCardInfo({ room }: { room: RoomTypeItem }) {
   return (
     <div className="flex-1">
       <div className="flex items-center gap-1.5">
-        <GreenStar className="h-3.5 w-3.5" />
-        <span className="text-xs font-medium" style={{ color: DT_COLORS.dark }}>
+        <GreenStar className="h-[18px] w-[18px]" />
+        <span className="text-[18px] font-medium" style={{ color: DT_COLORS.dark }}>
           5 sterren
         </span>
       </div>
-      <div className="mt-1 text-lg font-bold" style={{ color: DT_COLORS.dark }}>
+      {/* Room title: 25px / weight 700 (spec §8.2) */}
+      <div className="mt-1 text-[25px] font-bold" style={{ color: DT_COLORS.dark }}>
         {room.room_type}
       </div>
       <div className="mt-2 space-y-1.5">
@@ -63,7 +64,7 @@ function RoomCardActions({ room, value, onIncrement, onDecrement, isSoldOut }: R
         <div className="text-xl font-bold" style={{ color: DT_COLORS.dark }}>
           € {formatEuro(room.price_per_person || 0)}
         </div>
-        <div className="text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
+        <div className="text-[16px] opacity-60" style={{ color: DT_COLORS.dark }}>
           Per persoon
         </div>
       </div>

@@ -134,12 +134,12 @@ function SuperDealBox({
         >
           {isSoldOut ? 'Uitverkocht' : promotionLabel}
         </div>
-        <div className="mt-0.5 text-xs" style={{ color: DT_COLORS.dark }}>
+        <div className="mt-0.5 text-[16px]" style={{ color: DT_COLORS.dark }}>
           Volledig verzorgde umrah
         </div>
       </div>
       <div className="text-right">
-        <div className="text-xs" style={{ color: DT_COLORS.dark }}>
+        <div className="text-[16px]" style={{ color: DT_COLORS.dark }}>
           Vanaf p.p.
         </div>
         <div
@@ -177,7 +177,12 @@ function scrollToBooking() {
 function HeroBookingCard(props: DemoTravelHeroProps) {
   return (
     <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
-      <h1 className="text-2xl leading-snug font-bold sm:text-3xl" style={{ color: DT_COLORS.dark }}>
+      {/* Product h1 renders at the h3 size token on the reference site: 38px /
+          weight 500 / line-height 1.1 desktop, ~28px on mobile (spec §1). */}
+      <h1
+        className="text-[28px] leading-[1.1] font-medium sm:text-[38px]"
+        style={{ color: DT_COLORS.dark }}
+      >
         {props.tripName}
       </h1>
       <ReviewLine />

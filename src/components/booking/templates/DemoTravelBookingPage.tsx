@@ -19,6 +19,7 @@ import DemoTravelRooms from './DemoTravelRooms';
 import DemoTravelStep2 from './DemoTravelStep2';
 import DemoTravelSummary from './DemoTravelSummary';
 import DemoTravelTabs, { type DemoTab } from './DemoTravelTabs';
+import { DT_COLORS } from './DemoTravelTheme';
 import { metropolis } from './MetropolisFont';
 
 import type {
@@ -287,7 +288,16 @@ export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps)
   const [activeTab, setActiveTab] = useState<DemoTab>('booking');
 
   return (
-    <div className={`min-h-screen bg-white ${metropolis.className}`}>
+    <div
+      className={`min-h-screen ${metropolis.className}`}
+      style={{
+        backgroundColor: DT_COLORS.cream,
+        fontSize: '18px',
+        lineHeight: 1.5,
+        letterSpacing: '-0.02em',
+        color: DT_COLORS.muted,
+      }}
+    >
       <DemoTravelHeader org={props.org} />
       <DemoTravelHero
         tripName={props.trip.trip_name}

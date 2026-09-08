@@ -77,7 +77,7 @@ function ExtraCardPrice({ price, perBooking }: { price: number; perBooking: bool
       <div className="text-xl font-bold" style={{ color: DT_COLORS.dark }}>
         € {formatEuro(price)}
       </div>
-      <div className="text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
+      <div className="text-[16px] opacity-60" style={{ color: DT_COLORS.dark }}>
         {perBooking ? 'Per boeking' : 'Per persoon'}
       </div>
     </div>
