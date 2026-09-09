@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 
 import DOMPurify from 'dompurify';
 
@@ -482,6 +482,7 @@ function buildHandlerDeps(params: {
   props: ReturnType<typeof applyTabNavigationDefaults>;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   router: ReturnType<typeof useRouter>;
+  orgSlug?: string;
 }) {
   const { bookingState, props } = params;
   return {
@@ -517,6 +518,7 @@ function buildHandlerDeps(params: {
     extras: props.extras,
     trackEvent: params.trackEvent,
     router: params.router,
+    orgSlug: params.orgSlug,
   };
 }
 
@@ -572,6 +574,7 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
   const props = applyTabNavigationDefaults(rawProps);
   const bookingState = useBookingFormState({ personsConfig: props.personsConfig });
   const router = useRouter();
+  const { orgSlug } = useParams<{ orgSlug?: string }>();
   // Same pricing formula used at actual booking submission time (see
   // useBookingFlow.tsx's createBooking) — reused here purely to give the GA
   // funnel mirror a "value" for begin_checkout/add_payment_info/purchase_attempt.
@@ -588,7 +591,7 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
   });
 
   const handlers = useBookingHandlers(
-    buildHandlerDeps({ bookingState, props, trackEvent, router }),
+    buildHandlerDeps({ bookingState, props, trackEvent, router, orgSlug }),
   );
   const timeline = computeTimelineData(props);
   const tabInput = collectBookingTabInput(props, timeline, trackEvent);

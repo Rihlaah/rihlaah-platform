@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { toast } from 'sonner';
 
+import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
@@ -320,6 +321,9 @@ export function useBookingHandlers(deps: {
   extras: ExtraItem[];
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   router: ReturnType<typeof useRouter>;
+  // The [orgSlug] route param; scopes the cash result page on the shared
+  // booking hosts (see bookingResultPathFor).
+  orgSlug?: string;
 }) {
   function updateTraveler(name: string, delta: number) {
     const current = deps.travelers[name] || 0;
@@ -497,7 +501,12 @@ export function useBookingHandlers(deps: {
       const isCash =
         deps.paymentProvider === 'cash' || deps.paymentProvider === 'Contant betalen op kantoor';
       if (isCash) {
-        deps.router.push(`/booking/success?booking_id=${bookingId}&method=cash`);
+        const successPath = bookingResultPathFor({
+          host: window.location.hostname,
+          orgSlug: deps.orgSlug,
+          page: 'success',
+        });
+        deps.router.push(`${successPath}?booking_id=${bookingId}&method=cash`);
         return;
       }
       await redirectToCheckout(bookingId);
