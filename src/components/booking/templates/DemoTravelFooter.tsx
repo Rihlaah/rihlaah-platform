@@ -53,7 +53,7 @@ function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
       {org.phone && (
         <a
           href={`tel:${org.phone.replace(/\s/g, '')}`}
-          className="mt-[30px] inline-flex items-center gap-[10px] rounded-[15px] px-[25px] py-[15px] text-[18px] leading-[18px] font-medium tracking-[0.01em] transition-transform duration-200 hover:-translate-y-0.5"
+          className="mt-[30px] inline-flex h-12 items-center gap-[10px] rounded-[15px] px-[25px] text-[18px] leading-[18px] font-medium tracking-[0.01em] whitespace-nowrap transition-transform duration-200 hover:-translate-y-0.5"
           style={{ backgroundColor: DT_COLORS.creamDeep, color: DT_COLORS.dark }}
         >
           <PhoneIcon className="h-6 w-6" />

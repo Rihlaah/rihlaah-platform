@@ -176,14 +176,12 @@ function SpinnerButton({
   top,
   onClick,
   disabled,
-  dimmed = false,
   label,
   children,
 }: {
   top: string;
   onClick: () => void;
   disabled: boolean;
-  dimmed?: boolean;
   label: string;
   children: React.ReactNode;
 }) {
@@ -194,7 +192,6 @@ function SpinnerButton({
       disabled={disabled}
       aria-label={label}
       className={`absolute left-[51px] flex h-[25px] w-[25px] items-center justify-center rounded-[8px] text-black transition-opacity hover:opacity-60 disabled:cursor-not-allowed ${top}`}
-      style={{ opacity: dimmed ? 0.3 : undefined }}
     >
       {children}
     </button>
@@ -223,7 +220,6 @@ export function Stepper({ value, onIncrement, onDecrement, disabled = false }: S
         top="top-[36px]"
         onClick={onDecrement}
         disabled={disabled || value <= 0}
-        dimmed={value <= 0}
         label="Verlagen"
       >
         <ChevronDown className="h-5 w-5" strokeWidth={2.5} />

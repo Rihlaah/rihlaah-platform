@@ -17,9 +17,9 @@ export const DT_COLORS = {
   rule: '#808080', // 2px separator inside the totals box
 } as const;
 
-// Elementor page container on the reference site: max-width 1400px with a
-// 50px gutter on desktop (1340px of content at 1440px wide) — card #198.
-export const DT_CONTAINER = 'mx-auto w-full max-w-[1400px] px-5 lg:px-[50px]';
+// Elementor page container on the reference site: 1400px of content at most
+// inside a 50px gutter (1340px of content at 1440px wide) — card #198.
+export const DT_CONTAINER = 'mx-auto w-full max-w-[1500px] px-5 lg:px-[50px]';
 
 // Loop-item card shadow (room / extras cards) and its offset sibling used by
 // the persons rows and the "Uw selectie" panel.
@@ -30,7 +30,7 @@ export const DT_PANEL_SHADOW = '4px 4px 93px 10px rgba(0,0,0,0.09)';
 // Global .elementor-button token: radius 15px, padding 15px 25px, 18px / 500 /
 // 0.01em, no hover color change -- just a float lift.
 export const DT_BUTTON_CLASS =
-  'rounded-[15px] px-[25px] py-[15px] text-[18px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5';
+  'rounded-[15px] px-[25px] py-[15px] text-[18px] leading-[18px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5';
 
 export const DT_ASSETS = '/checkout-templates/demo-travel';
 
