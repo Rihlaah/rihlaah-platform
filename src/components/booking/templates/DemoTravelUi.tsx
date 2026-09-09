@@ -172,39 +172,62 @@ interface StepperProps {
   disabled?: boolean;
 }
 
-// Global input token: creamPale bg, transparent border, 20px radius, gold
-// border on focus (spec §3) -- the stepper's chrome matches every other
-// input on the reference site.
+function SpinnerButton({
+  top,
+  onClick,
+  disabled,
+  dimmed = false,
+  label,
+  children,
+}: {
+  top: string;
+  onClick: () => void;
+  disabled: boolean;
+  dimmed?: boolean;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={`absolute left-[51px] flex h-[25px] w-[25px] items-center justify-center rounded-[8px] text-black transition-opacity hover:opacity-60 disabled:cursor-not-allowed ${top}`}
+      style={{ opacity: dimmed ? 0.3 : undefined }}
+    >
+      {children}
+    </button>
+  );
+}
+
+// Reference number spinner (card #214): an 85x66 creamPale field, 20px
+// radius, transparent 1px border (gold on focus), the value 24px / 700 at
+// 12px from the left, and 25px chevron buttons stacked at the right edge.
 export function Stepper({ value, onIncrement, onDecrement, disabled = false }: StepperProps) {
   return (
     <div
-      className={`flex items-center gap-3 rounded-[20px] border border-transparent px-4 py-2 select-none focus-within:border-[#D2B252] ${disabled ? 'opacity-50' : ''}`}
+      className={`relative h-[66px] w-[85px] shrink-0 rounded-[20px] border border-transparent select-none focus-within:border-[#D2B252] ${disabled ? 'opacity-50' : ''}`}
       style={{ backgroundColor: DT_COLORS.creamPale }}
     >
-      <span className="min-w-5 text-center text-lg font-bold" style={{ color: DT_COLORS.dark }}>
+      <span
+        className="absolute top-[14px] left-3 text-[24px] leading-[36px] font-bold"
+        style={{ color: DT_COLORS.dark }}
+      >
         {value}
       </span>
-      <div className="flex flex-col">
-        <button
-          type="button"
-          onClick={onIncrement}
-          disabled={disabled}
-          aria-label="Verhogen"
-          className="transition-opacity hover:opacity-60 disabled:cursor-not-allowed"
-        >
-          <ChevronUp className="h-4 w-4" style={{ color: DT_COLORS.dark }} />
-        </button>
-        <button
-          type="button"
-          onClick={onDecrement}
-          disabled={disabled || value <= 0}
-          aria-label="Verlagen"
-          className="transition-opacity hover:opacity-60 disabled:cursor-not-allowed"
-          style={{ opacity: value <= 0 ? 0.3 : undefined }}
-        >
-          <ChevronDown className="h-4 w-4" style={{ color: DT_COLORS.dark }} />
-        </button>
-      </div>
+      <SpinnerButton top="top-[7px]" onClick={onIncrement} disabled={disabled} label="Verhogen">
+        <ChevronUp className="h-5 w-5" strokeWidth={2.5} />
+      </SpinnerButton>
+      <SpinnerButton
+        top="top-[36px]"
+        onClick={onDecrement}
+        disabled={disabled || value <= 0}
+        dimmed={value <= 0}
+        label="Verlagen"
+      >
+        <ChevronDown className="h-5 w-5" strokeWidth={2.5} />
+      </SpinnerButton>
     </div>
   );
 }
@@ -236,10 +259,73 @@ export function ToggleSwitch({
   );
 }
 
-// "1. Vertrekdatum" style section heading: 20px / weight 500 (spec §1, h3 override).
-export function SectionHeading({ children }: { children: React.ReactNode }) {
+interface GoldChoiceProps {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+}
+
+// 24px rounded square (8px radius): pale gold while idle, solid gold with a
+// white tick once checked -- the reference's custom checkbox (card #220).
+export function GoldCheckbox({ checked, onChange, label }: GoldChoiceProps) {
   return (
-    <h2 className="mb-5 text-[20px] leading-[1.1] font-medium" style={{ color: DT_COLORS.dark }}>
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors"
+      style={{ backgroundColor: checked ? DT_COLORS.gold : DT_COLORS.checkIdle }}
+    >
+      {checked && (
+        <span
+          aria-hidden="true"
+          className="absolute top-[3px] left-[8px] h-[15px] w-[7px] rotate-45 border-r-2 border-b-2 border-white"
+        />
+      )}
+    </button>
+  );
+}
+
+// Same square, but a radio: selecting shows a white dot and the choice can
+// only be moved to the sibling option, never cleared (card #212).
+export function GoldRadio({ checked, onChange, label }: GoldChoiceProps) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => !checked && onChange(true)}
+      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors"
+      style={{ backgroundColor: checked ? DT_COLORS.gold : DT_COLORS.checkIdle }}
+    >
+      {checked && (
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+        />
+      )}
+    </button>
+  );
+}
+
+// "1. Vertrekdatum" style section heading: the reference h3 token, 38px /
+// weight 500 / line-height 1.1 (card #205). The gap to the content below
+// differs per section on the reference, hence the spacing prop.
+export function SectionHeading({
+  children,
+  spacing = 30,
+}: {
+  children: React.ReactNode;
+  spacing?: number;
+}) {
+  return (
+    <h2
+      className="text-[28px] leading-[1.1] font-medium sm:text-[38px]"
+      style={{ color: DT_COLORS.dark, marginBottom: spacing }}
+    >
       {children}
     </h2>
   );
