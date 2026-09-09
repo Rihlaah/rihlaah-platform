@@ -4,11 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
+import { type DiscountValidationState, useDiscountValidation } from '@/hooks/useDiscountValidation';
 
-import DemoTravelDeparture, {
-  type SiblingTrip,
-  type TemplateFlightItem,
-} from './DemoTravelDeparture';
+import DemoTravelDeparture, { type TemplateFlightItem } from './DemoTravelDeparture';
 import DemoTravelExtras from './DemoTravelExtras';
 import DemoTravelFooter from './DemoTravelFooter';
 import DemoTravelHeader, { type DemoTravelOrgInfo } from './DemoTravelHeader';
@@ -43,6 +41,18 @@ interface FaqItem {
 interface ModalConfig {
   promotion_label?: string;
   [key: string]: string | undefined;
+}
+
+// Part of the CustomCheckoutTemplateProps contract. This template no longer
+// renders the "Andere reisdata" list (Trello #207), so the value is accepted
+// but unused here.
+export interface SiblingTrip {
+  slug: string;
+  tripName: string;
+  startDate: string;
+  endDate: string;
+  durationDays: number;
+  minPrice: number | null;
 }
 
 export interface DemoTravelBookingPageProps {
@@ -170,8 +180,6 @@ function StepOneSections({
         endDate={props.trip.end_date}
         durationDays={props.durationDays}
         flights={props.flights}
-        siblingTrips={props.siblingTrips}
-        orgSlug={props.orgSlug}
       />
       <DemoTravelPersons
         personsConfig={props.personsConfig}
@@ -203,9 +211,10 @@ interface TabContentContext {
   state: BookingState;
   handlers: ReturnType<typeof useBookingHandlers>;
   trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
+  discount: DiscountValidationState;
 }
 
-function StepTwoContent({ props, state, handlers, trackEvent }: TabContentContext) {
+function StepTwoContent({ props, state, handlers, trackEvent, discount }: TabContentContext) {
   function handleBackToOverview() {
     state.setBookingStep(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -223,16 +232,21 @@ function StepTwoContent({ props, state, handlers, trackEvent }: TabContentContex
       onBook={handlers.submitBooking}
       validationErrorTerms={state.validationErrors.terms}
       onBack={handleBackToOverview}
+      discount={discount}
       trackEvent={trackEvent}
     />
   );
 }
 
+// Reference layout: 793 / 529 columns with an 18px gutter. On step 1 the
+// "Uw selectie" panel top-aligns with the first card, not with the "1.
+// Vertrekdatum" heading above it (Trello #204) -- the heading is 42px tall
+// with a 30px gap, hence the 72px offset.
 function BookingTabContent(context: TabContentContext) {
   const { props, state, handlers, trackEvent } = context;
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-5">
-      <div className="lg:col-span-3">
+    <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[793fr_529fr]">
+      <div>
         {state.bookingStep === 1 ? (
           <StepOneSections
             props={props}
@@ -244,7 +258,7 @@ function BookingTabContent(context: TabContentContext) {
           <StepTwoContent {...context} />
         )}
       </div>
-      <div className="lg:col-span-2">
+      <div className={state.bookingStep === 1 ? 'lg:mt-[72px]' : ''}>
         <DemoTravelSummary {...buildSummaryProps(context)} />
       </div>
     </div>
@@ -271,42 +285,58 @@ function buildSummaryProps({ props, state, handlers, trackEvent }: TabContentCon
     setBookingStep: state.setBookingStep,
     paymentRegulation: state.paymentRegulation,
     setPaymentRegulation: state.setPaymentRegulation,
-    tripId: props.tripId,
-    organizationId: props.organizationId,
-    discountCodeId: state.discountCodeId,
     discountAmount: state.discountAmount,
-    setDiscountCodeId: state.setDiscountCodeId,
-    setDiscountAmount: state.setDiscountAmount,
     isSoldOut: props.isSoldOut,
     trackEvent,
   };
 }
 
-function buildDemoTravelGaConfig(props: DemoTravelBookingPageProps, state: BookingState) {
+function buildDemoTravelGaConfig(props: DemoTravelBookingPageProps, bookingTotal: number) {
   // Same pricing formula as TabNavigation.tsx's default checkout flow — just
   // gives the GA funnel mirror a "value" for
   // begin_checkout/add_payment_info/purchase_attempt. mirrorPageView is left
   // at its default (true): this template renders instead of
   // DesktopBookingView/MobileBookingView, never alongside them, so there's
   // no sibling instance to double-count view_item against.
-  const { total: bookingTotal } = calculateBookingPrices({
-    selectedRooms: state.selectedRooms,
-    selectedExtras: state.selectedExtras,
-    roomtypes: props.roomtypes,
-    extras: props.extras,
-  });
   return { tripSlug: props.tripSlug, tripName: props.trip.trip_name, bookingTotal };
+}
+
+// The discount code is entered on step 2 (Trello #213) but its state has to
+// outlive the step switch, so the validation hook lives here and is handed
+// down to both the step-2 field and (as the amount) the summary panel.
+function useTemplateDiscount(
+  props: DemoTravelBookingPageProps,
+  state: BookingState,
+  subTotal: number,
+): DiscountValidationState {
+  return useDiscountValidation({
+    organizationId: props.organizationId,
+    tripId: props.tripId,
+    subTotal,
+    paxCount: Object.values(state.travelers).reduce((sum, count) => sum + count, 0),
+    discountCodeId: state.discountCodeId,
+    setDiscountCodeId: state.setDiscountCodeId,
+    setDiscountAmount: state.setDiscountAmount,
+  });
 }
 
 export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps) {
   const state = useBookingFormState({ personsConfig: props.personsConfig });
   const router = useRouter();
+  const { subTotal, total } = calculateBookingPrices({
+    selectedRooms: state.selectedRooms,
+    selectedExtras: state.selectedExtras,
+    roomtypes: props.roomtypes,
+    extras: props.extras,
+  });
   const { trackEvent } = useBookingAnalytics(
     props.tripId || '',
-    buildDemoTravelGaConfig(props, state),
+    buildDemoTravelGaConfig(props, total),
   );
   const handlers = useBookingHandlers(buildHandlerDeps({ props, state, trackEvent, router }));
+  const discount = useTemplateDiscount(props, state, subTotal);
   const [activeTab, setActiveTab] = useState<DemoTab>('booking');
+  const context = { props, state, handlers, trackEvent, discount };
 
   return (
     <div
@@ -332,14 +362,7 @@ export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps)
       />
       <DemoTravelTabs activeTab={activeTab} setActiveTab={setActiveTab} />
       <main className={`${DT_CONTAINER} pt-20 pb-[90px]`}>
-        {activeTab === 'booking' && (
-          <BookingTabContent
-            props={props}
-            state={state}
-            handlers={handlers}
-            trackEvent={trackEvent}
-          />
-        )}
+        {activeTab === 'booking' && <BookingTabContent {...context} />}
         {activeTab === 'info' && <InfoPanel longInfo={props.longInfo} />}
         {activeTab === 'photos' && <PhotosPanel />}
         {activeTab === 'faq' && <FaqPanel faq={props.faq ?? undefined} />}

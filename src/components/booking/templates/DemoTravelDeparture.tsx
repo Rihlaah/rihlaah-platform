@@ -1,13 +1,7 @@
 'use client';
 
 import { DT_ASSETS, DT_COLORS } from './DemoTravelTheme';
-import {
-  AankomstIcon,
-  formatEuro,
-  GoldPlanePill,
-  SectionHeading,
-  VertrekIcon,
-} from './DemoTravelUi';
+import { AankomstIcon, GoldPlanePill, SectionHeading, VertrekIcon } from './DemoTravelUi';
 
 export interface TemplateFlightItem {
   flight_type?: string;
@@ -20,23 +14,12 @@ export interface TemplateFlightItem {
   [key: string]: unknown;
 }
 
-export interface SiblingTrip {
-  slug: string;
-  tripName: string;
-  startDate: string;
-  endDate: string;
-  durationDays: number;
-  minPrice: number | null;
-}
-
 interface DemoTravelDepartureProps {
   tripName: string;
   startDate: string;
   endDate: string;
   durationDays: number;
   flights: TemplateFlightItem[];
-  siblingTrips: SiblingTrip[];
-  orgSlug: string;
 }
 
 function isOutbound(flight: TemplateFlightItem): boolean {
@@ -83,8 +66,7 @@ function computeDurationLabel(
   return `${hours}u ${minutes.toString().padStart(2, '0')}m`;
 }
 
-// Dotted leader lines are the muted body-text color at ~40% opacity (spec's
-// "1px dotted #6A6965 at ~40% opacity").
+// Dotted / dashed rules are the muted body-text color at ~40% opacity.
 const DOTTED_LINE_COLOR = `${DT_COLORS.muted}66`;
 
 // Airport strings sometimes carry a " - <full name>" suffix (e.g.
@@ -98,23 +80,28 @@ function shortAirportLabel(airport: string | undefined): string | undefined {
   return airport.split(' - ')[0];
 }
 
-// Top-zone date row: a dotted leader line (hidden on mobile, where dates
-// stack below the title instead) stretching up to a right-aligned gold
-// plane pill + date.
-function DateRow({ direction, date }: { direction: 'outbound' | 'return'; date: string }) {
+// Date list item on the reference (card #206): gold plane pill + 20px / 500
+// date, right-aligned, 5px bottom padding, and a 1px dashed rule under
+// every item but the last.
+function DateRow({
+  direction,
+  date,
+  divider = false,
+}: {
+  direction: 'outbound' | 'return';
+  date: string;
+  divider?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3">
-      <span
-        className="hidden h-0 flex-1 border-t border-dotted sm:inline-block"
-        style={{ borderColor: DOTTED_LINE_COLOR }}
-      />
-      <span className="flex shrink-0 items-center gap-2">
-        <GoldPlanePill direction={direction} className="h-[14px] w-[23px]" />
-        <span className="text-[18px] font-medium" style={{ color: DT_COLORS.dark }}>
-          {date}
-        </span>
+    <li
+      className="flex items-center gap-2 pb-[5px] sm:justify-end"
+      style={divider ? { borderBottom: `1px dashed ${DOTTED_LINE_COLOR}` } : undefined}
+    >
+      <GoldPlanePill direction={direction} className="h-[17px] w-[28px]" />
+      <span className="text-[20px] leading-[27px] font-medium" style={{ color: DT_COLORS.dark }}>
+        {date}
       </span>
-    </div>
+    </li>
   );
 }
 
@@ -293,118 +280,61 @@ function FlightLegsGrid({
   );
 }
 
-// The reference site's two-tone "Vertrekdatum" card (spec §4/§7): a white
-// top zone (trip name + outbound/return dates) that reads as its OWN
-// rounded card -- shadow, gold accent bar on its right edge, proud of what
-// sits beneath it -- stacked over a separate light-greige card for the two
-// flight legs, whose top edge tucks ~10px behind the white card (a negative
-// margin pulls it up) so the two read as one seamed band rather than one
-// flush block.
+// Top zone of the reference "Vertrekdatum" card (card #206): white, 44px
+// padding, 10px radius, a 9px gold right border, a 26px / 700 title, then
+// the trip name (24px / 500, wrapping in its own ~half-width column) with
+// "N dagen" underneath, and the two dates in a list on the right.
 function SelectedPeriodCard(props: DemoTravelDepartureProps) {
-  const hasFlights = props.flights.length > 0;
   return (
-    <div>
-      <div
-        className="relative z-10 overflow-hidden rounded-[20px] p-6"
-        style={{
-          backgroundColor: DT_COLORS.white,
-          boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)',
-        }}
-      >
-        <div
-          className="absolute top-0 right-0 h-full w-2"
-          style={{ backgroundColor: DT_COLORS.gold }}
-        />
-        <div className="flex flex-col gap-5 pr-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-          <div className="shrink-0">
-            <div className="text-[18px] font-bold" style={{ color: DT_COLORS.dark }}>
-              Je geselecteerde &lsquo;umrah periode
-            </div>
-            <div
-              className="mt-1 text-[22px] font-medium sm:text-[24px]"
-              style={{ color: DT_COLORS.dark }}
-            >
-              {props.tripName}
-            </div>
-            <div className="mt-1 text-sm" style={{ color: DT_COLORS.muted }}>
-              {props.durationDays} dagen
-            </div>
+    <div
+      className="relative z-10 rounded-[10px] border-r-[9px] bg-white p-6 sm:p-[44px]"
+      style={{ borderColor: DT_COLORS.gold, boxShadow: '0px 4px 90px 10px rgba(0,0,0,0.05)' }}
+    >
+      <h5 className="text-[26px] leading-[1.1] font-bold" style={{ color: DT_COLORS.dark }}>
+        Je geselecteerde &lsquo;umrah periode
+      </h5>
+      <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:justify-between">
+        <div className="sm:w-[47%]">
+          <div className="text-[24px] leading-[27px] font-medium" style={{ color: DT_COLORS.dark }}>
+            {props.tripName}
           </div>
-          {/* Gold 28x17 date-pill plane icons, mirrored per direction (spec §4/§5). */}
-          <div className="flex flex-col gap-2 sm:min-w-0 sm:flex-1">
-            <DateRow direction="outbound" date={props.startDate} />
-            <DateRow direction="return" date={props.endDate} />
-          </div>
+          <p className="mt-[2px] text-[18px] leading-[27px]" style={{ color: DT_COLORS.dark }}>
+            {props.durationDays} dagen
+          </p>
         </div>
+        <ul className="sm:w-[47%]">
+          <DateRow direction="outbound" date={props.startDate} divider />
+          <DateRow direction="return" date={props.endDate} />
+        </ul>
       </div>
-      {hasFlights && (
-        <div className="-mt-[10px] rounded-b-[20px] p-5" style={{ backgroundColor: '#F5F2E8' }}>
-          <FlightLegsGrid
-            flights={props.flights}
-            startDate={props.startDate}
-            endDate={props.endDate}
-          />
-        </div>
-      )}
     </div>
   );
 }
 
-function SiblingTripCard({ trip, orgSlug }: { trip: SiblingTrip; orgSlug: string }) {
-  return (
-    <a
-      href={`/book/${orgSlug}/${trip.slug}`}
-      className="block rounded-[10px] bg-white p-4 transition-shadow"
-      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="text-sm font-bold" style={{ color: DT_COLORS.dark }}>
-            {trip.tripName}
-          </div>
-          <div className="mt-1 text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
-            {trip.durationDays} dagen · {trip.startDate} — {trip.endDate}
-          </div>
-        </div>
-        {trip.minPrice !== null && trip.minPrice > 0 && (
-          <div className="text-right whitespace-nowrap">
-            <span className="text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
-              v.a.{' '}
-            </span>
-            <span className="font-bold" style={{ color: DT_COLORS.dark }}>
-              € {formatEuro(trip.minPrice)}
-            </span>
-          </div>
-        )}
-      </div>
-    </a>
-  );
-}
-
-function SiblingTripsList({ trips, orgSlug }: { trips: SiblingTrip[]; orgSlug: string }) {
-  if (trips.length === 0) {
+// The white card sits proud of a light-greige flight strip whose top edge
+// tucks 9px behind it (negative margin), so the two read as one seamed band.
+function FlightStrip(props: DemoTravelDepartureProps) {
+  if (props.flights.length === 0) {
     return null;
   }
   return (
-    <div className="mt-6">
-      <div className="mb-3 text-sm font-bold" style={{ color: DT_COLORS.dark }}>
-        Andere reisdata
-      </div>
-      <div className="space-y-3">
-        {trips.map((trip) => (
-          <SiblingTripCard key={trip.slug} trip={trip} orgSlug={orgSlug} />
-        ))}
-      </div>
+    <div
+      className="-mt-[9px] rounded-b-[20px] px-5 pt-[45px] pb-[35px] sm:px-10"
+      style={{ backgroundColor: DT_COLORS.creamPale }}
+    >
+      <FlightLegsGrid flights={props.flights} startDate={props.startDate} endDate={props.endDate} />
     </div>
   );
 }
 
+// Card #207: the "Andere reisdata" list that used to follow the card is
+// gone -- the reference shows only the selected period.
 export default function DemoTravelDeparture(props: DemoTravelDepartureProps) {
   return (
     <section>
-      <SectionHeading>1. Vertrekdatum</SectionHeading>
+      <SectionHeading spacing={30}>1. Vertrekdatum</SectionHeading>
       <SelectedPeriodCard {...props} />
-      <SiblingTripsList trips={props.siblingTrips} orgSlug={props.orgSlug} />
+      <FlightStrip {...props} />
     </section>
   );
 }

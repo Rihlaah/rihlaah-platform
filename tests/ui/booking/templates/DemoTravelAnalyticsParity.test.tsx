@@ -9,13 +9,6 @@ import DemoTravelSummary, {
   type DemoTravelSummaryProps,
 } from '@/components/booking/templates/DemoTravelSummary';
 
-// DemoTravelSummary applies discount codes through a server action. These
-// tests never trigger that flow, but importing the component still pulls in
-// the action module, so it gets a safe stub instead of a real server call.
-vi.mock('@/lib/actions/validate-discount', () => ({
-  validateDiscountCode: vi.fn(),
-}));
-
 /**
  * Card #185 audit: the DemoTravel checkout template silently dropped 4
  * analytics events the default booking page fires (interaction_persons,
@@ -117,7 +110,7 @@ describe('DemoTravel template analytics parity', () => {
     });
   });
 
-  it('fires interaction_extras with {extraKey, delta} on a toggle-based extra select', async () => {
+  it('fires interaction_extras with {extraKey, delta} on a checkbox-based extra select', async () => {
     const trackEvent = vi.fn().mockResolvedValue(undefined);
     const updateExtra = vi.fn();
 
@@ -131,7 +124,7 @@ describe('DemoTravel template analytics parity', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('switch', { name: 'Selecteer' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Selecteer' }));
 
     const expectedExtraKey = 'extra-0-extra-2';
     expect(updateExtra).toHaveBeenCalledWith(expectedExtraKey, 1);
@@ -141,7 +134,7 @@ describe('DemoTravel template analytics parity', () => {
     });
   });
 
-  it('fires interaction_payment_schedule with {method} on the deposit/full toggle', async () => {
+  it('fires interaction_payment_schedule with {method} on the deposit/full choice', async () => {
     const trackEvent = vi.fn().mockResolvedValue(undefined);
     const setPaymentRegulation = vi.fn();
 
@@ -164,19 +157,14 @@ describe('DemoTravel template analytics parity', () => {
       setBookingStep: vi.fn(),
       paymentRegulation: 'deposit',
       setPaymentRegulation,
-      tripId: 'trip-1',
-      organizationId: 'org-1',
-      discountCodeId: null,
       discountAmount: 0,
-      setDiscountCodeId: vi.fn(),
-      setDiscountAmount: vi.fn(),
       isSoldOut: false,
       trackEvent,
     };
 
     render(<DemoTravelSummary {...summaryProps} />);
 
-    await userEvent.click(screen.getByRole('switch', { name: 'Volledig betalen' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Volledig betalen' }));
 
     expect(setPaymentRegulation).toHaveBeenCalledWith('full');
     expect(trackEvent).toHaveBeenCalledWith('interaction_payment_schedule', { method: 'full' });

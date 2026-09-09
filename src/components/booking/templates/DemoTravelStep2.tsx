@@ -2,9 +2,11 @@
 
 import { ChevronLeft } from 'lucide-react';
 
+import DemoTravelDiscountCode from './DemoTravelDiscountCode';
 import { DT_COLORS } from './DemoTravelTheme';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
+import type { DiscountValidationState } from '@/hooks/useDiscountValidation';
 
 import BookingFormSection from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingFormSection';
 import PaymentSection, {
@@ -22,6 +24,7 @@ interface DemoTravelStep2Props {
   onBook: () => void;
   validationErrorTerms?: string;
   onBack: () => void;
+  discount: DiscountValidationState;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
@@ -44,6 +47,9 @@ export default function DemoTravelStep2(props: DemoTravelStep2Props) {
     <div>
       <BackButton onBack={props.onBack} />
       <BookingFormSection {...props.formState} />
+      <div className="mt-8">
+        <DemoTravelDiscountCode discount={props.discount} />
+      </div>
       <div className="mt-8">
         <PaymentSection
           paymentProviders={props.paymentProviders}
