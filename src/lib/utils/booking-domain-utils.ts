@@ -202,44 +202,6 @@ export function bookingResultPathFor(input: {
   return `/${encodeURIComponent(input.orgSlug)}${barePath}`;
 }
 
-// Canonical org-scoped path for a result page reached on its bare
-// /booking/... form (cash bookings, Stripe sessions created before card
-// #193), or null when the request is fine where it is. The `org` marker query
-// param is only ever set by the middleware rewrite of an already-scoped URL,
-// so its presence means there is nothing to canonicalize — that is what keeps
-// the pages' redirect from looping. Custom domains imply the organization and
-// keep the bare path; non-booking hosts (the app host) are never redirected.
-export function orgScopedBookingResultPath(input: {
-  host: string | null;
-  orgSlug: string | null;
-  page: 'success' | 'cancel';
-  params: Record<string, string | string[] | undefined>;
-}): string | null {
-  if (!input.orgSlug || input.params.org !== undefined) {
-    return null;
-  }
-
-  if (!isBookingHost(input.host) || customBookingDomainOrg(input.host)) {
-    return null;
-  }
-
-  const query = queryStringOf(input.params);
-
-  return `/${encodeURIComponent(input.orgSlug)}/booking/${input.page}${query ? `?${query}` : ''}`;
-}
-
-function queryStringOf(params: Record<string, string | string[] | undefined>): string {
-  const query = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(params)) {
-    if (typeof value === 'string') {
-      query.set(key, value);
-    }
-  }
-
-  return query.toString();
-}
-
 export function bookingOriginFor(appOrigin: string): string | null {
   const url = new URL(appOrigin);
   const isAppHost = url.hostname === APP_APEX_HOST || url.hostname.endsWith(`.${APP_APEX_HOST}`);

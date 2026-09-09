@@ -12,7 +12,6 @@ import {
   customBookingDomainOrg,
   isBookingHost,
   isSharedBookingHost,
-  orgScopedBookingResultPath,
 } from '@/lib/utils/booking-domain-utils';
 
 const CUSTOM_DOMAINS =
@@ -218,52 +217,6 @@ describe('bookingResultPathFor', () => {
     expect(
       bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: undefined, page: 'success' }),
     ).toBe('/booking/success');
-  });
-});
-
-describe('orgScopedBookingResultPath', () => {
-  it('builds the org-scoped path and rebuilds the query from string params', () => {
-    expect(
-      orgScopedBookingResultPath({
-        host: 'book.rihlaah.com',
-        orgSlug: 'umrah-travel',
-        page: 'success',
-        params: { booking_id: 'abc', session_id: 'cs_1', method: ['ideal'], empty: undefined },
-      }),
-    ).toBe('/umrah-travel/booking/success?booking_id=abc&session_id=cs_1');
-  });
-
-  it('returns null once the org marker is already present', () => {
-    expect(
-      orgScopedBookingResultPath({
-        host: 'book.rihlaah.com',
-        orgSlug: 'umrah-travel',
-        page: 'success',
-        params: { org: 'umrah-travel', booking_id: 'abc' },
-      }),
-    ).toBeNull();
-  });
-
-  it('returns null on a non-booking host', () => {
-    expect(
-      orgScopedBookingResultPath({
-        host: 'app.rihlaah.com',
-        orgSlug: 'umrah-travel',
-        page: 'success',
-        params: { booking_id: 'abc' },
-      }),
-    ).toBeNull();
-  });
-
-  it('returns null when there is no org slug', () => {
-    expect(
-      orgScopedBookingResultPath({
-        host: 'book.rihlaah.com',
-        orgSlug: null,
-        page: 'cancel',
-        params: { booking_id: 'abc' },
-      }),
-    ).toBeNull();
   });
 });
 
@@ -616,19 +569,6 @@ describe('custom booking domains', () => {
           page: 'success',
         }),
       ).toBe('/booking/success');
-    });
-  });
-
-  describe('orgScopedBookingResultPath', () => {
-    it('returns null on a registered custom domain — the bare path stays canonical there', () => {
-      expect(
-        orgScopedBookingResultPath({
-          host: 'product.demotravel.nl',
-          orgSlug: 'umrah-travel',
-          page: 'success',
-          params: { booking_id: 'abc' },
-        }),
-      ).toBeNull();
     });
   });
 });

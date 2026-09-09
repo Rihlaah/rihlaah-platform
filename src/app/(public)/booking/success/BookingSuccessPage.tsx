@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { redirectToOrgScopedResultUrl } from '@/lib/utils/booking-result-redirect';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import BookingNotFound from '@/components/public/BookingNotFound';
@@ -386,8 +385,6 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
-
-  await redirectToOrgScopedResultUrl('success', data.organization.slug, params);
 
   if (params.method === 'cash') {
     await processCashPayment(bookingId, data.booking.organization_id);
