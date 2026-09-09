@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 
-import { DT_COLORS } from './DemoTravelTheme';
+import { DT_COLORS, DT_CONTAINER } from './DemoTravelTheme';
 import { formatDutchPhone, PhoneIcon } from './DemoTravelUi';
 
 import type { DemoTravelOrgInfo } from './DemoTravelHeader';
@@ -28,9 +28,11 @@ const FOOTER_LINK_COLUMNS: FooterLinkItem[][] = [
   ],
 ];
 
+// Brand column (card #221): 220px logo, the 18px / 27px muted blurb 30px
+// below it (430px wide on the reference), then the phone pill 30px lower.
 function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
   return (
-    <div className="max-w-sm">
+    <div className="max-w-[430px]">
       {org.logoUrl ? (
         <Image
           src={org.logoUrl}
@@ -44,14 +46,14 @@ function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
           {org.companyName}
         </span>
       )}
-      <p className="mt-4 text-sm leading-relaxed" style={{ color: DT_COLORS.dark }}>
+      <p className="mt-[30px] text-[18px] leading-[27px]" style={{ color: DT_COLORS.muted }}>
         Bij {org.companyName} bieden we unieke, zorgvuldig begeleide Umrah-reizen aan die je
         spirituele groei en persoonlijke ontwikkeling centraal stellen.
       </p>
       {org.phone && (
         <a
           href={`tel:${org.phone.replace(/\s/g, '')}`}
-          className="mt-5 inline-flex items-center gap-[10px] rounded-[15px] px-[25px] py-[15px] text-[16px] font-medium tracking-[0.01em] transition-transform duration-200 hover:-translate-y-0.5"
+          className="mt-[30px] inline-flex items-center gap-[10px] rounded-[15px] px-[25px] py-[15px] text-[18px] leading-[18px] font-medium tracking-[0.01em] transition-transform duration-200 hover:-translate-y-0.5"
           style={{ backgroundColor: DT_COLORS.creamDeep, color: DT_COLORS.dark }}
         >
           <PhoneIcon className="h-6 w-6" />
@@ -62,13 +64,14 @@ function FooterBrand({ org }: { org: DemoTravelOrgInfo }) {
   );
 }
 
+// Two link columns 40px apart; 18px / 27px muted links with 5px between rows.
 function FooterLinkColumns() {
   return (
-    <div className="flex gap-16">
+    <div className="flex gap-10">
       {FOOTER_LINK_COLUMNS.map((column) => (
-        <ul key={column[0].label} className="space-y-2">
+        <ul key={column[0].label}>
           {column.map((item) => (
-            <li key={item.label}>
+            <li key={item.label} className="pb-[5px]">
               {/* Color as a Tailwind class (not inline style) so the hover
                   state actually applies -- inline style on the same
                   property always beats a class, hover included. */}
@@ -76,7 +79,7 @@ function FooterLinkColumns() {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#6A6965] transition-colors hover:text-[#231F20]"
+                className="text-[18px] leading-[27px] text-[#6A6965] transition-colors hover:text-[#231F20]"
               >
                 {item.label}
               </a>
@@ -117,28 +120,21 @@ const SOCIAL_LINKS = [
   },
 ];
 
+// Copyright bar: 2px gold rule 119px below the columns, 40px of padding
+// above the 18px / 27px muted copyright line and the 25px social icons.
 function FooterBottomBar() {
   return (
-    // 2px solid gold top border with generous spacing above/below (spec §3/§7).
     <div
-      className="mt-16 flex flex-col items-center justify-between gap-4 pt-10 sm:flex-row"
-      style={{ borderTop: `2px solid ${DT_COLORS.gold}` }}
+      className="mt-16 flex flex-col items-center justify-between gap-4 border-t-2 pt-10 sm:flex-row lg:mt-[119px]"
+      style={{ borderColor: DT_COLORS.gold }}
     >
-      <p className="text-xs" style={{ color: DT_COLORS.dark }}>
+      <p className="text-[18px] leading-[27px]" style={{ color: DT_COLORS.muted }}>
         Copyright {new Date().getFullYear()} |{' '}
-        <a
-          href="/privacy/"
-          className="underline-offset-2 hover:underline"
-          style={{ color: DT_COLORS.dark }}
-        >
+        <a href="/privacy/" className="underline-offset-2 hover:underline">
           Privacy beleid
         </a>{' '}
         |{' '}
-        <a
-          href="/algemene-voorwaarden/"
-          className="underline-offset-2 hover:underline"
-          style={{ color: DT_COLORS.dark }}
-        >
+        <a href="/algemene-voorwaarden/" className="underline-offset-2 hover:underline">
           Algemene voorwaarden
         </a>
       </p>
@@ -159,10 +155,12 @@ function FooterBottomBar() {
   );
 }
 
+// Reference footer (card #221): creamPale band, 122px of padding above the
+// columns and 50px below the copyright bar.
 export default function DemoTravelFooter({ org }: { org: DemoTravelOrgInfo }) {
   return (
-    <footer className="mt-20" style={{ backgroundColor: DT_COLORS.creamPale }}>
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer style={{ backgroundColor: DT_COLORS.creamPale }}>
+      <div className={`${DT_CONTAINER} pt-16 pb-[50px] lg:pt-[122px]`}>
         <div className="flex flex-col justify-between gap-10 lg:flex-row">
           <FooterBrand org={org} />
           <FooterLinkColumns />
