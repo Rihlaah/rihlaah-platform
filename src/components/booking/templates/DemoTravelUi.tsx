@@ -232,33 +232,6 @@ export function Stepper({ value, onIncrement, onDecrement, disabled = false }: S
   );
 }
 
-export function ToggleSwitch({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (value: boolean) => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
-      style={{ backgroundColor: checked ? DT_COLORS.gold : '#d1d5db' }}
-    >
-      <span
-        className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all"
-        style={{ left: checked ? '22px' : '2px' }}
-      />
-    </button>
-  );
-}
-
 interface GoldChoiceProps {
   checked: boolean;
   onChange: (value: boolean) => void;
