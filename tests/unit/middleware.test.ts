@@ -36,15 +36,14 @@ describe('middleware on a booking host — rewrite', () => {
 });
 
 describe('middleware on a booking host — org-scoped booking result', () => {
-  it('rewrites the org-scoped success path onto /booking/success and marks the org, keeping the query', async () => {
+  it('rewrites the org-scoped success path onto /booking/success and keeps the query', async () => {
     const response = await middleware(
       requestFor('https://book.rihlaah.com/umrah-travel/booking/success?booking_id=abc'),
     );
 
-    const rewriteUrl = new URL(response.headers.get('x-middleware-rewrite') ?? '');
-    expect(rewriteUrl.pathname).toBe('/booking/success');
-    expect(rewriteUrl.searchParams.get('booking_id')).toBe('abc');
-    expect(rewriteUrl.searchParams.get('org')).toBe('umrah-travel');
+    expect(response.headers.get('x-middleware-rewrite')).toBe(
+      'https://book.rihlaah.com/booking/success?booking_id=abc',
+    );
     expect(response.headers.get('location')).toBeNull();
   });
 });

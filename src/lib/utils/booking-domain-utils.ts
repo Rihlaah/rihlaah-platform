@@ -34,7 +34,7 @@ const ORG_BOOKING_RESULT_PATH = /^\/([^/]+)\/booking\/(success|cancel)\/?$/;
 
 export type BookingHostAction =
   | { kind: 'serve' }
-  | { kind: 'rewrite'; path: string; setQuery?: Record<string, string> }
+  | { kind: 'rewrite'; path: string }
   | { kind: 'redirect'; path: string }
   // Nothing to show and nothing to say: a bare 404. This is the answer on an
   // organization's own domain, where a Rihlaah-branded page would announce us.
@@ -240,11 +240,9 @@ function bookingApexAction(pathname: string): BookingHostAction {
     return { kind: 'redirect', path: pathname.slice('/book'.length) || '/' };
   }
 
-  // The org marker lets the result page tell an org-scoped URL apart from a
-  // bare /booking/... one, so its canonicalizing redirect cannot loop.
   const orgResult = pathname.match(ORG_BOOKING_RESULT_PATH);
   if (orgResult) {
-    return { kind: 'rewrite', path: `/booking/${orgResult[2]}`, setQuery: { org: orgResult[1] } };
+    return { kind: 'rewrite', path: `/booking/${orgResult[2]}` };
   }
 
   const orgTrip = pathname.match(ORG_TRIP_PATH);

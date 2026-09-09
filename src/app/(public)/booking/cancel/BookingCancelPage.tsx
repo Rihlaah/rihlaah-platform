@@ -15,8 +15,6 @@ const roboto = Roboto({
 interface PageProps {
   searchParams: Promise<{
     booking_id?: string;
-    // Set by the middleware rewrite of the org-scoped URL, never by links.
-    org?: string;
   }>;
 }
 

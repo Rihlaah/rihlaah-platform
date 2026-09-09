@@ -25,8 +25,6 @@ interface PageProps {
     session_id?: string;
     token?: string;
     method?: string;
-    // Set by the middleware rewrite of the org-scoped URL, never by links.
-    org?: string;
   }>;
 }
 

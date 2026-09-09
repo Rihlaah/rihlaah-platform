@@ -344,19 +344,17 @@ describe('bookingHostAction — not-found page', () => {
 });
 
 describe('bookingHostAction — org-scoped booking result (apex)', () => {
-  it('rewrites the org-scoped success path onto /booking/success and marks the org', () => {
+  it('rewrites the org-scoped success path onto /booking/success', () => {
     expect(bookingHostAction('/umrah-travel/booking/success')).toEqual({
       kind: 'rewrite',
       path: '/booking/success',
-      setQuery: { org: 'umrah-travel' },
     });
   });
 
-  it('rewrites the org-scoped cancel path onto /booking/cancel and marks the org', () => {
+  it('rewrites the org-scoped cancel path onto /booking/cancel', () => {
     expect(bookingHostAction('/umrah-travel/booking/cancel')).toEqual({
       kind: 'rewrite',
       path: '/booking/cancel',
-      setQuery: { org: 'umrah-travel' },
     });
   });
 
@@ -364,12 +362,10 @@ describe('bookingHostAction — org-scoped booking result (apex)', () => {
     expect(bookingHostAction('/umrah-travel/booking/success/')).toEqual({
       kind: 'rewrite',
       path: '/booking/success',
-      setQuery: { org: 'umrah-travel' },
     });
     expect(bookingHostAction('/umrah-travel/booking/cancel/')).toEqual({
       kind: 'rewrite',
       path: '/booking/cancel',
-      setQuery: { org: 'umrah-travel' },
     });
   });
 });
