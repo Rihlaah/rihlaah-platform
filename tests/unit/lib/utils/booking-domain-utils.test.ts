@@ -5,11 +5,13 @@ import {
   bookingHostAction,
   bookingHostFromHeaders,
   bookingOriginFor,
+  bookingResultPathFor,
   bookingReturnBaseFor,
   bookingServerActionOrigins,
   buildBookingUrl,
   customBookingDomainOrg,
   isBookingHost,
+  isSharedBookingHost,
   orgScopedBookingResultPath,
 } from '@/lib/utils/booking-domain-utils';
 
@@ -149,6 +151,73 @@ describe('bookingReturnBaseFor', () => {
   it('returns null for a non-booking host', () => {
     expect(bookingReturnBaseFor('app.rihlaah.com', 'umrah-travel')).toBeNull();
     expect(bookingReturnBaseFor(null, 'umrah-travel')).toBeNull();
+  });
+});
+
+describe('isSharedBookingHost', () => {
+  it('accepts the apex, its environment subdomains and the local stand-in', () => {
+    expect(isSharedBookingHost('book.rihlaah.com')).toBe(true);
+    expect(isSharedBookingHost('staging.book.rihlaah.com')).toBe(true);
+    expect(isSharedBookingHost('book.localhost:3000')).toBe(true);
+  });
+
+  it('rejects the app host, unknown hosts and a missing host', () => {
+    expect(isSharedBookingHost('app.rihlaah.com')).toBe(false);
+    expect(isSharedBookingHost('product.demotravel.nl')).toBe(false);
+    expect(isSharedBookingHost(null)).toBe(false);
+  });
+});
+
+describe('bookingResultPathFor', () => {
+  it('scopes the result page by organization on the shared booking hosts', () => {
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'umrah-travel', page: 'success' }),
+    ).toBe('/umrah-travel/booking/success');
+    expect(
+      bookingResultPathFor({
+        host: 'staging.book.rihlaah.com',
+        orgSlug: 'umrah-travel',
+        page: 'cancel',
+      }),
+    ).toBe('/umrah-travel/booking/cancel');
+    expect(
+      bookingResultPathFor({
+        host: 'book.localhost:3000',
+        orgSlug: 'umrah-travel',
+        page: 'success',
+      }),
+    ).toBe('/umrah-travel/booking/success');
+  });
+
+  it('encodes the organization slug', () => {
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'a b/c', page: 'success' }),
+    ).toBe('/a%20b%2Fc/booking/success');
+  });
+
+  it('keeps the bare path on the app host and on any host it does not own', () => {
+    expect(
+      bookingResultPathFor({ host: 'app.rihlaah.com', orgSlug: 'umrah-travel', page: 'success' }),
+    ).toBe('/booking/success');
+    expect(
+      bookingResultPathFor({
+        host: 'product.demotravel.nl',
+        orgSlug: 'umrah-travel',
+        page: 'cancel',
+      }),
+    ).toBe('/booking/cancel');
+    expect(bookingResultPathFor({ host: null, orgSlug: 'umrah-travel', page: 'success' })).toBe(
+      '/booking/success',
+    );
+  });
+
+  it('keeps the bare path when there is no organization slug', () => {
+    expect(bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: null, page: 'success' })).toBe(
+      '/booking/success',
+    );
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: undefined, page: 'success' }),
+    ).toBe('/booking/success');
   });
 });
 
@@ -535,6 +604,18 @@ describe('custom booking domains', () => {
       expect(bookingReturnBaseFor('product.demotravel.nl', 'umrah-travel')).toBe(
         'https://product.demotravel.nl',
       );
+    });
+  });
+
+  describe('bookingResultPathFor', () => {
+    it('keeps the bare path on a registered custom domain — the host implies the organization', () => {
+      expect(
+        bookingResultPathFor({
+          host: 'product.demotravel.nl',
+          orgSlug: 'umrah-travel',
+          page: 'success',
+        }),
+      ).toBe('/booking/success');
     });
   });
 

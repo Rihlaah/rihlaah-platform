@@ -99,7 +99,9 @@ export function bookingServerActionOrigins(): string[] {
   return [BOOKING_APEX_HOST, `*.${BOOKING_APEX_HOST}`, ...customBookingDomains().keys()];
 }
 
-export function isBookingHost(host: string | null): boolean {
+// The booking hosts Rihlaah runs itself, shared by every organization:
+// book.rihlaah.com, its environment subdomains, and the local stand-in.
+export function isSharedBookingHost(host: string | null): boolean {
   if (!host) {
     return false;
   }
@@ -108,9 +110,12 @@ export function isBookingHost(host: string | null): boolean {
   return (
     hostname === BOOKING_APEX_HOST ||
     hostname.endsWith(`.${BOOKING_APEX_HOST}`) ||
-    hostname === LOCAL_BOOKING_HOST ||
-    customBookingDomains().has(hostname)
+    hostname === LOCAL_BOOKING_HOST
   );
+}
+
+export function isBookingHost(host: string | null): boolean {
+  return isSharedBookingHost(host) || (!!host && customBookingDomains().has(hostnameOf(host)));
 }
 
 // Only ever returns a booking origin we recognize, or null: one of our own
@@ -175,6 +180,26 @@ export function bookingReturnBaseFor(host: string | null, orgSlug: string | null
   }
 
   return orgSlug ? `${base}/${encodeURIComponent(orgSlug)}` : base;
+}
+
+// Where the booking flow itself sends the customer when there is no payment
+// step to return from (cash bookings), relative to the host the browser is on.
+// The shared booking hosts scope the result pages by organization; everywhere
+// else — an organization's own domain, a partner's proxy in front of one, the
+// app host — the bare /booking/... path is the canonical one. Client-safe: it
+// only looks at the hostname, never at the custom-domain registry.
+export function bookingResultPathFor(input: {
+  host: string | null;
+  orgSlug: string | null | undefined;
+  page: 'success' | 'cancel';
+}): string {
+  const barePath = `/booking/${input.page}`;
+
+  if (!input.orgSlug || !isSharedBookingHost(input.host)) {
+    return barePath;
+  }
+
+  return `/${encodeURIComponent(input.orgSlug)}${barePath}`;
 }
 
 // Canonical org-scoped path for a result page reached on its bare
