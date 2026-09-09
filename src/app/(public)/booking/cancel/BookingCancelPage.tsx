@@ -1,10 +1,14 @@
+import { cache } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
+
+import type { Metadata } from 'next';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -27,6 +31,7 @@ interface BookingRecord {
 interface TripRecord {
   id: string;
   slug: string;
+  trip_name: string;
   organization_id: string;
 }
 
@@ -77,7 +82,7 @@ export function extractBranding(orgSettings: OrgSettingsRecord | null) {
   };
 }
 
-async function fetchBookingData(bookingId: string) {
+async function loadBookingData(bookingId: string) {
   const supabase = getSupabaseAdmin();
 
   const { data: booking } = await supabase
@@ -93,7 +98,7 @@ async function fetchBookingData(bookingId: string) {
   const [tripResult, orgResult, settingsResult] = await Promise.all([
     supabase
       .from('trips')
-      .select('id, slug, organization_id')
+      .select('id, slug, trip_name, organization_id')
       .eq('id', booking.trip_id)
       .maybeSingle(),
     supabase
@@ -120,6 +125,24 @@ async function fetchBookingData(bookingId: string) {
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
   };
+}
+
+// Read-only, so generateMetadata and the page body can share one lookup;
+// React's cache() keeps it to a single set of queries per request.
+const fetchBookingData = cache(loadBookingData);
+
+// A missing or unknown booking renders BookingNotFound; empty metadata there
+// keeps the root layout's "Rihlaah" title instead of a half-built one.
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const bookingId = (await searchParams).booking_id;
+
+  if (!bookingId) {
+    return {};
+  }
+
+  const data = await fetchBookingData(bookingId);
+  const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
+  return title ? { title } : {};
 }
 
 export default async function BookingCancelPage({ searchParams }: PageProps) {
