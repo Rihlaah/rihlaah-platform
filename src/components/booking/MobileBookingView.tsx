@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 
 import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
+import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
 import { getDaysArray } from '@/lib/utils/booking-transport-utils';
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
@@ -584,6 +585,7 @@ async function submitBookingAndRedirect(config: {
   paymentProvider: string;
   paymentRegulation: string;
   router: ReturnType<typeof useRouter>;
+  orgSlug?: string;
 }) {
   const bookingId = await createBooking(config.bookingData);
 
@@ -591,7 +593,12 @@ async function submitBookingAndRedirect(config: {
     config.paymentProvider === 'cash' ||
     config.paymentProvider === 'Contant betalen op kantoor'
   ) {
-    config.router.push(`/booking/success?booking_id=${bookingId}&method=cash`);
+    const successPath = bookingResultPathFor({
+      host: window.location.hostname,
+      orgSlug: config.orgSlug,
+      page: 'success',
+    });
+    config.router.push(`${successPath}?booking_id=${bookingId}&method=cash`);
     return;
   }
 
@@ -1028,6 +1035,9 @@ function useBookingSubmitHandler(config: {
   depositPercentage: number;
 }) {
   const { form, selection, computed, handlers: handlersConfig } = config;
+  // The [orgSlug] route param scopes the cash result page on the shared
+  // booking hosts (see bookingResultPathFor).
+  const { orgSlug } = useParams<{ orgSlug?: string }>();
 
   return async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1056,7 +1066,7 @@ function useBookingSubmitHandler(config: {
     }
 
     void handlersConfig.trackEvent('purchase_attempt');
-    await processBookingSubmission({ config, form, selection, computed, handlersConfig });
+    await processBookingSubmission({ config, form, selection, computed, handlersConfig, orgSlug });
   };
 }
 
@@ -1065,10 +1075,8 @@ async function processBookingSubmission(params: {
   form: ReturnType<typeof useFormFields>;
   selection: ReturnType<typeof useSelectionState>;
   computed: ReturnType<typeof useMobileBookingComputed>;
-  handlersConfig: {
-    trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
-    router: ReturnType<typeof useRouter>;
-  };
+  handlersConfig: { router: ReturnType<typeof useRouter> };
+  orgSlug?: string;
 }) {
   const { config, form, selection, computed, handlersConfig } = params;
   try {
@@ -1103,6 +1111,7 @@ async function processBookingSubmission(params: {
       paymentProvider: form.paymentProvider,
       paymentRegulation: selection.paymentRegulation,
       router: handlersConfig.router,
+      orgSlug: params.orgSlug,
     });
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden');

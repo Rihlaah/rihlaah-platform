@@ -34,7 +34,7 @@ const ORG_BOOKING_RESULT_PATH = /^\/([^/]+)\/booking\/(success|cancel)\/?$/;
 
 export type BookingHostAction =
   | { kind: 'serve' }
-  | { kind: 'rewrite'; path: string; setQuery?: Record<string, string> }
+  | { kind: 'rewrite'; path: string }
   | { kind: 'redirect'; path: string }
   // Nothing to show and nothing to say: a bare 404. This is the answer on an
   // organization's own domain, where a Rihlaah-branded page would announce us.
@@ -99,7 +99,9 @@ export function bookingServerActionOrigins(): string[] {
   return [BOOKING_APEX_HOST, `*.${BOOKING_APEX_HOST}`, ...customBookingDomains().keys()];
 }
 
-export function isBookingHost(host: string | null): boolean {
+// The booking hosts Rihlaah runs itself, shared by every organization:
+// book.rihlaah.com, its environment subdomains, and the local stand-in.
+export function isSharedBookingHost(host: string | null): boolean {
   if (!host) {
     return false;
   }
@@ -108,9 +110,12 @@ export function isBookingHost(host: string | null): boolean {
   return (
     hostname === BOOKING_APEX_HOST ||
     hostname.endsWith(`.${BOOKING_APEX_HOST}`) ||
-    hostname === LOCAL_BOOKING_HOST ||
-    customBookingDomains().has(hostname)
+    hostname === LOCAL_BOOKING_HOST
   );
+}
+
+export function isBookingHost(host: string | null): boolean {
+  return isSharedBookingHost(host) || (!!host && customBookingDomains().has(hostnameOf(host)));
 }
 
 // Only ever returns a booking origin we recognize, or null: one of our own
@@ -177,42 +182,24 @@ export function bookingReturnBaseFor(host: string | null, orgSlug: string | null
   return orgSlug ? `${base}/${encodeURIComponent(orgSlug)}` : base;
 }
 
-// Canonical org-scoped path for a result page reached on its bare
-// /booking/... form (cash bookings, Stripe sessions created before card
-// #193), or null when the request is fine where it is. The `org` marker query
-// param is only ever set by the middleware rewrite of an already-scoped URL,
-// so its presence means there is nothing to canonicalize — that is what keeps
-// the pages' redirect from looping. Custom domains imply the organization and
-// keep the bare path; non-booking hosts (the app host) are never redirected.
-export function orgScopedBookingResultPath(input: {
+// Where the booking flow itself sends the customer when there is no payment
+// step to return from (cash bookings), relative to the host the browser is on.
+// The shared booking hosts scope the result pages by organization; everywhere
+// else — an organization's own domain, a partner's proxy in front of one, the
+// app host — the bare /booking/... path is the canonical one. Client-safe: it
+// only looks at the hostname, never at the custom-domain registry.
+export function bookingResultPathFor(input: {
   host: string | null;
-  orgSlug: string | null;
+  orgSlug: string | null | undefined;
   page: 'success' | 'cancel';
-  params: Record<string, string | string[] | undefined>;
-}): string | null {
-  if (!input.orgSlug || input.params.org !== undefined) {
-    return null;
+}): string {
+  const barePath = `/booking/${input.page}`;
+
+  if (!input.orgSlug || !isSharedBookingHost(input.host)) {
+    return barePath;
   }
 
-  if (!isBookingHost(input.host) || customBookingDomainOrg(input.host)) {
-    return null;
-  }
-
-  const query = queryStringOf(input.params);
-
-  return `/${encodeURIComponent(input.orgSlug)}/booking/${input.page}${query ? `?${query}` : ''}`;
-}
-
-function queryStringOf(params: Record<string, string | string[] | undefined>): string {
-  const query = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(params)) {
-    if (typeof value === 'string') {
-      query.set(key, value);
-    }
-  }
-
-  return query.toString();
+  return `/${encodeURIComponent(input.orgSlug)}${barePath}`;
 }
 
 export function bookingOriginFor(appOrigin: string): string | null {
@@ -253,11 +240,9 @@ function bookingApexAction(pathname: string): BookingHostAction {
     return { kind: 'redirect', path: pathname.slice('/book'.length) || '/' };
   }
 
-  // The org marker lets the result page tell an org-scoped URL apart from a
-  // bare /booking/... one, so its canonicalizing redirect cannot loop.
   const orgResult = pathname.match(ORG_BOOKING_RESULT_PATH);
   if (orgResult) {
-    return { kind: 'rewrite', path: `/booking/${orgResult[2]}`, setQuery: { org: orgResult[1] } };
+    return { kind: 'rewrite', path: `/booking/${orgResult[2]}` };
   }
 
   const orgTrip = pathname.match(ORG_TRIP_PATH);

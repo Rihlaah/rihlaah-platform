@@ -5,12 +5,13 @@ import {
   bookingHostAction,
   bookingHostFromHeaders,
   bookingOriginFor,
+  bookingResultPathFor,
   bookingReturnBaseFor,
   bookingServerActionOrigins,
   buildBookingUrl,
   customBookingDomainOrg,
   isBookingHost,
-  orgScopedBookingResultPath,
+  isSharedBookingHost,
 } from '@/lib/utils/booking-domain-utils';
 
 const CUSTOM_DOMAINS =
@@ -152,49 +153,70 @@ describe('bookingReturnBaseFor', () => {
   });
 });
 
-describe('orgScopedBookingResultPath', () => {
-  it('builds the org-scoped path and rebuilds the query from string params', () => {
-    expect(
-      orgScopedBookingResultPath({
-        host: 'book.rihlaah.com',
-        orgSlug: 'umrah-travel',
-        page: 'success',
-        params: { booking_id: 'abc', session_id: 'cs_1', method: ['ideal'], empty: undefined },
-      }),
-    ).toBe('/umrah-travel/booking/success?booking_id=abc&session_id=cs_1');
+describe('isSharedBookingHost', () => {
+  it('accepts the apex, its environment subdomains and the local stand-in', () => {
+    expect(isSharedBookingHost('book.rihlaah.com')).toBe(true);
+    expect(isSharedBookingHost('staging.book.rihlaah.com')).toBe(true);
+    expect(isSharedBookingHost('book.localhost:3000')).toBe(true);
   });
 
-  it('returns null once the org marker is already present', () => {
-    expect(
-      orgScopedBookingResultPath({
-        host: 'book.rihlaah.com',
-        orgSlug: 'umrah-travel',
-        page: 'success',
-        params: { org: 'umrah-travel', booking_id: 'abc' },
-      }),
-    ).toBeNull();
+  it('rejects the app host, unknown hosts and a missing host', () => {
+    expect(isSharedBookingHost('app.rihlaah.com')).toBe(false);
+    expect(isSharedBookingHost('product.demotravel.nl')).toBe(false);
+    expect(isSharedBookingHost(null)).toBe(false);
   });
+});
 
-  it('returns null on a non-booking host', () => {
+describe('bookingResultPathFor', () => {
+  it('scopes the result page by organization on the shared booking hosts', () => {
     expect(
-      orgScopedBookingResultPath({
-        host: 'app.rihlaah.com',
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'umrah-travel', page: 'success' }),
+    ).toBe('/umrah-travel/booking/success');
+    expect(
+      bookingResultPathFor({
+        host: 'staging.book.rihlaah.com',
         orgSlug: 'umrah-travel',
-        page: 'success',
-        params: { booking_id: 'abc' },
-      }),
-    ).toBeNull();
-  });
-
-  it('returns null when there is no org slug', () => {
-    expect(
-      orgScopedBookingResultPath({
-        host: 'book.rihlaah.com',
-        orgSlug: null,
         page: 'cancel',
-        params: { booking_id: 'abc' },
       }),
-    ).toBeNull();
+    ).toBe('/umrah-travel/booking/cancel');
+    expect(
+      bookingResultPathFor({
+        host: 'book.localhost:3000',
+        orgSlug: 'umrah-travel',
+        page: 'success',
+      }),
+    ).toBe('/umrah-travel/booking/success');
+  });
+
+  it('encodes the organization slug', () => {
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'a b/c', page: 'success' }),
+    ).toBe('/a%20b%2Fc/booking/success');
+  });
+
+  it('keeps the bare path on the app host and on any host it does not own', () => {
+    expect(
+      bookingResultPathFor({ host: 'app.rihlaah.com', orgSlug: 'umrah-travel', page: 'success' }),
+    ).toBe('/booking/success');
+    expect(
+      bookingResultPathFor({
+        host: 'product.demotravel.nl',
+        orgSlug: 'umrah-travel',
+        page: 'cancel',
+      }),
+    ).toBe('/booking/cancel');
+    expect(bookingResultPathFor({ host: null, orgSlug: 'umrah-travel', page: 'success' })).toBe(
+      '/booking/success',
+    );
+  });
+
+  it('keeps the bare path when there is no organization slug', () => {
+    expect(bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: null, page: 'success' })).toBe(
+      '/booking/success',
+    );
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: undefined, page: 'success' }),
+    ).toBe('/booking/success');
   });
 });
 
@@ -322,19 +344,17 @@ describe('bookingHostAction — not-found page', () => {
 });
 
 describe('bookingHostAction — org-scoped booking result (apex)', () => {
-  it('rewrites the org-scoped success path onto /booking/success and marks the org', () => {
+  it('rewrites the org-scoped success path onto /booking/success', () => {
     expect(bookingHostAction('/umrah-travel/booking/success')).toEqual({
       kind: 'rewrite',
       path: '/booking/success',
-      setQuery: { org: 'umrah-travel' },
     });
   });
 
-  it('rewrites the org-scoped cancel path onto /booking/cancel and marks the org', () => {
+  it('rewrites the org-scoped cancel path onto /booking/cancel', () => {
     expect(bookingHostAction('/umrah-travel/booking/cancel')).toEqual({
       kind: 'rewrite',
       path: '/booking/cancel',
-      setQuery: { org: 'umrah-travel' },
     });
   });
 
@@ -342,12 +362,10 @@ describe('bookingHostAction — org-scoped booking result (apex)', () => {
     expect(bookingHostAction('/umrah-travel/booking/success/')).toEqual({
       kind: 'rewrite',
       path: '/booking/success',
-      setQuery: { org: 'umrah-travel' },
     });
     expect(bookingHostAction('/umrah-travel/booking/cancel/')).toEqual({
       kind: 'rewrite',
       path: '/booking/cancel',
-      setQuery: { org: 'umrah-travel' },
     });
   });
 });
@@ -538,16 +556,15 @@ describe('custom booking domains', () => {
     });
   });
 
-  describe('orgScopedBookingResultPath', () => {
-    it('returns null on a registered custom domain — the bare path stays canonical there', () => {
+  describe('bookingResultPathFor', () => {
+    it('keeps the bare path on a registered custom domain — the host implies the organization', () => {
       expect(
-        orgScopedBookingResultPath({
+        bookingResultPathFor({
           host: 'product.demotravel.nl',
           orgSlug: 'umrah-travel',
           page: 'success',
-          params: { booking_id: 'abc' },
         }),
-      ).toBeNull();
+      ).toBe('/booking/success');
     });
   });
 });
