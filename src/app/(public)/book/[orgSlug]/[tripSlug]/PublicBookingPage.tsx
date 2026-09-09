@@ -1,8 +1,9 @@
-import { createElement } from 'react';
+import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
@@ -14,6 +15,8 @@ import {
 } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
+
+import type { Metadata } from 'next';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -175,7 +178,7 @@ interface BookingConfigValues {
 
 const TRIP_SELECT_FIELDS = 'id, trip_name, trip_code, start_date, end_date, description';
 
-async function findOrganizationBySlug(orgSlug: string): Promise<OrganizationRecord | null> {
+async function loadOrganizationBySlug(orgSlug: string): Promise<OrganizationRecord | null> {
   const supabase = getSupabaseAdmin();
 
   const { data: orgBySlug, error: slugError } = await supabase
@@ -199,7 +202,12 @@ async function findOrganizationBySlug(orgSlug: string): Promise<OrganizationReco
   return orgByName && !nameError ? orgByName : null;
 }
 
-async function findTripBySlug(
+// generateMetadata and the page body resolve the same organization and trip.
+// React's cache() dedupes those lookups within one request, so the dynamic
+// page title costs no extra database round-trips.
+const findOrganizationBySlug = cache(loadOrganizationBySlug);
+
+async function loadTripBySlug(
   tripSlug: string,
   organizationId: string,
 ): Promise<TripRecord | null> {
@@ -236,6 +244,8 @@ async function findTripBySlug(
 
   return tripByName && !nameError ? (tripByName as TripRecord) : null;
 }
+
+const findTripBySlug = cache(loadTripBySlug);
 
 function formatDutchDate(dateString: string | null): string {
   if (!dateString) {
@@ -367,7 +377,7 @@ function formatMinPrice(roomtypes: GroupedRoomType[]): string {
   }).format(minPrice);
 }
 
-async function fetchOrganizationData(organizationId: string): Promise<OrganizationData | null> {
+async function loadOrganizationData(organizationId: string): Promise<OrganizationData | null> {
   const supabase = getSupabaseAdmin();
   // Note: organizations has no website column; selecting one errors the whole
   // query and silently dropped the org name/phone/email on this page.
@@ -378,6 +388,8 @@ async function fetchOrganizationData(organizationId: string): Promise<Organizati
     .single();
   return data ? ({ ...data, website: null } as OrganizationData) : null;
 }
+
+const fetchOrganizationData = cache(loadOrganizationData);
 
 // Queried separately from the main settings select so environments where the
 // checkout_template migration has not landed yet keep serving the basic page.
@@ -493,7 +505,7 @@ async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | n
   return data as OrgSettings | null;
 }
 
-async function fetchTripSettings(tripId: string): Promise<TripSettings | null> {
+async function loadTripSettings(tripId: string): Promise<TripSettings | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('trip_booking_settings')
@@ -504,6 +516,8 @@ async function fetchTripSettings(tripId: string): Promise<TripSettings | null> {
     .maybeSingle();
   return data as TripSettings | null;
 }
+
+const fetchTripSettings = cache(loadTripSettings);
 
 async function fetchAccommodations(tripId: string): Promise<AccommodationRecord[]> {
   const supabase = getSupabaseAdmin();
@@ -943,6 +957,35 @@ async function resolveBookingPageData(
     flights: bookingData?.flights ?? [],
   });
   return { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo };
+}
+
+// An unresolvable organization or trip renders BookingNotFound; returning empty
+// metadata there leaves the root layout's "Rihlaah" title in place rather than
+// emitting a half-built title.
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { orgSlug, tripSlug } = await params;
+
+  const organization = await findOrganizationBySlug(orgSlug);
+  if (!organization) {
+    return {};
+  }
+
+  const [organizationData, trip] = await Promise.all([
+    fetchOrganizationData(organization.id),
+    findTripBySlug(tripSlug, organization.id),
+  ]);
+
+  // A trip whose booking URL is switched off also renders BookingNotFound, so
+  // it must not advertise its name in the tab — the org-branded not-found page
+  // is titled with the company alone.
+  const tripSettings = trip ? await fetchTripSettings(trip.id) : null;
+  const isBookable = Boolean(tripSettings?.enable_booking_url && tripSettings?.trip_is_bookable);
+
+  const title = buildBookingPageTitle(
+    isBookable ? trip?.trip_name : null,
+    organizationData?.company_name,
+  );
+  return title ? { title } : {};
 }
 
 // eslint-disable-next-line max-lines-per-function -- sequential page orchestration
