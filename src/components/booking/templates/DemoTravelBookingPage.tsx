@@ -19,7 +19,7 @@ import DemoTravelRooms from './DemoTravelRooms';
 import DemoTravelStep2 from './DemoTravelStep2';
 import DemoTravelSummary from './DemoTravelSummary';
 import DemoTravelTabs, { type DemoTab } from './DemoTravelTabs';
-import { DT_COLORS } from './DemoTravelTheme';
+import { DT_COLORS, DT_CONTAINER } from './DemoTravelTheme';
 import { metropolis } from './MetropolisFont';
 
 import type { PaymentProviders } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
@@ -331,7 +331,7 @@ export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps)
         isSoldOut={props.isSoldOut}
       />
       <DemoTravelTabs activeTab={activeTab} setActiveTab={setActiveTab} />
-      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <main className={`${DT_CONTAINER} pt-20 pb-[90px]`}>
         {activeTab === 'booking' && (
           <BookingTabContent
             props={props}

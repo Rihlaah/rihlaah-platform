@@ -13,7 +13,24 @@ export const DT_COLORS = {
   white: '#FFFFFF',
   green: '#2BCF94', // "5 sterren" rating star ONLY — do not reuse elsewhere
   hairline: '#0000001A', // thin neutral divider between flight-card rows
+  checkIdle: '#E9D9A9', // unchecked custom checkbox / radio square
+  rule: '#808080', // 2px separator inside the totals box
 } as const;
+
+// Elementor page container on the reference site: max-width 1400px with a
+// 50px gutter on desktop (1340px of content at 1440px wide) — card #198.
+export const DT_CONTAINER = 'mx-auto w-full max-w-[1400px] px-5 lg:px-[50px]';
+
+// Loop-item card shadow (room / extras cards) and its offset sibling used by
+// the persons rows and the "Uw selectie" panel.
+export const DT_CARD_SHADOW = '0px 0px 93px 10px rgba(0,0,0,0.05)';
+export const DT_CARD_SHADOW_OFFSET = '4px 4px 93px 10px rgba(0,0,0,0.05)';
+export const DT_PANEL_SHADOW = '4px 4px 93px 10px rgba(0,0,0,0.09)';
+
+// Global .elementor-button token: radius 15px, padding 15px 25px, 18px / 500 /
+// 0.01em, no hover color change -- just a float lift.
+export const DT_BUTTON_CLASS =
+  'rounded-[15px] px-[25px] py-[15px] text-[18px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5';
 
 export const DT_ASSETS = '/checkout-templates/demo-travel';
 
