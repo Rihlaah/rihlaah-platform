@@ -228,9 +228,31 @@ export function formatDutchPhone(phone: string): string {
   return match ? `${match[1]} ${match[2]} ${match[3]}` : phone;
 }
 
+// Reference-site price notation (cards #194/#217): no thousands separator
+// ("€ 2675", not "€ 2.675"), whole amounts without decimals, and a fractional
+// amount always padded to two decimals ("881,70", never "881,7").
 export function formatEuro(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const rounded = Math.round(amount * 100) / 100;
+  if (Number.isInteger(rounded)) {
+    return String(rounded);
+  }
+  return rounded.toFixed(2).replace('.', ',');
+}
+
+const PERSOONS_ROOM_PATTERN = /^(\d+)[\s-]*persoons(?:[\s-]*kamer)?$/i;
+
+// The database stores room types as "1-persoons"; the reference site prints
+// "1 Persoonskamer" on the room cards and "1 persoonskamer" in the summary
+// panel (cards #211/#216). Anything that doesn't follow the N-persoons
+// convention is shown as-is.
+export function formatRoomTypeName(
+  roomType: string | undefined,
+  style: 'title' | 'plain' = 'title',
+): string {
+  const name = (roomType ?? '').trim();
+  const match = name.match(PERSOONS_ROOM_PATTERN);
+  if (!match) {
+    return name || 'Kamer';
+  }
+  return `${match[1]} ${style === 'title' ? 'Persoonskamer' : 'persoonskamer'}`;
 }
