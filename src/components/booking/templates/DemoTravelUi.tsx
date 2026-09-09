@@ -127,15 +127,38 @@ export function PhoneIcon({ className = 'h-6 w-6' }: { className?: string }) {
   );
 }
 
-// Amenity check-line text: 16px / weight 500 / line-height 1em / #231F20 (spec §8.2).
-export function CheckLine({ text, bold = false }: { text: string; bold?: boolean }) {
+// Check-line text on the reference site comes in three flavours:
+// - hero:  18px / 500 / lh 27 dark, 20px gold check (product USP list)
+// - card:  16px / 500 / lh 16 dark, 18px gold check (room + extras cards)
+// - muted: 18px / 400 / lh 27 muted, 18px gold check (summary panel footer)
+const CHECK_LINE_VARIANTS = {
+  hero: { text: 'text-[18px] leading-[27px] font-medium', icon: 'h-5 w-5', color: DT_COLORS.dark },
+  card: {
+    text: 'text-[16px] leading-[16px] font-medium',
+    icon: 'h-[18px] w-[18px]',
+    color: DT_COLORS.dark,
+  },
+  muted: {
+    text: 'text-[18px] leading-[27px] font-normal',
+    icon: 'h-[18px] w-[18px]',
+    color: DT_COLORS.muted,
+  },
+} as const;
+
+export type CheckLineVariant = keyof typeof CHECK_LINE_VARIANTS;
+
+export function CheckLine({
+  text,
+  variant = 'card',
+}: {
+  text: string;
+  variant?: CheckLineVariant;
+}) {
+  const style = CHECK_LINE_VARIANTS[variant];
   return (
-    <div className="flex items-start gap-2">
-      <GoldCheck className="mt-0.5 h-4 w-4" />
-      <span
-        className="text-[16px] leading-[1]"
-        style={{ color: DT_COLORS.dark, fontWeight: bold ? 700 : 500 }}
-      >
+    <div className="flex items-center gap-[5px]">
+      <GoldCheck className={style.icon} />
+      <span className={style.text} style={{ color: style.color }}>
         {text}
       </span>
     </div>
