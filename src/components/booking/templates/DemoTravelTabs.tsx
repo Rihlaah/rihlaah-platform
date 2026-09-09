@@ -1,6 +1,6 @@
 'use client';
 
-import { DT_COLORS } from './DemoTravelTheme';
+import { DT_COLORS, DT_CONTAINER } from './DemoTravelTheme';
 
 export type DemoTab = 'booking' | 'info' | 'photos' | 'faq';
 
@@ -21,6 +21,9 @@ const TAB_CONFIG: TabConfig[] = [
   { key: 'faq', label: 'Veelgestelde vragen' },
 ];
 
+// Reference tab title (card #203): 20px / 500 / 0.01em, 10px bottom padding
+// and a 5px bottom border -- gold on the active tab, transparent otherwise.
+// The bar itself has no rule underneath it.
 function DemoTravelTabButton({
   config,
   isActive,
@@ -34,13 +37,10 @@ function DemoTravelTabButton({
     <button
       type="button"
       onClick={() => onSelect(config.key)}
-      className={`shrink-0 border-b-[3px] px-1 py-4 text-sm whitespace-nowrap transition-colors sm:text-base ${
-        isActive ? 'font-bold' : 'font-medium text-gray-500 hover:text-gray-700'
+      className={`shrink-0 border-b-[5px] pb-[10px] text-[18px] leading-[1.5] font-medium tracking-[0.01em] whitespace-nowrap transition-colors sm:text-[20px] ${
+        isActive ? 'text-[#231F20]' : 'text-[#6A6965] hover:text-[#231F20]'
       }`}
-      style={{
-        color: isActive ? DT_COLORS.dark : undefined,
-        borderColor: isActive ? DT_COLORS.gold : 'transparent',
-      }}
+      style={{ borderColor: isActive ? DT_COLORS.gold : 'transparent' }}
     >
       {config.label}
     </button>
@@ -48,13 +48,11 @@ function DemoTravelTabButton({
 }
 
 export default function DemoTravelTabs({ activeTab, setActiveTab }: DemoTravelTabsProps) {
+  // The tab bar sits 90px below the product section on the reference.
   return (
-    <div id="prijzen-en-boeken">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <nav
-          className="flex gap-4 overflow-x-auto border-b border-gray-200 sm:gap-8"
-          aria-label="Tabbladen"
-        >
+    <div id="prijzen-en-boeken" className="pt-12 lg:pt-[90px]">
+      <div className={DT_CONTAINER}>
+        <nav className="flex gap-6 overflow-x-auto sm:gap-[35px]" aria-label="Tabbladen">
           {TAB_CONFIG.map((config) => (
             <DemoTravelTabButton
               key={config.key}
