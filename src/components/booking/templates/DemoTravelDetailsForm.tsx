@@ -7,6 +7,13 @@ import { BookingFormFields } from '@/app/(public)/book/[orgSlug]/[tripSlug]/Book
 
 type DetailsFormState = React.ComponentProps<typeof BookingFormFields>;
 
+// Reference form labels (card #235) are medium weight, not bold: 18px / 500
+// in rgb(37,33,34) on desktop, 16px below the 768px mobile breakpoint. The
+// shared fields are restyled from the outside so the default checkout keeps
+// its own look; the 27px line box keeps the label level with the input text.
+const LABEL_OVERRIDE_CLASS =
+  '[&_label]:text-[16px] [&_label]:leading-[27px] [&_label]:font-medium [&_label]:text-[#252122] [&_label_span]:text-[#252122] md:[&_label]:text-[18px]';
+
 // Reference notice above the form (card #224): a cream block with rounded
 // top corners only, sitting flush on the white card below it. 36px circled
 // "i" icon, 30px from the copy; the second sentence is a 20px black <b>.
@@ -41,7 +48,9 @@ export default function DemoTravelDetailsForm({ formState }: { formState: Detail
         >
           Gegevens Hoofdboeker
         </h2>
-        <BookingFormFields {...formState} headerBackgroundColor={DT_COLORS.cream} />
+        <div className={LABEL_OVERRIDE_CLASS}>
+          <BookingFormFields {...formState} headerBackgroundColor={DT_COLORS.cream} />
+        </div>
       </section>
     </div>
   );
