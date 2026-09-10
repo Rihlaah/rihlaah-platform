@@ -222,6 +222,8 @@ function StepTwoContent(context: TabContentContext) {
       order={buildOrderProps(context)}
       discount={discount}
       payment={buildPaymentProps(context)}
+      companyName={context.props.org.companyName}
+      termsError={state.validationErrors.terms}
     />
   );
 }
