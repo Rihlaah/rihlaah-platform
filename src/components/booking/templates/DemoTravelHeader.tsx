@@ -172,43 +172,80 @@ function DesktopNav() {
   );
 }
 
+// Reference mobile menu (card #231): a white, full-width dropdown that lies
+// over the page right under the header row -- 5px radius, the desktop
+// dropdown's shadow, one 50px row per link (18px / 500 muted text, 15px 20px
+// padding) with a 1px hairline between rows. "Umrah" carries a solid caret and
+// toggles its two sub-links inline (creamDeep row while open); the sub-links
+// are indented by an 8px transparent left border.
+const MOBILE_ROW_CLASS =
+  'flex w-full items-center px-5 py-[15px] text-left text-[18px] leading-[20px] font-medium text-[#6A6965]';
+const MOBILE_DIVIDER_CLASS = 'border-b border-[#231F201A]';
+
+function CaretDownIcon() {
+  return (
+    <svg width="11" height="5" viewBox="0 0 11 5" aria-hidden="true" className="ml-[10px]">
+      <path d="M0 0h11L5.5 5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function MobileUmrahItem() {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className={MOBILE_DIVIDER_CLASS}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+        className={`${MOBILE_ROW_CLASS} ${open ? 'bg-[#F2ECD7] text-[#231F20]' : ''}`}
+      >
+        Umrah
+        <CaretDownIcon />
+      </button>
+      {open && (
+        <ul>
+          {UMRAH_DROPDOWN_LINKS.map((item, index) => (
+            <li key={item.href} className={index === 0 ? MOBILE_DIVIDER_CLASS : ''}>
+              <ExternalNavLink
+                href={item.href}
+                className={`${MOBILE_ROW_CLASS} border-l-8 border-transparent`}
+              >
+                {item.label}
+              </ExternalNavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 function MobileMenu({ open }: { open: boolean }) {
   if (!open) {
     return null;
   }
+  const lastIndex = SECONDARY_NAV_LINKS.length - 1;
   return (
     <nav
-      className="flex flex-col gap-1 border-t px-4 py-3 lg:hidden"
-      style={{ borderColor: DT_COLORS.hairline, backgroundColor: DT_COLORS.creamPale }}
+      className="absolute top-full left-0 z-20 w-full overflow-hidden rounded-[5px] bg-white shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)] lg:hidden"
       aria-label="Mobiel menu"
     >
-      <ExternalNavLink href={HOME_LINK.href} className="py-2 font-medium text-[#6A6965]">
-        {HOME_LINK.label}
-      </ExternalNavLink>
-      <span
-        className="pt-2 text-xs font-bold tracking-wide uppercase opacity-60"
-        style={{ color: DT_COLORS.dark }}
-      >
-        Umrah
-      </span>
-      {UMRAH_DROPDOWN_LINKS.map((item) => (
-        <ExternalNavLink
-          key={item.href}
-          href={item.href}
-          className="py-2 pl-3 font-medium text-[#6A6965]"
-        >
-          {item.label}
-        </ExternalNavLink>
-      ))}
-      {SECONDARY_NAV_LINKS.map((item) => (
-        <ExternalNavLink
-          key={item.href}
-          href={item.href}
-          className="py-2 font-medium text-[#6A6965]"
-        >
-          {item.label}
-        </ExternalNavLink>
-      ))}
+      <ul>
+        <li className={MOBILE_DIVIDER_CLASS}>
+          <ExternalNavLink href={HOME_LINK.href} className={MOBILE_ROW_CLASS}>
+            {HOME_LINK.label}
+          </ExternalNavLink>
+        </li>
+        <MobileUmrahItem />
+        {SECONDARY_NAV_LINKS.map((item, index) => (
+          <li key={item.href} className={index < lastIndex ? MOBILE_DIVIDER_CLASS : ''}>
+            <ExternalNavLink href={item.href} className={MOBILE_ROW_CLASS}>
+              {item.label}
+            </ExternalNavLink>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
@@ -219,7 +256,7 @@ export default function DemoTravelHeader({ org }: { org: DemoTravelOrgInfo }) {
   return (
     <header>
       <AnnouncementBar />
-      <div style={{ backgroundColor: DT_COLORS.creamPale }}>
+      <div className="relative" style={{ backgroundColor: DT_COLORS.creamPale }}>
         <div
           className={`${DT_CONTAINER} flex items-center justify-between gap-4 py-4 lg:justify-start lg:gap-0 lg:py-[25px]`}
         >
@@ -237,9 +274,9 @@ export default function DemoTravelHeader({ org }: { org: DemoTravelOrgInfo }) {
             onClick={() => setMenuOpen((open) => !open)}
           >
             {menuOpen ? (
-              <X className="h-6 w-6" style={{ color: DT_COLORS.dark }} />
+              <X className="h-[25px] w-[25px]" style={{ color: DT_COLORS.dark }} />
             ) : (
-              <Menu className="h-6 w-6" style={{ color: DT_COLORS.dark }} />
+              <Menu className="h-[25px] w-[25px]" style={{ color: DT_COLORS.dark }} />
             )}
           </button>
         </div>
