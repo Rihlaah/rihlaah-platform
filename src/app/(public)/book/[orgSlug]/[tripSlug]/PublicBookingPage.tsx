@@ -2,6 +2,7 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
@@ -74,6 +75,9 @@ interface RoomTypeRecord {
   price_per_person: number;
   is_bookable: boolean;
   accommodation_id: string;
+  description_1?: string | null;
+  description_2?: string | null;
+  description_3?: string | null;
 }
 
 interface GroupedRoomType {
@@ -285,13 +289,6 @@ function resolvePricePerPerson(roomTypes: RoomTypeRecord[]): number {
   return roomTypeWithPrice?.price_per_person ?? roomTypes[0].price_per_person ?? 0;
 }
 
-function resolveDescription(
-  primaryField: string | null | undefined,
-  fallbackField: string | null | undefined,
-): string | null {
-  return primaryField ?? fallbackField ?? null;
-}
-
 function resolveImageUrl(config: RoomTypeConfig | undefined): string | null {
   return config?.image_url ?? null;
 }
@@ -306,9 +303,7 @@ function buildGroupedRoomType(
     room_type: roomTypeName,
     price_per_person: resolvePricePerPerson(roomTypes),
     is_bookable: true,
-    description_1: resolveDescription(config?.text_field_1, config?.description_1),
-    description_2: resolveDescription(config?.text_field_2, config?.description_2),
-    description_3: resolveDescription(config?.text_field_3, config?.description_3),
+    ...resolveRoomTypeDescriptions(roomTypes, config),
     image_url: resolveImageUrl(config),
   };
 }
