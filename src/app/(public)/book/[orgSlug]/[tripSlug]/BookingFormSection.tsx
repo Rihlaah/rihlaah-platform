@@ -509,15 +509,23 @@ function LocationAndContactFields(props: BookingFormSectionProps) {
   );
 }
 
+// The bare field list, without the card, heading or passport banner, so a
+// checkout template can wrap the same fields in its own chrome.
+export function BookingFormFields(props: BookingFormSectionProps) {
+  return (
+    <div className="space-y-6">
+      <IdentityFields {...props} />
+      <LocationAndContactFields {...props} />
+    </div>
+  );
+}
+
 export default function BookingFormSection(props: BookingFormSectionProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-[32px] border border-gray-100/50 bg-white p-8 shadow-sm">
       <h2 className="mb-6 text-2xl font-bold text-gray-900">Gegevens hoofdboeker</h2>
       <PassportWarningBanner />
-      <div className="space-y-6">
-        <IdentityFields {...props} />
-        <LocationAndContactFields {...props} />
-      </div>
+      <BookingFormFields {...props} />
     </div>
   );
 }
