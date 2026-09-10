@@ -75,8 +75,8 @@ function SummaryRow({
 }) {
   return (
     <div
-      className={`flex items-center justify-between text-[16px] font-medium md:text-[18px] ${
-        dense ? 'leading-[24px]' : 'py-[5px] leading-[18px]'
+      className={`flex items-center justify-between font-medium ${
+        dense ? 'text-[18px] leading-[24px]' : 'py-[5px] text-[16px] leading-[18px] md:text-[18px]'
       }`}
       style={{ color: DT_COLORS.muted }}
     >
