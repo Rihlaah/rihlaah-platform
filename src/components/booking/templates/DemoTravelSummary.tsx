@@ -328,7 +328,8 @@ function TotalsBox(props: DemoTravelSummaryProps & { subTotal: number }) {
 // 26.7px period, drawn through a mask -- a dashed rule, not dots (card #208).
 // The SVG must carry preserveAspectRatio='none' (as Elementor's does): the
 // 60x30 viewBox is painted into a 26.7x1.1px tile, and the default "meet"
-// scaling shrinks each 30-wide dash to a ~1px dot.
+// scaling shrinks each 30-wide dash to a ~1px dot. The tile repeats with
+// `round` (Elementor's bg-round) so whole dashes fit the panel width.
 const DASH_PATTERN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' overflow='visible' height='100%25' viewBox='0 0 60 30' fill='black' stroke='none'%3E%3Crect x='15' y='0' width='30' height='30'/%3E%3C/svg%3E\")";
 
@@ -352,8 +353,8 @@ function PanelHeading() {
             maskImage: DASH_PATTERN,
             WebkitMaskSize: '26.7px 100%',
             maskSize: '26.7px 100%',
-            WebkitMaskRepeat: 'repeat-x',
-            maskRepeat: 'repeat-x',
+            WebkitMaskRepeat: 'round',
+            maskRepeat: 'round',
           }}
         />
       </div>
