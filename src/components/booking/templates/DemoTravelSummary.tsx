@@ -37,7 +37,7 @@ export interface DemoTravelSummaryProps {
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
-function parseActivePersons(personsConfig: PersonConfig[] | string | null): PersonConfig[] {
+export function parseActivePersons(personsConfig: PersonConfig[] | string | null): PersonConfig[] {
   if (!personsConfig) {
     return [{ name: 'Volwassenen' }, { name: 'Kinderen' }, { name: "Baby's" }];
   }

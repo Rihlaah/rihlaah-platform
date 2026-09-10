@@ -1,14 +1,14 @@
 'use client';
 
 import DemoTravelDetailsForm from './DemoTravelDetailsForm';
-import DemoTravelSummary, { type DemoTravelSummaryProps } from './DemoTravelSummary';
+import DemoTravelOrderPanel, { type DemoTravelOrderPanelProps } from './DemoTravelOrderPanel';
 import { DT_CHECKOUT_CONTAINER, DT_COLORS } from './DemoTravelTheme';
 
 import type { BookingFormFields } from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingFormSection';
 
 interface DemoTravelStep2Props {
   formState: React.ComponentProps<typeof BookingFormFields>;
-  summary: DemoTravelSummaryProps;
+  order: DemoTravelOrderPanelProps;
 }
 
 // The reference checkout page (card #223): no hero or tab bar, just the
@@ -26,7 +26,7 @@ export default function DemoTravelStep2(props: DemoTravelStep2Props) {
       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-[784fr_592fr]">
         <DemoTravelDetailsForm formState={props.formState} />
         <div className="space-y-6">
-          <DemoTravelSummary {...props.summary} />
+          <DemoTravelOrderPanel {...props.order} />
         </div>
       </div>
     </main>

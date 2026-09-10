@@ -219,9 +219,25 @@ function StepTwoContent(context: TabContentContext) {
   return (
     <DemoTravelStep2
       formState={buildFormState(state, trackEvent)}
-      summary={buildSummaryProps(context)}
+      order={buildOrderProps(context)}
     />
   );
+}
+
+function buildOrderProps({ props, state }: TabContentContext) {
+  return {
+    tripName: props.trip.trip_name,
+    personsConfig: props.personsConfig,
+    travelers: state.travelers,
+    roomtypes: props.roomtypes,
+    selectedRooms: state.selectedRooms,
+    extras: props.extras,
+    selectedExtras: state.selectedExtras,
+    depositEnabled: props.depositEnabled,
+    depositPercentage: props.depositPercentage,
+    paymentRegulation: state.paymentRegulation,
+    discountAmount: state.discountAmount,
+  };
 }
 
 // Reference layout: 793 / 529 columns with an 18px gutter. The "Uw
