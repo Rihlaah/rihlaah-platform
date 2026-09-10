@@ -1,11 +1,15 @@
 'use client';
 
 import { useEffect } from 'react';
-import Image from 'next/image';
 
 import { Loader2 } from 'lucide-react';
 
-import { DT_CHECKOUT_CARD_CLASS, DT_CHECKOUT_CARD_SHADOW, DT_COLORS } from './DemoTravelTheme';
+import {
+  DT_ASSETS,
+  DT_CHECKOUT_CARD_CLASS,
+  DT_CHECKOUT_CARD_SHADOW,
+  DT_COLORS,
+} from './DemoTravelTheme';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
@@ -27,10 +31,13 @@ export interface DemoTravelPaymentProps {
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
+// Intrinsic size of the vector logo, so the browser reserves the box
+// before the file arrives.
 interface PaymentLogo {
   src: string;
   alt: string;
   width: number;
+  height: number;
 }
 
 interface PaymentMethod {
@@ -39,6 +46,9 @@ interface PaymentMethod {
   logos: PaymentLogo[];
 }
 
+// The reference shows the Mollie gateway's vector logos (card #229): the
+// 30px PNGs blurred at 2x and their raster edges collided when stacked.
+// Paying in cash has no logo on the reference.
 const PAYMENT_METHODS: Array<{
   isEnabled: (providers: PaymentProviders) => boolean;
   method: PaymentMethod;
@@ -48,7 +58,7 @@ const PAYMENT_METHODS: Array<{
     method: {
       value: 'ideal',
       label: 'iDEAL',
-      logos: [{ src: '/logos/ideal_icon.png', alt: 'iDEAL', width: 24 }],
+      logos: [{ src: `${DT_ASSETS}/payment-ideal.svg`, alt: 'iDEAL', width: 33, height: 24 }],
     },
   },
   {
@@ -56,7 +66,9 @@ const PAYMENT_METHODS: Array<{
     method: {
       value: 'bancontact',
       label: 'Bancontact',
-      logos: [{ src: '/logos/bancontact_logo.png', alt: 'Bancontact', width: 24 }],
+      logos: [
+        { src: `${DT_ASSETS}/payment-bancontact.svg`, alt: 'Bancontact', width: 33, height: 25 },
+      ],
     },
   },
   {
@@ -65,18 +77,14 @@ const PAYMENT_METHODS: Array<{
       value: 'creditcard',
       label: 'Credit-/Debetkaarten',
       logos: [
-        { src: '/logos/mastercard_icon.png', alt: 'Mastercard', width: 24 },
-        { src: '/logos/visa_icon.png', alt: 'Visa', width: 24 },
+        { src: `${DT_ASSETS}/payment-mastercard.svg`, alt: 'Mastercard', width: 33, height: 24 },
+        { src: `${DT_ASSETS}/payment-visa.svg`, alt: 'Visa', width: 32, height: 25 },
       ],
     },
   },
   {
     isEnabled: isCashEnabled,
-    method: {
-      value: 'cash',
-      label: 'Contant betalen op kantoor.',
-      logos: [{ src: '/logos/contant_icon.png', alt: 'Contant betalen', width: 24 }],
-    },
+    method: { value: 'cash', label: 'Contant betalen op kantoor.', logos: [] },
   },
 ];
 
@@ -105,7 +113,9 @@ function useCheckoutDefaults(props: DemoTravelPaymentProps, methods: PaymentMeth
 }
 
 // Reference option row: a native 13px radio, the label 20px further right at
-// 18px / 500 dark, the method's logo flush right, 22px row pitch.
+// 18px / 500 dark, 22px row pitch. The logo floats right at 24px tall and
+// starts 2px above the row so it ends flush with the row's bottom, with a
+// 9px gap before it.
 function PaymentMethodRow({
   method,
   checked,
@@ -131,15 +141,16 @@ function PaymentMethodRow({
       >
         {method.label}
       </span>
-      <span className="ml-auto flex items-center gap-2">
+      <span className="ml-auto flex self-start">
         {method.logos.map((logo) => (
-          <Image
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
             key={logo.src}
             src={logo.src}
             alt={logo.alt}
             width={logo.width}
-            height={24}
-            className="h-6 w-auto max-w-[36px] object-contain"
+            height={logo.height}
+            className="-mt-[2px] ml-[9px] h-6 w-auto"
           />
         ))}
       </span>
