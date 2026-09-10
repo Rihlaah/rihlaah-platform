@@ -60,7 +60,10 @@ function ExtraCardImage({ extra }: { extra: ExtraItem }) {
 function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
   return (
     <div className="flex-1 pt-[15px]">
-      <h3 className="text-[24px] leading-[1.1] font-bold" style={{ color: DT_COLORS.dark }}>
+      <h3
+        className="text-[20px] leading-[1.1] font-bold md:text-[24px]"
+        style={{ color: DT_COLORS.dark }}
+      >
         {extra.name}
       </h3>
       <div className="mt-5 space-y-3">

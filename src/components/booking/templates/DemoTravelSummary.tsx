@@ -75,7 +75,7 @@ function SummaryRow({
 }) {
   return (
     <div
-      className={`flex items-center justify-between text-[18px] font-medium ${
+      className={`flex items-center justify-between text-[16px] font-medium md:text-[18px] ${
         dense ? 'leading-[24px]' : 'py-[5px] leading-[18px]'
       }`}
       style={{ color: DT_COLORS.muted }}
@@ -185,8 +185,10 @@ function TotalsRow({
       className="flex items-center justify-between py-[5px] leading-[18px]"
       style={{ color: DT_COLORS.muted }}
     >
-      <span className={small ? 'text-[18px] font-medium' : 'text-[24px] font-bold'}>{label}</span>
-      <span className="text-[18px] font-medium">{value}</span>
+      <span className={small ? 'text-[16px] font-medium md:text-[18px]' : 'text-[24px] font-bold'}>
+        {label}
+      </span>
+      <span className="text-[16px] font-medium md:text-[18px]">{value}</span>
     </div>
   );
 }
@@ -212,7 +214,10 @@ function PaymentOptionRow({
 }) {
   return (
     <div className="flex h-[23px] items-center justify-between">
-      <span className="text-[18px] leading-[18px]" style={{ color: DT_COLORS.muted }}>
+      <span
+        className="text-[16px] leading-[16px] md:text-[18px] md:leading-[18px]"
+        style={{ color: DT_COLORS.muted }}
+      >
         {label}
       </span>
       <GoldRadio checked={checked} onChange={onSelect} label={label} />
@@ -276,7 +281,7 @@ function BookNowButton(props: DemoTravelSummaryProps) {
       type="button"
       onClick={handleClick}
       disabled={disabled}
-      className={`absolute inset-x-0 bottom-0 h-[57px] rounded-[15px] text-[18px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 ${
+      className={`absolute inset-x-0 bottom-0 h-[54px] rounded-[15px] text-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 md:h-[57px] md:text-[18px] ${
         disabled ? 'cursor-not-allowed opacity-50 hover:translate-y-0' : ''
       }`}
       style={{ backgroundColor: DT_COLORS.gold }}

@@ -54,7 +54,7 @@ function RoomCardInfo({ room }: { room: RoomTypeItem }) {
         </span>
       </div>
       <h3
-        className="mt-[15px] text-[25px] leading-[1.1] font-bold"
+        className="mt-[15px] text-[20px] leading-[1.1] font-bold md:text-[25px]"
         style={{ color: DT_COLORS.dark }}
       >
         {formatRoomTypeName(room.room_type)}
