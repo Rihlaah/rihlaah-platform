@@ -122,6 +122,23 @@ describe('DemoTravelPayment', () => {
   });
 });
 
+describe('DemoTravelPayment logos', () => {
+  it('shows the vector logos of the reference and none for paying in cash', () => {
+    render(
+      <DemoTravelPayment
+        {...paymentProps({ paymentProviders: { ideal: true, bancontact: true, cash: true } })}
+      />,
+    );
+
+    expect(screen.getByAltText('iDEAL').getAttribute('src')).toMatch(/payment-ideal\.svg$/);
+    expect(screen.getByAltText('Bancontact').getAttribute('src')).toMatch(
+      /payment-bancontact\.svg$/,
+    );
+    const cashRow = screen.getByLabelText('Contant betalen op kantoor.').closest('label');
+    expect(cashRow?.querySelector('img')).toBeNull();
+  });
+});
+
 describe('DemoTravelConfirmBlock', () => {
   it('names the organisation in the consent statement', () => {
     render(<DemoTravelConfirmBlock companyName="Demo Travel" />);
