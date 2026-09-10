@@ -5,7 +5,7 @@ import Image from 'next/image';
 
 import { ChevronDown, Menu, X } from 'lucide-react';
 
-import { DT_COLORS } from './DemoTravelTheme';
+import { DT_COLORS, DT_CONTAINER } from './DemoTravelTheme';
 import { formatDutchPhone, PhoneIcon } from './DemoTravelUi';
 
 export interface DemoTravelOrgInfo {
@@ -108,12 +108,12 @@ function PhonePill({ phone }: { phone: string | null }) {
   if (!phone) {
     return null;
   }
-  // Phone/App pill token: creamDeep bg, dark text+icon, radius 15px, padding
-  // 15px 25px, 10px icon-text gap (spec §3).
+  // Phone/App pill token: creamDeep bg, dark text+icon, radius 15px, 48px
+  // tall (15px 25px padding around an 18px line), 10px icon-text gap (spec §3).
   return (
     <a
       href={`tel:${phone.replace(/\s/g, '')}`}
-      className="flex items-center gap-[10px] rounded-[15px] px-[25px] py-[15px] text-[16px] font-medium tracking-[0.01em] transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
+      className="flex h-12 shrink-0 items-center gap-[10px] rounded-[15px] px-[25px] text-[16px] leading-[18px] font-medium tracking-[0.01em] whitespace-nowrap transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
       style={{ backgroundColor: DT_COLORS.creamDeep, color: DT_COLORS.dark }}
     >
       <PhoneIcon className="h-6 w-6" />
@@ -122,16 +122,18 @@ function PhonePill({ phone }: { phone: string | null }) {
   );
 }
 
+// Reference nav: 18px / 500 links with 10px vertical padding, 35px apart,
+// starting 40px after the 366px-wide logo column (card #198).
+const NAV_LINK_CLASS =
+  'py-[10px] leading-[20px] font-medium whitespace-nowrap text-[#6A6965] transition-colors hover:text-[#231F20]';
+
 function UmrahDropdown() {
   return (
     <div className="group relative">
       {/* Color lives entirely in Tailwind classes (not inline style) so the
           hover state can actually take effect -- an inline style on the same
           property always wins over a class, hover included. */}
-      <button
-        type="button"
-        className="flex items-center gap-1 font-medium text-[#6A6965] transition-colors hover:text-[#231F20]"
-      >
+      <button type="button" className={`flex items-center gap-1 ${NAV_LINK_CLASS}`}>
         Umrah
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
@@ -156,20 +158,13 @@ function UmrahDropdown() {
 
 function DesktopNav() {
   return (
-    <nav className="hidden items-center gap-6 lg:flex" aria-label="Hoofdmenu">
-      <ExternalNavLink
-        href={HOME_LINK.href}
-        className="font-medium text-[#6A6965] transition-colors hover:text-[#231F20]"
-      >
+    <nav className="hidden items-center gap-[35px] lg:ml-10 lg:flex" aria-label="Hoofdmenu">
+      <ExternalNavLink href={HOME_LINK.href} className={NAV_LINK_CLASS}>
         {HOME_LINK.label}
       </ExternalNavLink>
       <UmrahDropdown />
       {SECONDARY_NAV_LINKS.map((item) => (
-        <ExternalNavLink
-          key={item.href}
-          href={item.href}
-          className="font-medium text-[#6A6965] transition-colors hover:text-[#231F20]"
-        >
+        <ExternalNavLink key={item.href} href={item.href} className={NAV_LINK_CLASS}>
           {item.label}
         </ExternalNavLink>
       ))}
@@ -225,10 +220,14 @@ export default function DemoTravelHeader({ org }: { org: DemoTravelOrgInfo }) {
     <header>
       <AnnouncementBar />
       <div style={{ backgroundColor: DT_COLORS.creamPale }}>
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <OrgLogo org={org} />
+        <div
+          className={`${DT_CONTAINER} flex items-center justify-between gap-4 py-4 lg:justify-start lg:gap-0 lg:py-[25px]`}
+        >
+          <div className="lg:w-[366px] lg:shrink-0">
+            <OrgLogo org={org} />
+          </div>
           <DesktopNav />
-          <div className="hidden lg:block">
+          <div className="hidden lg:ml-auto lg:block">
             <PhonePill phone={org.phone} />
           </div>
           <button

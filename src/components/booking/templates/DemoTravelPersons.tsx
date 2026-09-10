@@ -1,6 +1,6 @@
 'use client';
 
-import { DT_COLORS } from './DemoTravelTheme';
+import { DT_CARD_SHADOW_OFFSET, DT_COLORS } from './DemoTravelTheme';
 import { SectionHeading, Stepper } from './DemoTravelUi';
 
 import type { PersonConfig } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
@@ -50,6 +50,11 @@ function parsePersonsList(
     });
 }
 
+// Reference persons row (card #214): white, 10px radius, 30px vertical /
+// 36px left / 20px right padding, offset loop shadow; the name is 24px /
+// 500 (not bold) with a 16px muted description. A 13px right border turns
+// gold as soon as a count is entered (card #218) and stays transparent
+// otherwise so the width never shifts.
 function PersonRow({
   person,
   value,
@@ -63,20 +68,25 @@ function PersonRow({
   onDecrement: () => void;
   isSoldOut: boolean;
 }) {
-  // Same loop-item card treatment as the room/extras cards (spec §8.2).
   return (
     <div
-      className="flex items-center justify-between gap-4 rounded-[10px] bg-white p-4"
-      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
+      className="flex items-center justify-between gap-4 rounded-[10px] border-r-[13px] bg-white py-[30px] pr-5 pl-6 sm:pl-9"
+      style={{
+        boxShadow: DT_CARD_SHADOW_OFFSET,
+        borderColor: value > 0 ? DT_COLORS.gold : 'transparent',
+      }}
     >
       <div>
-        <div className="font-bold" style={{ color: DT_COLORS.dark }}>
+        <h3
+          className="mt-2 text-[24px] leading-[1.1] font-medium"
+          style={{ color: DT_COLORS.dark }}
+        >
           {person.name}
-        </div>
+        </h3>
         {person.description && (
-          <div className="mt-0.5 text-xs opacity-60" style={{ color: DT_COLORS.dark }}>
+          <p className="text-[16px] leading-[24px]" style={{ color: DT_COLORS.muted }}>
             {person.description}
-          </div>
+          </p>
         )}
       </div>
       <Stepper
@@ -103,8 +113,8 @@ export default function DemoTravelPersons(props: DemoTravelPersonsProps) {
 
   return (
     <section>
-      <SectionHeading>1. Aantal personen</SectionHeading>
-      <div className="space-y-4">
+      <SectionHeading spacing={48}>1. Aantal personen</SectionHeading>
+      <div className="space-y-5">
         {personsList.map((person) => (
           <PersonRow
             key={person.name}

@@ -5,7 +5,14 @@ import Image from 'next/image';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { DT_ASSETS, DT_COLORS, DT_GALLERY } from './DemoTravelTheme';
+import {
+  DT_ASSETS,
+  DT_BUTTON_CLASS,
+  DT_CARD_SHADOW,
+  DT_COLORS,
+  DT_CONTAINER,
+  DT_GALLERY,
+} from './DemoTravelTheme';
 import { CheckLine, GreenStar } from './DemoTravelUi';
 
 interface HeroModalConfig {
@@ -28,6 +35,8 @@ function useGalleryImages(): string[] {
   return DT_GALLERY;
 }
 
+// Thumbnail strip: five square 145px thumbs, 15px radius, 10px apart, 10px
+// below the main image (card #196).
 function GalleryThumbnails({
   images,
   activeIndex,
@@ -41,14 +50,14 @@ function GalleryThumbnails({
   const goNext = () => onSelect((activeIndex + 1) % images.length);
 
   return (
-    <div className="relative mt-4">
-      <div className="flex gap-3 overflow-hidden">
+    <div className="relative pt-[10px]">
+      <div className="flex gap-[10px] overflow-hidden">
         {images.slice(0, 5).map((src, index) => (
           <button
             key={src}
             type="button"
             onClick={() => onSelect(index)}
-            className="relative h-16 w-1/5 overflow-hidden rounded-xl border-2 transition-opacity duration-300 ease-in-out"
+            className="relative aspect-square w-1/5 overflow-hidden rounded-[15px] border-2 transition-opacity duration-300 ease-in-out"
             style={{
               borderColor: index === activeIndex ? DT_COLORS.gold : 'transparent',
               // Reference site's slider fades non-active thumbs (spec §7).
@@ -56,7 +65,7 @@ function GalleryThumbnails({
             }}
             aria-label={`Foto ${index + 1}`}
           >
-            <Image src={src} alt="" fill sizes="120px" className="object-cover" />
+            <Image src={src} alt="" fill sizes="160px" className="object-cover" />
           </button>
         ))}
       </div>
@@ -64,7 +73,7 @@ function GalleryThumbnails({
         type="button"
         onClick={goPrev}
         aria-label="Vorige foto"
-        className="absolute top-1/2 left-1 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow"
+        className="absolute top-1/2 left-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow"
       >
         <ChevronLeft className="h-4 w-4" style={{ color: DT_COLORS.dark }} />
       </button>
@@ -72,7 +81,7 @@ function GalleryThumbnails({
         type="button"
         onClick={goNext}
         aria-label="Volgende foto"
-        className="absolute top-1/2 right-1 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow"
+        className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow"
       >
         <ChevronRight className="h-4 w-4" style={{ color: DT_COLORS.dark }} />
       </button>
@@ -80,18 +89,19 @@ function GalleryThumbnails({
   );
 }
 
+// Main product image: 767x564 on the reference (aspect 1.36), 30px radius.
 function HeroGallery() {
   const images = useGalleryImages();
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
     <div>
-      <div className="relative h-72 overflow-hidden rounded-2xl sm:h-96">
+      <div className="relative aspect-[767/564] overflow-hidden rounded-[30px]">
         <Image
           src={images[activeIndex]}
           alt="Reisfoto"
           fill
-          sizes="(max-width: 1024px) 100vw, 50vw"
+          sizes="(max-width: 1024px) 100vw, 767px"
           className="object-cover"
           priority
         />
@@ -101,21 +111,25 @@ function HeroGallery() {
   );
 }
 
+// "700+ klanten - 4,8/5": 20px / 500 dark, green 20px stars (card #199).
 function ReviewLine() {
   return (
-    <div className="mt-2 flex items-center gap-2">
-      <span className="text-sm" style={{ color: DT_COLORS.dark }}>
+    <div className="flex items-center gap-2.5">
+      <span className="text-[20px] leading-none font-medium" style={{ color: DT_COLORS.dark }}>
         700+ klanten - 4,8/5
       </span>
       <span className="flex gap-0.5">
         {[1, 2, 3, 4, 5].map((star) => (
-          <GreenStar key={star} className="h-4 w-4" />
+          <GreenStar key={star} className="h-5 w-5" />
         ))}
       </span>
     </div>
   );
 }
 
+// Promotion box (card #200): creamDeep, 20px padding, 20px radius; title
+// 24px / 700, sub-line 16px / 500 muted; "Vanaf p.p." 16px / 500 dark above
+// the 24px / 700 price that sits on a 5px gold rule spanning the column.
 function SuperDealBox({
   promotionLabel,
   formattedPrice,
@@ -127,27 +141,30 @@ function SuperDealBox({
 }) {
   return (
     <div
-      className="mt-4 flex items-start justify-between rounded-[15px] px-4 py-3"
+      className="flex items-start justify-between gap-4 rounded-[20px] p-5"
       style={{ backgroundColor: DT_COLORS.creamDeep }}
     >
       <div>
-        <div
-          className="text-base font-bold"
+        <h3
+          className="text-[24px] leading-[1.1] font-bold"
           style={{ color: isSoldOut ? '#ef4444' : DT_COLORS.dark }}
         >
           {isSoldOut ? 'Uitverkocht' : promotionLabel}
-        </div>
-        <div className="mt-0.5 text-[16px]" style={{ color: DT_COLORS.dark }}>
+        </h3>
+        <div
+          className="mt-[10px] text-[16px] leading-none font-medium"
+          style={{ color: DT_COLORS.muted }}
+        >
           Volledig verzorgde umrah
         </div>
       </div>
-      <div className="text-right">
-        <div className="text-[16px]" style={{ color: DT_COLORS.dark }}>
+      <div className="shrink-0">
+        <div className="text-[16px] leading-[24px] font-medium" style={{ color: DT_COLORS.dark }}>
           Vanaf p.p.
         </div>
         <div
-          className="text-lg font-bold underline decoration-2 underline-offset-4"
-          style={{ color: DT_COLORS.dark, textDecorationColor: DT_COLORS.gold }}
+          className="mt-[5px] border-b-[5px] text-[24px] leading-[1.1] font-bold"
+          style={{ color: DT_COLORS.dark, borderColor: DT_COLORS.gold }}
         >
           € {formattedPrice},00
         </div>
@@ -164,10 +181,11 @@ function UspChecklist({ modalConfig }: { modalConfig: HeroModalConfig }) {
   if (uspTexts.length === 0) {
     return null;
   }
+  // 18px / 500 lines, 8px apart, 20px gold check (card #202).
   return (
-    <div className="mt-5 space-y-2.5">
+    <div className="flex flex-col gap-2">
       {uspTexts.map((text) => (
-        <CheckLine key={text} text={text} />
+        <CheckLine key={text} text={text} variant="hero" />
       ))}
     </div>
   );
@@ -177,9 +195,14 @@ function scrollToBooking() {
   document.getElementById('prijzen-en-boeken')?.scrollIntoView({ behavior: 'smooth' });
 }
 
+// Product card: white, 50px padding, 10px radius, loop-card shadow; every
+// block inside is 20px apart (the reference container's flex gap).
 function HeroBookingCard(props: DemoTravelHeroProps) {
   return (
-    <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+    <div
+      className="flex flex-col gap-5 rounded-[10px] bg-white p-6 sm:p-[50px]"
+      style={{ boxShadow: DT_CARD_SHADOW }}
+    >
       {/* Product h1 renders at the h3 size token on the reference site: 38px /
           weight 500 / line-height 1.1 desktop, ~28px on mobile (spec §1). */}
       <h1
@@ -195,13 +218,10 @@ function HeroBookingCard(props: DemoTravelHeroProps) {
         isSoldOut={props.isSoldOut}
       />
       <UspChecklist modalConfig={props.modalConfig} />
-      {/* Global .elementor-button token: radius 15px, padding 15px 25px, 18px/
-          500/0.01em (16px mobile), no hover color change -- just a float lift
-          (spec §3). */}
       <button
         type="button"
         onClick={scrollToBooking}
-        className="mt-6 w-full rounded-[15px] px-[25px] py-[15px] text-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
+        className={`w-full ${DT_BUTTON_CLASS}`}
         style={{ backgroundColor: DT_COLORS.gold }}
       >
         Bekijk pakket
@@ -228,11 +248,17 @@ export default function DemoTravelHero(props: DemoTravelHeroProps) {
         backgroundSize: '100% auto',
       }}
     >
-      <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
-        <nav className="py-4 text-xs" style={{ color: DT_COLORS.dark }} aria-label="Kruimelpad">
+      <div className={`${DT_CONTAINER} pt-5`}>
+        {/* Breadcrumb: 16px / 400 dark, 26px above the product grid (card #201). */}
+        <nav
+          className="pt-[5px] pb-[26px] text-[16px] leading-none"
+          style={{ color: DT_COLORS.dark }}
+          aria-label="Kruimelpad"
+        >
           Home &gt; {props.tripName}
         </nav>
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+        {/* 767 / 555 columns with an 18px gutter on the reference (card #196/#198). */}
+        <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[767fr_555fr]">
           <HeroGallery />
           <HeroBookingCard {...props} />
         </div>

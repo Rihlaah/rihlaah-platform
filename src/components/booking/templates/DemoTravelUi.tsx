@@ -21,6 +21,44 @@ export function GoldCheck({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
+// 36px outline icons of the reference checkout's notice ("i") and
+// confirmation (check) blocks (cards #224 / #227): a 2px gold ring.
+export function InfoCircleIcon({ className = 'h-9 w-9' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      stroke={DT_COLORS.gold}
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={`shrink-0 ${className}`}
+      aria-hidden="true"
+    >
+      <circle cx="18" cy="18" r="16" />
+      <line x1="18" y1="16" x2="18" y2="26" />
+      <circle cx="18" cy="11" r="1.4" fill={DT_COLORS.gold} stroke="none" />
+    </svg>
+  );
+}
+
+export function CheckCircleIcon({ className = 'h-9 w-9' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      stroke={DT_COLORS.gold}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 ${className}`}
+      aria-hidden="true"
+    >
+      <circle cx="18" cy="18" r="16" />
+      <polyline points="11 18.5 16 23.5 25 13.5" />
+    </svg>
+  );
+}
+
 export function GreenStar({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
@@ -127,15 +165,38 @@ export function PhoneIcon({ className = 'h-6 w-6' }: { className?: string }) {
   );
 }
 
-// Amenity check-line text: 16px / weight 500 / line-height 1em / #231F20 (spec §8.2).
-export function CheckLine({ text, bold = false }: { text: string; bold?: boolean }) {
+// Check-line text on the reference site comes in three flavours:
+// - hero:  18px / 500 / lh 27 dark, 20px gold check (product USP list)
+// - card:  16px / 500 / lh 16 dark, 18px gold check (room + extras cards)
+// - muted: 18px / 400 / lh 27 muted, 18px gold check (summary panel footer)
+const CHECK_LINE_VARIANTS = {
+  hero: { text: 'text-[18px] leading-[27px] font-medium', icon: 'h-5 w-5', color: DT_COLORS.dark },
+  card: {
+    text: 'text-[16px] leading-[16px] font-medium',
+    icon: 'h-[18px] w-[18px]',
+    color: DT_COLORS.dark,
+  },
+  muted: {
+    text: 'text-[18px] leading-[27px] font-normal',
+    icon: 'h-[18px] w-[18px]',
+    color: DT_COLORS.muted,
+  },
+} as const;
+
+export type CheckLineVariant = keyof typeof CHECK_LINE_VARIANTS;
+
+export function CheckLine({
+  text,
+  variant = 'card',
+}: {
+  text: string;
+  variant?: CheckLineVariant;
+}) {
+  const style = CHECK_LINE_VARIANTS[variant];
   return (
-    <div className="flex items-start gap-2">
-      <GoldCheck className="mt-0.5 h-4 w-4" />
-      <span
-        className="text-[16px] leading-[1]"
-        style={{ color: DT_COLORS.dark, fontWeight: bold ? 700 : 500 }}
-      >
+    <div className="flex items-center gap-[5px]">
+      <GoldCheck className={style.icon} />
+      <span className={style.text} style={{ color: style.color }}>
         {text}
       </span>
     </div>
@@ -149,74 +210,129 @@ interface StepperProps {
   disabled?: boolean;
 }
 
-// Global input token: creamPale bg, transparent border, 20px radius, gold
-// border on focus (spec §3) -- the stepper's chrome matches every other
-// input on the reference site.
-export function Stepper({ value, onIncrement, onDecrement, disabled = false }: StepperProps) {
-  return (
-    <div
-      className={`flex items-center gap-3 rounded-[20px] border border-transparent px-4 py-2 select-none focus-within:border-[#D2B252] ${disabled ? 'opacity-50' : ''}`}
-      style={{ backgroundColor: DT_COLORS.creamPale }}
-    >
-      <span className="min-w-5 text-center text-lg font-bold" style={{ color: DT_COLORS.dark }}>
-        {value}
-      </span>
-      <div className="flex flex-col">
-        <button
-          type="button"
-          onClick={onIncrement}
-          disabled={disabled}
-          aria-label="Verhogen"
-          className="transition-opacity hover:opacity-60 disabled:cursor-not-allowed"
-        >
-          <ChevronUp className="h-4 w-4" style={{ color: DT_COLORS.dark }} />
-        </button>
-        <button
-          type="button"
-          onClick={onDecrement}
-          disabled={disabled || value <= 0}
-          aria-label="Verlagen"
-          className="transition-opacity hover:opacity-60 disabled:cursor-not-allowed"
-          style={{ opacity: value <= 0 ? 0.3 : undefined }}
-        >
-          <ChevronDown className="h-4 w-4" style={{ color: DT_COLORS.dark }} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function ToggleSwitch({
-  checked,
-  onChange,
+function SpinnerButton({
+  top,
+  onClick,
+  disabled,
   label,
+  children,
 }: {
-  checked: boolean;
-  onChange: (value: boolean) => void;
+  top: string;
+  onClick: () => void;
+  disabled: boolean;
   label: string;
+  children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={checked}
+      onClick={onClick}
+      disabled={disabled}
       aria-label={label}
-      onClick={() => onChange(!checked)}
-      className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
-      style={{ backgroundColor: checked ? DT_COLORS.gold : '#d1d5db' }}
+      className={`absolute left-[51px] flex h-[25px] w-[25px] items-center justify-center rounded-[8px] text-black transition-opacity hover:opacity-60 disabled:cursor-not-allowed ${top}`}
     >
-      <span
-        className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all"
-        style={{ left: checked ? '22px' : '2px' }}
-      />
+      {children}
     </button>
   );
 }
 
-// "1. Vertrekdatum" style section heading: 20px / weight 500 (spec §1, h3 override).
-export function SectionHeading({ children }: { children: React.ReactNode }) {
+// Reference number spinner (card #214): an 85x66 creamPale field, 20px
+// radius, transparent 1px border (gold on focus), the value 24px / 700 at
+// 12px from the left, and 25px chevron buttons stacked at the right edge.
+export function Stepper({ value, onIncrement, onDecrement, disabled = false }: StepperProps) {
   return (
-    <h2 className="mb-5 text-[20px] leading-[1.1] font-medium" style={{ color: DT_COLORS.dark }}>
+    <div
+      className={`relative h-[66px] w-[85px] shrink-0 rounded-[20px] border border-transparent select-none focus-within:border-[#D2B252] ${disabled ? 'opacity-50' : ''}`}
+      style={{ backgroundColor: DT_COLORS.creamPale }}
+    >
+      <span
+        className="absolute top-[14px] left-3 text-[24px] leading-[36px] font-bold"
+        style={{ color: DT_COLORS.dark }}
+      >
+        {value}
+      </span>
+      <SpinnerButton top="top-[7px]" onClick={onIncrement} disabled={disabled} label="Verhogen">
+        <ChevronUp className="h-5 w-5" strokeWidth={2.5} />
+      </SpinnerButton>
+      <SpinnerButton
+        top="top-[36px]"
+        onClick={onDecrement}
+        disabled={disabled || value <= 0}
+        label="Verlagen"
+      >
+        <ChevronDown className="h-5 w-5" strokeWidth={2.5} />
+      </SpinnerButton>
+    </div>
+  );
+}
+
+interface GoldChoiceProps {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+}
+
+// 24px rounded square (8px radius): pale gold while idle, solid gold with a
+// white tick once checked -- the reference's custom checkbox (card #220).
+export function GoldCheckbox({ checked, onChange, label }: GoldChoiceProps) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors"
+      style={{ backgroundColor: checked ? DT_COLORS.gold : DT_COLORS.checkIdle }}
+    >
+      {checked && (
+        <span
+          aria-hidden="true"
+          className="absolute top-[3px] left-[8px] h-[15px] w-[7px] rotate-45 border-r-2 border-b-2 border-white"
+        />
+      )}
+    </button>
+  );
+}
+
+// Same square, but a radio: selecting shows a white dot and the choice can
+// only be moved to the sibling option, never cleared (card #212).
+export function GoldRadio({ checked, onChange, label }: GoldChoiceProps) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => !checked && onChange(true)}
+      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors"
+      style={{ backgroundColor: checked ? DT_COLORS.gold : DT_COLORS.checkIdle }}
+    >
+      {checked && (
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+        />
+      )}
+    </button>
+  );
+}
+
+// "1. Vertrekdatum" style section heading: the reference h3 token, 38px /
+// weight 500 / line-height 1.1 (card #205). The gap to the content below
+// differs per section on the reference, hence the spacing prop.
+export function SectionHeading({
+  children,
+  spacing = 30,
+}: {
+  children: React.ReactNode;
+  spacing?: number;
+}) {
+  return (
+    <h2
+      className="text-[28px] leading-[1.1] font-medium sm:text-[38px]"
+      style={{ color: DT_COLORS.dark, marginBottom: spacing }}
+    >
       {children}
     </h2>
   );
@@ -228,9 +344,31 @@ export function formatDutchPhone(phone: string): string {
   return match ? `${match[1]} ${match[2]} ${match[3]}` : phone;
 }
 
+// Reference-site price notation (cards #194/#217): no thousands separator
+// ("€ 2675", not "€ 2.675"), whole amounts without decimals, and a fractional
+// amount always padded to two decimals ("881,70", never "881,7").
 export function formatEuro(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const rounded = Math.round(amount * 100) / 100;
+  if (Number.isInteger(rounded)) {
+    return String(rounded);
+  }
+  return rounded.toFixed(2).replace('.', ',');
+}
+
+const PERSOONS_ROOM_PATTERN = /^(\d+)[\s-]*persoons(?:[\s-]*kamer)?$/i;
+
+// The database stores room types as "1-persoons"; the reference site prints
+// "1 Persoonskamer" on the room cards and "1 persoonskamer" in the summary
+// panel (cards #211/#216). Anything that doesn't follow the N-persoons
+// convention is shown as-is.
+export function formatRoomTypeName(
+  roomType: string | undefined,
+  style: 'title' | 'plain' = 'title',
+): string {
+  const name = (roomType ?? '').trim();
+  const match = name.match(PERSOONS_ROOM_PATTERN);
+  if (!match) {
+    return name || 'Kamer';
+  }
+  return `${match[1]} ${style === 'title' ? 'Persoonskamer' : 'persoonskamer'}`;
 }

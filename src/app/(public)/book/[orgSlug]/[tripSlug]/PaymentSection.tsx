@@ -187,15 +187,15 @@ function CreditCardLogos() {
   );
 }
 
-function isIdealEnabled(providers: PaymentProviders): boolean {
+export function isIdealEnabled(providers: PaymentProviders): boolean {
   return !!(providers.ideal || providers.IDEAL || providers.ideal_payment);
 }
 
-function isBancontactEnabled(providers: PaymentProviders): boolean {
+export function isBancontactEnabled(providers: PaymentProviders): boolean {
   return !!(providers.bancontact || providers.Bancontact || providers.bancontact_payment);
 }
 
-function isCreditCardEnabled(providers: PaymentProviders): boolean {
+export function isCreditCardEnabled(providers: PaymentProviders): boolean {
   return !!(
     providers.credit_card ||
     providers.credit_debit ||
@@ -205,7 +205,7 @@ function isCreditCardEnabled(providers: PaymentProviders): boolean {
   );
 }
 
-function isCashEnabled(providers: PaymentProviders): boolean {
+export function isCashEnabled(providers: PaymentProviders): boolean {
   return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
 }
 

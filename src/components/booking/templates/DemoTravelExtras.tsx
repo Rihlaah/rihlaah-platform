@@ -2,8 +2,8 @@
 
 import Image from 'next/image';
 
-import { DT_COLORS, resolveExtraFallbackImage } from './DemoTravelTheme';
-import { CheckLine, formatEuro, SectionHeading, Stepper, ToggleSwitch } from './DemoTravelUi';
+import { DT_CARD_SHADOW, DT_COLORS, resolveExtraFallbackImage } from './DemoTravelTheme';
+import { CheckLine, formatEuro, GoldCheckbox, SectionHeading, Stepper } from './DemoTravelUi';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
@@ -30,7 +30,7 @@ function extraDescriptionLines(extra: ExtraItem): string[] {
   );
 }
 
-function isToggleControl(extra: ExtraItem, price: number): boolean {
+function isCheckboxControl(extra: ExtraItem, price: number): boolean {
   return price === 0 || extra.price_type === 'per_booking';
 }
 
@@ -38,18 +38,19 @@ function buildExtraKey(extra: ExtraItem, originalIndex: number): string {
   return `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`;
 }
 
+// 159x179 image with a 30px radius on the reference (card #219).
 function ExtraCardImage({ extra }: { extra: ExtraItem }) {
   const image = extraImage(extra);
   if (!image) {
     return null;
   }
   return (
-    <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl sm:h-28 sm:w-28">
+    <div className="relative h-[180px] w-full shrink-0 overflow-hidden rounded-[30px] sm:h-[179px] sm:w-[159px]">
       <Image
         src={image}
         alt={extra.name || 'Extra'}
         fill
-        sizes="(max-width: 640px) 100vw, 112px"
+        sizes="(max-width: 640px) 100vw, 159px"
         className="object-cover"
       />
     </div>
@@ -58,11 +59,11 @@ function ExtraCardImage({ extra }: { extra: ExtraItem }) {
 
 function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
   return (
-    <div className="flex-1">
-      <div className="text-lg font-bold" style={{ color: DT_COLORS.dark }}>
+    <div className="flex-1 pt-[15px]">
+      <h3 className="text-[24px] leading-[1.1] font-bold" style={{ color: DT_COLORS.dark }}>
         {extra.name}
-      </div>
-      <div className="mt-2 space-y-1.5">
+      </h3>
+      <div className="mt-5 space-y-3">
         {extraDescriptionLines(extra).map((line) => (
           <CheckLine key={line} text={line} />
         ))}
@@ -74,17 +75,19 @@ function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
 function ExtraCardPrice({ price, perBooking }: { price: number; perBooking: boolean }) {
   return (
     <div className="text-right">
-      <div className="text-xl font-bold" style={{ color: DT_COLORS.dark }}>
+      <div className="text-[23px] leading-[1.1] font-bold" style={{ color: DT_COLORS.dark }}>
         € {formatEuro(price)}
       </div>
-      <div className="text-[16px] opacity-60" style={{ color: DT_COLORS.dark }}>
+      <div className="text-[18px] leading-[27px]" style={{ color: DT_COLORS.muted }}>
         {perBooking ? 'Per boeking' : 'Per persoon'}
       </div>
     </div>
   );
 }
 
-function ExtraToggleControl({
+// "Selecteer" + custom checkbox (card #220); the label reads "Geselecteerd"
+// once ticked, exactly like the reference.
+function ExtraCheckboxControl({
   count,
   onSelect,
   onClear,
@@ -93,16 +96,19 @@ function ExtraToggleControl({
   onSelect: () => void;
   onClear: () => void;
 }) {
+  const label = count > 0 ? 'Geselecteerd' : 'Selecteer';
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-sm font-medium" style={{ color: DT_COLORS.dark }}>
-        Selecteer
+    <div className="flex items-center">
+      <span className="text-[18px] leading-[18px]" style={{ color: DT_COLORS.muted }}>
+        {label}
       </span>
-      <ToggleSwitch
-        checked={count > 0}
-        onChange={(value) => (value ? onSelect() : onClear())}
-        label="Selecteer"
-      />
+      <span className="ml-2 flex">
+        <GoldCheckbox
+          checked={count > 0}
+          onChange={(value) => (value ? onSelect() : onClear())}
+          label={label}
+        />
+      </span>
     </div>
   );
 }
@@ -133,9 +139,9 @@ function ExtraCardControl({
   isSoldOut: boolean;
   trackEvent?: DemoTravelExtrasProps['trackEvent'];
 }) {
-  if (isToggleControl(extra, price)) {
+  if (isCheckboxControl(extra, price)) {
     return (
-      <ExtraToggleControl
+      <ExtraCheckboxControl
         count={count}
         onSelect={() => {
           updateExtra(extraKey, 1);
@@ -175,16 +181,19 @@ function ExtraCard({
 }) {
   const price = extra.price_per_person || extra.unit_price || 0;
 
-  // Same loop-item card treatment as the room cards (spec §8.2): white,
-  // radius 10px, box-shadow 0px 0px 93px 10px rgba(0,0,0,0.051), padding 16px.
+  // Reference extras card (card #219): white, 10px radius, loop shadow,
+  // 20px padding; the 13px right border turns gold once selected (#218).
   return (
     <div
-      className="flex flex-col gap-4 rounded-[10px] bg-white p-4 sm:flex-row sm:items-center"
-      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
+      className="flex flex-col gap-5 rounded-[10px] border-r-[13px] bg-white p-5 sm:flex-row"
+      style={{
+        boxShadow: DT_CARD_SHADOW,
+        borderColor: count > 0 ? DT_COLORS.gold : 'transparent',
+      }}
     >
       <ExtraCardImage extra={extra} />
       <ExtraCardInfo extra={extra} />
-      <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+      <div className="flex items-center justify-between gap-4 sm:w-[191px] sm:flex-col sm:items-end sm:gap-[34px] sm:py-[15px]">
         <ExtraCardPrice price={price} perBooking={extra.price_type === 'per_booking'} />
         <ExtraCardControl
           extra={extra}
@@ -205,8 +214,8 @@ export default function DemoTravelExtras(props: DemoTravelExtrasProps) {
 
   return (
     <section>
-      <SectionHeading>3. Extra&apos;s</SectionHeading>
-      <div className="space-y-4">
+      <SectionHeading spacing={40}>3. Extra&apos;s</SectionHeading>
+      <div className="space-y-5">
         {uniqueExtras.map(({ extra, originalIndex }) => {
           const extraKey = buildExtraKey(extra, originalIndex);
           return (
