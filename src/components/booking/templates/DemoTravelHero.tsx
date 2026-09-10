@@ -249,9 +249,10 @@ export default function DemoTravelHero(props: DemoTravelHeroProps) {
       }}
     >
       <div className={`${DT_CONTAINER} pt-5`}>
-        {/* Breadcrumb: 16px / 400 dark, 26px above the product grid (card #201). */}
+        {/* Breadcrumb: 16px / 400 dark, 26px above the product grid (card #201).
+            The reference hides it below its 768px mobile breakpoint (card #232). */}
         <nav
-          className="pt-[5px] pb-[26px] text-[16px] leading-none"
+          className="hidden pt-[5px] pb-[26px] text-[16px] leading-none md:block"
           style={{ color: DT_COLORS.dark }}
           aria-label="Kruimelpad"
         >
