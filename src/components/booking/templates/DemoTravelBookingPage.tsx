@@ -34,8 +34,11 @@ import {
 } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 
 interface FaqItem {
+  id?: string;
   question?: string;
   answer?: string;
+  // Optional: when present, the FAQ tab shows the reference's category filter.
+  category?: string;
 }
 
 interface ModalConfig {

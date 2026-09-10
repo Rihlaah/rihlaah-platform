@@ -12,6 +12,16 @@ interface FaqItem {
   id?: string;
   question?: string;
   answer?: string;
+  category?: string;
+}
+
+const ALL_CATEGORIES = 'Alle';
+
+function faqCategories(items: FaqItem[]): string[] {
+  const categories = items
+    .map((item) => item.category?.trim())
+    .filter((category): category is string => !!category);
+  return Array.from(new Set(categories));
 }
 
 export function InfoPanel({ longInfo }: { longInfo: string | null }) {
@@ -132,18 +142,74 @@ function FaqList({ items }: { items: FaqItem[] }) {
   );
 }
 
+// Reference category filter (card #238), shown only when the items carry a
+// `category`: "Alle" plus each category as a 14px / 500 label (20px on
+// desktop) on a 5px underline -- gold for the active one -- 15px apart (30px
+// on desktop). On desktop the row sits to the right of the heading.
+function FaqCategoryFilter({
+  categories,
+  active,
+  onSelect,
+}: {
+  categories: string[];
+  active: string;
+  onSelect: (category: string) => void;
+}) {
+  if (categories.length === 0) {
+    return null;
+  }
+  return (
+    <div
+      className="mt-[23px] flex flex-wrap gap-[15px] md:mt-[3px] md:gap-[30px]"
+      role="group"
+      aria-label="Categorieën"
+    >
+      {[ALL_CATEGORIES, ...categories].map((category) => (
+        <button
+          key={category}
+          type="button"
+          aria-pressed={category === active}
+          onClick={() => onSelect(category)}
+          className={`border-b-[5px] pb-[5px] text-[14px] leading-[14px] font-medium transition-colors md:text-[20px] md:leading-[20px] ${
+            category === active
+              ? 'border-[#D2B252] text-[#231F20]'
+              : 'border-transparent text-[#6A6965] hover:text-[#231F20]'
+          }`}
+        >
+          {category}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // Reference FAQ tab: the h3 token as heading -- 25px / 500 on mobile, 38px
 // on desktop (card #238).
 export function FaqPanel({ faq }: { faq?: FaqItem[] }) {
+  const items = faq ?? [];
+  const categories = faqCategories(items);
+  const [activeCategory, setActiveCategory] = useState(ALL_CATEGORIES);
+  const visibleItems =
+    activeCategory === ALL_CATEGORIES
+      ? items
+      : items.filter((item) => item.category?.trim() === activeCategory);
+
   return (
     <section>
-      <h2
-        className="text-[25px] leading-[1.1] font-medium md:text-[38px]"
-        style={{ color: DT_COLORS.dark }}
-      >
-        Veelgestelde vragen
-      </h2>
-      <FaqList items={faq ?? []} />
+      <div className="md:flex md:items-start md:justify-between">
+        <h2
+          className="text-[25px] leading-[1.1] font-medium md:text-[38px]"
+          style={{ color: DT_COLORS.dark }}
+        >
+          Veelgestelde vragen
+        </h2>
+        <FaqCategoryFilter
+          categories={categories}
+          active={activeCategory}
+          onSelect={setActiveCategory}
+        />
+      </div>
+      <FaqList items={visibleItems} />
     </section>
   );
 }
