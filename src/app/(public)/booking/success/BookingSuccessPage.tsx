@@ -1,16 +1,19 @@
-import { Fragment } from 'react';
+import { cache, Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import BookingSuccessTracker from './BookingSuccessTracker';
+
+import type { Metadata } from 'next';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -203,7 +206,7 @@ interface BookingData {
   gaMeasurementId: string | null;
 }
 
-async function fetchBookingData(bookingId: string): Promise<BookingData | null> {
+async function loadBookingData(bookingId: string): Promise<BookingData | null> {
   const supabase = getSupabaseAdmin();
 
   const { data: booking } = await supabase
@@ -254,6 +257,10 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
     gaMeasurementId,
   };
 }
+
+// Read-only, so generateMetadata and the page body can share one lookup;
+// React's cache() keeps it to a single set of queries per request.
+const fetchBookingData = cache(loadBookingData);
 
 async function handleCashPaymentEmail(bookingId: string, organizationId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
@@ -368,6 +375,21 @@ function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccess
       </PublicPageLayout>
     </div>
   );
+}
+
+// A missing or unknown booking renders BookingNotFound; empty metadata there
+// keeps the root layout's "Rihlaah" title instead of a half-built one.
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const bookingId = params.booking_id || params.booking;
+
+  if (!bookingId) {
+    return {};
+  }
+
+  const data = await fetchBookingData(bookingId);
+  const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
+  return title ? { title } : {};
 }
 
 export default async function BookingSuccessPage({ searchParams }: PageProps) {
