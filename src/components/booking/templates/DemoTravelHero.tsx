@@ -156,16 +156,20 @@ function HeroGallery() {
   );
 }
 
-// "700+ klanten - 4,8/5": 20px / 500 dark, green 20px stars (card #199).
+// "700+ klanten - 4,8/5": 20px / 500 dark, green 20px stars (card #199);
+// 18px text and stars, 20px apart, below the 768px mobile breakpoint (#234).
 function ReviewLine() {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="text-[20px] leading-none font-medium" style={{ color: DT_COLORS.dark }}>
+    <div className="flex items-center gap-5 md:gap-2.5">
+      <span
+        className="text-[18px] leading-none font-medium md:text-[20px]"
+        style={{ color: DT_COLORS.dark }}
+      >
         700+ klanten - 4,8/5
       </span>
-      <span className="flex gap-0.5">
+      <span className="flex gap-1 md:gap-0.5">
         {[1, 2, 3, 4, 5].map((star) => (
-          <GreenStar key={star} className="h-5 w-5" />
+          <GreenStar key={star} className="h-[18px] w-[18px] md:h-5 md:w-5" />
         ))}
       </span>
     </div>
@@ -175,6 +179,7 @@ function ReviewLine() {
 // Promotion box (card #200): creamDeep, 20px padding, 20px radius; title
 // 24px / 700, sub-line 16px / 500 muted; "Vanaf p.p." 16px / 500 dark above
 // the 24px / 700 price that sits on a 5px gold rule spanning the column.
+// Mobile (card #234): title 18px, sub-line 14px, price 20px / lh 22.
 function SuperDealBox({
   promotionLabel,
   formattedPrice,
@@ -191,13 +196,13 @@ function SuperDealBox({
     >
       <div>
         <h3
-          className="text-[24px] leading-[1.1] font-bold"
+          className="text-[18px] leading-[1.1] font-bold md:text-[24px]"
           style={{ color: isSoldOut ? '#ef4444' : DT_COLORS.dark }}
         >
           {isSoldOut ? 'Uitverkocht' : promotionLabel}
         </h3>
         <div
-          className="mt-[10px] text-[16px] leading-none font-medium"
+          className="mt-[10px] text-[14px] leading-none font-medium md:text-[16px]"
           style={{ color: DT_COLORS.muted }}
         >
           Volledig verzorgde umrah
@@ -208,7 +213,7 @@ function SuperDealBox({
           Vanaf p.p.
         </div>
         <div
-          className="mt-[5px] border-b-[5px] text-[24px] leading-[1.1] font-bold"
+          className="mt-[5px] border-b-[5px] text-[20px] leading-[22px] font-bold md:text-[24px] md:leading-[1.1]"
           style={{ color: DT_COLORS.dark, borderColor: DT_COLORS.gold }}
         >
           € {formattedPrice},00
@@ -240,18 +245,19 @@ function scrollToBooking() {
   document.getElementById('prijzen-en-boeken')?.scrollIntoView({ behavior: 'smooth' });
 }
 
-// Product card: white, 50px padding, 10px radius, loop-card shadow; every
-// block inside is 20px apart (the reference container's flex gap).
+// Product card: white, 50px padding (30px 20px on mobile), 10px radius,
+// loop-card shadow; every block inside is 20px apart (the reference
+// container's flex gap).
 function HeroBookingCard(props: DemoTravelHeroProps) {
   return (
     <div
-      className="flex flex-col gap-5 rounded-[10px] bg-white p-6 sm:p-[50px]"
+      className="flex flex-col gap-5 rounded-[10px] bg-white px-5 py-[30px] md:p-[50px]"
       style={{ boxShadow: DT_CARD_SHADOW }}
     >
       {/* Product h1 renders at the h3 size token on the reference site: 38px /
-          weight 500 / line-height 1.1 desktop, ~28px on mobile (spec §1). */}
+          weight 500 / line-height 1.1 desktop, 25px on mobile (spec §1, #234). */}
       <h1
-        className="text-[28px] leading-[1.1] font-medium sm:text-[38px]"
+        className="text-[25px] leading-[1.1] font-medium md:text-[38px]"
         style={{ color: DT_COLORS.dark }}
       >
         {props.tripName}

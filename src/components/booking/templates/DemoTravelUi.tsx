@@ -170,7 +170,12 @@ export function PhoneIcon({ className = 'h-6 w-6' }: { className?: string }) {
 // - card:  16px / 500 / lh 16 dark, 18px gold check (room + extras cards)
 // - muted: 18px / 400 / lh 27 muted, 18px gold check (summary panel footer)
 const CHECK_LINE_VARIANTS = {
-  hero: { text: 'text-[18px] leading-[27px] font-medium', icon: 'h-5 w-5', color: DT_COLORS.dark },
+  hero: {
+    // 16px / lh 24 below the 768px mobile breakpoint (card #234).
+    text: 'text-[16px] leading-[24px] font-medium md:text-[18px] md:leading-[27px]',
+    icon: 'h-5 w-5',
+    color: DT_COLORS.dark,
+  },
   card: {
     text: 'text-[16px] leading-[16px] font-medium',
     icon: 'h-[18px] w-[18px]',
@@ -319,7 +324,7 @@ export function GoldRadio({ checked, onChange, label }: GoldChoiceProps) {
 }
 
 // "1. Vertrekdatum" style section heading: the reference h3 token, 38px /
-// weight 500 / line-height 1.1 (card #205). The gap to the content below
+// weight 500 / line-height 1.1 (card #205); 20px on mobile (card #234). The gap to the content below
 // differs per section on the reference, hence the spacing prop.
 export function SectionHeading({
   children,
@@ -330,7 +335,7 @@ export function SectionHeading({
 }) {
   return (
     <h2
-      className="text-[28px] leading-[1.1] font-medium sm:text-[38px]"
+      className="text-[20px] leading-[1.1] font-medium md:text-[38px]"
       style={{ color: DT_COLORS.dark, marginBottom: spacing }}
     >
       {children}

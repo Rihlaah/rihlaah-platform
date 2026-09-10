@@ -39,9 +39,10 @@ export const DT_CHECKOUT_CARD_CLASS =
   'rounded-[10px] bg-white px-[30px] pt-[30px] pb-[40px] lg:px-[50px] lg:pt-[50px] lg:pb-[70px]';
 
 // Global .elementor-button token: radius 15px, padding 15px 25px, 18px / 500 /
-// 0.01em, no hover color change -- just a float lift.
+// 0.01em, no hover color change -- just a float lift. Below the 768px mobile
+// breakpoint it is 16px with 20px side padding (card #234).
 export const DT_BUTTON_CLASS =
-  'rounded-[15px] px-[25px] py-[15px] text-[18px] leading-[18px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5';
+  'rounded-[15px] px-5 py-[15px] text-[16px] leading-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 md:px-[25px] md:text-[18px] md:leading-[18px]';
 
 export const DT_ASSETS = '/checkout-templates/demo-travel';
 
