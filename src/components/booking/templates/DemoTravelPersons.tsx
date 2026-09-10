@@ -78,7 +78,7 @@ function PersonRow({
     >
       <div>
         <h3
-          className="mt-2 text-[24px] leading-[1.1] font-medium"
+          className="mt-2 text-[18px] leading-[1.1] font-medium md:text-[24px]"
           style={{ color: DT_COLORS.dark }}
         >
           {person.name}

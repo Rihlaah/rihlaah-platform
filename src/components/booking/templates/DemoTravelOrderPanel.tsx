@@ -203,7 +203,7 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
   return (
     <aside className={DT_CHECKOUT_CARD_CLASS} style={{ boxShadow: DT_CHECKOUT_CARD_SHADOW }}>
       <h2
-        className="mb-[26px] text-[32px] leading-[1.1] font-bold tracking-[-0.36px] lg:text-[40px]"
+        className="mb-[26px] text-[23px] leading-[1.1] font-bold tracking-[-0.36px] md:text-[32px] lg:text-[40px]"
         style={{ color: DT_COLORS.dark }}
       >
         Je boeking

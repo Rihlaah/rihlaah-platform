@@ -98,7 +98,10 @@ function DateRow({
       style={divider ? { borderBottom: `1px dashed ${DOTTED_LINE_COLOR}` } : undefined}
     >
       <GoldPlanePill direction={direction} className="h-[17px] w-[28px]" />
-      <span className="text-[20px] leading-[27px] font-medium" style={{ color: DT_COLORS.dark }}>
+      <span
+        className="text-[18px] leading-[24px] font-medium md:text-[20px] md:leading-[27px]"
+        style={{ color: DT_COLORS.dark }}
+      >
         {date}
       </span>
     </li>
@@ -114,7 +117,10 @@ function LegLabelsRow() {
     <>
       <div className="col-start-1 row-start-1 flex items-center gap-1.5">
         <VertrekIcon />
-        <span className="text-[13px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
+        <span
+          className="text-[11px] whitespace-nowrap md:text-[13px]"
+          style={{ color: DT_COLORS.muted }}
+        >
           Vertrek
         </span>
       </div>
@@ -133,7 +139,10 @@ function LegLabelsRow() {
       </div>
       <div className="col-start-3 row-start-1 flex items-center justify-end gap-1.5">
         <AankomstIcon />
-        <span className="text-[13px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
+        <span
+          className="text-[11px] whitespace-nowrap md:text-[13px]"
+          style={{ color: DT_COLORS.muted }}
+        >
           Aankomst
         </span>
       </div>
@@ -153,7 +162,7 @@ function LegTimesRow({
   return (
     <>
       <div
-        className="col-start-1 row-start-2 text-left text-[17px] font-medium"
+        className="col-start-1 row-start-2 text-left text-[16px] font-medium md:text-[17px]"
         style={{ color: DT_COLORS.dark }}
       >
         {departureTime}
@@ -170,7 +179,7 @@ function LegTimesRow({
         />
       </div>
       <div
-        className="col-start-3 row-start-2 text-right text-[17px] font-medium"
+        className="col-start-3 row-start-2 text-right text-[16px] font-medium md:text-[17px]"
         style={{ color: DT_COLORS.dark }}
       >
         {arrivalTime}
@@ -194,13 +203,16 @@ function LegAirportsRow({
   return (
     <>
       <div
-        className="col-start-1 row-start-3 truncate text-left text-[12px]"
+        className="col-start-1 row-start-3 truncate text-left text-[13px] font-medium md:text-[12px] md:font-normal"
         style={{ color: DT_COLORS.muted }}
       >
         {departureAirport && `Airport: ${shortAirportLabel(departureAirport)}`}
       </div>
       <div className="col-start-2 row-start-3 flex flex-col items-center gap-0.5 text-center">
-        <div className="text-[12px] whitespace-nowrap" style={{ color: DT_COLORS.muted }}>
+        <div
+          className="text-[10px] font-medium whitespace-nowrap md:text-[12px] md:font-normal"
+          style={{ color: DT_COLORS.muted }}
+        >
           {durationText}
         </div>
         <div
@@ -211,7 +223,7 @@ function LegAirportsRow({
         </div>
       </div>
       <div
-        className="col-start-3 row-start-3 truncate text-right text-[12px]"
+        className="col-start-3 row-start-3 truncate text-right text-[13px] font-medium md:text-[12px] md:font-normal"
         style={{ color: DT_COLORS.muted }}
       >
         {arrivalAirport && `Airport: ${shortAirportLabel(arrivalAirport)}`}
@@ -286,22 +298,32 @@ function FlightLegsGrid({
 // Top zone of the reference "Vertrekdatum" card (card #206): white, 44px
 // padding, 10px radius, a 9px gold right border, a 26px / 700 title, then
 // the trip name (24px / 500, wrapping in its own ~half-width column) with
-// "N dagen" underneath, and the two dates in a list on the right.
+// "N dagen" underneath, and the two dates in a list on the right. Mobile
+// (card #234): 30px 20px padding, 5px border, 18px title, 16px copy.
 function SelectedPeriodCard(props: DemoTravelDepartureProps) {
   return (
     <div
-      className="relative z-10 rounded-[10px] border-r-[9px] bg-white p-6 sm:p-[44px]"
+      className="relative z-10 rounded-[10px] border-r-[5px] bg-white px-5 py-[30px] md:border-r-[9px] md:p-[44px]"
       style={{ borderColor: DT_COLORS.gold, boxShadow: '0px 4px 90px 10px rgba(0,0,0,0.05)' }}
     >
-      <h5 className="text-[26px] leading-[1.1] font-bold" style={{ color: DT_COLORS.dark }}>
+      <h5
+        className="text-[18px] leading-[1.1] font-bold md:text-[26px]"
+        style={{ color: DT_COLORS.dark }}
+      >
         Je geselecteerde &lsquo;umrah periode
       </h5>
       <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:justify-between">
         <div className="sm:w-[47%]">
-          <div className="text-[24px] leading-[27px] font-medium" style={{ color: DT_COLORS.dark }}>
+          <div
+            className="text-[16px] leading-[24px] font-medium md:text-[24px] md:leading-[27px]"
+            style={{ color: DT_COLORS.dark }}
+          >
             {props.tripName}
           </div>
-          <p className="mt-[2px] text-[18px] leading-[27px]" style={{ color: DT_COLORS.dark }}>
+          <p
+            className="mt-[2px] text-[16px] leading-[24px] md:text-[18px] md:leading-[27px]"
+            style={{ color: DT_COLORS.dark }}
+          >
             {props.durationDays} dagen
           </p>
         </div>
@@ -316,13 +338,14 @@ function SelectedPeriodCard(props: DemoTravelDepartureProps) {
 
 // The white card sits proud of a light-greige flight strip whose top edge
 // tucks 9px behind it (negative margin), so the two read as one seamed band.
+// Mobile: 30px 20px padding and a 10px bottom radius (card #234).
 function FlightStrip(props: DemoTravelDepartureProps) {
   if (props.flights.length === 0) {
     return null;
   }
   return (
     <div
-      className="-mt-[9px] rounded-b-[20px] px-5 pt-[45px] pb-[35px] sm:px-10"
+      className="-mt-[9px] rounded-b-[10px] px-5 py-[30px] md:rounded-b-[20px] md:px-10 md:pt-[45px] md:pb-[35px]"
       style={{ backgroundColor: DT_COLORS.creamPale }}
     >
       <FlightLegsGrid flights={props.flights} startDate={props.startDate} endDate={props.endDate} />
