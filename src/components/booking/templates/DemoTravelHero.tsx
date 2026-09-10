@@ -51,6 +51,29 @@ function thumbWindowStart(activeIndex: number, thumbCount: number): number {
 const THUMB_ARROW_CLASS =
   'absolute top-[calc(50%+5px)] flex h-[26px] w-[28px] -translate-y-1/2 items-center justify-center rounded-[10px] bg-white';
 
+function ThumbArrows({ onPrev, onNext }: { onPrev: () => void; onNext: () => void }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onPrev}
+        aria-label="Vorige foto"
+        className={`${THUMB_ARROW_CLASS} left-[10px]`}
+      >
+        <ChevronLeft className="h-4 w-4" strokeWidth={2.5} style={{ color: DT_COLORS.dark }} />
+      </button>
+      <button
+        type="button"
+        onClick={onNext}
+        aria-label="Volgende foto"
+        className={`${THUMB_ARROW_CLASS} right-[10px]`}
+      >
+        <ChevronRight className="h-4 w-4" strokeWidth={2.5} style={{ color: DT_COLORS.dark }} />
+      </button>
+    </>
+  );
+}
+
 function GalleryThumbnail({
   src,
   index,
@@ -113,22 +136,7 @@ function GalleryThumbnails({
           ))}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={goPrev}
-        aria-label="Vorige foto"
-        className={`${THUMB_ARROW_CLASS} left-[10px]`}
-      >
-        <ChevronLeft className="h-4 w-4" strokeWidth={2.5} style={{ color: DT_COLORS.dark }} />
-      </button>
-      <button
-        type="button"
-        onClick={goNext}
-        aria-label="Volgende foto"
-        className={`${THUMB_ARROW_CLASS} right-[10px]`}
-      >
-        <ChevronRight className="h-4 w-4" strokeWidth={2.5} style={{ color: DT_COLORS.dark }} />
-      </button>
+      <ThumbArrows onPrev={goPrev} onNext={goNext} />
     </div>
   );
 }
