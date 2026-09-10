@@ -60,15 +60,25 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
     expect(screen.queryByText('Korting')).toBeNull();
   });
 
-  it('shows the deposit option, the deposit amount due and a discount row', () => {
+  it('shows the deposit option with the full price, the deposit and the remaining amount', () => {
     render(
       <DemoTravelOrderPanel {...orderProps} paymentRegulation="deposit" discountAmount={150} />,
     );
 
     expect(rowValue('Betaaloptie:')).toBe('Aanbetaling (25%)');
-    expect(rowValue('Totaal te betalen:')).toBe('€1000.00');
-    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 150,00');
-    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 4.000,00');
+    expect(rowValue('Totaal te betalen:')).toBe('€4000.00');
+    expect(rowValue('Aanbetaling 25%:')).toBe('€1000.00');
+    expect(rowValue('Resterend bedrag:')).toBe('€3000.00');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 1.037,50');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 37,50');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 1.000,00');
+  });
+
+  it('hides the deposit rows when paying in full', () => {
+    render(<DemoTravelOrderPanel {...orderProps} />);
+
+    expect(screen.queryByText('Aanbetaling 25%:')).toBeNull();
+    expect(screen.queryByText('Resterend bedrag:')).toBeNull();
   });
 });
 

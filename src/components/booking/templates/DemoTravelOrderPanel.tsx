@@ -81,16 +81,36 @@ function extraRows(props: DemoTravelOrderPanelProps): OrderRow[] {
     .filter((row) => row.value !== '0');
 }
 
+// Deposit split of the (discounted) total: the fraction due now and the rest.
+function splitDeposit(props: DemoTravelOrderPanelProps, total: number) {
+  const depositAmount = total * ((props.depositPercentage as number) / 100);
+  return { depositAmount, remainingAmount: total - depositAmount };
+}
+
+// The reference prints the full price as "Totaal te betalen" and, for a
+// deposit, adds the deposit and the remaining amount as two plain rows
+// (card #228).
+function depositRows(props: DemoTravelOrderPanelProps, total: number): OrderRow[] {
+  if (!isDeposit(props)) {
+    return [];
+  }
+  const { depositAmount, remainingAmount } = splitDeposit(props, total);
+  return [
+    { label: `Aanbetaling ${props.depositPercentage}%:`, value: formatRowAmount(depositAmount) },
+    { label: 'Resterend bedrag:', value: formatRowAmount(remainingAmount) },
+  ];
+}
+
 function paymentRows(props: DemoTravelOrderPanelProps, total: number): OrderRow[] {
   const deposit = isDeposit(props);
-  const amountDue = deposit ? total * ((props.depositPercentage as number) / 100) : total;
   return [
     {
       label: 'Betaaloptie:',
       value: deposit ? `Aanbetaling (${props.depositPercentage}%)` : 'Volledig betalen',
       bold: true,
     },
-    { label: 'Totaal te betalen:', value: formatRowAmount(amountDue), bold: true },
+    { label: 'Totaal te betalen:', value: formatRowAmount(total), bold: true },
+    ...depositRows(props, total),
   ];
 }
 
@@ -144,6 +164,16 @@ function TotalsRow({
   );
 }
 
+// With a deposit the reference's totals box holds what is charged now, so
+// both amounts are scaled by the deposit fraction (card #228).
+function totalsBoxAmounts(props: DemoTravelOrderPanelProps, subTotal: number) {
+  if (!isDeposit(props)) {
+    return { subTotal, discountAmount: props.discountAmount };
+  }
+  const fraction = (props.depositPercentage as number) / 100;
+  return { subTotal: subTotal * fraction, discountAmount: props.discountAmount * fraction };
+}
+
 function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmount: number }) {
   return (
     <div
@@ -192,7 +222,7 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
           <OrderRowLine key={row.label} row={row} />
         ))}
       </div>
-      <TotalsBox subTotal={subTotal} discountAmount={props.discountAmount} />
+      <TotalsBox {...totalsBoxAmounts(props, subTotal)} />
     </aside>
   );
 }
