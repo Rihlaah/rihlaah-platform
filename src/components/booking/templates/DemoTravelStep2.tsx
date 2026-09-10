@@ -1,14 +1,19 @@
 'use client';
 
 import DemoTravelDetailsForm from './DemoTravelDetailsForm';
+import DemoTravelDiscountCode from './DemoTravelDiscountCode';
 import DemoTravelOrderPanel, { type DemoTravelOrderPanelProps } from './DemoTravelOrderPanel';
+import DemoTravelPayment, { type DemoTravelPaymentProps } from './DemoTravelPayment';
 import { DT_CHECKOUT_CONTAINER, DT_COLORS } from './DemoTravelTheme';
 
 import type { BookingFormFields } from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingFormSection';
+import type { DiscountValidationState } from '@/hooks/useDiscountValidation';
 
 interface DemoTravelStep2Props {
   formState: React.ComponentProps<typeof BookingFormFields>;
   order: DemoTravelOrderPanelProps;
+  discount: DiscountValidationState;
+  payment: DemoTravelPaymentProps;
 }
 
 // The reference checkout page (card #223): no hero or tab bar, just the
@@ -27,6 +32,8 @@ export default function DemoTravelStep2(props: DemoTravelStep2Props) {
         <DemoTravelDetailsForm formState={props.formState} />
         <div className="space-y-6">
           <DemoTravelOrderPanel {...props.order} />
+          <DemoTravelDiscountCode discount={props.discount} />
+          <DemoTravelPayment {...props.payment} />
         </div>
       </div>
     </main>

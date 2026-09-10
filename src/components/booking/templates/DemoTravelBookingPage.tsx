@@ -215,13 +215,27 @@ interface TabContentContext {
 }
 
 function StepTwoContent(context: TabContentContext) {
-  const { state, trackEvent } = context;
+  const { state, trackEvent, discount } = context;
   return (
     <DemoTravelStep2
       formState={buildFormState(state, trackEvent)}
       order={buildOrderProps(context)}
+      discount={discount}
+      payment={buildPaymentProps(context)}
     />
   );
+}
+
+function buildPaymentProps({ props, state, handlers, trackEvent }: TabContentContext) {
+  return {
+    paymentProviders: props.paymentProviders,
+    paymentProvider: state.paymentProvider,
+    setPaymentProvider: state.setPaymentProvider,
+    setTermsAccepted: state.setTermsAccepted,
+    isBooking: state.isBooking,
+    onBook: handlers.submitBooking,
+    trackEvent,
+  };
 }
 
 function buildOrderProps({ props, state }: TabContentContext) {
