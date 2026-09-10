@@ -20,15 +20,15 @@ interface DemoTravelStep2Props {
 }
 
 // The reference checkout page (card #223): no hero or tab bar, just the
-// 40px / 500 page title and a 784 / 592 two-column grid with 24px between
-// the columns and 20px between the rows. The confirmation block is the
+// 40px / 500 page title (28px on mobile, card #234) and a 784 / 592
+// two-column grid with 24px between the columns and 20px between the rows. The confirmation block is the
 // grid's third child, so it sits under the left column below the taller
 // right column, exactly where the reference puts it (card #227).
 export default function DemoTravelStep2(props: DemoTravelStep2Props) {
   return (
     <main className={`${DT_CHECKOUT_CONTAINER} pt-[100px] pb-[90px]`}>
       <h1
-        className="mb-[50px] text-[32px] leading-[1.1] font-medium tracking-[-0.36px] lg:text-[40px]"
+        className="mb-[50px] text-[28px] leading-[1.1] font-medium tracking-[-0.36px] md:text-[32px] lg:text-[40px]"
         style={{ color: DT_COLORS.dark }}
       >
         Voer uw gegevens in
