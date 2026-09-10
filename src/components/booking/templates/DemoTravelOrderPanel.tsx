@@ -164,6 +164,16 @@ function TotalsRow({
   );
 }
 
+// With a deposit the reference's totals box holds what is charged now, so
+// both amounts are scaled by the deposit fraction (card #228).
+function totalsBoxAmounts(props: DemoTravelOrderPanelProps, subTotal: number) {
+  if (!isDeposit(props)) {
+    return { subTotal, discountAmount: props.discountAmount };
+  }
+  const fraction = (props.depositPercentage as number) / 100;
+  return { subTotal: subTotal * fraction, discountAmount: props.discountAmount * fraction };
+}
+
 function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmount: number }) {
   return (
     <div
@@ -212,7 +222,7 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
           <OrderRowLine key={row.label} row={row} />
         ))}
       </div>
-      <TotalsBox subTotal={subTotal} discountAmount={props.discountAmount} />
+      <TotalsBox {...totalsBoxAmounts(props, subTotal)} />
     </aside>
   );
 }
