@@ -4,11 +4,12 @@ import { useState } from 'react';
 import Image from 'next/image';
 
 import DOMPurify from 'dompurify';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
-import { DT_COLORS, DT_GALLERY } from './DemoTravelTheme';
+import { DT_CARD_SHADOW, DT_COLORS, DT_GALLERY } from './DemoTravelTheme';
 
 interface FaqItem {
+  id?: string;
   question?: string;
   answer?: string;
 }
@@ -55,44 +56,53 @@ export function PhotosPanel() {
   );
 }
 
+// Reference FAQ item (card #238): a white 10px-radius card (20px padding,
+// 25px on desktop, loop-card shadow) with the 18px / 700 question (24px on
+// desktop) and a gold chevron that points UP while closed and DOWN while
+// open -- exactly as the reference site has it. The answer is a creamDeep
+// block tucked 10px behind the card with 20px bottom corners; items open
+// independently of each other.
 function FaqAnswer({ answer, isOpen }: { answer?: string; isOpen: boolean }) {
   if (!isOpen) {
     return null;
   }
   return (
-    <p className="mt-3 text-sm opacity-80" style={{ color: DT_COLORS.dark }}>
-      {answer || 'Geen antwoord beschikbaar.'}
-    </p>
+    <div
+      className="-mt-[10px] rounded-b-[20px] px-5 pt-[30px] pb-[15px] md:px-10 md:pt-10 md:pb-[25px]"
+      style={{ backgroundColor: DT_COLORS.creamDeep }}
+    >
+      <p
+        className="text-[16px] leading-[24px] whitespace-pre-line md:text-[18px] md:leading-[27px]"
+        style={{ color: DT_COLORS.muted }}
+      >
+        {answer || 'Geen antwoord beschikbaar.'}
+      </p>
+    </div>
   );
 }
 
-function FaqCard({
-  item,
-  isOpen,
-  onToggle,
-}: {
-  item: FaqItem;
-  isOpen: boolean;
-  onToggle: () => void;
-}) {
-  // Same loop-item card treatment as the room/extras cards (spec §8.2).
+function FaqCard({ item }: { item: FaqItem }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const Chevron = isOpen ? ChevronDown : ChevronUp;
   return (
-    <div
-      className="rounded-[10px] bg-white p-4"
-      style={{ boxShadow: '0px 0px 93px 10px rgba(0,0,0,0.051)' }}
-    >
+    <div>
       <button
         type="button"
-        onClick={onToggle}
-        className="flex w-full items-center justify-between gap-4 text-left"
+        onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
+        className="relative z-10 flex w-full items-center justify-between gap-[10px] rounded-[10px] bg-white p-5 text-left md:p-[25px]"
+        style={{ boxShadow: DT_CARD_SHADOW }}
       >
-        <span className="font-bold" style={{ color: DT_COLORS.dark }}>
+        <span
+          className="text-[18px] leading-[1.1] font-bold tracking-[-0.02em] md:text-[24px]"
+          style={{ color: DT_COLORS.dark }}
+        >
           {item.question || 'Vraag'}
         </span>
-        <ChevronDown
-          className={`h-5 w-5 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-          style={{ color: DT_COLORS.dark }}
+        <Chevron
+          className="h-[17px] w-[15px] shrink-0"
+          strokeWidth={3}
+          style={{ color: DT_COLORS.gold }}
         />
       </button>
       <FaqAnswer answer={item.answer} isOpen={isOpen} />
@@ -100,23 +110,40 @@ function FaqCard({
   );
 }
 
-export function FaqPanel({ faq }: { faq?: FaqItem[] }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-
-  if (!faq || faq.length === 0) {
-    return <p style={{ color: DT_COLORS.dark }}>Geen veelgestelde vragen beschikbaar.</p>;
+// The reference list starts 47px under the heading row on mobile and 70px on
+// desktop, with 10px between the cards.
+function FaqList({ items }: { items: FaqItem[] }) {
+  if (items.length === 0) {
+    return (
+      <p
+        className="mt-[47px] text-[16px] leading-[24px] md:mt-[70px] md:text-[18px] md:leading-[27px]"
+        style={{ color: DT_COLORS.muted }}
+      >
+        Geen veelgestelde vragen beschikbaar.
+      </p>
+    );
   }
-
   return (
-    <div className="space-y-3">
-      {faq.map((item, index) => (
-        <FaqCard
-          key={item.question ?? index}
-          item={item}
-          isOpen={openIndex === index}
-          onToggle={() => setOpenIndex(openIndex === index ? null : index)}
-        />
+    <div className="mt-[47px] flex flex-col gap-[10px] md:mt-[70px]">
+      {items.map((item, index) => (
+        <FaqCard key={item.id ?? `${index}-${item.question ?? ''}`} item={item} />
       ))}
     </div>
+  );
+}
+
+// Reference FAQ tab: the h3 token as heading -- 25px / 500 on mobile, 38px
+// on desktop (card #238).
+export function FaqPanel({ faq }: { faq?: FaqItem[] }) {
+  return (
+    <section>
+      <h2
+        className="text-[25px] leading-[1.1] font-medium md:text-[38px]"
+        style={{ color: DT_COLORS.dark }}
+      >
+        Veelgestelde vragen
+      </h2>
+      <FaqList items={faq ?? []} />
+    </section>
   );
 }
