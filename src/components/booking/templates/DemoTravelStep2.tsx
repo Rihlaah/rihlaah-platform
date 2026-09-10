@@ -26,7 +26,7 @@ interface DemoTravelStep2Props {
 // right column, exactly where the reference puts it (card #227).
 export default function DemoTravelStep2(props: DemoTravelStep2Props) {
   return (
-    <main className={`${DT_CHECKOUT_CONTAINER} pt-[100px] pb-[90px]`}>
+    <main className={`${DT_CHECKOUT_CONTAINER} pt-[60px] pb-[90px] md:pt-[100px]`}>
       <h1
         className="mb-[50px] text-[28px] leading-[1.1] font-medium tracking-[-0.36px] md:text-[32px] lg:text-[40px]"
         style={{ color: DT_COLORS.dark }}

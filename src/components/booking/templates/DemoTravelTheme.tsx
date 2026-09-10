@@ -33,10 +33,11 @@ export const DT_PANEL_SHADOW = '4px 4px 93px 10px rgba(0,0,0,0.09)';
 
 // Every card on the reference checkout page (details form, "Je boeking",
 // discount code, payment) shares one soft glow: 10px radius, this shadow,
-// 50px padding with 70px at the bottom (cards #223-#226).
+// 50px padding with 70px at the bottom (cards #223-#226); 20px all round
+// below the 768px mobile breakpoint (card #236).
 export const DT_CHECKOUT_CARD_SHADOW = '0px 0px 75px -10px rgba(0,0,0,0.07)';
 export const DT_CHECKOUT_CARD_CLASS =
-  'rounded-[10px] bg-white px-[30px] pt-[30px] pb-[40px] lg:px-[50px] lg:pt-[50px] lg:pb-[70px]';
+  'rounded-[10px] bg-white p-5 md:px-[30px] md:pt-[30px] md:pb-[40px] lg:px-[50px] lg:pt-[50px] lg:pb-[70px]';
 
 // Global .elementor-button token: radius 15px, padding 15px 25px, 18px / 500 /
 // 0.01em, no hover color change -- just a float lift. Below the 768px mobile

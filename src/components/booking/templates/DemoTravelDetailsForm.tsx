@@ -17,16 +17,21 @@ const LABEL_OVERRIDE_CLASS =
 // Reference notice above the form (card #224): a cream block with rounded
 // top corners only, sitting flush on the white card below it. 36px circled
 // "i" icon, 30px from the copy; the second sentence is a 20px black <b>.
+// Mobile (card #236): 40px 24px 50px padding, a 24px icon flush with the
+// first line 20px from the copy, and 18px / lh 24 for both sentences.
 function DetailsNotice() {
   return (
     <div
-      className="flex items-start gap-[30px] rounded-t-[19px] px-[35px] pt-[60px] pb-[70px]"
+      className="flex items-start gap-5 rounded-t-[19px] px-6 pt-10 pb-[50px] md:gap-[30px] md:px-[35px] md:pt-[60px] md:pb-[70px]"
       style={{ backgroundColor: DT_COLORS.cream }}
     >
-      <InfoCircleIcon className="mt-[22px] h-9 w-9" />
-      <p className="text-[18px] leading-[27px]" style={{ color: DT_COLORS.muted }}>
+      <InfoCircleIcon className="h-6 w-6 md:mt-[22px] md:h-9 md:w-9" />
+      <p
+        className="text-[18px] leading-[24px] md:leading-[27px]"
+        style={{ color: DT_COLORS.muted }}
+      >
         Vul de onderstaande velden met je persoonlijke gegevens en die van je medereiziger(s).{' '}
-        <b className="text-[20px] font-bold text-black">
+        <b className="text-[18px] font-bold text-black md:text-[20px]">
           De informatie moet overeenkomen met de informatie van je paspoort!
         </b>
       </p>
