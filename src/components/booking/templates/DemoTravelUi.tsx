@@ -21,6 +21,44 @@ export function GoldCheck({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
+// 36px outline icons of the reference checkout's notice ("i") and
+// confirmation (check) blocks (cards #224 / #227): a 2px gold ring.
+export function InfoCircleIcon({ className = 'h-9 w-9' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      stroke={DT_COLORS.gold}
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={`shrink-0 ${className}`}
+      aria-hidden="true"
+    >
+      <circle cx="18" cy="18" r="16" />
+      <line x1="18" y1="16" x2="18" y2="26" />
+      <circle cx="18" cy="11" r="1.4" fill={DT_COLORS.gold} stroke="none" />
+    </svg>
+  );
+}
+
+export function CheckCircleIcon({ className = 'h-9 w-9' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      stroke={DT_COLORS.gold}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 ${className}`}
+      aria-hidden="true"
+    >
+      <circle cx="18" cy="18" r="16" />
+      <polyline points="11 18.5 16 23.5 25 13.5" />
+    </svg>
+  );
+}
+
 export function GreenStar({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
