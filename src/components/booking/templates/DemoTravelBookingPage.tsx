@@ -348,7 +348,8 @@ function ProductPage({
         isSoldOut={props.isSoldOut}
       />
       <DemoTravelTabs activeTab={activeTab} setActiveTab={setActiveTab} />
-      <main className={`${DT_CONTAINER} pt-20 pb-[90px]`}>
+      {/* Tab panels start 80px under the tab bar on the reference, 40px on mobile. */}
+      <main className={`${DT_CONTAINER} pt-10 pb-[90px] md:pt-20`}>
         {activeTab === 'booking' && <BookingTabContent {...context} />}
         {activeTab === 'info' && <InfoPanel longInfo={props.longInfo} />}
         {activeTab === 'photos' && <PhotosPanel />}
