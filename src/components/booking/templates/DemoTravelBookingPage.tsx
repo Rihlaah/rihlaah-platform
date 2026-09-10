@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
@@ -214,51 +214,26 @@ interface TabContentContext {
   discount: DiscountValidationState;
 }
 
-function StepTwoContent({ props, state, handlers, trackEvent, discount }: TabContentContext) {
-  function handleBackToOverview() {
-    state.setBookingStep(1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
+function StepTwoContent(context: TabContentContext) {
+  const { state, trackEvent } = context;
   return (
     <DemoTravelStep2
       formState={buildFormState(state, trackEvent)}
-      paymentProviders={props.paymentProviders}
-      paymentProvider={state.paymentProvider}
-      setPaymentProvider={state.setPaymentProvider}
-      termsAccepted={state.termsAccepted}
-      setTermsAccepted={state.setTermsAccepted}
-      isBooking={state.isBooking}
-      onBook={handlers.submitBooking}
-      validationErrorTerms={state.validationErrors.terms}
-      onBack={handleBackToOverview}
-      discount={discount}
-      trackEvent={trackEvent}
+      summary={buildSummaryProps(context)}
     />
   );
 }
 
-// Reference layout: 793 / 529 columns with an 18px gutter. On step 1 the
-// "Uw selectie" panel top-aligns with the first card, not with the "1.
+// Reference layout: 793 / 529 columns with an 18px gutter. The "Uw
+// selectie" panel top-aligns with the first card, not with the "1.
 // Vertrekdatum" heading above it (Trello #204) -- the heading is 42px tall
 // with a 30px gap, hence the 72px offset.
 function BookingTabContent(context: TabContentContext) {
   const { props, state, handlers, trackEvent } = context;
   return (
     <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[793fr_529fr]">
-      <div>
-        {state.bookingStep === 1 ? (
-          <StepOneSections
-            props={props}
-            state={state}
-            handlers={handlers}
-            trackEvent={trackEvent}
-          />
-        ) : (
-          <StepTwoContent {...context} />
-        )}
-      </div>
-      <div className={state.bookingStep === 1 ? 'lg:mt-[72px]' : ''}>
+      <StepOneSections props={props} state={state} handlers={handlers} trackEvent={trackEvent} />
+      <div className="lg:mt-[72px]">
         <DemoTravelSummary {...buildSummaryProps(context)} />
       </div>
     </div>
@@ -320,6 +295,58 @@ function useTemplateDiscount(
   });
 }
 
+// Step 1 is the reference product page: hero, tab bar and the tab panels.
+// The details step (Trello #223) renders none of these -- only the form.
+function ProductPage({
+  activeTab,
+  setActiveTab,
+  ...context
+}: TabContentContext & { activeTab: DemoTab; setActiveTab: (tab: DemoTab) => void }) {
+  const { props } = context;
+  return (
+    <>
+      <DemoTravelHero
+        tripName={props.trip.trip_name}
+        formattedPrice={props.formattedPrice}
+        modalConfig={props.modalConfig}
+        headerImageUrl={props.headerImageUrl}
+        isSoldOut={props.isSoldOut}
+      />
+      <DemoTravelTabs activeTab={activeTab} setActiveTab={setActiveTab} />
+      <main className={`${DT_CONTAINER} pt-20 pb-[90px]`}>
+        {activeTab === 'booking' && <BookingTabContent {...context} />}
+        {activeTab === 'info' && <InfoPanel longInfo={props.longInfo} />}
+        {activeTab === 'photos' && <PhotosPanel />}
+        {activeTab === 'faq' && <FaqPanel faq={props.faq ?? undefined} />}
+      </main>
+    </>
+  );
+}
+
+// The reference checkout is a separate URL, so its only way back to the
+// product page is the browser's Back button; the details step has no
+// "Terug" link (Trello #223). Mirror that: push a history entry when step 2
+// opens and step back on popstate. Next.js patches pushState, so the
+// router's own state survives the extra entry. The guard keeps React's
+// double-invoked dev effects from pushing twice.
+function useStepTwoHistory(state: BookingState) {
+  const { bookingStep, setBookingStep } = state;
+  useEffect(() => {
+    if (bookingStep !== 2) {
+      return undefined;
+    }
+    if (window.history.state?.demoTravelStep !== 2) {
+      window.history.pushState({ demoTravelStep: 2 }, '');
+    }
+    function handlePopState() {
+      setBookingStep(1);
+      window.scrollTo({ top: 0 });
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [bookingStep, setBookingStep]);
+}
+
 export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps) {
   const state = useBookingFormState({ personsConfig: props.personsConfig });
   const router = useRouter();
@@ -337,6 +364,8 @@ export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps)
   const discount = useTemplateDiscount(props, state, subTotal);
   const [activeTab, setActiveTab] = useState<DemoTab>('booking');
   const context = { props, state, handlers, trackEvent, discount };
+  useStepTwoHistory(state);
+  const isDetailsStep = state.bookingStep === 2;
 
   return (
     <div
@@ -353,20 +382,11 @@ export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps)
       }}
     >
       <DemoTravelHeader org={props.org} />
-      <DemoTravelHero
-        tripName={props.trip.trip_name}
-        formattedPrice={props.formattedPrice}
-        modalConfig={props.modalConfig}
-        headerImageUrl={props.headerImageUrl}
-        isSoldOut={props.isSoldOut}
-      />
-      <DemoTravelTabs activeTab={activeTab} setActiveTab={setActiveTab} />
-      <main className={`${DT_CONTAINER} pt-20 pb-[90px]`}>
-        {activeTab === 'booking' && <BookingTabContent {...context} />}
-        {activeTab === 'info' && <InfoPanel longInfo={props.longInfo} />}
-        {activeTab === 'photos' && <PhotosPanel />}
-        {activeTab === 'faq' && <FaqPanel faq={props.faq ?? undefined} />}
-      </main>
+      {isDetailsStep ? (
+        <StepTwoContent {...context} />
+      ) : (
+        <ProductPage {...context} activeTab={activeTab} setActiveTab={setActiveTab} />
+      )}
       <DemoTravelFooter org={props.org} />
     </div>
   );

@@ -1,69 +1,34 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import DemoTravelDetailsForm from './DemoTravelDetailsForm';
+import DemoTravelSummary, { type DemoTravelSummaryProps } from './DemoTravelSummary';
+import { DT_CHECKOUT_CONTAINER, DT_COLORS } from './DemoTravelTheme';
 
-import DemoTravelDiscountCode from './DemoTravelDiscountCode';
-import { DT_COLORS } from './DemoTravelTheme';
-
-import type { EventType } from '@/hooks/useBookingAnalytics';
-import type { DiscountValidationState } from '@/hooks/useDiscountValidation';
-
-import BookingFormSection from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingFormSection';
-import PaymentSection, {
-  type PaymentProviders,
-} from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+import type { BookingFormFields } from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingFormSection';
 
 interface DemoTravelStep2Props {
-  formState: React.ComponentProps<typeof BookingFormSection>;
-  paymentProviders: PaymentProviders;
-  paymentProvider: string;
-  setPaymentProvider: (value: string) => void;
-  termsAccepted: boolean;
-  setTermsAccepted: (value: boolean) => void;
-  isBooking: boolean;
-  onBook: () => void;
-  validationErrorTerms?: string;
-  onBack: () => void;
-  discount: DiscountValidationState;
-  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
+  formState: React.ComponentProps<typeof BookingFormFields>;
+  summary: DemoTravelSummaryProps;
 }
 
-function BackButton({ onBack }: { onBack: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onBack}
-      className="mb-4 flex items-center gap-1 text-sm font-bold transition-opacity hover:opacity-60"
-      style={{ color: DT_COLORS.dark }}
-    >
-      <ChevronLeft className="h-4 w-4" />
-      Terug naar overzicht
-    </button>
-  );
-}
-
+// The reference checkout page (card #223): no hero or tab bar, just the
+// 40px / 500 page title and a 784 / 592 two-column grid with 24px between
+// the columns and 20px between the rows.
 export default function DemoTravelStep2(props: DemoTravelStep2Props) {
   return (
-    <div>
-      <BackButton onBack={props.onBack} />
-      <BookingFormSection {...props.formState} />
-      <div className="mt-8">
-        <DemoTravelDiscountCode discount={props.discount} />
+    <main className={`${DT_CHECKOUT_CONTAINER} pt-[100px] pb-[90px]`}>
+      <h1
+        className="mb-[50px] text-[32px] leading-[1.1] font-medium tracking-[-0.36px] lg:text-[40px]"
+        style={{ color: DT_COLORS.dark }}
+      >
+        Voer uw gegevens in
+      </h1>
+      <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-[784fr_592fr]">
+        <DemoTravelDetailsForm formState={props.formState} />
+        <div className="space-y-6">
+          <DemoTravelSummary {...props.summary} />
+        </div>
       </div>
-      <div className="mt-8">
-        <PaymentSection
-          paymentProviders={props.paymentProviders}
-          paymentProvider={props.paymentProvider}
-          setPaymentProvider={props.setPaymentProvider}
-          termsAccepted={props.termsAccepted}
-          setTermsAccepted={props.setTermsAccepted}
-          isBooking={props.isBooking}
-          onBook={props.onBook}
-          validationErrorTerms={props.validationErrorTerms}
-          buttonColor={DT_COLORS.gold}
-          trackEvent={props.trackEvent}
-        />
-      </div>
-    </div>
+    </main>
   );
 }
