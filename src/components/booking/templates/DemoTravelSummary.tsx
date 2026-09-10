@@ -326,8 +326,11 @@ function TotalsBox(props: DemoTravelSummaryProps & { subTotal: number }) {
 
 // Elementor "rectangles" pattern divider: 1.1px tall black dashes on a
 // 26.7px period, drawn through a mask -- a dashed rule, not dots (card #208).
+// The SVG must carry preserveAspectRatio='none' (as Elementor's does): the
+// 60x30 viewBox is painted into a 26.7x1.1px tile, and the default "meet"
+// scaling shrinks each 30-wide dash to a ~1px dot.
 const DASH_PATTERN =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30' fill='black' stroke='none'%3E%3Crect x='15' y='0' width='30' height='30'/%3E%3C/svg%3E\")";
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' overflow='visible' height='100%25' viewBox='0 0 60 30' fill='black' stroke='none'%3E%3Crect x='15' y='0' width='30' height='30'/%3E%3C/svg%3E\")";
 
 // h2 global token, unmodified by any widget override on the real site: 50px /
 // weight 400 / line-height 1.1 / letter-spacing -0.05em, scaling down at the
