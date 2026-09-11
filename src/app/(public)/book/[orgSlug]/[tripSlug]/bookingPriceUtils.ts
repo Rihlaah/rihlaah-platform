@@ -1,3 +1,11 @@
+import { calculateBookingPrice } from '@/lib/services/booking/pricing';
+
+import type {
+  ExtraLineInput,
+  RoomLineInput,
+} from '@/lib/services/booking/pricing/booking-price-calculator';
+import type { PersonTypeConfig } from '@/lib/types/person-type';
+
 export interface ExtraItem {
   id?: string;
   code?: string;
@@ -94,22 +102,78 @@ export function calculateExtrasTotal(
   }, 0);
 }
 
+/** One priced room line per selected room type (`quantity` = booked places). */
+export function buildRoomLines(
+  selectedRooms: Record<string, number>,
+  roomtypes: RoomTypeItem[],
+): RoomLineInput[] {
+  return Object.entries(selectedRooms).map(([id, quantity]) => ({
+    quantity,
+    pricePerPerson: roomtypes.find((roomType) => roomType.id === id)?.price_per_person || 0,
+  }));
+}
+
+/** One priced extra line per selected `extra-<index>-<code>` key. */
+export function buildExtraLines(
+  selectedExtras: Record<string, number>,
+  extras: ExtraItem[],
+): ExtraLineInput[] {
+  return Object.entries(selectedExtras)
+    .map(([key, quantity]) => {
+      const extra = findExtraByKey(key, extras);
+      if (!extra) {
+        return null;
+      }
+      return {
+        quantity,
+        unitPrice: extra.price_per_person || extra.unit_price || 0,
+        priceType: extra.price_type || 'per_person',
+      };
+    })
+    .filter((line): line is ExtraLineInput => line !== null);
+}
+
 interface BookingPriceParams {
   selectedRooms: Record<string, number>;
   selectedExtras: Record<string, number>;
   roomtypes: RoomTypeItem[];
   extras: ExtraItem[];
+  travelers?: Record<string, number>;
+  personTypes?: PersonTypeConfig[];
 }
 
-export function calculateBookingPrices(params: BookingPriceParams): {
+export interface BookingPrices {
   subTotal: number;
   discount: number;
   total: number;
-} {
-  const { selectedRooms, selectedExtras, roomtypes, extras } = params;
-  const subTotal =
-    calculateRoomsTotal(selectedRooms, roomtypes) + calculateExtrasTotal(selectedExtras, extras);
-  const discount = 0;
-  const total = subTotal - discount;
-  return { subTotal, discount, total };
+  roomsAmount: number;
+  extrasAmount: number;
+  personsAmount: number;
+  personsDiscountAmount: number;
+}
+
+/**
+ * Client-side adapter over the shared pricing engine: maps the booking
+ * page's selection maps onto engine line inputs. The promo discount stays 0
+ * here — a discount code is validated and applied server-side, and every
+ * caller subtracts its own `discountAmount` from `total` for display.
+ */
+export function calculateBookingPrices(params: BookingPriceParams): BookingPrices {
+  const priced = calculateBookingPrice({
+    roomLines: buildRoomLines(params.selectedRooms, params.roomtypes),
+    extraLines: buildExtraLines(params.selectedExtras, params.extras),
+    travelers: params.travelers ?? {},
+    personTypes: params.personTypes ?? [],
+    depositEnabled: false,
+    depositPercentage: 0,
+  });
+  return {
+    subTotal: priced.totalAmount,
+    discount: 0,
+    total: priced.totalAmount,
+    roomsAmount: priced.roomsAmount,
+    extrasAmount: priced.extrasAmount,
+    personsAmount: priced.personsAmount,
+    personsDiscountAmount: priced.personsDiscountAmount,
+  };
 }
