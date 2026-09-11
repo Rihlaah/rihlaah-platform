@@ -9,7 +9,13 @@ import {
   placeUnits,
 } from '@/lib/services/room-assignment/room-matcher';
 
-import { makeBooking, makePilgrim, makeRoom, resetCounters } from './fixtures/factories';
+import {
+  LEGACY_ROOM_TYPE_PLACES,
+  makeBooking,
+  makePilgrim,
+  makeRoom,
+  resetCounters,
+} from './fixtures/factories';
 
 import type { AssignmentResult } from '@/lib/services/room-assignment/types';
 
@@ -24,7 +30,12 @@ describe('placeUnits', () => {
     const units = buildCohesionUnits(booking);
     const room = makeRoom({ capacity: 2, room_type: '2-persoons' });
     const results: AssignmentResult[] = [];
-    const unplaced = placeUnits(units, [room], results);
+    const unplaced = placeUnits({
+      units,
+      rooms: [room],
+      results,
+      roomTypePlaces: LEGACY_ROOM_TYPE_PLACES,
+    });
     expect(unplaced).toEqual([]);
     expect(results).toHaveLength(2);
     expect(room.occupants.map((o) => o.id).sort()).toEqual(booking.map((p) => p.id).sort());
@@ -47,7 +58,7 @@ describe('placeUnits', () => {
       makeRoom({ capacity: 2, room_type: '2-persoons' }),
     ];
     const results: AssignmentResult[] = [];
-    const unplaced = placeUnits(units, rooms, results);
+    const unplaced = placeUnits({ units, rooms, results, roomTypePlaces: LEGACY_ROOM_TYPE_PLACES });
     expect(unplaced).toEqual([]);
     expect(rooms.every((room) => room.occupants.length === 2)).toBe(true);
     for (const room of rooms) {
@@ -63,7 +74,12 @@ describe('placeUnits', () => {
     const units = buildCohesionUnits(booking);
     const room = makeRoom({ capacity: 2, room_type: '2-persoons' });
     const results: AssignmentResult[] = [];
-    const unplaced = placeUnits(units, [room], results);
+    const unplaced = placeUnits({
+      units,
+      rooms: [room],
+      results,
+      roomTypePlaces: LEGACY_ROOM_TYPE_PLACES,
+    });
     expect(unplaced).toHaveLength(1);
     expect(results).toHaveLength(0);
   });
@@ -221,7 +237,11 @@ describe('attachBabiesToBookingRooms', () => {
     const parent = makePilgrim({ booking_number: 'B1', gender: 'male', co_bookers_together: true });
     const baby = makePilgrim({ booking_number: 'B1', room_type_booked: '' });
     const room = makeRoom({ capacity: 2, room_type: '2-persoons' });
-    const outcome = allocate([parent], [room]);
+    const outcome = allocate({
+      pilgrims: [parent],
+      rooms: [room],
+      roomTypePlaces: LEGACY_ROOM_TYPE_PLACES,
+    });
     attachBabiesToBookingRooms([baby], outcome, [parent, baby]);
     const babyAssignment = outcome.assignments.find((a) => a.pilgrim_id === baby.id);
     expect(babyAssignment?.room_availability_id).toBe(room.id);
@@ -229,7 +249,7 @@ describe('attachBabiesToBookingRooms', () => {
 
   it('skips babies whose booking has no placed adult', () => {
     const baby = makePilgrim({ booking_number: 'NOPE', room_type_booked: '' });
-    const outcome = allocate([], []);
+    const outcome = allocate({ pilgrims: [], rooms: [], roomTypePlaces: LEGACY_ROOM_TYPE_PLACES });
     attachBabiesToBookingRooms([baby], outcome, [baby]);
     expect(outcome.assignments).toHaveLength(0);
   });
