@@ -48,6 +48,7 @@ export default tseslint.config(
       '**/*.yaml',
       '**/*.yml',
       '**/*.png',
+      '**/*.woff2',
       '**/*.ico',
       '**/*.snap',
       '**/*.properties',

@@ -1,3 +1,4 @@
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -196,19 +197,30 @@ export async function performAutomaticRoomAssignment(
   tripId: string,
   assignedBy: string,
 ): Promise<RoomAssignmentOutcome> {
-  await wipeExistingAssignmentsForAccommodation(accommodationId);
-  const [roomRows, pilgrims] = await Promise.all([
-    fetchRooms(accommodationId),
-    fetchPilgrims(tripId),
-  ]);
-  if (pilgrims.length === 0) {
-    return buildEmptyOutcome();
+  try {
+    await wipeExistingAssignmentsForAccommodation(accommodationId);
+    const [roomRows, pilgrims] = await Promise.all([
+      fetchRooms(accommodationId),
+      fetchPilgrims(tripId),
+    ]);
+    if (pilgrims.length === 0) {
+      return buildEmptyOutcome();
+    }
+    const rooms = buildRoomDefinitions(roomRows);
+    const { adults, babies } = partitionPilgrims(pilgrims);
+    const allocation = allocate(adults, rooms);
+    attachBabiesToBookingRooms(babies, allocation, pilgrims);
+    await persistAssignments(allocation.assignments, assignedBy);
+    await persistRoomGenderTypes(allocation.roomGenderUpdates);
+    return buildSuccessOutcome(allocation, rooms);
+  } catch (error) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.run-automatic-room-assignment.unhandled',
+      title: 'Unhandled error running automatic room assignment',
+      tripId,
+      context: { accommodationId },
+    });
+    throw error;
   }
-  const rooms = buildRoomDefinitions(roomRows);
-  const { adults, babies } = partitionPilgrims(pilgrims);
-  const allocation = allocate(adults, rooms);
-  attachBabiesToBookingRooms(babies, allocation, pilgrims);
-  await persistAssignments(allocation.assignments, assignedBy);
-  await persistRoomGenderTypes(allocation.roomGenderUpdates);
-  return buildSuccessOutcome(allocation, rooms);
 }

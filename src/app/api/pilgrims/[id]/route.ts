@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { deletePilgrim, PilgrimNotFoundError } from '@/lib/services/pilgrim/pilgrim-delete-service';
 import { updatePilgrim } from '@/lib/services/pilgrim/pilgrim-update-service';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -34,8 +35,9 @@ function pilgrimErrorResponse(error: unknown, context: string): NextResponse {
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  let id: string | undefined;
   try {
-    const { id } = await params;
+    ({ id } = await params);
     await assertPilgrimOrgAccess(id);
 
     const body = await req.json();
@@ -47,6 +49,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const updatedPilgrim = await updatePilgrim(id, validation.data);
     return NextResponse.json({ pilgrim: updatedPilgrim });
   } catch (error) {
+    if (!(error instanceof PilgrimNotFoundError) && !(error instanceof OrgAccessError)) {
+      void sendAlert({
+        severity: 'P2',
+        eventKey: 'api.pilgrims.update.unhandled',
+        title: 'Unhandled error updating a pilgrim profile',
+        context: { pilgrimId: id },
+      });
+    }
     return pilgrimErrorResponse(error, 'pilgrims-patch');
   }
 }

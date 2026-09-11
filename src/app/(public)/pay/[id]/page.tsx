@@ -1,1 +1,1 @@
-export { default } from '@/app/(public)/pay/[id]/PublicPaymentPage';
+export { default, generateMetadata } from '@/app/(public)/pay/[id]/PublicPaymentPage';

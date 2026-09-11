@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { triggerPilgrimStatusReconciliation } from '@/lib/services/trip/trip-pilgrim-reconcile-service';
 
@@ -10,8 +11,9 @@ export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
+  let tripId: string | undefined;
   try {
-    const { tripId } = await params;
+    ({ tripId } = await params);
 
     await assertTripOwnership(tripId);
 
@@ -23,6 +25,12 @@ export async function POST(
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     console.error('[trips/reconcile-pilgrims] Edge Function trigger failed:', error);
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'api.trips.reconcile-pilgrims.unhandled',
+      title: 'Unhandled error triggering pilgrim-status reconciliation',
+      tripId,
+    });
     return apiError('Er is een fout opgetreden bij het bijwerken van de pelgrimstatus.', 500, {
       error,
       context: 'reconcile-pilgrims',

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { tripService } from '@/lib/database';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import {
   createSingleActivity,
@@ -11,6 +12,21 @@ import {
 
 import type { CreateSingleActivityInput } from '@/lib/services/trip/trip-schedule-service';
 import type { NextRequest } from 'next/server';
+
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+function reportIfUnhandled(response: NextResponse, tripId: string | undefined): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey: 'api.trips.schedule.create.unhandled',
+      title: 'Unhandled error creating trip schedule activities',
+      tripId,
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
 
 function mapSchedulePostError(error: unknown): NextResponse {
   if (error instanceof TripNotFoundOrForbidden) {
@@ -65,8 +81,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
+  let tripId: string | undefined;
   try {
-    const { tripId } = await params;
+    ({ tripId } = await params);
 
     const user = await assertTripOwnership(tripId);
 
@@ -81,7 +98,7 @@ export async function POST(
     const body = await request.json();
     return await dispatchScheduleMutation(tripId, body, user.authUserId);
   } catch (error) {
-    return mapSchedulePostError(error);
+    return reportIfUnhandled(mapSchedulePostError(error), tripId);
   }
 }
 

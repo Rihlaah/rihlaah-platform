@@ -31,7 +31,7 @@ interface InvoiceData {
     booking_number: string;
     total_amount: number;
     room_selection: RoomSelectionItem[];
-    extras_selection: ExtrasSelectionItem[];
+    extras_selection: ExtrasSelectionItem[] | null;
     discount_amount: number | null;
     discount_code_id: string | null;
     created_at: string;
@@ -558,7 +558,10 @@ function InvoiceTableBody({ invoiceData, formatCurrency }: InvoiceTableBodyProps
   return (
     <>
       <PilgrimInvoiceLines invoiceData={invoiceData} formatCurrency={formatCurrency} />
-      <ExtrasLines extras={invoiceData.booking.extras_selection} formatCurrency={formatCurrency} />
+      <ExtrasLines
+        extras={invoiceData.booking.extras_selection ?? []}
+        formatCurrency={formatCurrency}
+      />
       <DiscountLine invoiceData={invoiceData} formatCurrency={formatCurrency} />
     </>
   );

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import {
   deleteUser,
@@ -29,8 +30,9 @@ async function resolveTargetUserOrg(userId: string): Promise<string> {
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  let id: string | undefined;
   try {
-    const { id } = await params;
+    ({ id } = await params);
     const body = await req.json();
     const validation = validateBody(updateUserSchema, body);
     if (!validation.success) {
@@ -56,6 +58,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (error instanceof UserUpdateError) {
       return NextResponse.json({ warning: error.warning });
     }
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'api.users.update.unhandled',
+      title: 'Unhandled error updating a user',
+      context: { userId: id },
+    });
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'users-patch' });
   }
 }

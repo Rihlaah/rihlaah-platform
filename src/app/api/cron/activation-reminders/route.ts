@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import {
   sendActivationReminders1DayBeforeTrip,
   sendActivationReminders2DaysBeforeTrip,
@@ -48,6 +49,11 @@ export async function GET(req: NextRequest) {
       { status: 200 },
     );
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'cron.activation-reminders.unhandled',
+      title: 'Unhandled error sending activation reminder emails',
+    });
     return apiError(API_ERRORS.INTERNAL, 500, {
       error: error,
       context: 'cron-activation-reminders',

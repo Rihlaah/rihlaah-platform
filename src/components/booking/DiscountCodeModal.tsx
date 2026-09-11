@@ -727,7 +727,12 @@ function useDiscountCodeFormReset(
   isOpen: boolean,
   resetBookings: () => void,
 ) {
-  const [formData, setFormData] = useState<DiscountCodeFormData>(EMPTY_FORM_DATA);
+  // Lazy-initialize from editingCode: the parent fully unmounts this modal on
+  // close, so every edit-open is a fresh mount where prevKey below already
+  // matches the initial props — the reset effect never fires on mount.
+  const [formData, setFormData] = useState<DiscountCodeFormData>(() =>
+    editingCode ? buildFormDataFromCode(editingCode) : EMPTY_FORM_DATA,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<'instellingen' | 'boekingen'>('instellingen');
   const [prevKey, setPrevKey] = useState({ id: editingCode?.id, isOpen });
