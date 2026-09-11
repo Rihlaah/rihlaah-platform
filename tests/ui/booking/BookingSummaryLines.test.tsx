@@ -93,10 +93,19 @@ describe('BookingSummary invoice lines (card #240)', () => {
     expect(screen.getByText('€ 350,00')).toBeInTheDocument();
   });
 
-  it('shows a discount rule as a negative line', () => {
+  it('does not show a discount rule as a negative invoice line', () => {
     renderSummary();
 
-    expect(screen.getByText('€ -125,00')).toBeInTheDocument();
+    expect(screen.queryByText('€ -125,00')).not.toBeInTheDocument();
+  });
+
+  it('deducts the discount in the Korting row with a muted detail line', () => {
+    renderSummary();
+
+    expect(screen.getAllByText('Subtotaal').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('€ 8.250,00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('- € 125,00').length).toBeGreaterThan(0);
+    expect(screen.getByText('Kind met bed: 1 × € 125,00')).toBeInTheDocument();
   });
 
   it('totals the booking at the §8 amount', () => {
