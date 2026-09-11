@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
+import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -191,7 +192,7 @@ function createSupabaseMiddlewareClient(
   );
 }
 
-export async function middleware(request: NextRequest) {
+async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const host = request.headers.get('host') ?? '';
   if (isBookingHost(host)) {
     return handleBookingHost(request, host);
@@ -231,6 +232,21 @@ export async function middleware(request: NextRequest) {
   }
 
   return responseRef.current;
+}
+
+export async function middleware(request: NextRequest) {
+  const nonce = createCspNonce();
+  const contentSecurityPolicy = buildContentSecurityPolicy(nonce);
+
+  // Set before routing: every NextResponse.next({ request }) below forwards
+  // these headers, and Next.js reads the nonce off the request while server
+  // rendering to stamp it onto the inline scripts it emits.
+  request.headers.set('x-nonce', nonce);
+  request.headers.set('Content-Security-Policy', contentSecurityPolicy);
+
+  const response = await routeRequest(request);
+  response.headers.set('Content-Security-Policy', contentSecurityPolicy);
+  return response;
 }
 
 export const config = {
