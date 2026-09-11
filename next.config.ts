@@ -83,7 +83,27 @@ const nextConfig: NextConfig = {
             value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
           },
           { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          // ZAP baseline rule 90004: opt every document into cross-origin
+          // isolation. `same-origin` COOP is safe here because the only
+          // `window.open` callers open same-origin blob: URLs, which stay in
+          // the same browsing-context group. COEP `credentialless` (accepted by
+          // ZAP next to `require-corp`) is deliberate: Supabase storage images
+          // and the GA/GTM scripts carry no Cross-Origin-Resource-Policy, so
+          // `require-corp` would block them while `credentialless` merely
+          // strips credentials from those no-cors loads.
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
         ],
+      },
+      {
+        // ZAP baseline rule 10098: Vercel serves prerendered pages and
+        // /_next/static output with `Access-Control-Allow-Origin: *`. Nothing
+        // reads this app cross-origin (the partner proxies forward /_next on
+        // their own host), and `headers()` can only set a header, not remove
+        // it, so pin it to the requesting host instead of the wildcard.
+        source: '/:path*',
+        has: [{ type: 'host', value: '(?<host>.*)' }],
+        headers: [{ key: 'Access-Control-Allow-Origin', value: 'https://:host' }],
       },
     ];
   },
