@@ -104,6 +104,21 @@ describe('calculateBookingPrices', () => {
     expect(result.total).toBe(1500);
   });
 
+  // Card #240 follow-up: DemoTravelBookingPage.tsx and BookingSummary.tsx
+  // both feed `subTotal - discount` (not the gross subTotal) into the
+  // discount-code validation base (min-amount/percentage promo math). With
+  // no person-type discount that base is unchanged from subTotal.
+  it('the discount-code validation base (subTotal - discount) equals subTotal with no person discount', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { 'room-1': 1 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+    });
+
+    expect(result.subTotal - result.discount).toBe(result.subTotal);
+  });
+
   it('adds the extras total on top of the rooms total', () => {
     const extras: ExtraItem[] = [
       { code: 'lunch', price_per_person: 50, price_type: 'per_person', is_active: true },
@@ -201,6 +216,24 @@ describe('calculateBookingPrices with price rules (card #240 §8)', () => {
     expect(result.subTotal).toBe(8250); // 6525 rooms + 1725 fixed person charges
     expect(result.discount).toBe(125);
     expect(result.total).toBe(8125);
+  });
+
+  // Card #240 follow-up: the discount-code validation base DemoTravelBookingPage.tsx
+  // and BookingSummary.tsx pass to useDiscountValidation is subTotal - discount
+  // (the amount due BEFORE any promo code), not the gross subTotal -- so a
+  // "Kind met bed" person discount doesn't loosen the promo's minimum-amount
+  // or percentage math.
+  it('the discount-code validation base (subTotal - discount) excludes person-type discounts', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { double: 2, single: 1 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+      travelers,
+      personTypes,
+    });
+
+    expect(result.subTotal - result.discount).toBe(8125);
   });
 
   it('adds extras on top of the person charges', () => {
