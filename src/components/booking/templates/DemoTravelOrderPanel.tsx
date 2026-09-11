@@ -1,5 +1,6 @@
 'use client';
 
+import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 
 import { DT_CHECKOUT_CARD_CLASS, DT_CHECKOUT_CARD_SHADOW, DT_COLORS } from './DemoTravelTheme';
@@ -165,15 +166,50 @@ function TotalsRow({
 
 // With a deposit the reference's totals box holds what is charged now, so
 // both amounts are scaled by the deposit fraction (card #228).
-function totalsBoxAmounts(props: DemoTravelOrderPanelProps, subTotal: number) {
+function totalsBoxAmounts(
+  props: DemoTravelOrderPanelProps,
+  subTotal: number,
+  kortingAmount: number,
+) {
   if (!isDeposit(props)) {
-    return { subTotal, discountAmount: props.discountAmount };
+    return { subTotal, discountAmount: kortingAmount };
   }
   const fraction = (props.depositPercentage as number) / 100;
-  return { subTotal: subTotal * fraction, discountAmount: props.discountAmount * fraction };
+  return { subTotal: subTotal * fraction, discountAmount: kortingAmount * fraction };
 }
 
-function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmount: number }) {
+// One muted line per discount-rule person type, directly under the Korting
+// row (e.g. "Kind met bed: 1 × € 125,00") -- same treatment as the "Uw
+// selectie" panel's PersonDiscountDetails (DemoTravelSummary.tsx), reusing
+// this panel's own DT_COLORS.muted token rather than restructuring it.
+function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
+  if (lines.length === 0) {
+    return null;
+  }
+  return (
+    <div className="-mt-2 space-y-0.5 pb-1">
+      {lines.map((line) => (
+        <div
+          key={line.label}
+          className="text-right text-[14px] leading-[18px] font-medium"
+          style={{ color: DT_COLORS.muted }}
+        >
+          {line.label}: {line.quantity} × {formatWooPrice(line.unitAmount)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TotalsBox({
+  subTotal,
+  discountAmount,
+  personDiscountLines,
+}: {
+  subTotal: number;
+  discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
+}) {
   return (
     <div
       className="mt-[30px] rounded-[20px] px-10 py-5"
@@ -183,6 +219,7 @@ function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmo
       {discountAmount > 0 && (
         <TotalsRow label="Korting" value={`-${formatWooPrice(discountAmount)}`} tall />
       )}
+      {discountAmount > 0 && <PersonDiscountDetails lines={personDiscountLines} />}
       <TotalsRow label="Totaal" value={formatWooPrice(subTotal - discountAmount)} />
     </div>
   );
@@ -191,7 +228,7 @@ function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmo
 // "Je boeking" card of the reference checkout (card #225): the trip line
 // with its "× 1" quantity, the dt/dd selection rows and the totals box.
 export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
-  const { subTotal } = calculateBookingPrices({
+  const { subTotal, discount: personsDiscountAmount } = calculateBookingPrices({
     selectedRooms: props.selectedRooms,
     selectedExtras: props.selectedExtras,
     roomtypes: props.roomtypes,
@@ -199,7 +236,14 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
     travelers: props.travelers,
     personTypes: props.personTypes,
   });
-  const total = subTotal - props.discountAmount;
+  // Korting = person-type discounts (e.g. "Kind met bed") + the promo-code
+  // discount already carried in props.discountAmount; Totaal is Subtotaal
+  // minus that combined Korting -- mirrors BookingSummary.tsx / DemoTravelSummary.tsx.
+  const kortingAmount = personsDiscountAmount + props.discountAmount;
+  const total = subTotal - kortingAmount;
+  const personDiscountLines = buildPersonTypeLines(props.travelers, props.personTypes).filter(
+    (line) => line.kind === 'discount',
+  );
 
   return (
     <aside className={DT_CHECKOUT_CARD_CLASS} style={{ boxShadow: DT_CHECKOUT_CARD_SHADOW }}>
@@ -223,7 +267,10 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
           <OrderRowLine key={row.label} row={row} />
         ))}
       </div>
-      <TotalsBox {...totalsBoxAmounts(props, subTotal)} />
+      <TotalsBox
+        {...totalsBoxAmounts(props, subTotal, kortingAmount)}
+        personDiscountLines={personDiscountLines}
+      />
     </aside>
   );
 }
