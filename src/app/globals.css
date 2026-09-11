@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* Sonner ships this same CSS twice: once as this stylesheet, and once as a
+   <style> element it injects from JS at import time. The injected copy carries
+   no nonce, so the CSP in src/lib/security/content-security-policy.ts only lets
+   it through by hash. Importing the stylesheet here means the toasts stay
+   styled from this bundled file even if a sonner upgrade changes that hash. */
+@import 'sonner/dist/styles.css';
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
