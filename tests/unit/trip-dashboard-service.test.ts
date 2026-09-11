@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const TRIP_ID = '00000000-0000-0000-0000-00000000aaaa';
+const OTHER_TRIP_ID = '00000000-0000-0000-0000-00000000bbbb';
+
+interface GroupPilgrimRow {
+  pilgrim_id: string;
+  trip_id: string;
+  group: { id: string; group_name: string; trip_id: string } | null;
+}
+
+// Minimal PostgREST-style chain: every filter narrows the rows and the
+// object stays awaitable, so the test proves which filters the service
+// applies rather than replaying a canned answer.
+function makeFilterChain(rows: Record<string, unknown>[]) {
+  const chain = {
+    rows,
+    eq(column: string, value: unknown) {
+      return makeFilterChain(rows.filter((row) => row[column] === value));
+    },
+    in(column: string, values: unknown[]) {
+      return makeFilterChain(rows.filter((row) => values.includes(row[column])));
+    },
+    order() {
+      return chain;
+    },
+    single: async () => ({ data: rows[0] ?? null, error: null }),
+    then(resolve: (result: { data: Record<string, unknown>[]; error: null }) => unknown) {
+      return Promise.resolve({ data: rows, error: null }).then(resolve);
+    },
+  };
+  return chain;
+}
+
+function mockDashboardTables(groupPilgrims: GroupPilgrimRow[]) {
+  const tables: Record<string, Record<string, unknown>[]> = {
+    trips: [{ id: TRIP_ID, trip_name: 'Umrah test' }],
+    trip_flights: [],
+    trip_accommodations: [],
+    trip_transport: [],
+    trip_pilgrims: [
+      { trip_id: TRIP_ID, pilgrim: { id: 'p-bed' }, room_type_booked: '2-persoons' },
+      { trip_id: TRIP_ID, pilgrim: { id: 'p-no-bed' }, room_type_booked: null },
+    ],
+    group_pilgrims: groupPilgrims as unknown as Record<string, unknown>[],
+  };
+  vi.doMock('@/lib/supabase/admin', () => ({
+    getSupabaseAdmin: vi.fn(() => ({
+      from: (table: string) => ({ select: () => makeFilterChain(tables[table] ?? []) }),
+    })),
+  }));
+  vi.doMock('@/lib/repositories/group-repository', () => ({
+    groupService: { getSummariesByTripId: vi.fn(async () => []) },
+  }));
+}
+
+afterEach(() => {
+  vi.resetModules();
+  vi.clearAllMocks();
+});
+
+describe('getTripDashboardData pilgrim groups', () => {
+  // Trello #243: a pilgrim re-used across trips (matched on complete-profile)
+  // carried its group from another trip onto a trip without any groups.
+  it('ignores group memberships the pilgrim holds on another trip', async () => {
+    mockDashboardTables([
+      {
+        pilgrim_id: 'p-no-bed',
+        trip_id: OTHER_TRIP_ID,
+        group: { id: 'g-other', group_name: 'Groep 1', trip_id: OTHER_TRIP_ID },
+      },
+    ]);
+    const { getTripDashboardData } = await import('@/lib/services/trip/trip-dashboard-service');
+
+    const trip = await getTripDashboardData(TRIP_ID);
+
+    expect(trip.pilgrims?.map((pilgrim) => pilgrim.group_name)).toEqual([null, null]);
+  });
+
+  it('drops a link row whose group belongs to another trip', async () => {
+    mockDashboardTables([
+      {
+        pilgrim_id: 'p-no-bed',
+        trip_id: TRIP_ID,
+        group: { id: 'g-other', group_name: 'Groep 2', trip_id: OTHER_TRIP_ID },
+      },
+    ]);
+    const { getTripDashboardData } = await import('@/lib/services/trip/trip-dashboard-service');
+
+    const trip = await getTripDashboardData(TRIP_ID);
+
+    expect(trip.pilgrims?.map((pilgrim) => pilgrim.group_name)).toEqual([null, null]);
+  });
+
+  it('keeps the group the pilgrim belongs to on this trip', async () => {
+    mockDashboardTables([
+      {
+        pilgrim_id: 'p-bed',
+        trip_id: OTHER_TRIP_ID,
+        group: { id: 'g-other', group_name: 'Groep 2' },
+      },
+      {
+        pilgrim_id: 'p-bed',
+        trip_id: TRIP_ID,
+        group: { id: 'g-this', group_name: 'Groep 1', trip_id: TRIP_ID },
+      },
+    ]);
+    const { getTripDashboardData } = await import('@/lib/services/trip/trip-dashboard-service');
+
+    const trip = await getTripDashboardData(TRIP_ID);
+
+    expect(trip.pilgrims?.map((pilgrim) => pilgrim.group_name)).toEqual(['Groep 1', null]);
+  });
+});
