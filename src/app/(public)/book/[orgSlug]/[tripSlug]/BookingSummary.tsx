@@ -1,6 +1,6 @@
 'use client';
 
-import { buildPersonTypeLines } from '@/lib/services/booking/pricing';
+import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
 
@@ -145,18 +145,46 @@ function buildRoomlessLines(
     }));
 }
 
-// Fixed charges and discounts from the person types, as signed lines so the
-// invoice preview reconciles with the booking total.
+// Fixed charges from the person types, one invoice line per type. Person
+// discounts are NOT itemized here — they're deducted in the Korting row
+// instead (see `PersonDiscountDetails`), so the invoice table always sums
+// to the gross Subtotaal.
 function buildPersonRuleLines(
   travelers: Record<string, number>,
   personTypes: PersonTypeConfig[],
 ): InvoiceLine[] {
-  return buildPersonTypeLines(travelers, personTypes).map((line) => ({
-    label: line.label,
-    quantity: line.quantity,
-    price: line.kind === 'discount' ? -line.unitAmount : line.unitAmount,
-    roomType: line.kind,
-  }));
+  return buildPersonTypeLines(travelers, personTypes)
+    .filter((line) => line.kind === 'fixed')
+    .map((line) => ({
+      label: line.label,
+      quantity: line.quantity,
+      price: line.unitAmount,
+      roomType: line.kind,
+    }));
+}
+
+// One muted line per discount-rule person type, rendered directly under the
+// Korting row (e.g. "Kind met bed: 1 × € 125,00").
+function buildPersonDiscountLines(
+  travelers: Record<string, number>,
+  personTypes: PersonTypeConfig[],
+): PersonTypeLine[] {
+  return buildPersonTypeLines(travelers, personTypes).filter((line) => line.kind === 'discount');
+}
+
+function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
+  if (lines.length === 0) {
+    return null;
+  }
+  return (
+    <div className="-mt-1 space-y-1">
+      {lines.map((line) => (
+        <div key={line.label} className="text-right text-sm text-gray-500">
+          {line.label}: {line.quantity} × € {formatAmount(line.unitAmount)}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 interface InvoiceLinesInput {
@@ -408,11 +436,13 @@ function ExtrasSummaryStep1({
 function PricingRows({
   subTotal,
   discountAmount,
+  personDiscountLines,
   total,
   textColor,
 }: {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   textColor?: string | null;
 }) {
@@ -433,6 +463,7 @@ function PricingRows({
           - € {formatAmount(discountAmount)}
         </span>
       </div>
+      <PersonDiscountDetails lines={personDiscountLines} />
       <div className="mt-3 border-t border-gray-300 pt-3">
         <div className="flex justify-between">
           <span className="text-lg font-bold" style={{ color: textColor || '#000' }}>
@@ -782,6 +813,7 @@ function DiscountCodeSection(props: DiscountCodeSectionProps) {
 interface PricingBlockProps extends ThemeProps {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   depositEnabled: boolean;
   depositPercentage: number | null;
@@ -810,6 +842,7 @@ function PricingBlock(props: PricingBlockProps) {
   const {
     subTotal,
     discountAmount,
+    personDiscountLines,
     total,
     depositEnabled,
     depositPercentage,
@@ -830,6 +863,7 @@ function PricingBlock(props: PricingBlockProps) {
       <PricingRows
         subTotal={subTotal}
         discountAmount={discountAmount}
+        personDiscountLines={personDiscountLines}
         total={total}
         textColor={textColor}
       />
@@ -1143,6 +1177,7 @@ function InvoiceLinesTable({
 interface PaymentDetailsBlockProps {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   depositEnabled: boolean;
   depositPercentage: number | null;
@@ -1189,11 +1224,13 @@ function DepositRows({
 function PaymentTotalsSection({
   subTotal,
   discountAmount,
+  personDiscountLines,
   total,
   textColor,
 }: {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   textColor?: string | null;
 }) {
@@ -1207,6 +1244,11 @@ function PaymentTotalsSection({
         <div className="mb-2 flex justify-between">
           <span className="text-gray-700">Korting</span>
           <span className="text-green-600">- € {formatAmount(discountAmount)}</span>
+        </div>
+      )}
+      {discountAmount > 0 && (
+        <div className="mb-2">
+          <PersonDiscountDetails lines={personDiscountLines} />
         </div>
       )}
       <div className="flex justify-between">
@@ -1250,6 +1292,7 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
       <PaymentTotalsSection
         subTotal={props.subTotal}
         discountAmount={props.discountAmount}
+        personDiscountLines={props.personDiscountLines}
         total={props.total}
         textColor={textColor}
       />
@@ -1364,6 +1407,7 @@ interface SharedLayoutProps extends ThemeProps {
   selectedExtras: Record<string, number>;
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   depositEnabled: boolean;
   depositPercentage: number | null;
@@ -1375,9 +1419,10 @@ function buildSharedProps(params: {
   personsList: PersonTypeConfig[];
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
 }): SharedLayoutProps {
-  const { props, personsList, subTotal, discountAmount, total } = params;
+  const { props, personsList, subTotal, discountAmount, personDiscountLines, total } = params;
   return {
     tripName: props.tripName,
     startDate: props.startDate,
@@ -1392,6 +1437,7 @@ function buildSharedProps(params: {
     selectedExtras: props.selectedExtras,
     subTotal,
     discountAmount,
+    personDiscountLines,
     total,
     depositEnabled: props.depositEnabled,
     depositPercentage: props.depositPercentage,
@@ -1452,7 +1498,7 @@ function computeBookingTotals(props: BookingSummaryProps) {
 
   const personsList = activePersonTypes(personTypes);
   const paxCount = Object.values(travelers).reduce((acc, count) => acc + count, 0);
-  const { subTotal } = calculateBookingPrices({
+  const { subTotal, discount: personsDiscountAmount } = calculateBookingPrices({
     selectedRooms,
     selectedExtras,
     roomtypes,
@@ -1460,39 +1506,71 @@ function computeBookingTotals(props: BookingSummaryProps) {
     travelers,
     personTypes,
   });
-  const total = Math.max(0, subTotal - discountAmount);
+  // The promo-code validation base stays what "subTotal" meant before this
+  // card (gross minus person discounts) so minimum-amount/percentage promo
+  // math doesn't shift just because the Subtotaal/Korting split changed.
+  const discountValidationBase = subTotal - personsDiscountAmount;
+  const kortingAmount = personsDiscountAmount + discountAmount;
+  const total = Math.max(0, subTotal - kortingAmount);
   const depositAmount =
     depositEnabled && depositPercentage && paymentRegulation === 'deposit'
       ? total * (depositPercentage / 100)
       : 0;
+  const personDiscountLines = buildPersonDiscountLines(travelers, personTypes);
 
-  return { personsList, paxCount, subTotal, total, depositAmount };
+  return {
+    personsList,
+    paxCount,
+    subTotal,
+    discountValidationBase,
+    kortingAmount,
+    personDiscountLines,
+    total,
+    depositAmount,
+  };
 }
 
-export default function BookingSummary(props: BookingSummaryProps) {
+// Wires the computed totals into `useDiscountValidation` and the shared
+// layout props. Split out of `BookingSummary` so the component body itself
+// stays a thin render (max-lines-per-function).
+function useBookingSummaryState(props: BookingSummaryProps) {
+  const { tripId, organizationId, discountCodeId, setDiscountCodeId, setDiscountAmount } = props;
   const {
-    tripId,
-    organizationId,
-    discountCodeId,
-    discountAmount,
-    setDiscountCodeId,
-    setDiscountAmount,
-    bookingStep,
-    headerBackgroundColor,
-  } = props;
-  const { personsList, paxCount, subTotal, total, depositAmount } = computeBookingTotals(props);
+    personsList,
+    paxCount,
+    subTotal,
+    discountValidationBase,
+    kortingAmount,
+    personDiscountLines,
+    total,
+    depositAmount,
+  } = computeBookingTotals(props);
 
   const discount = useDiscountValidation({
     organizationId,
     tripId,
-    subTotal,
+    subTotal: discountValidationBase,
     paxCount,
     discountCodeId,
     setDiscountCodeId,
     setDiscountAmount,
   });
 
-  const shared = buildSharedProps({ props, personsList, subTotal, discountAmount, total });
+  const shared = buildSharedProps({
+    props,
+    personsList,
+    subTotal,
+    discountAmount: kortingAmount,
+    personDiscountLines,
+    total,
+  });
+
+  return { shared, discount, depositAmount };
+}
+
+export default function BookingSummary(props: BookingSummaryProps) {
+  const { bookingStep, headerBackgroundColor } = props;
+  const { shared, discount, depositAmount } = useBookingSummaryState(props);
 
   return (
     <div className={`flex w-full flex-col ${bookingStep === 1 ? '' : 'h-full min-h-0'}`}>
