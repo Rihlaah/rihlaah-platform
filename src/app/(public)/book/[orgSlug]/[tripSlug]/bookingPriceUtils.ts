@@ -172,9 +172,16 @@ export interface BookingPrices {
 
 /**
  * Client-side adapter over the shared pricing engine: maps the booking
- * page's selection maps onto engine line inputs. The promo discount stays 0
- * here — a discount code is validated and applied server-side, and every
- * caller subtracts its own `discountAmount` from `total` for display.
+ * page's selection maps onto engine line inputs.
+ *
+ * `subTotal` is gross of person-type discounts (rooms + fixed person
+ * charges + extras) so the "Subtotaal" row never carries a hidden
+ * deduction; `discount` is the person-type discount total, meant to be
+ * combined with any promo-code discount into the "Korting" row a caller
+ * already renders. The promo discount itself stays out of this adapter — a
+ * discount code is validated and applied server-side — so `discount` here
+ * is `personsDiscountAmount` only. `total` is unchanged:
+ * `subTotal - discount` still equals the engine's `totalAmount`.
  */
 export function calculateBookingPrices(params: BookingPriceParams): BookingPrices {
   const priced = calculateBookingPrice({
@@ -185,9 +192,10 @@ export function calculateBookingPrices(params: BookingPriceParams): BookingPrice
     depositEnabled: false,
     depositPercentage: 0,
   });
+  const subTotal = priced.roomsAmount + priced.personsAmount + priced.extrasAmount;
   return {
-    subTotal: priced.totalAmount,
-    discount: 0,
+    subTotal,
+    discount: priced.personsDiscountAmount,
     total: priced.totalAmount,
     roomsAmount: priced.roomsAmount,
     extrasAmount: priced.extrasAmount,
