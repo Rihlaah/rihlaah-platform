@@ -83,6 +83,16 @@ const nextConfig: NextConfig = {
             value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
           },
           { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          // ZAP baseline rule 90004: opt every document into cross-origin
+          // isolation. `same-origin` COOP is safe here because the only
+          // `window.open` callers open same-origin blob: URLs, which stay in
+          // the same browsing-context group. COEP `credentialless` (accepted by
+          // ZAP next to `require-corp`) is deliberate: Supabase storage images
+          // and the GA/GTM scripts carry no Cross-Origin-Resource-Policy, so
+          // `require-corp` would block them while `credentialless` merely
+          // strips credentials from those no-cors loads.
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
         ],
       },
     ];
