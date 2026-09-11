@@ -13,14 +13,17 @@ import EditButton from '@/components/ui/EditButton';
 
 import {
   type AccommodationOption,
+  MINIMUM_ROOM_PLACES,
   type RoomManagementHandlers,
   type RoomManagementState,
+  type RoomTypeCountWithPlaces,
   type RoomTypeEntry,
+  type RoomTypeField,
   type UnassignedPilgrimWithReason,
   useRoomManagement,
 } from './use-room-management';
 
-import type { Pilgrim, RoomAvailability, RoomTypeCount } from '@/lib/types';
+import type { Pilgrim, RoomAvailability } from '@/lib/types';
 
 const ROOM_TYPE_OPTIONS = [
   { value: '1-persoons', label: '1-persoons' },
@@ -125,7 +128,7 @@ interface RoomAvailabilityEditFormProps {
   onAdd: () => void;
   onCancel: () => void;
   onSave: () => void;
-  onTypeChange: (index: number, field: 'type' | 'quantity' | 'remarks', value: string) => void;
+  onTypeChange: (index: number, field: RoomTypeField, value: string) => void;
 }
 
 function RoomAvailabilityEditForm({
@@ -139,14 +142,15 @@ function RoomAvailabilityEditForm({
 }: RoomAvailabilityEditFormProps) {
   return (
     <div className="space-y-4">
-      <div className="mb-4 grid grid-cols-3 gap-4">
+      <div className="mb-4 grid grid-cols-4 gap-4">
         <div className="font-semibold text-gray-800">Kamertype</div>
         <div className="font-semibold text-gray-800">Aantal kamers</div>
+        <div className="font-semibold text-gray-800">Plaatsen</div>
         <div className="font-semibold text-gray-800">Opmerkingen</div>
       </div>
 
       {roomTypes.map((roomType, index) => (
-        <div key={index} className="grid grid-cols-3 gap-4">
+        <div key={index} className="grid grid-cols-4 gap-4">
           <SelectField
             value={roomType.type}
             onChange={(value) => onTypeChange(index, 'type', value)}
@@ -159,6 +163,14 @@ function RoomAvailabilityEditForm({
             value={roomType.quantity}
             onChange={(value) => onTypeChange(index, 'quantity', value)}
             placeholder="Voer aantal in"
+          />
+          <InputField
+            type="number"
+            min={MINIMUM_ROOM_PLACES}
+            required
+            value={roomType.places}
+            onChange={(value) => onTypeChange(index, 'places', value)}
+            placeholder="Plaatsen per kamer"
           />
           <InputField
             type="text"
@@ -223,7 +235,7 @@ function RoomAvailabilityEditForm({
 }
 
 interface RoomTypeSummaryProps {
-  roomTypeCounts: RoomTypeCount[];
+  roomTypeCounts: RoomTypeCountWithPlaces[];
   hasAccommodationsWithRoomData: boolean;
   onCopy: () => void;
   onEdit: () => void;
@@ -262,18 +274,20 @@ function RoomTypeSummary({
   return (
     <div className="mx-8 space-y-4">
       <div className="mb-4 grid grid-cols-12 gap-4">
-        <div className="col-span-4 text-center font-semibold text-gray-800">Kamertype</div>
+        <div className="col-span-3 text-center font-semibold text-gray-800">Kamertype</div>
         <div className="col-span-3 text-center font-semibold text-gray-800">Aantal kamers</div>
-        <div className="col-span-5 text-center font-semibold text-gray-800">Opmerkingen</div>
+        <div className="col-span-2 text-center font-semibold text-gray-800">Plaatsen</div>
+        <div className="col-span-4 text-center font-semibold text-gray-800">Opmerkingen</div>
       </div>
       {roomTypeCounts.map((roomTypeCount) => (
         <div
           key={roomTypeCount.id}
           className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2"
         >
-          <div className="col-span-4 text-center text-gray-800">{roomTypeCount.room_type}</div>
+          <div className="col-span-3 text-center text-gray-800">{roomTypeCount.room_type}</div>
           <div className="col-span-3 text-center text-gray-800">{roomTypeCount.count}</div>
-          <div className="col-span-5 text-center text-gray-600">{roomTypeCount.remarks || '-'}</div>
+          <div className="col-span-2 text-center text-gray-800">{roomTypeCount.places ?? '-'}</div>
+          <div className="col-span-4 text-center text-gray-600">{roomTypeCount.remarks || '-'}</div>
         </div>
       ))}
     </div>
@@ -501,7 +515,7 @@ interface RoomAvailabilitySectionProps {
   editingAvailability: boolean;
   roomTypes: RoomTypeEntry[];
   isSavingAvailability: boolean;
-  roomTypeCounts: RoomTypeCount[];
+  roomTypeCounts: RoomTypeCountWithPlaces[];
   hasAccommodationsWithRoomData: boolean;
   tripStatus: string | undefined;
   handlers: RoomManagementHandlers;
