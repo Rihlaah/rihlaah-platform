@@ -9,20 +9,32 @@ import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/type
 const ROOM_NUMBER_PADDING = 3;
 const ROOM_NUMBER_RADIX = 10;
 const ARCHIVED_TRIP_STATUS = 'archived';
+/** `room_type_counts.places` is NOT NULL; legacy reads still guard for null. */
+const DEFAULT_ROOM_PLACES = 1;
 
 // ============================================
 // Types
 // ============================================
 
+/**
+ * `room_type_counts` rows as stored. `places` (card #240) is not part of the
+ * shared `RoomTypeCount` type yet, so it is declared here.
+ */
+export interface StoredRoomTypeCount extends RoomTypeCount {
+  places?: number | null;
+}
+
 interface RoomTypeCountInput {
   room_type: string;
   count: number;
+  places: number;
   remarks?: string;
 }
 
 interface RoomChange {
   room_type: string;
   count: number;
+  places: number;
   remarks?: string;
 }
 
@@ -51,6 +63,7 @@ interface NewRoomRecord {
 interface BulkUpsertCountRecord {
   room_type: string;
   count: number;
+  places: number;
   remarks: string;
 }
 
@@ -175,7 +188,7 @@ function collectRemovedOrphanedRoomTypes(
 }
 
 function calculateRoomChanges(
-  existingCounts: RoomTypeCount[],
+  existingCounts: StoredRoomTypeCount[],
   newCounts: RoomTypeCountInput[],
   existingRooms: RoomAvailability[],
 ): RoomChangeSet {
@@ -203,10 +216,6 @@ function calculateRoomChanges(
 // ============================================
 // Private helpers — room creation
 // ============================================
-
-function extractRoomCapacityFromType(roomType: string): number {
-  return parseInt(roomType.split('-')[0], ROOM_NUMBER_RADIX);
-}
 
 function findNextAvailableRoomNumber(usedRoomNumbers: Set<number>, startFrom: number): number {
   let candidate = startFrom;
@@ -241,8 +250,6 @@ function generateNewRoomRecords(
   let currentRoomNumber = 1;
 
   for (const addition of additions) {
-    const maxOccupancy = extractRoomCapacityFromType(addition.room_type);
-
     for (let roomIndex = 0; roomIndex < addition.count; roomIndex++) {
       currentRoomNumber = findNextAvailableRoomNumber(usedRoomNumbers, currentRoomNumber);
 
@@ -250,7 +257,7 @@ function generateNewRoomRecords(
         accommodation_id: accommodationId,
         room_number: currentRoomNumber.toString().padStart(ROOM_NUMBER_PADDING, '0'),
         room_type: addition.room_type,
-        max_occupancy: maxOccupancy,
+        max_occupancy: addition.places,
         is_available: true,
       });
 
@@ -343,6 +350,7 @@ function buildFinalCountsFromInput(roomTypeCounts: RoomTypeCountInput[]): Counts
   for (const input of roomTypeCounts) {
     finalCounts.set(input.room_type, {
       count: input.count,
+      places: input.places,
       remarks: input.remarks ?? null,
     });
   }
@@ -350,14 +358,21 @@ function buildFinalCountsFromInput(roomTypeCounts: RoomTypeCountInput[]): Counts
   return finalCounts;
 }
 
-type CountsMap = Map<string, { count: number; remarks: string | null }>;
+interface RoomTypeCountEntry {
+  count: number;
+  places: number;
+  remarks: string | null;
+}
+
+type CountsMap = Map<string, RoomTypeCountEntry>;
 
 function applyAdditionsToCountsMap(counts: CountsMap, additions: RoomChange[]): void {
   for (const addition of additions) {
-    const current = counts.get(addition.room_type) ?? { count: 0, remarks: null };
+    const current = counts.get(addition.room_type);
     counts.set(addition.room_type, {
-      count: current.count + addition.count,
-      remarks: addition.remarks ?? current.remarks,
+      count: (current?.count ?? 0) + addition.count,
+      places: addition.places,
+      remarks: addition.remarks ?? current?.remarks ?? null,
     });
   }
 }
@@ -369,8 +384,21 @@ function applyUpdatesToCountsMap(
 ): void {
   for (const update of updates) {
     const remarks = newCountsWithRemarks.get(update.room_type)?.remarks ?? null;
-    counts.set(update.room_type, { count: update.count, remarks });
+    counts.set(update.room_type, { count: update.count, places: update.places, remarks });
   }
+}
+
+function keepRoomTypeAfterRemoval(
+  counts: CountsMap,
+  roomType: string,
+  survivor: { count: number; remarks: string | null },
+): void {
+  const current = counts.get(roomType);
+  counts.set(roomType, {
+    count: survivor.count,
+    places: current?.places ?? DEFAULT_ROOM_PLACES,
+    remarks: survivor.remarks ?? current?.remarks ?? null,
+  });
 }
 
 function applyRemovalsToCountsMap(
@@ -379,15 +407,15 @@ function applyRemovalsToCountsMap(
   newCountsWithRemarks: Map<string, RoomTypeCountInput>,
 ): void {
   for (const removal of removals) {
-    const current = counts.get(removal.room_type) ?? { count: 0, remarks: null };
-    const updatedCount = Math.max(0, current.count - 1);
+    const updatedCount = Math.max(0, (counts.get(removal.room_type)?.count ?? 0) - 1);
 
-    if (updatedCount > 0) {
-      const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? current.remarks;
-      counts.set(removal.room_type, { count: updatedCount, remarks });
-    } else {
+    if (updatedCount === 0) {
       counts.delete(removal.room_type);
+      continue;
     }
+
+    const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? null;
+    keepRoomTypeAfterRemoval(counts, removal.room_type, { count: updatedCount, remarks });
   }
 }
 
@@ -402,6 +430,7 @@ async function buildFinalCountsFromExistingPlusChanges(
   for (const existing of existingCountsData) {
     finalCounts.set(existing.room_type, {
       count: existing.count,
+      places: existing.places ?? DEFAULT_ROOM_PLACES,
       remarks: existing.remarks ?? null,
     });
   }
@@ -417,6 +446,7 @@ function formatCountsForRpc(finalCounts: CountsMap): BulkUpsertCountRecord[] {
   return Array.from(finalCounts.entries()).map(([roomType, data]) => ({
     room_type: roomType,
     count: data.count,
+    places: data.places,
     remarks: data.remarks ?? '',
   }));
 }
@@ -466,7 +496,7 @@ export const roomTypeCountsService = {
   // roomAvailabilityService.getByAccommodationId — the kamerindeling page
   // fires this concurrently with other accommodation-scoped queries and
   // was tripping the PostgREST statement timeout on cold connections.
-  async getByAccommodationId(accommodationId: string): Promise<RoomTypeCount[]> {
+  async getByAccommodationId(accommodationId: string): Promise<StoredRoomTypeCount[]> {
     const response = await fetch(
       `/api/accommodations/${encodeURIComponent(accommodationId)}/room-type-counts`,
       { credentials: 'include' },
@@ -476,13 +506,13 @@ export const roomTypeCountsService = {
       throw new Error(`Failed to load room type counts (HTTP ${response.status})`);
     }
 
-    return (await response.json()) as RoomTypeCount[];
+    return (await response.json()) as StoredRoomTypeCount[];
   },
 
   async upsert(
     accommodationId: string,
     roomTypeCounts: RoomTypeCountInput[],
-  ): Promise<RoomTypeCount[] | RoomUpsertResult> {
+  ): Promise<StoredRoomTypeCount[] | RoomUpsertResult> {
     const existingCounts = await this.getByAccommodationId(accommodationId);
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
     const changes = calculateRoomChanges(existingCounts, roomTypeCounts, existingRooms);
@@ -511,7 +541,7 @@ export const roomTypeCountsService = {
   async confirmRoomChanges(
     accommodationId: string,
     confirmationData: { changes: RoomChangeSet; roomTypeCounts: RoomTypeCountInput[] },
-  ): Promise<RoomTypeCount[]> {
+  ): Promise<StoredRoomTypeCount[]> {
     const changes = confirmationData.changes ?? {
       additions: [],
       removals: [],
@@ -1030,7 +1060,7 @@ export const roomCopyService = {
   async copyRoomTypeCounts(
     fromAccommodationId: string,
     toAccommodationId: string,
-  ): Promise<RoomTypeCount[]> {
+  ): Promise<StoredRoomTypeCount[]> {
     const sourceRoomTypeCounts =
       await roomTypeCountsService.getByAccommodationId(fromAccommodationId);
 
@@ -1043,6 +1073,7 @@ export const roomCopyService = {
     const roomTypeCountsToCopy = sourceRoomTypeCounts.map((rtc) => ({
       room_type: rtc.room_type,
       count: rtc.count,
+      places: rtc.places ?? DEFAULT_ROOM_PLACES,
       remarks: rtc.remarks,
     }));
 

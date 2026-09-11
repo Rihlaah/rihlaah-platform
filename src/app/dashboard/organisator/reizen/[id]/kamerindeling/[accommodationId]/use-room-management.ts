@@ -66,28 +66,102 @@ export interface RoomAvailabilityResult {
   enrichedData: RoomAvailability[];
 }
 
-export type RoomTypeEntry = { type: string; quantity: string; remarks: string };
+export type RoomTypeEntry = {
+  type: string;
+  quantity: string;
+  places: string;
+  remarks: string;
+};
 
-const DEFAULT_ROOM_TYPES: RoomTypeEntry[] = [
-  { type: '2-persoons', quantity: '', remarks: '' },
-  { type: '3-persoons', quantity: '', remarks: '' },
-  { type: '4-persoons', quantity: '', remarks: '' },
+export type RoomTypeField = keyof RoomTypeEntry;
+
+/**
+ * `room_type_counts` rows carry `places` (card #240); the shared
+ * `RoomTypeCount` type does not declare it yet.
+ */
+export interface RoomTypeCountWithPlaces extends RoomTypeCount {
+  places?: number | null;
+}
+
+export interface RoomTypePreset {
+  name: string;
+  places: number;
+}
+
+/** Known room types and the places they hold; they pre-fill both fields. */
+export const ROOM_TYPE_PRESETS: RoomTypePreset[] = [
+  { name: '1-persoons', places: 1 },
+  { name: '2-persoons', places: 2 },
+  { name: '3-persoons', places: 3 },
+  { name: '4-persoons', places: 4 },
 ];
+
+export const MINIMUM_ROOM_PLACES = 1;
+const DEFAULT_ROOM_PLACES = 1;
+const PRESET_ROOM_TYPE_NAMES = ['2-persoons', '3-persoons', '4-persoons'];
+
+const EMPTY_ROOM_TYPE: RoomTypeEntry = { type: '', quantity: '', places: '', remarks: '' };
+
+export function presetPlaces(roomType: string): string {
+  const preset = ROOM_TYPE_PRESETS.find((candidate) => candidate.name === roomType);
+  return preset ? preset.places.toString() : '';
+}
+
+const DEFAULT_ROOM_TYPES: RoomTypeEntry[] = PRESET_ROOM_TYPE_NAMES.map((name) => ({
+  type: name,
+  quantity: '',
+  places: presetPlaces(name),
+  remarks: '',
+}));
 
 function resolveErrorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-export function buildRoomTypesFromCounts(counts: RoomTypeCount[]): RoomTypeEntry[] {
+export function buildRoomTypesFromCounts(counts: RoomTypeCountWithPlaces[]): RoomTypeEntry[] {
   const mapped = counts.map((rtc) => ({
     type: rtc.room_type,
     quantity: rtc.count.toString(),
+    places: (rtc.places ?? DEFAULT_ROOM_PLACES).toString(),
     remarks: rtc.remarks || '',
   }));
   if (mapped.length === 0) {
-    mapped.push({ type: '', quantity: '', remarks: '' });
+    mapped.push({ ...EMPTY_ROOM_TYPE });
   }
   return mapped;
+}
+
+export function applyRoomTypeField(
+  entry: RoomTypeEntry,
+  field: RoomTypeField,
+  value: string,
+): RoomTypeEntry {
+  const updated = { ...entry, [field]: value };
+  if (field === 'type' && updated.places === '') {
+    updated.places = presetPlaces(value);
+  }
+  return updated;
+}
+
+function isRequestedRoomType(entry: RoomTypeEntry): boolean {
+  return Boolean(entry.type) && parseInt(entry.quantity) > 0;
+}
+
+export function hasValidPlaces(entry: RoomTypeEntry): boolean {
+  return parseInt(entry.places) >= MINIMUM_ROOM_PLACES;
+}
+
+export function toRoomTypeCountInputs(entries: RoomTypeEntry[]) {
+  return entries.filter(isRequestedRoomType).map((entry) => ({
+    room_type: entry.type,
+    count: parseInt(entry.quantity),
+    places: parseInt(entry.places),
+    remarks: entry.remarks || undefined,
+  }));
+}
+
+export function hasRoomTypeWithoutPlaces(entries: RoomTypeEntry[]): boolean {
+  return entries.some((entry) => isRequestedRoomType(entry) && !hasValidPlaces(entry));
 }
 
 interface BuildCombinedReasonsParams {
@@ -232,7 +306,7 @@ export interface RoomManagementState {
   user: User | null;
   trip: TripWithDetails | null;
   accommodation: TripAccommodation | null;
-  roomTypeCounts: RoomTypeCount[];
+  roomTypeCounts: RoomTypeCountWithPlaces[];
   loading: boolean;
   error: string | null;
   editingAvailability: boolean;
@@ -265,11 +339,7 @@ export interface RoomManagementHandlers {
   handleSaveAvailability: () => Promise<void>;
   handleCancelAvailability: () => void;
   handleAddRoomType: () => void;
-  handleRoomTypeChange: (
-    index: number,
-    field: 'type' | 'quantity' | 'remarks',
-    value: string,
-  ) => void;
+  handleRoomTypeChange: (index: number, field: RoomTypeField, value: string) => void;
   handleStartRoomAssignment: () => Promise<void>;
   handleCancelRoomAssignment: () => void;
   handleConfirmRoomRemoval: () => Promise<void>;
@@ -302,7 +372,7 @@ export function useRoomManagement(): {
 
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
   const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
-  const [roomTypeCounts, setRoomTypeCounts] = useState<RoomTypeCount[]>([]);
+  const [roomTypeCounts, setRoomTypeCounts] = useState<RoomTypeCountWithPlaces[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingAvailability, setEditingAvailability] = useState(false);
@@ -443,15 +513,13 @@ export function useRoomManagement(): {
       setEditingAvailability(false);
       return;
     }
+    if (hasRoomTypeWithoutPlaces(roomTypes)) {
+      setError('Vul voor elk kamertype het aantal plaatsen in (minimaal 1).');
+      return;
+    }
     setIsSavingAvailability(true);
     try {
-      const roomTypeCountsData = roomTypes
-        .filter((rt) => rt.type && rt.quantity && parseInt(rt.quantity) > 0)
-        .map((rt) => ({
-          room_type: rt.type,
-          count: parseInt(rt.quantity),
-          remarks: rt.remarks || undefined,
-        }));
+      const roomTypeCountsData = toRoomTypeCountInputs(roomTypes);
       const result = await upsertRoomTypeCounts.mutateAsync([accommodationId, roomTypeCountsData]);
       if (result && typeof result === 'object' && 'needsConfirmation' in result) {
         setIsSavingAvailability(false);
@@ -480,16 +548,12 @@ export function useRoomManagement(): {
   };
 
   const handleAddRoomType = () => {
-    setRoomTypes([...roomTypes, { type: '', quantity: '', remarks: '' }]);
+    setRoomTypes([...roomTypes, { ...EMPTY_ROOM_TYPE }]);
   };
 
-  const handleRoomTypeChange = (
-    index: number,
-    field: 'type' | 'quantity' | 'remarks',
-    value: string,
-  ) => {
+  const handleRoomTypeChange = (index: number, field: RoomTypeField, value: string) => {
     const updated = [...roomTypes];
-    updated[index] = { ...updated[index], [field]: value };
+    updated[index] = applyRoomTypeField(updated[index], field, value);
     setRoomTypes(updated);
   };
 

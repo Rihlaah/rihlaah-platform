@@ -92,22 +92,39 @@ export function resolveSelectedRoomAfterReload(
   return null;
 }
 
-function countRoomTypeOccurrences(rooms: RoomAvailability[]): Map<string, number> {
-  const counts = new Map<string, number>();
+interface RoomTypeTally {
+  count: number;
+  places: number;
+}
+
+/** Rooms are the source of truth here: places mirror their `max_occupancy`. */
+function tallyRoomTypes(rooms: RoomAvailability[]): Map<string, RoomTypeTally> {
+  const tallies = new Map<string, RoomTypeTally>();
   rooms.forEach((room) => {
-    counts.set(room.room_type, (counts.get(room.room_type) ?? 0) + 1);
+    const current = tallies.get(room.room_type);
+    tallies.set(room.room_type, {
+      count: (current?.count ?? 0) + 1,
+      places: Math.max(current?.places ?? 0, room.max_occupancy),
+    });
   });
-  return counts;
+  return tallies;
 }
 
 function buildRoomTypeCountRecords(
   accommodationId: string,
-  counts: Map<string, number>,
-): Array<{ accommodation_id: string; room_type: string; count: number; remarks: string }> {
-  return Array.from(counts.entries()).map(([type, count]) => ({
+  tallies: Map<string, RoomTypeTally>,
+): Array<{
+  accommodation_id: string;
+  room_type: string;
+  count: number;
+  places: number;
+  remarks: string;
+}> {
+  return Array.from(tallies.entries()).map(([type, tally]) => ({
     accommodation_id: accommodationId,
     room_type: type,
-    count,
+    count: tally.count,
+    places: tally.places,
     remarks: '',
   }));
 }
@@ -164,7 +181,7 @@ async function removeAllAssignmentsFromRoom(
 
 async function syncRoomTypeCounts(accommodationId: string): Promise<void> {
   const currentRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
-  const roomTypeCounts = countRoomTypeOccurrences(currentRooms);
+  const roomTypeCounts = tallyRoomTypes(currentRooms);
 
   const { error: deleteError } = await supabase
     .from('room_type_counts')
@@ -192,10 +209,11 @@ async function syncRoomTypeCountsWithFallback(accommodationId: string): Promise<
     await syncRoomTypeCounts(accommodationId);
   } catch {
     const currentRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
-    const roomTypeCounts = countRoomTypeOccurrences(currentRooms);
-    const fallbackCounts = Array.from(roomTypeCounts.entries()).map(([type, count]) => ({
+    const roomTypeCounts = tallyRoomTypes(currentRooms);
+    const fallbackCounts = Array.from(roomTypeCounts.entries()).map(([type, tally]) => ({
       room_type: type,
-      count,
+      count: tally.count,
+      places: tally.places,
       remarks: '',
     }));
     if (fallbackCounts.length > 0) {
