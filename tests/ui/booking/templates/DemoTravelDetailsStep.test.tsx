@@ -69,9 +69,33 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
     expect(rowValue('Totaal te betalen:')).toBe('€4000.00');
     expect(rowValue('Aanbetaling 25%:')).toBe('€1000.00');
     expect(rowValue('Resterend bedrag:')).toBe('€3000.00');
-    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 1.037,50');
-    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 37,50');
-    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 1.000,00');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 4.150,00');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 150,00');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 4.000,00');
+  });
+
+  // Trello #241: with a deposit the totals box used to be scaled by the
+  // deposit fraction (Subtotaal €668,75 / Korting €50 for a 25% deposit on
+  // €2675 with a €200 code). It must show the full amounts, like the room
+  // selection page, with the deposit as its own row.
+  it('keeps the full subtotal, discount and total in the totals box with a deposit', () => {
+    render(
+      <DemoTravelOrderPanel
+        {...orderProps}
+        travelers={{ Volwassenen: 1, Kinderen: 0 }}
+        selectedRooms={{ single: 1, double: 0 }}
+        selectedExtras={{}}
+        paymentRegulation="deposit"
+        discountAmount={200}
+      />,
+    );
+
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 2.675,00');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 200,00');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 2.475,00');
+    expect(rowValue('Totaal te betalen:')).toBe('€2475.00');
+    expect(rowValue('Aanbetaling 25%:')).toBe('€618.75');
+    expect(rowValue('Resterend bedrag:')).toBe('€1856.25');
   });
 
   it('hides the deposit rows when paying in full', () => {

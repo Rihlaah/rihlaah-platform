@@ -164,16 +164,9 @@ function TotalsRow({
   );
 }
 
-// With a deposit the reference's totals box holds what is charged now, so
-// both amounts are scaled by the deposit fraction (card #228).
-function totalsBoxAmounts(props: DemoTravelOrderPanelProps, subTotal: number) {
-  if (!isDeposit(props)) {
-    return { subTotal, discountAmount: props.discountAmount };
-  }
-  const fraction = (props.depositPercentage as number) / 100;
-  return { subTotal: subTotal * fraction, discountAmount: props.discountAmount * fraction };
-}
-
+// The box always holds the full trip amounts -- Subtotaal, the full Korting
+// and Totaal -- whatever the payment option, matching the room selection
+// page; the deposit due now is one of the rows above (card #241).
 function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmount: number }) {
   return (
     <div
@@ -222,7 +215,7 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
           <OrderRowLine key={row.label} row={row} />
         ))}
       </div>
-      <TotalsBox {...totalsBoxAmounts(props, subTotal)} />
+      <TotalsBox subTotal={subTotal} discountAmount={props.discountAmount} />
     </aside>
   );
 }
