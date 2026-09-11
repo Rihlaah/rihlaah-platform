@@ -134,3 +134,44 @@ describe('TC-BUG-192: invoice page renders when extras_selection is null', () =>
     expect(screen.getByRole('button', { name: /verstuur naar klant/i })).toBeEnabled();
   });
 });
+
+// Card #240 P3: an organiser looking at a booking with a fixed-price person
+// type (e.g. "Kinderen zonder bed") must see that fixed line on the invoice
+// page, driven by the real `person_types` the route now returns — never
+// DEFAULT_PERSON_TYPES.
+describe('Card #240 P3: invoice page renders fixed lines from person_types', () => {
+  it('shows a fixed-price line for a roomless person type with a fixed rule', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ...invoiceApiPayload,
+        booking: {
+          ...invoiceApiPayload.booking,
+          booking_pilgrims: [
+            { id: 'p-1', person_type_label: 'Volwassenen', preferred_roomtype: 'Standaard' },
+            { id: 'p-2', person_type_label: 'Kinderen zonder bed', preferred_roomtype: null },
+          ],
+        },
+        person_types: [
+          {
+            name: 'Volwassenen',
+            price_rule: { kind: 'none' },
+            room_places: 1,
+            label_singular: 'Volwassene',
+          },
+          {
+            name: 'Kinderen zonder bed',
+            price_rule: { kind: 'fixed', amount: 1375 },
+            room_places: 0,
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    render(<InvoicePage />);
+
+    expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
+    expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
+    expect(screen.getByText('Kinderen zonder bed')).toBeInTheDocument();
+  });
+});

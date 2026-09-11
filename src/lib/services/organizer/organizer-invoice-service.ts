@@ -1,3 +1,5 @@
+import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { resolveBookingPersonTypes } from '@/lib/services/booking/booking-line-builder';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { authenticateOrganizer } from './organizer-auth';
@@ -6,6 +8,8 @@ import {
   OrganizerNotFoundError,
   OrganizerValidationError,
 } from './organizer-service-errors';
+
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 // -----------------------------------------------------------
 // Types
@@ -50,6 +54,7 @@ interface InvoiceDataResult {
   discount_code_name: string | null;
   invoice_date: string;
   original_invoice_number: string | null;
+  person_types: PersonTypeConfig[];
 }
 
 // -----------------------------------------------------------
@@ -63,7 +68,8 @@ async function verifyBookingAccess(params: { bookingId: string; organizationId: 
       `
       id, booking_number, organization_id, trip_id,
       total_amount, room_selection, extras_selection,
-      discount_amount, discount_code_id, created_at
+      discount_amount, discount_code_id, created_at,
+      person_types_snapshot, persons_amount, persons_discount_amount
     `,
     )
     .eq('id', params.bookingId)
@@ -364,6 +370,8 @@ function buildBookingResponse(params: {
     id: bk.id,
     booking_number: bk.booking_number,
     total_amount: bk.total_amount,
+    persons_amount: bk.persons_amount ?? 0,
+    persons_discount_amount: bk.persons_discount_amount ?? 0,
     // extras_selection is nullable in the DB (no extras purchased -> NULL);
     // room_selection is NOT NULL there, but both are guarded the same way
     // the customer-facing invoice-service already does, so the invoice page
@@ -375,6 +383,22 @@ function buildBookingResponse(params: {
     created_at: bk.created_at,
     booking_pilgrims: params.pilgrims,
   };
+}
+
+// Card #240 P3: person_types_snapshot present (booking created after this
+// card) resolves directly; a legacy booking (snapshot NULL) fetches the
+// trip's current resolved config — see resolveBookingPersonTypes.
+async function resolveInvoicePersonTypes(
+  booking: Record<string, unknown>,
+): Promise<PersonTypeConfig[]> {
+  return resolveBookingPersonTypes(
+    {
+      organization_id: booking.organization_id as string,
+      trip_id: (booking.trip_id as string | null) ?? '',
+      person_types_snapshot: booking.person_types_snapshot,
+    },
+    (organizationId, tripId) => fetchPersonTypesForTrip(getSupabaseAdmin(), organizationId, tripId),
+  );
 }
 
 async function fetchRelatedData(params: {
@@ -429,6 +453,7 @@ export async function getInvoiceData(input: InvoiceGetInput): Promise<InvoiceDat
     booking: bookingRecord,
     organizationId,
   });
+  const personTypes = await resolveInvoicePersonTypes(bookingRecord);
 
   const amounts = calculateInvoiceAmounts({
     invoice: invoiceRecord,
@@ -458,6 +483,7 @@ export async function getInvoiceData(input: InvoiceGetInput): Promise<InvoiceDat
     discount_code_name: related.discountCodeName,
     invoice_date: formatInvoiceDate(invoiceRecord),
     original_invoice_number: originalInvoiceNumber,
+    person_types: personTypes,
   };
 }
 
