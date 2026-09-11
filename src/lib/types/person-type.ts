@@ -162,11 +162,15 @@ function validateKind(kind: PriceRuleKind | undefined): string[] {
   if (kind === undefined) {
     return [];
   }
-  return kind in PRICE_RULE_KINDS ? [] : [`Onbekend prijsregeltype: "${kind}".`];
+  return Object.hasOwn(PRICE_RULE_KINDS, kind) ? [] : [`Onbekend prijsregeltype: "${kind}".`];
 }
 
 function validateAmount(rule: PriceRule | undefined): string[] {
-  if (!rule || !(rule.kind in PRICE_RULE_KINDS) || !PRICE_RULE_KINDS[rule.kind].requiresAmount) {
+  if (
+    !rule ||
+    !Object.hasOwn(PRICE_RULE_KINDS, rule.kind) ||
+    !PRICE_RULE_KINDS[rule.kind].requiresAmount
+  ) {
     return [];
   }
   const amount: unknown = (rule as PriceRuleFixed | PriceRuleDiscount).amount;
