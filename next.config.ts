@@ -95,6 +95,16 @@ const nextConfig: NextConfig = {
           { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
         ],
       },
+      {
+        // ZAP baseline rule 10098: Vercel serves prerendered pages and
+        // /_next/static output with `Access-Control-Allow-Origin: *`. Nothing
+        // reads this app cross-origin (the partner proxies forward /_next on
+        // their own host), and `headers()` can only set a header, not remove
+        // it, so pin it to the requesting host instead of the wildcard.
+        source: '/:path*',
+        has: [{ type: 'host', value: '(?<host>.*)' }],
+        headers: [{ key: 'Access-Control-Allow-Origin', value: 'https://:host' }],
+      },
     ];
   },
 };
