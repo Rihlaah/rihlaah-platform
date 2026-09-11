@@ -97,7 +97,7 @@ describe('getTripDashboardData pilgrim groups', () => {
       {
         pilgrim_id: 'p-bed',
         trip_id: OTHER_TRIP_ID,
-        group: { id: 'g-other', group_name: 'Groep 2' },
+        group: { id: 'g-other', group_name: 'Groep 2', trip_id: OTHER_TRIP_ID },
       },
       {
         pilgrim_id: 'p-bed',
