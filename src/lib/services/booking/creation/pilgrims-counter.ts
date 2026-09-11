@@ -1,13 +1,18 @@
+import { countRoomPersons } from '../pricing';
+
+import type { PersonTypeConfig } from '@/lib/types/person-type';
+
 type TravelerCounts = Record<string, number>;
 
-function isBabyType(name: string): boolean {
-  const lower = name.toLowerCase();
-  return lower.includes('baby') || lower.includes("baby's");
-}
-
+/**
+ * Pilgrims are the travelers whose person type occupies a room place. The
+ * CSV import passes its own row count, which wins: those totals stay
+ * CSV-driven and are never recomputed here.
+ */
 export function calculatePilgrimsCount(
   explicitCount: number | undefined,
   travelers: TravelerCounts | undefined,
+  personTypes: PersonTypeConfig[],
 ): number {
   if (explicitCount) {
     return explicitCount;
@@ -17,10 +22,5 @@ export function calculatePilgrimsCount(
     return 0;
   }
 
-  return Object.entries(travelers).reduce((sum, [name, count]) => {
-    if (isBabyType(name)) {
-      return sum;
-    }
-    return sum + (typeof count === 'number' ? count : 0);
-  }, 0);
+  return countRoomPersons(travelers, personTypes);
 }
