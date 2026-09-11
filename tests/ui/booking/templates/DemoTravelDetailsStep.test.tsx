@@ -41,6 +41,50 @@ const orderProps: DemoTravelOrderPanelProps = {
   discountAmount: 0,
 };
 
+// Card #240 §8 worked example (same as DemoTravelSummaryPricing.test.tsx):
+// 2 Volwassen (none), 1 Kind met bed (discount 125), 1 Kinderen zonder bed
+// (fixed 1375), 1 Baby (fixed 350); rooms 2-persoons x2 @1925 + 1-persoons
+// x1 @2675 -> gross Subtotaal 8250, person discount 125, Totaal 8125.
+const personDiscountOrderProps: DemoTravelOrderPanelProps = {
+  tripName: 'Umrah November 2037',
+  personTypes: [
+    { name: 'Volwassen', active: true, sortOrder: 1, price_rule: { kind: 'none' }, room_places: 1 },
+    {
+      name: 'Kinderen zonder bed',
+      active: true,
+      sortOrder: 2,
+      price_rule: { kind: 'fixed', amount: 1375 },
+      room_places: 0,
+    },
+    {
+      name: 'Kind met bed',
+      active: true,
+      sortOrder: 3,
+      price_rule: { kind: 'discount', amount: 125 },
+      room_places: 1,
+    },
+    {
+      name: 'Baby',
+      active: true,
+      sortOrder: 4,
+      price_rule: { kind: 'fixed', amount: 350 },
+      room_places: 0,
+    },
+  ],
+  travelers: { Volwassen: 2, 'Kind met bed': 1, 'Kinderen zonder bed': 1, Baby: 1 },
+  roomtypes: [
+    { id: 'double', room_type: '2-persoons', price_per_person: 1925 },
+    { id: 'single', room_type: '1-persoons', price_per_person: 2675 },
+  ],
+  selectedRooms: { double: 2, single: 1 },
+  extras: [],
+  selectedExtras: {},
+  depositEnabled: false,
+  depositPercentage: null,
+  paymentRegulation: 'full',
+  discountAmount: 0,
+};
+
 function rowValue(label: string): string {
   return screen.getByText(label).nextElementSibling?.textContent ?? '';
 }
@@ -85,6 +129,36 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
 
     expect(screen.queryByText('Aanbetaling 25%:')).toBeNull();
     expect(screen.queryByText('Resterend bedrag:')).toBeNull();
+  });
+
+  it('moves person-type discounts into Korting with a detail line (card #240 follow-up)', () => {
+    render(<DemoTravelOrderPanel {...personDiscountOrderProps} />);
+
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 8.250,00');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 125,00');
+    expect(screen.getByText('Kind met bed: 1 × € 125,00')).toBeInTheDocument();
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 8.125,00');
+    expect(rowValue('Totaal te betalen:')).toBe('€8125.00');
+  });
+
+  it('combines the person discount with an applied promo code in Korting', () => {
+    render(<DemoTravelOrderPanel {...personDiscountOrderProps} discountAmount={100} />);
+
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 225,00');
+    expect(screen.getByText('Kind met bed: 1 × € 125,00')).toBeInTheDocument();
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 8.025,00');
+  });
+
+  it('leaves the legacy no-person-discount case unchanged (Korting = promo only)', () => {
+    render(<DemoTravelOrderPanel {...orderProps} discountAmount={150} />);
+
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 4.150,00');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 150,00');
+    // ": <qty> ×" only appears in a person-discount detail line -- the trip
+    // name's own "× 1" quantity tag always renders, so a bare /×/ would
+    // false-positive on it.
+    expect(screen.queryByText(/: \d+ ×/)).not.toBeInTheDocument();
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 4.000,00');
   });
 });
 
