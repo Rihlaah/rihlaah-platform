@@ -8,7 +8,7 @@ import { Check, FileText, Link2, Wallet } from 'lucide-react';
 
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
-import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
+import { resolvePersonTypes } from '@/lib/types/person-type';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -25,6 +25,8 @@ import {
   useSendManualPaymentReminder,
 } from '@/hooks/queries/useBookings';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 
 interface RoomSelectionItem {
   room_type_label: string;
@@ -46,10 +48,16 @@ interface BookingDetail {
     created_at: string;
     total_amount: number;
     deposit_amount: number | null;
+    persons_amount?: number;
+    persons_discount_amount?: number;
     payment_status: string;
     booking_status: string;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
+    // Card #240 P3: resolved person types from the organizer-booking-detail
+    // edge function (snapshot, or fetched trip config for a legacy
+    // booking). Optional until that backend change deploys.
+    person_types?: PersonTypeConfigInput[] | null;
     main_booker: {
       first_name: string | null;
       last_name: string | null;
@@ -256,18 +264,20 @@ function toProductLine(line: BookingLine): ProductLine {
   };
 }
 
-// This page has no route to the trip's resolved person-type config (its
-// data comes from an edge function, out of scope for card #240 P3), so it
-// prices with DEFAULT_PERSON_TYPES — identical to today for every booking
-// still on the default Volwassenen/Kinderen/Baby's config.
+// The organizer-booking-detail edge function resolves and returns the
+// booking's real person types (snapshot, or the trip's fetched config for a
+// legacy booking) as `person_types` — resolvePersonTypes() re-normalizes it
+// defensively and falls back to DEFAULT_PERSON_TYPES only while that field
+// is missing (pre-deploy, or a stale cached response).
 function buildProductLinesFromPilgrims(
   pilgrims: BookingDetail['booking']['pilgrims'],
   roomSelection: RoomSelectionItem[],
+  personTypes: PersonTypeConfigInput[] | null | undefined,
 ): ProductLine[] {
   return buildBookingLines({
     pilgrims,
     roomSelection,
-    personTypes: DEFAULT_PERSON_TYPES,
+    personTypes: resolvePersonTypes(personTypes ?? null, null),
   }).map(toProductLine);
 }
 
@@ -290,7 +300,11 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
   const tripName = booking.trip?.trip_name ?? null;
   const lines =
     booking.pilgrims.length > 0
-      ? buildProductLinesFromPilgrims(booking.pilgrims, booking.room_selection)
+      ? buildProductLinesFromPilgrims(
+          booking.pilgrims,
+          booking.room_selection,
+          booking.person_types,
+        )
       : buildProductLinesFromRoomSelection(booking.room_selection, tripName);
 
   for (const extra of booking.extras_selection ?? []) {
