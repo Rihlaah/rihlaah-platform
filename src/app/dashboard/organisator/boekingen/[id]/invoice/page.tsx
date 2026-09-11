@@ -12,10 +12,12 @@ import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
-import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
+import { resolvePersonTypes } from '@/lib/types/person-type';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface InvoiceData {
   invoice: {
@@ -32,6 +34,8 @@ interface InvoiceData {
     id: string;
     booking_number: string;
     total_amount: number;
+    persons_amount?: number;
+    persons_discount_amount?: number;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
     discount_amount: number | null;
@@ -43,6 +47,7 @@ interface InvoiceData {
       preferred_roomtype: string | null;
     }>;
   };
+  person_types: PersonTypeConfig[];
   customer: {
     first_name: string | null;
     last_name: string | null;
@@ -148,13 +153,15 @@ function toBookingLineRoomSelection(roomSelection: RoomSelectionItem[]) {
   }));
 }
 
-// This page has no route to the trip's resolved person-type config (its
-// data comes from the /api/organizer/bookings/[id]/invoice route, out of
-// scope for card #240 P3), so it prices with DEFAULT_PERSON_TYPES —
-// identical to today for every booking still on the default config.
+// The /api/organizer/bookings/[id]/invoice route resolves and returns the
+// booking's real person types (snapshot, or the trip's current config for a
+// legacy booking) as `person_types` — resolvePersonTypes() re-normalizes it
+// defensively and falls back to DEFAULT_PERSON_TYPES only if that field is
+// ever missing (e.g. a stale cached response).
 function generateInvoiceLinesFromPilgrims(
   bookingPilgrims: PilgrimEntry[] | undefined,
   roomSelection: RoomSelectionItem[] | undefined,
+  personTypes: PersonTypeConfig[] | undefined,
 ): InvoiceLine[] {
   if (!bookingPilgrims || bookingPilgrims.length === 0) {
     return [];
@@ -163,7 +170,7 @@ function generateInvoiceLinesFromPilgrims(
   return buildBookingLines({
     pilgrims: bookingPilgrims,
     roomSelection: toBookingLineRoomSelection(roomSelection ?? []),
-    personTypes: DEFAULT_PERSON_TYPES,
+    personTypes: resolvePersonTypes(personTypes ?? null, null),
   }).map(toInvoiceLine);
 }
 
@@ -352,6 +359,7 @@ function PilgrimInvoiceLines({ invoiceData, formatCurrency }: PilgrimInvoiceLine
     const lines = generateInvoiceLinesFromPilgrims(
       invoiceData.booking.booking_pilgrims,
       invoiceData.booking.room_selection,
+      invoiceData.person_types,
     );
     if (lines.length > 0) {
       return (
