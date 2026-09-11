@@ -50,6 +50,10 @@ interface BookingDetail {
     deposit_amount: number | null;
     persons_amount?: number;
     persons_discount_amount?: number;
+    // Card #242: promo/discount-code line, mirroring the invoice page.
+    // Optional until the organizer-booking-detail backend deploy lands.
+    discount_amount?: number | null;
+    discount_code_name?: string | null;
     payment_status: string;
     booking_status: string;
     room_selection: RoomSelectionItem[];
@@ -296,6 +300,19 @@ function buildProductLinesFromRoomSelection(
   });
 }
 
+// Mirrors the invoice page's DiscountLine wording exactly (see
+// src/app/dashboard/organisator/boekingen/[id]/invoice/page.tsx).
+function buildDiscountCodeLine(booking: BookingDetail['booking']): ProductLine | null {
+  const discountAmount = booking.discount_amount;
+  if (!discountAmount || discountAmount <= 0) {
+    return null;
+  }
+
+  const label = booking.discount_code_name ? `Korting: ${booking.discount_code_name}` : 'Korting';
+
+  return { label, quantity: 1, unitPrice: -discountAmount, total: -discountAmount };
+}
+
 function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
   const tripName = booking.trip?.trip_name ?? null;
   const lines =
@@ -314,6 +331,11 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
       unitPrice: extra.unit_price,
       total: extra.total_price,
     });
+  }
+
+  const discountLine = buildDiscountCodeLine(booking);
+  if (discountLine) {
+    lines.push(discountLine);
   }
 
   return lines;

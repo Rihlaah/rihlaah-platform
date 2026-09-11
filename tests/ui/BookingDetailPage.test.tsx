@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as UseBookingsModule from '@/hooks/queries/useBookings';
@@ -127,6 +127,21 @@ vi.mock('@/hooks/queries/useBookings', async (importOriginal) => {
   };
 });
 
+// Mirrors the page's own formatCurrency() exactly. The nl-NL Intl currency
+// format inserts a non-breaking space after "€", which Testing Library's
+// default whitespace normalizer collapses to a regular space before
+// comparing — normalize the same way here so the assertion string matches.
+function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('nl-NL', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+    .format(amount)
+    .replace(/\u00a0/g, ' ');
+}
+
 function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -170,5 +185,45 @@ describe('Card #240 P3: booking detail page renders fixed lines from person_type
 
     expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
     expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
+  });
+});
+
+// Card #242: the "Producten" table dropped the promo/discount-code line the
+// invoice page shows (e.g. "Korting: PROXY150 | 1 | € -160,00 | € -160,00").
+// The organizer-booking-detail edge function now returns discount_amount /
+// discount_code_name alongside the booking, and the page must render them
+// as an extra product line, matching the invoice page's wording exactly.
+describe('Card #242: booking detail page renders the discount-code product line', () => {
+  it('shows a "Korting: <code>" row with the negative amount when a discount code was applied', async () => {
+    useBookingMock.mockReturnValue({
+      data: {
+        booking: { ...bookingFixture, discount_amount: 160, discount_code_name: 'PROXY150' },
+      },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    const discountRow = screen.getByText('Korting: PROXY150').closest('tr');
+    expect(discountRow).not.toBeNull();
+    // Prijs and Subtotaal cells both show the same negative amount.
+    expect(within(discountRow as HTMLElement).getAllByText(formatCurrency(-160))).toHaveLength(2);
+  });
+
+  it('renders no "Korting" product row when there is no discount', async () => {
+    useBookingMock.mockReturnValue({
+      data: { booking: { ...bookingFixture, discount_amount: 0, discount_code_name: null } },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    expect(screen.queryByText(/Korting/)).not.toBeInTheDocument();
   });
 });
