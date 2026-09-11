@@ -316,15 +316,20 @@ function buildDemoTravelGaConfig(props: DemoTravelBookingPageProps, bookingTotal
 // The discount code is entered on step 2 (Trello #213) but its state has to
 // outlive the step switch, so the validation hook lives here and is handed
 // down to both the step-2 field and (as the amount) the summary panel.
+// `discountValidationBase` must be the amount the customer pays BEFORE the
+// promo code -- i.e. gross subTotal minus any person-type discounts -- so
+// minimum-amount/percentage promo math matches BookingSummary.tsx and
+// doesn't shift just because subTotal became gross of person discounts
+// (card #240 follow-up).
 function useTemplateDiscount(
   props: DemoTravelBookingPageProps,
   state: BookingState,
-  subTotal: number,
+  discountValidationBase: number,
 ): DiscountValidationState {
   return useDiscountValidation({
     organizationId: props.organizationId,
     tripId: props.tripId,
-    subTotal,
+    subTotal: discountValidationBase,
     paxCount: Object.values(state.travelers).reduce((sum, count) => sum + count, 0),
     discountCodeId: state.discountCodeId,
     setDiscountCodeId: state.setDiscountCodeId,
@@ -388,7 +393,11 @@ function useStepTwoHistory(state: BookingState) {
 export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps) {
   const state = useBookingFormState({ personTypes: props.personTypes });
   const router = useRouter();
-  const { subTotal, total } = calculateBookingPrices({
+  const {
+    subTotal,
+    discount: personsDiscountAmount,
+    total,
+  } = calculateBookingPrices({
     selectedRooms: state.selectedRooms,
     selectedExtras: state.selectedExtras,
     roomtypes: props.roomtypes,
@@ -401,7 +410,7 @@ export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps)
     buildDemoTravelGaConfig(props, total),
   );
   const handlers = useBookingHandlers(buildHandlerDeps({ props, state, trackEvent, router }));
-  const discount = useTemplateDiscount(props, state, subTotal);
+  const discount = useTemplateDiscount(props, state, subTotal - personsDiscountAmount);
   const [activeTab, setActiveTab] = useState<DemoTab>('booking');
   const context = { props, state, handlers, trackEvent, discount };
   useStepTwoHistory(state);
