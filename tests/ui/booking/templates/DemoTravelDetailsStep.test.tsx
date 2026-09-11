@@ -119,9 +119,33 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
     expect(rowValue('Totaal te betalen:')).toBe('€4000.00');
     expect(rowValue('Aanbetaling 25%:')).toBe('€1000.00');
     expect(rowValue('Resterend bedrag:')).toBe('€3000.00');
-    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 1.037,50');
-    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 37,50');
-    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 1.000,00');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 4.150,00');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 150,00');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 4.000,00');
+  });
+
+  // Trello #241: with a deposit the totals box used to be scaled by the
+  // deposit fraction (Subtotaal €668,75 / Korting €50 for a 25% deposit on
+  // €2675 with a €200 code). It must show the full amounts, like the room
+  // selection page, with the deposit as its own row.
+  it('keeps the full subtotal, discount and total in the totals box with a deposit', () => {
+    render(
+      <DemoTravelOrderPanel
+        {...orderProps}
+        travelers={{ Volwassenen: 1, Kinderen: 0 }}
+        selectedRooms={{ single: 1, double: 0 }}
+        selectedExtras={{}}
+        paymentRegulation="deposit"
+        discountAmount={200}
+      />,
+    );
+
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 2.675,00');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 200,00');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 2.475,00');
+    expect(rowValue('Totaal te betalen:')).toBe('€2475.00');
+    expect(rowValue('Aanbetaling 25%:')).toBe('€618.75');
+    expect(rowValue('Resterend bedrag:')).toBe('€1856.25');
   });
 
   it('hides the deposit rows when paying in full', () => {
@@ -131,33 +155,55 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
     expect(screen.queryByText('Resterend bedrag:')).toBeNull();
   });
 
-  it('moves person-type discounts into Korting with a detail line (card #240 follow-up)', () => {
+  // Trello #241 follow-up: the reference checkout lists the person-type
+  // discount as its own "Korting:" row (after the extras, before the payment
+  // option, printed as "€125") and its Subtotaal is already net of it.
+  it('lists the person-type discount as a Korting row and nets it out of Subtotaal', () => {
     render(<DemoTravelOrderPanel {...personDiscountOrderProps} />);
 
-    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 8.250,00');
-    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 125,00');
-    expect(screen.getByText('Kind met bed: 1 × € 125,00')).toBeInTheDocument();
+    expect(rowValue('Korting:')).toBe('€125');
+    expect(screen.getByText('Korting:').parentElement?.nextElementSibling?.textContent).toContain(
+      'Betaaloptie:',
+    );
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 8.125,00');
+    expect(screen.queryByText('Korting')).toBeNull();
+    expect(screen.queryByText(/: \d+ ×/)).not.toBeInTheDocument();
     expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 8.125,00');
     expect(rowValue('Totaal te betalen:')).toBe('€8125.00');
   });
 
-  it('combines the person discount with an applied promo code in Korting', () => {
+  it('keeps the promo code in the totals box below the person-discount row', () => {
     render(<DemoTravelOrderPanel {...personDiscountOrderProps} discountAmount={100} />);
 
-    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 225,00');
-    expect(screen.getByText('Kind met bed: 1 × € 125,00')).toBeInTheDocument();
+    expect(rowValue('Korting:')).toBe('€125');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 8.125,00');
+    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 100,00');
     expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 8.025,00');
+    expect(rowValue('Totaal te betalen:')).toBe('€8025.00');
+  });
+
+  it('takes the deposit from the total net of both discounts', () => {
+    render(
+      <DemoTravelOrderPanel
+        {...personDiscountOrderProps}
+        depositEnabled
+        depositPercentage={25}
+        paymentRegulation="deposit"
+        discountAmount={100}
+      />,
+    );
+
+    expect(rowValue('Aanbetaling 25%:')).toBe('€2006.25');
+    expect(rowValue('Resterend bedrag:')).toBe('€6018.75');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 8.125,00');
   });
 
   it('leaves the legacy no-person-discount case unchanged (Korting = promo only)', () => {
     render(<DemoTravelOrderPanel {...orderProps} discountAmount={150} />);
 
+    expect(screen.queryByText('Korting:')).toBeNull();
     expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 4.150,00');
     expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 150,00');
-    // ": <qty> ×" only appears in a person-discount detail line -- the trip
-    // name's own "× 1" quantity tag always renders, so a bare /×/ would
-    // false-positive on it.
-    expect(screen.queryByText(/: \d+ ×/)).not.toBeInTheDocument();
     expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 4.000,00');
   });
 });
