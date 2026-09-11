@@ -91,7 +91,7 @@ describe('calculateExtrasTotal', () => {
 describe('calculateBookingPrices', () => {
   const roomtypes: RoomTypeItem[] = [{ id: 'room-1', price_per_person: 1500 }];
 
-  it('always returns discount = 0 (discounts are computed server-side)', () => {
+  it('returns discount = 0 when there are no person-type discount rules', () => {
     const result = calculateBookingPrices({
       selectedRooms: { 'room-1': 1 },
       selectedExtras: {},
@@ -131,6 +131,8 @@ describe('calculateBookingPrices', () => {
 
     expect(result.personsAmount).toBe(0);
     expect(result.personsDiscountAmount).toBe(0);
+    expect(result.discount).toBe(0);
+    expect(result.subTotal).toBe(4500);
     expect(result.total).toBe(4500);
   });
 });
@@ -184,6 +186,23 @@ describe('calculateBookingPrices with price rules (card #240 §8)', () => {
     expect(result.total).toBe(8125);
   });
 
+  // Subtotaal is gross of the person discount (rooms + fixed person charges,
+  // no extras here); Korting carries the discount; Totaal is unchanged.
+  it('splits subTotal (gross) and discount (Korting) so subTotal - discount = total', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { double: 2, single: 1 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+      travelers,
+      personTypes,
+    });
+
+    expect(result.subTotal).toBe(8250); // 6525 rooms + 1725 fixed person charges
+    expect(result.discount).toBe(125);
+    expect(result.total).toBe(8125);
+  });
+
   it('adds extras on top of the person charges', () => {
     const extras: ExtraItem[] = [
       { code: 'lunch', price_per_person: 50, price_type: 'per_person', is_active: true },
@@ -199,6 +218,8 @@ describe('calculateBookingPrices with price rules (card #240 §8)', () => {
     });
 
     expect(result.extrasAmount).toBe(100);
+    expect(result.subTotal).toBe(8350);
+    expect(result.discount).toBe(125);
     expect(result.total).toBe(8225);
   });
 });
