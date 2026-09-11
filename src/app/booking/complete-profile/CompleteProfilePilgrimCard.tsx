@@ -6,8 +6,11 @@ import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 
 import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
 import { NATIONALITIES } from '@/lib/constants/nationalities';
+import { personTypeByName } from '@/lib/services/booking/pricing/person-type-lookup';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import SearchableSelect from '@/components/forms/SearchableSelect';
+
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 export interface BookingPilgrim {
   id: string;
@@ -81,6 +84,7 @@ interface PilgrimCardProps {
   pilgrimData: PilgrimFormData;
   settings: Settings;
   showTooltip: string | null;
+  personTypes: PersonTypeConfig[];
   onToggle: (pilgrimId: string) => void;
   onUpdate: (
     pilgrimId: string,
@@ -90,24 +94,19 @@ interface PilgrimCardProps {
   onShowTooltip: (pilgrimId: string | null) => void;
 }
 
-function derivePilgrimType(pilgrim: BookingPilgrim, index: number, isMain: boolean): string {
-  if (!pilgrim.person_type_label || pilgrim.person_type_label.trim() === '') {
-    return derivePilgrimTypeFallback(pilgrim, index, isMain);
-  }
-  return convertPluralLabel(pilgrim.person_type_label.trim());
+interface PilgrimTypeInput {
+  pilgrim: BookingPilgrim;
+  index: number;
+  isMain: boolean;
+  personTypes: PersonTypeConfig[];
 }
 
-function convertPluralLabel(label: string): string {
-  if (label === 'Volwassenen') {
-    return 'Volwassene';
+function derivePilgrimType({ pilgrim, index, isMain, personTypes }: PilgrimTypeInput): string {
+  const label = pilgrim.person_type_label?.trim();
+  if (!label) {
+    return derivePilgrimTypeFallback(pilgrim, index, isMain);
   }
-  if (label === 'Kinderen') {
-    return 'Kind';
-  }
-  if (label.endsWith('en')) {
-    return label.slice(0, -2);
-  }
-  return label;
+  return personTypeByName(personTypes, label)?.label_singular ?? label;
 }
 
 function derivePilgrimTypeFallback(
@@ -169,12 +168,13 @@ function CompleteProfilePilgrimCardComponent({
   pilgrimData,
   settings,
   showTooltip,
+  personTypes,
   onToggle,
   onUpdate,
   onShowTooltip,
 }: PilgrimCardProps) {
   const isMain = pilgrim.type === 'main';
-  const pilgrimType = derivePilgrimType(pilgrim, index, isMain);
+  const pilgrimType = derivePilgrimType({ pilgrim, index, isMain, personTypes });
 
   return (
     <div className="overflow-hidden rounded-xl bg-white shadow-lg">
