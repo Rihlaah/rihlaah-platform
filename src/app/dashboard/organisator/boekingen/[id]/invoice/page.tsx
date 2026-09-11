@@ -9,8 +9,10 @@ import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
+import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
+import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -105,12 +107,6 @@ interface PilgrimEntry {
   preferred_roomtype: string | null;
 }
 
-interface PilgrimGroup {
-  count: number;
-  personTypeLabel: string;
-  roomType: string;
-}
-
 type EmailMessage = { type: 'success' | 'error'; message: string };
 
 // ─── Pure helpers ────────────────────────────────────────────────────────────
@@ -132,79 +128,30 @@ function formatNegative(val: number): string {
   return formatAmountNl(-Math.abs(val));
 }
 
-function singularizePersonType(label: string): string {
-  if (label === 'Volwassenen') {
-    return 'Volwassene';
-  }
-  if (label === 'Kinderen') {
-    return 'Kind';
-  }
-  if (label.endsWith('en')) {
-    return label.slice(0, -2);
-  }
-  return label;
+function describeBookingLine(line: BookingLine): string {
+  return line.roomType ? `${line.label} - ${line.roomType}` : line.label;
 }
 
-function isBabyPilgrim(personTypeLabel: string, roomType: string): boolean {
-  if (roomType) {
-    return false;
-  }
-  const lower = personTypeLabel.toLowerCase();
-  return lower.includes('baby');
+function toInvoiceLine(line: BookingLine): InvoiceLine {
+  return {
+    label: describeBookingLine(line),
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    total: line.lineTotal,
+  };
 }
 
-function groupPilgrims(pilgrims: PilgrimEntry[]): {
-  grouped: Map<string, PilgrimGroup>;
-  babyCount: number;
-} {
-  const grouped = new Map<string, PilgrimGroup>();
-  let babyCount = 0;
-
-  for (const pilgrim of pilgrims) {
-    const personTypeLabel = pilgrim.person_type_label ?? 'Volwassenen';
-    const roomType = pilgrim.preferred_roomtype ?? '';
-
-    if (isBabyPilgrim(personTypeLabel, roomType)) {
-      babyCount++;
-      continue;
-    }
-    if (!roomType) {
-      continue;
-    }
-
-    const key = `${personTypeLabel}|${roomType}`;
-    const existing = grouped.get(key);
-    if (existing) {
-      existing.count++;
-    } else {
-      grouped.set(key, { count: 1, personTypeLabel, roomType });
-    }
-  }
-
-  return { grouped, babyCount };
+function toBookingLineRoomSelection(roomSelection: RoomSelectionItem[]) {
+  return roomSelection.map((room) => ({
+    room_type_label: room.room_type_label ?? '',
+    unit_price_per_person: room.unit_price_per_person ?? 0,
+  }));
 }
 
-function buildLinesFromGroups(
-  grouped: Map<string, PilgrimGroup>,
-  roomSelection: RoomSelectionItem[],
-): InvoiceLine[] {
-  const lines: InvoiceLine[] = [];
-
-  grouped.forEach((group) => {
-    const roomItem = roomSelection.find((room) => room.room_type_label === group.roomType);
-    const unitPrice = roomItem?.unit_price_per_person ?? 0;
-    const displayType = singularizePersonType(group.personTypeLabel);
-    lines.push({
-      label: `${displayType} - ${group.roomType}`,
-      quantity: group.count,
-      unitPrice,
-      total: group.count * unitPrice,
-    });
-  });
-
-  return lines;
-}
-
+// This page has no route to the trip's resolved person-type config (its
+// data comes from the /api/organizer/bookings/[id]/invoice route, out of
+// scope for card #240 P3), so it prices with DEFAULT_PERSON_TYPES —
+// identical to today for every booking still on the default config.
 function generateInvoiceLinesFromPilgrims(
   bookingPilgrims: PilgrimEntry[] | undefined,
   roomSelection: RoomSelectionItem[] | undefined,
@@ -213,19 +160,11 @@ function generateInvoiceLinesFromPilgrims(
     return [];
   }
 
-  const { grouped, babyCount } = groupPilgrims(bookingPilgrims);
-  const lines = buildLinesFromGroups(grouped, roomSelection ?? []);
-
-  if (babyCount > 0) {
-    lines.push({
-      label: 'Baby (op kamer bij ouders)',
-      quantity: babyCount,
-      unitPrice: 0,
-      total: 0,
-    });
-  }
-
-  return lines;
+  return buildBookingLines({
+    pilgrims: bookingPilgrims,
+    roomSelection: toBookingLineRoomSelection(roomSelection ?? []),
+    personTypes: DEFAULT_PERSON_TYPES,
+  }).map(toInvoiceLine);
 }
 
 function extractRgbComponents(computedColor: string): string | null {
