@@ -4,7 +4,7 @@ import type {
   ExtraLineInput,
   RoomLineInput,
 } from '@/lib/services/booking/pricing/booking-price-calculator';
-import type { PersonTypeConfig } from '@/lib/types/person-type';
+import type { PersonTypeConfig, PriceRule } from '@/lib/types/person-type';
 
 export interface ExtraItem {
   id?: string;
@@ -31,6 +31,24 @@ export interface RoomTypeItem {
   description_3?: string | null;
   image_url?: string | null;
   [key: string]: unknown;
+}
+
+/**
+ * Dutch one-liner describing a person type's price rule, or null when the
+ * type is priced by its room place (`none`). The caller supplies the
+ * currency formatter so each template keeps its own number style.
+ */
+export function priceRuleLabel(
+  rule: PriceRule,
+  formatAmount: (amount: number) => string,
+): string | null {
+  if (rule.kind === 'fixed') {
+    return `Vaste prijs € ${formatAmount(rule.amount)}`;
+  }
+  if (rule.kind === 'discount') {
+    return `€ ${formatAmount(rule.amount)} korting`;
+  }
+  return null;
 }
 
 export interface UniqueExtra {

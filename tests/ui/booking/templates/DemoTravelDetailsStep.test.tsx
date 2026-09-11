@@ -17,9 +17,15 @@ import DemoTravelPayment, {
  */
 const orderProps: DemoTravelOrderPanelProps = {
   tripName: 'Umrah September 2026',
-  personsConfig: [
-    { name: 'Volwassenen', active: true, sortOrder: 1 },
-    { name: 'Kinderen', active: true, sortOrder: 2 },
+  personTypes: [
+    {
+      name: 'Volwassenen',
+      active: true,
+      sortOrder: 1,
+      price_rule: { kind: 'none' },
+      room_places: 1,
+    },
+    { name: 'Kinderen', active: true, sortOrder: 2, price_rule: { kind: 'none' }, room_places: 1 },
   ],
   travelers: { Volwassenen: 2, Kinderen: 0 },
   roomtypes: [

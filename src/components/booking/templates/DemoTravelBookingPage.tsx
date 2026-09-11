@@ -21,6 +21,7 @@ import { DT_COLORS, DT_CONTAINER } from './DemoTravelTheme';
 import { metropolis } from './MetropolisFont';
 
 import type { PaymentProviders } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 import {
   calculateBookingPrices,
@@ -28,7 +29,6 @@ import {
   type RoomTypeItem,
 } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 import {
-  type PersonConfig,
   useBookingFormState,
   useBookingHandlers,
 } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
@@ -71,7 +71,7 @@ export interface DemoTravelBookingPageProps {
   longInfo: string | null;
   faq: FaqItem[] | null;
   flights: TemplateFlightItem[];
-  personsConfig: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   depositEnabled: boolean;
   depositPercentage: number | null;
   paymentProviders: PaymentProviders;
@@ -127,6 +127,7 @@ function buildHandlerDeps(params: {
     discountAmount: state.discountAmount,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    personTypes: props.personTypes,
     trackEvent,
     router,
   };
@@ -185,7 +186,7 @@ function StepOneSections({
         flights={props.flights}
       />
       <DemoTravelPersons
-        personsConfig={props.personsConfig}
+        personTypes={props.personTypes}
         travelers={state.travelers}
         updateTraveler={handlers.updateTraveler}
         isSoldOut={props.isSoldOut}
@@ -246,7 +247,7 @@ function buildPaymentProps({ props, state, handlers, trackEvent }: TabContentCon
 function buildOrderProps({ props, state }: TabContentContext) {
   return {
     tripName: props.trip.trip_name,
-    personsConfig: props.personsConfig,
+    personTypes: props.personTypes,
     travelers: state.travelers,
     roomtypes: props.roomtypes,
     selectedRooms: state.selectedRooms,
@@ -281,7 +282,7 @@ function buildSummaryProps({ props, state, handlers, trackEvent }: TabContentCon
     startDate: props.trip.start_date,
     endDate: props.trip.end_date,
     durationDays: props.durationDays,
-    personsConfig: props.personsConfig,
+    personTypes: props.personTypes,
     travelers: state.travelers,
     roomtypes: props.roomtypes,
     selectedRooms: state.selectedRooms,
@@ -289,7 +290,8 @@ function buildSummaryProps({ props, state, handlers, trackEvent }: TabContentCon
     selectedExtras: state.selectedExtras,
     depositEnabled: props.depositEnabled,
     depositPercentage: props.depositPercentage,
-    totalTravelers: handlers.getTotalTravelers(),
+    totalTravelers: handlers.getRoomPersonCount(),
+    totalBookedPlaces: handlers.getBookedPlaceCount(),
     totalSelectedSpots: handlers.getTotalSelectedSpots(),
     bookingStep: state.bookingStep,
     setBookingStep: state.setBookingStep,
@@ -384,13 +386,15 @@ function useStepTwoHistory(state: BookingState) {
 }
 
 export default function DemoTravelBookingPage(props: DemoTravelBookingPageProps) {
-  const state = useBookingFormState({ personsConfig: props.personsConfig });
+  const state = useBookingFormState({ personTypes: props.personTypes });
   const router = useRouter();
   const { subTotal, total } = calculateBookingPrices({
     selectedRooms: state.selectedRooms,
     selectedExtras: state.selectedExtras,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    travelers: state.travelers,
+    personTypes: props.personTypes,
   });
   const { trackEvent } = useBookingAnalytics(
     props.tripId || '',
