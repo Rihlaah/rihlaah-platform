@@ -1,12 +1,8 @@
 import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import {
-  allocate,
-  attachBabiesToBookingRooms,
-  normalizeRoomType,
-  parseCapacityFromType,
-} from './room-matcher';
+import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
+import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
 
 import type {
   AllocationOutcome,
@@ -22,7 +18,7 @@ interface RoomRow {
   id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number | null;
+  max_occupancy: number;
   gender_type: RoomGenderType | null;
   accommodation_id: string;
 }
@@ -144,7 +140,7 @@ function buildRoomDefinitions(rows: RoomRow[]): RoomDefinition[] {
     id: row.id,
     room_number: row.room_number,
     room_type: row.room_type,
-    capacity: row.max_occupancy ?? parseCapacityFromType(row.room_type),
+    capacity: row.max_occupancy,
     gender_type: null,
     occupants: [],
   }));
@@ -199,16 +195,17 @@ export async function performAutomaticRoomAssignment(
 ): Promise<RoomAssignmentOutcome> {
   try {
     await wipeExistingAssignmentsForAccommodation(accommodationId);
-    const [roomRows, pilgrims] = await Promise.all([
+    const [roomRows, pilgrims, roomTypePlaces] = await Promise.all([
       fetchRooms(accommodationId),
       fetchPilgrims(tripId),
+      getRoomTypePlacesForAccommodation(accommodationId),
     ]);
     if (pilgrims.length === 0) {
       return buildEmptyOutcome();
     }
     const rooms = buildRoomDefinitions(roomRows);
     const { adults, babies } = partitionPilgrims(pilgrims);
-    const allocation = allocate(adults, rooms);
+    const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
     attachBabiesToBookingRooms(babies, allocation, pilgrims);
     await persistAssignments(allocation.assignments, assignedBy);
     await persistRoomGenderTypes(allocation.roomGenderUpdates);
