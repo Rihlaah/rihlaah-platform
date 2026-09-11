@@ -224,10 +224,103 @@ interface BookingEditRecord extends Record<string, unknown> {
   trip_is_bookable?: boolean;
   enable_booking_url?: boolean;
   is_sold_out?: boolean;
+  slug?: string;
 }
 
 interface BookingWithPilgrims extends Booking {
   booking_pilgrims?: { id: string }[];
+}
+
+// Only send the slug when it actually changed to a non-empty value.
+function normalizeSlugForSave(
+  payload: SavePayload,
+  currentTrip: { slug?: string | null } | null,
+): void {
+  if (typeof payload.slug !== 'string') {
+    return;
+  }
+  const trimmedSlug = payload.slug.trim();
+  if (!trimmedSlug || trimmedSlug === currentTrip?.slug) {
+    delete payload.slug;
+  } else {
+    payload.slug = trimmedSlug;
+  }
+}
+
+function buildBookableEditSeed(
+  tripSettings: Record<string, unknown> | undefined,
+  currentTrip: { slug?: string | null } | null,
+): BookingEditRecord {
+  return {
+    enable_booking_url: (tripSettings?.enable_booking_url as boolean) || false,
+    trip_is_bookable: (tripSettings?.trip_is_bookable as boolean) || false,
+    is_sold_out: (tripSettings?.is_sold_out as boolean) || false,
+    slug: currentTrip?.slug || '',
+  };
+}
+
+function sanitizeSlugInput(rawValue: string): string {
+  return rawValue
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '');
+}
+
+function BookingSlugEditRow({
+  slugBase,
+  slugValue,
+  onSlugChange,
+}: {
+  slugBase: string;
+  slugValue: string;
+  onSlugChange: (value: string) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between border-t border-gray-200 pt-2">
+      <p className="font-bold text-gray-800">Boekings-url</p>
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-gray-500">{slugBase}/</span>
+        <input
+          type="text"
+          value={slugValue}
+          onChange={(e) => onSlugChange(sanitizeSlugInput(e.target.value))}
+          placeholder="reis-slug"
+          className="w-72 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
+        />
+      </div>
+    </div>
+  );
+}
+
+function BookingUrlDisplayRow({
+  bookingUrl,
+  copiedUrl,
+  onCopy,
+}: {
+  bookingUrl: string;
+  copiedUrl: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between border-t border-gray-200 pt-2">
+      <p className="font-bold text-gray-800">Boekings-url</p>
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={bookingUrl}
+          readOnly
+          className="max-w-[1500px] min-w-[900px] rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+        />
+        <button
+          onClick={onCopy}
+          className="rounded p-2 transition-colors hover:bg-gray-100"
+          title="Kopieer URL"
+        >
+          <Copy className={`h-5 w-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`} />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function isForeignOrgTrip(
@@ -1444,6 +1537,7 @@ export default function TripDetailPage() {
 
   const _prepareBookingSettingsPayload = (): SavePayload => {
     const payload: SavePayload = { ...bookingEditData };
+    normalizeSlugForSave(payload, trip);
 
     if (payload.room_types && Array.isArray(payload.room_types)) {
       payload.room_types = expandRoomTypesForSave(payload.room_types);
@@ -1546,6 +1640,11 @@ export default function TripDetailPage() {
       // Update is_sold_out in trip_booking_settings if it was changed
       // This will be handled by the Edge Function, but we include it in the payload
       // The Edge Function will update trip_booking_settings.is_sold_out
+
+      const savedSlug = typeof payload.slug === 'string' ? payload.slug : null;
+      if (savedSlug) {
+        setTrip((prev) => (prev ? { ...prev, slug: savedSlug } : prev));
+      }
 
       setEditingBookingSection(null);
       setBookingEditData({});
@@ -3934,26 +4033,36 @@ export default function TripDetailPage() {
                     >
                       {creatingGroup ? 'Aanmaken...' : 'Toevoegen'}
                     </button>
-                    <button
-                      onClick={handleRefreshGroupsClick}
-                      disabled={refreshingGroups}
-                      className="p-2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
-                      title="Groepen opnieuw indelen"
-                    >
-                      <svg
-                        className="h-[25px] w-[25px]"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                    {(trip?.groups ?? []).length === 0 ? (
+                      <button
+                        onClick={handleConfirmRefreshGroups}
+                        disabled={refreshingGroups}
+                        className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                        />
-                      </svg>
-                    </button>
+                        {refreshingGroups ? 'Bezig...' : 'Groepen indelen'}
+                      </button>
+                    ) : (
+                      <button
+                        onClick={handleRefreshGroupsClick}
+                        disabled={refreshingGroups}
+                        className="p-2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        title="Groepen opnieuw indelen"
+                      >
+                        <svg
+                          className="h-[25px] w-[25px]"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                          />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -3993,8 +4102,8 @@ export default function TripDetailPage() {
                 </div>
               ) : (
                 <p className="text-gray-500">
-                  Er zijn nog geen groepen aangemaakt. Groepen worden automatisch aangemaakt wanneer
-                  pelgrims worden geïmporteerd.
+                  Er zijn nog geen groepen aangemaakt. Klik op &apos;Groepen indelen&apos; om alle
+                  pelgrims automatisch in groepen in te delen.
                 </p>
               )}
             </div>
@@ -4825,16 +4934,9 @@ export default function TripDetailPage() {
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('bookable');
-                            setBookingEditData({
-                              enable_booking_url:
-                                (bookingSettings?.trip_settings?.enable_booking_url as boolean) ||
-                                false,
-                              trip_is_bookable:
-                                (bookingSettings?.trip_settings?.trip_is_bookable as boolean) ||
-                                false,
-                              is_sold_out:
-                                (bookingSettings?.trip_settings?.is_sold_out as boolean) || false,
-                            });
+                            setBookingEditData(
+                              buildBookableEditSeed(bookingSettings?.trip_settings, trip),
+                            );
                           }}
                         />
                       )}
@@ -4926,42 +5028,49 @@ export default function TripDetailPage() {
 
                     {/* Boekings-URL */}
                     {organizationSlug &&
-                      trip?.slug &&
+                      (trip?.slug || editingBookingSection === 'bookable') &&
                       (() => {
-                        const bookingUrl =
-                          typeof window !== 'undefined'
-                            ? buildBookingUrl(window.location.origin, organizationSlug, trip.slug)
-                            : '';
-
+                        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                        if (editingBookingSection === 'bookable') {
+                          return (
+                            <BookingSlugEditRow
+                              slugBase={
+                                origin
+                                  ? buildBookingUrl(origin, organizationSlug, '').replace(/\/$/, '')
+                                  : ''
+                              }
+                              slugValue={(bookingEditData.slug as string) ?? ''}
+                              onSlugChange={(value) =>
+                                setBookingEditData({ ...bookingEditData, slug: value })
+                              }
+                            />
+                          );
+                        }
                         return (
-                          <div className="flex items-center justify-between border-t border-gray-200 pt-2">
-                            <p className="font-bold text-gray-800">Boekings-url</p>
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="text"
-                                value={bookingUrl}
-                                readOnly
-                                className="max-w-[1500px] min-w-[900px] rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700"
-                              />
-                              <button
-                                onClick={async () => {
-                                  try {
-                                    await navigator.clipboard.writeText(bookingUrl);
-                                    setCopiedUrl(true);
-                                    setTimeout(() => setCopiedUrl(false), 2000);
-                                  } catch {
-                                    // intentionally ignored
-                                  }
-                                }}
-                                className="rounded p-2 transition-colors hover:bg-gray-100"
-                                title="Kopieer URL"
-                              >
-                                <Copy
-                                  className={`h-5 w-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`}
-                                />
-                              </button>
-                            </div>
-                          </div>
+                          <BookingUrlDisplayRow
+                            bookingUrl={
+                              origin && trip?.slug
+                                ? buildBookingUrl(origin, organizationSlug, trip.slug)
+                                : ''
+                            }
+                            copiedUrl={copiedUrl}
+                            onCopy={() => {
+                              const url = buildBookingUrl(
+                                origin,
+                                organizationSlug,
+                                trip?.slug || '',
+                              );
+                              navigator.clipboard
+                                .writeText(url)
+                                .then(() => {
+                                  setCopiedUrl(true);
+                                  setTimeout(() => setCopiedUrl(false), 2000);
+                                })
+                                .catch(() => {
+                                  // intentionally ignored
+                                });
+                            }}
+                          />
                         );
                       })()}
                   </div>

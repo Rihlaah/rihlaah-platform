@@ -121,6 +121,7 @@ describe('processCheckout (TC-PAY-01 happy path)', () => {
       bookingId: 'bk-1',
       paymentMethod: 'full',
       baseUrl: BASE_URL,
+      bookingHost: null,
     });
 
     expect(result.url).toMatch(/^https:\/\/checkout\.stripe\.com/);
@@ -130,7 +131,12 @@ describe('processCheckout (TC-PAY-01 happy path)', () => {
   it('creates the Stripe session with booking_id and booking_number metadata', async () => {
     const { processCheckout } = await importService();
 
-    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
 
     const sessionParams = sessionsCreateMock.mock.calls[0][0];
     expect(sessionParams.metadata).toMatchObject({
@@ -152,7 +158,12 @@ describe('processCheckout conflict guard (TC-PAY-02)', () => {
       const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
 
       await expect(
-        processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL }),
+        processCheckout({
+          bookingId: 'bk-1',
+          paymentMethod: 'full',
+          baseUrl: BASE_URL,
+          bookingHost: null,
+        }),
       ).rejects.toBeInstanceOf(BookingConflictError);
       expect(sessionsCreateMock).not.toHaveBeenCalled();
     },
@@ -168,6 +179,7 @@ describe('processCheckout conflict guard (TC-PAY-02)', () => {
       bookingId: 'bk-1',
       paymentMethod: 'full',
       baseUrl: BASE_URL,
+      bookingHost: null,
     }).catch((err: unknown) => err);
 
     const response = mapBookingErrorToResponse(error, 'test');
@@ -185,7 +197,12 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
     booking = defaultBooking({ total_amount: 2000, deposit_amount: DEPOSIT_AMOUNT });
     const { processCheckout } = await importService();
 
-    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'deposit', baseUrl: BASE_URL });
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'deposit',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
 
     const sessionParams = sessionsCreateMock.mock.calls[0][0];
     expect(sessionParams.line_items[0].price_data.unit_amount).toBe(
@@ -197,7 +214,12 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
     booking = defaultBooking({ total_amount: FULL_TOTAL_AMOUNT, deposit_amount: DEPOSIT_AMOUNT });
     const { processCheckout } = await importService();
 
-    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
 
     const sessionParams = sessionsCreateMock.mock.calls[0][0];
     expect(sessionParams.line_items[0].price_data.unit_amount).toBe(
@@ -211,7 +233,12 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
     const { BookingValidationError } = await import('@/lib/services/booking/booking-errors');
 
     await expect(
-      processCheckout({ bookingId: 'bk-1', paymentMethod: 'deposit', baseUrl: BASE_URL }),
+      processCheckout({
+        bookingId: 'bk-1',
+        paymentMethod: 'deposit',
+        baseUrl: BASE_URL,
+        bookingHost: null,
+      }),
     ).rejects.toBeInstanceOf(BookingValidationError);
     expect(sessionsCreateMock).not.toHaveBeenCalled();
   });
@@ -224,7 +251,12 @@ describe('processCheckout payment method resolution (TC-BOOK-005)', () => {
     booking = defaultBooking({ payment_provider: 'ideal' });
     const { processCheckout } = await importService();
 
-    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
 
     expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual(['ideal']);
   });
@@ -233,7 +265,12 @@ describe('processCheckout payment method resolution (TC-BOOK-005)', () => {
     booking = defaultBooking({ payment_provider: 'credit_card' });
     const { processCheckout } = await importService();
 
-    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
 
     expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual(['card']);
   });
@@ -242,7 +279,12 @@ describe('processCheckout payment method resolution (TC-BOOK-005)', () => {
     booking = defaultBooking({ payment_provider: null });
     const { processCheckout } = await importService();
 
-    await processCheckout({ bookingId: 'bk-1', paymentMethod: 'full', baseUrl: BASE_URL });
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
 
     expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual([
       'card',

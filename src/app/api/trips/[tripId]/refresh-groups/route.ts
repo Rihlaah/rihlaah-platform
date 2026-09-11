@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { refreshGroups } from '@/lib/services/trip/trip-group-refresh-service';
 
@@ -10,8 +11,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
+  let tripId: string | undefined;
   try {
-    const { tripId } = await params;
+    ({ tripId } = await params);
 
     await assertTripOwnership(tripId);
 
@@ -39,6 +41,12 @@ export async function POST(
         { status: 403 },
       );
     }
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'api.trips.refresh-groups.unhandled',
+      title: 'Unhandled error refreshing trip groups',
+      tripId,
+    });
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'refresh-groups' });
   }
 }

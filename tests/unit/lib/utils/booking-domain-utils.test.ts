@@ -1,13 +1,29 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  appHostnameFor,
   bookingBaseUrlFor,
   bookingHostAction,
+  bookingHostFromHeaders,
   bookingOriginFor,
+  bookingResultPathFor,
+  bookingReturnBaseFor,
+  bookingServerActionOrigins,
   buildBookingUrl,
+  customBookingDomainOrg,
   isBookingHost,
+  isSharedBookingHost,
 } from '@/lib/utils/booking-domain-utils';
+
+const CUSTOM_DOMAINS =
+  'product.demotravel.nl=umrah-travel, Product.CelebrityHajj.nl=celebrityhajj, malformed-entry';
+
+function withCustomDomains(value?: string) {
+  if (value === undefined) {
+    delete process.env.BOOKING_CUSTOM_DOMAINS;
+    return;
+  }
+  process.env.BOOKING_CUSTOM_DOMAINS = value;
+}
 
 describe('isBookingHost', () => {
   it('accepts the booking apex host', () => {
@@ -54,34 +70,6 @@ describe('isBookingHost', () => {
   });
 });
 
-describe('appHostnameFor', () => {
-  it('maps the booking apex to the app apex', () => {
-    expect(appHostnameFor('book.rihlaah.com')).toBe('app.rihlaah.com');
-  });
-
-  it('keeps the environment label', () => {
-    expect(appHostnameFor('staging.book.rihlaah.com')).toBe('staging.app.rihlaah.com');
-    expect(appHostnameFor('test.book.rihlaah.com')).toBe('test.app.rihlaah.com');
-  });
-
-  it('maps the local booking host to localhost', () => {
-    expect(appHostnameFor('book.localhost')).toBe('localhost');
-  });
-
-  it('strips the port from the result', () => {
-    expect(appHostnameFor('book.localhost:3000')).toBe('localhost');
-    expect(appHostnameFor('book.rihlaah.com:443')).toBe('app.rihlaah.com');
-  });
-
-  it('matches case-insensitively', () => {
-    expect(appHostnameFor('BOOK.RIHLAAH.COM')).toBe('app.rihlaah.com');
-  });
-
-  it('falls back to the app apex for an unknown host', () => {
-    expect(appHostnameFor('example.com')).toBe('app.rihlaah.com');
-  });
-});
-
 describe('bookingBaseUrlFor', () => {
   it('returns the https origin for the booking apex', () => {
     expect(bookingBaseUrlFor('book.rihlaah.com')).toBe('https://book.rihlaah.com');
@@ -115,6 +103,120 @@ describe('bookingBaseUrlFor', () => {
     expect(bookingBaseUrlFor('localhost:3000')).toBeNull();
     expect(bookingBaseUrlFor(null)).toBeNull();
     expect(bookingBaseUrlFor('')).toBeNull();
+  });
+});
+
+describe('bookingHostFromHeaders', () => {
+  it('falls back to the host when there is no origin header', () => {
+    expect(bookingHostFromHeaders(null, 'book.rihlaah.com')).toBe('book.rihlaah.com');
+  });
+
+  it('falls back to the host when the origin does not parse as a URL', () => {
+    expect(bookingHostFromHeaders('not-a-url', 'book.rihlaah.com')).toBe('book.rihlaah.com');
+  });
+
+  it('falls back to the booking host when the origin is not a booking host', () => {
+    expect(bookingHostFromHeaders('https://example.com', 'book.rihlaah.com')).toBe(
+      'book.rihlaah.com',
+    );
+  });
+
+  it('returns null when neither the origin nor the host is a booking host', () => {
+    expect(bookingHostFromHeaders('https://example.com', 'app.rihlaah.com')).toBeNull();
+  });
+
+  it('returns null when both origin and host are missing', () => {
+    expect(bookingHostFromHeaders(null, null)).toBeNull();
+  });
+});
+
+describe('bookingReturnBaseFor', () => {
+  it('scopes the apex booking host by the organization slug', () => {
+    expect(bookingReturnBaseFor('book.rihlaah.com', 'umrah-travel')).toBe(
+      'https://book.rihlaah.com/umrah-travel',
+    );
+  });
+
+  it('leaves the base unscoped when there is no org slug', () => {
+    expect(bookingReturnBaseFor('book.rihlaah.com', null)).toBe('https://book.rihlaah.com');
+  });
+
+  it('keeps the port and scheme for the local booking host', () => {
+    expect(bookingReturnBaseFor('book.localhost:3000', 'umrah-travel')).toBe(
+      'http://book.localhost:3000/umrah-travel',
+    );
+  });
+
+  it('returns null for a non-booking host', () => {
+    expect(bookingReturnBaseFor('app.rihlaah.com', 'umrah-travel')).toBeNull();
+    expect(bookingReturnBaseFor(null, 'umrah-travel')).toBeNull();
+  });
+});
+
+describe('isSharedBookingHost', () => {
+  it('accepts the apex, its environment subdomains and the local stand-in', () => {
+    expect(isSharedBookingHost('book.rihlaah.com')).toBe(true);
+    expect(isSharedBookingHost('staging.book.rihlaah.com')).toBe(true);
+    expect(isSharedBookingHost('book.localhost:3000')).toBe(true);
+  });
+
+  it('rejects the app host, unknown hosts and a missing host', () => {
+    expect(isSharedBookingHost('app.rihlaah.com')).toBe(false);
+    expect(isSharedBookingHost('product.demotravel.nl')).toBe(false);
+    expect(isSharedBookingHost(null)).toBe(false);
+  });
+});
+
+describe('bookingResultPathFor', () => {
+  it('scopes the result page by organization on the shared booking hosts', () => {
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'umrah-travel', page: 'success' }),
+    ).toBe('/umrah-travel/booking/success');
+    expect(
+      bookingResultPathFor({
+        host: 'staging.book.rihlaah.com',
+        orgSlug: 'umrah-travel',
+        page: 'cancel',
+      }),
+    ).toBe('/umrah-travel/booking/cancel');
+    expect(
+      bookingResultPathFor({
+        host: 'book.localhost:3000',
+        orgSlug: 'umrah-travel',
+        page: 'success',
+      }),
+    ).toBe('/umrah-travel/booking/success');
+  });
+
+  it('encodes the organization slug', () => {
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'a b/c', page: 'success' }),
+    ).toBe('/a%20b%2Fc/booking/success');
+  });
+
+  it('keeps the bare path on the app host and on any host it does not own', () => {
+    expect(
+      bookingResultPathFor({ host: 'app.rihlaah.com', orgSlug: 'umrah-travel', page: 'success' }),
+    ).toBe('/booking/success');
+    expect(
+      bookingResultPathFor({
+        host: 'product.demotravel.nl',
+        orgSlug: 'umrah-travel',
+        page: 'cancel',
+      }),
+    ).toBe('/booking/cancel');
+    expect(bookingResultPathFor({ host: null, orgSlug: 'umrah-travel', page: 'success' })).toBe(
+      '/booking/success',
+    );
+  });
+
+  it('keeps the bare path when there is no organization slug', () => {
+    expect(bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: null, page: 'success' })).toBe(
+      '/booking/success',
+    );
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: undefined, page: 'success' }),
+    ).toBe('/booking/success');
   });
 });
 
@@ -174,11 +276,11 @@ describe('bookingHostAction — serve', () => {
     expect(bookingHostAction('/_next/static/chunk.js')).toEqual({ kind: 'serve' });
   });
 
-  it('sends non-booking api paths to the app host, where the auth gates apply', () => {
-    expect(bookingHostAction('/api')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/api/admin/users')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/api/organizer/stripe-connect')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/api/internal/reset')).toEqual({ kind: 'app-host' });
+  it('refuses non-booking api paths instead of widening the exposed surface', () => {
+    expect(bookingHostAction('/api')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/api/admin/users')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/api/organizer/stripe-connect')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/api/internal/reset')).toEqual({ kind: 'not-found-page' });
   });
 
   it('serves favicon.ico as-is', () => {
@@ -186,9 +288,9 @@ describe('bookingHostAction — serve', () => {
   });
 
   it('does not treat a prefix look-alike as a serve path', () => {
-    expect(bookingHostAction('/bookingx')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/payx')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/apix')).toEqual({ kind: 'app-host' });
+    expect(bookingHostAction('/bookingx')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/payx')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/apix')).toEqual({ kind: 'not-found-page' });
   });
 });
 
@@ -226,17 +328,243 @@ describe('bookingHostAction — rewrite', () => {
   });
 });
 
-describe('bookingHostAction — app-host', () => {
-  it('sends the root to the app host', () => {
-    expect(bookingHostAction('/')).toEqual({ kind: 'app-host' });
+describe('bookingHostAction — not-found page', () => {
+  it('answers the root itself instead of leaving for the app host', () => {
+    expect(bookingHostAction('/')).toEqual({ kind: 'not-found-page' });
   });
 
-  it('sends single-segment paths to the app host', () => {
-    expect(bookingHostAction('/login')).toEqual({ kind: 'app-host' });
-    expect(bookingHostAction('/dashboard')).toEqual({ kind: 'app-host' });
+  it('answers single-segment app paths itself', () => {
+    expect(bookingHostAction('/login')).toEqual({ kind: 'not-found-page' });
+    expect(bookingHostAction('/dashboard')).toEqual({ kind: 'not-found-page' });
   });
 
-  it('sends paths deeper than org/trip to the app host', () => {
-    expect(bookingHostAction('/dashboard/organisator/reizen')).toEqual({ kind: 'app-host' });
+  it('answers paths deeper than org/trip itself', () => {
+    expect(bookingHostAction('/dashboard/organisator/reizen')).toEqual({ kind: 'not-found-page' });
+  });
+});
+
+describe('bookingHostAction — org-scoped booking result (apex)', () => {
+  it('rewrites the org-scoped success path onto /booking/success', () => {
+    expect(bookingHostAction('/umrah-travel/booking/success')).toEqual({
+      kind: 'rewrite',
+      path: '/booking/success',
+    });
+  });
+
+  it('rewrites the org-scoped cancel path onto /booking/cancel', () => {
+    expect(bookingHostAction('/umrah-travel/booking/cancel')).toEqual({
+      kind: 'rewrite',
+      path: '/booking/cancel',
+    });
+  });
+
+  it('tolerates a trailing slash', () => {
+    expect(bookingHostAction('/umrah-travel/booking/success/')).toEqual({
+      kind: 'rewrite',
+      path: '/booking/success',
+    });
+    expect(bookingHostAction('/umrah-travel/booking/cancel/')).toEqual({
+      kind: 'rewrite',
+      path: '/booking/cancel',
+    });
+  });
+});
+
+describe('custom booking domains', () => {
+  const original = process.env.BOOKING_CUSTOM_DOMAINS;
+
+  beforeEach(() => withCustomDomains(CUSTOM_DOMAINS));
+  afterEach(() => withCustomDomains(original));
+
+  describe('customBookingDomainOrg', () => {
+    it('resolves the organization that owns the domain', () => {
+      expect(customBookingDomainOrg('product.demotravel.nl')).toBe('umrah-travel');
+    });
+
+    it('matches case-insensitively and ignores the port', () => {
+      expect(customBookingDomainOrg('PRODUCT.celebrityhajj.NL:443')).toBe('celebrityhajj');
+    });
+
+    it('skips malformed entries instead of throwing', () => {
+      expect(customBookingDomainOrg('malformed-entry')).toBeNull();
+    });
+
+    it('returns null for an unregistered host', () => {
+      expect(customBookingDomainOrg('product.someoneelse.nl')).toBeNull();
+      expect(customBookingDomainOrg(null)).toBeNull();
+    });
+
+    it('picks up a change to the environment variable', () => {
+      withCustomDomains('later.example.com=later-org');
+      expect(customBookingDomainOrg('later.example.com')).toBe('later-org');
+      expect(customBookingDomainOrg('product.demotravel.nl')).toBeNull();
+    });
+  });
+
+  describe('isBookingHost', () => {
+    it('accepts a registered custom domain', () => {
+      expect(isBookingHost('product.demotravel.nl')).toBe(true);
+    });
+
+    it('rejects an unregistered custom domain', () => {
+      expect(isBookingHost('product.someoneelse.nl')).toBe(false);
+    });
+
+    it('rejects every custom domain when none are registered', () => {
+      withCustomDomains(undefined);
+      expect(isBookingHost('product.demotravel.nl')).toBe(false);
+    });
+  });
+
+  // Card #190: this list is what next.config.ts feeds to
+  // `experimental.serverActions.allowedOrigins`. A host missing from it makes
+  // every Server Action on that domain's booking page fail with a 500.
+  describe('bookingServerActionOrigins', () => {
+    it('allows the booking apex and its environment subdomains', () => {
+      // The apex is listed separately on purpose: Next.js's wildcard matcher
+      // only matches subdomains, so `*.book.rihlaah.com` never covers the apex.
+      expect(bookingServerActionOrigins()).toEqual(
+        expect.arrayContaining(['book.rihlaah.com', '*.book.rihlaah.com']),
+      );
+    });
+
+    it('allows every registered custom domain', () => {
+      expect(bookingServerActionOrigins()).toEqual(
+        expect.arrayContaining(['product.demotravel.nl', 'product.celebrityhajj.nl']),
+      );
+    });
+
+    it('never allows an unregistered domain', () => {
+      expect(bookingServerActionOrigins()).not.toContain('product.someoneelse.nl');
+    });
+
+    it('falls back to the booking hosts when no custom domain is registered', () => {
+      withCustomDomains(undefined);
+      expect(bookingServerActionOrigins()).toEqual(['book.rihlaah.com', '*.book.rihlaah.com']);
+    });
+  });
+
+  // The Stripe success/cancel URLs are built from this. Before card #184 a
+  // custom domain fell through to NEXT_PUBLIC_APP_URL, dropping the pilgrim
+  // back on our host at the conversion moment.
+  describe('bookingBaseUrlFor', () => {
+    it('returns the custom domain itself', () => {
+      expect(bookingBaseUrlFor('product.celebrityhajj.nl')).toBe(
+        'https://product.celebrityhajj.nl',
+      );
+    });
+
+    it('strips the port', () => {
+      expect(bookingBaseUrlFor('product.demotravel.nl:443')).toBe('https://product.demotravel.nl');
+    });
+
+    it('still refuses an unregistered host', () => {
+      expect(bookingBaseUrlFor('product.someoneelse.nl')).toBeNull();
+    });
+  });
+
+  describe('bookingHostAction', () => {
+    const host = 'product.demotravel.nl';
+
+    it('serves the shared prefixes untouched', () => {
+      expect(bookingHostAction('/_next/static/chunk.js', host)).toEqual({ kind: 'serve' });
+      // Stripe returns here after payment.
+      expect(bookingHostAction('/booking/success', host)).toEqual({ kind: 'serve' });
+    });
+
+    it('rewrites the bare trip slug to the organization booking page', () => {
+      expect(bookingHostAction('/umrah-november-2037', host)).toEqual({
+        kind: 'rewrite',
+        path: '/book/umrah-travel/umrah-november-2037',
+      });
+    });
+
+    it('canonicalizes the org-qualified form onto the bare slug', () => {
+      expect(bookingHostAction('/umrah-travel/umrah-november-2037', host)).toEqual({
+        kind: 'redirect',
+        path: '/umrah-november-2037',
+      });
+    });
+
+    it('canonicalizes the /book form onto the bare slug', () => {
+      expect(bookingHostAction('/book/umrah-travel/umrah-november-2037', host)).toEqual({
+        kind: 'redirect',
+        path: '/umrah-november-2037',
+      });
+    });
+
+    it('redirects the org-scoped success path onto the bare /booking/success form when the org matches', () => {
+      expect(bookingHostAction('/umrah-travel/booking/success', host)).toEqual({
+        kind: 'redirect',
+        path: '/booking/success',
+      });
+    });
+
+    it('redirects the org-scoped cancel path onto the bare /booking/cancel form when the org matches', () => {
+      expect(bookingHostAction('/umrah-travel/booking/cancel', host)).toEqual({
+        kind: 'redirect',
+        path: '/booking/cancel',
+      });
+    });
+
+    it('404s the org-scoped result path when the org does not match this domain', () => {
+      expect(bookingHostAction('/celebrityhajj/booking/success', host)).toEqual({
+        kind: 'not-found',
+      });
+    });
+
+    it('refuses to serve another organization from this domain', () => {
+      expect(bookingHostAction('/celebrityhajj/some-trip', host)).toEqual({ kind: 'not-found' });
+      expect(bookingHostAction('/book/celebrityhajj/some-trip', host)).toEqual({
+        kind: 'not-found',
+      });
+    });
+
+    it('404s unknown paths instead of bouncing to the app host', () => {
+      expect(bookingHostAction('/', host)).toEqual({ kind: 'not-found' });
+      expect(bookingHostAction('/dashboard/organisator/reizen', host)).toEqual({
+        kind: 'not-found',
+      });
+      expect(bookingHostAction('/book', host)).toEqual({ kind: 'not-found' });
+    });
+
+    it('leaves the booking apex hosts on their own behaviour', () => {
+      expect(bookingHostAction('/umrah-travel/trip', 'book.rihlaah.com')).toEqual({
+        kind: 'rewrite',
+        path: '/book/umrah-travel/trip',
+      });
+      expect(bookingHostAction('/login', 'book.rihlaah.com')).toEqual({ kind: 'not-found-page' });
+    });
+  });
+
+  // Behind a partner's reverse proxy, Host names our proxy target while Origin
+  // still carries the branded domain — so a registered custom domain in the
+  // Origin header must win over an apex booking host in the Host header.
+  describe('bookingHostFromHeaders', () => {
+    it('prefers a registered custom domain in the origin over an apex host header', () => {
+      expect(bookingHostFromHeaders('https://product.demotravel.nl', 'book.rihlaah.com')).toBe(
+        'product.demotravel.nl',
+      );
+    });
+  });
+
+  describe('bookingReturnBaseFor', () => {
+    it('returns the custom domain unscoped, even though the org slug matches', () => {
+      expect(bookingReturnBaseFor('product.demotravel.nl', 'umrah-travel')).toBe(
+        'https://product.demotravel.nl',
+      );
+    });
+  });
+
+  describe('bookingResultPathFor', () => {
+    it('keeps the bare path on a registered custom domain — the host implies the organization', () => {
+      expect(
+        bookingResultPathFor({
+          host: 'product.demotravel.nl',
+          orgSlug: 'umrah-travel',
+          page: 'success',
+        }),
+      ).toBe('/booking/success');
+    });
   });
 });

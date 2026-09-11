@@ -1,4 +1,5 @@
 import { hasRole } from '@/lib/helpers/role-utils';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -108,6 +109,12 @@ export async function createGuide(
 
     return { success: true, message, guideId };
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.create-guide.unhandled',
+      title: 'Unhandled error creating a guide',
+      organizationId,
+    });
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message };

@@ -1,11 +1,15 @@
+import { cache } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import PaymentClient from './PaymentClient';
+
+import type { Metadata } from 'next';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -128,7 +132,7 @@ function extractBranding(orgSettings: OrgSettingsRecord | null): BrandingValues 
   };
 }
 
-async function fetchPaymentData(paymentId: string): Promise<PaymentPageData | null> {
+async function loadPaymentData(paymentId: string): Promise<PaymentPageData | null> {
   const supabase = getSupabaseAdmin();
 
   const { data: paymentData, error: paymentError } = await supabase
@@ -193,6 +197,23 @@ async function fetchRelatedData(
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
     totalPaid,
   };
+}
+
+// Read-only, so generateMetadata and the page body can share one lookup;
+// React's cache() keeps it to a single set of queries per request.
+const fetchPaymentData = cache(loadPaymentData);
+
+// An unknown payment renders BookingNotFound; empty metadata there keeps the
+// root layout's "Rihlaah" title instead of a half-built one.
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id: paymentId } = await params;
+
+  const data = await fetchPaymentData(paymentId);
+  const title = buildBookingPageTitle(
+    data?.booking.trip?.trip_name,
+    data?.organization.company_name,
+  );
+  return title ? { title } : {};
 }
 
 export default async function PublicPaymentPage({ params, searchParams }: PageProps) {

@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 
 import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
-import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
+import { sendAlert } from '@/lib/monitoring/alert';
+import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { overwritePilgrimDocument } from '@/lib/services/upload/upload-pilgrim-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -25,10 +27,11 @@ async function resolvePilgrimDocumentOrganizationId(documentId: string): Promise
 }
 
 export async function POST(request: NextRequest) {
+  let documentId: string | undefined;
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    const documentId = formData.get('documentId') as string;
+    documentId = formData.get('documentId') as string;
 
     if (!file) {
       return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
@@ -53,6 +56,14 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
+    if (!(error instanceof OrgAccessError) && !isDocumentTooLargeError(error)) {
+      void sendAlert({
+        severity: 'P2',
+        eventKey: 'api.upload.pilgrim-document-overwrite.unhandled',
+        title: 'Unhandled error overwriting a pilgrim document',
+        context: { documentId },
+      });
+    }
     return uploadErrorResponse(
       error,
       'Er is een fout opgetreden bij het overschrijven van het document',

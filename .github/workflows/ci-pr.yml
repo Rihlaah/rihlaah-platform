@@ -2,7 +2,9 @@ name: CI — PR Checks
 
 on:
   pull_request:
-    branches: [main, develop]
+    # staging included: develop -> staging promotion PRs used to run no checks
+    # at all, because the trigger only listed main and develop.
+    branches: [main, develop, staging]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,6 +48,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Run tests with coverage
         run: pnpm test:coverage
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+          SUPABASE_SERVICE_ROLE_KEY: placeholder
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      # The room-matcher tests run under test:coverage too, but its MCDC gate
+      # and per-file thresholds live in a separate vitest config and were
+      # enforced nowhere.
+      - name: Run room-matcher suite with MCDC gate
+        run: pnpm test:matcher
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
@@ -130,7 +142,7 @@ jobs:
         env:
           LOG_OPTS: ${{ format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) }}
       - name: TruffleHog Secret Scan
-        uses: trufflesecurity/trufflehog@bcfcf73aaf4759d4dadc2783177c245a02792318 # v3.97.0
+        uses: trufflesecurity/trufflehog@20652fbbdefffcdaa493a5bf57ab2ac6b1db715b # v3.97.1
         with:
           path: ./
           base: ${{ github.event.pull_request.base.sha }}

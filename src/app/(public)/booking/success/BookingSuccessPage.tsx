@@ -1,14 +1,19 @@
-import { Fragment } from 'react';
+import { cache, Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
+import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import BookingSuccessTracker from './BookingSuccessTracker';
+
+import type { Metadata } from 'next';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -198,9 +203,10 @@ interface BookingData {
   trip: TripRecord;
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
+  gaMeasurementId: string | null;
 }
 
-async function fetchBookingData(bookingId: string): Promise<BookingData | null> {
+async function loadBookingData(bookingId: string): Promise<BookingData | null> {
   const supabase = getSupabaseAdmin();
 
   const { data: booking } = await supabase
@@ -215,7 +221,7 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
     return null;
   }
 
-  const [tripResult, orgResult, settingsResult] = await Promise.all([
+  const [tripResult, orgResult, settingsResult, gaMeasurementId] = await Promise.all([
     supabase
       .from('trips')
       .select('id, trip_name, start_date, end_date, slug')
@@ -233,6 +239,10 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
       )
       .eq('organization_id', booking.organization_id)
       .maybeSingle(),
+    // Separate, fail-open query (see fetchOrgGaMeasurementId) so an
+    // environment where the ga_measurement_id migration hasn't landed yet
+    // doesn't take the branding settingsResult query down with it.
+    fetchOrgGaMeasurementId(booking.organization_id),
   ]);
 
   if (!tripResult.data || !orgResult.data) {
@@ -244,8 +254,13 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
     trip: tripResult.data as TripRecord,
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
+    gaMeasurementId,
   };
 }
+
+// Read-only, so generateMetadata and the page body can share one lookup;
+// React's cache() keeps it to a single set of queries per request.
+const fetchBookingData = cache(loadBookingData);
 
 async function handleCashPaymentEmail(bookingId: string, organizationId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
@@ -297,7 +312,7 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
 }
 
 function buildSuccessViewProps(data: BookingData, method?: string) {
-  const { booking, trip, organization, orgSettings } = data;
+  const { booking, trip, organization, orgSettings, gaMeasurementId } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
 
@@ -306,6 +321,7 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     branding,
     returnLink: buildReturnLink(organization, trip.slug),
     tripName: trip.trip_name,
+    tripSlug: trip.slug,
     dateRange: buildDateRange(trip.start_date, trip.end_date),
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
     paidAmount,
@@ -313,7 +329,67 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     organizationEmail: organization.email || '[organization.email]',
     organizationPhone: organization.phone || '[organization.phone]',
     organization,
+    gaMeasurementId,
   };
+}
+
+function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccessViewProps> }) {
+  return (
+    <div className={roboto.className}>
+      <PublicPageLayout
+        settings={{
+          branding_primary_color: props.branding.buttonColor,
+          branding_header_background_color: props.branding.headerBackgroundColor,
+          branding_background_color: props.branding.backgroundColor,
+          branding_logo_url: props.branding.logoUrl,
+        }}
+        organization={{
+          company_name: props.organization.company_name || '',
+          email: props.organization.email || null,
+          phone: props.organization.phone || null,
+        }}
+        maxWidth="max-w-2xl"
+      >
+        {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+        <BookingSuccessTracker
+          tripId={props.booking.trip_id}
+          bookingId={props.booking.id}
+          totalAmount={props.booking.total_amount || 0}
+          tripSlug={props.tripSlug}
+          tripName={props.tripName}
+        />
+
+        <SuccessContent
+          booking={props.booking}
+          tripName={props.tripName}
+          dateRange={props.dateRange}
+          displayPaymentMethod={props.displayPaymentMethod}
+          paidAmount={props.paidAmount}
+          outstandingAmount={props.outstandingAmount}
+          organizationEmail={props.organizationEmail}
+          organizationPhone={props.organizationPhone}
+          returnLink={props.returnLink}
+          secondaryColor={props.branding.secondaryColor}
+          backgroundColor={props.branding.backgroundColor}
+        />
+      </PublicPageLayout>
+    </div>
+  );
+}
+
+// A missing or unknown booking renders BookingNotFound; empty metadata there
+// keeps the root layout's "Rihlaah" title instead of a half-built one.
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const bookingId = params.booking_id || params.booking;
+
+  if (!bookingId) {
+    return {};
+  }
+
+  const data = await fetchBookingData(bookingId);
+  const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
+  return title ? { title } : {};
 }
 
 export default async function BookingSuccessPage({ searchParams }: PageProps) {
@@ -336,40 +412,7 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
 
   const props = buildSuccessViewProps(data, params.method);
 
-  return (
-    <div className={roboto.className}>
-      <PublicPageLayout
-        settings={{
-          branding_primary_color: props.branding.buttonColor,
-          branding_header_background_color: props.branding.headerBackgroundColor,
-          branding_background_color: props.branding.backgroundColor,
-          branding_logo_url: props.branding.logoUrl,
-        }}
-        organization={{
-          company_name: props.organization.company_name || '',
-          email: props.organization.email || null,
-          phone: props.organization.phone || null,
-        }}
-        maxWidth="max-w-2xl"
-      >
-        <BookingSuccessTracker tripId={props.booking.trip_id} />
-
-        <SuccessContent
-          booking={props.booking}
-          tripName={props.tripName}
-          dateRange={props.dateRange}
-          displayPaymentMethod={props.displayPaymentMethod}
-          paidAmount={props.paidAmount}
-          outstandingAmount={props.outstandingAmount}
-          organizationEmail={props.organizationEmail}
-          organizationPhone={props.organizationPhone}
-          returnLink={props.returnLink}
-          secondaryColor={props.branding.secondaryColor}
-          backgroundColor={props.branding.backgroundColor}
-        />
-      </PublicPageLayout>
-    </div>
-  );
+  return <BookingSuccessLayout props={props} />;
 }
 
 interface SuccessContentProps {

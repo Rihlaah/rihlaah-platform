@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
   OrganizerAuthError,
@@ -12,6 +13,20 @@ import {
 } from '@/lib/services/stripe/stripe-connect-service';
 
 import type { NextRequest } from 'next/server';
+
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+function reportIfUnhandled(response: NextResponse): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey: 'api.organizer.stripe-connect.authorize.unhandled',
+      title: 'Unhandled error authorizing a Stripe Connect account',
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
 
 // The `code` is exchanged with Stripe's OAuth token endpoint below. The org the
 // resulting Stripe account gets bound to must come from the authenticated
@@ -48,11 +63,15 @@ export async function POST(req: NextRequest) {
       return mappedAuthError;
     }
     if (error instanceof StripeConnectError) {
-      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      return reportIfUnhandled(
+        NextResponse.json({ error: error.message }, { status: error.statusCode }),
+      );
     }
-    return apiError(API_ERRORS.INTERNAL, 500, {
-      error: error,
-      context: 'stripe-connect-authorize',
-    });
+    return reportIfUnhandled(
+      apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+        error: error,
+        context: 'stripe-connect-authorize',
+      }),
+    );
   }
 }

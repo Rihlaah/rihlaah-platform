@@ -1,1 +1,1 @@
-export { default } from '@/app/(public)/booking/cancel/BookingCancelPage';
+export { default, generateMetadata } from '@/app/(public)/booking/cancel/BookingCancelPage';
