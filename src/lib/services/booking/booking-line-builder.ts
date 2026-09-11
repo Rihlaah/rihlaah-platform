@@ -9,8 +9,8 @@ import type { PersonTypeConfig } from '@/lib/types/person-type';
  * Five call sites independently grouped `booking_pilgrims` rows by
  * (person-type label, assigned room), singularized the label with a
  * hardcoded Dutch map (`Volwassenen` → `Volwassene`, `Kinderen` → `Kind`,
- * else strip a trailing "en"), and detected babies via
- * `label.includes('baby')` to emit a free roomless line. This module
+ * else strip a trailing "en"), and detected babies with a substring test on
+ * the label to emit a free roomless line. This module
  * replaces all five with one pure builder driven by the resolved
  * `PersonTypeConfig[]` (see `src/lib/types/person-type.ts`) instead of
  * string heuristics — see
