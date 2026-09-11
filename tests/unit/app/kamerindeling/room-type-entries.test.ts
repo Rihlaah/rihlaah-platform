@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RoomTypeCountWithPlaces } from '@/app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/use-room-management';
+import type { RoomTypeCount } from '@/lib/types';
 
 // The hook module pulls in the browser Supabase client through @/lib/database;
 // the pure room-type helpers under test never touch it.
@@ -15,7 +15,7 @@ const {
 } =
   await import('@/app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/use-room-management');
 
-function storedCount(overrides: Partial<RoomTypeCountWithPlaces>): RoomTypeCountWithPlaces {
+function storedCount(overrides: Partial<RoomTypeCount>): RoomTypeCount {
   return {
     id: 'rtc-1',
     accommodation_id: 'accom-1',

@@ -119,8 +119,6 @@ interface RoomTypeEntry extends RoomTypeCount {
   description_1?: string;
   description_2?: string;
   description_3?: string;
-  /** Room-type capacity (card #240): seats consumed per booked room of this type. */
-  places?: number;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   is_bookable?: any;
 }
@@ -150,7 +148,7 @@ interface RoomConfigTemplate {
   all_ids?: string[];
   id?: string;
   /** Room-type capacity (card #240): seats consumed per booked room of this type. */
-  places?: number;
+  places?: number | null;
 }
 
 interface ExtraConfigItem {
@@ -3231,7 +3229,7 @@ export default function TripDetailPage() {
   };
 
   const resolveIsBookable = (value: unknown): boolean => (value ?? true) as boolean;
-  const resolveRoomTypePlaces = (places: number | undefined): number => places ?? 1;
+  const resolveRoomTypePlaces = (places: number | null | undefined): number => places ?? 1;
 
   const handleRoomTypeFieldChange = (
     index: number,

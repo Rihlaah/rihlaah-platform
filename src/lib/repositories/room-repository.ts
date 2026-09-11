@@ -16,14 +16,6 @@ const DEFAULT_ROOM_PLACES = 1;
 // Types
 // ============================================
 
-/**
- * `room_type_counts` rows as stored. `places` (card #240) is not part of the
- * shared `RoomTypeCount` type yet, so it is declared here.
- */
-export interface StoredRoomTypeCount extends RoomTypeCount {
-  places?: number | null;
-}
-
 interface RoomTypeCountInput {
   room_type: string;
   count: number;
@@ -188,7 +180,7 @@ function collectRemovedOrphanedRoomTypes(
 }
 
 function calculateRoomChanges(
-  existingCounts: StoredRoomTypeCount[],
+  existingCounts: RoomTypeCount[],
   newCounts: RoomTypeCountInput[],
   existingRooms: RoomAvailability[],
 ): RoomChangeSet {
@@ -496,7 +488,7 @@ export const roomTypeCountsService = {
   // roomAvailabilityService.getByAccommodationId — the kamerindeling page
   // fires this concurrently with other accommodation-scoped queries and
   // was tripping the PostgREST statement timeout on cold connections.
-  async getByAccommodationId(accommodationId: string): Promise<StoredRoomTypeCount[]> {
+  async getByAccommodationId(accommodationId: string): Promise<RoomTypeCount[]> {
     const response = await fetch(
       `/api/accommodations/${encodeURIComponent(accommodationId)}/room-type-counts`,
       { credentials: 'include' },
@@ -506,13 +498,13 @@ export const roomTypeCountsService = {
       throw new Error(`Failed to load room type counts (HTTP ${response.status})`);
     }
 
-    return (await response.json()) as StoredRoomTypeCount[];
+    return (await response.json()) as RoomTypeCount[];
   },
 
   async upsert(
     accommodationId: string,
     roomTypeCounts: RoomTypeCountInput[],
-  ): Promise<StoredRoomTypeCount[] | RoomUpsertResult> {
+  ): Promise<RoomTypeCount[] | RoomUpsertResult> {
     const existingCounts = await this.getByAccommodationId(accommodationId);
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
     const changes = calculateRoomChanges(existingCounts, roomTypeCounts, existingRooms);
@@ -541,7 +533,7 @@ export const roomTypeCountsService = {
   async confirmRoomChanges(
     accommodationId: string,
     confirmationData: { changes: RoomChangeSet; roomTypeCounts: RoomTypeCountInput[] },
-  ): Promise<StoredRoomTypeCount[]> {
+  ): Promise<RoomTypeCount[]> {
     const changes = confirmationData.changes ?? {
       additions: [],
       removals: [],
@@ -1060,7 +1052,7 @@ export const roomCopyService = {
   async copyRoomTypeCounts(
     fromAccommodationId: string,
     toAccommodationId: string,
-  ): Promise<StoredRoomTypeCount[]> {
+  ): Promise<RoomTypeCount[]> {
     const sourceRoomTypeCounts =
       await roomTypeCountsService.getByAccommodationId(fromAccommodationId);
 

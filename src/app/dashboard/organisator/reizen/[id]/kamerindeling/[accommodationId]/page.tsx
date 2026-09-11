@@ -16,14 +16,13 @@ import {
   MINIMUM_ROOM_PLACES,
   type RoomManagementHandlers,
   type RoomManagementState,
-  type RoomTypeCountWithPlaces,
   type RoomTypeEntry,
   type RoomTypeField,
   type UnassignedPilgrimWithReason,
   useRoomManagement,
 } from './use-room-management';
 
-import type { Pilgrim, RoomAvailability } from '@/lib/types';
+import type { Pilgrim, RoomAvailability, RoomTypeCount } from '@/lib/types';
 
 const ROOM_TYPE_OPTIONS = [
   { value: '1-persoons', label: '1-persoons' },
@@ -235,7 +234,7 @@ function RoomAvailabilityEditForm({
 }
 
 interface RoomTypeSummaryProps {
-  roomTypeCounts: RoomTypeCountWithPlaces[];
+  roomTypeCounts: RoomTypeCount[];
   hasAccommodationsWithRoomData: boolean;
   onCopy: () => void;
   onEdit: () => void;
@@ -515,7 +514,7 @@ interface RoomAvailabilitySectionProps {
   editingAvailability: boolean;
   roomTypes: RoomTypeEntry[];
   isSavingAvailability: boolean;
-  roomTypeCounts: RoomTypeCountWithPlaces[];
+  roomTypeCounts: RoomTypeCount[];
   hasAccommodationsWithRoomData: boolean;
   tripStatus: string | undefined;
   handlers: RoomManagementHandlers;

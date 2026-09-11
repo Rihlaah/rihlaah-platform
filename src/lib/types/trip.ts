@@ -90,6 +90,8 @@ export interface RoomTypeCount {
   accommodation_id: string;
   room_type: string;
   count: number;
+  /** Room-type capacity (card #240): seats one booked room of this type holds. */
+  places?: number | null;
   remarks?: string;
   created_at: string;
   updated_at: string;

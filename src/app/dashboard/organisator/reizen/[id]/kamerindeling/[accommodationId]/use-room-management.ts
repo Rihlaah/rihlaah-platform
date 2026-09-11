@@ -75,14 +75,6 @@ export type RoomTypeEntry = {
 
 export type RoomTypeField = keyof RoomTypeEntry;
 
-/**
- * `room_type_counts` rows carry `places` (card #240); the shared
- * `RoomTypeCount` type does not declare it yet.
- */
-export interface RoomTypeCountWithPlaces extends RoomTypeCount {
-  places?: number | null;
-}
-
 export interface RoomTypePreset {
   name: string;
   places: number;
@@ -118,7 +110,7 @@ function resolveErrorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-export function buildRoomTypesFromCounts(counts: RoomTypeCountWithPlaces[]): RoomTypeEntry[] {
+export function buildRoomTypesFromCounts(counts: RoomTypeCount[]): RoomTypeEntry[] {
   const mapped = counts.map((rtc) => ({
     type: rtc.room_type,
     quantity: rtc.count.toString(),
@@ -306,7 +298,7 @@ export interface RoomManagementState {
   user: User | null;
   trip: TripWithDetails | null;
   accommodation: TripAccommodation | null;
-  roomTypeCounts: RoomTypeCountWithPlaces[];
+  roomTypeCounts: RoomTypeCount[];
   loading: boolean;
   error: string | null;
   editingAvailability: boolean;
@@ -372,7 +364,7 @@ export function useRoomManagement(): {
 
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
   const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
-  const [roomTypeCounts, setRoomTypeCounts] = useState<RoomTypeCountWithPlaces[]>([]);
+  const [roomTypeCounts, setRoomTypeCounts] = useState<RoomTypeCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingAvailability, setEditingAvailability] = useState(false);
