@@ -4,14 +4,23 @@ import { useEffect, useRef, useState } from 'react';
 
 import { toast } from 'sonner';
 
+import {
+  calculateBookingPrice,
+  countBookedPlaces,
+  countRoomPersons,
+} from '@/lib/services/booking/pricing';
+import {
+  activePersonTypes,
+  DEFAULT_PERSON_TYPES,
+  type PersonTypeConfig,
+} from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
 import {
-  calculateBookingPrices,
-  calculateExtrasTotal,
-  calculateRoomsTotal,
+  buildExtraLines,
+  buildRoomLines,
   type ExtraItem,
   findExtraByKey,
   type RoomTypeItem,
@@ -21,13 +30,6 @@ import { normalizePostalCode, validateBookingForm, validatePostalCode } from './
 import type { useRouter } from 'next/navigation';
 
 export type Tab = 'booking' | 'info' | 'faq';
-
-export interface PersonConfig {
-  name: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
 
 export function resolveGender(aanhef: string): string | null {
   if (aanhef === 'heer') {
@@ -39,37 +41,11 @@ export function resolveGender(aanhef: string): string | null {
   return null;
 }
 
-export function parseTravelersFromConfig(
-  personsConfig: PersonConfig[] | string | null | undefined,
-): Record<string, number> | null {
-  if (!personsConfig) {
-    return null;
-  }
-
-  let parsed: unknown = personsConfig;
-  if (typeof personsConfig === 'string') {
-    try {
-      parsed = JSON.parse(personsConfig);
-    } catch {
-      return null;
-    }
-  }
-
-  if (!Array.isArray(parsed)) {
-    return null;
-  }
-
-  const filtered = (parsed as PersonConfig[])
-    .filter((person) => person.active !== false)
-    .sort((personA, personB) => {
-      const orderA = personA.sortOrder ?? personA.order ?? 999;
-      const orderB = personB.sortOrder ?? personB.order ?? 999;
-      return orderA - orderB;
-    });
-
+/** One zero counter per active person type, in configured order. */
+export function buildTravelersState(personTypes: PersonTypeConfig[]): Record<string, number> {
   const initial: Record<string, number> = {};
-  filtered.forEach((person) => {
-    initial[person.name] = 0;
+  activePersonTypes(personTypes).forEach((personType) => {
+    initial[personType.name] = 0;
   });
   return initial;
 }
@@ -147,19 +123,12 @@ function useBookingPaymentState() {
 }
 
 function useTravelersInitEffect(
-  personsConfig: PersonConfig[] | string | null | undefined,
+  personTypes: PersonTypeConfig[] | undefined,
   setTravelers: (value: Record<string, number>) => void,
 ) {
   useEffect(() => {
-    const parsed = parseTravelersFromConfig(personsConfig);
-    if (parsed) {
-      setTravelers(parsed);
-      return;
-    }
-    if (!personsConfig) {
-      setTravelers({ Volwassenen: 0, Kinderen: 0, "Baby's": 0 });
-    }
-  }, [personsConfig, setTravelers]);
+    setTravelers(buildTravelersState(personTypes?.length ? personTypes : DEFAULT_PERSON_TYPES));
+  }, [personTypes, setTravelers]);
 }
 
 function usePostalCodeValidationEffect(
@@ -184,11 +153,7 @@ function usePostalCodeValidationEffect(
   }, [land, postal_code, setValidationErrors]);
 }
 
-export function useBookingFormState({
-  personsConfig,
-}: {
-  personsConfig?: PersonConfig[] | string | null;
-}) {
+export function useBookingFormState({ personTypes }: { personTypes?: PersonTypeConfig[] }) {
   const selection = useBookingSelectionState();
   const personalInfo = useBookingPersonalInfoState();
   const payment = useBookingPaymentState();
@@ -203,7 +168,7 @@ export function useBookingFormState({
     }
   }, [bookingStep]);
 
-  useTravelersInitEffect(personsConfig, selection.setTravelers);
+  useTravelersInitEffect(personTypes, selection.setTravelers);
   usePostalCodeValidationEffect(personalInfo.postal_code, personalInfo.land, setValidationErrors);
 
   return {
@@ -218,12 +183,6 @@ export function useBookingFormState({
     setActiveTab,
     hasTrackedFormInteraction,
   };
-}
-
-export function getTotalTravelers(travelers: Record<string, number>) {
-  return Object.entries(travelers).reduce((acc, [key, count]) => {
-    return key.toLowerCase().includes('baby') ? acc : acc + count;
-  }, 0);
 }
 
 export function getTotalSelectedSpots(selectedRooms: Record<string, number>) {
@@ -319,6 +278,7 @@ export function useBookingHandlers(deps: {
   discountAmount: number;
   roomtypes: RoomTypeItem[];
   extras: ExtraItem[];
+  personTypes: PersonTypeConfig[];
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   router: ReturnType<typeof useRouter>;
   // The [orgSlug] route param; scopes the cash result page on the shared
@@ -347,17 +307,18 @@ export function useBookingHandlers(deps: {
       updateRoom(roomId, delta);
       return;
     }
-    const totalTravelers = getTotalTravelers(deps.travelers);
+    const roomPersons = countRoomPersons(deps.travelers, deps.personTypes);
+    const bookedPlaces = countBookedPlaces(deps.travelers, deps.personTypes);
     const assignedSpots = getTotalSelectedSpots(deps.selectedRooms);
 
-    if (totalTravelers === 0) {
+    if (roomPersons === 0) {
       toast.custom(
         () => <ErrorToast message="Selecteer eerst het aantal personen waarvoor u wilt boeken." />,
         { duration: 4000 },
       );
       return;
     }
-    if (assignedSpots + 1 > totalTravelers) {
+    if (assignedSpots + 1 > bookedPlaces) {
       toast.custom(
         () => (
           <ErrorToast message="Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan." />
@@ -415,7 +376,26 @@ export function useBookingHandlers(deps: {
     return true;
   }
 
-  function buildBookingPayload(total: number) {
+  function buildCalculatedAmounts() {
+    const priced = calculateBookingPrice({
+      roomLines: buildRoomLines(deps.selectedRooms, deps.roomtypes),
+      extraLines: buildExtraLines(deps.selectedExtras, deps.extras),
+      travelers: deps.travelers,
+      personTypes: deps.personTypes,
+      depositEnabled: deps.depositEnabled,
+      depositPercentage: deps.depositPercentage ?? 0,
+    });
+    return {
+      total_amount: priced.totalAmount,
+      rooms_amount: priced.roomsAmount,
+      extras_amount: priced.extrasAmount,
+      persons_amount: priced.personsAmount,
+      persons_discount_amount: priced.personsDiscountAmount,
+      deposit_amount: deps.depositEnabled && deps.depositPercentage ? priced.depositAmount : null,
+    };
+  }
+
+  function buildBookingPayload() {
     const mainBooker = prepareMainBooker({
       aanhef: deps.aanhef,
       first_name: deps.first_name,
@@ -435,31 +415,17 @@ export function useBookingHandlers(deps: {
       travelers: deps.travelers,
       room_selection: prepareRoomSelection(deps.selectedRooms, deps.roomtypes),
       extras_selection: prepareExtrasSelection(deps.selectedExtras, deps.extras),
-      calculated_amounts: {
-        total_amount: total,
-        rooms_amount: calculateRoomsTotal(deps.selectedRooms, deps.roomtypes),
-        extras_amount: calculateExtrasTotal(deps.selectedExtras, deps.extras),
-        deposit_amount:
-          deps.depositEnabled && deps.depositPercentage
-            ? total * (deps.depositPercentage / 100)
-            : null,
-      },
+      calculated_amounts: buildCalculatedAmounts(),
       payment_method: deps.paymentRegulation,
       payment_provider: deps.paymentProvider,
-      pilgrims_count: getTotalTravelers(deps.travelers),
+      pilgrims_count: countRoomPersons(deps.travelers, deps.personTypes),
       discount_code_id: deps.discountCodeId,
       discount_amount: deps.discountAmount || 0,
     };
   }
 
   async function createBooking() {
-    const { total } = calculateBookingPrices({
-      selectedRooms: deps.selectedRooms,
-      selectedExtras: deps.selectedExtras,
-      roomtypes: deps.roomtypes,
-      extras: deps.extras,
-    });
-    const bookingData = buildBookingPayload(total);
+    const bookingData = buildBookingPayload();
     const resp = await fetch('/api/booking/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -523,7 +489,8 @@ export function useBookingHandlers(deps: {
     updateExtra,
     handleRoomChange,
     submitBooking,
-    getTotalTravelers: () => getTotalTravelers(deps.travelers),
+    getRoomPersonCount: () => countRoomPersons(deps.travelers, deps.personTypes),
+    getBookedPlaceCount: () => countBookedPlaces(deps.travelers, deps.personTypes),
     getTotalSelectedSpots: () => getTotalSelectedSpots(deps.selectedRooms),
   };
 }

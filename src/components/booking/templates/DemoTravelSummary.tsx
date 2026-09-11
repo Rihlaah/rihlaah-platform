@@ -1,9 +1,10 @@
 'use client';
 
+import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+
 import { DT_COLORS, DT_PANEL_SHADOW } from './DemoTravelTheme';
 import { CheckLine, formatEuro, formatRoomTypeName, GoldRadio } from './DemoTravelUi';
 
-import type { PersonConfig } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
 import {
@@ -18,7 +19,7 @@ export interface DemoTravelSummaryProps {
   startDate: string | null;
   endDate: string | null;
   durationDays: number;
-  personsConfig: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
@@ -27,6 +28,7 @@ export interface DemoTravelSummaryProps {
   depositEnabled: boolean;
   depositPercentage: number | null;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   bookingStep: 1 | 2;
   setBookingStep: (step: 1 | 2) => void;
@@ -35,30 +37,6 @@ export interface DemoTravelSummaryProps {
   discountAmount: number;
   isSoldOut: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
-}
-
-export function parseActivePersons(personsConfig: PersonConfig[] | string | null): PersonConfig[] {
-  if (!personsConfig) {
-    return [{ name: 'Volwassenen' }, { name: 'Kinderen' }, { name: "Baby's" }];
-  }
-  let parsed: unknown = personsConfig;
-  if (typeof personsConfig === 'string') {
-    try {
-      parsed = JSON.parse(personsConfig);
-    } catch {
-      return [];
-    }
-  }
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-  return (parsed as PersonConfig[])
-    .filter((person) => person.active !== false)
-    .sort((personA, personB) => {
-      const orderA = personA.sortOrder ?? personA.order ?? 999;
-      const orderB = personB.sortOrder ?? personB.order ?? 999;
-      return orderA - orderB;
-    });
 }
 
 // Panel list row on the reference: 18px / 500 muted label AND value (card
@@ -114,7 +92,7 @@ function TripDatesGroup(props: DemoTravelSummaryProps) {
 }
 
 function PersonsGroup(props: DemoTravelSummaryProps) {
-  const persons = parseActivePersons(props.personsConfig);
+  const persons = activePersonTypes(props.personTypes);
   if (persons.length === 0) {
     return null;
   }
@@ -272,7 +250,7 @@ function useBookNowHandler(props: DemoTravelSummaryProps, isIncomplete: boolean)
 // full box width, 57px tall, 15px radius (card #212).
 function BookNowButton(props: DemoTravelSummaryProps) {
   const isIncomplete =
-    props.totalTravelers === 0 || props.totalSelectedSpots !== props.totalTravelers;
+    props.totalTravelers === 0 || props.totalSelectedSpots !== props.totalBookedPlaces;
   const disabled = props.isSoldOut || isIncomplete;
   const handleClick = useBookNowHandler(props, isIncomplete);
 
@@ -373,6 +351,8 @@ export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
     selectedExtras: props.selectedExtras,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    travelers: props.travelers,
+    personTypes: props.personTypes,
   });
 
   // "Uw selectie" panel container (spec §8.1): white, radius 20px, 60px

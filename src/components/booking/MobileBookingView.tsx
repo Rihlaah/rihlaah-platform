@@ -6,6 +6,8 @@ import { useParams, useRouter } from 'next/navigation';
 import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
+import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pricing';
+import { activePersonTypes } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
 import { getDaysArray } from '@/lib/utils/booking-transport-utils';
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
@@ -18,72 +20,13 @@ import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 import MobileTimeline from './MobileTimeline';
 
 import type { DesktopBookingViewProps } from './DesktopBookingView';
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 import { calculateBookingPrices } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
+import { buildTravelersState } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 
 type Tab = 'booking' | 'info' | 'faq';
-
-// ---------------------------------------------------------------------------
-// Persons config parsing
-// ---------------------------------------------------------------------------
-
-interface PersonConfig {
-  name: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
-
-function parsePersonsConfig(personsConfig: unknown): PersonConfig[] {
-  if (!personsConfig) {
-    return [
-      { name: 'Volwassenen', description: 'Vanaf 12 jaar', active: true, sortOrder: 1 },
-      { name: 'Kinderen', description: '2 t/m 11 jaar', active: true, sortOrder: 2 },
-      { name: "Baby's", description: '0 t/m 1 jaar', active: true, sortOrder: 3 },
-    ];
-  }
-
-  let parsed = personsConfig;
-  if (typeof personsConfig === 'string') {
-    try {
-      parsed = JSON.parse(personsConfig);
-    } catch {
-      return [];
-    }
-  }
-
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-
-  return (parsed as PersonConfig[])
-    .filter((person) => person.active !== false)
-    .sort(
-      (personA, personB) =>
-        (personA.sortOrder ?? personA.order ?? 999) - (personB.sortOrder ?? personB.order ?? 999),
-    );
-}
-
-function initializeTravelers(personsConfig: unknown): Record<string, number> {
-  const persons = parsePersonsConfig(personsConfig);
-  const initial: Record<string, number> = {};
-  persons.forEach((person) => {
-    initial[person.name] = 0;
-  });
-  return initial;
-}
-
-// ---------------------------------------------------------------------------
-// Traveler counting helpers
-// ---------------------------------------------------------------------------
-
-function countRelevantTravelers(travelers: Record<string, number>): number {
-  return Object.entries(travelers).reduce((acc, [key, count]) => {
-    return key.toLowerCase().includes('baby') ? acc : acc + count;
-  }, 0);
-}
 
 // ---------------------------------------------------------------------------
 // Date validation
@@ -209,61 +152,6 @@ function formatBirthDate(date_of_birth: string): string {
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
   }
   return date_of_birth;
-}
-
-// ---------------------------------------------------------------------------
-// Extras amount calculation (shared between submit and pricing)
-// ---------------------------------------------------------------------------
-
-function findExtraByKey(
-  key: string,
-  extras: DesktopBookingViewProps['extras'],
-): { price: number; priceType: string } | null {
-  const match = key.match(/^extra-(\d+)-/);
-  if (!match) {
-    return null;
-  }
-
-  const index = parseInt(match[1]);
-  const activeExtras = extras.filter((e) => (e as Record<string, unknown>).is_active !== false);
-  const seen = new Map<string, { extra: (typeof extras)[0]; originalIndex: number }>();
-
-  activeExtras.forEach((extra, idx) => {
-    const id = ((extra as Record<string, unknown>).code ||
-      (extra as Record<string, unknown>).id ||
-      (extra as Record<string, unknown>).name ||
-      `unnamed-${idx}`) as string;
-    if (!seen.has(id)) {
-      seen.set(id, { extra, originalIndex: idx });
-    }
-  });
-
-  const found = Array.from(seen.values()).find(({ originalIndex }) => originalIndex === index);
-  if (!found) {
-    return null;
-  }
-
-  const extra = found.extra as Record<string, unknown>;
-  return {
-    price: (extra.price_per_person as number) || (extra.unit_price as number) || 0,
-    priceType: (extra.price_type as string) || 'per_person',
-  };
-}
-
-function calculateExtrasTotal(
-  selectedExtras: Record<string, number>,
-  extras: DesktopBookingViewProps['extras'],
-): number {
-  return Object.entries(selectedExtras).reduce((acc, [key, count]) => {
-    const extraInfo = findExtraByKey(key, extras);
-    if (!extraInfo) {
-      return acc;
-    }
-    if (extraInfo.priceType === 'per_booking') {
-      return count > 0 ? acc + extraInfo.price : acc;
-    }
-    return acc + count * extraInfo.price;
-  }, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -498,6 +386,7 @@ interface BuildBookingDataParams {
   roomtypes: DesktopBookingViewProps['roomtypes'];
   selectedExtras: Record<string, number>;
   extras: DesktopBookingViewProps['extras'];
+  personTypes: PersonTypeConfig[];
   depositEnabled: boolean;
   depositPercentage: number;
   paymentRegulation: string;
@@ -507,30 +396,32 @@ interface BuildBookingDataParams {
   discountAmount: number;
 }
 
-function calculateRoomsAmount(
-  selectedRooms: Record<string, number>,
-  roomtypes: DesktopBookingViewProps['roomtypes'],
-): number {
-  return Object.entries(selectedRooms).reduce((acc, [id, count]) => {
-    const room = roomtypes.find((rt) => rt.id === id || rt.room_type === id);
-    return acc + count * (room?.price_per_person || 0);
-  }, 0);
+// The amounts the server recomputes and compares against (see
+// booking-create-service): gross of any discount code, which the RPC
+// subtracts itself.
+function buildCalculatedAmounts(params: BuildBookingDataParams) {
+  const priced = calculateBookingPrices({
+    selectedRooms: params.selectedRooms,
+    selectedExtras: params.selectedExtras,
+    roomtypes: params.roomtypes,
+    extras: params.extras,
+    travelers: params.travelers,
+    personTypes: params.personTypes,
+  });
+  return {
+    total_amount: priced.total,
+    rooms_amount: priced.roomsAmount,
+    extras_amount: priced.extrasAmount,
+    persons_amount: priced.personsAmount,
+    persons_discount_amount: priced.personsDiscountAmount,
+    deposit_amount:
+      params.depositEnabled && params.depositPercentage
+        ? priced.total * (params.depositPercentage / 100)
+        : null,
+  };
 }
 
 function buildBookingData(params: BuildBookingDataParams) {
-  const roomsAmount = calculateRoomsAmount(params.selectedRooms, params.roomtypes);
-  const extrasAmount = calculateExtrasTotal(params.selectedExtras, params.extras);
-
-  let totalAmount = roomsAmount + extrasAmount;
-  if (params.discountCodeId && params.discountAmount > 0) {
-    totalAmount = Math.max(0, totalAmount - params.discountAmount);
-  }
-
-  const depositAmount =
-    params.depositEnabled && params.depositPercentage
-      ? totalAmount * (params.depositPercentage / 100)
-      : null;
-
   return {
     trip_id: params.tripId,
     organization_id: params.organizationId,
@@ -550,12 +441,7 @@ function buildBookingData(params: BuildBookingDataParams) {
     travelers: params.travelers,
     room_selection: buildRoomSelection(params.selectedRooms, params.roomtypes),
     extras_selection: buildExtrasSelection(params.selectedExtras, params.extras),
-    calculated_amounts: {
-      total_amount: totalAmount,
-      rooms_amount: roomsAmount,
-      extras_amount: extrasAmount,
-      deposit_amount: depositAmount,
-    },
+    calculated_amounts: buildCalculatedAmounts(params),
     payment_method: params.paymentRegulation,
     payment_provider: params.paymentProvider,
     pilgrims_count: params.totalTravelers,
@@ -782,15 +668,15 @@ function BookingStepTwo(props: any) {
 // Main component
 // ---------------------------------------------------------------------------
 
-function useBookingInitialization(personsConfig: unknown, bookingStep: 1 | 2) {
+function useBookingInitialization(personTypes: PersonTypeConfig[], bookingStep: 1 | 2) {
   const form = useFormFields();
   const selection = useSelectionState();
   const hasTrackedFormInteractionRef = useRef(false);
 
   const { setTravelers } = selection;
   useEffect(() => {
-    setTravelers(initializeTravelers(personsConfig));
-  }, [personsConfig, setTravelers]);
+    setTravelers(buildTravelersState(personTypes));
+  }, [personTypes, setTravelers]);
   useEffect(() => {
     if (bookingStep === 2) {
       hasTrackedFormInteractionRef.current = false;
@@ -824,14 +710,43 @@ function buildMobileGaConfig(params: {
   };
 }
 
-function useMobileBookingState(props: DesktopBookingViewProps) {
-  const { trip, personsConfig, roomtypes, extras, tripId, organizationId } = props;
-  const { depositEnabled, depositPercentage } = props;
-  const router = useRouter();
+function useMobileSubmitHandler(input: {
+  props: DesktopBookingViewProps;
+  form: ReturnType<typeof useFormFields>;
+  selection: ReturnType<typeof useSelectionState>;
+  computed: ReturnType<typeof useMobileBookingComputed>;
+  trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
+  router: ReturnType<typeof useRouter>;
+}) {
+  const { props } = input;
+  return useBookingSubmitHandler({
+    form: input.form,
+    selection: input.selection,
+    computed: input.computed,
+    handlers: { trackEvent: input.trackEvent, router: input.router },
+    tripId: props.tripId,
+    organizationId: props.organizationId,
+    roomtypes: props.roomtypes,
+    extras: props.extras,
+    personTypes: props.personTypes,
+    depositEnabled: props.depositEnabled,
+    depositPercentage: props.depositPercentage ?? 0,
+  });
+}
+
+function useTabAndStep() {
   const [activeTab, setActiveTab] = useState<Tab>('booking');
   const [bookingStep, setBookingStep] = useState<1 | 2>(1);
+  return { activeTab, setActiveTab, bookingStep, setBookingStep };
+}
+
+function useMobileBookingState(props: DesktopBookingViewProps) {
+  const { trip, personTypes, roomtypes, tripId } = props;
+  const router = useRouter();
+  const tabState = useTabAndStep();
+  const { bookingStep, setBookingStep } = tabState;
   const { form, selection, hasTrackedFormInteractionRef } = useBookingInitialization(
-    personsConfig,
+    personTypes,
     bookingStep,
   );
   const { trackEvent } = useBookingAnalytics(
@@ -839,19 +754,22 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
     buildMobileGaConfig({ selection, props }),
   );
 
-  const handlers = useMobileBookingHandlers({ form, selection, roomtypes, trackEvent, tripId });
-  const computed = useMobileBookingComputed({ form, selection, trip, personsConfig });
-  const handleSubmit = useBookingSubmitHandler({
+  const handlers = useMobileBookingHandlers({
+    form,
+    selection,
+    roomtypes,
+    personTypes,
+    trackEvent,
+    tripId,
+  });
+  const computed = useMobileBookingComputed({ form, selection, trip, personTypes });
+  const handleSubmit = useMobileSubmitHandler({
+    props,
     form,
     selection,
     computed,
-    handlers: { trackEvent, router },
-    tripId,
-    organizationId,
-    roomtypes,
-    extras,
-    depositEnabled,
-    depositPercentage: depositPercentage ?? 0,
+    trackEvent,
+    router,
   });
   const bookingSummaryProps = buildSummaryProps({
     props,
@@ -863,9 +781,7 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
   });
 
   return {
-    activeTab,
-    setActiveTab,
-    bookingStep,
+    ...tabState,
     form,
     handlers,
     computed,
@@ -897,21 +813,37 @@ export default function MobileBookingView(props: DesktopBookingViewProps) {
   );
 }
 
+// A booking needs at least one traveler that occupies a room place; the
+// others (a baby, a child without a bed) travel on someone else's place.
+function leavesNoRoomPerson(params: {
+  travelers: Record<string, number>;
+  personTypes: PersonTypeConfig[];
+  name: string;
+  newValue: number;
+}): boolean {
+  const { travelers, personTypes, name, newValue } = params;
+  if (countRoomPersons(travelers, personTypes) === 0) {
+    return false;
+  }
+  return countRoomPersons({ ...travelers, [name]: newValue }, personTypes) === 0;
+}
+
 function handleTravelerUpdate(params: {
   selection: ReturnType<typeof useSelectionState>;
+  personTypes: PersonTypeConfig[];
   trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
   tripId: string | undefined;
   name: string;
   delta: number;
 }) {
-  const { selection, trackEvent, tripId, name, delta } = params;
+  const { selection, personTypes, trackEvent, tripId, name, delta } = params;
   const current = selection.travelers[name] || 0;
   const newValue = current + delta;
   if (newValue < 0) {
     return;
   }
-  if (name.toLowerCase().includes('volwassen') && newValue < 1) {
-    toast.error('Er moet minimaal 1 volwassene zijn.');
+  if (leavesNoRoomPerson({ travelers: selection.travelers, personTypes, name, newValue })) {
+    toast.error('Er moet minimaal 1 reiziger met een eigen kamerplek zijn.');
     return;
   }
   if (tripId && trackEvent) {
@@ -926,10 +858,11 @@ function handleTravelerUpdate(params: {
 function handleRoomUpdate(params: {
   selection: ReturnType<typeof useSelectionState>;
   roomtypes: DesktopBookingViewProps['roomtypes'];
+  personTypes: PersonTypeConfig[];
   roomTypeId: string;
   delta: number;
 }) {
-  const { selection, roomtypes, roomTypeId, delta } = params;
+  const { selection, roomtypes, personTypes, roomTypeId, delta } = params;
   const room = roomtypes.find((rt) => rt.id === roomTypeId || rt.room_type === roomTypeId);
   if (!room) {
     return;
@@ -940,10 +873,13 @@ function handleRoomUpdate(params: {
       return prev;
     }
     if (delta > 0) {
-      const totalPax = countRelevantTravelers(selection.travelers);
+      const bookedPlaces = countBookedPlaces(selection.travelers, personTypes);
+      const roomPersons = countRoomPersons(selection.travelers, personTypes);
       const currentTotal = Object.values(prev).reduce((sum, count) => sum + count, 0);
-      if (currentTotal + delta > totalPax) {
-        toast.error(`Je kunt maximaal ${totalPax} plekken selecteren voor ${totalPax} personen.`);
+      if (currentTotal + delta > bookedPlaces) {
+        toast.error(
+          `Je kunt maximaal ${bookedPlaces} plekken selecteren voor ${roomPersons} personen.`,
+        );
         return prev;
       }
     }
@@ -955,16 +891,17 @@ function useMobileBookingHandlers(config: {
   form: ReturnType<typeof useFormFields>;
   selection: ReturnType<typeof useSelectionState>;
   roomtypes: DesktopBookingViewProps['roomtypes'];
+  personTypes: PersonTypeConfig[];
   trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
   tripId: string | undefined;
 }) {
-  const { form, selection, roomtypes, trackEvent, tripId } = config;
+  const { form, selection, roomtypes, personTypes, trackEvent, tripId } = config;
 
   return {
     updateTraveler: (name: string, delta: number) =>
-      handleTravelerUpdate({ selection, trackEvent, tripId, name, delta }),
+      handleTravelerUpdate({ selection, personTypes, trackEvent, tripId, name, delta }),
     updateRoom: (roomTypeId: string, delta: number) =>
-      handleRoomUpdate({ selection, roomtypes, roomTypeId, delta }),
+      handleRoomUpdate({ selection, roomtypes, personTypes, roomTypeId, delta }),
     updateExtra: (code: string, delta: number) => {
       selection.setSelectedExtras((prev) => ({
         ...prev,
@@ -990,11 +927,12 @@ function useMobileBookingComputed(config: {
   form: ReturnType<typeof useFormFields>;
   selection: ReturnType<typeof useSelectionState>;
   trip: DesktopBookingViewProps['trip'];
-  personsConfig: unknown;
+  personTypes: PersonTypeConfig[];
 }) {
-  const { form, selection, trip, personsConfig } = config;
-  const personsList = parsePersonsConfig(personsConfig);
-  const totalTravelers = countRelevantTravelers(selection.travelers);
+  const { form, selection, trip, personTypes } = config;
+  const personsList = activePersonTypes(personTypes);
+  const totalTravelers = countRoomPersons(selection.travelers, personTypes);
+  const totalBookedPlaces = countBookedPlaces(selection.travelers, personTypes);
   const totalSelectedSpots = Object.values(selection.selectedRooms).reduce(
     (sum, count) => sum + count,
     0,
@@ -1016,7 +954,7 @@ function useMobileBookingComputed(config: {
     termsAccepted: form.termsAccepted,
   });
 
-  return { personsList, totalTravelers, totalSelectedSpots, days, isFormValid };
+  return { personsList, totalTravelers, totalBookedPlaces, totalSelectedSpots, days, isFormValid };
 }
 
 function useBookingSubmitHandler(config: {
@@ -1031,6 +969,7 @@ function useBookingSubmitHandler(config: {
   organizationId: string | undefined;
   roomtypes: DesktopBookingViewProps['roomtypes'];
   extras: DesktopBookingViewProps['extras'];
+  personTypes: PersonTypeConfig[];
   depositEnabled: boolean;
   depositPercentage: number;
 }) {
@@ -1098,6 +1037,7 @@ async function processBookingSubmission(params: {
       roomtypes: config.roomtypes,
       selectedExtras: selection.selectedExtras,
       extras: config.extras,
+      personTypes: config.personTypes,
       depositEnabled: config.depositEnabled,
       depositPercentage: config.depositPercentage,
       paymentRegulation: selection.paymentRegulation,
@@ -1127,7 +1067,7 @@ function buildSummaryProps(config: any) {
     startDate: props.trip.start_date,
     endDate: props.trip.end_date,
     durationDays: props.durationDays,
-    personsConfig: props.personsConfig,
+    personTypes: props.personTypes,
     travelers: selection.travelers,
     roomtypes: props.roomtypes,
     selectedRooms: selection.selectedRooms,
@@ -1140,6 +1080,7 @@ function buildSummaryProps(config: any) {
     depositEnabled: props.depositEnabled,
     depositPercentage: props.depositPercentage,
     totalTravelers: computed.totalTravelers,
+    totalBookedPlaces: computed.totalBookedPlaces,
     totalSelectedSpots: computed.totalSelectedSpots,
     bookingStep,
     setBookingStep,

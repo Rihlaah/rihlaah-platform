@@ -1,10 +1,9 @@
 'use client';
 
-import { parseActivePersons } from './DemoTravelSummary';
+import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+
 import { DT_CHECKOUT_CARD_CLASS, DT_CHECKOUT_CARD_SHADOW, DT_COLORS } from './DemoTravelTheme';
 import { formatRoomTypeName } from './DemoTravelUi';
-
-import type { PersonConfig } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 
 import {
   buildUniqueExtrasMap,
@@ -15,7 +14,7 @@ import {
 
 export interface DemoTravelOrderPanelProps {
   tripName: string;
-  personsConfig: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
@@ -58,7 +57,7 @@ function isDeposit(props: DemoTravelOrderPanelProps): boolean {
 }
 
 function personRows(props: DemoTravelOrderPanelProps): OrderRow[] {
-  return parseActivePersons(props.personsConfig)
+  return activePersonTypes(props.personTypes)
     .filter((person) => (props.travelers[person.name] || 0) > 0)
     .map((person) => ({ label: `${person.name}:`, value: String(props.travelers[person.name]) }));
 }
@@ -197,6 +196,8 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
     selectedExtras: props.selectedExtras,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    travelers: props.travelers,
+    personTypes: props.personTypes,
   });
   const total = subTotal - props.discountAmount;
 

@@ -1,18 +1,14 @@
 'use client';
 
+import { buildPersonTypeLines } from '@/lib/services/booking/pricing';
+import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
+
+import { calculateBookingPrices, type ExtraItem } from './bookingPriceUtils';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
 type DiscountValidationState = ReturnType<typeof useDiscountValidation>;
-
-interface PersonConfig {
-  name: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
 
 interface RoomType {
   id: string;
@@ -20,26 +16,18 @@ interface RoomType {
   room_type_count_id?: string;
   price_per_person?: number;
   is_bookable?: boolean;
+  places?: number;
   [key: string]: unknown;
 }
 
-interface Extra {
-  code?: string;
-  id?: string;
-  name?: string;
-  price_per_person?: number;
-  unit_price?: number;
-  price_type?: string;
-  is_active?: boolean;
-  [key: string]: unknown;
-}
+type Extra = ExtraItem;
 
 interface BookingSummaryProps {
   tripName: string;
   startDate?: string | null;
   endDate?: string | null;
   durationDays: number;
-  personsConfig: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
@@ -52,6 +40,7 @@ interface BookingSummaryProps {
   depositEnabled: boolean;
   depositPercentage: number | null;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   bookingStep: 1 | 2;
   setBookingStep: (step: 1 | 2) => void;
@@ -80,39 +69,6 @@ interface UniqueExtra {
 }
 
 // ─── Pure helper functions ────────────────────────────────────────────────────
-
-const DEFAULT_PERSONS_LIST: PersonConfig[] = [
-  { name: 'Volwassenen', description: 'Vanaf 12 jaar' },
-  { name: 'Kinderen', description: '2 t/m 11 jaar' },
-  { name: "Baby's", description: '0 t/m 1 jaar' },
-];
-
-function parsePersonsList(personsConfig: PersonConfig[] | string | null): PersonConfig[] {
-  if (!personsConfig) {
-    return DEFAULT_PERSONS_LIST;
-  }
-
-  let parsed: unknown = personsConfig;
-  if (typeof personsConfig === 'string') {
-    try {
-      parsed = JSON.parse(personsConfig);
-    } catch {
-      return [];
-    }
-  }
-
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-
-  return parsed
-    .filter((person: PersonConfig) => person.active !== false)
-    .sort((personA: PersonConfig, personB: PersonConfig) => {
-      const orderA = personA.sortOrder ?? personA.order ?? 999;
-      const orderB = personB.sortOrder ?? personB.order ?? 999;
-      return orderA - orderB;
-    });
-}
 
 function formatDutchDate(dateString: string | null): string {
   if (!dateString) {
@@ -155,59 +111,64 @@ function deduplicateExtras(extras: Extra[]): UniqueExtra[] {
   return Array.from(seen.values());
 }
 
-function calculateRoomsSubtotal(
-  roomtypes: RoomType[],
-  selectedRooms: Record<string, number>,
-): number {
-  return Object.entries(selectedRooms).reduce((acc, [id, count]) => {
-    const room = roomtypes.find((rt) => rt.id === id);
-    return acc + count * (room?.price_per_person || 0);
-  }, 0);
-}
-
-function calculateExtrasSubtotal(extras: Extra[], selectedExtras: Record<string, number>): number {
-  return Object.entries(selectedExtras).reduce((acc, [key, count]) => {
-    const match = key.match(/^extra-(\d+)-/);
-    if (!match) {
-      return acc;
-    }
-
-    const index = parseInt(match[1]);
-    const uniqueExtras = deduplicateExtras(extras);
-    const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index);
-    const extra = found?.extra;
-
-    if (!extra) {
-      return acc;
-    }
-
-    const price = extra.price_per_person || extra.unit_price || 0;
-    const priceType = extra.price_type || 'per_person';
-
-    if (priceType === 'per_booking') {
-      return count > 0 ? acc + price : acc;
-    }
-
-    return acc + count * price;
-  }, 0);
-}
-
-function buildRoomInvoiceLines(
-  roomtypes: RoomType[],
-  selectedRooms: Record<string, number>,
+// Booked places per person type: a type with `room_places: 0` takes no bed
+// and is billed by its price rule instead of by a room line.
+function buildRemainingPlaces(
   travelers: Record<string, number>,
-): InvoiceLine[] {
-  const remainingTravelers: Record<string, number> = {};
-  let totalBabies = 0;
-
-  Object.entries(travelers).forEach(([key, count]) => {
-    if (key.toLowerCase().includes('baby')) {
-      totalBabies += count;
-    } else {
-      remainingTravelers[key] = count;
+  personTypes: PersonTypeConfig[],
+): Record<string, number> {
+  const remaining: Record<string, number> = {};
+  personTypes.forEach((personType) => {
+    const places = (travelers[personType.name] || 0) * personType.room_places;
+    if (places > 0) {
+      remaining[personType.name] = places;
     }
   });
+  return remaining;
+}
 
+// Person types that take no bed and carry no price rule: they travel on the
+// room of the persons they belong to, at no charge (a baby, historically).
+function buildRoomlessLines(
+  travelers: Record<string, number>,
+  personTypes: PersonTypeConfig[],
+): InvoiceLine[] {
+  return personTypes
+    .filter((personType) => personType.room_places === 0)
+    .filter((personType) => personType.price_rule.kind === 'none')
+    .filter((personType) => (travelers[personType.name] || 0) > 0)
+    .map((personType) => ({
+      label: `${personType.label_singular ?? personType.name} (op kamer bij ouders)`,
+      quantity: travelers[personType.name],
+      price: 0,
+      roomType: 'roomless',
+    }));
+}
+
+// Fixed charges and discounts from the person types, as signed lines so the
+// invoice preview reconciles with the booking total.
+function buildPersonRuleLines(
+  travelers: Record<string, number>,
+  personTypes: PersonTypeConfig[],
+): InvoiceLine[] {
+  return buildPersonTypeLines(travelers, personTypes).map((line) => ({
+    label: line.label,
+    quantity: line.quantity,
+    price: line.kind === 'discount' ? -line.unitAmount : line.unitAmount,
+    roomType: line.kind,
+  }));
+}
+
+interface InvoiceLinesInput {
+  roomtypes: RoomType[];
+  selectedRooms: Record<string, number>;
+  travelers: Record<string, number>;
+  personTypes: PersonTypeConfig[];
+}
+
+function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
+  const { roomtypes, selectedRooms, travelers, personTypes } = input;
+  const remainingTravelers = buildRemainingPlaces(travelers, personTypes);
   const invoiceLines: InvoiceLine[] = [];
 
   roomtypes.forEach((room) => {
@@ -216,31 +177,21 @@ function buildRoomInvoiceLines(
       return;
     }
 
-    const roomPricePerPerson = room.price_per_person || 0;
-    const roomTypeLabel = room.room_type || 'Kamer';
-    const occupancyMatch = roomTypeLabel.match(/(\d+)[- ]persoons?/i);
-    const occupancy = occupancyMatch ? parseInt(occupancyMatch[1]) : roomQuantity;
-
     allocatePersonsToRoom({
       roomQuantity,
-      occupancy,
-      roomTypeLabel,
-      roomPricePerPerson,
+      occupancy: room.places ?? 1,
+      roomTypeLabel: room.room_type || 'Kamer',
+      roomPricePerPerson: room.price_per_person || 0,
       remainingTravelers,
       invoiceLines,
     });
   });
 
-  if (totalBabies > 0) {
-    invoiceLines.push({
-      label: 'Baby (op kamer bij ouders)',
-      quantity: totalBabies,
-      price: 0,
-      roomType: 'baby',
-    });
-  }
-
-  return invoiceLines;
+  return [
+    ...invoiceLines,
+    ...buildRoomlessLines(travelers, personTypes),
+    ...buildPersonRuleLines(travelers, personTypes),
+  ];
 }
 
 function allocatePersonsToRoom(params: {
@@ -367,7 +318,7 @@ function TravelersSummaryStep1({
   travelers,
   textColor,
 }: {
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
   travelers: Record<string, number>;
   textColor?: string | null;
 }) {
@@ -377,7 +328,7 @@ function TravelersSummaryStep1({
         Personen
       </h4>
       <div className="space-y-2 text-lg">
-        {personsList.map((person: PersonConfig) => (
+        {personsList.map((person: PersonTypeConfig) => (
           <div key={person.name} className="flex justify-between">
             <span className="text-gray-600">{person.name}:</span>
             <span className="font-medium" style={{ color: textColor || '#000' }}>
@@ -902,41 +853,68 @@ function PricingBlock(props: PricingBlockProps) {
   );
 }
 
-function ActionButton({
-  bookingStep,
-  totalTravelers,
-  totalSelectedSpots,
-  buttonColor,
-  selectedRooms,
-  selectedExtras,
-  trackEvent,
-  setBookingStep,
-}: {
+function trackStepOneCompleted(input: {
+  trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
+  totalTravelers: number;
+  totalSelectedSpots: number;
+  selectedRooms: Record<string, number>;
+  selectedExtras: Record<string, number>;
+}): void {
+  if (!input.trackEvent) {
+    return;
+  }
+  input
+    .trackEvent('step_1_completed', {
+      totalTravelers: input.totalTravelers,
+      totalSelectedSpots: input.totalSelectedSpots,
+      selectedRooms: countPositive(input.selectedRooms),
+      selectedExtras: countPositive(input.selectedExtras),
+    })
+    .catch(() => {});
+}
+
+function countPositive(counts: Record<string, number>): number {
+  return Object.values(counts).filter((count) => count > 0).length;
+}
+
+interface ActionButtonProps {
   bookingStep: 1 | 2;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   buttonColor?: string | null;
   selectedRooms: Record<string, number>;
   selectedExtras: Record<string, number>;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
   setBookingStep: (step: 1 | 2) => void;
-}) {
+}
+
+function ActionButton({
+  bookingStep,
+  totalTravelers,
+  totalBookedPlaces,
+  totalSelectedSpots,
+  buttonColor,
+  selectedRooms,
+  selectedExtras,
+  trackEvent,
+  setBookingStep,
+}: ActionButtonProps) {
   const isStep1Incomplete =
-    bookingStep === 1 && (totalTravelers === 0 || totalSelectedSpots !== totalTravelers);
+    bookingStep === 1 && (totalTravelers === 0 || totalSelectedSpots !== totalBookedPlaces);
 
   const handleClick = () => {
     if (bookingStep !== 1 || isStep1Incomplete) {
       return;
     }
 
-    if (trackEvent) {
-      trackEvent('step_1_completed', {
-        totalTravelers,
-        totalSelectedSpots,
-        selectedRooms: Object.keys(selectedRooms).filter((key) => selectedRooms[key] > 0).length,
-        selectedExtras: Object.keys(selectedExtras).filter((key) => selectedExtras[key] > 0).length,
-      }).catch(() => {});
-    }
+    trackStepOneCompleted({
+      trackEvent,
+      totalTravelers,
+      totalSelectedSpots,
+      selectedRooms,
+      selectedExtras,
+    });
 
     setBookingStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1008,7 +986,7 @@ function TravelersOverviewStep2({
   travelers,
   textColor,
 }: {
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
   travelers: Record<string, number>;
   textColor?: string | null;
 }) {
@@ -1017,7 +995,7 @@ function TravelersOverviewStep2({
       <div className="mb-1 text-lg font-bold" style={{ color: textColor || '#000' }}>
         Aantal reizigers
       </div>
-      {personsList.map((person: PersonConfig) => {
+      {personsList.map((person: PersonTypeConfig) => {
         const count = travelers[person.name] || 0;
         if (count === 0) {
           return null;
@@ -1114,16 +1092,18 @@ function InvoiceLinesTable({
   roomtypes,
   selectedRooms,
   travelers,
+  personTypes,
   extras,
   selectedExtras,
 }: {
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
   travelers: Record<string, number>;
+  personTypes: PersonTypeConfig[];
   extras: Extra[];
   selectedExtras: Record<string, number>;
 }) {
-  const invoiceLines = buildRoomInvoiceLines(roomtypes, selectedRooms, travelers);
+  const invoiceLines = buildRoomInvoiceLines({ roomtypes, selectedRooms, travelers, personTypes });
   const uniqueExtras = deduplicateExtras(extras);
 
   return (
@@ -1173,6 +1153,7 @@ interface PaymentDetailsBlockProps {
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
   travelers: Record<string, number>;
+  personTypes: PersonTypeConfig[];
   extras: Extra[];
   selectedExtras: Record<string, number>;
 }
@@ -1306,6 +1287,7 @@ interface Step1LayoutProps extends SharedLayoutProps {
   onApplyDiscount: () => void;
   bookingStep: 1 | 2;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   setBookingStep: (step: 1 | 2) => void;
 }
@@ -1373,7 +1355,8 @@ interface SharedLayoutProps extends ThemeProps {
   startDate?: string | null;
   endDate?: string | null;
   durationDays: number;
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
@@ -1389,7 +1372,7 @@ interface SharedLayoutProps extends ThemeProps {
 
 function buildSharedProps(params: {
   props: BookingSummaryProps;
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
   subTotal: number;
   discountAmount: number;
   total: number;
@@ -1401,6 +1384,7 @@ function buildSharedProps(params: {
     endDate: props.endDate,
     durationDays: props.durationDays,
     personsList,
+    personTypes: props.personTypes,
     travelers: props.travelers,
     roomtypes: props.roomtypes,
     selectedRooms: props.selectedRooms,
@@ -1444,6 +1428,7 @@ function buildStep1ExtraProps(
     setDiscountError: discount.setDiscountError,
     onApplyDiscount: discount.handleApplyDiscount,
     totalTravelers: props.totalTravelers ?? 0,
+    totalBookedPlaces: props.totalBookedPlaces ?? 0,
     totalSelectedSpots: props.totalSelectedSpots ?? 0,
     setBookingStep: props.setBookingStep,
   };
@@ -1453,7 +1438,7 @@ function buildStep1ExtraProps(
 
 function computeBookingTotals(props: BookingSummaryProps) {
   const {
-    personsConfig,
+    personTypes,
     travelers,
     roomtypes,
     selectedRooms,
@@ -1465,11 +1450,16 @@ function computeBookingTotals(props: BookingSummaryProps) {
     discountAmount,
   } = props;
 
-  const personsList = parsePersonsList(personsConfig);
+  const personsList = activePersonTypes(personTypes);
   const paxCount = Object.values(travelers).reduce((acc, count) => acc + count, 0);
-  const subTotal =
-    calculateRoomsSubtotal(roomtypes, selectedRooms) +
-    calculateExtrasSubtotal(extras, selectedExtras);
+  const { subTotal } = calculateBookingPrices({
+    selectedRooms,
+    selectedExtras,
+    roomtypes,
+    extras,
+    travelers,
+    personTypes,
+  });
   const total = Math.max(0, subTotal - discountAmount);
   const depositAmount =
     depositEnabled && depositPercentage && paymentRegulation === 'deposit'
