@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Card #240 P5: physical rooms take their max_occupancy from the room type's
-// stored `places`, never from the digits in the room type name.
+// Card #240 P5 follow-up: capacity lives ONLY in room_type_counts.places.
+// Generated room_availability rows carry no capacity field at all — the
+// bulk_upsert_room_type_counts RPC payload is the sole place `places` is
+// written, never derived from the digits in a room type name.
 
 const ACCOMMODATION_ID = '00000000-0000-0000-0000-0000000000a1';
 const TRIP_ID = '00000000-0000-0000-0000-0000000000b1';
@@ -9,9 +11,10 @@ const FAMILY_ROOM = 'Familiekamer';
 const FAMILY_ROOM_PLACES = 5;
 
 interface InsertedRoom {
-  room_type: string;
+  accommodation_id: string;
   room_number: string;
-  max_occupancy: number;
+  room_type: string;
+  is_available: boolean;
 }
 
 const insertedRooms: InsertedRoom[] = [];
@@ -78,6 +81,18 @@ function roomsOfType(roomType: string): InsertedRoom[] {
   return insertedRooms.filter((room) => room.room_type === roomType);
 }
 
+const EXPECTED_ROOM_FIELDS = [
+  'accommodation_id',
+  'room_number',
+  'room_type',
+  'is_available',
+].sort();
+
+/** Asserts a generated room carries exactly these fields — no capacity field of any name. */
+function expectNoCapacityField(room: InsertedRoom): void {
+  expect(Object.keys(room).sort()).toEqual(EXPECTED_ROOM_FIELDS);
+}
+
 function upsertCountParams(): Array<Record<string, unknown>> {
   const call = rpcCalls.find((entry) => entry.name === 'bulk_upsert_room_type_counts');
   return (call?.params._param_counts ?? []) as Array<Record<string, unknown>>;
@@ -93,36 +108,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('roomTypeCountsService.upsert — room capacity from places', () => {
-  it('creates rooms for a nameless-capacity room type with its stored places', async () => {
+describe('roomTypeCountsService.upsert — capacity lives only in room_type_counts', () => {
+  it('creates rooms for a nameless-capacity room type with no capacity field', async () => {
     await roomTypeCountsService.upsert(ACCOMMODATION_ID, [
       { room_type: FAMILY_ROOM, count: 2, places: FAMILY_ROOM_PLACES },
     ]);
 
     const rooms = roomsOfType(FAMILY_ROOM);
     expect(rooms).toHaveLength(2);
-    expect(rooms.map((room) => room.max_occupancy)).toEqual([
-      FAMILY_ROOM_PLACES,
-      FAMILY_ROOM_PLACES,
-    ]);
+    rooms.forEach(expectNoCapacityField);
   });
 
-  it('never derives capacity from the digits in the room type name', async () => {
+  it('never writes a capacity field derived from the room type name', async () => {
     await roomTypeCountsService.upsert(ACCOMMODATION_ID, [
       { room_type: '3-persoons', count: 1, places: FAMILY_ROOM_PLACES },
     ]);
 
-    expect(roomsOfType('3-persoons')[0].max_occupancy).toBe(FAMILY_ROOM_PLACES);
+    expectNoCapacityField(roomsOfType('3-persoons')[0]);
   });
 
-  it('keeps a legacy 2-persoons room type on two places', async () => {
+  it('keeps room_number sequencing for a legacy 2-persoons room type', async () => {
     await roomTypeCountsService.upsert(ACCOMMODATION_ID, [
       { room_type: '2-persoons', count: 3, places: 2 },
     ]);
 
     const rooms = roomsOfType('2-persoons');
-    expect(rooms.map((room) => room.max_occupancy)).toEqual([2, 2, 2]);
     expect(rooms.map((room) => room.room_number)).toEqual(['001', '002', '003']);
+    rooms.forEach(expectNoCapacityField);
   });
 
   it('passes the places of every room type to the bulk upsert', async () => {
