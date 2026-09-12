@@ -7,6 +7,7 @@ import type {
   Trip,
   TripAccommodation,
   TripFlight,
+  TripFlightWritePayload,
   TripFormData,
   TripTransport,
   TripWithDetails,
@@ -453,10 +454,7 @@ export const tripService = {
     return (await response.json()) as TripWithDetails;
   },
 
-  async createFlight(
-    tripId: string,
-    flightData: Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>,
-  ): Promise<TripFlight> {
+  async createFlight(tripId: string, flightData: TripFlightWritePayload): Promise<TripFlight> {
     const { data, error } = await supabase
       .from('trip_flights')
       .insert({
@@ -521,7 +519,7 @@ export const tripService = {
 
   async updateFlight(
     flightId: string,
-    flightData: Partial<Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>,
+    flightData: Partial<TripFlightWritePayload>,
   ): Promise<TripFlight> {
     const { data: flight, error: fetchError } = await supabase
       .from('trip_flights')
