@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  bedlessPersonTypeLabels,
+  buildBedlessOccupancySuffix,
+  countBedOccupants,
+} from '@/lib/utils/room-occupancy-label';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
@@ -11,6 +16,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import EditButton from '@/components/ui/EditButton';
 
+import { useOccupancyPersonTypes } from './use-occupancy-person-types';
 import {
   type AccommodationOption,
   MINIMUM_ROOM_PLACES,
@@ -30,23 +36,6 @@ const ROOM_TYPE_OPTIONS = [
   { value: '3-persoons', label: '3-persoons' },
   { value: '4-persoons', label: '4-persoons' },
 ];
-
-function buildOccupancyDisplay(
-  assignments: Array<{ pilgrim?: { room_type_booked?: string | null } }>,
-  maxOccupancy: number,
-): { bedUsers: number; babies: number; maxOccupancy: number } {
-  const bedUsers = assignments.filter(
-    (assignment) =>
-      assignment.pilgrim?.room_type_booked !== null &&
-      assignment.pilgrim?.room_type_booked !== undefined,
-  ).length;
-  const babies = assignments.filter(
-    (assignment) =>
-      assignment.pilgrim?.room_type_booked === null ||
-      assignment.pilgrim?.room_type_booked === undefined,
-  ).length;
-  return { bedUsers, babies, maxOccupancy };
-}
 
 function matchesRoomSearch(room: RoomAvailability, searchTerm: string): boolean {
   if (room.room_number.toLowerCase().includes(searchTerm)) {
@@ -342,6 +331,8 @@ interface RoomListProps {
 }
 
 function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
+  const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
+
   if (filteredRoomAvailability.length === 0) {
     return (
       <div className="col-span-12 py-8 text-center">
@@ -357,7 +348,11 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
   return (
     <>
       {filteredRoomAvailability.map((room) => {
-        const occupancy = buildOccupancyDisplay(room.assignments || [], room.max_occupancy);
+        const assignments = room.assignments ?? [];
+        const bedlessSuffix = buildBedlessOccupancySuffix(
+          bedlessPersonTypeLabels(assignments, personTypeLabelByPilgrimId),
+          personTypes,
+        );
         return (
           <div key={room.id} className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2">
             <div className="col-span-2 text-center text-gray-800">{room.room_number}</div>
@@ -371,12 +366,8 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
               ))}
             </div>
             <div className="col-span-2 text-center text-gray-800">
-              {occupancy.bedUsers}/{occupancy.maxOccupancy}
-              {occupancy.babies > 0 && (
-                <span className="ml-1 text-gray-500">
-                  + {occupancy.babies} {occupancy.babies === 1 ? 'baby' : "baby's"}
-                </span>
-              )}
+              {countBedOccupants(assignments)}/{room.max_occupancy}
+              {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
             </div>
           </div>
         );
