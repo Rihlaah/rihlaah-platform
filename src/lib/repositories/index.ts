@@ -4,6 +4,8 @@ export { organizationService, organizationWithOrganizersService } from './organi
 export { organizerService } from './organizer-repository';
 export { pilgrimService } from './pilgrim-repository';
 export { accommodationService } from './reference/accommodation-repository';
+export { airlineService } from './reference/airline-repository';
+export { airportService } from './reference/airport-repository';
 export { cityService } from './reference/city-repository';
 export {
   roomAssignmentService,

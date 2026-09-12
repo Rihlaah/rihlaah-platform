@@ -159,6 +159,16 @@ export const queryKeys = {
     orgBooking: (organizationId: string) => ['settings', 'org-booking', organizationId] as const,
   },
 
+  airports: {
+    root: ['airports'] as const,
+    active: () => ['airports', 'active'] as const,
+  },
+
+  airlines: {
+    root: ['airlines'] as const,
+    active: () => ['airlines', 'active'] as const,
+  },
+
   cities: {
     root: ['cities'] as const,
     active: () => ['cities', 'active'] as const,

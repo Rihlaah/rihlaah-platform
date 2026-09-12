@@ -6,26 +6,47 @@ import { useRouter } from 'next/navigation';
 import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
 import { lookupFlightAction } from '@/lib/actions/flight-lookup';
-import { airlines, airports } from '@/lib/constants/airports';
 import { guideService, tripService } from '@/lib/database';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
+import {
+  airlineOptions,
+  airportLabel,
+  airportOptions,
+  matchAirlineIdByName,
+  matchAirportIdByLabel,
+  nonEmptyFlightReferenceIds,
+  withPlaceholderOption,
+} from '@/lib/utils/flight-options';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
-import { useActiveAccommodations, useActiveCities } from '@/hooks/queries/useReferenceData';
+import {
+  useActiveAccommodations,
+  useActiveAirlines,
+  useActiveAirports,
+  useActiveCities,
+} from '@/hooks/queries/useReferenceData';
 import { useCreateTrip } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import { resolveSubmitError } from './submit-error';
 
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
-import type { Guide, TripFormData } from '@/lib/types';
+import type { Airline, Airport, Guide, TripFlightWritePayload, TripFormData } from '@/lib/types';
 
 // Definieer eerst een losse type voor de form data van een vlucht segment
 export interface FlightSegmentData {
   flight_type: string;
   flight_number: string;
+  /**
+   * Reference ids ('' = nothing selected). These are what gets saved; the
+   * text fields below mirror the chosen option's label because the step-5
+   * timeline preview and the transport route names read them.
+   */
+  departure_airport_id: string;
+  arrival_airport_id: string;
+  airline_id: string;
   departure_airport: string;
   airline: string;
   departure_time: string;
@@ -357,44 +378,32 @@ function calculateTripDays(start_date: string, end_date: string): number {
   return Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
-interface FlightPayload {
-  flight_type: 'heen' | 'terug';
-  leg_order: number;
-  connection_type: 'direct' | 'met_overstap';
-  airline: string;
-  flight_number: string;
-  departure_time: string;
-  departure_airport: string;
-  arrival_airport: string;
-  arrival_time: string;
-}
-
+// The airport/airline text columns are never sent: a database trigger derives
+// them from the reference ids. An unselected id is omitted rather than nulled.
 function buildFlightPayload(
   segment: FlightSegmentData,
   direction: 'heen' | 'terug',
   legIndex: number,
-): FlightPayload {
+): TripFlightWritePayload {
   return {
     flight_type: direction,
     leg_order: legIndex + 1,
     connection_type: segment.flight_type === 'Direct' ? 'direct' : 'met_overstap',
-    airline: segment.airline,
     flight_number: segment.flight_number,
     departure_time: segment.departure_time,
-    departure_airport: segment.departure_airport,
-    arrival_airport: segment.arrival_airport,
     arrival_time: segment.arrival_time,
+    ...nonEmptyFlightReferenceIds(segment),
   };
 }
 
 function isFlightSegmentEmpty(segment: FlightSegmentData): boolean {
   return (
     !segment.flight_number &&
-    !segment.airline &&
+    !segment.airline_id &&
     !segment.departure_time &&
     !segment.arrival_time &&
-    !segment.departure_airport &&
-    !segment.arrival_airport
+    !segment.departure_airport_id &&
+    !segment.arrival_airport_id
   );
 }
 
@@ -416,11 +425,11 @@ function isFlightSegmentComplete(segment: FlightSegmentData): boolean {
   return Boolean(
     segment.flight_number.trim() &&
     segment.flight_type &&
-    segment.departure_airport &&
-    segment.arrival_airport &&
+    segment.departure_airport_id &&
+    segment.arrival_airport_id &&
     segment.departure_time &&
     segment.arrival_time &&
-    segment.airline,
+    segment.airline_id,
   );
 }
 
@@ -972,13 +981,27 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
   );
 }
 
+// Small boolean helpers kept out of NieuweReisPage's own body so its
+// complexity stays isolated from the render functions below it.
+function isReferenceDataLoading(citiesPending: boolean, accommodationsPending: boolean): boolean {
+  return citiesPending || accommodationsPending;
+}
+
+function isPageLoading(
+  userPending: boolean,
+  organizationId: string | undefined,
+  guidesLoaded: boolean,
+): boolean {
+  return userPending || (!!organizationId && !guidesLoaded);
+}
+
 export default function NieuweReisPage() {
   const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
   const createTrip = useCreateTrip();
   const { data: cities = [], isPending: citiesPending } = useActiveCities();
   const { data: accommodations = [], isPending: accommodationsPending } = useActiveAccommodations();
-  const referenceDataLoading = citiesPending || accommodationsPending;
+  const referenceDataLoading = isReferenceDataLoading(citiesPending, accommodationsPending);
   const [guides, setGuides] = useState<Guide[]>([]);
   const [guidesLoaded, setGuidesLoaded] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
@@ -986,7 +1009,7 @@ export default function NieuweReisPage() {
   const [error, setError] = useState<string | null>(null);
 
   const organizationId = user?.organization_id;
-  const loading = userPending || (!!organizationId && !guidesLoaded);
+  const loading = isPageLoading(userPending, organizationId, guidesLoaded);
 
   const [formData, setFormData] = useState<TripCreationData>({
     trip_name: '',
@@ -1019,6 +1042,9 @@ export default function NieuweReisPage() {
       {
         flight_type: 'Direct',
         flight_number: '',
+        departure_airport_id: '',
+        arrival_airport_id: '',
+        airline_id: '',
         departure_airport: '',
         airline: '',
         departure_time: '',
@@ -1031,6 +1057,9 @@ export default function NieuweReisPage() {
       {
         flight_type: 'Direct',
         flight_number: '',
+        departure_airport_id: '',
+        arrival_airport_id: '',
+        airline_id: '',
         departure_airport: '',
         airline: '',
         departure_time: '',
@@ -1048,6 +1077,13 @@ export default function NieuweReisPage() {
   });
 
   useDashboardGuard();
+
+  // Airport/airline reference data. A failed fetch degrades to an empty list:
+  // the selects then only carry the placeholder plus the current value.
+  const { data: airportList, isLoading: isLoadingAirports } = useActiveAirports();
+  const { data: airlineList, isLoading: isLoadingAirlines } = useActiveAirlines();
+  const airports: Airport[] = airportList ?? [];
+  const airlines: Airline[] = airlineList ?? [];
 
   // Load guides for this organization. No matching query hook: useGuides
   // returns an enriched (per-guide group lookup) projection with a different
@@ -1237,6 +1273,45 @@ export default function NieuweReisPage() {
     });
   };
 
+  const applyFlightSegmentPatch = (
+    type: 'heen' | 'terug',
+    index: number,
+    patch: Partial<FlightSegmentData>,
+  ) => {
+    const flightKey = type === 'heen' ? 'heenvlucht' : 'terugvlucht';
+    setFormData((prev) => {
+      const newFlights = prev[flightKey].map((flight, segmentIndex) =>
+        segmentIndex === index ? { ...flight, ...patch } : flight,
+      );
+      return { ...prev, [flightKey]: newFlights };
+    });
+  };
+
+  interface AirportChangeParams {
+    type: 'heen' | 'terug';
+    index: number;
+    field: 'departure_airport' | 'arrival_airport';
+    airportId: string;
+  }
+
+  // The id is what gets saved; the label is mirrored into the legacy text
+  // field because the step-5 preview and transport route names read it.
+  const handleAirportChange = ({ type, index, field, airportId }: AirportChangeParams) => {
+    const selected = airports.find((airport) => airport.id === airportId);
+    applyFlightSegmentPatch(type, index, {
+      [`${field}_id`]: airportId,
+      [field]: selected ? airportLabel(selected) : '',
+    });
+  };
+
+  const handleAirlineChange = (type: 'heen' | 'terug', index: number, airlineId: string) => {
+    const selected = airlines.find((airline) => airline.id === airlineId);
+    applyFlightSegmentPatch(type, index, {
+      airline_id: airlineId,
+      airline: selected?.name ?? '',
+    });
+  };
+
   const addFlightSegment = (type: 'heen' | 'terug') => {
     setFormData((prev) => {
       const flights = prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht'];
@@ -1246,6 +1321,9 @@ export default function NieuweReisPage() {
       const newSegment: FlightSegmentData = {
         flight_type: '',
         flight_number: '',
+        departure_airport_id: lastFlight?.arrival_airport_id || '',
+        arrival_airport_id: '',
+        airline_id: '',
         departure_airport: lastFlight?.arrival_airport || '',
         airline: '',
         departure_time: '',
@@ -1277,23 +1355,20 @@ export default function NieuweReisPage() {
     });
   };
 
+  // Providers return free text. It is mapped onto reference ids by exact
+  // (trimmed, case-insensitive) label match; an unmatched name leaves the id
+  // empty for the user to pick, while the returned text is kept for display.
   const applyFetchedFlightData = (type: 'heen' | 'terug', index: number, data: FlightData) => {
-    const flightKey = type === 'heen' ? 'heenvlucht' : 'terugvlucht';
-    setFormData((prev) => {
-      const newFlights = prev[flightKey].map((flight, legIndex) =>
-        legIndex === index
-          ? {
-              ...flight,
-              airline: data.airline || '',
-              departure_airport: data.departure_airport || '',
-              arrival_airport: data.arrival_airport || '',
-              departure_time: data.departure_time || '',
-              arrival_time: data.arrival_time || '',
-              flight_type: data.flight_type === 'direct' ? 'Direct' : 'Met overstap',
-            }
-          : flight,
-      );
-      return { ...prev, [flightKey]: newFlights };
+    applyFlightSegmentPatch(type, index, {
+      airline_id: matchAirlineIdByName(airlines, data.airline),
+      departure_airport_id: matchAirportIdByLabel(airports, data.departure_airport),
+      arrival_airport_id: matchAirportIdByLabel(airports, data.arrival_airport),
+      airline: data.airline || '',
+      departure_airport: data.departure_airport || '',
+      arrival_airport: data.arrival_airport || '',
+      departure_time: data.departure_time || '',
+      arrival_time: data.arrival_time || '',
+      flight_type: data.flight_type === 'direct' ? 'Direct' : 'Met overstap',
     });
   };
 
@@ -1747,6 +1822,26 @@ export default function NieuweReisPage() {
     const defaultDate = type === 'heen' ? formData.start_date : formData.end_date;
     const singleFlightLabel = type === 'heen' ? 'Heenvlucht' : 'Terugvlucht';
     const labelTitle = flightList.length > 1 ? `Vlucht ${index + 1}` : singleFlightLabel;
+    const airportPlaceholder = isLoadingAirports ? 'Laden…' : 'Selecteer luchthaven';
+    const airlinePlaceholder = isLoadingAirlines ? 'Laden…' : 'Selecteer airline';
+    const departureAirportChoices = withPlaceholderOption(
+      airportOptions(airports, {
+        id: segment.departure_airport_id,
+        label: segment.departure_airport,
+      }),
+      airportPlaceholder,
+    );
+    const arrivalAirportChoices = withPlaceholderOption(
+      airportOptions(airports, {
+        id: segment.arrival_airport_id,
+        label: segment.arrival_airport,
+      }),
+      airportPlaceholder,
+    );
+    const airlineChoices = withPlaceholderOption(
+      airlineOptions(airlines, { id: segment.airline_id, label: segment.airline }),
+      airlinePlaceholder,
+    );
     return (
       <div key={index} className="mb-4 rounded-lg border border-gray-200 p-4">
         <div className="mb-4 flex items-center justify-between">
@@ -1815,21 +1910,21 @@ export default function NieuweReisPage() {
           <div>
             <label className="mb-2 block text-lg text-gray-700">Vertrek luchthaven</label>
             <select
-              value={segment.departure_airport}
+              value={segment.departure_airport_id}
+              disabled={isLoadingAirports}
               onChange={(e) =>
-                handleFlightChange({
+                handleAirportChange({
                   type,
                   index,
                   field: 'departure_airport',
-                  value: e.target.value,
+                  airportId: e.target.value,
                 })
               }
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="">Selecteer luchthaven</option>
-              {airports.map((airport) => (
-                <option key={airport.value} value={airport.value}>
-                  {airport.label}
+              {departureAirportChoices.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
                 </option>
               ))}
             </select>
@@ -1837,16 +1932,21 @@ export default function NieuweReisPage() {
           <div>
             <label className="mb-2 block text-lg text-gray-700">Aankomst luchthaven</label>
             <select
-              value={segment.arrival_airport}
+              value={segment.arrival_airport_id}
+              disabled={isLoadingAirports}
               onChange={(e) =>
-                handleFlightChange({ type, index, field: 'arrival_airport', value: e.target.value })
+                handleAirportChange({
+                  type,
+                  index,
+                  field: 'arrival_airport',
+                  airportId: e.target.value,
+                })
               }
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="">Selecteer luchthaven</option>
-              {airports.map((airport) => (
-                <option key={airport.value} value={airport.value}>
-                  {airport.label}
+              {arrivalAirportChoices.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
                 </option>
               ))}
             </select>
@@ -1882,16 +1982,14 @@ export default function NieuweReisPage() {
           <div>
             <label className="mb-2 block text-lg text-gray-700">Airline</label>
             <select
-              value={segment.airline}
-              onChange={(e) =>
-                handleFlightChange({ type, index, field: 'airline', value: e.target.value })
-              }
+              value={segment.airline_id}
+              disabled={isLoadingAirlines}
+              onChange={(e) => handleAirlineChange(type, index, e.target.value)}
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="">Selecteer airline</option>
-              {airlines.map((airline) => (
-                <option key={airline.value} value={airline.value}>
-                  {airline.label}
+              {airlineChoices.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
                 </option>
               ))}
             </select>
