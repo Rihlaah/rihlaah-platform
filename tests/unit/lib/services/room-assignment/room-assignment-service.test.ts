@@ -8,11 +8,12 @@ const roomAvailabilityRows = [
     id: 'room-1',
     room_number: '101',
     room_type: '2-persoons',
-    max_occupancy: 2,
     gender_type: null,
     accommodation_id: ACCOMMODATION_ID,
   },
 ];
+
+const roomTypeCountRows = [{ room_type: '2-persoons', places: 2 }];
 
 const tripPilgrimRows = [
   {
@@ -64,6 +65,19 @@ function makeRoomAssignmentsBuilder() {
   };
 }
 
+const roomTypeCountsSelectMock = vi.fn();
+
+function makeRoomTypeCountsBuilder() {
+  return {
+    select: (columns: string) => {
+      roomTypeCountsSelectMock(columns);
+      return {
+        eq: () => Promise.resolve({ data: roomTypeCountRows, error: null }),
+      };
+    },
+  };
+}
+
 function makeTripPilgrimsBuilder() {
   return {
     select: () => ({
@@ -82,6 +96,9 @@ const fromMock = vi.fn((table: string) => {
   if (table === 'trip_pilgrims') {
     return makeTripPilgrimsBuilder();
   }
+  if (table === 'room_type_counts') {
+    return makeRoomTypeCountsBuilder();
+  }
   throw new Error(`Unexpected table in test: ${table}`);
 });
 
@@ -96,6 +113,7 @@ beforeEach(() => {
   deleteInMock.mockClear();
   insertAssignmentsMock.mockClear();
   updateGenderTypeMock.mockClear();
+  roomTypeCountsSelectMock.mockClear();
   fromMock.mockClear();
 });
 
@@ -128,5 +146,11 @@ describe('performAutomaticRoomAssignment', () => {
     await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
 
     expect(updateGenderTypeMock).toHaveBeenCalledWith({ gender_type: 'Female' }, 'room-1');
+  });
+
+  it('reads the stored places per room type instead of parsing room type names', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    expect(roomTypeCountsSelectMock).toHaveBeenCalledWith('room_type, places');
   });
 });

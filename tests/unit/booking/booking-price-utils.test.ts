@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
+
 import {
   buildUniqueExtrasMap,
   calculateBookingPrices,
@@ -89,7 +91,7 @@ describe('calculateExtrasTotal', () => {
 describe('calculateBookingPrices', () => {
   const roomtypes: RoomTypeItem[] = [{ id: 'room-1', price_per_person: 1500 }];
 
-  it('always returns discount = 0 (discounts are computed server-side)', () => {
+  it('returns discount = 0 when there are no person-type discount rules', () => {
     const result = calculateBookingPrices({
       selectedRooms: { 'room-1': 1 },
       selectedExtras: {},
@@ -100,6 +102,21 @@ describe('calculateBookingPrices', () => {
     expect(result.discount).toBe(0);
     expect(result.subTotal).toBe(1500);
     expect(result.total).toBe(1500);
+  });
+
+  // Card #240 follow-up: DemoTravelBookingPage.tsx and BookingSummary.tsx
+  // both feed `subTotal - discount` (not the gross subTotal) into the
+  // discount-code validation base (min-amount/percentage promo math). With
+  // no person-type discount that base is unchanged from subTotal.
+  it('the discount-code validation base (subTotal - discount) equals subTotal with no person discount', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { 'room-1': 1 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+    });
+
+    expect(result.subTotal - result.discount).toBe(result.subTotal);
   });
 
   it('adds the extras total on top of the rooms total', () => {
@@ -115,5 +132,127 @@ describe('calculateBookingPrices', () => {
 
     expect(result.subTotal).toBe(3100); // 2 * 1500 + 2 * 50
     expect(result.total).toBe(3100);
+  });
+
+  it('leaves the totals unchanged for the legacy config (every rule "none")', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { 'room-1': 3 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+      travelers: { Volwassenen: 2, Kinderen: 1, "Baby's": 1 },
+      personTypes: DEFAULT_PERSON_TYPES,
+    });
+
+    expect(result.personsAmount).toBe(0);
+    expect(result.personsDiscountAmount).toBe(0);
+    expect(result.discount).toBe(0);
+    expect(result.subTotal).toBe(4500);
+    expect(result.total).toBe(4500);
+  });
+});
+
+// Card #240 §8: Volwassen none/1, "Kinderen zonder bed" fixed 1375/0,
+// "Kind met bed" discount 125/1, Baby fixed 350/0 — 2 adults + 1 child with
+// a bed + 1 child without + 1 baby in a 2-persoons x2 and 1-persoons x1.
+describe('calculateBookingPrices with price rules (card #240 §8)', () => {
+  const personTypes: PersonTypeConfig[] = [
+    { name: 'Volwassen', active: true, price_rule: { kind: 'none' }, room_places: 1 },
+    {
+      name: 'Kinderen zonder bed',
+      active: true,
+      price_rule: { kind: 'fixed', amount: 1375 },
+      room_places: 0,
+    },
+    {
+      name: 'Kind met bed',
+      active: true,
+      price_rule: { kind: 'discount', amount: 125 },
+      room_places: 1,
+    },
+    { name: 'Baby', active: true, price_rule: { kind: 'fixed', amount: 350 }, room_places: 0 },
+  ];
+
+  const roomtypes: RoomTypeItem[] = [
+    { id: 'single', room_type: '1-persoons', price_per_person: 2675, places: 1 },
+    { id: 'double', room_type: '2-persoons', price_per_person: 1925, places: 2 },
+  ];
+
+  const travelers = {
+    Volwassen: 2,
+    'Kind met bed': 1,
+    'Kinderen zonder bed': 1,
+    Baby: 1,
+  };
+
+  it('splits the totals into rooms, person charges and person discounts', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { double: 2, single: 1 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+      travelers,
+      personTypes,
+    });
+
+    expect(result.roomsAmount).toBe(6525);
+    expect(result.personsAmount).toBe(1725);
+    expect(result.personsDiscountAmount).toBe(125);
+    expect(result.total).toBe(8125);
+  });
+
+  // Subtotaal is gross of the person discount (rooms + fixed person charges,
+  // no extras here); Korting carries the discount; Totaal is unchanged.
+  it('splits subTotal (gross) and discount (Korting) so subTotal - discount = total', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { double: 2, single: 1 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+      travelers,
+      personTypes,
+    });
+
+    expect(result.subTotal).toBe(8250); // 6525 rooms + 1725 fixed person charges
+    expect(result.discount).toBe(125);
+    expect(result.total).toBe(8125);
+  });
+
+  // Card #240 follow-up: the discount-code validation base DemoTravelBookingPage.tsx
+  // and BookingSummary.tsx pass to useDiscountValidation is subTotal - discount
+  // (the amount due BEFORE any promo code), not the gross subTotal -- so a
+  // "Kind met bed" person discount doesn't loosen the promo's minimum-amount
+  // or percentage math.
+  it('the discount-code validation base (subTotal - discount) excludes person-type discounts', () => {
+    const result = calculateBookingPrices({
+      selectedRooms: { double: 2, single: 1 },
+      selectedExtras: {},
+      roomtypes,
+      extras: [],
+      travelers,
+      personTypes,
+    });
+
+    expect(result.subTotal - result.discount).toBe(8125);
+  });
+
+  it('adds extras on top of the person charges', () => {
+    const extras: ExtraItem[] = [
+      { code: 'lunch', price_per_person: 50, price_type: 'per_person', is_active: true },
+    ];
+
+    const result = calculateBookingPrices({
+      selectedRooms: { double: 2, single: 1 },
+      selectedExtras: { 'extra-0-lunch': 2 },
+      roomtypes,
+      extras,
+      travelers,
+      personTypes,
+    });
+
+    expect(result.extrasAmount).toBe(100);
+    expect(result.subTotal).toBe(8350);
+    expect(result.discount).toBe(125);
+    expect(result.total).toBe(8225);
   });
 });

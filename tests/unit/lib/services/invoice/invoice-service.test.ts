@@ -66,6 +66,10 @@ function makeQueryBuilder(table: string) {
     select: () => builder,
     eq: () => builder,
     single: () => Promise.resolve(resolveSingle(table)),
+    // Used by fetchPersonTypesForTrip's organization/trip settings lookups;
+    // any table not covered by resolveSingle resolves to { data: null }, so
+    // resolveBookingPersonTypes falls back to DEFAULT_PERSON_TYPES.
+    maybeSingle: () => Promise.resolve(resolveSingle(table)),
     then: (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
       Promise.resolve(resolveAwait(table)).then(onFulfilled, onRejected),
   };
@@ -159,5 +163,36 @@ describe('emailInvoiceToCustomer credit note lines (TC-PAY-07)', () => {
     const callArgs = sendBrandedInvoiceEmailMock.mock.calls[0][0];
     expect(callArgs.isCreditNote).toBe(false);
     expect(callArgs.lines[0].description).not.toContain('Creditering factuur');
+  });
+});
+
+// Card #240 P3: pilgrims flow through the shared booking-line builder, using
+// DEFAULT_PERSON_TYPES for a legacy booking (person_types_snapshot NULL, no
+// organization/trip config) — exercises the fetchBookingData → resolveBookingPersonTypes
+// → generateInvoiceLines wiring end to end.
+describe('emailInvoiceToCustomer pilgrim-derived lines (card #240 P3)', () => {
+  it('builds room and roomless lines for a legacy booking with no person-type config', async () => {
+    invoice = { ...invoice!, type: 'invoice', total_amount: 1925 };
+    booking = {
+      ...booking!,
+      room_selection: [{ room_type_label: 'Standaard', unit_price_per_person: 1925 }],
+    };
+    allPilgrims = [
+      { person_type_label: 'Volwassenen', preferred_roomtype: 'Standaard' },
+      { person_type_label: "Baby's", preferred_roomtype: null },
+    ];
+    const { emailInvoiceToCustomer } = await importService();
+
+    await emailInvoiceToCustomer({
+      bookingId: 'bk-1',
+      invoiceId: 'inv-1',
+      pdfBase64: Buffer.from('test pdf').toString('base64'),
+    });
+
+    const callArgs = sendBrandedInvoiceEmailMock.mock.calls[0][0];
+    expect(callArgs.lines).toEqual([
+      { description: 'Volwassene - Standaard', quantity: 1, unitPrice: 1925, total: 1925 },
+      { description: 'Baby (op kamer bij ouders)', quantity: 1, unitPrice: 0, total: 0 },
+    ]);
   });
 });
