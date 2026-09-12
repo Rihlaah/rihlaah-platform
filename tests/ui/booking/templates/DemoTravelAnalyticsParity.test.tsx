@@ -25,7 +25,15 @@ describe('DemoTravel template analytics parity', () => {
 
     render(
       <DemoTravelPersons
-        personsConfig={[{ name: 'Volwassenen', active: true, sortOrder: 1 }]}
+        personTypes={[
+          {
+            name: 'Volwassenen',
+            active: true,
+            sortOrder: 1,
+            price_rule: { kind: 'none' },
+            room_places: 1,
+          },
+        ]}
         travelers={{ Volwassenen: 1 }}
         updateTraveler={updateTraveler}
         isSoldOut={false}
@@ -48,7 +56,15 @@ describe('DemoTravel template analytics parity', () => {
 
     render(
       <DemoTravelPersons
-        personsConfig={[{ name: 'Volwassenen', active: true, sortOrder: 1 }]}
+        personTypes={[
+          {
+            name: 'Volwassenen',
+            active: true,
+            sortOrder: 1,
+            price_rule: { kind: 'none' },
+            room_places: 1,
+          },
+        ]}
         travelers={{ Volwassenen: 1 }}
         updateTraveler={updateTraveler}
         isSoldOut={false}
@@ -143,7 +159,15 @@ describe('DemoTravel template analytics parity', () => {
       startDate: '2026-10-01',
       endDate: '2026-10-10',
       durationDays: 9,
-      personsConfig: [{ name: 'Volwassenen', active: true, sortOrder: 1 }],
+      personTypes: [
+        {
+          name: 'Volwassenen',
+          active: true,
+          sortOrder: 1,
+          price_rule: { kind: 'none' },
+          room_places: 1,
+        },
+      ],
       travelers: { Volwassenen: 2 },
       roomtypes: [],
       selectedRooms: {},
@@ -152,6 +176,7 @@ describe('DemoTravel template analytics parity', () => {
       depositEnabled: true,
       depositPercentage: 30,
       totalTravelers: 2,
+      totalBookedPlaces: 2,
       totalSelectedSpots: 2,
       bookingStep: 1,
       setBookingStep: vi.fn(),

@@ -2,16 +2,12 @@
 
 import React from 'react';
 
-interface PersonConfig {
-  name: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
+import type { PersonTypeConfig } from '@/lib/types/person-type';
+
+import { priceRuleLabel } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 
 interface MobilePersonsStepProps {
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
   travelers: Record<string, number>;
   updateTraveler: (name: string, delta: number) => void;
   isSoldOut: boolean;
@@ -99,6 +95,15 @@ function VerticalCounter({
   );
 }
 
+// Whole euros with a Dutch thousands separator, matching the desktop
+// persons section ("Vaste prijs € 1.375").
+function formatRuleAmount(amount: number): string {
+  return new Intl.NumberFormat('nl-NL', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 function PersonRow({
   person,
   currentValue,
@@ -106,17 +111,19 @@ function PersonRow({
   isSoldOut,
   backgroundColor,
 }: {
-  person: PersonConfig;
+  person: PersonTypeConfig;
   currentValue: number;
   updateTraveler: (name: string, delta: number) => void;
   isSoldOut: boolean;
   backgroundColor: string;
 }) {
+  const ruleLabel = priceRuleLabel(person.price_rule, formatRuleAmount);
   return (
     <div className="mx-4 mb-3 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
       <div>
         <div className="font-bold text-gray-900">{person.name}</div>
         {person.description && <div className="text-xs text-gray-500">{person.description}</div>}
+        {ruleLabel && <div className="text-xs font-medium text-gray-700">{ruleLabel}</div>}
       </div>
       <VerticalCounter
         value={currentValue}
@@ -155,4 +162,4 @@ export default function MobilePersonsStep({
   );
 }
 
-export type { MobilePersonsStepProps, PersonConfig };
+export type { MobilePersonsStepProps };

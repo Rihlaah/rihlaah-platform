@@ -1,10 +1,9 @@
 'use client';
 
-import { parseActivePersons } from './DemoTravelSummary';
+import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+
 import { DT_CHECKOUT_CARD_CLASS, DT_CHECKOUT_CARD_SHADOW, DT_COLORS } from './DemoTravelTheme';
 import { formatRoomTypeName } from './DemoTravelUi';
-
-import type { PersonConfig } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 
 import {
   buildUniqueExtrasMap,
@@ -15,7 +14,7 @@ import {
 
 export interface DemoTravelOrderPanelProps {
   tripName: string;
-  personsConfig: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
@@ -58,7 +57,7 @@ function isDeposit(props: DemoTravelOrderPanelProps): boolean {
 }
 
 function personRows(props: DemoTravelOrderPanelProps): OrderRow[] {
-  return parseActivePersons(props.personsConfig)
+  return activePersonTypes(props.personTypes)
     .filter((person) => (props.travelers[person.name] || 0) > 0)
     .map((person) => ({ label: `${person.name}:`, value: String(props.travelers[person.name]) }));
 }
@@ -114,14 +113,34 @@ function paymentRows(props: DemoTravelOrderPanelProps, total: number): OrderRow[
   ];
 }
 
-function buildRows(props: DemoTravelOrderPanelProps, total: number): OrderRow[] {
+// The reference lists the person-type discount (e.g. "Kind met bed") as its
+// own "Korting:" row after the extras, printing a whole amount without
+// decimals ("€125"); the cream box below is then net of it (card #241).
+function formatDiscountRowAmount(amount: number): string {
+  return Number.isInteger(amount) ? `€${amount}` : formatRowAmount(amount);
+}
+
+function discountRows(personsDiscountAmount: number): OrderRow[] {
+  if (personsDiscountAmount <= 0) {
+    return [];
+  }
+  return [{ label: 'Korting:', value: formatDiscountRowAmount(personsDiscountAmount) }];
+}
+
+interface OrderAmounts {
+  personsDiscountAmount: number;
+  total: number;
+}
+
+function buildRows(props: DemoTravelOrderPanelProps, amounts: OrderAmounts): OrderRow[] {
   const travelerCount = Object.values(props.travelers).reduce((sum, count) => sum + count, 0);
   return [
     ...personRows(props),
     { label: 'Aantal reizigers:', value: String(travelerCount) },
     ...roomRows(props),
     ...extraRows(props),
-    ...paymentRows(props, total),
+    ...discountRows(amounts.personsDiscountAmount),
+    ...paymentRows(props, amounts.total),
   ];
 }
 
@@ -164,16 +183,11 @@ function TotalsRow({
   );
 }
 
-// With a deposit the reference's totals box holds what is charged now, so
-// both amounts are scaled by the deposit fraction (card #228).
-function totalsBoxAmounts(props: DemoTravelOrderPanelProps, subTotal: number) {
-  if (!isDeposit(props)) {
-    return { subTotal, discountAmount: props.discountAmount };
-  }
-  const fraction = (props.depositPercentage as number) / 100;
-  return { subTotal: subTotal * fraction, discountAmount: props.discountAmount * fraction };
-}
-
+// Cream totals box: Subtotaal is already net of the person-type discounts
+// (they have their own "Korting:" row above, like the reference), Korting is
+// the promo code only, and the box always holds the full trip amounts
+// whatever the payment option -- the deposit due now is one of the rows
+// above, not a scaled-down box (card #241).
 function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmount: number }) {
   return (
     <div
@@ -192,12 +206,18 @@ function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmo
 // "Je boeking" card of the reference checkout (card #225): the trip line
 // with its "× 1" quantity, the dt/dd selection rows and the totals box.
 export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
-  const { subTotal } = calculateBookingPrices({
+  const { subTotal: grossSubTotal, discount: personsDiscountAmount } = calculateBookingPrices({
     selectedRooms: props.selectedRooms,
     selectedExtras: props.selectedExtras,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    travelers: props.travelers,
+    personTypes: props.personTypes,
   });
+  // The reference's Subtotaal is net of the person-type discounts; the promo
+  // code (props.discountAmount, validated against this same net amount in
+  // DemoTravelBookingPage) comes off after that.
+  const subTotal = grossSubTotal - personsDiscountAmount;
   const total = subTotal - props.discountAmount;
 
   return (
@@ -218,11 +238,11 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
         </span>
       </p>
       <div className="mt-7 pr-10 pb-[18px]">
-        {buildRows(props, total).map((row) => (
+        {buildRows(props, { personsDiscountAmount, total }).map((row) => (
           <OrderRowLine key={row.label} row={row} />
         ))}
       </div>
-      <TotalsBox {...totalsBoxAmounts(props, subTotal)} />
+      <TotalsBox subTotal={subTotal} discountAmount={props.discountAmount} />
     </aside>
   );
 }

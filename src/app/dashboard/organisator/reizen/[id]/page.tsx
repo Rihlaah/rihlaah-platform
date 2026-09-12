@@ -21,6 +21,11 @@ import {
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import {
+  normalizePersonType,
+  parsePersonsConfig,
+  validatePersonType,
+} from '@/lib/types/person-type';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -34,6 +39,8 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
+import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
@@ -60,12 +67,13 @@ import type {
   TripFlight,
   TripWithDetails,
 } from '@/lib/types';
+import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 
 interface RoomOccupancyRoom {
   id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
+  places: number;
   current_occupancy: number;
   is_fully_occupied: boolean;
 }
@@ -141,15 +149,6 @@ interface RoomConfigTemplate {
   id?: string;
 }
 
-interface PersonConfigItem {
-  id?: string;
-  name?: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
-
 interface ExtraConfigItem {
   id?: string;
   name?: string;
@@ -191,7 +190,7 @@ interface HotelOption {
 interface SavePayload {
   room_types?: RoomConfigTemplate[];
   roomtypes_config_override?: RoomConfigTemplate[];
-  persons_config_override?: PersonConfigItem[];
+  persons_config_override?: PersonTypeConfigInput[];
   extras_config_override?: ExtraConfigItem[];
   faq?: FaqItem[];
   [key: string]: unknown;
@@ -210,8 +209,7 @@ interface BookingEditRecord extends Record<string, unknown> {
   extras_config_override?: any[];
   longinfo_override?: string;
   faq_override?: FaqItem[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  persons_config_override?: any[];
+  persons_config_override?: PersonTypeConfigInput[];
   deposit_enabled?: boolean;
   deposit_percentage?: number | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -370,6 +368,86 @@ function collectBookableRoomTypes(
 
   const matched = ROOM_TYPES_BOOKED_ALLOWED.filter((roomType) => bookableTypes.has(roomType));
   return matched.length > 0 ? matched : [...ROOM_TYPES_BOOKED_ALLOWED];
+}
+
+function resolveTripPersonSortOrder(person: PersonTypeConfigInput, fallback: number): number {
+  if (person.sortOrder !== undefined) {
+    return person.sortOrder;
+  }
+  if (person.order !== undefined) {
+    return person.order;
+  }
+  return fallback;
+}
+
+/**
+ * Normalizes the trip's "Personen" override (or the org default it starts
+ * from) into fully-populated rows for the editor: legacy items without
+ * `price_rule`/`room_places`/`label_singular` get the shared defaults from
+ * `normalizePersonType`, on top of this page's existing id/sortOrder
+ * handling for the edit-table.
+ */
+export function normalizeTripPersonsConfig(rawConfig: unknown): PersonTypeConfigInput[] {
+  const parsed = parsePersonsConfig(rawConfig) ?? [];
+  return parsed.map((person, index) => {
+    const normalized = normalizePersonType(person);
+    return {
+      ...normalized,
+      id: person.id || `person_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+      description: person.description || '',
+      active: person.active !== undefined ? person.active : true,
+      sortOrder: resolveTripPersonSortOrder(normalized, index),
+      order: person.order !== undefined ? person.order : index,
+    };
+  });
+}
+
+/** True when every row passes `validatePersonType` — gates the Personen section save. */
+export function tripPersonsAreValid(persons: PersonTypeConfigInput[]): boolean {
+  return persons.every((person) => validatePersonType(person).length === 0);
+}
+
+function parseRoomTypePrice(priceValue: unknown): number | undefined {
+  if (priceValue === undefined || priceValue === null || priceValue === '') {
+    return undefined;
+  }
+  const parsed = parseFloat(String(priceValue));
+  return isNaN(parsed) ? undefined : parsed;
+}
+
+function parseDescriptionField(value: unknown): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return String(value).trim() || undefined;
+}
+
+/**
+ * Expands each Kamertypes edit-table row into one save-payload entry per
+ * underlying `room_type_counts` id, carrying price/description/visibility.
+ * Capacity (`places`) is deliberately not part of the payload: it is edited
+ * on the kamerindeling page only.
+ */
+export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomConfigTemplate[] {
+  const expanded: RoomConfigTemplate[] = [];
+
+  roomTypes.forEach((rt: RoomConfigTemplate) => {
+    const allIds = rt.all_ids || (rt.id ? [rt.id] : []);
+
+    allIds.forEach((id) => {
+      expanded.push({
+        id: id,
+        price_per_person: parseRoomTypePrice(rt.price_per_person),
+        is_bookable: rt.is_bookable !== undefined ? rt.is_bookable : true,
+        description_1: parseDescriptionField(rt.description_1),
+        description_2: parseDescriptionField(rt.description_2),
+        description_3: parseDescriptionField(rt.description_3),
+        image_url: rt.image_url || null,
+      });
+    });
+  });
+
+  return expanded;
 }
 
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
@@ -1491,43 +1569,6 @@ export default function TripDetailPage() {
     }
   };
 
-  const parseRoomTypePrice = (priceValue: unknown): number | undefined => {
-    if (priceValue === undefined || priceValue === null || priceValue === '') {
-      return undefined;
-    }
-    const parsed = parseFloat(String(priceValue));
-    return isNaN(parsed) ? undefined : parsed;
-  };
-
-  const parseDescriptionField = (value: unknown): string | undefined => {
-    if (value === undefined || value === null) {
-      return undefined;
-    }
-    return String(value).trim() || undefined;
-  };
-
-  const expandRoomTypesForSave = (roomTypes: RoomConfigTemplate[]): RoomConfigTemplate[] => {
-    const expanded: RoomConfigTemplate[] = [];
-
-    roomTypes.forEach((rt: RoomConfigTemplate) => {
-      const allIds = rt.all_ids || (rt.id ? [rt.id] : []);
-
-      allIds.forEach((id) => {
-        expanded.push({
-          id: id,
-          price_per_person: parseRoomTypePrice(rt.price_per_person),
-          is_bookable: rt.is_bookable !== undefined ? rt.is_bookable : true,
-          description_1: parseDescriptionField(rt.description_1),
-          description_2: parseDescriptionField(rt.description_2),
-          description_3: parseDescriptionField(rt.description_3),
-          image_url: rt.image_url || null,
-        });
-      });
-    });
-
-    return expanded;
-  };
-
   const stripTemporaryIds = <T extends { id?: string }>(items: T[]): Omit<T, 'id'>[] => {
     return items.map((item) => {
       const { id: _id, ...rest } = item;
@@ -1560,7 +1601,7 @@ export default function TripDetailPage() {
     if (payload.persons_config_override && Array.isArray(payload.persons_config_override)) {
       payload.persons_config_override = stripTemporaryIds(
         payload.persons_config_override,
-      ) as PersonConfigItem[];
+      ) as PersonTypeConfigInput[];
     }
 
     if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
@@ -1672,6 +1713,14 @@ export default function TripDetailPage() {
   // Handle save button click - check for zero prices first
   const saveBookingSettings = async () => {
     if (!tripId || !user) {
+      return;
+    }
+
+    const persons = bookingEditData.persons_config_override || [];
+    if (!tripPersonsAreValid(persons)) {
+      setBookingSettingsError(
+        'Controleer de personen-configuratie: er staan nog ongeldige regels in.',
+      );
       return;
     }
 
@@ -4582,7 +4631,7 @@ export default function TripDetailPage() {
                                                 width: blockWidth,
                                                 height: '16px',
                                               }}
-                                              title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
+                                              title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.places} bezet`}
                                             ></div>
                                           ))}
                                       </div>
@@ -5368,33 +5417,8 @@ export default function TripDetailPage() {
                               tripOverride !== undefined && tripOverride !== null
                                 ? tripOverride
                                 : getMergedSetting('persons_config_override', 'persons_config', []);
-                            // Ensure each person has an id for proper tracking
-                            const resolvePersonSortOrder = (
-                              person: PersonConfigItem,
-                              fallback: number,
-                            ): number => {
-                              if (person.sortOrder !== undefined) {
-                                return person.sortOrder;
-                              }
-                              if (person.order !== undefined) {
-                                return person.order;
-                              }
-                              return fallback;
-                            };
-                            const normalizedPersons = Array.isArray(personsConfig)
-                              ? personsConfig.map((person: PersonConfigItem, index: number) => ({
-                                  id:
-                                    person.id ||
-                                    `person_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-                                  name: person.name || '',
-                                  description: person.description || '',
-                                  active: person.active !== undefined ? person.active : true,
-                                  sortOrder: resolvePersonSortOrder(person, index),
-                                  order: person.order !== undefined ? person.order : index, // Keep for backward compatibility
-                                }))
-                              : [];
                             setBookingEditData({
-                              persons_config_override: normalizedPersons,
+                              persons_config_override: normalizeTripPersonsConfig(personsConfig),
                             });
                           }}
                         />
@@ -5413,7 +5437,15 @@ export default function TripDetailPage() {
                         </button>
                         <button
                           onClick={saveBookingSettings}
-                          disabled={bookingSettingsSaving}
+                          disabled={
+                            bookingSettingsSaving ||
+                            !tripPersonsAreValid(bookingEditData.persons_config_override || [])
+                          }
+                          title={
+                            !tripPersonsAreValid(bookingEditData.persons_config_override || [])
+                              ? 'Los eerst de ongeldige regels op voordat je opslaat.'
+                              : undefined
+                          }
                           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                         >
                           {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
@@ -5436,108 +5468,55 @@ export default function TripDetailPage() {
                                 Omschrijving
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Prijsregel
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Bedrag (€)
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Bezetting in kamer
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Enkelvoud
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Acties
                               </th>
                             </tr>
                           </thead>
                           <tbody>
                             {bookingEditData.persons_config_override &&
-                            Array.isArray(bookingEditData.persons_config_override) &&
                             bookingEditData.persons_config_override.length > 0 ? (
-                              bookingEditData.persons_config_override.map(
-                                (person: PersonConfigItem, index: number) => (
-                                  <tr key={person.id || index} className="border-b border-gray-100">
-                                    <td className="px-4 py-2">
-                                      <InputField
-                                        type="number"
-                                        value={person.sortOrder ?? person.order ?? index + 1}
-                                        onChange={(value) => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated[index] = {
-                                            ...updated[index],
-                                            sortOrder: parseInt(value) || index + 1,
-                                            order: parseInt(value) || index + 1, // Keep backward compatibility
-                                          };
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                      />
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      <InputField
-                                        type="text"
-                                        value={person.name || ''}
-                                        onChange={(value) => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated[index] = { ...updated[index], name: value };
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                      />
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      <InputField
-                                        type="text"
-                                        value={person.description || ''}
-                                        onChange={(value) => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated[index] = {
-                                            ...updated[index],
-                                            description: value,
-                                          };
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                      />
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      <button
-                                        onClick={() => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated.splice(index, 1);
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                        className="text-red-500 transition-colors hover:text-red-700"
-                                        title="Verwijderen"
-                                      >
-                                        <svg
-                                          className="h-5 w-5"
-                                          fill="none"
-                                          stroke="currentColor"
-                                          viewBox="0 0 24 24"
-                                        >
-                                          <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                          />
-                                        </svg>
-                                      </button>
-                                    </td>
-                                  </tr>
-                                ),
-                              )
+                              bookingEditData.persons_config_override.map((person, index) => (
+                                <PersonTypeEditRow
+                                  key={person.id || index}
+                                  person={person}
+                                  index={index}
+                                  onChange={(patch) => {
+                                    const updated = [
+                                      ...(bookingEditData.persons_config_override || []),
+                                    ];
+                                    updated[index] = { ...updated[index], ...patch };
+                                    setBookingEditData({
+                                      ...bookingEditData,
+                                      persons_config_override: updated,
+                                    });
+                                  }}
+                                  onRemove={() => {
+                                    const updated = [
+                                      ...(bookingEditData.persons_config_override || []),
+                                    ];
+                                    updated.splice(index, 1);
+                                    setBookingEditData({
+                                      ...bookingEditData,
+                                      persons_config_override: updated,
+                                    });
+                                  }}
+                                />
+                              ))
                             ) : (
                               <tr>
-                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
                                   Geen personen geconfigureerd
                                 </td>
                               </tr>
@@ -5548,13 +5527,16 @@ export default function TripDetailPage() {
                       <button
                         onClick={() => {
                           const currentConfig = bookingEditData.persons_config_override || [];
-                          const newPerson = {
+                          const newPerson: PersonTypeConfigInput = {
                             id: `person_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
                             name: '',
                             description: '',
                             active: true,
                             sortOrder: currentConfig.length,
                             order: currentConfig.length, // Backward compatibility
+                            price_rule: { kind: 'none' },
+                            room_places: 1,
+                            label_singular: '',
                           };
                           setBookingEditData({
                             ...bookingEditData,
@@ -5591,6 +5573,12 @@ export default function TripDetailPage() {
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Omschrijving
                             </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              Prijsregel
+                            </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              Bezetting
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -5601,20 +5589,16 @@ export default function TripDetailPage() {
                               [],
                             );
                             return Array.isArray(personsConfig) && personsConfig.length > 0 ? (
-                              personsConfig.map((person: PersonConfigItem, index: number) => (
-                                <tr key={person.id || index} className="border-b border-gray-100">
-                                  <td className="px-4 py-2 text-gray-600">
-                                    {person.sortOrder ?? person.order ?? index + 1}
-                                  </td>
-                                  <td className="px-4 py-2 text-gray-600">{person.name || '-'}</td>
-                                  <td className="px-4 py-2 text-gray-600">
-                                    {person.description || '-'}
-                                  </td>
-                                </tr>
+                              (personsConfig as PersonTypeConfigInput[]).map((person, index) => (
+                                <PersonTypeReadRow
+                                  key={person.id || index}
+                                  person={person}
+                                  index={index}
+                                />
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={3} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
                                   Geen personen geconfigureerd
                                 </td>
                               </tr>

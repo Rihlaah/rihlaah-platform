@@ -2,7 +2,19 @@ import type {
   PilgrimForAssignment,
   RoomDefinition,
   RoomGenderType,
+  RoomTypePlaces,
 } from '@/lib/services/room-assignment/types';
+
+/** Places as the backfill stores them for the classic N-persoons room types. */
+export const LEGACY_ROOM_TYPE_PLACES: RoomTypePlaces = {
+  '1-persoons': 1,
+  '2-persoons': 2,
+  '3-persoons': 3,
+  '4-persoons': 4,
+};
+
+/** No stored places at all: the matcher falls back to the rooms it was handed. */
+export const NO_ROOM_TYPE_PLACES: RoomTypePlaces = {};
 
 let pilgrimCounter = 0;
 let roomCounter = 0;
