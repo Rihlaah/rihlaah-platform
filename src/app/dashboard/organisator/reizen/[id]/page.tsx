@@ -7,7 +7,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
-import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -21,7 +20,20 @@ import {
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import {
+  normalizePersonType,
+  parsePersonsConfig,
+  validatePersonType,
+} from '@/lib/types/person-type';
+import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
+import {
+  airlineOptions,
+  airportLabel,
+  airportOptions,
+  nonEmptyFlightReferenceIds,
+  withPlaceholderOption,
+} from '@/lib/utils/flight-options';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -34,12 +46,20 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
+import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useCreateGroup } from '@/hooks/queries/useGroups';
+import {
+  useActiveAccommodations,
+  useActiveAirlines,
+  useActiveAirports,
+  useActiveCities,
+} from '@/hooks/queries/useReferenceData';
 import {
   useDeleteTrip,
   useMedicalNeeds,
@@ -60,12 +80,14 @@ import type {
   TripFlight,
   TripWithDetails,
 } from '@/lib/types';
+import type { PersonTypeConfigInput } from '@/lib/types/person-type';
+import type { SelectOption } from '@/lib/utils/accommodation-options';
 
 interface RoomOccupancyRoom {
   id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
+  places: number;
   current_occupancy: number;
   is_fully_occupied: boolean;
 }
@@ -141,15 +163,6 @@ interface RoomConfigTemplate {
   id?: string;
 }
 
-interface PersonConfigItem {
-  id?: string;
-  name?: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
-
 interface ExtraConfigItem {
   id?: string;
   name?: string;
@@ -183,15 +196,17 @@ interface AccommodationDisplay {
   check_out_time?: string;
 }
 
-interface HotelOption {
-  value: string;
-  label: string;
+interface AccommodationHotelRowState {
+  currentCityName: string;
+  currentHotelName: string;
+  hotelSelectOptions: SelectOption[];
+  showNoHotelsMessage: boolean;
 }
 
 interface SavePayload {
   room_types?: RoomConfigTemplate[];
   roomtypes_config_override?: RoomConfigTemplate[];
-  persons_config_override?: PersonConfigItem[];
+  persons_config_override?: PersonTypeConfigInput[];
   extras_config_override?: ExtraConfigItem[];
   faq?: FaqItem[];
   [key: string]: unknown;
@@ -210,8 +225,7 @@ interface BookingEditRecord extends Record<string, unknown> {
   extras_config_override?: any[];
   longinfo_override?: string;
   faq_override?: FaqItem[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  persons_config_override?: any[];
+  persons_config_override?: PersonTypeConfigInput[];
   deposit_enabled?: boolean;
   deposit_percentage?: number | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -372,6 +386,86 @@ function collectBookableRoomTypes(
   return matched.length > 0 ? matched : [...ROOM_TYPES_BOOKED_ALLOWED];
 }
 
+function resolveTripPersonSortOrder(person: PersonTypeConfigInput, fallback: number): number {
+  if (person.sortOrder !== undefined) {
+    return person.sortOrder;
+  }
+  if (person.order !== undefined) {
+    return person.order;
+  }
+  return fallback;
+}
+
+/**
+ * Normalizes the trip's "Personen" override (or the org default it starts
+ * from) into fully-populated rows for the editor: legacy items without
+ * `price_rule`/`room_places`/`label_singular` get the shared defaults from
+ * `normalizePersonType`, on top of this page's existing id/sortOrder
+ * handling for the edit-table.
+ */
+export function normalizeTripPersonsConfig(rawConfig: unknown): PersonTypeConfigInput[] {
+  const parsed = parsePersonsConfig(rawConfig) ?? [];
+  return parsed.map((person, index) => {
+    const normalized = normalizePersonType(person);
+    return {
+      ...normalized,
+      id: person.id || `person_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+      description: person.description || '',
+      active: person.active !== undefined ? person.active : true,
+      sortOrder: resolveTripPersonSortOrder(normalized, index),
+      order: person.order !== undefined ? person.order : index,
+    };
+  });
+}
+
+/** True when every row passes `validatePersonType` — gates the Personen section save. */
+export function tripPersonsAreValid(persons: PersonTypeConfigInput[]): boolean {
+  return persons.every((person) => validatePersonType(person).length === 0);
+}
+
+function parseRoomTypePrice(priceValue: unknown): number | undefined {
+  if (priceValue === undefined || priceValue === null || priceValue === '') {
+    return undefined;
+  }
+  const parsed = parseFloat(String(priceValue));
+  return isNaN(parsed) ? undefined : parsed;
+}
+
+function parseDescriptionField(value: unknown): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return String(value).trim() || undefined;
+}
+
+/**
+ * Expands each Kamertypes edit-table row into one save-payload entry per
+ * underlying `room_type_counts` id, carrying price/description/visibility.
+ * Capacity (`places`) is deliberately not part of the payload: it is edited
+ * on the kamerindeling page only.
+ */
+export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomConfigTemplate[] {
+  const expanded: RoomConfigTemplate[] = [];
+
+  roomTypes.forEach((rt: RoomConfigTemplate) => {
+    const allIds = rt.all_ids || (rt.id ? [rt.id] : []);
+
+    allIds.forEach((id) => {
+      expanded.push({
+        id: id,
+        price_per_person: parseRoomTypePrice(rt.price_per_person),
+        is_bookable: rt.is_bookable !== undefined ? rt.is_bookable : true,
+        description_1: parseDescriptionField(rt.description_1),
+        description_2: parseDescriptionField(rt.description_2),
+        description_3: parseDescriptionField(rt.description_3),
+        image_url: rt.image_url || null,
+      });
+    });
+  });
+
+  return expanded;
+}
+
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
 export default function TripDetailPage() {
   const params = useParams();
@@ -380,6 +474,9 @@ export default function TripDetailPage() {
   const queryClient = useQueryClient();
 
   const { data: user, isPending: userPending } = useCurrentUser();
+  const { data: cities = [], isPending: citiesPending } = useActiveCities();
+  const { data: accommodations = [], isPending: accommodationsPending } = useActiveAccommodations();
+  const referenceDataLoading = citiesPending || accommodationsPending;
 
   // Trip detail read is cached via useTripDetails; a local mirror (seeded by
   // the sync effect below) preserves the page's optimistic setTrip updates and
@@ -442,6 +539,13 @@ export default function TripDetailPage() {
 
   // Flight editing state
   const [editingFlight, setEditingFlight] = useState<TripFlight | null>(null);
+
+  // Airport/airline reference data. A failed fetch degrades to an empty list:
+  // the selects then only carry the placeholder plus the flight's own value.
+  const { data: airportList, isLoading: isLoadingAirports } = useActiveAirports();
+  const { data: airlineList, isLoading: isLoadingAirlines } = useActiveAirlines();
+  const airports = airportList ?? [];
+  const airlines = airlineList ?? [];
   const [isSavingFlight, setIsSavingFlight] = useState(false);
 
   // Schedule read comes from useTripSchedule (error → null, as before).
@@ -1491,43 +1595,6 @@ export default function TripDetailPage() {
     }
   };
 
-  const parseRoomTypePrice = (priceValue: unknown): number | undefined => {
-    if (priceValue === undefined || priceValue === null || priceValue === '') {
-      return undefined;
-    }
-    const parsed = parseFloat(String(priceValue));
-    return isNaN(parsed) ? undefined : parsed;
-  };
-
-  const parseDescriptionField = (value: unknown): string | undefined => {
-    if (value === undefined || value === null) {
-      return undefined;
-    }
-    return String(value).trim() || undefined;
-  };
-
-  const expandRoomTypesForSave = (roomTypes: RoomConfigTemplate[]): RoomConfigTemplate[] => {
-    const expanded: RoomConfigTemplate[] = [];
-
-    roomTypes.forEach((rt: RoomConfigTemplate) => {
-      const allIds = rt.all_ids || (rt.id ? [rt.id] : []);
-
-      allIds.forEach((id) => {
-        expanded.push({
-          id: id,
-          price_per_person: parseRoomTypePrice(rt.price_per_person),
-          is_bookable: rt.is_bookable !== undefined ? rt.is_bookable : true,
-          description_1: parseDescriptionField(rt.description_1),
-          description_2: parseDescriptionField(rt.description_2),
-          description_3: parseDescriptionField(rt.description_3),
-          image_url: rt.image_url || null,
-        });
-      });
-    });
-
-    return expanded;
-  };
-
   const stripTemporaryIds = <T extends { id?: string }>(items: T[]): Omit<T, 'id'>[] => {
     return items.map((item) => {
       const { id: _id, ...rest } = item;
@@ -1560,7 +1627,7 @@ export default function TripDetailPage() {
     if (payload.persons_config_override && Array.isArray(payload.persons_config_override)) {
       payload.persons_config_override = stripTemporaryIds(
         payload.persons_config_override,
-      ) as PersonConfigItem[];
+      ) as PersonTypeConfigInput[];
     }
 
     if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
@@ -1672,6 +1739,14 @@ export default function TripDetailPage() {
   // Handle save button click - check for zero prices first
   const saveBookingSettings = async () => {
     if (!tripId || !user) {
+      return;
+    }
+
+    const persons = bookingEditData.persons_config_override || [];
+    if (!tripPersonsAreValid(persons)) {
+      setBookingSettingsError(
+        'Controleer de personen-configuratie: er staan nog ongeldige regels in.',
+      );
       return;
     }
 
@@ -1787,17 +1862,19 @@ export default function TripDetailPage() {
       return;
     }
     setEditData({
+      // Airport/airline text columns are deliberately absent: they are
+      // derived by a database trigger from the reference ids below.
       flights: trip.flights.map((flight) => ({
         id: flight.id,
         flight_type: flight.flight_type,
         leg_order: flight.leg_order,
         connection_type: flight.connection_type,
-        airline: flight.airline,
         flight_number: flight.flight_number,
         departure_time: flight.departure_time,
-        departure_airport: flight.departure_airport,
-        arrival_airport: flight.arrival_airport,
         arrival_time: flight.arrival_time,
+        departure_airport_id: flight.departure_airport_id ?? '',
+        arrival_airport_id: flight.arrival_airport_id ?? '',
+        airline_id: flight.airline_id ?? '',
       })),
     });
   };
@@ -1995,7 +2072,15 @@ export default function TripDetailPage() {
 
   const saveFlightSection = async () => {
     for (const flight of editData.flights) {
-      await tripService.updateFlight(flight.id, flight);
+      await tripService.updateFlight(flight.id, {
+        flight_type: flight.flight_type,
+        leg_order: flight.leg_order,
+        connection_type: flight.connection_type,
+        flight_number: flight.flight_number,
+        departure_time: flight.departure_time,
+        arrival_time: flight.arrival_time,
+        ...nonEmptyFlightReferenceIds(flight),
+      });
     }
   };
 
@@ -2094,22 +2179,19 @@ export default function TripDetailPage() {
 
     setIsSavingFlight(true);
     try {
-      // 1. Update in Database
-      const { error } = await supabase
-        .from('trip_flights')
-        .update({
-          airline: editingFlight.airline,
-          flight_number: editingFlight.flight_number,
-          departure_airport: editingFlight.departure_airport,
-          arrival_airport: editingFlight.arrival_airport,
-          departure_time: editingFlight.departure_time,
-          arrival_time: editingFlight.arrival_time,
-        })
-        .eq('id', editingFlight.id);
-
-      if (error) {
-        throw error;
-      }
+      // 1. Update in Database. Only the reference ids are sent — a trigger
+      // derives the airport/airline text — and an id left empty (no matching
+      // reference row) is omitted so the stored text survives.
+      await tripService.updateFlight(editingFlight.id, {
+        flight_number: editingFlight.flight_number,
+        departure_time: editingFlight.departure_time,
+        arrival_time: editingFlight.arrival_time,
+        ...nonEmptyFlightReferenceIds({
+          departure_airport_id: editingFlight.departure_airport_id,
+          arrival_airport_id: editingFlight.arrival_airport_id,
+          airline_id: editingFlight.airline_id,
+        }),
+      });
 
       // 2. Update Local State (zodat je de wijziging direct ziet zonder refresh)
       setTrip((prev) =>
@@ -2133,6 +2215,57 @@ export default function TripDetailPage() {
       setIsSavingFlight(false);
     }
   };
+
+  const patchEditingFlight = (patch: Partial<TripFlight>) => {
+    setEditingFlight((prev) => (prev ? { ...prev, ...patch } : prev));
+  };
+
+  // The id is what gets saved; the label is mirrored into the legacy text
+  // field so the flight cards keep rendering without a refetch. Picking the
+  // "(niet in lijst)" option only drops the link — the stored text stays.
+  const selectFlightAirport = (
+    field: 'departure_airport' | 'arrival_airport',
+    airportId: string,
+  ) => {
+    const selected = airports.find((airport) => airport.id === airportId);
+    if (!selected) {
+      patchEditingFlight({ [`${field}_id`]: '' });
+      return;
+    }
+    patchEditingFlight({ [`${field}_id`]: airportId, [field]: airportLabel(selected) });
+  };
+
+  const selectFlightAirline = (airlineId: string) => {
+    const selected = airlines.find((airline) => airline.id === airlineId);
+    if (!selected) {
+      patchEditingFlight({ airline_id: '' });
+      return;
+    }
+    patchEditingFlight({ airline_id: airlineId, airline: selected.name });
+  };
+
+  // Options for the edit modal: the active rows plus whatever this flight
+  // already points at, so a deactivated airport/airline stays selected and an
+  // unmatched text value shows up as "<text> (niet in lijst)".
+  const airportPlaceholder = isLoadingAirports ? 'Laden…' : 'Selecteer luchthaven';
+  const editingFlightDepartureChoices = withPlaceholderOption(
+    airportOptions(airports, {
+      id: editingFlight?.departure_airport_id,
+      label: editingFlight?.departure_airport,
+    }),
+    airportPlaceholder,
+  );
+  const editingFlightArrivalChoices = withPlaceholderOption(
+    airportOptions(airports, {
+      id: editingFlight?.arrival_airport_id,
+      label: editingFlight?.arrival_airport,
+    }),
+    airportPlaceholder,
+  );
+  const editingFlightAirlineChoices = withPlaceholderOption(
+    airlineOptions(airlines, { id: editingFlight?.airline_id, label: editingFlight?.airline }),
+    isLoadingAirlines ? 'Laden…' : 'Selecteer airline',
+  );
 
   const handleDeleteTrip = () => {
     if (!trip) {
@@ -2495,19 +2628,30 @@ export default function TripDetailPage() {
     setEditData({ ...editData, accommodations: updated });
   };
 
+  const updateAccommodationCity = (index: number, cityName: string) => {
+    const updated = [...editData.accommodations];
+    // Changing the city invalidates the previously selected hotel.
+    updated[index] = { ...updated[index], city: cityName, hotel_name: '' };
+    setEditData({ ...editData, accommodations: updated });
+  };
+
   const renderAccommodationCityField = (accommodation: AccommodationDisplay, index: number) => {
     if (isAccommodationEditMode) {
+      const currentCityName = editData.accommodations?.[index]?.city || accommodation.city;
       return (
         <select
-          value={editData.accommodations?.[index]?.city || accommodation.city}
-          onChange={(e) => updateAccommodationField(index, 'city', e.target.value)}
+          value={referenceDataLoading ? '' : currentCityName}
+          onChange={(e) => updateAccommodationCity(index, e.target.value)}
           className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+          disabled={referenceDataLoading}
         >
-          {cities.map((city) => (
-            <option key={city.value} value={city.value}>
-              {city.label}
-            </option>
-          ))}
+          {referenceDataLoading && <option value="">Laden…</option>}
+          {!referenceDataLoading &&
+            cityOptions(cities, accommodation.city).map((city) => (
+              <option key={city.value} value={city.value}>
+                {city.label}
+              </option>
+            ))}
         </select>
       );
     }
@@ -2543,26 +2687,60 @@ export default function TripDetailPage() {
     );
   };
 
+  const getAccommodationHotelRowState = (
+    accommodation: AccommodationDisplay,
+    index: number,
+  ): AccommodationHotelRowState => {
+    const currentCityName = editData.accommodations?.[index]?.city || accommodation.city;
+    const currentHotelName =
+      editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name;
+    // The stored hotel only stays offered while the row still shows the city
+    // it was booked in; after a city change it belongs to another list.
+    const storedHotelForCity =
+      currentCityName === accommodation.city ? accommodation.hotel_name : null;
+    const hotelSelectOptions = hotelOptions({
+      accommodations,
+      cities,
+      cityName: currentCityName,
+      currentHotelName: storedHotelForCity,
+    });
+    const showNoHotelsMessage =
+      !referenceDataLoading && !!currentCityName && hotelSelectOptions.length === 0;
+
+    return { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage };
+  };
+
   const renderAccommodationHotelField = (accommodation: AccommodationDisplay, index: number) => {
-    if (isAccommodationEditMode) {
-      return (
+    if (!isAccommodationEditMode) {
+      return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+    }
+
+    const { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage } =
+      getAccommodationHotelRowState(accommodation, index);
+
+    return (
+      <>
         <select
-          value={editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name}
+          value={referenceDataLoading ? '' : currentHotelName}
           onChange={(e) => updateAccommodationField(index, 'hotel_name', e.target.value)}
           className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+          disabled={referenceDataLoading}
         >
-          <option value="">Selecteer hotel</option>
-          {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map(
-            (hotel: HotelOption) => (
+          <option value="">{referenceDataLoading ? 'Laden…' : 'Selecteer hotel'}</option>
+          {!referenceDataLoading &&
+            hotelSelectOptions.map((hotel) => (
               <option key={hotel.value} value={hotel.value}>
                 {hotel.label}
               </option>
-            ),
-          )}
+            ))}
         </select>
-      );
-    }
-    return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+        {showNoHotelsMessage && (
+          <p className="mt-1 text-sm text-gray-500">
+            Er zijn nog geen hotels ingevoerd voor {currentCityName}.
+          </p>
+        )}
+      </>
+    );
   };
 
   const renderAccommodationCheckoutField = (accommodation: AccommodationDisplay, index: number) => {
@@ -4582,7 +4760,7 @@ export default function TripDetailPage() {
                                                 width: blockWidth,
                                                 height: '16px',
                                               }}
-                                              title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
+                                              title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.places} bezet`}
                                             ></div>
                                           ))}
                                       </div>
@@ -5368,33 +5546,8 @@ export default function TripDetailPage() {
                               tripOverride !== undefined && tripOverride !== null
                                 ? tripOverride
                                 : getMergedSetting('persons_config_override', 'persons_config', []);
-                            // Ensure each person has an id for proper tracking
-                            const resolvePersonSortOrder = (
-                              person: PersonConfigItem,
-                              fallback: number,
-                            ): number => {
-                              if (person.sortOrder !== undefined) {
-                                return person.sortOrder;
-                              }
-                              if (person.order !== undefined) {
-                                return person.order;
-                              }
-                              return fallback;
-                            };
-                            const normalizedPersons = Array.isArray(personsConfig)
-                              ? personsConfig.map((person: PersonConfigItem, index: number) => ({
-                                  id:
-                                    person.id ||
-                                    `person_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-                                  name: person.name || '',
-                                  description: person.description || '',
-                                  active: person.active !== undefined ? person.active : true,
-                                  sortOrder: resolvePersonSortOrder(person, index),
-                                  order: person.order !== undefined ? person.order : index, // Keep for backward compatibility
-                                }))
-                              : [];
                             setBookingEditData({
-                              persons_config_override: normalizedPersons,
+                              persons_config_override: normalizeTripPersonsConfig(personsConfig),
                             });
                           }}
                         />
@@ -5413,7 +5566,15 @@ export default function TripDetailPage() {
                         </button>
                         <button
                           onClick={saveBookingSettings}
-                          disabled={bookingSettingsSaving}
+                          disabled={
+                            bookingSettingsSaving ||
+                            !tripPersonsAreValid(bookingEditData.persons_config_override || [])
+                          }
+                          title={
+                            !tripPersonsAreValid(bookingEditData.persons_config_override || [])
+                              ? 'Los eerst de ongeldige regels op voordat je opslaat.'
+                              : undefined
+                          }
                           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                         >
                           {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
@@ -5436,108 +5597,55 @@ export default function TripDetailPage() {
                                 Omschrijving
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Prijsregel
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Bedrag (€)
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Bezetting in kamer
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Enkelvoud
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Acties
                               </th>
                             </tr>
                           </thead>
                           <tbody>
                             {bookingEditData.persons_config_override &&
-                            Array.isArray(bookingEditData.persons_config_override) &&
                             bookingEditData.persons_config_override.length > 0 ? (
-                              bookingEditData.persons_config_override.map(
-                                (person: PersonConfigItem, index: number) => (
-                                  <tr key={person.id || index} className="border-b border-gray-100">
-                                    <td className="px-4 py-2">
-                                      <InputField
-                                        type="number"
-                                        value={person.sortOrder ?? person.order ?? index + 1}
-                                        onChange={(value) => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated[index] = {
-                                            ...updated[index],
-                                            sortOrder: parseInt(value) || index + 1,
-                                            order: parseInt(value) || index + 1, // Keep backward compatibility
-                                          };
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                      />
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      <InputField
-                                        type="text"
-                                        value={person.name || ''}
-                                        onChange={(value) => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated[index] = { ...updated[index], name: value };
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                      />
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      <InputField
-                                        type="text"
-                                        value={person.description || ''}
-                                        onChange={(value) => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated[index] = {
-                                            ...updated[index],
-                                            description: value,
-                                          };
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                      />
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      <button
-                                        onClick={() => {
-                                          const updated = [
-                                            ...(bookingEditData.persons_config_override || []),
-                                          ];
-                                          updated.splice(index, 1);
-                                          setBookingEditData({
-                                            ...bookingEditData,
-                                            persons_config_override: updated,
-                                          });
-                                        }}
-                                        className="text-red-500 transition-colors hover:text-red-700"
-                                        title="Verwijderen"
-                                      >
-                                        <svg
-                                          className="h-5 w-5"
-                                          fill="none"
-                                          stroke="currentColor"
-                                          viewBox="0 0 24 24"
-                                        >
-                                          <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                          />
-                                        </svg>
-                                      </button>
-                                    </td>
-                                  </tr>
-                                ),
-                              )
+                              bookingEditData.persons_config_override.map((person, index) => (
+                                <PersonTypeEditRow
+                                  key={person.id || index}
+                                  person={person}
+                                  index={index}
+                                  onChange={(patch) => {
+                                    const updated = [
+                                      ...(bookingEditData.persons_config_override || []),
+                                    ];
+                                    updated[index] = { ...updated[index], ...patch };
+                                    setBookingEditData({
+                                      ...bookingEditData,
+                                      persons_config_override: updated,
+                                    });
+                                  }}
+                                  onRemove={() => {
+                                    const updated = [
+                                      ...(bookingEditData.persons_config_override || []),
+                                    ];
+                                    updated.splice(index, 1);
+                                    setBookingEditData({
+                                      ...bookingEditData,
+                                      persons_config_override: updated,
+                                    });
+                                  }}
+                                />
+                              ))
                             ) : (
                               <tr>
-                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
                                   Geen personen geconfigureerd
                                 </td>
                               </tr>
@@ -5548,13 +5656,16 @@ export default function TripDetailPage() {
                       <button
                         onClick={() => {
                           const currentConfig = bookingEditData.persons_config_override || [];
-                          const newPerson = {
+                          const newPerson: PersonTypeConfigInput = {
                             id: `person_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
                             name: '',
                             description: '',
                             active: true,
                             sortOrder: currentConfig.length,
                             order: currentConfig.length, // Backward compatibility
+                            price_rule: { kind: 'none' },
+                            room_places: 1,
+                            label_singular: '',
                           };
                           setBookingEditData({
                             ...bookingEditData,
@@ -5591,6 +5702,12 @@ export default function TripDetailPage() {
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Omschrijving
                             </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              Prijsregel
+                            </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              Bezetting
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -5601,20 +5718,16 @@ export default function TripDetailPage() {
                               [],
                             );
                             return Array.isArray(personsConfig) && personsConfig.length > 0 ? (
-                              personsConfig.map((person: PersonConfigItem, index: number) => (
-                                <tr key={person.id || index} className="border-b border-gray-100">
-                                  <td className="px-4 py-2 text-gray-600">
-                                    {person.sortOrder ?? person.order ?? index + 1}
-                                  </td>
-                                  <td className="px-4 py-2 text-gray-600">{person.name || '-'}</td>
-                                  <td className="px-4 py-2 text-gray-600">
-                                    {person.description || '-'}
-                                  </td>
-                                </tr>
+                              (personsConfig as PersonTypeConfigInput[]).map((person, index) => (
+                                <PersonTypeReadRow
+                                  key={person.id || index}
+                                  person={person}
+                                  index={index}
+                                />
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={3} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
                                   Geen personen geconfigureerd
                                 </td>
                               </tr>
@@ -6877,12 +6990,13 @@ export default function TripDetailPage() {
                 <label className="mb-1 block text-base font-medium text-gray-700">Airline</label>
                 <select
                   className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
-                  value={editingFlight.airline}
-                  onChange={(e) => setEditingFlight({ ...editingFlight, airline: e.target.value })}
+                  value={editingFlight.airline_id ?? ''}
+                  disabled={isLoadingAirlines}
+                  onChange={(e) => selectFlightAirline(e.target.value)}
                 >
-                  {airlines.map((airline) => (
-                    <option key={airline.value} value={airline.value}>
-                      {airline.label}
+                  {editingFlightAirlineChoices.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
                     </option>
                   ))}
                 </select>
@@ -6937,14 +7051,13 @@ export default function TripDetailPage() {
               </label>
               <select
                 className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
-                value={editingFlight.departure_airport}
-                onChange={(e) =>
-                  setEditingFlight({ ...editingFlight, departure_airport: e.target.value })
-                }
+                value={editingFlight.departure_airport_id ?? ''}
+                disabled={isLoadingAirports}
+                onChange={(e) => selectFlightAirport('departure_airport', e.target.value)}
               >
-                {airports.map((airport) => (
-                  <option key={airport.value} value={airport.value}>
-                    {airport.label}
+                {editingFlightDepartureChoices.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
@@ -6956,14 +7069,13 @@ export default function TripDetailPage() {
               </label>
               <select
                 className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
-                value={editingFlight.arrival_airport}
-                onChange={(e) =>
-                  setEditingFlight({ ...editingFlight, arrival_airport: e.target.value })
-                }
+                value={editingFlight.arrival_airport_id ?? ''}
+                disabled={isLoadingAirports}
+                onChange={(e) => selectFlightAirport('arrival_airport', e.target.value)}
               >
-                {airports.map((airport) => (
-                  <option key={airport.value} value={airport.value}>
-                    {airport.label}
+                {editingFlightArrivalChoices.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>

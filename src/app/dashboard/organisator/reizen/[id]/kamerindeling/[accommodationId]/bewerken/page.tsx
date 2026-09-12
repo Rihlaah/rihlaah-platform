@@ -2,12 +2,19 @@
 
 import Image from 'next/image';
 
+import {
+  bedlessPersonTypeLabels,
+  buildBedlessOccupancySuffix,
+  countBedOccupants,
+  personTypeSingularName,
+} from '@/lib/utils/room-occupancy-label';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 
+import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
 import {
   isRoomFull,
   resolveOccupancyButtonTitle,
@@ -18,10 +25,6 @@ import type { Pilgrim, RoomAvailability } from '@/lib/types';
 
 interface OccupancyDisplayProps {
   room: RoomAvailability;
-}
-
-function isBedUserLocal(pilgrim: Pilgrim | undefined): boolean {
-  return Boolean(pilgrim?.room_type_booked);
 }
 
 function roomMatchesSearch(room: RoomAvailability, searchTerm: string): boolean {
@@ -121,17 +124,16 @@ function RoomSearchInput({ searchQuery, onSearch }: RoomSearchInputProps) {
 }
 
 function OccupancyDisplay({ room }: OccupancyDisplayProps) {
+  const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
   const assignments = room.assignments ?? [];
-  const bedUsers = assignments.filter((assignment) => isBedUserLocal(assignment.pilgrim)).length;
-  const babies = assignments.filter((assignment) => !isBedUserLocal(assignment.pilgrim)).length;
+  const bedlessSuffix = buildBedlessOccupancySuffix(
+    bedlessPersonTypeLabels(assignments, personTypeLabelByPilgrimId),
+    personTypes,
+  );
   return (
     <>
-      {bedUsers}/{room.max_occupancy}
-      {babies > 0 && (
-        <span className="ml-1 text-gray-500">
-          + {babies} {babies === 1 ? 'baby' : "baby's"}
-        </span>
-      )}
+      {countBedOccupants(assignments)}/{room.places}
+      {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
     </>
   );
 }
@@ -514,6 +516,8 @@ function UnassignedPilgrimsPanel({
   saving,
   onAddPilgrim,
 }: UnassignedPilgrimsPanelProps) {
+  const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
+
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle
@@ -537,7 +541,11 @@ function UnassignedPilgrimsPanel({
                 onClick={() => onAddPilgrim(pilgrim.id)}
                 disabled={saving || !selectedRoom || isRoomFull(selectedRoom, pilgrim)}
                 className="rounded p-1 text-green-500 transition-colors hover:bg-green-50 hover:text-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                title={resolveOccupancyButtonTitle(selectedRoom, pilgrim)}
+                title={resolveOccupancyButtonTitle(
+                  selectedRoom,
+                  pilgrim,
+                  personTypeSingularName(personTypeLabelByPilgrimId.get(pilgrim.id), personTypes),
+                )}
               >
                 <Image src="/icons/Plus_icon.png" alt="Toevoegen" width={20} height={20} />
               </button>

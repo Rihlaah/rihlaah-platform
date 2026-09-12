@@ -1,6 +1,8 @@
 import Image from 'next/image';
 
+import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
@@ -64,6 +66,7 @@ interface BookingRecord {
   booking_status: string;
   organization_id: string;
   room_selection: RoomSelectionItem[] | null;
+  person_types_snapshot: unknown;
   trip: {
     id: string;
     trip_name: string | null;
@@ -216,7 +219,7 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
     .select(
       `id, booking_id, expires_at, used_at,
       bookings!inner(
-        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection,
+        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection, person_types_snapshot,
         trip:trips!left(id, trip_name, start_date, end_date),
         booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
       )`,
@@ -383,6 +386,20 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
   return renderProfileForm(resetBooking, token);
 }
 
+/**
+ * Prefers the booking's own `person_types_snapshot` (set at booking time) so
+ * a completed booking keeps pricing an organizer later reconfigures for new
+ * bookings; falls back to the trip's live config when no snapshot exists
+ * (legacy bookings created before this column was backfilled).
+ */
+async function resolveBookingPersonTypes(booking: BookingRecord): Promise<PersonTypeConfig[]> {
+  if (booking.person_types_snapshot) {
+    return resolvePersonTypes(booking.person_types_snapshot, null);
+  }
+  const supabase = getSupabaseAdmin();
+  return fetchPersonTypesForTrip(supabase, booking.organization_id, booking.trip?.id ?? '');
+}
+
 async function fetchOrgAndSettings(organizationId: string) {
   const supabase = getSupabaseAdmin();
 
@@ -403,7 +420,10 @@ async function fetchOrgAndSettings(organizationId: string) {
 }
 
 async function renderProfileForm(booking: BookingRecord, token: string) {
-  const [orgResult, settingsResult] = await fetchOrgAndSettings(booking.organization_id);
+  const [[orgResult, settingsResult], personTypes] = await Promise.all([
+    fetchOrgAndSettings(booking.organization_id),
+    resolveBookingPersonTypes(booking),
+  ]);
 
   if (!orgResult.data) {
     return renderErrorPage(
@@ -438,6 +458,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         token={token}
         settings={branding}
         organization={organization}
+        personTypes={personTypes}
       />
     </PublicPageLayout>
   );

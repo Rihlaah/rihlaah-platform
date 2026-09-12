@@ -17,9 +17,15 @@ import DemoTravelPayment, {
  */
 const orderProps: DemoTravelOrderPanelProps = {
   tripName: 'Umrah September 2026',
-  personsConfig: [
-    { name: 'Volwassenen', active: true, sortOrder: 1 },
-    { name: 'Kinderen', active: true, sortOrder: 2 },
+  personTypes: [
+    {
+      name: 'Volwassenen',
+      active: true,
+      sortOrder: 1,
+      price_rule: { kind: 'none' },
+      room_places: 1,
+    },
+    { name: 'Kinderen', active: true, sortOrder: 2, price_rule: { kind: 'none' }, room_places: 1 },
   ],
   travelers: { Volwassenen: 2, Kinderen: 0 },
   roomtypes: [
@@ -31,6 +37,50 @@ const orderProps: DemoTravelOrderPanelProps = {
   selectedExtras: { 'extra-0-diner': 1 },
   depositEnabled: true,
   depositPercentage: 25,
+  paymentRegulation: 'full',
+  discountAmount: 0,
+};
+
+// Card #240 §8 worked example (same as DemoTravelSummaryPricing.test.tsx):
+// 2 Volwassen (none), 1 Kind met bed (discount 125), 1 Kinderen zonder bed
+// (fixed 1375), 1 Baby (fixed 350); rooms 2-persoons x2 @1925 + 1-persoons
+// x1 @2675 -> gross Subtotaal 8250, person discount 125, Totaal 8125.
+const personDiscountOrderProps: DemoTravelOrderPanelProps = {
+  tripName: 'Umrah November 2037',
+  personTypes: [
+    { name: 'Volwassen', active: true, sortOrder: 1, price_rule: { kind: 'none' }, room_places: 1 },
+    {
+      name: 'Kinderen zonder bed',
+      active: true,
+      sortOrder: 2,
+      price_rule: { kind: 'fixed', amount: 1375 },
+      room_places: 0,
+    },
+    {
+      name: 'Kind met bed',
+      active: true,
+      sortOrder: 3,
+      price_rule: { kind: 'discount', amount: 125 },
+      room_places: 1,
+    },
+    {
+      name: 'Baby',
+      active: true,
+      sortOrder: 4,
+      price_rule: { kind: 'fixed', amount: 350 },
+      room_places: 0,
+    },
+  ],
+  travelers: { Volwassen: 2, 'Kind met bed': 1, 'Kinderen zonder bed': 1, Baby: 1 },
+  roomtypes: [
+    { id: 'double', room_type: '2-persoons', price_per_person: 1925 },
+    { id: 'single', room_type: '1-persoons', price_per_person: 2675 },
+  ],
+  selectedRooms: { double: 2, single: 1 },
+  extras: [],
+  selectedExtras: {},
+  depositEnabled: false,
+  depositPercentage: null,
   paymentRegulation: 'full',
   discountAmount: 0,
 };
@@ -57,6 +107,8 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
     expect(rowValue('Betaaloptie:')).toBe('Volledig betalen');
     expect(rowValue('Totaal te betalen:')).toBe('€4150.00');
     expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 4.150,00');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 4.150,00');
+    expect(screen.queryByText('Korting:')).toBeNull();
     expect(screen.queryByText('Korting')).toBeNull();
   });
 
@@ -66,12 +118,37 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
     );
 
     expect(rowValue('Betaaloptie:')).toBe('Aanbetaling (25%)');
+    expect(rowValue('Korting:')).toBe('€150');
     expect(rowValue('Totaal te betalen:')).toBe('€4000.00');
     expect(rowValue('Aanbetaling 25%:')).toBe('€1000.00');
     expect(rowValue('Resterend bedrag:')).toBe('€3000.00');
-    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 1.037,50');
-    expect(screen.getByText('Korting').nextElementSibling?.textContent).toBe('-€ 37,50');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 1.000,00');
+    expect(screen.queryByText('Korting')).toBeNull();
     expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 1.000,00');
+  });
+
+  // Trello #241 (review round 2): the discount belongs in the rows only, and
+  // the totals box prints what is charged now -- the deposit on a deposit
+  // booking (25% of €2675 - €200 = €618,75) as both Subtotaal and Totaal.
+  it('prints the deposit due now as Subtotaal and Totaal, with the discount in the rows', () => {
+    render(
+      <DemoTravelOrderPanel
+        {...orderProps}
+        travelers={{ Volwassenen: 1, Kinderen: 0 }}
+        selectedRooms={{ single: 1, double: 0 }}
+        selectedExtras={{}}
+        paymentRegulation="deposit"
+        discountAmount={200}
+      />,
+    );
+
+    expect(rowValue('Korting:')).toBe('€200');
+    expect(rowValue('Totaal te betalen:')).toBe('€2475.00');
+    expect(rowValue('Aanbetaling 25%:')).toBe('€618.75');
+    expect(rowValue('Resterend bedrag:')).toBe('€1856.25');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 618,75');
+    expect(screen.queryByText('Korting')).toBeNull();
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 618,75');
   });
 
   it('hides the deposit rows when paying in full', () => {
@@ -79,6 +156,59 @@ describe('DemoTravelOrderPanel ("Je boeking")', () => {
 
     expect(screen.queryByText('Aanbetaling 25%:')).toBeNull();
     expect(screen.queryByText('Resterend bedrag:')).toBeNull();
+  });
+
+  // Trello #241 follow-up: the reference checkout lists the person-type
+  // discount as its own "Korting:" row (after the extras, before the payment
+  // option, printed as "€125") and the box is already net of it.
+  it('lists the person-type discount as a Korting row and nets it out of the box', () => {
+    render(<DemoTravelOrderPanel {...personDiscountOrderProps} />);
+
+    expect(rowValue('Korting:')).toBe('€125');
+    expect(screen.getByText('Korting:').parentElement?.nextElementSibling?.textContent).toContain(
+      'Betaaloptie:',
+    );
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 8.125,00');
+    expect(screen.queryByText('Korting')).toBeNull();
+    expect(screen.queryByText(/: \d+ ×/)).not.toBeInTheDocument();
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 8.125,00');
+    expect(rowValue('Totaal te betalen:')).toBe('€8125.00');
+  });
+
+  it('adds the promo code to the Korting row instead of the totals box', () => {
+    render(<DemoTravelOrderPanel {...personDiscountOrderProps} discountAmount={100} />);
+
+    expect(rowValue('Korting:')).toBe('€225');
+    expect(screen.queryByText('Korting')).toBeNull();
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 8.025,00');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 8.025,00');
+    expect(rowValue('Totaal te betalen:')).toBe('€8025.00');
+  });
+
+  it('takes the deposit from the total net of both discounts', () => {
+    render(
+      <DemoTravelOrderPanel
+        {...personDiscountOrderProps}
+        depositEnabled
+        depositPercentage={25}
+        paymentRegulation="deposit"
+        discountAmount={100}
+      />,
+    );
+
+    expect(rowValue('Aanbetaling 25%:')).toBe('€2006.25');
+    expect(rowValue('Resterend bedrag:')).toBe('€6018.75');
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 2.006,25');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 2.006,25');
+  });
+
+  it('lists a promo-only discount as the Korting row', () => {
+    render(<DemoTravelOrderPanel {...orderProps} discountAmount={150} />);
+
+    expect(rowValue('Korting:')).toBe('€150');
+    expect(screen.queryByText('Korting')).toBeNull();
+    expect(screen.getByText('Subtotaal').nextElementSibling?.textContent).toBe('€ 4.000,00');
+    expect(screen.getByText('Totaal').nextElementSibling?.textContent).toBe('€ 4.000,00');
   });
 });
 

@@ -152,4 +152,5 @@ jobs:
         with:
           target: ${{ secrets.SITE_URL }}
           fail_action: false
+          rules_file_name: .zap/rules.tsv
           issue_title: "ZAP Baseline Scan — Test Environment"

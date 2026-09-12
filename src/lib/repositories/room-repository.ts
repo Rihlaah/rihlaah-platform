@@ -9,6 +9,8 @@ import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/type
 const ROOM_NUMBER_PADDING = 3;
 const ROOM_NUMBER_RADIX = 10;
 const ARCHIVED_TRIP_STATUS = 'archived';
+/** `room_type_counts.places` is NOT NULL; legacy reads still guard for null. */
+const DEFAULT_ROOM_PLACES = 1;
 
 // ============================================
 // Types
@@ -17,12 +19,14 @@ const ARCHIVED_TRIP_STATUS = 'archived';
 interface RoomTypeCountInput {
   room_type: string;
   count: number;
+  places: number;
   remarks?: string;
 }
 
 interface RoomChange {
   room_type: string;
   count: number;
+  places: number;
   remarks?: string;
 }
 
@@ -44,13 +48,13 @@ interface NewRoomRecord {
   accommodation_id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
   is_available: boolean;
 }
 
 interface BulkUpsertCountRecord {
   room_type: string;
   count: number;
+  places?: number;
   remarks: string;
 }
 
@@ -204,10 +208,6 @@ function calculateRoomChanges(
 // Private helpers — room creation
 // ============================================
 
-function extractRoomCapacityFromType(roomType: string): number {
-  return parseInt(roomType.split('-')[0], ROOM_NUMBER_RADIX);
-}
-
 function findNextAvailableRoomNumber(usedRoomNumbers: Set<number>, startFrom: number): number {
   let candidate = startFrom;
 
@@ -241,8 +241,6 @@ function generateNewRoomRecords(
   let currentRoomNumber = 1;
 
   for (const addition of additions) {
-    const maxOccupancy = extractRoomCapacityFromType(addition.room_type);
-
     for (let roomIndex = 0; roomIndex < addition.count; roomIndex++) {
       currentRoomNumber = findNextAvailableRoomNumber(usedRoomNumbers, currentRoomNumber);
 
@@ -250,7 +248,6 @@ function generateNewRoomRecords(
         accommodation_id: accommodationId,
         room_number: currentRoomNumber.toString().padStart(ROOM_NUMBER_PADDING, '0'),
         room_type: addition.room_type,
-        max_occupancy: maxOccupancy,
         is_available: true,
       });
 
@@ -343,6 +340,7 @@ function buildFinalCountsFromInput(roomTypeCounts: RoomTypeCountInput[]): Counts
   for (const input of roomTypeCounts) {
     finalCounts.set(input.room_type, {
       count: input.count,
+      places: input.places,
       remarks: input.remarks ?? null,
     });
   }
@@ -350,14 +348,21 @@ function buildFinalCountsFromInput(roomTypeCounts: RoomTypeCountInput[]): Counts
   return finalCounts;
 }
 
-type CountsMap = Map<string, { count: number; remarks: string | null }>;
+interface RoomTypeCountEntry {
+  count: number;
+  places: number;
+  remarks: string | null;
+}
+
+type CountsMap = Map<string, RoomTypeCountEntry>;
 
 function applyAdditionsToCountsMap(counts: CountsMap, additions: RoomChange[]): void {
   for (const addition of additions) {
-    const current = counts.get(addition.room_type) ?? { count: 0, remarks: null };
+    const current = counts.get(addition.room_type);
     counts.set(addition.room_type, {
-      count: current.count + addition.count,
-      remarks: addition.remarks ?? current.remarks,
+      count: (current?.count ?? 0) + addition.count,
+      places: addition.places,
+      remarks: addition.remarks ?? current?.remarks ?? null,
     });
   }
 }
@@ -369,8 +374,21 @@ function applyUpdatesToCountsMap(
 ): void {
   for (const update of updates) {
     const remarks = newCountsWithRemarks.get(update.room_type)?.remarks ?? null;
-    counts.set(update.room_type, { count: update.count, remarks });
+    counts.set(update.room_type, { count: update.count, places: update.places, remarks });
   }
+}
+
+function keepRoomTypeAfterRemoval(
+  counts: CountsMap,
+  roomType: string,
+  survivor: { count: number; remarks: string | null },
+): void {
+  const current = counts.get(roomType);
+  counts.set(roomType, {
+    count: survivor.count,
+    places: current?.places ?? DEFAULT_ROOM_PLACES,
+    remarks: survivor.remarks ?? current?.remarks ?? null,
+  });
 }
 
 function applyRemovalsToCountsMap(
@@ -379,15 +397,15 @@ function applyRemovalsToCountsMap(
   newCountsWithRemarks: Map<string, RoomTypeCountInput>,
 ): void {
   for (const removal of removals) {
-    const current = counts.get(removal.room_type) ?? { count: 0, remarks: null };
-    const updatedCount = Math.max(0, current.count - 1);
+    const updatedCount = Math.max(0, (counts.get(removal.room_type)?.count ?? 0) - 1);
 
-    if (updatedCount > 0) {
-      const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? current.remarks;
-      counts.set(removal.room_type, { count: updatedCount, remarks });
-    } else {
+    if (updatedCount === 0) {
       counts.delete(removal.room_type);
+      continue;
     }
+
+    const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? null;
+    keepRoomTypeAfterRemoval(counts, removal.room_type, { count: updatedCount, remarks });
   }
 }
 
@@ -402,6 +420,7 @@ async function buildFinalCountsFromExistingPlusChanges(
   for (const existing of existingCountsData) {
     finalCounts.set(existing.room_type, {
       count: existing.count,
+      places: existing.places ?? DEFAULT_ROOM_PLACES,
       remarks: existing.remarks ?? null,
     });
   }
@@ -417,6 +436,7 @@ function formatCountsForRpc(finalCounts: CountsMap): BulkUpsertCountRecord[] {
   return Array.from(finalCounts.entries()).map(([roomType, data]) => ({
     room_type: roomType,
     count: data.count,
+    places: data.places,
     remarks: data.remarks ?? '',
   }));
 }
@@ -523,6 +543,21 @@ export const roomTypeCountsService = {
     return this.getByAccommodationId(accommodationId);
   },
 
+  /**
+   * Rewrites room_type_counts to match the room counts tallied from the
+   * accommodation's actual rooms (used after ad-hoc add/remove-room edits
+   * on the kamerindeling "bewerken" page). `places` is deliberately omitted
+   * from every item: the RPC leaves an existing row's stored `places`
+   * untouched when an item omits it, so the organizer-set capacity survives
+   * a resync. The RPC still deletes any room type absent from `counts`.
+   */
+  async syncCountsFromRooms(
+    accommodationId: string,
+    counts: Array<{ room_type: string; count: number; remarks: string }>,
+  ): Promise<void> {
+    await upsertRoomTypeCountsViaRpc(accommodationId, counts);
+  },
+
   async deleteByAccommodationId(accommodationId: string): Promise<void> {
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
 
@@ -600,9 +635,8 @@ export const roomAvailabilityService = {
     accommodation_id: string;
     room_number: string;
     room_type: string;
-    max_occupancy: number;
     is_available?: boolean;
-  }): Promise<RoomAvailability> {
+  }): Promise<Omit<RoomAvailability, 'places'>> {
     const { data, error } = await supabase
       .from('room_availability')
       .insert({ ...roomData, is_available: roomData.is_available ?? true })
@@ -613,7 +647,7 @@ export const roomAvailabilityService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as RoomAvailability;
+    return data as Omit<RoomAvailability, 'places'>;
   },
 
   async update(
@@ -621,10 +655,9 @@ export const roomAvailabilityService = {
     updates: Partial<{
       room_number: string;
       room_type: string;
-      max_occupancy: number;
       is_available: boolean;
     }>,
-  ): Promise<RoomAvailability> {
+  ): Promise<Omit<RoomAvailability, 'places'>> {
     await checkTripArchivedViaRoomAvailability(roomId);
 
     const { data, error } = await supabase
@@ -638,7 +671,7 @@ export const roomAvailabilityService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as RoomAvailability;
+    return data as Omit<RoomAvailability, 'places'>;
   },
 
   async delete(roomId: string): Promise<void> {
@@ -1043,6 +1076,7 @@ export const roomCopyService = {
     const roomTypeCountsToCopy = sourceRoomTypeCounts.map((rtc) => ({
       room_type: rtc.room_type,
       count: rtc.count,
+      places: rtc.places ?? DEFAULT_ROOM_PLACES,
       remarks: rtc.remarks,
     }));
 
@@ -1056,7 +1090,7 @@ export const roomCopyService = {
   async copyRoomAssignments(
     fromAccommodationId: string,
     toAccommodationId: string,
-  ): Promise<RoomAvailability[]> {
+  ): Promise<Omit<RoomAvailability, 'places'>[]> {
     const sourceRoomAvailability =
       await roomAvailabilityService.getByAccommodationId(fromAccommodationId);
 
@@ -1069,14 +1103,13 @@ export const roomCopyService = {
       await roomAvailabilityService.delete(room.id);
     }
 
-    const copiedRooms: RoomAvailability[] = [];
+    const copiedRooms: Omit<RoomAvailability, 'places'>[] = [];
 
     for (const sourceRoom of sourceRoomAvailability) {
       const newRoom = await roomAvailabilityService.create({
         accommodation_id: toAccommodationId,
         room_number: sourceRoom.room_number,
         room_type: sourceRoom.room_type,
-        max_occupancy: sourceRoom.max_occupancy,
         is_available: sourceRoom.is_available,
       });
 

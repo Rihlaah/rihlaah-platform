@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { allocate } from '@/lib/services/room-assignment/room-matcher';
 
-import { makeBooking, makeRoom, makeRooms, resetCounters } from './fixtures/factories';
+import {
+  LEGACY_ROOM_TYPE_PLACES,
+  makeBooking,
+  makeRoom,
+  makeRooms,
+  resetCounters,
+} from './fixtures/factories';
 import {
   expectAllInvariants,
   expectNoneUnassigned,
@@ -24,7 +30,7 @@ function run(
   rooms: RoomDefinition[];
   allocation: AllocationOutcome;
 } {
-  const allocation = allocate(pilgrims, rooms);
+  const allocation = allocate({ pilgrims, rooms, roomTypePlaces: LEGACY_ROOM_TYPE_PLACES });
   return { pilgrims, rooms, allocation };
 }
 
@@ -236,13 +242,13 @@ describe('Business rules — TEST 01–16 (spec)', () => {
       { gender: 'male', co_bookers_together: true },
       { gender: 'female', co_bookers_together: true },
     ]);
-    const first = allocate(pilgrims, [makeRoom({ capacity: 2, room_type: '2-persoons' })]);
+    const first = run(pilgrims, [makeRoom({ capacity: 2, room_type: '2-persoons' })]).allocation;
     resetCounters();
     const pilgrims2 = makeBooking('B1', [
       { gender: 'male', co_bookers_together: true },
       { gender: 'female', co_bookers_together: true },
     ]);
-    const second = allocate(pilgrims2, [makeRoom({ capacity: 2, room_type: '2-persoons' })]);
+    const second = run(pilgrims2, [makeRoom({ capacity: 2, room_type: '2-persoons' })]).allocation;
     expect(second.assignments.length).toBe(first.assignments.length);
   });
 

@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 export interface RoomOccupancyEntry {
   id: string;
   room_number: string;
-  max_occupancy: number;
+  places: number;
   current_occupancy: number;
   is_fully_occupied: boolean;
 }
@@ -28,8 +28,15 @@ interface RoomAvailabilityRow {
   id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
 }
+
+interface RoomTypeCountRow {
+  accommodation_id: string;
+  room_type: string;
+  places: number;
+}
+
+type RoomTypePlacesByType = Record<string, number>;
 
 interface RoomAssignmentRow {
   room_availability_id: string;
@@ -67,7 +74,7 @@ async function fetchAllRoomAvailabilityForAccommodations(
 
   const { data, error } = await getSupabaseAdmin()
     .from('room_availability')
-    .select('id, room_number, room_type, max_occupancy, accommodation_id')
+    .select('id, room_number, room_type, accommodation_id')
     .in('accommodation_id', accommodationIds)
     .order('room_number', { ascending: true });
 
@@ -76,6 +83,39 @@ async function fetchAllRoomAvailabilityForAccommodations(
   }
 
   return data as RoomAvailabilityRowWithAccommodation[];
+}
+
+// Capacity lives only in room_type_counts.places now; batch fetch it for
+// all accommodations alongside the rooms query, same pattern as above.
+async function fetchRoomTypeCountsForAccommodations(
+  accommodationIds: string[],
+): Promise<RoomTypeCountRow[]> {
+  if (accommodationIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await getSupabaseAdmin()
+    .from('room_type_counts')
+    .select('accommodation_id, room_type, places')
+    .in('accommodation_id', accommodationIds);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data as RoomTypeCountRow[];
+}
+
+function buildPlacesByAccommodation(rows: RoomTypeCountRow[]): Map<string, RoomTypePlacesByType> {
+  const byAccommodation = new Map<string, RoomTypePlacesByType>();
+
+  for (const row of rows) {
+    const placesByType = byAccommodation.get(row.accommodation_id) ?? {};
+    placesByType[row.room_type] = row.places;
+    byAccommodation.set(row.accommodation_id, placesByType);
+  }
+
+  return byAccommodation;
 }
 
 async function fetchRoomAssignmentsForRooms(roomIds: string[]): Promise<RoomAssignmentRow[]> {
@@ -98,13 +138,15 @@ function countAssignmentsForRoom(roomId: string, assignments: RoomAssignmentRow[
 function buildRoomTypeMap(
   roomAvailability: RoomAvailabilityRow[],
   assignments: RoomAssignmentRow[],
+  placesByType: RoomTypePlacesByType,
 ): { roomTypesMap: Map<string, RoomTypeOccupancy>; totalOccupied: number } {
   const roomTypesMap = new Map<string, RoomTypeOccupancy>();
   let totalOccupied = 0;
 
   for (const room of roomAvailability) {
+    const places = placesByType[room.room_type] ?? 1;
     const currentOccupancy = countAssignmentsForRoom(room.id, assignments);
-    const isFullyOccupied = currentOccupancy >= room.max_occupancy;
+    const isFullyOccupied = currentOccupancy >= places;
 
     if (isFullyOccupied) {
       totalOccupied++;
@@ -127,7 +169,7 @@ function buildRoomTypeMap(
     roomTypeData.rooms.push({
       id: room.id,
       room_number: room.room_number,
-      max_occupancy: room.max_occupancy,
+      places,
       current_occupancy: currentOccupancy,
       is_fully_occupied: isFullyOccupied,
     });
@@ -145,11 +187,19 @@ function buildEmptyOccupancy(accommodation: Record<string, unknown>): Accommodat
   } as unknown as AccommodationOccupancy;
 }
 
-function buildOccupancyFromCollectedData(
-  accommodation: Record<string, unknown>,
-  roomsForAccommodation: RoomAvailabilityRow[],
-  assignmentsForRooms: RoomAssignmentRow[],
-): AccommodationOccupancy {
+interface OccupancyInputs {
+  accommodation: Record<string, unknown>;
+  roomsForAccommodation: RoomAvailabilityRow[];
+  assignmentsForRooms: RoomAssignmentRow[];
+  placesByType: RoomTypePlacesByType;
+}
+
+function buildOccupancyFromCollectedData({
+  accommodation,
+  roomsForAccommodation,
+  assignmentsForRooms,
+  placesByType,
+}: OccupancyInputs): AccommodationOccupancy {
   if (roomsForAccommodation.length === 0) {
     return buildEmptyOccupancy(accommodation);
   }
@@ -157,6 +207,7 @@ function buildOccupancyFromCollectedData(
   const { roomTypesMap, totalOccupied } = buildRoomTypeMap(
     roomsForAccommodation,
     assignmentsForRooms,
+    placesByType,
   );
 
   const roomTypes = Array.from(roomTypesMap.values()).sort((first, second) =>
@@ -186,7 +237,11 @@ export async function getRoomOccupancyForTrip(
   // and a single bulk fetch for room_assignments across all rooms. Total
   // round-trips: exactly 3, regardless of trip size.
   const accommodationIds = accommodations.map((accommodation) => accommodation.id as string);
-  const allRooms = await fetchAllRoomAvailabilityForAccommodations(accommodationIds);
+  const [allRooms, roomTypeCounts] = await Promise.all([
+    fetchAllRoomAvailabilityForAccommodations(accommodationIds),
+    fetchRoomTypeCountsForAccommodations(accommodationIds),
+  ]);
+  const placesByAccommodation = buildPlacesByAccommodation(roomTypeCounts);
 
   const roomsByAccommodation = new Map<string, RoomAvailabilityRow[]>();
   for (const room of allRooms) {
@@ -214,10 +269,11 @@ export async function getRoomOccupancyForTrip(
     const assignmentsForRooms = roomsForAccommodation.flatMap(
       (room) => assignmentsByRoom.get(room.id) ?? [],
     );
-    return buildOccupancyFromCollectedData(
+    return buildOccupancyFromCollectedData({
       accommodation,
       roomsForAccommodation,
       assignmentsForRooms,
-    );
+      placesByType: placesByAccommodation.get(accommodationId) ?? {},
+    });
   });
 }

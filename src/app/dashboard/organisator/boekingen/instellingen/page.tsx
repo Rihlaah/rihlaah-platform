@@ -5,6 +5,11 @@ import Image from 'next/image';
 
 import DOMPurify from 'dompurify';
 
+import {
+  normalizePersonType,
+  parsePersonsConfig,
+  validatePersonType,
+} from '@/lib/types/person-type';
 import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/forms/InputField';
@@ -12,6 +17,8 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
+import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -22,6 +29,7 @@ import {
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
+import type { PersonTypeConfig, PersonTypeConfigInput } from '@/lib/types/person-type';
 
 // ─── Domain interfaces ────────────────────────────────────────────────────────
 
@@ -32,15 +40,6 @@ interface DefaultRoomConfigItem {
   description_2?: string | null;
   description_3?: string | null;
   image_url?: string | null;
-}
-
-interface PersonConfigItem {
-  id?: string;
-  name: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
 }
 
 interface ExtraConfigItem {
@@ -82,7 +81,7 @@ interface OrganizationBookingSettings {
   branding_button_color?: string | null;
   branding_text_color?: string | null;
   welcome_text?: string | null;
-  persons_config?: PersonConfigItem[] | null;
+  persons_config?: PersonTypeConfigInput[] | null;
   roomtypes_config?: unknown;
   extras_config?: ExtraConfigItem[] | null;
   deposit_enabled_default?: boolean;
@@ -144,7 +143,7 @@ function buildPayload(
   return payload;
 }
 
-function resolvePersonOrder(person: PersonConfigItem, fallbackIndex: number): number {
+function resolvePersonOrder(person: PersonTypeConfigInput, fallbackIndex: number): number {
   if (person.sortOrder !== undefined) {
     return person.sortOrder;
   }
@@ -154,15 +153,25 @@ function resolvePersonOrder(person: PersonConfigItem, fallbackIndex: number): nu
   return fallbackIndex;
 }
 
-function normalizePersons(persons: PersonConfigItem[]): PersonConfigItem[] {
-  return persons.map((person, index) => ({
-    id: person.id ?? generateId('person'),
-    name: person.name ?? '',
-    description: person.description ?? '',
-    active: person.active !== undefined ? person.active : true,
-    sortOrder: resolvePersonOrder(person, index),
-    order: person.order !== undefined ? person.order : index,
-  }));
+/**
+ * Normalizes a raw `persons_config` array into fully-populated rows: legacy
+ * items (no `price_rule`/`room_places`/`label_singular`) get the shared
+ * defaults from `normalizePersonType`, on top of this page's existing
+ * id/description/active/sortOrder handling.
+ */
+export function normalizePersons(persons: PersonTypeConfigInput[]): PersonTypeConfig[] {
+  const parsed = parsePersonsConfig(persons) ?? [];
+  return parsed.map((person, index) => {
+    const normalized = normalizePersonType(person);
+    return {
+      ...normalized,
+      id: person.id ?? generateId('person'),
+      description: person.description ?? '',
+      active: person.active !== undefined ? person.active : true,
+      sortOrder: resolvePersonOrder(normalized, index),
+      order: person.order !== undefined ? person.order : index,
+    };
+  });
 }
 
 function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
@@ -347,6 +356,8 @@ interface SectionHeaderProps {
   onEdit: (section: string) => void;
   onCancel: () => void;
   onSave: () => void;
+  /** Disables (and blocks) the save action, e.g. while a Personen row is invalid. */
+  saveDisabled?: boolean;
 }
 
 function SectionHeader({
@@ -357,6 +368,7 @@ function SectionHeader({
   onEdit,
   onCancel,
   onSave,
+  saveDisabled = false,
 }: SectionHeaderProps) {
   const isEditing = editingSection === sectionKey;
 
@@ -392,7 +404,10 @@ function SectionHeader({
           <button
             type="button"
             onClick={onSave}
-            disabled={saving}
+            disabled={saving || saveDisabled}
+            title={
+              saveDisabled ? 'Los eerst de ongeldige regels op voordat je opslaat.' : undefined
+            }
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
           >
             {saving ? 'Opslaan...' : 'Opslaan'}
@@ -418,13 +433,18 @@ function ToggleDisplay({ active }: { active: boolean }) {
 // ─── Personen table sub-components ────────────────────────────────────────────
 
 interface PersonsEditTableProps {
-  persons: PersonConfigItem[];
-  onChange: (updated: PersonConfigItem[]) => void;
+  persons: PersonTypeConfigInput[];
+  onChange: (updated: PersonTypeConfigInput[]) => void;
   onAdd: () => void;
 }
 
+/** True when every row passes `validatePersonType` — gates the section save. */
+export function personsAreValid(persons: PersonTypeConfigInput[]): boolean {
+  return persons.every((person) => validatePersonType(person).length === 0);
+}
+
 function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
-  function updatePerson(index: number, patch: Partial<PersonConfigItem>) {
+  function updatePerson(index: number, patch: Partial<PersonTypeConfigInput>) {
     const updated = [...persons];
     updated[index] = { ...updated[index], ...patch };
     onChange(updated);
@@ -445,6 +465,10 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
               <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Bedrag (€)</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting in kamer</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Enkelvoud</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
             </tr>
@@ -452,59 +476,18 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
           <tbody>
             {persons.length > 0 ? (
               persons.map((person, index) => (
-                <tr key={person.id ?? index} className="border-b border-gray-100">
-                  <td className="px-4 py-2">
-                    <InputField
-                      type="number"
-                      value={resolvePersonOrder(person, index)}
-                      onChange={(value: string) =>
-                        updatePerson(index, {
-                          sortOrder: parseInt(value) || index,
-                          order: parseInt(value) || index,
-                        })
-                      }
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <InputField
-                      type="text"
-                      value={person.name ?? ''}
-                      onChange={(value: string) => updatePerson(index, { name: value })}
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <InputField
-                      type="text"
-                      value={person.description ?? ''}
-                      onChange={(value: string) => updatePerson(index, { description: value })}
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <label className="relative inline-flex cursor-pointer items-center">
-                      <input
-                        type="checkbox"
-                        checked={person.active !== false}
-                        onChange={(evt) => updatePerson(index, { active: evt.target.checked })}
-                        className="peer sr-only"
-                      />
-                      <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
-                    </label>
-                  </td>
-                  <td className="px-4 py-2">
-                    <button
-                      type="button"
-                      onClick={() => removePerson(index)}
-                      className="text-red-500 transition-colors hover:text-red-700"
-                      title="Verwijderen"
-                    >
-                      <DeleteIcon />
-                    </button>
-                  </td>
-                </tr>
+                <PersonTypeEditRow
+                  key={person.id ?? index}
+                  person={person}
+                  index={index}
+                  showActiveColumn
+                  onChange={(patch) => updatePerson(index, patch)}
+                  onRemove={() => removePerson(index)}
+                />
               ))
             ) : (
               <tr>
-                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
+                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                   Geen personen geconfigureerd
                 </td>
               </tr>
@@ -525,7 +508,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
 }
 
 interface PersonsReadTableProps {
-  persons: PersonConfigItem[];
+  persons: PersonTypeConfigInput[];
 }
 
 function PersonsReadTable({ persons }: PersonsReadTableProps) {
@@ -545,24 +528,24 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
             <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
           </tr>
         </thead>
         <tbody>
           {sorted.length > 0 ? (
             sorted.map((person, index) => (
-              <tr key={person.id ?? index} className="border-b border-gray-100">
-                <td className="px-4 py-2 text-gray-600">{resolvePersonOrder(person, index + 1)}</td>
-                <td className="px-4 py-2 text-gray-600">{person.name || '-'}</td>
-                <td className="px-4 py-2 text-gray-600">{person.description || '-'}</td>
-                <td className="px-4 py-2 text-gray-600">
-                  <ToggleDisplay active={person.active !== false} />
-                </td>
-              </tr>
+              <PersonTypeReadRow
+                key={person.id ?? index}
+                person={person}
+                index={index}
+                showActiveColumn
+              />
             ))
           ) : (
             <tr>
-              <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
+              <td colSpan={6} className="px-4 py-4 text-center text-gray-500">
                 Geen personen geconfigureerd
               </td>
             </tr>
@@ -2230,6 +2213,7 @@ function PersonenSection({
   onSave,
   onInputChange,
 }: SectionProps) {
+  const currentPersons = editFormData.persons_config ?? [];
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
@@ -2240,22 +2224,25 @@ function PersonenSection({
         onEdit={onEdit}
         onCancel={onCancel}
         onSave={onSave}
+        saveDisabled={editingSection === 'personen' && !personsAreValid(currentPersons)}
       />
       {editingSection === 'personen' ? (
         <PersonsEditTable
-          persons={editFormData.persons_config ?? []}
+          persons={currentPersons}
           onChange={(updated) => onInputChange('persons_config', updated)}
           onAdd={() => {
-            const currentConfig = editFormData.persons_config ?? [];
             onInputChange('persons_config', [
-              ...currentConfig,
+              ...currentPersons,
               {
                 id: generateId('person'),
                 name: '',
                 description: '',
                 active: true,
-                sortOrder: currentConfig.length,
-                order: currentConfig.length,
+                sortOrder: currentPersons.length,
+                order: currentPersons.length,
+                price_rule: { kind: 'none' },
+                room_places: 1,
+                label_singular: '',
               },
             ]);
           }}
