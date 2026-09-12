@@ -4,6 +4,7 @@ import { Roboto } from 'next/font/google';
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
@@ -75,6 +76,7 @@ interface RoomTypeRecord {
   price_per_person: number;
   is_bookable: boolean;
   accommodation_id: string;
+  places?: number | null;
   description_1?: string | null;
   description_2?: string | null;
   description_3?: string | null;
@@ -85,6 +87,7 @@ interface GroupedRoomType {
   room_type: string;
   price_per_person: number;
   is_bookable: boolean;
+  places: number;
   description_1: string | null;
   description_2: string | null;
   description_3: string | null;
@@ -173,7 +176,7 @@ interface BookingConfigValues {
   modalConfig: ModalConfig;
   longInfo: string | null;
   faq: unknown;
-  personsConfig: unknown;
+  personTypes: PersonTypeConfig[];
   depositEnabled: boolean;
   depositPercentage: number | null;
   paymentProviders: PaymentProviders;
@@ -293,6 +296,13 @@ function resolveImageUrl(config: RoomTypeConfig | undefined): string | null {
   return config?.image_url ?? null;
 }
 
+// Capacity of one physical room of this type (`room_type_counts.places`).
+// Rows written before the column existed fall back to a single place.
+function resolvePlaces(roomTypes: RoomTypeRecord[]): number {
+  const roomTypeWithPlaces = roomTypes.find((roomType) => roomType.places != null);
+  return roomTypeWithPlaces?.places ?? 1;
+}
+
 function buildGroupedRoomType(
   roomTypeName: string,
   roomTypes: RoomTypeRecord[],
@@ -303,6 +313,7 @@ function buildGroupedRoomType(
     room_type: roomTypeName,
     price_per_person: resolvePricePerPerson(roomTypes),
     is_bookable: true,
+    places: resolvePlaces(roomTypes),
     ...resolveRoomTypeDescriptions(roomTypes, config),
     image_url: resolveImageUrl(config),
   };
@@ -614,10 +625,9 @@ function resolveBookingContentConfig(
       null,
     ),
     faq: resolveTripOrOrgValue(tripSettings?.faq, orgSettings?.faq_default, null),
-    personsConfig: resolveTripOrOrgValue(
+    personTypes: resolvePersonTypes(
       tripSettings?.persons_config_override,
       orgSettings?.persons_config,
-      null,
     ),
   };
 }
@@ -714,7 +724,7 @@ function buildBookingViewProps(params: {
     accommodations: params.accommodations,
     transport: params.transport,
     activities: params.activities,
-    personsConfig: bookingConfig.personsConfig,
+    personTypes: bookingConfig.personTypes,
     depositEnabled: bookingConfig.depositEnabled,
     depositPercentage: bookingConfig.depositPercentage,
     paymentProviders: bookingConfig.paymentProviders,
@@ -858,7 +868,7 @@ function buildCustomTemplateProps(params: {
     longInfo: params.resolvedLongInfo,
     faq: (bookingConfig.faq as CustomCheckoutTemplateProps['faq']) ?? null,
     flights: bookingViewProps.flights as CustomCheckoutTemplateProps['flights'],
-    personsConfig: bookingConfig.personsConfig as CustomCheckoutTemplateProps['personsConfig'],
+    personTypes: bookingConfig.personTypes,
     depositEnabled: bookingConfig.depositEnabled,
     depositPercentage: bookingConfig.depositPercentage,
     paymentProviders: bookingConfig.paymentProviders,

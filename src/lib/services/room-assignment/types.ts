@@ -60,6 +60,25 @@ export interface AllocationOutcome {
   roomGenderUpdates: RoomGenderUpdate[];
 }
 
+/**
+ * Places (beds) a bookable room type offers, keyed by room type name.
+ * Sourced from `room_type_counts.places` — never derived from the name.
+ */
+export type RoomTypePlaces = Readonly<Record<string, number>>;
+
+export interface AllocationInput {
+  pilgrims: PilgrimForAssignment[];
+  rooms: RoomDefinition[];
+  roomTypePlaces: RoomTypePlaces;
+}
+
+export interface PlacementInput {
+  units: CohesionUnit[];
+  rooms: RoomDefinition[];
+  results: AssignmentResult[];
+  roomTypePlaces: RoomTypePlaces;
+}
+
 export interface RoomAssignmentOutcome {
   success: boolean;
   message?: string;

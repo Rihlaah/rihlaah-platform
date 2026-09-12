@@ -14,13 +14,17 @@ interface Fixtures {
   roomTypeCounts: RoomTypeCount[];
   tripExtrasOverride: { extras_config_override: unknown } | null;
   orgExtrasConfig: { extras_config: unknown } | null;
+  orgPersonsConfig: unknown;
+  tripPersonsConfigOverride: unknown;
+  depositEnabled: boolean | null;
+  depositPercentage: number | null;
 }
 
 let fixtures: Fixtures;
 let rpcResult: { data: unknown[] | null; error: { message: string } | null };
 
 const insertMock = vi.fn();
-const rpcMock = vi.fn(async () => rpcResult);
+const rpcMock = vi.fn(async (_procedure: string, _args: Record<string, unknown>) => rpcResult);
 
 function resolveSingle(table: string) {
   if (table === 'trips') {
@@ -44,12 +48,39 @@ function resolveAwait(table: string) {
   return { data: null, error: null };
 }
 
+// fetchPersonTypesForTrip and fetchDepositSettings read the same two settings
+// tables, so the mock answers by the selected columns.
+function resolveMaybeSingle(table: string, columns: string) {
+  if (table === 'organization_booking_settings') {
+    return columns.includes('persons_config')
+      ? { data: { persons_config: fixtures.orgPersonsConfig }, error: null }
+      : {
+          data: {
+            deposit_enabled_default: fixtures.depositEnabled,
+            deposit_percentage_default: fixtures.depositPercentage,
+          },
+          error: null,
+        };
+  }
+  if (table === 'trip_booking_settings') {
+    return columns.includes('persons_config_override')
+      ? { data: { persons_config_override: fixtures.tripPersonsConfigOverride }, error: null }
+      : { data: { deposit_enabled: null, deposit_percentage: null }, error: null };
+  }
+  return { data: null, error: null };
+}
+
 function makeQueryBuilder(table: string) {
+  let columns = '';
   const builder = {
-    select: () => builder,
+    select: (selected: string) => {
+      columns = selected ?? '';
+      return builder;
+    },
     eq: () => builder,
     in: () => builder,
     single: () => Promise.resolve(resolveSingle(table)),
+    maybeSingle: () => Promise.resolve(resolveMaybeSingle(table, columns)),
     insert: (row: unknown) => {
       insertMock(table, row);
       return Promise.resolve({ data: null, error: null });
@@ -84,6 +115,7 @@ function baseParams(overrides: Partial<CreateBookingParams> = {}): CreateBooking
       date_of_birth: '1990-01-01',
       aanhef: 'mevrouw',
     },
+    travelers: { Volwassenen: 1 },
     room_selection: [
       {
         room_type_count_id: 'rtc-1',
@@ -93,7 +125,12 @@ function baseParams(overrides: Partial<CreateBookingParams> = {}): CreateBooking
       },
     ],
     extras_selection: [],
-    calculated_amounts: { subtotal: 1500, discount: 0, total: 1500 },
+    calculated_amounts: {
+      total_amount: 1500,
+      rooms_amount: 1500,
+      extras_amount: 0,
+      deposit_amount: null,
+    },
     payment_method: 'full',
     payment_provider: 'ideal',
     pilgrims_count: 1,
@@ -125,6 +162,10 @@ beforeEach(() => {
     ],
     tripExtrasOverride: null,
     orgExtrasConfig: { extras_config: [] },
+    orgPersonsConfig: null,
+    tripPersonsConfigOverride: null,
+    depositEnabled: null,
+    depositPercentage: null,
   };
   rpcResult = { data: [RPC_SUCCESS_ROW], error: null };
   insertMock.mockClear();
@@ -208,5 +249,228 @@ describe('createBooking RPC error translation (TC-BOOK-009)', () => {
     const { createBooking } = await importService();
 
     await expect(createBooking(baseParams())).rejects.toThrow('Trip is fully booked');
+  });
+});
+
+// --- Card #240: server-side recompute ---------------------------------------
+
+// The §8 worked example: 2 adults + 1 child with a bed + 1 child without a
+// bed + 1 baby, in a 2-persoons (x2 places) and a 1-persoons (x1 place).
+const EXPECTED_TOTAL = 8125;
+const EXPECTED_DEPOSIT = 2031.25;
+const EXPECTED_PILGRIMS = 3;
+const PROMO_DISCOUNT = 500;
+
+const CARD_240_PERSON_TYPES = [
+  { name: 'Volwassen', active: true, sortOrder: 1, price_rule: { kind: 'none' }, room_places: 1 },
+  {
+    name: 'Kinderen zonder bed',
+    active: true,
+    sortOrder: 2,
+    price_rule: { kind: 'fixed', amount: 1375 },
+    room_places: 0,
+  },
+  {
+    name: 'Kind met bed',
+    active: true,
+    sortOrder: 3,
+    price_rule: { kind: 'discount', amount: 125 },
+    room_places: 1,
+  },
+  {
+    name: 'Baby',
+    active: true,
+    sortOrder: 4,
+    price_rule: { kind: 'fixed', amount: 350 },
+    room_places: 0,
+  },
+];
+
+const CARD_240_ROOM_TYPE_COUNTS: RoomTypeCount[] = [
+  {
+    id: 'rtc-single',
+    room_type: '1-persoons',
+    price_per_person: 2675,
+    is_bookable: true,
+    count: 5,
+    price_label: '',
+  },
+  {
+    id: 'rtc-double',
+    room_type: '2-persoons',
+    price_per_person: 1925,
+    is_bookable: true,
+    count: 5,
+    price_label: '',
+  },
+];
+
+function card240Params(overrides: Partial<CreateBookingParams> = {}): CreateBookingParams {
+  return baseParams({
+    travelers: {
+      Volwassen: 2,
+      'Kind met bed': 1,
+      'Kinderen zonder bed': 1,
+      Baby: 1,
+    },
+    room_selection: [
+      { room_type_count_id: 'rtc-double', room_type_label: '2-persoons', quantity: 2 },
+      { room_type_count_id: 'rtc-single', room_type_label: '1-persoons', quantity: 1 },
+    ],
+    payment_method: 'deposit',
+    ...overrides,
+  });
+}
+
+function lastRpcArgs(): Record<string, unknown> {
+  return (rpcMock.mock.calls.at(-1)?.[1] ?? {}) as Record<string, unknown>;
+}
+
+function lastRpcAmounts(): Record<string, number | null> {
+  return lastRpcArgs().p_calculated_amounts as Record<string, number | null>;
+}
+
+describe('createBooking server-side recompute (card #240 §8)', () => {
+  beforeEach(() => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgPersonsConfig = CARD_240_PERSON_TYPES;
+    fixtures.depositEnabled = true;
+    fixtures.depositPercentage = 25;
+  });
+
+  it('stores the §8 amounts and pilgrims count from the configured price rules', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params());
+
+    expect(lastRpcAmounts()).toEqual({
+      rooms_amount: 6525,
+      persons_amount: 1725,
+      persons_discount_amount: 125,
+      extras_amount: 0,
+      total_amount: 8125,
+      deposit_amount: 2031.25,
+    });
+    expect(lastRpcArgs().p_pilgrims_count).toBe(EXPECTED_PILGRIMS);
+  });
+
+  it('overrides a tampered client total with the server amounts and warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({
+        calculated_amounts: {
+          total_amount: 1,
+          rooms_amount: 1,
+          extras_amount: 0,
+          deposit_amount: 0,
+        },
+      }),
+    );
+
+    expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
+    expect(warn).toHaveBeenCalledWith(
+      '[booking/create] client amounts differ from the server recompute',
+      expect.objectContaining({ mismatched: expect.arrayContaining(['total_amount']) }),
+    );
+    warn.mockRestore();
+  });
+
+  it('does not warn when the client priced the booking the same way', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({
+        calculated_amounts: {
+          total_amount: 8125,
+          rooms_amount: 6525,
+          extras_amount: 0,
+          persons_amount: 1725,
+          persons_discount_amount: 125,
+          deposit_amount: 2031.25,
+        },
+      }),
+    );
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('rejects a room selection that does not cover the booked places', async () => {
+    const { createBooking } = await importService();
+    const { BookingValidationError } = await import('@/lib/services/booking/booking-errors');
+
+    const tooFewPlaces = card240Params({
+      room_selection: [
+        { room_type_count_id: 'rtc-double', room_type_label: '2-persoons', quantity: 2 },
+      ],
+    });
+
+    await expect(createBooking(tooFewPlaces)).rejects.toBeInstanceOf(BookingValidationError);
+    await expect(createBooking(tooFewPlaces)).rejects.toThrow(
+      'Het aantal gekozen kamerplekken (2) komt niet overeen',
+    );
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves the promo discount to the RPC: amounts stay gross', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params({ discount_amount: PROMO_DISCOUNT, discount_code_id: null }));
+
+    expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
+    expect(lastRpcAmounts().deposit_amount).toBe(EXPECTED_DEPOSIT);
+    expect(lastRpcArgs().p_discount_amount).toBe(PROMO_DISCOUNT);
+  });
+
+  it('sends no deposit amount for a full payment', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params({ payment_method: 'full' }));
+
+    expect(lastRpcAmounts().deposit_amount).toBeNull();
+  });
+});
+
+// The backfilled legacy configuration (Volwassenen / Kinderen / Baby's, all
+// priced by their room place) must price exactly like it did before this card.
+describe('createBooking with the legacy person configuration', () => {
+  beforeEach(() => {
+    fixtures.roomTypeCounts = [
+      {
+        id: 'rtc-1',
+        room_type: '2-persoons',
+        price_per_person: 1500,
+        is_bookable: true,
+        count: 5,
+        price_label: '',
+      },
+    ];
+  });
+
+  it('counts the baby out of pilgrims_count and charges nothing for it', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(
+      baseParams({
+        travelers: { Volwassenen: 2, Kinderen: 1, "Baby's": 1 },
+        room_selection: [
+          { room_type_count_id: 'rtc-1', room_type_label: '2-persoons', quantity: 3 },
+        ],
+        pilgrims_count: 3,
+      }),
+    );
+
+    expect(lastRpcArgs().p_pilgrims_count).toBe(EXPECTED_PILGRIMS);
+    expect(lastRpcAmounts()).toEqual({
+      rooms_amount: 4500,
+      persons_amount: 0,
+      persons_discount_amount: 0,
+      extras_amount: 0,
+      total_amount: 4500,
+      deposit_amount: null,
+    });
   });
 });

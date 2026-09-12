@@ -52,10 +52,11 @@ export function expectRoomTypesRespected(ctx: AssignmentContext): void {
     if (!pilgrim || !room) {
       continue;
     }
-    const bookedType =
-      pilgrim.room_type_booked && pilgrim.room_type_booked.trim().length > 0
-        ? pilgrim.room_type_booked
-        : '2-persoons';
+    const bookedType = pilgrim.room_type_booked.trim();
+    if (bookedType.length === 0) {
+      // No booked type means no room-type preference: any room qualifies.
+      continue;
+    }
     expect(
       room.room_type,
       `Pilgrim ${pilgrim.id} booked ${bookedType} but is in ${room.room_type}`,

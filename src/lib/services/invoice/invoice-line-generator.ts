@@ -1,14 +1,12 @@
+import {
+  type BookingLine,
+  type BookingLinePilgrim,
+  type BookingLineRoomSelectionItem,
+  buildBookingLines,
+} from '@/lib/services/booking/booking-line-builder';
+
 import type { InvoiceLine } from '@/emails/InvoiceEmail';
-
-interface BookingPilgrim {
-  person_type_label: string | null;
-  preferred_roomtype: string | null;
-}
-
-interface RoomSelectionItem {
-  room_type_label: string;
-  unit_price_per_person: number;
-}
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface ExtraSelectionItem {
   name?: string;
@@ -19,95 +17,16 @@ interface ExtraSelectionItem {
   total_price?: number;
 }
 
-interface PilgrimGroup {
-  count: number;
-  personTypeLabel: string;
-  roomType: string;
+function describeBookingLine(line: BookingLine): string {
+  return line.roomType ? `${line.label} - ${line.roomType}` : line.label;
 }
 
-function isBabyPilgrim(personTypeLabel: string, roomType: string): boolean {
-  if (roomType) {
-    return false;
-  }
-  const label = personTypeLabel.toLowerCase();
-  return label.includes('baby') || label.includes("baby's");
-}
-
-function groupPilgrimsByRoom(pilgrims: BookingPilgrim[]): {
-  groups: Map<string, PilgrimGroup>;
-  babyCount: number;
-} {
-  const groups = new Map<string, PilgrimGroup>();
-  let babyCount = 0;
-
-  for (const pilgrim of pilgrims) {
-    const personTypeLabel = pilgrim.person_type_label || 'Volwassenen';
-    const roomType = pilgrim.preferred_roomtype || '';
-
-    if (isBabyPilgrim(personTypeLabel, roomType)) {
-      babyCount++;
-      continue;
-    }
-
-    if (!roomType) {
-      continue;
-    }
-
-    const key = `${personTypeLabel}|${roomType}`;
-    const existing = groups.get(key);
-
-    if (existing) {
-      existing.count++;
-    } else {
-      groups.set(key, { count: 1, personTypeLabel, roomType });
-    }
-  }
-
-  return { groups, babyCount };
-}
-
-function singularizePersonType(label: string): string {
-  if (label === 'Volwassenen') {
-    return 'Volwassene';
-  }
-  if (label === 'Kinderen') {
-    return 'Kind';
-  }
-  const DUTCH_PLURAL_SUFFIX_LENGTH = 2;
-  if (label.endsWith('en')) {
-    return label.slice(0, -DUTCH_PLURAL_SUFFIX_LENGTH);
-  }
-  return label;
-}
-
-function buildRoomLines(
-  groups: Map<string, PilgrimGroup>,
-  roomSelection: RoomSelectionItem[],
-): InvoiceLine[] {
-  const lines: InvoiceLine[] = [];
-
-  groups.forEach((group) => {
-    const room = roomSelection.find((roomItem) => roomItem.room_type_label === group.roomType);
-    const unitPrice = room?.unit_price_per_person || 0;
-    const displayType = singularizePersonType(group.personTypeLabel);
-
-    lines.push({
-      description: `${displayType} - ${group.roomType}`,
-      quantity: group.count,
-      unitPrice,
-      total: group.count * unitPrice,
-    });
-  });
-
-  return lines;
-}
-
-function buildBabyLine(babyCount: number): InvoiceLine {
+function toInvoiceLine(line: BookingLine): InvoiceLine {
   return {
-    description: 'Baby (op kamer bij ouders)',
-    quantity: babyCount,
-    unitPrice: 0,
-    total: 0,
+    description: describeBookingLine(line),
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    total: line.lineTotal,
   };
 }
 
@@ -122,27 +41,23 @@ function buildExtrasLines(extras: ExtraSelectionItem[]): InvoiceLine[] {
 }
 
 interface GenerateInvoiceLinesInput {
-  pilgrims: BookingPilgrim[];
-  roomSelection: RoomSelectionItem[];
+  pilgrims: BookingLinePilgrim[];
+  roomSelection: BookingLineRoomSelectionItem[];
   extrasSelection: ExtraSelectionItem[];
+  personTypes: PersonTypeConfig[];
 }
 
 export function generateInvoiceLines({
   pilgrims,
   roomSelection,
   extrasSelection,
+  personTypes,
 }: GenerateInvoiceLinesInput): InvoiceLine[] {
   if (pilgrims.length === 0) {
     return [];
   }
 
-  const { groups, babyCount } = groupPilgrimsByRoom(pilgrims);
-  const lines = buildRoomLines(groups, roomSelection);
-
-  if (babyCount > 0) {
-    lines.push(buildBabyLine(babyCount));
-  }
-
+  const lines = buildBookingLines({ pilgrims, roomSelection, personTypes }).map(toInvoiceLine);
   lines.push(...buildExtrasLines(extrasSelection));
   return lines;
 }

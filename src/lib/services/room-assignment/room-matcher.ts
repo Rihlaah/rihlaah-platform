@@ -1,25 +1,27 @@
 import type {
+  AllocationInput,
   AllocationOutcome,
   AssignmentResult,
   CohesionUnit,
   PilgrimForAssignment,
+  PlacementInput,
   RoomDefinition,
   RoomGenderType,
   RoomGenderUpdate,
+  RoomTypePlaces,
   UnassignedReason,
   UnassignedReasonCode,
   UnitGender,
 } from './types';
 
-const DEFAULT_ROOM_TYPE = '2-persoons';
+/** A blank booked room type expresses no preference: every room type fits. */
+export const NO_ROOM_TYPE_PREFERENCE = '';
+
+/** Smallest capacity a room type can be chunked on when places are unknown. */
+const FALLBACK_PLACES = 1;
 
 export function normalizeRoomType(roomType: string | null | undefined): string {
-  return roomType && roomType.trim().length > 0 ? roomType : DEFAULT_ROOM_TYPE;
-}
-
-export function parseCapacityFromType(roomType: string): number {
-  const match = roomType.match(/(\d+)/);
-  return match ? parseInt(match[1], 10) : 0;
+  return roomType && roomType.trim().length > 0 ? roomType : NO_ROOM_TYPE_PREFERENCE;
 }
 
 function groupBy<T>(items: T[], keyFn: (item: T) => string): Map<string, T[]> {
@@ -199,7 +201,7 @@ function roomHasCapacity(room: RoomDefinition, needed: number): boolean {
 }
 
 function roomTypeMatches(room: RoomDefinition, bookedType: string): boolean {
-  return room.room_type === bookedType;
+  return bookedType === NO_ROOM_TYPE_PREFERENCE || room.room_type === bookedType;
 }
 
 function isExclusivityCompatible(room: RoomDefinition, unit: CohesionUnit): boolean {
@@ -282,24 +284,29 @@ function placeUnitChunks(
   return { placedAll: unplaced.length === 0, unplaced };
 }
 
-function pickCapacityForChunking(unit: CohesionUnit, rooms: RoomDefinition[]): number {
-  const matching = rooms.filter((room) => roomTypeMatches(room, unit.booked_type));
+function configuredPlaces(roomTypePlaces: RoomTypePlaces, roomType: string): number | undefined {
+  return Object.hasOwn(roomTypePlaces, roomType) ? roomTypePlaces[roomType] : undefined;
+}
+
+function maxCapacityAmongMatchingRooms(bookedType: string, rooms: RoomDefinition[]): number {
+  const matching = rooms.filter((room) => roomTypeMatches(room, bookedType));
   if (matching.length === 0) {
-    return parseCapacityFromType(unit.booked_type);
+    return FALLBACK_PLACES;
   }
   return Math.max(...matching.map((room) => room.capacity));
 }
 
-export function placeUnits(
-  units: CohesionUnit[],
-  rooms: RoomDefinition[],
-  results: AssignmentResult[],
-): CohesionUnit[] {
+function pickCapacityForChunking(unit: CohesionUnit, input: PlacementInput): number {
+  const places = configuredPlaces(input.roomTypePlaces, unit.booked_type);
+  return places ?? maxCapacityAmongMatchingRooms(unit.booked_type, input.rooms);
+}
+
+export function placeUnits(input: PlacementInput): CohesionUnit[] {
   const unplaced: CohesionUnit[] = [];
-  for (const unit of units) {
-    const capacity = pickCapacityForChunking(unit, rooms);
+  for (const unit of input.units) {
+    const capacity = pickCapacityForChunking(unit, input);
     const chunks = chunkUnitForCapacity(unit, capacity);
-    const outcome = placeUnitChunks(chunks, rooms, results);
+    const outcome = placeUnitChunks(chunks, input.rooms, input.results);
     if (!outcome.placedAll) {
       unplaced.push(...outcome.unplaced);
     }
@@ -462,13 +469,11 @@ function buildUnassignedReasons(
   return unplaced.map((pilgrim) => buildUnassignedReason(pilgrim, rooms));
 }
 
-export function allocate(
-  pilgrims: PilgrimForAssignment[],
-  rooms: RoomDefinition[],
-): AllocationOutcome {
+export function allocate(input: AllocationInput): AllocationOutcome {
+  const { rooms, roomTypePlaces } = input;
   const assignments: AssignmentResult[] = [];
-  const units = buildCohesionUnits(pilgrims);
-  const unplacedUnits = placeUnits(units, rooms, assignments);
+  const units = buildCohesionUnits(input.pilgrims);
+  const unplacedUnits = placeUnits({ units, rooms, results: assignments, roomTypePlaces });
   const phase1Remainders = flattenUnitsToPilgrims(unplacedUnits);
   const afterPhase1 = fillWithinBooking(phase1Remainders, rooms, assignments);
   const afterPhase2 = fillBetweenBookings(afterPhase1, rooms, assignments);

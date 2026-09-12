@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   buildCohesionUnits,
+  NO_ROOM_TYPE_PREFERENCE,
   normalizeRoomType,
-  parseCapacityFromType,
 } from '@/lib/services/room-assignment/room-matcher';
 
 import { makeBooking, makePilgrim, resetCounters } from './fixtures/factories';
@@ -15,30 +15,24 @@ describe('normalizeRoomType', () => {
     expect(normalizeRoomType('3-persoons')).toBe('3-persoons');
   });
 
-  it('defaults null to 2-persoons', () => {
-    expect(normalizeRoomType(null)).toBe('2-persoons');
+  it('reads null as no room-type preference', () => {
+    expect(normalizeRoomType(null)).toBe(NO_ROOM_TYPE_PREFERENCE);
   });
 
-  it('defaults empty string to 2-persoons', () => {
-    expect(normalizeRoomType('')).toBe('2-persoons');
+  it('reads an empty string as no room-type preference', () => {
+    expect(normalizeRoomType('')).toBe(NO_ROOM_TYPE_PREFERENCE);
   });
 
-  it('defaults undefined to 2-persoons', () => {
-    expect(normalizeRoomType(undefined)).toBe('2-persoons');
+  it('reads undefined as no room-type preference', () => {
+    expect(normalizeRoomType(undefined)).toBe(NO_ROOM_TYPE_PREFERENCE);
   });
 
-  it('defaults whitespace-only to 2-persoons', () => {
-    expect(normalizeRoomType('   ')).toBe('2-persoons');
-  });
-});
-
-describe('parseCapacityFromType', () => {
-  it('extracts the leading digit', () => {
-    expect(parseCapacityFromType('4-persoons')).toBe(4);
+  it('reads whitespace-only as no room-type preference', () => {
+    expect(normalizeRoomType('   ')).toBe(NO_ROOM_TYPE_PREFERENCE);
   });
 
-  it('returns 0 when no digit is present', () => {
-    expect(parseCapacityFromType('suite')).toBe(0);
+  it('never invents a room type name', () => {
+    expect(normalizeRoomType(null)).not.toBe('2-persoons');
   });
 });
 

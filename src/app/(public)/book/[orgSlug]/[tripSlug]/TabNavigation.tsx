@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 
 import DOMPurify from 'dompurify';
 
+import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
 import { type EventType, useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 import BookingFormSection from './BookingFormSection';
@@ -14,12 +15,7 @@ import PaymentSection, { type PaymentProviders } from './PaymentSection';
 import PersonsSection from './PersonsSection';
 import RoomSelectionSection from './RoomSelectionSection';
 import TimelineGrid from './TimelineGrid';
-import {
-  type PersonConfig,
-  type Tab,
-  useBookingFormState,
-  useBookingHandlers,
-} from './useBookingFlow';
+import { type Tab, useBookingFormState, useBookingHandlers } from './useBookingFlow';
 
 interface FaqItem {
   question?: string;
@@ -62,7 +58,7 @@ interface TabNavigationProps {
   accommodations?: AccommodationItem[];
   transport?: TransportItem[];
   activities?: ActivityItem[];
-  personsConfig?: PersonConfig[] | string | null;
+  personTypes?: PersonTypeConfig[];
   secondaryColor?: string | null;
   tripName?: string;
   durationDays?: number;
@@ -363,7 +359,7 @@ function buildBookingTabContentProps(params: {
   backgroundColor?: string | null;
   buttonColor?: string | null;
   textColor?: string | null;
-  personsConfig?: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   secondaryColor?: string | null;
   tripName: string;
   durationDays: number;
@@ -394,7 +390,7 @@ function buildBookingTabContentProps(params: {
     backgroundColor: params.backgroundColor,
     buttonColor: params.buttonColor,
     textColor: params.textColor,
-    personsConfig: params.personsConfig,
+    personTypes: params.personTypes,
     secondaryColor: params.secondaryColor,
     travelers: state.travelers,
     updateTraveler: handlers.updateTraveler,
@@ -432,7 +428,8 @@ function buildBookingTabContentProps(params: {
     durationDays: params.durationDays,
     depositEnabled: params.depositEnabled,
     depositPercentage: params.depositPercentage,
-    getTotalTravelers: handlers.getTotalTravelers,
+    getRoomPersonCount: handlers.getRoomPersonCount,
+    getBookedPlaceCount: handlers.getBookedPlaceCount,
     getTotalSelectedSpots: handlers.getTotalSelectedSpots,
     paymentRegulation: state.paymentRegulation,
     setPaymentRegulation: state.setPaymentRegulation,
@@ -468,6 +465,7 @@ function applyTabNavigationDefaults(props: TabNavigationProps) {
   return {
     ...props,
     ...applyIterableDefaults(props),
+    personTypes: props.personTypes ?? DEFAULT_PERSON_TYPES,
     tripName: props.tripName ?? '',
     durationDays: props.durationDays ?? 0,
     depositEnabled: props.depositEnabled ?? false,
@@ -516,6 +514,7 @@ function buildHandlerDeps(params: {
     discountAmount: bookingState.discountAmount,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    personTypes: props.personTypes,
     trackEvent: params.trackEvent,
     router: params.router,
     orgSlug: params.orgSlug,
@@ -554,7 +553,7 @@ function collectBookingTabInput(
     backgroundColor: props.backgroundColor,
     buttonColor: props.buttonColor,
     textColor: props.textColor,
-    personsConfig: props.personsConfig,
+    personTypes: props.personTypes,
     secondaryColor: props.secondaryColor,
     tripName: props.tripName,
     durationDays: props.durationDays,
@@ -572,7 +571,7 @@ function collectBookingTabInput(
 
 export default function TabNavigation(rawProps: TabNavigationProps) {
   const props = applyTabNavigationDefaults(rawProps);
-  const bookingState = useBookingFormState({ personsConfig: props.personsConfig });
+  const bookingState = useBookingFormState({ personTypes: props.personTypes });
   const router = useRouter();
   const { orgSlug } = useParams<{ orgSlug?: string }>();
   // Same pricing formula used at actual booking submission time (see
@@ -583,6 +582,8 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
     selectedExtras: bookingState.selectedExtras,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    travelers: bookingState.travelers,
+    personTypes: props.personTypes,
   });
   const { trackEvent } = useBookingAnalytics(props.tripId || '', {
     tripSlug: props.tripSlug,
@@ -633,7 +634,7 @@ interface BookingTabContentProps {
   backgroundColor?: string | null;
   buttonColor?: string | null;
   textColor?: string | null;
-  personsConfig?: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   secondaryColor?: string | null;
   travelers: Record<string, number>;
   updateTraveler: (name: string, delta: number) => void;
@@ -671,7 +672,8 @@ interface BookingTabContentProps {
   durationDays: number;
   depositEnabled: boolean;
   depositPercentage?: number | null;
-  getTotalTravelers: () => number;
+  getRoomPersonCount: () => number;
+  getBookedPlaceCount: () => number;
   getTotalSelectedSpots: () => number;
   paymentRegulation: 'full' | 'deposit';
   setPaymentRegulation: React.Dispatch<React.SetStateAction<'full' | 'deposit'>>;
@@ -785,7 +787,7 @@ interface BookingSideColumnProps {
   startDate?: string | null;
   endDate?: string | null;
   durationDays: number;
-  personsConfig?: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
@@ -797,7 +799,8 @@ interface BookingSideColumnProps {
   headerBackgroundColor?: string | null;
   depositEnabled: boolean;
   depositPercentage: number | null;
-  getTotalTravelers: () => number;
+  getRoomPersonCount: () => number;
+  getBookedPlaceCount: () => number;
   getTotalSelectedSpots: () => number;
   bookingStep: 1 | 2;
   setBookingStep: (step: 1 | 2) => void;
@@ -819,7 +822,7 @@ function buildSummaryProps(props: BookingSideColumnProps) {
     startDate: props.startDate ?? null,
     endDate: props.endDate ?? null,
     durationDays: props.durationDays,
-    personsConfig: props.personsConfig ?? null,
+    personTypes: props.personTypes,
     travelers: props.travelers,
     roomtypes: props.roomtypes ?? [],
     selectedRooms: props.selectedRooms,
@@ -831,7 +834,8 @@ function buildSummaryProps(props: BookingSideColumnProps) {
     headerBackgroundColor: props.headerBackgroundColor,
     depositEnabled: props.depositEnabled,
     depositPercentage: props.depositPercentage,
-    totalTravelers: props.getTotalTravelers(),
+    totalTravelers: props.getRoomPersonCount(),
+    totalBookedPlaces: props.getBookedPlaceCount(),
     totalSelectedSpots: props.getTotalSelectedSpots(),
     bookingStep: props.bookingStep,
     setBookingStep: props.setBookingStep,
@@ -858,7 +862,7 @@ function extractSideColumnProps(formProps: BookingTabContentProps): BookingSideC
     startDate: formProps.startDate,
     endDate: formProps.endDate,
     durationDays: formProps.durationDays,
-    personsConfig: formProps.personsConfig,
+    personTypes: formProps.personTypes,
     travelers: formProps.travelers,
     roomtypes: formProps.roomtypes,
     selectedRooms: formProps.selectedRooms,
@@ -870,7 +874,8 @@ function extractSideColumnProps(formProps: BookingTabContentProps): BookingSideC
     headerBackgroundColor: formProps.headerBackgroundColor,
     depositEnabled: formProps.depositEnabled,
     depositPercentage: formProps.depositPercentage ?? null,
-    getTotalTravelers: formProps.getTotalTravelers,
+    getRoomPersonCount: formProps.getRoomPersonCount,
+    getBookedPlaceCount: formProps.getBookedPlaceCount,
     getTotalSelectedSpots: formProps.getTotalSelectedSpots,
     bookingStep: formProps.bookingStep,
     setBookingStep: formProps.setBookingStep,
@@ -916,7 +921,7 @@ function BookingGridLayout({
 
 function extractSelectionProps(props: BookingTabContentProps): Step1SelectionContentProps {
   return {
-    personsConfig: props.personsConfig,
+    personTypes: props.personTypes,
     textColor: props.textColor,
     secondaryColor: props.secondaryColor,
     backgroundColor: props.backgroundColor,
@@ -987,7 +992,7 @@ function BookingTabContent(props: BookingTabContentProps) {
 }
 
 interface Step1SelectionContentProps {
-  personsConfig?: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   textColor?: string | null;
   secondaryColor?: string | null;
   backgroundColor?: string | null;
@@ -1016,7 +1021,7 @@ function Step1SelectionContent(props: Step1SelectionContentProps) {
     <div className="space-y-12">
       <div className="mb-12">
         <PersonsSection
-          personsConfig={props.personsConfig}
+          personTypes={props.personTypes}
           {...colors}
           travelers={props.travelers}
           updateTraveler={props.updateTraveler}

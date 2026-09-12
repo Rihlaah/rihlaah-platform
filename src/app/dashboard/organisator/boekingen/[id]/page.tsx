@@ -6,7 +6,9 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { Check, FileText, Link2, Wallet } from 'lucide-react';
 
+import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
+import { resolvePersonTypes } from '@/lib/types/person-type';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -23,6 +25,8 @@ import {
   useSendManualPaymentReminder,
 } from '@/hooks/queries/useBookings';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 
 interface RoomSelectionItem {
   room_type_label: string;
@@ -44,10 +48,20 @@ interface BookingDetail {
     created_at: string;
     total_amount: number;
     deposit_amount: number | null;
+    persons_amount?: number;
+    persons_discount_amount?: number;
+    // Card #242: promo/discount-code line, mirroring the invoice page.
+    // Optional until the organizer-booking-detail backend deploy lands.
+    discount_amount?: number | null;
+    discount_code_name?: string | null;
     payment_status: string;
     booking_status: string;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
+    // Card #240 P3: resolved person types from the organizer-booking-detail
+    // edge function (snapshot, or fetched trip config for a legacy
+    // booking). Optional until that backend change deploys.
+    person_types?: PersonTypeConfigInput[] | null;
     main_booker: {
       first_name: string | null;
       last_name: string | null;
@@ -123,12 +137,6 @@ interface ProductLine {
   quantity: number;
   unitPrice: number;
   total: number;
-}
-
-interface PilgrimGroup {
-  count: number;
-  personTypeLabel: string;
-  roomType: string;
 }
 
 // --- Formatting helpers ---
@@ -247,85 +255,34 @@ function derivePaymentType(description: string): string {
 
 // --- Product line builders ---
 
-function singularizePersonTypeLabel(label: string): string {
-  if (label === 'Volwassenen') {
-    return 'Volwassene';
-  }
-  if (label === 'Kinderen') {
-    return 'Kind';
-  }
-  if (label.endsWith('en')) {
-    return label.slice(0, -2);
-  }
-  return label;
+function describeBookingLine(line: BookingLine): string {
+  return line.roomType ? `${line.label} - ${line.roomType}` : line.label;
 }
 
-function buildPilgrimGroups(pilgrims: BookingDetail['booking']['pilgrims']): {
-  groups: Map<string, PilgrimGroup>;
-  babyCount: number;
-} {
-  const groups = new Map<string, PilgrimGroup>();
-  let babyCount = 0;
-
-  for (const pilgrim of pilgrims) {
-    const personTypeLabel = pilgrim.person_type_label ?? 'Volwassenen';
-    const roomType = pilgrim.preferred_roomtype ?? '';
-    const isBaby =
-      !roomType &&
-      (personTypeLabel.toLowerCase().includes('baby') ||
-        personTypeLabel.toLowerCase().includes("baby's"));
-
-    if (isBaby) {
-      babyCount++;
-      continue;
-    }
-
-    if (!roomType) {
-      continue;
-    }
-
-    const key = `${personTypeLabel}|${roomType}`;
-    const existing = groups.get(key);
-    if (existing) {
-      existing.count++;
-    } else {
-      groups.set(key, { count: 1, personTypeLabel, roomType });
-    }
-  }
-
-  return { groups, babyCount };
+function toProductLine(line: BookingLine): ProductLine {
+  return {
+    label: describeBookingLine(line),
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    total: line.lineTotal,
+  };
 }
 
+// The organizer-booking-detail edge function resolves and returns the
+// booking's real person types (snapshot, or the trip's fetched config for a
+// legacy booking) as `person_types` — resolvePersonTypes() re-normalizes it
+// defensively and falls back to DEFAULT_PERSON_TYPES only while that field
+// is missing (pre-deploy, or a stale cached response).
 function buildProductLinesFromPilgrims(
   pilgrims: BookingDetail['booking']['pilgrims'],
   roomSelection: RoomSelectionItem[],
+  personTypes: PersonTypeConfigInput[] | null | undefined,
 ): ProductLine[] {
-  const { groups, babyCount } = buildPilgrimGroups(pilgrims);
-  const lines: ProductLine[] = [];
-
-  groups.forEach((group) => {
-    const roomItem = roomSelection.find((room) => room.room_type_label === group.roomType);
-    const unitPrice = roomItem?.unit_price_per_person ?? 0;
-    const displayPersonType = singularizePersonTypeLabel(group.personTypeLabel);
-
-    lines.push({
-      label: `${displayPersonType} - ${group.roomType}`,
-      quantity: group.count,
-      unitPrice,
-      total: group.count * unitPrice,
-    });
-  });
-
-  if (babyCount > 0) {
-    lines.push({
-      label: 'Baby (op kamer bij ouders)',
-      quantity: babyCount,
-      unitPrice: 0,
-      total: 0,
-    });
-  }
-
-  return lines;
+  return buildBookingLines({
+    pilgrims,
+    roomSelection,
+    personTypes: resolvePersonTypes(personTypes ?? null, null),
+  }).map(toProductLine);
 }
 
 function buildProductLinesFromRoomSelection(
@@ -343,11 +300,28 @@ function buildProductLinesFromRoomSelection(
   });
 }
 
+// Mirrors the invoice page's DiscountLine wording exactly (see
+// src/app/dashboard/organisator/boekingen/[id]/invoice/page.tsx).
+function buildDiscountCodeLine(booking: BookingDetail['booking']): ProductLine | null {
+  const discountAmount = booking.discount_amount;
+  if (!discountAmount || discountAmount <= 0) {
+    return null;
+  }
+
+  const label = booking.discount_code_name ? `Korting: ${booking.discount_code_name}` : 'Korting';
+
+  return { label, quantity: 1, unitPrice: -discountAmount, total: -discountAmount };
+}
+
 function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
   const tripName = booking.trip?.trip_name ?? null;
   const lines =
     booking.pilgrims.length > 0
-      ? buildProductLinesFromPilgrims(booking.pilgrims, booking.room_selection)
+      ? buildProductLinesFromPilgrims(
+          booking.pilgrims,
+          booking.room_selection,
+          booking.person_types,
+        )
       : buildProductLinesFromRoomSelection(booking.room_selection, tripName);
 
   for (const extra of booking.extras_selection ?? []) {
@@ -357,6 +331,11 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
       unitPrice: extra.unit_price,
       total: extra.total_price,
     });
+  }
+
+  const discountLine = buildDiscountCodeLine(booking);
+  if (discountLine) {
+    lines.push(discountLine);
   }
 
   return lines;

@@ -1,5 +1,8 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
+
+import type { RoomTypePlaces } from './types';
 import type { RoomAvailability } from '@/lib/types';
 
 // Server-side fetch for the kamerindeling page. The browser version of this
@@ -26,20 +29,35 @@ const ROOM_AVAILABILITY_DASHBOARD_QUERY = `
   )
 `;
 
+type RoomAvailabilityRow = Omit<RoomAvailability, 'places'>;
+
+function attachPlaces(
+  rooms: RoomAvailabilityRow[],
+  placesByType: RoomTypePlaces,
+): RoomAvailability[] {
+  return rooms.map((room) => ({
+    ...room,
+    places: placesByType[room.room_type] ?? 1,
+  }));
+}
+
 export async function getRoomAvailabilityForAccommodation(
   accommodationId: string,
 ): Promise<RoomAvailability[]> {
   const client = getSupabaseAdmin();
 
-  const { data, error } = await client
-    .from('room_availability')
-    .select(ROOM_AVAILABILITY_DASHBOARD_QUERY)
-    .eq('accommodation_id', accommodationId)
-    .order('room_number', { ascending: true });
+  const [{ data, error }, placesByType] = await Promise.all([
+    client
+      .from('room_availability')
+      .select(ROOM_AVAILABILITY_DASHBOARD_QUERY)
+      .eq('accommodation_id', accommodationId)
+      .order('room_number', { ascending: true }),
+    getRoomTypePlacesForAccommodation(accommodationId),
+  ]);
 
   if (error) {
     throw new Error(`Database error: ${error.message}`);
   }
 
-  return (data ?? []) as unknown as RoomAvailability[];
+  return attachPlaces((data ?? []) as unknown as RoomAvailabilityRow[], placesByType);
 }

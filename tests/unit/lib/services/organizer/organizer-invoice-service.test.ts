@@ -218,3 +218,56 @@ describe('TC-BUG-192: getInvoiceData never returns a null selection field', () =
     expect(result.organization.company_name).toBe('Test Reisbureau');
   });
 });
+
+// Card #240 P3: an organiser looking at a booking with a fixed-price person
+// type (e.g. "Kinderen zonder bed") must see it priced correctly on the
+// invoice page, so getInvoiceData resolves the booking's real person types
+// instead of always defaulting.
+describe('Card #240 P3: getInvoiceData resolves person_types', () => {
+  it('resolves person_types from person_types_snapshot when present, without a trip-config fetch', async () => {
+    const snapshot = [
+      { name: 'Kinderen zonder bed', price_rule: { kind: 'fixed', amount: 1375 }, room_places: 0 },
+    ];
+    // @ts-expect-error - test fixture augmentation
+    bookingFixture.person_types_snapshot = snapshot;
+
+    try {
+      const { getInvoiceData } = await importService();
+
+      const result = await getInvoiceData({
+        bookingId: BOOKING_ID,
+        authHeader: 'Bearer test-token',
+        organizationId: null,
+        invoiceId: null,
+      });
+
+      expect(result.person_types).toEqual([
+        expect.objectContaining({
+          name: 'Kinderen zonder bed',
+          price_rule: { kind: 'fixed', amount: 1375 },
+          room_places: 0,
+        }),
+      ]);
+    } finally {
+      // @ts-expect-error - test fixture augmentation
+      delete bookingFixture.person_types_snapshot;
+    }
+  });
+
+  it('falls back to DEFAULT_PERSON_TYPES for a legacy booking (snapshot NULL, no org/trip config)', async () => {
+    const { getInvoiceData } = await importService();
+
+    const result = await getInvoiceData({
+      bookingId: BOOKING_ID,
+      authHeader: 'Bearer test-token',
+      organizationId: null,
+      invoiceId: null,
+    });
+
+    expect(result.person_types.map((personType) => personType.name)).toEqual([
+      'Volwassenen',
+      'Kinderen',
+      "Baby's",
+    ]);
+  });
+});

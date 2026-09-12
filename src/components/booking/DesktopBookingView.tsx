@@ -1,5 +1,7 @@
 import Image from 'next/image';
 
+import type { PersonTypeConfig } from '@/lib/types/person-type';
+
 import TabNavigation from '@/app/(public)/book/[orgSlug]/[tripSlug]/TabNavigation';
 
 interface ModalConfig {
@@ -17,6 +19,7 @@ export interface BookingRoomType {
   room_type?: string;
   is_bookable?: boolean;
   price_per_person?: number;
+  places?: number;
   [key: string]: unknown;
 }
 
@@ -95,8 +98,7 @@ export interface DesktopBookingViewProps {
   accommodations: BookingAccommodation[];
   transport: Record<string, unknown>[];
   activities: Record<string, unknown>[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  personsConfig: any;
+  personTypes: PersonTypeConfig[];
   depositEnabled: boolean;
   depositPercentage: number | null;
   paymentProviders: PaymentProviders;
@@ -375,7 +377,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         accommodations={rest.accommodations}
         transport={rest.transport}
         activities={rest.activities}
-        personsConfig={rest.personsConfig}
+        personTypes={rest.personTypes}
         tripName={rest.trip.trip_name}
         durationDays={rest.durationDays}
         depositEnabled={rest.depositEnabled}

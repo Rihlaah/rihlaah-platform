@@ -7,6 +7,7 @@ import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 
+import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 import type { QueryClient } from '@tanstack/react-query';
 
 interface BookingListItem {
@@ -35,6 +36,18 @@ interface OrganizerBookingDetailResponse {
     payments?: unknown[];
     notes?: unknown[];
     trip?: unknown;
+    // Card #240 P3: resolved person types (snapshot, or the trip's fetched
+    // config for a legacy booking) — added to the organizer-booking-detail
+    // edge function's payload alongside the two amount columns. Optional
+    // until that backend deploy lands; the page falls back to
+    // DEFAULT_PERSON_TYPES via resolvePersonTypes(null, null) until then.
+    person_types?: PersonTypeConfigInput[] | null;
+    persons_amount?: number;
+    persons_discount_amount?: number;
+    // Card #242: promo/discount-code line, mirroring the invoice page.
+    // Optional until the organizer-booking-detail backend deploy lands.
+    discount_amount?: number | null;
+    discount_code_name?: string | null;
     [key: string]: unknown;
   };
 }
