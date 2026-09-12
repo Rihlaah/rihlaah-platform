@@ -1,4 +1,6 @@
+export type * from './accommodation';
 export type * from './booking';
+export type * from './city';
 export type * from './guide';
 export type * from './organization';
 export type * from './pilgrim';
