@@ -1,3 +1,5 @@
+export type * from './airline';
+export type * from './airport';
 export type * from './booking';
 export type * from './guide';
 export type * from './organization';

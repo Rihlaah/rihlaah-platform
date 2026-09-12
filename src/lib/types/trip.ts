@@ -51,14 +51,45 @@ export interface TripFlight {
   flight_type: 'heen' | 'terug';
   leg_order: number;
   connection_type: 'direct' | 'met_overstap';
+  /** Derived by a database trigger from `airline_id`; read-only for the app. */
   airline: string;
   flight_number: string;
   departure_time: string;
+  /** Derived by a database trigger from `departure_airport_id`; read-only. */
   departure_airport: string;
+  /** Derived by a database trigger from `arrival_airport_id`; read-only. */
   arrival_airport: string;
   arrival_time: string;
   created_at: string;
   updated_at: string;
+  /**
+   * Reference-data FKs. Optional because rows whose backfill found no exact
+   * text match keep their legacy text and a NULL id.
+   */
+  departure_airport_id?: string | null;
+  arrival_airport_id?: string | null;
+  airline_id?: string | null;
+}
+
+/**
+ * Columns the app is allowed to write on `trip_flights`.
+ *
+ * The airport/airline text columns are deliberately absent: a database trigger
+ * derives them from the FK ids, so writing text would fight the trigger and
+ * would overwrite the value a NULL-id row still relies on for display. An id
+ * field is omitted entirely (rather than sent as null) when the flight has no
+ * matched reference row, which preserves that stored text.
+ */
+export interface TripFlightWritePayload {
+  flight_type: 'heen' | 'terug';
+  leg_order: number;
+  connection_type: 'direct' | 'met_overstap';
+  flight_number: string;
+  departure_time: string;
+  arrival_time: string;
+  departure_airport_id?: string;
+  arrival_airport_id?: string;
+  airline_id?: string;
 }
 
 export interface TripAccommodation {
