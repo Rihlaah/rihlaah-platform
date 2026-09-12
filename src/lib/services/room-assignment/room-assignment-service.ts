@@ -12,13 +12,13 @@ import type {
   RoomDefinition,
   RoomGenderType,
   RoomGenderUpdate,
+  RoomTypePlaces,
 } from './types';
 
 interface RoomRow {
   id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
   gender_type: RoomGenderType | null;
   accommodation_id: string;
 }
@@ -35,7 +35,7 @@ async function fetchRooms(accommodationId: string): Promise<RoomRow[]> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('room_availability')
-    .select('id, room_number, room_type, max_occupancy, gender_type, accommodation_id')
+    .select('id, room_number, room_type, gender_type, accommodation_id')
     .eq('accommodation_id', accommodationId);
 
   if (error) {
@@ -135,12 +135,12 @@ async function persistRoomGenderTypes(updates: RoomGenderUpdate[]): Promise<void
   }
 }
 
-function buildRoomDefinitions(rows: RoomRow[]): RoomDefinition[] {
+function buildRoomDefinitions(rows: RoomRow[], placesByType: RoomTypePlaces): RoomDefinition[] {
   return rows.map((row) => ({
     id: row.id,
     room_number: row.room_number,
     room_type: row.room_type,
-    capacity: row.max_occupancy,
+    capacity: placesByType[row.room_type] ?? 1,
     gender_type: null,
     occupants: [],
   }));
@@ -203,7 +203,7 @@ export async function performAutomaticRoomAssignment(
     if (pilgrims.length === 0) {
       return buildEmptyOutcome();
     }
-    const rooms = buildRoomDefinitions(roomRows);
+    const rooms = buildRoomDefinitions(roomRows, roomTypePlaces);
     const { adults, babies } = partitionPilgrims(pilgrims);
     const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
     attachBabiesToBookingRooms(babies, allocation, pilgrims);

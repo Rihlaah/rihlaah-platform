@@ -8,7 +8,6 @@ const roomAvailabilityRows = [
     id: 'room-1',
     room_number: '101',
     room_type: '2-persoons',
-    max_occupancy: 2,
     gender_type: null,
     accommodation_id: ACCOMMODATION_ID,
   },

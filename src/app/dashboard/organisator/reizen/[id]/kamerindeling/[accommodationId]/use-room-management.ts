@@ -506,7 +506,7 @@ export function useRoomManagement(): {
       return;
     }
     if (hasRoomTypeWithoutPlaces(roomTypes)) {
-      setError('Vul voor elk kamertype het aantal plaatsen in (minimaal 1).');
+      setError('Vul voor elk kamertype de capaciteit in (minimaal 1).');
       return;
     }
     setIsSavingAvailability(true);

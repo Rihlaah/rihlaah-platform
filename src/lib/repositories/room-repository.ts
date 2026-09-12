@@ -48,14 +48,13 @@ interface NewRoomRecord {
   accommodation_id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
   is_available: boolean;
 }
 
 interface BulkUpsertCountRecord {
   room_type: string;
   count: number;
-  places: number;
+  places?: number;
   remarks: string;
 }
 
@@ -249,7 +248,6 @@ function generateNewRoomRecords(
         accommodation_id: accommodationId,
         room_number: currentRoomNumber.toString().padStart(ROOM_NUMBER_PADDING, '0'),
         room_type: addition.room_type,
-        max_occupancy: addition.places,
         is_available: true,
       });
 
@@ -545,6 +543,21 @@ export const roomTypeCountsService = {
     return this.getByAccommodationId(accommodationId);
   },
 
+  /**
+   * Rewrites room_type_counts to match the room counts tallied from the
+   * accommodation's actual rooms (used after ad-hoc add/remove-room edits
+   * on the kamerindeling "bewerken" page). `places` is deliberately omitted
+   * from every item: the RPC leaves an existing row's stored `places`
+   * untouched when an item omits it, so the organizer-set capacity survives
+   * a resync. The RPC still deletes any room type absent from `counts`.
+   */
+  async syncCountsFromRooms(
+    accommodationId: string,
+    counts: Array<{ room_type: string; count: number; remarks: string }>,
+  ): Promise<void> {
+    await upsertRoomTypeCountsViaRpc(accommodationId, counts);
+  },
+
   async deleteByAccommodationId(accommodationId: string): Promise<void> {
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
 
@@ -622,9 +635,8 @@ export const roomAvailabilityService = {
     accommodation_id: string;
     room_number: string;
     room_type: string;
-    max_occupancy: number;
     is_available?: boolean;
-  }): Promise<RoomAvailability> {
+  }): Promise<Omit<RoomAvailability, 'places'>> {
     const { data, error } = await supabase
       .from('room_availability')
       .insert({ ...roomData, is_available: roomData.is_available ?? true })
@@ -635,7 +647,7 @@ export const roomAvailabilityService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as RoomAvailability;
+    return data as Omit<RoomAvailability, 'places'>;
   },
 
   async update(
@@ -643,10 +655,9 @@ export const roomAvailabilityService = {
     updates: Partial<{
       room_number: string;
       room_type: string;
-      max_occupancy: number;
       is_available: boolean;
     }>,
-  ): Promise<RoomAvailability> {
+  ): Promise<Omit<RoomAvailability, 'places'>> {
     await checkTripArchivedViaRoomAvailability(roomId);
 
     const { data, error } = await supabase
@@ -660,7 +671,7 @@ export const roomAvailabilityService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as RoomAvailability;
+    return data as Omit<RoomAvailability, 'places'>;
   },
 
   async delete(roomId: string): Promise<void> {
@@ -1079,7 +1090,7 @@ export const roomCopyService = {
   async copyRoomAssignments(
     fromAccommodationId: string,
     toAccommodationId: string,
-  ): Promise<RoomAvailability[]> {
+  ): Promise<Omit<RoomAvailability, 'places'>[]> {
     const sourceRoomAvailability =
       await roomAvailabilityService.getByAccommodationId(fromAccommodationId);
 
@@ -1092,14 +1103,13 @@ export const roomCopyService = {
       await roomAvailabilityService.delete(room.id);
     }
 
-    const copiedRooms: RoomAvailability[] = [];
+    const copiedRooms: Omit<RoomAvailability, 'places'>[] = [];
 
     for (const sourceRoom of sourceRoomAvailability) {
       const newRoom = await roomAvailabilityService.create({
         accommodation_id: toAccommodationId,
         room_number: sourceRoom.room_number,
         room_type: sourceRoom.room_type,
-        max_occupancy: sourceRoom.max_occupancy,
         is_available: sourceRoom.is_available,
       });
 

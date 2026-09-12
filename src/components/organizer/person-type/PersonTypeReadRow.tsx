@@ -36,7 +36,7 @@ export interface PersonTypeReadRowProps {
   showActiveColumn?: boolean;
 }
 
-/** One read-only `<tr>` for a person type: Volgorde | Naam | Omschrijving | Prijsregel | Plaatsen [| Actief]. */
+/** One read-only `<tr>` for a person type: Volgorde | Naam | Omschrijving | Prijsregel | Bezetting [| Actief]. */
 export default function PersonTypeReadRow({
   person,
   index,

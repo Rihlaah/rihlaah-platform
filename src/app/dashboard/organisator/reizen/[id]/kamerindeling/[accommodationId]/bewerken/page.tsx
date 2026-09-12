@@ -132,7 +132,7 @@ function OccupancyDisplay({ room }: OccupancyDisplayProps) {
   );
   return (
     <>
-      {countBedOccupants(assignments)}/{room.max_occupancy}
+      {countBedOccupants(assignments)}/{room.places}
       {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
     </>
   );

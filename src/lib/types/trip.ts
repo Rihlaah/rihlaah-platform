@@ -102,7 +102,12 @@ export interface RoomAvailability {
   accommodation_id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
+  /**
+   * Room capacity, derived from `room_type_counts.places` for the row
+   * matching this room's `(accommodation_id, room_type)`. This is not a
+   * column on `room_availability` itself.
+   */
+  places: number;
   is_available: boolean;
   gender_type?: 'Male' | 'Female' | 'Mixed';
   created_at: string;
