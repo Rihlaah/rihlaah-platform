@@ -126,7 +126,7 @@ function OccupancyDisplay({ room }: OccupancyDisplayProps) {
   const babies = assignments.filter((assignment) => !isBedUserLocal(assignment.pilgrim)).length;
   return (
     <>
-      {bedUsers}/{room.max_occupancy}
+      {bedUsers}/{room.places}
       {babies > 0 && (
         <span className="ml-1 text-gray-500">
           + {babies} {babies === 1 ? 'baby' : "baby's"}

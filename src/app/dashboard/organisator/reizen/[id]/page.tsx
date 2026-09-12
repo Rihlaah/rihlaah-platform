@@ -73,7 +73,7 @@ interface RoomOccupancyRoom {
   id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
+  places: number;
   current_occupancy: number;
   is_fully_occupied: boolean;
 }
@@ -4664,7 +4664,7 @@ export default function TripDetailPage() {
                                                 width: blockWidth,
                                                 height: '16px',
                                               }}
-                                              title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
+                                              title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.places} bezet`}
                                             ></div>
                                           ))}
                                       </div>

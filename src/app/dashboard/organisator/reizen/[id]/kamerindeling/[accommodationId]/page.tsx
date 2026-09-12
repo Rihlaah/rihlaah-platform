@@ -33,8 +33,8 @@ const ROOM_TYPE_OPTIONS = [
 
 function buildOccupancyDisplay(
   assignments: Array<{ pilgrim?: { room_type_booked?: string | null } }>,
-  maxOccupancy: number,
-): { bedUsers: number; babies: number; maxOccupancy: number } {
+  places: number,
+): { bedUsers: number; babies: number; places: number } {
   const bedUsers = assignments.filter(
     (assignment) =>
       assignment.pilgrim?.room_type_booked !== null &&
@@ -45,7 +45,7 @@ function buildOccupancyDisplay(
       assignment.pilgrim?.room_type_booked === null ||
       assignment.pilgrim?.room_type_booked === undefined,
   ).length;
-  return { bedUsers, babies, maxOccupancy };
+  return { bedUsers, babies, places };
 }
 
 function matchesRoomSearch(room: RoomAvailability, searchTerm: string): boolean {
@@ -357,7 +357,7 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
   return (
     <>
       {filteredRoomAvailability.map((room) => {
-        const occupancy = buildOccupancyDisplay(room.assignments || [], room.max_occupancy);
+        const occupancy = buildOccupancyDisplay(room.assignments || [], room.places);
         return (
           <div key={room.id} className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2">
             <div className="col-span-2 text-center text-gray-800">{room.room_number}</div>
@@ -371,7 +371,7 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
               ))}
             </div>
             <div className="col-span-2 text-center text-gray-800">
-              {occupancy.bedUsers}/{occupancy.maxOccupancy}
+              {occupancy.bedUsers}/{occupancy.places}
               {occupancy.babies > 0 && (
                 <span className="ml-1 text-gray-500">
                   + {occupancy.babies} {occupancy.babies === 1 ? 'baby' : "baby's"}
