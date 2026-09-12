@@ -13,8 +13,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // service-role client lets us reuse one connection, skip RLS, and
 // return a single payload to the client.
 
+// The *_id columns are what the flight edit form writes back; the airport /
+// airline text columns are the trigger-derived values it displays.
 const TRIP_FLIGHT_DASHBOARD_COLUMNS =
-  'id, trip_id, flight_type, leg_order, connection_type, airline, flight_number, departure_time, departure_airport, arrival_time, arrival_airport';
+  'id, trip_id, flight_type, leg_order, connection_type, airline, airline_id, flight_number, departure_time, departure_airport, departure_airport_id, arrival_time, arrival_airport, arrival_airport_id';
 
 const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS =
   'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time';
