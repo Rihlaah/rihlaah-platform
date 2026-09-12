@@ -2569,11 +2569,15 @@ export default function TripDetailPage() {
     const currentCityName = editData.accommodations?.[index]?.city || accommodation.city;
     const currentHotelName =
       editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name;
+    // The stored hotel only stays offered while the row still shows the city
+    // it was booked in; after a city change it belongs to another list.
+    const storedHotelForCity =
+      currentCityName === accommodation.city ? accommodation.hotel_name : null;
     const hotelSelectOptions = hotelOptions({
       accommodations,
       cities,
       cityName: currentCityName,
-      currentHotelName: accommodation.hotel_name,
+      currentHotelName: storedHotelForCity,
     });
     const showNoHotelsMessage =
       !referenceDataLoading && !!currentCityName && hotelSelectOptions.length === 0;
