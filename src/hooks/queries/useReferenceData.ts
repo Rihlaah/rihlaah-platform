@@ -2,17 +2,38 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { airlineService, airportService } from '@/lib/database';
+import {
+  accommodationService,
+  airlineService,
+  airportService,
+  cityService,
+} from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 
 // ============================================================
-// Airport / airline reference data (STATIC tier — admin-edited)
+// Reference data (STATIC tier — admin-edited). Read-only, so there is no
+// mutation hook and nothing to invalidate from this app.
 // ============================================================
 
-/**
- * Selectable airports for the flight dropdowns. Read-only reference data, so
- * there is no mutation hook and nothing to invalidate from this app.
- */
+/** Active cities (cityService.getActive). */
+export function useActiveCities() {
+  return useQuery({
+    queryKey: queryKeys.cities.active(),
+    queryFn: () => cityService.getActive(),
+    staleTime: staleTimes.static,
+  });
+}
+
+/** Active accommodations (accommodationService.getActive). */
+export function useActiveAccommodations() {
+  return useQuery({
+    queryKey: queryKeys.accommodations.active(),
+    queryFn: () => accommodationService.getActive(),
+    staleTime: staleTimes.static,
+  });
+}
+
+/** Selectable airports for the flight dropdowns. */
 export function useActiveAirports() {
   return useQuery({
     queryKey: queryKeys.airports.active(),

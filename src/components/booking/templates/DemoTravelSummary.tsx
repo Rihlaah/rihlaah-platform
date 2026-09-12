@@ -1,9 +1,11 @@
 'use client';
 
+import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
+import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+
 import { DT_COLORS, DT_PANEL_SHADOW } from './DemoTravelTheme';
 import { CheckLine, formatEuro, formatRoomTypeName, GoldRadio } from './DemoTravelUi';
 
-import type { PersonConfig } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
 import {
@@ -18,7 +20,7 @@ export interface DemoTravelSummaryProps {
   startDate: string | null;
   endDate: string | null;
   durationDays: number;
-  personsConfig: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
@@ -27,6 +29,7 @@ export interface DemoTravelSummaryProps {
   depositEnabled: boolean;
   depositPercentage: number | null;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   bookingStep: 1 | 2;
   setBookingStep: (step: 1 | 2) => void;
@@ -35,30 +38,6 @@ export interface DemoTravelSummaryProps {
   discountAmount: number;
   isSoldOut: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
-}
-
-export function parseActivePersons(personsConfig: PersonConfig[] | string | null): PersonConfig[] {
-  if (!personsConfig) {
-    return [{ name: 'Volwassenen' }, { name: 'Kinderen' }, { name: "Baby's" }];
-  }
-  let parsed: unknown = personsConfig;
-  if (typeof personsConfig === 'string') {
-    try {
-      parsed = JSON.parse(personsConfig);
-    } catch {
-      return [];
-    }
-  }
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-  return (parsed as PersonConfig[])
-    .filter((person) => person.active !== false)
-    .sort((personA, personB) => {
-      const orderA = personA.sortOrder ?? personA.order ?? 999;
-      const orderB = personB.sortOrder ?? personB.order ?? 999;
-      return orderA - orderB;
-    });
 }
 
 // Panel list row on the reference: 18px / 500 muted label AND value (card
@@ -114,7 +93,7 @@ function TripDatesGroup(props: DemoTravelSummaryProps) {
 }
 
 function PersonsGroup(props: DemoTravelSummaryProps) {
-  const persons = parseActivePersons(props.personsConfig);
+  const persons = activePersonTypes(props.personTypes);
   if (persons.length === 0) {
     return null;
   }
@@ -272,7 +251,7 @@ function useBookNowHandler(props: DemoTravelSummaryProps, isIncomplete: boolean)
 // full box width, 57px tall, 15px radius (card #212).
 function BookNowButton(props: DemoTravelSummaryProps) {
   const isIncomplete =
-    props.totalTravelers === 0 || props.totalSelectedSpots !== props.totalTravelers;
+    props.totalTravelers === 0 || props.totalSelectedSpots !== props.totalBookedPlaces;
   const disabled = props.isSoldOut || isIncomplete;
   const handleClick = useBookNowHandler(props, isIncomplete);
 
@@ -306,9 +285,32 @@ function buildDepositRow(
   };
 }
 
+// One muted line per discount-rule person type, directly under the Korting
+// row (e.g. "Kind met bed: 1 × €125").
+function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
+  if (lines.length === 0) {
+    return null;
+  }
+  return (
+    <div className="space-y-0.5 pb-[5px]">
+      {lines.map((line) => (
+        <div
+          key={line.label}
+          className="text-right text-[14px] leading-[18px] font-medium"
+          style={{ color: DT_COLORS.muted }}
+        >
+          {line.label}: {line.quantity} × €{formatEuro(line.unitAmount)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Cream totals box (card #212): 20px radius, 40px padding with 80px at the
 // bottom to make room for the pinned "Boek nu" button on step 1.
-function TotalsBox(props: DemoTravelSummaryProps & { subTotal: number }) {
+function TotalsBox(
+  props: DemoTravelSummaryProps & { subTotal: number; personDiscountLines: PersonTypeLine[] },
+) {
   const total = props.subTotal - props.discountAmount;
   const depositRow = buildDepositRow(props, total);
   const showButton = props.bookingStep === 1;
@@ -319,6 +321,7 @@ function TotalsBox(props: DemoTravelSummaryProps & { subTotal: number }) {
     >
       <TotalsRow label="Subtotaal" value={`€${formatEuro(props.subTotal)}`} />
       <TotalsRow label="Korting" value={`- €${formatEuro(props.discountAmount)}`} />
+      <PersonDiscountDetails lines={props.personDiscountLines} />
       <TotalsRow label="Totaal" value={`€${formatEuro(total)}`} />
       {depositRow && (
         <TotalsRow label={depositRow.label} value={`€${formatEuro(depositRow.amount)}`} small />
@@ -368,12 +371,17 @@ function PanelHeading() {
 }
 
 export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
-  const { subTotal } = calculateBookingPrices({
+  const { subTotal, discount: personsDiscountAmount } = calculateBookingPrices({
     selectedRooms: props.selectedRooms,
     selectedExtras: props.selectedExtras,
     roomtypes: props.roomtypes,
     extras: props.extras,
+    travelers: props.travelers,
+    personTypes: props.personTypes,
   });
+  const personDiscountLines = buildPersonTypeLines(props.travelers, props.personTypes).filter(
+    (line) => line.kind === 'discount',
+  );
 
   // "Uw selectie" panel container (spec §8.1): white, radius 20px, 60px
   // padding, box-shadow 4px 4px 93px 10px rgba(0,0,0,0.09). The trip name
@@ -391,7 +399,12 @@ export default function DemoTravelSummary(props: DemoTravelSummaryProps) {
       <PersonsGroup {...props} />
       <RoomsGroup {...props} />
       <ExtrasGroup {...props} />
-      <TotalsBox {...props} subTotal={subTotal} />
+      <TotalsBox
+        {...props}
+        subTotal={subTotal}
+        discountAmount={personsDiscountAmount + props.discountAmount}
+        personDiscountLines={personDiscountLines}
+      />
       <div className="mt-5 space-y-2">
         <CheckLine text="Betaal contant of online" variant="muted" />
         <CheckLine text="Aangesloten bij ministerie van hadj" variant="muted" />

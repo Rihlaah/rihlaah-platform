@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
 import { lookupFlightAction } from '@/lib/actions/flight-lookup';
-import { cities, getHotelsForCity } from '@/lib/constants/airports';
 import { guideService, tripService } from '@/lib/database';
+import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import {
   airlineOptions,
   airportLabel,
@@ -21,7 +21,12 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
-import { useActiveAirlines, useActiveAirports } from '@/hooks/queries/useReferenceData';
+import {
+  useActiveAccommodations,
+  useActiveAirlines,
+  useActiveAirports,
+  useActiveCities,
+} from '@/hooks/queries/useReferenceData';
 import { useCreateTrip } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
@@ -980,6 +985,9 @@ export default function NieuweReisPage() {
   const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
   const createTrip = useCreateTrip();
+  const { data: cities = [], isPending: citiesPending } = useActiveCities();
+  const { data: accommodations = [], isPending: accommodationsPending } = useActiveAccommodations();
+  const referenceDataLoading = citiesPending || accommodationsPending;
   const [guides, setGuides] = useState<Guide[]>([]);
   const [guidesLoaded, setGuidesLoaded] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
@@ -1136,7 +1144,15 @@ export default function NieuweReisPage() {
   const handleCityChange = (index: number, field: string, value: string | number) => {
     setFormData((prev) => ({
       ...prev,
-      cities: prev.cities.map((city, i) => (i === index ? { ...city, [field]: value } : city)),
+      cities: prev.cities.map((city, i) => {
+        if (i !== index) {
+          return city;
+        }
+        // Changing the city invalidates the previously selected hotel.
+        return field === 'city'
+          ? { ...city, city: value as string, hotel_name: '' }
+          : { ...city, [field]: value };
+      }),
     }));
   };
 
@@ -2203,61 +2219,78 @@ export default function NieuweReisPage() {
         <p className="mb-6 text-base text-gray-600">
           Bepaal de structuur van uw reis. Selecteer voor elke stad het hotel en het aantal nachten.
         </p>
-        {formData.cities.slice(0, formData.city_count).map((city, index) => (
-          <div key={index} className="rounded-lg border border-gray-200 bg-white p-6">
-            <SectionTitle title={`Verblijf Stad ${index + 1}`} />
-            <div className="mt-4 grid grid-cols-3 gap-6">
-              <div>
-                <label className="mb-2 block text-lg text-gray-700">Stad</label>
-                <select
-                  value={city.city}
-                  onChange={(e) => handleCityChange(index, 'city', e.target.value)}
-                  className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                >
-                  <option value="">Selecteer stad</option>
-                  {cities.map((cityOption) => (
-                    <option key={cityOption.value} value={cityOption.value}>
-                      {cityOption.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-lg text-gray-700">Hotel</label>
-                <select
-                  value={city.hotel_name}
-                  onChange={(e) => handleCityChange(index, 'hotel_name', e.target.value)}
-                  className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  disabled={!city.city}
-                >
-                  <option value="">Selecteer hotel</option>
-                  {getHotelsForCity(city.city).map((hotel) => (
-                    <option key={hotel.value} value={hotel.value}>
-                      {hotel.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-lg text-gray-700">Aantal nachten</label>
-                <input
-                  type="number"
-                  min="0"
-                  value={city.nights || ''}
-                  onChange={(e) =>
-                    handleCityChange(
-                      index,
-                      'nights',
-                      e.target.value === '' ? 0 : parseInt(e.target.value) || 0,
-                    )
-                  }
-                  className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  placeholder="Aantal nachten"
-                />
+        {formData.cities.slice(0, formData.city_count).map((city, index) => {
+          const cityHotelOptions = hotelOptions({
+            accommodations,
+            cities,
+            cityName: city.city,
+            currentHotelName: city.hotel_name,
+          });
+          const showNoHotelsMessage =
+            !referenceDataLoading && !!city.city && cityHotelOptions.length === 0;
+
+          return (
+            <div key={index} className="rounded-lg border border-gray-200 bg-white p-6">
+              <SectionTitle title={`Verblijf Stad ${index + 1}`} />
+              <div className="mt-4 grid grid-cols-3 gap-6">
+                <div>
+                  <label className="mb-2 block text-lg text-gray-700">Stad</label>
+                  <select
+                    value={city.city}
+                    onChange={(e) => handleCityChange(index, 'city', e.target.value)}
+                    className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    disabled={referenceDataLoading}
+                  >
+                    <option value="">{referenceDataLoading ? 'Laden…' : 'Selecteer stad'}</option>
+                    {cityOptions(cities, city.city).map((cityOption) => (
+                      <option key={cityOption.value} value={cityOption.value}>
+                        {cityOption.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-2 block text-lg text-gray-700">Hotel</label>
+                  <select
+                    value={city.hotel_name}
+                    onChange={(e) => handleCityChange(index, 'hotel_name', e.target.value)}
+                    className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    disabled={!city.city || referenceDataLoading}
+                  >
+                    <option value="">{referenceDataLoading ? 'Laden…' : 'Selecteer hotel'}</option>
+                    {cityHotelOptions.map((hotel) => (
+                      <option key={hotel.value} value={hotel.value}>
+                        {hotel.label}
+                      </option>
+                    ))}
+                  </select>
+                  {showNoHotelsMessage && (
+                    <p className="mt-2 text-sm text-gray-500">
+                      Er zijn nog geen hotels ingevoerd voor {city.city}.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-2 block text-lg text-gray-700">Aantal nachten</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={city.nights || ''}
+                    onChange={(e) =>
+                      handleCityChange(
+                        index,
+                        'nights',
+                        e.target.value === '' ? 0 : parseInt(e.target.value) || 0,
+                      )
+                    }
+                    className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    placeholder="Aantal nachten"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   }

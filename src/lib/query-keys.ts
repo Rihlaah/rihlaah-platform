@@ -169,6 +169,16 @@ export const queryKeys = {
     active: () => ['airlines', 'active'] as const,
   },
 
+  cities: {
+    root: ['cities'] as const,
+    active: () => ['cities', 'active'] as const,
+  },
+
+  accommodations: {
+    root: ['accommodations'] as const,
+    active: () => ['accommodations', 'active'] as const,
+  },
+
   weather: {
     root: ['weather'] as const,
     byLocation: (location: string) => ['weather', location] as const,

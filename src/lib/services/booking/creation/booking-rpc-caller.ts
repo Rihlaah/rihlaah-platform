@@ -19,6 +19,8 @@ interface BookingRpcParams {
   roomSelection: unknown[];
   pilgrimsCount: number;
   paymentMethod: string;
+  // Passed to the RPC untouched, including the persons_amount /
+  // persons_discount_amount keys the public booking flow adds.
   calculatedAmounts: unknown;
   extrasSelection: unknown[] | null;
   paymentProvider: string | null;
