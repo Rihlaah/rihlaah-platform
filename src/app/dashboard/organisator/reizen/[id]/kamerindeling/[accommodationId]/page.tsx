@@ -144,7 +144,7 @@ function RoomAvailabilityEditForm({
       <div className="mb-4 grid grid-cols-4 gap-4">
         <div className="font-semibold text-gray-800">Kamertype</div>
         <div className="font-semibold text-gray-800">Aantal kamers</div>
-        <div className="font-semibold text-gray-800">Plaatsen</div>
+        <div className="font-semibold text-gray-800">Capaciteit</div>
         <div className="font-semibold text-gray-800">Opmerkingen</div>
       </div>
 
@@ -169,7 +169,7 @@ function RoomAvailabilityEditForm({
             required
             value={roomType.places}
             onChange={(value) => onTypeChange(index, 'places', value)}
-            placeholder="Plaatsen per kamer"
+            placeholder="Capaciteit per kamer"
           />
           <InputField
             type="text"
@@ -275,7 +275,7 @@ function RoomTypeSummary({
       <div className="mb-4 grid grid-cols-12 gap-4">
         <div className="col-span-3 text-center font-semibold text-gray-800">Kamertype</div>
         <div className="col-span-3 text-center font-semibold text-gray-800">Aantal kamers</div>
-        <div className="col-span-2 text-center font-semibold text-gray-800">Plaatsen</div>
+        <div className="col-span-2 text-center font-semibold text-gray-800">Capaciteit</div>
         <div className="col-span-4 text-center font-semibold text-gray-800">Opmerkingen</div>
       </div>
       {roomTypeCounts.map((roomTypeCount) => (
