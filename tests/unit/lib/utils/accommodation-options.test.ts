@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+
+import { cityOptions, findCityIdByName, hotelOptions } from '@/lib/utils/accommodation-options';
+
+import type { Accommodation, City } from '@/lib/types';
+
+function makeCity(overrides: Partial<City> = {}): City {
+  return {
+    id: 'city-1',
+    name: 'Mekka',
+    is_active: true,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function makeAccommodation(overrides: Partial<Accommodation> = {}): Accommodation {
+  return {
+    id: 'acc-1',
+    city_id: 'city-1',
+    name: 'Swissotel Makkah',
+    address: null,
+    image_url: null,
+    distance_to_mosque_meters: null,
+    stars: null,
+    rating_score: null,
+    rating_source: 'manual',
+    is_active: true,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+describe('cityOptions', () => {
+  it('returns active cities sorted a-z', () => {
+    const cities = [makeCity({ id: '1', name: 'Medina' }), makeCity({ id: '2', name: 'Jeddah' })];
+
+    expect(cityOptions(cities, null)).toEqual([
+      { value: 'Jeddah', label: 'Jeddah' },
+      { value: 'Medina', label: 'Medina' },
+    ]);
+  });
+
+  it('includes the currently stored city when it is not in the active list', () => {
+    const cities = [makeCity({ id: '1', name: 'Mekka' })];
+
+    expect(cityOptions(cities, 'Oud Jeddah')).toEqual([
+      { value: 'Mekka', label: 'Mekka' },
+      { value: 'Oud Jeddah', label: 'Oud Jeddah' },
+    ]);
+  });
+
+  it('does not duplicate a stored city that is already active', () => {
+    const cities = [makeCity({ id: '1', name: 'Mekka' })];
+
+    expect(cityOptions(cities, 'Mekka')).toEqual([{ value: 'Mekka', label: 'Mekka' }]);
+  });
+
+  it('ignores an empty, null or undefined current city', () => {
+    const cities = [makeCity({ id: '1', name: 'Mekka' })];
+
+    expect(cityOptions(cities, '')).toHaveLength(1);
+    expect(cityOptions(cities, null)).toHaveLength(1);
+    expect(cityOptions(cities, undefined)).toHaveLength(1);
+  });
+});
+
+describe('findCityIdByName', () => {
+  const cities = [makeCity({ id: 'city-1', name: 'Mekka' })];
+
+  it('matches an exact name', () => {
+    expect(findCityIdByName(cities, 'Mekka')).toBe('city-1');
+  });
+
+  it('matches case-insensitively', () => {
+    expect(findCityIdByName(cities, 'MEKKA')).toBe('city-1');
+  });
+
+  it('matches with surrounding whitespace trimmed', () => {
+    expect(findCityIdByName(cities, '  mekka  ')).toBe('city-1');
+  });
+
+  it('returns null when no city matches', () => {
+    expect(findCityIdByName(cities, 'Jeddah')).toBeNull();
+  });
+});
+
+describe('hotelOptions', () => {
+  const cities = [
+    makeCity({ id: 'city-1', name: 'Mekka' }),
+    makeCity({ id: 'city-2', name: 'Jeddah' }),
+  ];
+  const accommodations = [
+    makeAccommodation({ id: 'a1', city_id: 'city-1', name: 'Swissotel Makkah' }),
+    makeAccommodation({ id: 'a2', city_id: 'city-1', name: 'Conrad Makkah' }),
+    makeAccommodation({ id: 'a3', city_id: 'city-2', name: 'Jeddah Hilton' }),
+  ];
+
+  it('returns only hotels for the matching city, sorted a-z', () => {
+    expect(hotelOptions({ accommodations, cities, cityName: 'Mekka' })).toEqual([
+      { value: 'Conrad Makkah', label: 'Conrad Makkah' },
+      { value: 'Swissotel Makkah', label: 'Swissotel Makkah' },
+    ]);
+  });
+
+  it('returns an empty array for a city with no active hotels', () => {
+    const citiesWithoutHotels = [makeCity({ id: 'city-3', name: 'Medina' })];
+
+    expect(
+      hotelOptions({ accommodations, cities: citiesWithoutHotels, cityName: 'Medina' }),
+    ).toEqual([]);
+  });
+
+  it('includes the currently stored hotel even when its city has no active hotels', () => {
+    const citiesWithoutHotels = [makeCity({ id: 'city-3', name: 'Medina' })];
+
+    expect(
+      hotelOptions({
+        accommodations,
+        cities: citiesWithoutHotels,
+        cityName: 'Medina',
+        currentHotelName: 'Oud Hotel Medina',
+      }),
+    ).toEqual([{ value: 'Oud Hotel Medina', label: 'Oud Hotel Medina' }]);
+  });
+
+  it('does not duplicate a currently stored hotel that is already active', () => {
+    expect(
+      hotelOptions({
+        accommodations,
+        cities,
+        cityName: 'Mekka',
+        currentHotelName: 'Swissotel Makkah',
+      }),
+    ).toEqual([
+      { value: 'Conrad Makkah', label: 'Conrad Makkah' },
+      { value: 'Swissotel Makkah', label: 'Swissotel Makkah' },
+    ]);
+  });
+
+  it('returns an empty array when the city name does not match any city', () => {
+    expect(hotelOptions({ accommodations, cities, cityName: 'Onbekend' })).toEqual([]);
+  });
+});
