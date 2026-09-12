@@ -86,6 +86,12 @@ function splitDeposit(props: DemoTravelOrderPanelProps, total: number) {
   return { depositAmount, remainingAmount: total - depositAmount };
 }
 
+// What is charged now: the deposit share of the discounted total, or all of
+// it when paying in full.
+function amountDueNow(props: DemoTravelOrderPanelProps, total: number): number {
+  return isDeposit(props) ? splitDeposit(props, total).depositAmount : total;
+}
+
 // The reference prints the full price as "Totaal te betalen" and, for a
 // deposit, adds the deposit and the remaining amount as two plain rows
 // (card #228).
@@ -113,22 +119,23 @@ function paymentRows(props: DemoTravelOrderPanelProps, total: number): OrderRow[
   ];
 }
 
-// The reference lists the person-type discount (e.g. "Kind met bed") as its
-// own "Korting:" row after the extras, printing a whole amount without
-// decimals ("€125"); the cream box below is then net of it (card #241).
+// The reference lists the discount as one "Korting:" row after the extras --
+// the person-type discount (e.g. "Kind met bed") plus the promo code --
+// printing a whole amount without decimals ("€125"). It is the only place
+// the discount shows; the cream box below holds the amount due (card #241).
 function formatDiscountRowAmount(amount: number): string {
   return Number.isInteger(amount) ? `€${amount}` : formatRowAmount(amount);
 }
 
-function discountRows(personsDiscountAmount: number): OrderRow[] {
-  if (personsDiscountAmount <= 0) {
+function discountRows(discountTotal: number): OrderRow[] {
+  if (discountTotal <= 0) {
     return [];
   }
-  return [{ label: 'Korting:', value: formatDiscountRowAmount(personsDiscountAmount) }];
+  return [{ label: 'Korting:', value: formatDiscountRowAmount(discountTotal) }];
 }
 
 interface OrderAmounts {
-  personsDiscountAmount: number;
+  discountTotal: number;
   total: number;
 }
 
@@ -139,7 +146,7 @@ function buildRows(props: DemoTravelOrderPanelProps, amounts: OrderAmounts): Ord
     { label: 'Aantal reizigers:', value: String(travelerCount) },
     ...roomRows(props),
     ...extraRows(props),
-    ...discountRows(amounts.personsDiscountAmount),
+    ...discountRows(amounts.discountTotal),
     ...paymentRows(props, amounts.total),
   ];
 }
@@ -183,22 +190,18 @@ function TotalsRow({
   );
 }
 
-// Cream totals box: Subtotaal is already net of the person-type discounts
-// (they have their own "Korting:" row above, like the reference), Korting is
-// the promo code only, and the box always holds the full trip amounts
-// whatever the payment option -- the deposit due now is one of the rows
-// above, not a scaled-down box (card #241).
-function TotalsBox({ subTotal, discountAmount }: { subTotal: number; discountAmount: number }) {
+// Cream totals box: the reference prints the amount that is charged now --
+// the deposit for a deposit booking, the whole discounted total otherwise --
+// as both Subtotaal and Totaal. The discount is already listed in the
+// "Korting:" row above, so the box carries no Korting line (card #241).
+function TotalsBox({ amountDue }: { amountDue: number }) {
   return (
     <div
       className="mt-[30px] rounded-[20px] px-10 py-5"
       style={{ backgroundColor: DT_COLORS.cream }}
     >
-      <TotalsRow label="Subtotaal" value={formatWooPrice(subTotal)} tall />
-      {discountAmount > 0 && (
-        <TotalsRow label="Korting" value={`-${formatWooPrice(discountAmount)}`} tall />
-      )}
-      <TotalsRow label="Totaal" value={formatWooPrice(subTotal - discountAmount)} />
+      <TotalsRow label="Subtotaal" value={formatWooPrice(amountDue)} tall />
+      <TotalsRow label="Totaal" value={formatWooPrice(amountDue)} />
     </div>
   );
 }
@@ -214,11 +217,11 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
     travelers: props.travelers,
     personTypes: props.personTypes,
   });
-  // The reference's Subtotaal is net of the person-type discounts; the promo
-  // code (props.discountAmount, validated against this same net amount in
-  // DemoTravelBookingPage) comes off after that.
-  const subTotal = grossSubTotal - personsDiscountAmount;
-  const total = subTotal - props.discountAmount;
+  // The promo code (props.discountAmount, validated in DemoTravelBookingPage
+  // against the subtotal net of the person-type discounts) joins them in the
+  // single Korting row.
+  const discountTotal = personsDiscountAmount + props.discountAmount;
+  const total = grossSubTotal - discountTotal;
 
   return (
     <aside className={DT_CHECKOUT_CARD_CLASS} style={{ boxShadow: DT_CHECKOUT_CARD_SHADOW }}>
@@ -238,11 +241,11 @@ export default function DemoTravelOrderPanel(props: DemoTravelOrderPanelProps) {
         </span>
       </p>
       <div className="mt-7 pr-10 pb-[18px]">
-        {buildRows(props, { personsDiscountAmount, total }).map((row) => (
+        {buildRows(props, { discountTotal, total }).map((row) => (
           <OrderRowLine key={row.label} row={row} />
         ))}
       </div>
-      <TotalsBox subTotal={subTotal} discountAmount={props.discountAmount} />
+      <TotalsBox amountDue={amountDueNow(props, total)} />
     </aside>
   );
 }
