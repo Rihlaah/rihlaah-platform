@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
-import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
+import { airlines, airports } from '@/lib/constants/airports';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -21,6 +21,7 @@ import {
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -40,6 +41,7 @@ import EditButton from '@/components/ui/EditButton';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useCreateGroup } from '@/hooks/queries/useGroups';
+import { useActiveAccommodations, useActiveCities } from '@/hooks/queries/useReferenceData';
 import {
   useDeleteTrip,
   useMedicalNeeds,
@@ -60,6 +62,7 @@ import type {
   TripFlight,
   TripWithDetails,
 } from '@/lib/types';
+import type { SelectOption } from '@/lib/utils/accommodation-options';
 
 interface RoomOccupancyRoom {
   id: string;
@@ -183,9 +186,11 @@ interface AccommodationDisplay {
   check_out_time?: string;
 }
 
-interface HotelOption {
-  value: string;
-  label: string;
+interface AccommodationHotelRowState {
+  currentCityName: string;
+  currentHotelName: string;
+  hotelSelectOptions: SelectOption[];
+  showNoHotelsMessage: boolean;
 }
 
 interface SavePayload {
@@ -380,6 +385,9 @@ export default function TripDetailPage() {
   const queryClient = useQueryClient();
 
   const { data: user, isPending: userPending } = useCurrentUser();
+  const { data: cities = [], isPending: citiesPending } = useActiveCities();
+  const { data: accommodations = [], isPending: accommodationsPending } = useActiveAccommodations();
+  const referenceDataLoading = citiesPending || accommodationsPending;
 
   // Trip detail read is cached via useTripDetails; a local mirror (seeded by
   // the sync effect below) preserves the page's optimistic setTrip updates and
@@ -2495,19 +2503,30 @@ export default function TripDetailPage() {
     setEditData({ ...editData, accommodations: updated });
   };
 
+  const updateAccommodationCity = (index: number, cityName: string) => {
+    const updated = [...editData.accommodations];
+    // Changing the city invalidates the previously selected hotel.
+    updated[index] = { ...updated[index], city: cityName, hotel_name: '' };
+    setEditData({ ...editData, accommodations: updated });
+  };
+
   const renderAccommodationCityField = (accommodation: AccommodationDisplay, index: number) => {
     if (isAccommodationEditMode) {
+      const currentCityName = editData.accommodations?.[index]?.city || accommodation.city;
       return (
         <select
-          value={editData.accommodations?.[index]?.city || accommodation.city}
-          onChange={(e) => updateAccommodationField(index, 'city', e.target.value)}
+          value={referenceDataLoading ? '' : currentCityName}
+          onChange={(e) => updateAccommodationCity(index, e.target.value)}
           className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+          disabled={referenceDataLoading}
         >
-          {cities.map((city) => (
-            <option key={city.value} value={city.value}>
-              {city.label}
-            </option>
-          ))}
+          {referenceDataLoading && <option value="">Laden…</option>}
+          {!referenceDataLoading &&
+            cityOptions(cities, accommodation.city).map((city) => (
+              <option key={city.value} value={city.value}>
+                {city.label}
+              </option>
+            ))}
         </select>
       );
     }
@@ -2543,26 +2562,56 @@ export default function TripDetailPage() {
     );
   };
 
+  const getAccommodationHotelRowState = (
+    accommodation: AccommodationDisplay,
+    index: number,
+  ): AccommodationHotelRowState => {
+    const currentCityName = editData.accommodations?.[index]?.city || accommodation.city;
+    const currentHotelName =
+      editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name;
+    const hotelSelectOptions = hotelOptions({
+      accommodations,
+      cities,
+      cityName: currentCityName,
+      currentHotelName: accommodation.hotel_name,
+    });
+    const showNoHotelsMessage =
+      !referenceDataLoading && !!currentCityName && hotelSelectOptions.length === 0;
+
+    return { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage };
+  };
+
   const renderAccommodationHotelField = (accommodation: AccommodationDisplay, index: number) => {
-    if (isAccommodationEditMode) {
-      return (
+    if (!isAccommodationEditMode) {
+      return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+    }
+
+    const { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage } =
+      getAccommodationHotelRowState(accommodation, index);
+
+    return (
+      <>
         <select
-          value={editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name}
+          value={referenceDataLoading ? '' : currentHotelName}
           onChange={(e) => updateAccommodationField(index, 'hotel_name', e.target.value)}
           className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+          disabled={referenceDataLoading}
         >
-          <option value="">Selecteer hotel</option>
-          {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map(
-            (hotel: HotelOption) => (
+          <option value="">{referenceDataLoading ? 'Laden…' : 'Selecteer hotel'}</option>
+          {!referenceDataLoading &&
+            hotelSelectOptions.map((hotel) => (
               <option key={hotel.value} value={hotel.value}>
                 {hotel.label}
               </option>
-            ),
-          )}
+            ))}
         </select>
-      );
-    }
-    return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+        {showNoHotelsMessage && (
+          <p className="mt-1 text-sm text-gray-500">
+            Er zijn nog geen hotels ingevoerd voor {currentCityName}.
+          </p>
+        )}
+      </>
+    );
   };
 
   const renderAccommodationCheckoutField = (accommodation: AccommodationDisplay, index: number) => {
