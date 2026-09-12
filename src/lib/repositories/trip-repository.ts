@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
 
 import { subscriptionPlanService } from './subscription-repository';
 import { tripSettingsService } from './trip-settings-repository';
@@ -7,10 +8,12 @@ import type {
   Trip,
   TripAccommodation,
   TripFlight,
+  TripFlightWritePayload,
   TripFormData,
   TripTransport,
   TripWithDetails,
 } from '@/lib/types';
+import type { TransportRouteRow } from '@/lib/utils/transport-route-utils';
 
 // ============================================================
 // Trip Repository
@@ -192,6 +195,45 @@ type TripSettingsData = {
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
 };
+
+/**
+ * Transport routes only carry the hotel as free text ("<from> > <to>"), so a
+ * hotel change on an accommodation would otherwise leave every route that names
+ * the old hotel pointing at a hotel the trip no longer uses (card #249).
+ */
+async function syncTransportRoutesForHotelChange(
+  tripId: string,
+  previousHotelName: string,
+  nextHotelName: string | undefined,
+): Promise<void> {
+  if (nextHotelName === undefined || nextHotelName === previousHotelName) {
+    return;
+  }
+  const routes = await fetchTransportRoutes(tripId);
+  const renamed = renamedTransportRoutes(routes, previousHotelName, nextHotelName);
+  await Promise.all(renamed.map((route) => updateTransportRouteName(route.id, route.route_name)));
+}
+
+async function fetchTransportRoutes(tripId: string): Promise<TransportRouteRow[]> {
+  const { data, error } = await supabase
+    .from('trip_transport')
+    .select('id, route_name')
+    .eq('trip_id', tripId);
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+  return data ?? [];
+}
+
+async function updateTransportRouteName(transportId: string, routeName: string): Promise<void> {
+  const { error } = await supabase
+    .from('trip_transport')
+    .update({ route_name: routeName, updated_at: new Date().toISOString() })
+    .eq('id', transportId);
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+}
 
 export const tripService = {
   async isArchived(tripId: string): Promise<boolean> {
@@ -453,10 +495,7 @@ export const tripService = {
     return (await response.json()) as TripWithDetails;
   },
 
-  async createFlight(
-    tripId: string,
-    flightData: Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>,
-  ): Promise<TripFlight> {
+  async createFlight(tripId: string, flightData: TripFlightWritePayload): Promise<TripFlight> {
     const { data, error } = await supabase
       .from('trip_flights')
       .insert({
@@ -521,7 +560,7 @@ export const tripService = {
 
   async updateFlight(
     flightId: string,
-    flightData: Partial<Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>,
+    flightData: Partial<TripFlightWritePayload>,
   ): Promise<TripFlight> {
     const { data: flight, error: fetchError } = await supabase
       .from('trip_flights')
@@ -560,7 +599,7 @@ export const tripService = {
   ): Promise<TripAccommodation> {
     const { data: accommodation, error: fetchError } = await supabase
       .from('trip_accommodations')
-      .select('trip_id')
+      .select('trip_id, hotel_name')
       .eq('id', accommodationId)
       .single();
 
@@ -583,6 +622,12 @@ export const tripService = {
     if (error) {
       throw new Error(`Database error: ${error.message}`);
     }
+
+    await syncTransportRoutesForHotelChange(
+      accommodation.trip_id,
+      accommodation.hotel_name ?? '',
+      accommodationData.hotel_name,
+    );
 
     return data as TripAccommodation;
   },

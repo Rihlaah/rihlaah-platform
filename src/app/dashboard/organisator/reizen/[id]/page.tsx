@@ -7,7 +7,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
-import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -26,7 +25,15 @@ import {
   parsePersonsConfig,
   validatePersonType,
 } from '@/lib/types/person-type';
+import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
+import {
+  airlineOptions,
+  airportLabel,
+  airportOptions,
+  nonEmptyFlightReferenceIds,
+  withPlaceholderOption,
+} from '@/lib/utils/flight-options';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -48,6 +55,12 @@ import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useCreateGroup } from '@/hooks/queries/useGroups';
 import {
+  useActiveAccommodations,
+  useActiveAirlines,
+  useActiveAirports,
+  useActiveCities,
+} from '@/hooks/queries/useReferenceData';
+import {
   useDeleteTrip,
   useMedicalNeeds,
   useRefreshGroups,
@@ -68,6 +81,7 @@ import type {
   TripWithDetails,
 } from '@/lib/types';
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
+import type { SelectOption } from '@/lib/utils/accommodation-options';
 
 interface RoomOccupancyRoom {
   id: string;
@@ -182,9 +196,11 @@ interface AccommodationDisplay {
   check_out_time?: string;
 }
 
-interface HotelOption {
-  value: string;
-  label: string;
+interface AccommodationHotelRowState {
+  currentCityName: string;
+  currentHotelName: string;
+  hotelSelectOptions: SelectOption[];
+  showNoHotelsMessage: boolean;
 }
 
 interface SavePayload {
@@ -458,6 +474,9 @@ export default function TripDetailPage() {
   const queryClient = useQueryClient();
 
   const { data: user, isPending: userPending } = useCurrentUser();
+  const { data: cities = [], isPending: citiesPending } = useActiveCities();
+  const { data: accommodations = [], isPending: accommodationsPending } = useActiveAccommodations();
+  const referenceDataLoading = citiesPending || accommodationsPending;
 
   // Trip detail read is cached via useTripDetails; a local mirror (seeded by
   // the sync effect below) preserves the page's optimistic setTrip updates and
@@ -520,6 +539,13 @@ export default function TripDetailPage() {
 
   // Flight editing state
   const [editingFlight, setEditingFlight] = useState<TripFlight | null>(null);
+
+  // Airport/airline reference data. A failed fetch degrades to an empty list:
+  // the selects then only carry the placeholder plus the flight's own value.
+  const { data: airportList, isLoading: isLoadingAirports } = useActiveAirports();
+  const { data: airlineList, isLoading: isLoadingAirlines } = useActiveAirlines();
+  const airports = airportList ?? [];
+  const airlines = airlineList ?? [];
   const [isSavingFlight, setIsSavingFlight] = useState(false);
 
   // Schedule read comes from useTripSchedule (error → null, as before).
@@ -1836,17 +1862,19 @@ export default function TripDetailPage() {
       return;
     }
     setEditData({
+      // Airport/airline text columns are deliberately absent: they are
+      // derived by a database trigger from the reference ids below.
       flights: trip.flights.map((flight) => ({
         id: flight.id,
         flight_type: flight.flight_type,
         leg_order: flight.leg_order,
         connection_type: flight.connection_type,
-        airline: flight.airline,
         flight_number: flight.flight_number,
         departure_time: flight.departure_time,
-        departure_airport: flight.departure_airport,
-        arrival_airport: flight.arrival_airport,
         arrival_time: flight.arrival_time,
+        departure_airport_id: flight.departure_airport_id ?? '',
+        arrival_airport_id: flight.arrival_airport_id ?? '',
+        airline_id: flight.airline_id ?? '',
       })),
     });
   };
@@ -2044,7 +2072,15 @@ export default function TripDetailPage() {
 
   const saveFlightSection = async () => {
     for (const flight of editData.flights) {
-      await tripService.updateFlight(flight.id, flight);
+      await tripService.updateFlight(flight.id, {
+        flight_type: flight.flight_type,
+        leg_order: flight.leg_order,
+        connection_type: flight.connection_type,
+        flight_number: flight.flight_number,
+        departure_time: flight.departure_time,
+        arrival_time: flight.arrival_time,
+        ...nonEmptyFlightReferenceIds(flight),
+      });
     }
   };
 
@@ -2143,22 +2179,19 @@ export default function TripDetailPage() {
 
     setIsSavingFlight(true);
     try {
-      // 1. Update in Database
-      const { error } = await supabase
-        .from('trip_flights')
-        .update({
-          airline: editingFlight.airline,
-          flight_number: editingFlight.flight_number,
-          departure_airport: editingFlight.departure_airport,
-          arrival_airport: editingFlight.arrival_airport,
-          departure_time: editingFlight.departure_time,
-          arrival_time: editingFlight.arrival_time,
-        })
-        .eq('id', editingFlight.id);
-
-      if (error) {
-        throw error;
-      }
+      // 1. Update in Database. Only the reference ids are sent — a trigger
+      // derives the airport/airline text — and an id left empty (no matching
+      // reference row) is omitted so the stored text survives.
+      await tripService.updateFlight(editingFlight.id, {
+        flight_number: editingFlight.flight_number,
+        departure_time: editingFlight.departure_time,
+        arrival_time: editingFlight.arrival_time,
+        ...nonEmptyFlightReferenceIds({
+          departure_airport_id: editingFlight.departure_airport_id,
+          arrival_airport_id: editingFlight.arrival_airport_id,
+          airline_id: editingFlight.airline_id,
+        }),
+      });
 
       // 2. Update Local State (zodat je de wijziging direct ziet zonder refresh)
       setTrip((prev) =>
@@ -2182,6 +2215,57 @@ export default function TripDetailPage() {
       setIsSavingFlight(false);
     }
   };
+
+  const patchEditingFlight = (patch: Partial<TripFlight>) => {
+    setEditingFlight((prev) => (prev ? { ...prev, ...patch } : prev));
+  };
+
+  // The id is what gets saved; the label is mirrored into the legacy text
+  // field so the flight cards keep rendering without a refetch. Picking the
+  // "(niet in lijst)" option only drops the link — the stored text stays.
+  const selectFlightAirport = (
+    field: 'departure_airport' | 'arrival_airport',
+    airportId: string,
+  ) => {
+    const selected = airports.find((airport) => airport.id === airportId);
+    if (!selected) {
+      patchEditingFlight({ [`${field}_id`]: '' });
+      return;
+    }
+    patchEditingFlight({ [`${field}_id`]: airportId, [field]: airportLabel(selected) });
+  };
+
+  const selectFlightAirline = (airlineId: string) => {
+    const selected = airlines.find((airline) => airline.id === airlineId);
+    if (!selected) {
+      patchEditingFlight({ airline_id: '' });
+      return;
+    }
+    patchEditingFlight({ airline_id: airlineId, airline: selected.name });
+  };
+
+  // Options for the edit modal: the active rows plus whatever this flight
+  // already points at, so a deactivated airport/airline stays selected and an
+  // unmatched text value shows up as "<text> (niet in lijst)".
+  const airportPlaceholder = isLoadingAirports ? 'Laden…' : 'Selecteer luchthaven';
+  const editingFlightDepartureChoices = withPlaceholderOption(
+    airportOptions(airports, {
+      id: editingFlight?.departure_airport_id,
+      label: editingFlight?.departure_airport,
+    }),
+    airportPlaceholder,
+  );
+  const editingFlightArrivalChoices = withPlaceholderOption(
+    airportOptions(airports, {
+      id: editingFlight?.arrival_airport_id,
+      label: editingFlight?.arrival_airport,
+    }),
+    airportPlaceholder,
+  );
+  const editingFlightAirlineChoices = withPlaceholderOption(
+    airlineOptions(airlines, { id: editingFlight?.airline_id, label: editingFlight?.airline }),
+    isLoadingAirlines ? 'Laden…' : 'Selecteer airline',
+  );
 
   const handleDeleteTrip = () => {
     if (!trip) {
@@ -2544,19 +2628,30 @@ export default function TripDetailPage() {
     setEditData({ ...editData, accommodations: updated });
   };
 
+  const updateAccommodationCity = (index: number, cityName: string) => {
+    const updated = [...editData.accommodations];
+    // Changing the city invalidates the previously selected hotel.
+    updated[index] = { ...updated[index], city: cityName, hotel_name: '' };
+    setEditData({ ...editData, accommodations: updated });
+  };
+
   const renderAccommodationCityField = (accommodation: AccommodationDisplay, index: number) => {
     if (isAccommodationEditMode) {
+      const currentCityName = editData.accommodations?.[index]?.city || accommodation.city;
       return (
         <select
-          value={editData.accommodations?.[index]?.city || accommodation.city}
-          onChange={(e) => updateAccommodationField(index, 'city', e.target.value)}
+          value={referenceDataLoading ? '' : currentCityName}
+          onChange={(e) => updateAccommodationCity(index, e.target.value)}
           className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+          disabled={referenceDataLoading}
         >
-          {cities.map((city) => (
-            <option key={city.value} value={city.value}>
-              {city.label}
-            </option>
-          ))}
+          {referenceDataLoading && <option value="">Laden…</option>}
+          {!referenceDataLoading &&
+            cityOptions(cities, accommodation.city).map((city) => (
+              <option key={city.value} value={city.value}>
+                {city.label}
+              </option>
+            ))}
         </select>
       );
     }
@@ -2592,26 +2687,60 @@ export default function TripDetailPage() {
     );
   };
 
+  const getAccommodationHotelRowState = (
+    accommodation: AccommodationDisplay,
+    index: number,
+  ): AccommodationHotelRowState => {
+    const currentCityName = editData.accommodations?.[index]?.city || accommodation.city;
+    const currentHotelName =
+      editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name;
+    // The stored hotel only stays offered while the row still shows the city
+    // it was booked in; after a city change it belongs to another list.
+    const storedHotelForCity =
+      currentCityName === accommodation.city ? accommodation.hotel_name : null;
+    const hotelSelectOptions = hotelOptions({
+      accommodations,
+      cities,
+      cityName: currentCityName,
+      currentHotelName: storedHotelForCity,
+    });
+    const showNoHotelsMessage =
+      !referenceDataLoading && !!currentCityName && hotelSelectOptions.length === 0;
+
+    return { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage };
+  };
+
   const renderAccommodationHotelField = (accommodation: AccommodationDisplay, index: number) => {
-    if (isAccommodationEditMode) {
-      return (
+    if (!isAccommodationEditMode) {
+      return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+    }
+
+    const { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage } =
+      getAccommodationHotelRowState(accommodation, index);
+
+    return (
+      <>
         <select
-          value={editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name}
+          value={referenceDataLoading ? '' : currentHotelName}
           onChange={(e) => updateAccommodationField(index, 'hotel_name', e.target.value)}
           className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+          disabled={referenceDataLoading}
         >
-          <option value="">Selecteer hotel</option>
-          {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map(
-            (hotel: HotelOption) => (
+          <option value="">{referenceDataLoading ? 'Laden…' : 'Selecteer hotel'}</option>
+          {!referenceDataLoading &&
+            hotelSelectOptions.map((hotel) => (
               <option key={hotel.value} value={hotel.value}>
                 {hotel.label}
               </option>
-            ),
-          )}
+            ))}
         </select>
-      );
-    }
-    return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+        {showNoHotelsMessage && (
+          <p className="mt-1 text-sm text-gray-500">
+            Er zijn nog geen hotels ingevoerd voor {currentCityName}.
+          </p>
+        )}
+      </>
+    );
   };
 
   const renderAccommodationCheckoutField = (accommodation: AccommodationDisplay, index: number) => {
@@ -6861,12 +6990,13 @@ export default function TripDetailPage() {
                 <label className="mb-1 block text-base font-medium text-gray-700">Airline</label>
                 <select
                   className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
-                  value={editingFlight.airline}
-                  onChange={(e) => setEditingFlight({ ...editingFlight, airline: e.target.value })}
+                  value={editingFlight.airline_id ?? ''}
+                  disabled={isLoadingAirlines}
+                  onChange={(e) => selectFlightAirline(e.target.value)}
                 >
-                  {airlines.map((airline) => (
-                    <option key={airline.value} value={airline.value}>
-                      {airline.label}
+                  {editingFlightAirlineChoices.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
                     </option>
                   ))}
                 </select>
@@ -6921,14 +7051,13 @@ export default function TripDetailPage() {
               </label>
               <select
                 className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
-                value={editingFlight.departure_airport}
-                onChange={(e) =>
-                  setEditingFlight({ ...editingFlight, departure_airport: e.target.value })
-                }
+                value={editingFlight.departure_airport_id ?? ''}
+                disabled={isLoadingAirports}
+                onChange={(e) => selectFlightAirport('departure_airport', e.target.value)}
               >
-                {airports.map((airport) => (
-                  <option key={airport.value} value={airport.value}>
-                    {airport.label}
+                {editingFlightDepartureChoices.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
@@ -6940,14 +7069,13 @@ export default function TripDetailPage() {
               </label>
               <select
                 className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
-                value={editingFlight.arrival_airport}
-                onChange={(e) =>
-                  setEditingFlight({ ...editingFlight, arrival_airport: e.target.value })
-                }
+                value={editingFlight.arrival_airport_id ?? ''}
+                disabled={isLoadingAirports}
+                onChange={(e) => selectFlightAirport('arrival_airport', e.target.value)}
               >
-                {airports.map((airport) => (
-                  <option key={airport.value} value={airport.value}>
-                    {airport.label}
+                {editingFlightArrivalChoices.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>

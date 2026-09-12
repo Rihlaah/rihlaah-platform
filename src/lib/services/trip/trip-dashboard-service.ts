@@ -13,8 +13,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // service-role client lets us reuse one connection, skip RLS, and
 // return a single payload to the client.
 
-const TRIP_FLIGHT_DASHBOARD_COLUMNS =
-  'id, trip_id, flight_type, leg_order, connection_type, airline, flight_number, departure_time, departure_airport, arrival_time, arrival_airport';
+// Flights are read with `*` on purpose: the flight edit form writes back the
+// departure_airport_id / arrival_airport_id / airline_id columns added by the
+// card #248 migration, and naming them here would turn a database that has
+// not received that migration yet (preview, or a platform deploy that lands
+// before the backend one) into a 500 for the whole trip dashboard. With `*`
+// the ids are simply absent until the migration lands and the page degrades
+// to the "(niet in lijst)" fallback instead.
+const TRIP_FLIGHT_DASHBOARD_COLUMNS = '*';
 
 const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS =
   'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time';
