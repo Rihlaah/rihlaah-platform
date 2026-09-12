@@ -16,16 +16,12 @@ vi.mock('next/font/google', () => ({
   Lexend_Deca: () => ({ className: 'lexend-mock', variable: '--font-lexend' }),
 }));
 
-const {
-  normalizeTripPersonsConfig,
-  tripPersonsAreValid,
-  roomTypePlacesAreValid,
-  parseRoomTypePlaces,
-  expandRoomTypesForSave,
-} = await import('@/app/dashboard/organisator/reizen/[id]/page');
+const { normalizeTripPersonsConfig, tripPersonsAreValid, expandRoomTypesForSave } =
+  await import('@/app/dashboard/organisator/reizen/[id]/page');
 
-// Card #240 slice P6: trip-page ("reizen/[id]") person-type and room-type
-// capacity mappers used by the Personen and Kamertypes editors.
+// Card #240 slice P6: trip-page ("reizen/[id]") person-type mappers used by
+// the Personen editor, plus the Kamertypes save expansion (which must leave
+// room capacity to the kamerindeling page).
 
 describe('normalizeTripPersonsConfig', () => {
   it('fills price_rule/room_places defaults on a legacy item with no new fields', () => {
@@ -90,46 +86,22 @@ describe('tripPersonsAreValid', () => {
   });
 });
 
-describe('roomTypePlacesAreValid', () => {
-  it('is true when every room type has an integer places >= 1', () => {
-    expect(roomTypePlacesAreValid([{ room_type: '2-persoons', places: 2 }])).toBe(true);
-  });
-
-  it('is false when places is 0', () => {
-    expect(roomTypePlacesAreValid([{ room_type: '1-persoons', places: 0 }])).toBe(false);
-  });
-
-  it('is false when places is missing', () => {
-    expect(roomTypePlacesAreValid([{ room_type: '1-persoons' }])).toBe(false);
-  });
-});
-
-describe('parseRoomTypePlaces', () => {
-  it('passes through a valid integer', () => {
-    expect(parseRoomTypePlaces(3)).toBe(3);
-  });
-
-  it('defaults an invalid or sub-1 value to 1', () => {
-    expect(parseRoomTypePlaces(0)).toBe(1);
-    expect(parseRoomTypePlaces(-2)).toBe(1);
-    expect(parseRoomTypePlaces(undefined)).toBe(1);
-    expect(parseRoomTypePlaces('not-a-number')).toBe(1);
-  });
-});
-
 describe('expandRoomTypesForSave', () => {
-  it('carries places (defaulted to 1) into every expanded save entry', () => {
+  it('expands one entry per underlying room_type_counts id', () => {
     const expanded = expandRoomTypesForSave([
-      { id: 'rt-1', all_ids: ['rt-1', 'rt-2'], price_per_person: 100, places: 2 },
+      { id: 'rt-1', all_ids: ['rt-1', 'rt-2'], price_per_person: 100 },
     ]);
 
-    expect(expanded).toHaveLength(2);
-    expect(expanded[0]).toMatchObject({ id: 'rt-1', places: 2 });
-    expect(expanded[1]).toMatchObject({ id: 'rt-2', places: 2 });
+    expect(expanded.map((entry) => entry.id)).toEqual(['rt-1', 'rt-2']);
   });
 
-  it('defaults places to 1 when the row never set it', () => {
-    const [expanded] = expandRoomTypesForSave([{ id: 'rt-3', price_per_person: 50 }]);
-    expect(expanded.places).toBe(1);
+  it('never carries places into the payload, even when the edit row still has it', () => {
+    const staleRow = { id: 'rt-3', price_per_person: 50, places: 2 } as Parameters<
+      typeof expandRoomTypesForSave
+    >[0][number];
+
+    const [expanded] = expandRoomTypesForSave([staleRow]);
+
+    expect('places' in expanded).toBe(false);
   });
 });

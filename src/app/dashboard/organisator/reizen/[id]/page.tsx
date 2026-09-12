@@ -147,8 +147,6 @@ interface RoomConfigTemplate {
   is_bookable?: boolean;
   all_ids?: string[];
   id?: string;
-  /** Room-type capacity (card #240): seats consumed per booked room of this type. */
-  places?: number | null;
 }
 
 interface ExtraConfigItem {
@@ -409,13 +407,6 @@ export function tripPersonsAreValid(persons: PersonTypeConfigInput[]): boolean {
   return persons.every((person) => validatePersonType(person).length === 0);
 }
 
-/** True when every room type has a valid (integer, ≥1) `places` value — gates the Kamertypes save. */
-export function roomTypePlacesAreValid(roomTypes: RoomConfigTemplate[]): boolean {
-  return roomTypes.every(
-    (roomType) => Number.isInteger(roomType.places) && (roomType.places ?? 0) >= 1,
-  );
-}
-
 function parseRoomTypePrice(priceValue: unknown): number | undefined {
   if (priceValue === undefined || priceValue === null || priceValue === '') {
     return undefined;
@@ -431,16 +422,11 @@ function parseDescriptionField(value: unknown): string | undefined {
   return String(value).trim() || undefined;
 }
 
-/** Clamps a room type's `places` to a valid integer ≥1, defaulting to 1 (card #240). */
-export function parseRoomTypePlaces(placesValue: unknown): number {
-  const parsed = parseInt(String(placesValue), 10);
-  return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1;
-}
-
 /**
  * Expands each Kamertypes edit-table row into one save-payload entry per
- * underlying `room_type_counts` id, carrying price/description/visibility
- * and (card #240) `places` capacity.
+ * underlying `room_type_counts` id, carrying price/description/visibility.
+ * Capacity (`places`) is deliberately not part of the payload: it is edited
+ * on the kamerindeling page only.
  */
 export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomConfigTemplate[] {
   const expanded: RoomConfigTemplate[] = [];
@@ -457,7 +443,6 @@ export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomCon
         description_2: parseDescriptionField(rt.description_2),
         description_3: parseDescriptionField(rt.description_3),
         image_url: rt.image_url || null,
-        places: parseRoomTypePlaces(rt.places),
       });
     });
   });
@@ -1746,13 +1731,6 @@ export default function TripDetailPage() {
       return !price && price !== undefined;
     });
 
-    if (!roomTypePlacesAreValid(roomTypes)) {
-      setBookingSettingsError(
-        'Aantal plaatsen per kamertype moet een geheel getal van minstens 1 zijn.',
-      );
-      return;
-    }
-
     if (hasZeroPrice) {
       // Show confirmation modal
       setShowZeroPriceModal(true);
@@ -2895,7 +2873,6 @@ export default function TripDetailPage() {
       description_1: descriptions.description_1,
       description_2: descriptions.description_2,
       description_3: descriptions.description_3,
-      places: rt.places ?? 1,
     };
   };
 
@@ -3229,7 +3206,6 @@ export default function TripDetailPage() {
   };
 
   const resolveIsBookable = (value: unknown): boolean => (value ?? true) as boolean;
-  const resolveRoomTypePlaces = (places: number | null | undefined): number => places ?? 1;
 
   const handleRoomTypeFieldChange = (
     index: number,
@@ -3277,14 +3253,6 @@ export default function TripDetailPage() {
           }
           placeholder="0.00"
           min={0}
-        />
-      </td>
-      <td className="px-4 py-2">
-        <InputField
-          type="number"
-          value={roomType.places ?? 1}
-          onChange={(value) => handleRoomTypeFieldChange(index, 'places', parseInt(value, 10) || 1)}
-          min={1}
         />
       </td>
       <td className="px-4 py-2">
@@ -3363,7 +3331,6 @@ export default function TripDetailPage() {
         <td className="px-4 py-2 text-gray-600">{rt.description_2 || '-'}</td>
         <td className="px-4 py-2 text-gray-600">{rt.description_3 || '-'}</td>
         <td className="px-4 py-2 text-gray-600">€{priceFormatted}</td>
-        <td className="px-4 py-2 text-gray-600">{resolveRoomTypePlaces(rt.places)}</td>
         <td className="px-4 py-2 text-gray-600">{renderBookableIndicator(isBookable)}</td>
       </tr>
     );
@@ -5694,9 +5661,6 @@ export default function TripDetailPage() {
                               Prijs per persoon
                             </th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
-                              Plaatsen
-                            </th>
-                            <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Zichtbaar
                             </th>
                           </tr>
@@ -5709,7 +5673,7 @@ export default function TripDetailPage() {
                             )
                           ) : (
                             <tr>
-                              <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                              <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
                                 Geen kamertypes beschikbaar
                               </td>
                             </tr>
@@ -5737,9 +5701,6 @@ export default function TripDetailPage() {
                               Prijs per persoon
                             </th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
-                              Plaatsen
-                            </th>
-                            <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Zichtbaar
                             </th>
                           </tr>
@@ -5755,7 +5716,7 @@ export default function TripDetailPage() {
                             if (roomTypes.length === 0) {
                               return (
                                 <tr>
-                                  <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                                  <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
                                     Geen kamertypes beschikbaar. Voeg eerst accommodaties toe aan
                                     deze reis.
                                   </td>
