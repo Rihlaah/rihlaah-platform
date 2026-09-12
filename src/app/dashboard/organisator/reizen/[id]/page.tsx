@@ -5474,7 +5474,7 @@ export default function TripDetailPage() {
                                 Bedrag (€)
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
-                                Plaatsen in kamer
+                                Bezetting in kamer
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Enkelvoud
@@ -5577,7 +5577,7 @@ export default function TripDetailPage() {
                               Prijsregel
                             </th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
-                              Plaatsen
+                              Bezetting
                             </th>
                           </tr>
                         </thead>

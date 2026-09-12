@@ -467,7 +467,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
               <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Bedrag (€)</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Plaatsen in kamer</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting in kamer</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Enkelvoud</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
@@ -529,7 +529,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
             <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Plaatsen</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
           </tr>
         </thead>
