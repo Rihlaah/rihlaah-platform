@@ -28,6 +28,7 @@ import { usePilgrimAssignment } from './use-pilgrim-assignment';
 import type {
   Pilgrim,
   RoomAvailability,
+  RoomTypeCount,
   TripAccommodation,
   TripWithDetails,
   User,
@@ -92,41 +93,12 @@ export function resolveSelectedRoomAfterReload(
   return null;
 }
 
-interface RoomTypeTally {
-  count: number;
-  places: number;
-}
-
-/** Rooms are the source of truth here: places mirror their `max_occupancy`. */
-function tallyRoomTypes(rooms: RoomAvailability[]): Map<string, RoomTypeTally> {
-  const tallies = new Map<string, RoomTypeTally>();
+function tallyRoomTypes(rooms: RoomAvailability[]): Map<string, number> {
+  const tallies = new Map<string, number>();
   rooms.forEach((room) => {
-    const current = tallies.get(room.room_type);
-    tallies.set(room.room_type, {
-      count: (current?.count ?? 0) + 1,
-      places: Math.max(current?.places ?? 0, room.max_occupancy),
-    });
+    tallies.set(room.room_type, (tallies.get(room.room_type) ?? 0) + 1);
   });
   return tallies;
-}
-
-function buildRoomTypeCountRecords(
-  accommodationId: string,
-  tallies: Map<string, RoomTypeTally>,
-): Array<{
-  accommodation_id: string;
-  room_type: string;
-  count: number;
-  places: number;
-  remarks: string;
-}> {
-  return Array.from(tallies.entries()).map(([type, tally]) => ({
-    accommodation_id: accommodationId,
-    room_type: type,
-    count: tally.count,
-    places: tally.places,
-    remarks: '',
-  }));
 }
 
 export function isBedUser(pilgrim: Pilgrim | undefined): boolean {
@@ -141,7 +113,7 @@ export function isRoomFull(room: RoomAvailability, pilgrim: Pilgrim): boolean {
   if (!isBedUser(pilgrim)) {
     return false;
   }
-  return countBedUsers(room) >= room.max_occupancy;
+  return countBedUsers(room) >= room.places;
 }
 
 export function resolveOccupancyButtonTitle(
@@ -179,47 +151,32 @@ async function removeAllAssignmentsFromRoom(
   }
 }
 
-async function syncRoomTypeCounts(accommodationId: string): Promise<void> {
-  const currentRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
-  const roomTypeCounts = tallyRoomTypes(currentRooms);
-
-  const { error: deleteError } = await supabase
-    .from('room_type_counts')
-    .delete()
-    .eq('accommodation_id', accommodationId);
-
-  if (deleteError) {
-    throw new Error(`Database error: ${deleteError.message}`);
-  }
-
-  const newCounts = buildRoomTypeCountRecords(accommodationId, roomTypeCounts);
-  if (newCounts.length === 0) {
-    return;
-  }
-
-  const { error: insertError } = await supabase.from('room_type_counts').insert(newCounts).select();
-
-  if (insertError) {
-    throw new Error(`Database error: ${insertError.message}`);
-  }
+function buildRemarksLookup(existingCounts: RoomTypeCount[]): Map<string, string> {
+  return new Map(existingCounts.map((count) => [count.room_type, count.remarks ?? '']));
 }
 
-async function syncRoomTypeCountsWithFallback(accommodationId: string): Promise<void> {
-  try {
-    await syncRoomTypeCounts(accommodationId);
-  } catch {
-    const currentRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
-    const roomTypeCounts = tallyRoomTypes(currentRooms);
-    const fallbackCounts = Array.from(roomTypeCounts.entries()).map(([type, tally]) => ({
-      room_type: type,
-      count: tally.count,
-      places: tally.places,
-      remarks: '',
-    }));
-    if (fallbackCounts.length > 0) {
-      await roomTypeCountsService.upsert(accommodationId, fallbackCounts);
-    }
-  }
+function buildSyncItems(
+  tallies: Map<string, number>,
+  existingCounts: RoomTypeCount[],
+): Array<{ room_type: string; count: number; remarks: string }> {
+  const remarksByType = buildRemarksLookup(existingCounts);
+  return Array.from(tallies.entries()).map(([roomType, count]) => ({
+    room_type: roomType,
+    count,
+    remarks: remarksByType.get(roomType) ?? '',
+  }));
+}
+
+// `places` is deliberately not part of these items — see
+// roomTypeCountsService.syncCountsFromRooms for why omitting it preserves
+// the organizer-set capacity when a room is added or removed here.
+async function syncRoomTypeCounts(accommodationId: string): Promise<void> {
+  const [currentRooms, existingCounts] = await Promise.all([
+    roomAvailabilityService.getByAccommodationId(accommodationId),
+    roomTypeCountsService.getByAccommodationId(accommodationId),
+  ]);
+  const items = buildSyncItems(tallyRoomTypes(currentRooms), existingCounts);
+  await roomTypeCountsService.syncCountsFromRooms(accommodationId, items);
 }
 
 async function fetchEnrichedRooms(
@@ -623,7 +580,7 @@ async function executeRoomDeletion(
     // syncRoomTypeCounts is raw-supabase orchestration with no matching hook;
     // invalidate the shared room/occupancy caches so the read-only view page
     // (which reads via useRooms/useTrips hooks) reflects the deletion.
-    await syncRoomTypeCountsWithFallback(accommodationId);
+    await syncRoomTypeCounts(accommodationId);
     invalidateRoomCaches();
     setEditingRoomName(false);
     setNewRoomName('');
