@@ -2,12 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import {
-  accommodationService,
-  airlineService,
-  airportService,
-  cityService,
-} from '@/lib/database';
+import { accommodationService, airlineService, airportService, cityService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 
 // ============================================================
