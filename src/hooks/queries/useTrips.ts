@@ -4,7 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { tripService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
+import { fetchBookedPersonTypeLabels } from '@/lib/repositories/booked-person-type-repository';
+import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { supabase } from '@/lib/supabase/client';
+
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 type QueryClientInstance = ReturnType<typeof useQueryClient>;
 
@@ -24,6 +28,8 @@ const tripBasicDetailKey = (tripId: string) =>
   [...queryKeys.trips.detail(tripId), 'basic'] as const;
 const tripStatsKey = (organizationId: string) =>
   [...queryKeys.trips.list(organizationId), 'stats'] as const;
+const tripPersonTypesKey = (tripId: string) =>
+  [...queryKeys.trips.detail(tripId), 'person-types'] as const;
 
 // ============================================================
 // Invalidation helpers (per src/hooks/queries/README.md map)
@@ -178,6 +184,42 @@ export function useMedicalNeeds(tripId: string) {
     queryFn: () => fetchMedicalNeeds(tripId),
     staleTime: staleTimes.standard,
     enabled: !!tripId,
+  });
+}
+
+/** The trip's person types plus the label every booked pilgrim travels under. */
+export interface TripPersonTypes {
+  personTypes: PersonTypeConfig[];
+  personTypeLabelByPilgrimId: Map<string, string | null>;
+}
+
+export const EMPTY_TRIP_PERSON_TYPES: TripPersonTypes = {
+  personTypes: [],
+  personTypeLabelByPilgrimId: new Map(),
+};
+
+async function fetchTripPersonTypes(
+  organizationId: string,
+  tripId: string,
+): Promise<TripPersonTypes> {
+  const [personTypes, personTypeLabelByPilgrimId] = await Promise.all([
+    fetchPersonTypesForTrip(supabase, organizationId, tripId),
+    fetchBookedPersonTypeLabels(supabase, tripId),
+  ]);
+  return { personTypes, personTypeLabelByPilgrimId };
+}
+
+/**
+ * Person-type configuration resolved for a trip, joined with what each
+ * pilgrim booked — what the kamerindeling needs to name the occupants that
+ * take no bed instead of calling all of them babies.
+ */
+export function useTripPersonTypes(organizationId: string | undefined, tripId: string) {
+  return useQuery({
+    queryKey: tripPersonTypesKey(tripId),
+    queryFn: () => fetchTripPersonTypes(organizationId ?? '', tripId),
+    staleTime: staleTimes.standard,
+    enabled: !!organizationId && !!tripId,
   });
 }
 

@@ -116,15 +116,17 @@ export function isRoomFull(room: RoomAvailability, pilgrim: Pilgrim): boolean {
   return countBedUsers(room) >= room.places;
 }
 
+/** `bedlessPersonTypeName` names the type a bedless pilgrim booked, e.g. "Baby". */
 export function resolveOccupancyButtonTitle(
   selectedRoom: RoomAvailability | null,
   pilgrim: Pilgrim,
+  bedlessPersonTypeName: string,
 ): string {
   if (!selectedRoom) {
     return 'Selecteer eerst een kamer';
   }
   if (!isBedUser(pilgrim)) {
-    return 'Baby toevoegen aan kamer';
+    return `${bedlessPersonTypeName} toevoegen aan kamer`;
   }
   return isRoomFull(selectedRoom, pilgrim) ? 'Kamer is vol' : 'Pelgrim toevoegen aan kamer';
 }

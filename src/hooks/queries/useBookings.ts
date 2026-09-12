@@ -44,6 +44,10 @@ interface OrganizerBookingDetailResponse {
     person_types?: PersonTypeConfigInput[] | null;
     persons_amount?: number;
     persons_discount_amount?: number;
+    // Card #242: promo/discount-code line, mirroring the invoice page.
+    // Optional until the organizer-booking-detail backend deploy lands.
+    discount_amount?: number | null;
+    discount_code_name?: string | null;
     [key: string]: unknown;
   };
 }
