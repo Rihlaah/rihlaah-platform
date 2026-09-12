@@ -981,13 +981,27 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
   );
 }
 
+// Small boolean helpers kept out of NieuweReisPage's own body so its
+// complexity stays isolated from the render functions below it.
+function isReferenceDataLoading(citiesPending: boolean, accommodationsPending: boolean): boolean {
+  return citiesPending || accommodationsPending;
+}
+
+function isPageLoading(
+  userPending: boolean,
+  organizationId: string | undefined,
+  guidesLoaded: boolean,
+): boolean {
+  return userPending || (!!organizationId && !guidesLoaded);
+}
+
 export default function NieuweReisPage() {
   const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
   const createTrip = useCreateTrip();
   const { data: cities = [], isPending: citiesPending } = useActiveCities();
   const { data: accommodations = [], isPending: accommodationsPending } = useActiveAccommodations();
-  const referenceDataLoading = citiesPending || accommodationsPending;
+  const referenceDataLoading = isReferenceDataLoading(citiesPending, accommodationsPending);
   const [guides, setGuides] = useState<Guide[]>([]);
   const [guidesLoaded, setGuidesLoaded] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
@@ -995,7 +1009,7 @@ export default function NieuweReisPage() {
   const [error, setError] = useState<string | null>(null);
 
   const organizationId = user?.organization_id;
-  const loading = userPending || (!!organizationId && !guidesLoaded);
+  const loading = isPageLoading(userPending, organizationId, guidesLoaded);
 
   const [formData, setFormData] = useState<TripCreationData>({
     trip_name: '',
