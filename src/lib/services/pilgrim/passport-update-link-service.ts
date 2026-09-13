@@ -33,7 +33,7 @@ export type SendPassportUpdateLinkOutcome =
   | { sent: true; tokenId: string; recipient: string }
   | { sent: false; reason: SendPassportUpdateLinkSkipReason };
 
-interface PilgrimRecord {
+export interface PilgrimRecord {
   id: string;
   first_name: string | null;
   last_name: string | null;
@@ -60,7 +60,7 @@ export function buildPassportUpdateLink(token: string): string {
 
 // --- Lookups ---
 
-async function fetchPilgrim(pilgrimId: string): Promise<PilgrimRecord | null> {
+export async function fetchPilgrim(pilgrimId: string): Promise<PilgrimRecord | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('pilgrims')
     .select(PILGRIM_SELECT)
@@ -81,12 +81,15 @@ async function findInsufficientTrips(pilgrim: PilgrimRecord): Promise<PilgrimFut
   });
 }
 
-function pickContextTrip(trips: PilgrimFutureTrip[], tripId?: string | null): PilgrimFutureTrip {
+export function pickContextTrip(
+  trips: PilgrimFutureTrip[],
+  tripId?: string | null,
+): PilgrimFutureTrip {
   const matching = tripId ? trips.find((trip) => trip.id === tripId) : undefined;
   return matching ?? trips[0];
 }
 
-async function resolveRecipient(
+export async function resolveRecipient(
   pilgrim: PilgrimRecord,
   tripId?: string | null,
 ): Promise<string | null> {
@@ -107,12 +110,13 @@ function formatExpiry(expiryDate: string | null): string {
   return formatDutchDate(expiryDate) || '-';
 }
 
-async function sendUpdateLinkEmail(params: {
+export async function sendPassportUpdateEmail(params: {
   pilgrim: PilgrimRecord;
   trip: PilgrimFutureTrip;
   recipient: string;
   token: string;
   variant: 'alert' | 'reminder';
+  linkExpiresText?: string;
 }): Promise<void> {
   const { branding } = await getOrganizationBranding(params.pilgrim.organization_id);
   await sendBrandedPassportExpiryAlert({
@@ -125,6 +129,7 @@ async function sendUpdateLinkEmail(params: {
     organizationId: params.pilgrim.organization_id,
     updateLink: buildPassportUpdateLink(params.token),
     variant: params.variant,
+    linkExpiresText: params.linkExpiresText,
   });
 }
 
@@ -140,7 +145,7 @@ async function deliverToRecipient(
     return { sent: false, reason: 'no_recipient_email' };
   }
   const variant = input.variant ?? 'alert';
-  await sendUpdateLinkEmail({ pilgrim, trip, recipient, token: issued.token, variant });
+  await sendPassportUpdateEmail({ pilgrim, trip, recipient, token: issued.token, variant });
   return { sent: true, tokenId: issued.id, recipient };
 }
 
