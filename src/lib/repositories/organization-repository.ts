@@ -1,0 +1,461 @@
+import { supabase } from '@/lib/supabase/client';
+
+import { organizerService } from './organizer-repository';
+import {
+  organizationSubscriptionService,
+  subscriptionPlanService,
+} from './subscription-repository';
+
+import type { Organization, OrganizationFormData, Organizer, OrganizerFormData } from '@/lib/types';
+
+// ============================================================
+// Organization Repository
+// Extracted from lib/database.ts — organizationService and
+// organizationWithOrganizersService
+// ============================================================
+
+type OrgStatus = 'active' | 'inactive' | 'pending';
+
+async function deactivateActiveOrganizers(organizationId: string): Promise<void> {
+  const { data: activeOrganizers, error: fetchError } = await supabase
+    .from('users')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .contains('role', ['organizer'])
+    .eq('status', 'active');
+
+  if (fetchError) {
+    return;
+  }
+
+  if (!activeOrganizers || activeOrganizers.length === 0) {
+    return;
+  }
+
+  const organizerIds = activeOrganizers.map((org) => org.id);
+  await supabase
+    .from('users')
+    .update({ status: 'inactive', updated_at: new Date().toISOString() })
+    .in('id', organizerIds);
+}
+
+async function activateInactiveOrganizersWithinLimit(
+  organizationId: string,
+  maxAllowed: number | typeof Infinity,
+  currentActiveCount: number,
+): Promise<void> {
+  const availableSlots =
+    maxAllowed === Infinity ? Infinity : Math.max(0, (maxAllowed as number) - currentActiveCount);
+
+  if (availableSlots === 0) {
+    return;
+  }
+
+  const { data: inactiveOrganizers, error: fetchError } = await supabase
+    .from('users')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .contains('role', ['organizer'])
+    .eq('status', 'inactive')
+    .order('created_at', { ascending: true });
+
+  if (fetchError) {
+    return;
+  }
+
+  if (!inactiveOrganizers || inactiveOrganizers.length === 0) {
+    return;
+  }
+
+  const toActivate =
+    availableSlots === Infinity
+      ? inactiveOrganizers
+      : inactiveOrganizers.slice(0, availableSlots as number);
+
+  const organizerIds = toActivate.map((org) => org.id);
+  await supabase
+    .from('users')
+    .update({ status: 'active', updated_at: new Date().toISOString() })
+    .in('id', organizerIds);
+}
+
+async function handleActivateToActive(
+  organizationId: string,
+  currentStatus: OrgStatus,
+): Promise<void> {
+  const hasActiveSubscription =
+    await organizationSubscriptionService.hasActiveSubscription(organizationId);
+
+  if (!hasActiveSubscription) {
+    throw new Error('NO_ACTIVE_SUBSCRIPTION');
+  }
+
+  if (currentStatus !== 'inactive') {
+    return;
+  }
+
+  const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
+  if (!limits) {
+    return;
+  }
+
+  const currentActiveCount = await organizerService.getActiveCountByOrganizationId(organizationId);
+  const maxAllowed = limits.maxOrganizers === -1 ? Infinity : limits.maxOrganizers;
+
+  await activateInactiveOrganizersWithinLimit(organizationId, maxAllowed, currentActiveCount);
+}
+
+async function handleStatusTransition(
+  organizationId: string,
+  currentStatus: OrgStatus,
+  newStatus: string | undefined,
+): Promise<void> {
+  if (newStatus === 'inactive' && currentStatus !== 'inactive') {
+    await deactivateActiveOrganizers(organizationId);
+    return;
+  }
+
+  if (newStatus === 'active') {
+    await handleActivateToActive(organizationId, currentStatus);
+  }
+}
+
+async function fetchCurrentOrganizationStatus(id: string): Promise<OrgStatus> {
+  const { data: currentOrg, error: fetchError } = await supabase
+    .from('organizations')
+    .select('status')
+    .eq('id', id)
+    .single();
+
+  if (fetchError) {
+    throw new Error(`Database error: ${fetchError.message}`);
+  }
+
+  return currentOrg?.status as OrgStatus;
+}
+
+function buildOrganizationUpdatePayload(
+  formData: Partial<OrganizationFormData>,
+): Record<string, unknown> {
+  return {
+    company_name: formData.company_name,
+    address: formData.address,
+    email: formData.email,
+    postal_code: formData.postal_code,
+    phone: formData.phone,
+    city: formData.city,
+    mobile: formData.mobile,
+    status: formData.status,
+    contact_first_name: formData.contactFirstName,
+    contact_last_name: formData.contactLastName,
+    contact_mobile: formData.contactMobile,
+    contact_email: formData.contactEmail,
+    iban: formData.iban,
+    vat_number: formData.vatNumber,
+    billing_email: formData.billingEmail,
+    coc_number: formData.cocNumber,
+    subscription_plan: formData.subscription_plan,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export const organizationService = {
+  async getAll(): Promise<Organization[]> {
+    const { data, error } = await supabase
+      .from('organizations')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as Organization[];
+  },
+
+  async getActiveCount(): Promise<number> {
+    const { count, error } = await supabase
+      .from('organizations')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'active');
+
+    if (error) {
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return count || 0;
+  },
+
+  async getActivityData(
+    periods: number = 7,
+    periodType: 'day' | 'week' | 'month' | 'year' = 'week',
+  ) {
+    const { data, error } = await supabase
+      .from('organizations')
+      .select('created_at, status')
+      .eq('status', 'active')
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return buildActivityPeriodData(data, periods, periodType);
+  },
+
+  async getById(id: string): Promise<Organization> {
+    const { data, error } = await supabase.from('organizations').select('*').eq('id', id).single();
+
+    if (error) {
+      throw error;
+    }
+
+    return data as Organization;
+  },
+
+  async create(formData: OrganizationFormData): Promise<Organization> {
+    const organizationData = {
+      company_name: formData.company_name,
+      address: formData.address,
+      email: formData.email,
+      postal_code: formData.postal_code,
+      phone: formData.phone,
+      city: formData.city,
+      mobile: formData.mobile,
+      status: formData.status as OrgStatus,
+      contact_first_name: formData.contactFirstName,
+      contact_last_name: formData.contactLastName,
+      contact_mobile: formData.contactMobile,
+      contact_email: formData.contactEmail,
+      iban: formData.iban,
+      vat_number: formData.vatNumber,
+      billing_email: formData.billingEmail,
+      coc_number: formData.cocNumber,
+      subscription_plan: formData.subscription_plan || null,
+    };
+
+    const { data, error } = await supabase
+      .from('organizations')
+      .insert(organizationData)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
+    }
+
+    return data as Organization;
+  },
+
+  async update(id: string, formData: Partial<OrganizationFormData>): Promise<Organization> {
+    const currentStatus = await fetchCurrentOrganizationStatus(id);
+    await handleStatusTransition(id, currentStatus, formData.status);
+
+    const updateData = buildOrganizationUpdatePayload(formData);
+
+    const { data, error } = await supabase
+      .from('organizations')
+      .update(updateData)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as Organization;
+  },
+
+  async ensureOrganizersInactive(id: string): Promise<{ deactivated: number; message: string }> {
+    const { data: org, error: orgError } = await supabase
+      .from('organizations')
+      .select('status')
+      .eq('id', id)
+      .single();
+
+    if (orgError || !org) {
+      return { deactivated: 0, message: 'Organisatie niet gevonden' };
+    }
+
+    if (org.status !== 'inactive') {
+      return { deactivated: 0, message: 'Organization is niet inactief' };
+    }
+
+    return deactivateAndCountOrganizers(id);
+  },
+
+  async delete(id: string): Promise<void> {
+    const { error } = await supabase.from('organizations').delete().eq('id', id);
+
+    if (error) {
+      throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
+    }
+  },
+};
+
+async function deactivateAndCountOrganizers(
+  id: string,
+): Promise<{ deactivated: number; message: string }> {
+  const { data: allOrganizers, error: fetchError } = await supabase
+    .from('users')
+    .select('id')
+    .eq('organization_id', id)
+    .contains('role', ['organizer'])
+    .eq('status', 'active');
+
+  if (fetchError) {
+    return { deactivated: 0, message: 'Fout bij ophalen organizers' };
+  }
+
+  if (!allOrganizers || allOrganizers.length === 0) {
+    return { deactivated: 0, message: 'Geen actieve organisatoren' };
+  }
+
+  const { error: updateError } = await supabase
+    .from('users')
+    .update({ status: 'inactive', updated_at: new Date().toISOString() })
+    .eq('organization_id', id)
+    .contains('role', ['organizer'])
+    .eq('status', 'active');
+
+  if (updateError) {
+    return { deactivated: 0, message: `Fout bij deactiveren: ${updateError.message}` };
+  }
+
+  return {
+    deactivated: allOrganizers.length,
+    message: `${allOrganizers.length} organisator(en) gedeactiveerd`,
+  };
+}
+
+function getWeekNumber(date: Date): number {
+  const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  utcDate.setUTCDate(
+    utcDate.getUTCDate() + ISO_WEEK_OFFSET - (utcDate.getUTCDay() || DAYS_IN_WEEK),
+  );
+  const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1));
+  return Math.ceil(((utcDate.getTime() - yearStart.getTime()) / MS_PER_DAY + 1) / DAYS_IN_WEEK);
+}
+
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mrt',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Dec',
+];
+const END_OF_DAY_HOURS = 23;
+const END_OF_DAY_MINUTES = 59;
+const END_OF_DAY_SECONDS = 59;
+const END_OF_DAY_MS = 999;
+const DAYS_IN_WEEK = 7;
+const DAYS_OFFSET_FOR_WEEK_END = 6;
+const ISO_WEEK_OFFSET = 4;
+const MS_PER_DAY = 86400000;
+const DECEMBER_MONTH_INDEX = 11;
+const DECEMBER_LAST_DAY = 31;
+
+function buildPeriodBounds(
+  now: Date,
+  index: number,
+  periodType: 'day' | 'week' | 'month' | 'year',
+): { periodStart: Date; periodEnd: Date; label: string } {
+  if (periodType === 'day') {
+    const periodStart = new Date(now);
+    periodStart.setDate(now.getDate() - index);
+    periodStart.setHours(0, 0, 0, 0);
+    const periodEnd = new Date(periodStart);
+    periodEnd.setHours(END_OF_DAY_HOURS, END_OF_DAY_MINUTES, END_OF_DAY_SECONDS, END_OF_DAY_MS);
+    return {
+      periodStart,
+      periodEnd,
+      label: `${periodStart.getDate()} ${MONTH_NAMES[periodStart.getMonth()]}`,
+    };
+  }
+
+  if (periodType === 'week') {
+    const targetDate = new Date(now);
+    targetDate.setDate(now.getDate() - index * DAYS_IN_WEEK);
+    const dayOfWeek = targetDate.getDay() || DAYS_IN_WEEK;
+    const periodStart = new Date(targetDate);
+    periodStart.setDate(targetDate.getDate() - dayOfWeek + 1);
+    periodStart.setHours(0, 0, 0, 0);
+    const periodEnd = new Date(periodStart);
+    periodEnd.setDate(periodStart.getDate() + DAYS_OFFSET_FOR_WEEK_END);
+    periodEnd.setHours(END_OF_DAY_HOURS, END_OF_DAY_MINUTES, END_OF_DAY_SECONDS, END_OF_DAY_MS);
+    return { periodStart, periodEnd, label: `Week ${getWeekNumber(periodStart)}` };
+  }
+
+  if (periodType === 'month') {
+    const periodStart = new Date(now.getFullYear(), now.getMonth() - index, 1);
+    periodStart.setHours(0, 0, 0, 0);
+    const periodEnd = new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 0);
+    periodEnd.setHours(END_OF_DAY_HOURS, END_OF_DAY_MINUTES, END_OF_DAY_SECONDS, END_OF_DAY_MS);
+    return {
+      periodStart,
+      periodEnd,
+      label: `${MONTH_NAMES[periodStart.getMonth()]} ${periodStart.getFullYear()}`,
+    };
+  }
+
+  const periodStart = new Date(now.getFullYear() - index, 0, 1);
+  periodStart.setHours(0, 0, 0, 0);
+  const periodEnd = new Date(periodStart.getFullYear(), DECEMBER_MONTH_INDEX, DECEMBER_LAST_DAY);
+  periodEnd.setHours(END_OF_DAY_HOURS, END_OF_DAY_MINUTES, END_OF_DAY_SECONDS, END_OF_DAY_MS);
+  return { periodStart, periodEnd, label: `${periodStart.getFullYear()}` };
+}
+
+function buildActivityPeriodData(
+  data: Array<{ created_at: string }>,
+  periods: number,
+  periodType: 'day' | 'week' | 'month' | 'year',
+) {
+  const now = new Date();
+  const periodData = [];
+
+  for (let i = periods - 1; i >= 0; i--) {
+    const { periodStart, periodEnd, label } = buildPeriodBounds(now, i, periodType);
+
+    const countUpToThisPeriod = data.filter((org) => {
+      return new Date(org.created_at) <= periodEnd;
+    }).length;
+
+    periodData.push({
+      week: label,
+      count: countUpToThisPeriod,
+      weekStart: periodStart.toISOString().split('T')[0],
+      weekEnd: periodEnd.toISOString().split('T')[0],
+    });
+  }
+
+  return periodData;
+}
+
+interface CreateOrganizationWithOrganizersResult {
+  organization: Organization;
+  organizers: Organizer[];
+}
+
+export const organizationWithOrganizersService = {
+  async createOrganizationWithOrganizers(
+    organizationData: OrganizationFormData,
+    organizersData: OrganizerFormData[],
+  ): Promise<CreateOrganizationWithOrganizersResult> {
+    const organization = await organizationService.create(organizationData);
+    let organizers: Organizer[] = [];
+
+    if (organizersData.length > 0) {
+      organizers = await organizerService.createMultiple(organization.id, organizersData);
+    }
+
+    return { organization, organizers };
+  },
+};

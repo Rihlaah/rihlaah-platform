@@ -1,0 +1,69 @@
+import { NextResponse } from 'next/server';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import {
+  deletePilgrimDocument,
+  DocumentNotFoundError,
+} from '@/lib/services/pilgrim/pilgrim-document-service';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import type { NextRequest } from 'next/server';
+
+async function resolveDocumentPilgrimId(documentId: string): Promise<string> {
+  const { data } = await getSupabaseAdmin()
+    .from('pilgrim_documents')
+    .select('pilgrim_id')
+    .eq('id', documentId)
+    .maybeSingle();
+
+  if (!data) {
+    throw new DocumentNotFoundError(documentId);
+  }
+  return data.pilgrim_id;
+}
+
+async function assertDocumentOrgAccess(documentId: string): Promise<void> {
+  const pilgrimId = await resolveDocumentPilgrimId(documentId);
+  const { data: pilgrim } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('organization_id')
+    .eq('id', pilgrimId)
+    .maybeSingle();
+
+  if (!pilgrim) {
+    throw new DocumentNotFoundError(documentId);
+  }
+  await assertOrgMembership(pilgrim.organization_id);
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ documentId: string }> },
+) {
+  try {
+    const { documentId } = await params;
+
+    if (!documentId) {
+      return NextResponse.json({ error: 'Document ID is required' }, { status: 400 });
+    }
+
+    await assertDocumentOrgAccess(documentId);
+    await deletePilgrimDocument(documentId);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    if (error instanceof DocumentNotFoundError) {
+      return apiError(API_ERRORS.NOT_FOUND, 404, {
+        error: error,
+        context: 'pilgrims-documents-delete',
+      });
+    }
+    if (error instanceof OrgAccessError) {
+      return NextResponse.json({ error: error.publicMessage }, { status: error.status });
+    }
+    return apiError(API_ERRORS.INTERNAL, 500, {
+      error: error,
+      context: 'pilgrims-documents-delete',
+    });
+  }
+}

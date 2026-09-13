@@ -1,0 +1,188 @@
+'use client';
+
+import Image from 'next/image';
+
+import type { ReactNode } from 'react';
+
+interface PublicPageLayoutProps {
+  settings: {
+    branding_primary_color?: string | null;
+    branding_header_background_color?: string | null;
+    branding_background_color?: string | null;
+    branding_logo_url?: string | null;
+  };
+  organization: {
+    company_name?: string | null;
+    email?: string | null;
+    phone?: string | null;
+  };
+  children: ReactNode;
+  maxWidth?: string;
+  hideFooter?: boolean;
+  useWhiteCard?: boolean;
+}
+
+function MobileHeader({
+  logoUrl,
+  organizationName,
+  headerBackgroundColor,
+}: {
+  logoUrl: string | undefined | null;
+  organizationName: string;
+  headerBackgroundColor: string;
+}) {
+  return (
+    <header
+      className="relative z-0 flex h-[260px] w-full items-start justify-center pt-8 shadow-md lg:hidden"
+      style={{ backgroundColor: headerBackgroundColor }}
+    >
+      {logoUrl ? (
+        <div className="relative h-16 w-48">
+          <Image
+            src={logoUrl}
+            alt={`${organizationName} Logo`}
+            fill
+            className="object-contain"
+            priority
+          />
+        </div>
+      ) : (
+        <h1 className="mt-4 text-xl font-bold text-gray-900">{organizationName}</h1>
+      )}
+    </header>
+  );
+}
+
+function DesktopHeader({
+  logoUrl,
+  organizationName,
+  headerBackgroundColor,
+}: {
+  logoUrl: string | undefined | null;
+  organizationName: string;
+  headerBackgroundColor: string;
+}) {
+  return (
+    <header
+      className="relative z-0 hidden w-full shadow-md lg:block lg:h-[600px]"
+      style={{ backgroundColor: headerBackgroundColor }}
+    >
+      <div className="w-full px-4 pt-6 sm:px-6 lg:px-12">
+        <div className="ml-12 flex justify-start">
+          {logoUrl ? (
+            <div className="relative h-48 w-[450px]">
+              <Image
+                src={logoUrl}
+                alt={`${organizationName} Logo`}
+                fill
+                className="object-contain object-left"
+                priority
+              />
+            </div>
+          ) : (
+            <h1 className="text-2xl font-bold text-gray-900">{organizationName}</h1>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function PageFooter({
+  headerBackgroundColor,
+  organizationName,
+  email,
+  phone,
+}: {
+  headerBackgroundColor: string;
+  organizationName: string;
+  email?: string | null;
+  phone?: string | null;
+}) {
+  return (
+    <footer className="mt-auto w-full px-4 py-8" style={{ backgroundColor: headerBackgroundColor }}>
+      <div className="container mx-auto">
+        <div className="text-center">
+          <p className="mb-4 font-medium text-gray-700">
+            &copy; {new Date().getFullYear()} {organizationName}
+          </p>
+          <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-600">
+            <a href="#" className="hover:underline">
+              Algemene Voorwaarden
+            </a>
+            <span className="text-gray-400">&bull;</span>
+            <a href="#" className="hover:underline">
+              Privacybeleid
+            </a>
+            {email && (
+              <>
+                <span className="text-gray-400">&bull;</span>
+                <a href={`mailto:${email}`} className="hover:underline">
+                  Contact
+                </a>
+              </>
+            )}
+            {phone && (
+              <>
+                <span className="text-gray-400">&bull;</span>
+                <a href={`tel:${phone}`} className="hover:underline">
+                  {phone}
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default function PublicPageLayout({
+  settings,
+  organization,
+  children,
+  maxWidth = 'max-w-4xl',
+  hideFooter = false,
+  useWhiteCard = true,
+}: PublicPageLayoutProps) {
+  const backgroundColor = settings.branding_background_color || '#f3f4f6';
+  const headerBackgroundColor = settings.branding_header_background_color || '#ffffff';
+  const logoUrl = settings.branding_logo_url;
+  const organizationName = organization.company_name || 'Rihlaah';
+
+  return (
+    <div className="flex min-h-screen flex-col" style={{ backgroundColor }}>
+      <MobileHeader
+        logoUrl={logoUrl}
+        organizationName={organizationName}
+        headerBackgroundColor={headerBackgroundColor}
+      />
+      <DesktopHeader
+        logoUrl={logoUrl}
+        organizationName={organizationName}
+        headerBackgroundColor={headerBackgroundColor}
+      />
+
+      <main className="relative z-10 flex-1 px-4 pb-8">
+        <div className={`${maxWidth} mx-auto -mt-[140px] lg:-mt-[380px]`}>
+          <div
+            className={
+              useWhiteCard ? 'overflow-hidden rounded-xl bg-white shadow-xl' : 'bg-transparent'
+            }
+          >
+            {children}
+          </div>
+        </div>
+      </main>
+
+      {!hideFooter && (
+        <PageFooter
+          headerBackgroundColor={headerBackgroundColor}
+          organizationName={organizationName}
+          email={organization.email}
+          phone={organization.phone}
+        />
+      )}
+    </div>
+  );
+}

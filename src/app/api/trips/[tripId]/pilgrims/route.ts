@@ -1,0 +1,74 @@
+import { NextResponse } from 'next/server';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { sendAlert } from '@/lib/monitoring/alert';
+import { addPilgrimToTrip } from '@/lib/services/trip/trip-pilgrim-link-service';
+
+import type { NextRequest } from 'next/server';
+
+// Must match the trip_pilgrims.room_type_booked CHECK constraint.
+const ALLOWED_ROOM_TYPES_BOOKED = ['1-persoons', '2-persoons', '3-persoons', '4-persoons'] as const;
+
+function isValidRoomTypeBooked(
+  value: unknown,
+): value is (typeof ALLOWED_ROOM_TYPES_BOOKED)[number] {
+  return (
+    typeof value === 'string' && (ALLOWED_ROOM_TYPES_BOOKED as readonly string[]).includes(value)
+  );
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ tripId: string }> },
+) {
+  let tripId: string | undefined;
+  try {
+    ({ tripId } = await params);
+    const body = await request.json();
+    const { pilgrimId, roomTypeBooked } = body;
+
+    if (!pilgrimId) {
+      return NextResponse.json({ error: 'pilgrimId is required' }, { status: 400 });
+    }
+
+    if (!isValidRoomTypeBooked(roomTypeBooked)) {
+      return NextResponse.json(
+        { error: 'roomTypeBooked must be one of 1-persoons, 2-persoons, 3-persoons, 4-persoons' },
+        { status: 400 },
+      );
+    }
+
+    const authHeader = request.headers.get('authorization');
+    const result = await addPilgrimToTrip({ authHeader, tripId, pilgrimId, roomTypeBooked });
+
+    if (result.authError) {
+      return NextResponse.json({ error: result.authError }, { status: result.authStatus ?? 401 });
+    }
+
+    if (result.notFoundError) {
+      return NextResponse.json({ error: result.notFoundError }, { status: 404 });
+    }
+
+    if (result.dbError) {
+      void sendAlert({
+        severity: 'P3',
+        eventKey: 'api.trips.pilgrims.add.unhandled',
+        title: 'Unhandled error linking a pilgrim to a trip',
+        tripId,
+        context: { reason: 'db_error' },
+      });
+      return NextResponse.json({ error: result.dbError }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, data: result.linkData });
+  } catch (error) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'api.trips.pilgrims.add.unhandled',
+      title: 'Unhandled error linking a pilgrim to a trip',
+      tripId,
+      context: { reason: 'exception' },
+    });
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'trips/pilgrims' });
+  }
+}

@@ -1,0 +1,322 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+
+import { mapPersonTypeLabelToDependentLabel } from '@/lib/utils/dependent-pilgrim-label';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
+import PageTitle from '@/components/layout/PageTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { usePilgrims, usePilgrimsCount } from '@/hooks/queries/usePilgrims';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { Pilgrim } from '@/lib/types';
+
+const PAGE_SIZE = 50;
+
+interface TripInfo {
+  trip_name: string;
+  status: string;
+}
+
+interface TripPilgrimEntry {
+  pilgrim_id: string;
+  trips: TripInfo | null;
+}
+
+interface PilgrimWithTrips extends Pilgrim {
+  trip_pilgrims?: TripPilgrimEntry[];
+  // Absent = not a dependent (no badge). Present (incl. null) = dependent.
+  dependent_person_type_label?: string | null;
+}
+
+function paginationButtonClass(disabled: boolean): string {
+  return `rounded-lg px-4 py-2 font-medium transition-colors ${
+    disabled
+      ? 'cursor-not-allowed bg-gray-200 text-gray-400'
+      : 'bg-yellow-400 text-white hover:bg-yellow-500'
+  }`;
+}
+
+function AvatarFallback({ initial }: { initial: string }) {
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-gray-300">
+      <span className="text-xs font-medium text-gray-600">{initial}</span>
+    </div>
+  );
+}
+
+function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
+  const [hasError, setHasError] = useState(false);
+  const initial = pilgrim.first_name.charAt(0).toUpperCase();
+
+  return (
+    <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
+      {pilgrim.profile_photo_url && !hasError ? (
+        <Image
+          src={pilgrim.profile_photo_url}
+          alt={`${pilgrim.first_name} ${pilgrim.last_name}`}
+          width={32}
+          height={32}
+          className="h-full w-full object-cover"
+          unoptimized
+          onError={() => setHasError(true)}
+        />
+      ) : (
+        <AvatarFallback initial={initial} />
+      )}
+    </div>
+  );
+}
+
+function DependentBadge({ personTypeLabel }: { personTypeLabel: string | null | undefined }) {
+  return (
+    <span className="inline-flex rounded-full bg-amber-100 px-2 text-xs leading-5 font-semibold text-amber-800">
+      {mapPersonTypeLabelToDependentLabel(personTypeLabel)}
+    </span>
+  );
+}
+
+function PilgrimEmailCell({ pilgrim }: { pilgrim: PilgrimWithTrips }) {
+  const isDependent = pilgrim.dependent_person_type_label !== undefined;
+
+  if (isDependent) {
+    return <DependentBadge personTypeLabel={pilgrim.dependent_person_type_label} />;
+  }
+
+  return <>{pilgrim.email}</>;
+}
+
+function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
+  const tripPilgrims = pilgrim.trip_pilgrims || [];
+  const activeTrips = tripPilgrims.filter(
+    (tripEntry) => tripEntry.trips && tripEntry.trips.status !== 'archived',
+  );
+
+  if (activeTrips.length > 0) {
+    return activeTrips.map((tripEntry, idx) => (
+      <div key={idx}>{tripEntry.trips?.trip_name || '-'}</div>
+    ));
+  }
+  return '-';
+}
+
+export default function PelgrimsPage() {
+  const { data: user } = useCurrentUser();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [sortField, setSortField] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(0);
+  const router = useRouter();
+
+  useDashboardGuard();
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+      setPage(0);
+    }, 300);
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [searchTerm]);
+
+  const organizationId = user?.organization_id;
+
+  const {
+    data: pilgrims,
+    isPending: loading,
+    isError,
+  } = usePilgrims({
+    organizationId,
+    page,
+    search: debouncedSearchTerm,
+    sortField,
+    sortDirection,
+  });
+
+  const { data: totalCount = 0 } = usePilgrimsCount(organizationId, debouncedSearchTerm);
+  const pilgrimResults = pilgrims ?? [];
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const columns: Column<PilgrimWithTrips>[] = [
+    {
+      header: '',
+      render: (pilgrim) => <PilgrimAvatar pilgrim={pilgrim} />,
+    },
+    {
+      header: 'Voornaam',
+      render: (pilgrim) => <span className="font-medium">{pilgrim.first_name}</span>,
+      sortable: true,
+      field: 'first_name',
+    },
+    {
+      header: 'Achternaam',
+      render: (pilgrim) => pilgrim.last_name,
+      sortable: true,
+      field: 'last_name',
+    },
+    {
+      header: 'E-mailadres',
+      render: (pilgrim) => <PilgrimEmailCell pilgrim={pilgrim} />,
+      sortable: true,
+      field: 'email',
+    },
+    {
+      header: 'Mobiel',
+      render: (pilgrim) => pilgrim.mobile || '-',
+    },
+    {
+      header: 'Reizen',
+      render: renderTripPilgrimCell,
+      sortable: true,
+      field: 'reizen',
+    },
+  ];
+
+  const handlePilgrimClick = (pilgrim: PilgrimWithTrips) => {
+    router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganizerHeader currentPage="pelgrims" />
+        <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="animate-pulse">
+            <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
+            <div className="mb-6 h-10 w-1/3 rounded bg-gray-200"></div>
+            <div className="rounded-lg bg-white shadow">
+              <div className="h-12 rounded-t-lg bg-gray-200"></div>
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-16 border-b border-gray-200 bg-gray-100"></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganizerHeader currentPage="pelgrims" />
+        <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+            <p className="text-red-800">
+              Er is een fout opgetreden bij het ophalen van de pelgrims.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganizerHeader currentPage="pelgrims" />
+
+      <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <PageTitle title="Pelgrims" subtitle={`${totalCount} pelgrims`} />
+          </div>
+
+          <div className="flex items-center space-x-4">
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <svg
+                  className="h-5 w-5 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+              <input
+                type="text"
+                placeholder="Zoeken"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="block w-64 rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
+              className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
+            >
+              Nieuwe pelgrim toevoegen
+            </button>
+          </div>
+        </div>
+
+        <DashboardTable
+          data={pilgrimResults}
+          columns={columns}
+          onSort={handleSort}
+          sortField={sortField}
+          sortDirection={sortDirection}
+          onRowClick={handlePilgrimClick}
+          loading={false}
+        />
+
+        {pilgrimResults.length === 0 && (
+          <div className="py-12 text-center">
+            {searchTerm.trim() ? (
+              <p className="text-base text-gray-500">
+                Geen pelgrims gevonden voor &ldquo;{searchTerm}&rdquo;
+              </p>
+            ) : (
+              <p className="text-base text-gray-500">Geen pelgrims gevonden</p>
+            )}
+          </div>
+        )}
+
+        {totalCount > PAGE_SIZE && (
+          <div className="mt-6 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => setPage(page - 1)}
+              disabled={page === 0}
+              className={paginationButtonClass(page === 0)}
+            >
+              Vorige
+            </button>
+            <span className="font-medium text-gray-700">
+              Pagina {page + 1} van {Math.ceil(totalCount / PAGE_SIZE)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage(page + 1)}
+              disabled={(page + 1) * PAGE_SIZE >= totalCount}
+              className={paginationButtonClass((page + 1) * PAGE_SIZE >= totalCount)}
+            >
+              Volgende
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,392 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
+import { queryKeys, staleTimes } from '@/lib/query-keys';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
+import { supabase } from '@/lib/supabase/client';
+
+import type { PersonTypeConfigInput } from '@/lib/types/person-type';
+import type { QueryClient } from '@tanstack/react-query';
+
+interface BookingListItem {
+  id: string;
+  booking_number: string;
+  booking_status: string;
+  payment_status: string;
+  created_at: string;
+  total_amount: number;
+  deposit_amount: number | null;
+  trip: { id: string; trip_name: string } | null;
+  main_booker: { first_name: string; last_name: string } | null;
+}
+
+interface OrganizerBookingsListResponse {
+  bookings: BookingListItem[];
+}
+
+interface OrganizerBookingDetailResponse {
+  booking: {
+    id: string;
+    booking_number: string;
+    booking_status: string;
+    payment_status: string;
+    total_amount: number;
+    payments?: unknown[];
+    notes?: unknown[];
+    trip?: unknown;
+    // Card #240 P3: resolved person types (snapshot, or the trip's fetched
+    // config for a legacy booking) — added to the organizer-booking-detail
+    // edge function's payload alongside the two amount columns. Optional
+    // until that backend deploy lands; the page falls back to
+    // DEFAULT_PERSON_TYPES via resolvePersonTypes(null, null) until then.
+    person_types?: PersonTypeConfigInput[] | null;
+    persons_amount?: number;
+    persons_discount_amount?: number;
+    // Card #242: promo/discount-code line, mirroring the invoice page.
+    // Optional until the organizer-booking-detail backend deploy lands.
+    discount_amount?: number | null;
+    discount_code_name?: string | null;
+    [key: string]: unknown;
+  };
+}
+
+interface BookingInvoice {
+  id: string;
+  type: string;
+  [key: string]: unknown;
+}
+
+interface BookingsListOptions {
+  organizationId: string | undefined;
+  search: string;
+  tripId: string;
+}
+
+interface BookingNotePayload {
+  note_text: string;
+  attachments?: string[] | null;
+}
+
+// --- Shared helpers ---
+
+function invalidateRoots(
+  queryClient: QueryClient,
+  keys: readonly (readonly unknown[])[],
+): Promise<unknown> {
+  return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+}
+
+async function fetchAccessToken(): Promise<string> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('No session found');
+  }
+  return session.access_token;
+}
+
+function buildSupabaseBaseUrl(): string {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl) {
+    throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
+  }
+  return supabaseUrl.replace(/\/$/, '');
+}
+
+function authHeaders(accessToken: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': 'application/json',
+  };
+  const organizationId = getCurrentOrganizationId();
+  if (organizationId) {
+    headers['X-Organization-Id'] = organizationId;
+  }
+  return headers;
+}
+
+// --- Read helpers (copied verbatim from the boekingen pages) ---
+
+function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: string }): string {
+  const searchParams = new URLSearchParams();
+  searchParams.append('organization_id', params.organizationId!);
+  if (params.search.trim()) {
+    searchParams.append('search', params.search.trim());
+  }
+  if (params.tripId && params.tripId !== 'all') {
+    searchParams.append('trip_id', params.tripId);
+  }
+  return `${params.baseUrl}/functions/v1/organizer-bookings-list?${searchParams.toString()}`;
+}
+
+async function fetchBookingsList(options: BookingsListOptions): Promise<BookingListItem[]> {
+  const accessToken = await fetchAccessToken();
+  const url = buildBookingsListUrl({ ...options, baseUrl: buildSupabaseBaseUrl() });
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+  const data = (await response.json()) as OrganizerBookingsListResponse;
+  return data.bookings ?? [];
+}
+
+async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
+  const accessToken = await fetchAccessToken();
+  const baseUrl = buildSupabaseBaseUrl();
+  const response = await fetch(`${baseUrl}/functions/v1/organizer-booking-detail/${bookingId}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+  });
+  if (!response.ok) {
+    throw new Error('Failed to load booking details');
+  }
+  return (await response.json()) as OrganizerBookingDetailResponse;
+}
+
+async function fetchBookingInvoices(bookingId: string): Promise<BookingInvoice[]> {
+  const accessToken = await fetchAccessToken();
+  const response = await fetch(`/api/organizer/bookings/${bookingId}/invoices`, {
+    headers: authHeaders(accessToken),
+  });
+  if (!response.ok) {
+    throw new Error('Failed to load invoices');
+  }
+  const data = (await response.json()) as { invoices?: BookingInvoice[] };
+  return data.invoices ?? [];
+}
+
+// --- Query hooks ---
+
+/** Organizer bookings list via the edge function (volatile — also written server-side). */
+export function useBookings(options: BookingsListOptions) {
+  return useQuery({
+    queryKey: queryKeys.bookings.list(options.organizationId ?? '', {
+      search: options.search,
+      tripId: options.tripId,
+    }),
+    queryFn: () => fetchBookingsList(options),
+    enabled: Boolean(options.organizationId),
+    staleTime: staleTimes.volatile,
+    refetchOnMount: 'always',
+  });
+}
+
+/** Full booking detail (payments + notes embedded) via the edge function. */
+export function useBooking(bookingId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.bookings.detail(bookingId ?? ''),
+    queryFn: () => fetchBookingDetail(bookingId!),
+    enabled: Boolean(bookingId),
+    staleTime: staleTimes.volatile,
+    refetchOnMount: 'always',
+  });
+}
+
+/** Invoices + credit notes generated for a booking. */
+export function useBookingInvoices(bookingId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.bookings.invoices(bookingId ?? ''),
+    queryFn: () => fetchBookingInvoices(bookingId!),
+    enabled: Boolean(bookingId),
+    staleTime: staleTimes.volatile,
+    refetchOnMount: 'always',
+  });
+}
+
+// --- Mutation helpers (write calls copied verbatim from the boekingen pages/modals) ---
+
+interface CreatePaymentVars {
+  bookingId: string;
+  amount: number;
+  description: string;
+  provider: 'cash' | 'online';
+  paymentType: string;
+}
+
+interface CancelBookingVars {
+  bookingId: string;
+  refundAmount: number;
+  reason: string;
+}
+
+async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_link?: string }> {
+  const accessToken = await fetchAccessToken();
+  const baseUrl = buildSupabaseBaseUrl();
+  const response = await fetch(`${baseUrl}/functions/v1/organizer-payment-create`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      booking_id: vars.bookingId,
+      amount: vars.amount,
+      description: vars.description,
+      provider: vars.provider,
+      payment_type: vars.paymentType,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error('Fout bij het aanmaken van betaling');
+  }
+  return (await response.json()) as { payment_link?: string };
+}
+
+async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
+  const accessToken = await fetchAccessToken();
+  const baseUrl = buildSupabaseBaseUrl();
+  const response = await fetch(`${baseUrl}/functions/v1/cancel-booking`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      booking_id: vars.bookingId,
+      refund_amount: vars.refundAmount,
+      reason: vars.reason || undefined,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error('Failed to cancel booking');
+  }
+  return response.json();
+}
+
+async function bookingNoteFetch(url: string, init: RequestInit): Promise<void> {
+  const accessToken = await fetchAccessToken();
+  const response = await fetch(url, { ...init, headers: authHeaders(accessToken) });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+  }
+}
+
+async function importBookingsCsv(vars: { file: File; dryRun: boolean }): Promise<unknown> {
+  const accessToken = await fetchAccessToken();
+  const formData = new FormData();
+  formData.append('file', vars.file);
+  formData.append('dryRun', vars.dryRun ? 'true' : 'false');
+  const organizationId = getCurrentOrganizationId();
+  const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` };
+  if (organizationId) {
+    headers['X-Organization-Id'] = organizationId;
+  }
+  const response = await fetch('/api/import/bookings', { method: 'POST', body: formData, headers });
+  const json = await response.json();
+  if (!response.ok) {
+    throw new Error(json.error ?? 'Import mislukt');
+  }
+  return json;
+}
+
+const BOOKING_WRITE_CASCADE = [
+  queryKeys.bookings.root,
+  queryKeys.rooms.root,
+  queryKeys.trips.root,
+  queryKeys.pilgrims.root,
+  queryKeys.alerts.root,
+] as const;
+
+// --- Mutation hooks ---
+
+/** Record a cash/online payment (edge function); cascades across booking data. */
+export function useCreateBookingPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: CreatePaymentVars) => createBookingPayment(vars),
+    onSuccess: () => invalidateRoots(queryClient, BOOKING_WRITE_CASCADE),
+  });
+}
+
+/** Cancel a booking (edge function); reverses rooms/occupancy/pilgrim status. */
+export function useCancelBooking() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: CancelBookingVars) => cancelBookingRequest(vars),
+    onSuccess: () => invalidateRoots(queryClient, BOOKING_WRITE_CASCADE),
+  });
+}
+
+/** Create a booking note (embedded in the detail response). */
+export function useCreateBookingNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { bookingId: string; noteData: BookingNotePayload }) =>
+      bookingNoteFetch(`/api/organizer/bookings/${vars.bookingId}/notes`, {
+        method: 'POST',
+        body: JSON.stringify(vars.noteData),
+      }),
+    onSuccess: (_data, vars) =>
+      invalidateRoots(queryClient, [
+        queryKeys.bookings.notes(vars.bookingId),
+        queryKeys.bookings.detail(vars.bookingId),
+      ]),
+  });
+}
+
+/** Edit an existing booking note. */
+export function useUpdateBookingNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { bookingId: string; noteId: string; noteData: BookingNotePayload }) =>
+      bookingNoteFetch(`/api/organizer/bookings/${vars.bookingId}/notes/${vars.noteId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(vars.noteData),
+      }),
+    onSuccess: (_data, vars) =>
+      invalidateRoots(queryClient, [
+        queryKeys.bookings.notes(vars.bookingId),
+        queryKeys.bookings.detail(vars.bookingId),
+      ]),
+  });
+}
+
+/** Delete a booking note. */
+export function useDeleteBookingNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { bookingId: string; noteId: string }) =>
+      bookingNoteFetch(`/api/organizer/bookings/${vars.bookingId}/notes/${vars.noteId}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: (_data, vars) =>
+      invalidateRoots(queryClient, [
+        queryKeys.bookings.notes(vars.bookingId),
+        queryKeys.bookings.detail(vars.bookingId),
+      ]),
+  });
+}
+
+/** Import bookings from CSV; a dry-run preview writes nothing → no invalidation. */
+export function useImportBookings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { file: File; dryRun: boolean }) => importBookingsCsv(vars),
+    onSuccess: (_data, vars) =>
+      vars.dryRun
+        ? undefined
+        : invalidateRoots(queryClient, [
+            queryKeys.bookings.root,
+            queryKeys.pilgrims.root,
+            queryKeys.trips.root,
+            queryKeys.groups.root,
+            queryKeys.alerts.root,
+          ]),
+  });
+}
+
+/** Re-send the booking completion email (email side-effect only → no invalidation). */
+export function useResendBookingCompletionEmail() {
+  return useMutation({
+    mutationFn: (bookingId: string) => resendBookingCompletionEmail(bookingId),
+  });
+}
+
+/** Send a manual payment reminder email (email side-effect only → no invalidation). */
+export function useSendManualPaymentReminder() {
+  return useMutation({
+    mutationFn: (vars: { bookingId: string; deadline: string }) =>
+      sendManualPaymentReminder(vars.bookingId, vars.deadline),
+  });
+}

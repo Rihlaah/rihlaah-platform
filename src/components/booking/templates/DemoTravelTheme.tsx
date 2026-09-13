@@ -1,0 +1,73 @@
+// Palette lifted from the celebrityhajj.nl design spec (card #185). `green` is
+// kept ONLY for the "5 sterren" rating star (spec §8.3) — every other former
+// green accent (checkmarks, links) is gold on the reference site.
+export const DT_COLORS = {
+  dark: '#231F20', // headings, dark body text
+  muted: '#6A6965', // default body copy / muted labels
+  gold: '#D2B252', // primary accent: buttons, checkmarks, links, focus borders
+  goldDark: '#BF9E39', // secondary accent (footer divider, price-list emphasis)
+  phoneStroke: '#BF9E3A', // exact stroke hex the site uses for the phone icon
+  cream: '#FCF8EA', // page background
+  creamDeep: '#F2ECD7', // announcement bar + phone pill background
+  creamPale: '#FCF9EF', // header 2nd row / footer / input background
+  white: '#FFFFFF',
+  green: '#2BCF94', // "5 sterren" rating star ONLY — do not reuse elsewhere
+  hairline: '#0000001A', // thin neutral divider between flight-card rows
+  checkIdle: '#E9D9A9', // unchecked custom checkbox / radio square
+  rule: '#808080', // 2px separator inside the totals box
+} as const;
+
+// Elementor page container on the reference site: 1400px of content at most
+// inside a 50px gutter (1340px of content at 1440px wide) — card #198.
+export const DT_CONTAINER = 'mx-auto w-full max-w-[1500px] px-5 lg:px-[50px]';
+
+// The reference checkout page uses the same 1400px cap but only a 20px
+// gutter, so its cards run from x=20 to x=1420 at 1440px wide (card #223).
+export const DT_CHECKOUT_CONTAINER = 'mx-auto w-full max-w-[1440px] px-5';
+
+// Loop-item card shadow (room / extras cards) and its offset sibling used by
+// the persons rows and the "Uw selectie" panel.
+export const DT_CARD_SHADOW = '0px 0px 93px 10px rgba(0,0,0,0.05)';
+export const DT_CARD_SHADOW_OFFSET = '4px 4px 93px 10px rgba(0,0,0,0.05)';
+export const DT_PANEL_SHADOW = '4px 4px 93px 10px rgba(0,0,0,0.09)';
+
+// Every card on the reference checkout page (details form, "Je boeking",
+// discount code, payment) shares one soft glow: 10px radius, this shadow,
+// 50px padding with 70px at the bottom (cards #223-#226); 20px all round
+// below the 768px mobile breakpoint (card #236).
+export const DT_CHECKOUT_CARD_SHADOW = '0px 0px 75px -10px rgba(0,0,0,0.07)';
+export const DT_CHECKOUT_CARD_CLASS =
+  'rounded-[10px] bg-white p-5 md:px-[30px] md:pt-[30px] md:pb-[40px] lg:px-[50px] lg:pt-[50px] lg:pb-[70px]';
+
+// Global .elementor-button token: radius 15px, padding 15px 25px, 18px / 500 /
+// 0.01em, no hover color change -- just a float lift. Below the 768px mobile
+// breakpoint it is 16px with 20px side padding (card #234).
+export const DT_BUTTON_CLASS =
+  'rounded-[15px] px-5 py-[15px] text-[16px] leading-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 md:px-[25px] md:text-[18px] md:leading-[18px]';
+
+export const DT_ASSETS = '/checkout-templates/demo-travel';
+
+export const DT_GALLERY = [1, 2, 3, 4, 5, 6].map((index) => `${DT_ASSETS}/gallery-${index}.jpg`);
+
+export const DT_ROOM_FALLBACKS = [
+  `${DT_ASSETS}/room-1.jpg`,
+  `${DT_ASSETS}/room-2.jpg`,
+  `${DT_ASSETS}/room-3.jpg`,
+];
+
+const EXTRA_IMAGE_KEYWORDS: Array<{ keywords: string[]; image: string }> = [
+  { keywords: ['diner', 'dinner', 'maaltijd'], image: `${DT_ASSETS}/extra-diner.png` },
+  { keywords: ['babybed', 'baby'], image: `${DT_ASSETS}/extra-babybed.webp` },
+  { keywords: ['paspoort', 'passport', 'visum'], image: `${DT_ASSETS}/extra-passport.png` },
+];
+
+export function resolveExtraFallbackImage(extraName: string | undefined): string | null {
+  if (!extraName) {
+    return null;
+  }
+  const lower = extraName.toLowerCase();
+  const match = EXTRA_IMAGE_KEYWORDS.find(({ keywords }) =>
+    keywords.some((keyword) => lower.includes(keyword)),
+  );
+  return match?.image ?? null;
+}

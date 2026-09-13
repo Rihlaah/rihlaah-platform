@@ -1,0 +1,122 @@
+import { NextResponse } from 'next/server';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { isDevEnv } from '@/lib/helpers/env';
+import { hasAnyRole } from '@/lib/helpers/role-utils';
+import { GroupConsistencyError } from '@/lib/services/import/csv-booking-grouper';
+import {
+  CsvImportDuplicateError,
+  CsvImportTooManyRowsError,
+  runCsvImport,
+} from '@/lib/services/import/csv-booking-import-service';
+import { CsvParseError } from '@/lib/services/import/csv-booking-parser';
+import { buildCsvTemplate } from '@/lib/services/import/csv-booking-template';
+import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
+import {
+  OrganizerAuthError,
+  OrganizerForbiddenError,
+} from '@/lib/services/organizer/organizer-service-errors';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import type { NextRequest } from 'next/server';
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
+// authenticateOrganizer only proves org membership — a pilgrim/guide of the org
+// would pass. Importing bookings is an organizer/admin action, so require the role.
+async function assertOrganizerRole(dbUserId: string): Promise<void> {
+  const { data } = await getSupabaseAdmin()
+    .from('users')
+    .select('role')
+    .eq('id', dbUserId)
+    .maybeSingle();
+  if (!data || !hasAnyRole(data.role, ['organizer', 'admin'])) {
+    throw new OrganizerForbiddenError('Organizer or admin role required');
+  }
+}
+
+function disabledInProduction(): NextResponse {
+  return new NextResponse(null, { status: 404 });
+}
+
+function templateResponse(): NextResponse {
+  return new NextResponse(buildCsvTemplate(), {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="boekingen-import-template.csv"',
+    },
+  });
+}
+
+export async function GET(): Promise<NextResponse> {
+  if (!isDevEnv()) {
+    return disabledInProduction();
+  }
+  return templateResponse();
+}
+
+async function readUploadedFile(formData: FormData): Promise<Buffer> {
+  const file = formData.get('file');
+  if (!(file instanceof File)) {
+    throw new CsvParseError('No file uploaded');
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    throw new CsvParseError(`File exceeds maximum size of ${MAX_FILE_BYTES} bytes`);
+  }
+  return Buffer.from(await file.arrayBuffer());
+}
+
+function isDryRun(formData: FormData): boolean {
+  return formData.get('dryRun') === 'true';
+}
+
+function mapKnownError(error: unknown): NextResponse | null {
+  if (error instanceof OrganizerAuthError) {
+    return apiError(API_ERRORS.UNAUTHORIZED, 401);
+  }
+  if (error instanceof OrganizerForbiddenError) {
+    return apiError(API_ERRORS.UNAUTHORIZED, 403);
+  }
+  if (error instanceof CsvImportDuplicateError) {
+    return NextResponse.json(
+      { error: 'Dit CSV-bestand is al geïmporteerd', existingImportId: error.existingImportId },
+      { status: 409 },
+    );
+  }
+  if (error instanceof CsvImportTooManyRowsError) {
+    return apiError('CSV te groot', 413);
+  }
+  if (error instanceof CsvParseError || error instanceof GroupConsistencyError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  return null;
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  if (!isDevEnv()) {
+    return disabledInProduction();
+  }
+  try {
+    const { dbUserId, organizationId } = await authenticateOrganizer(
+      request.headers.get('authorization'),
+      request.headers.get('x-organization-id'),
+    );
+    await assertOrganizerRole(dbUserId);
+    const formData = await request.formData();
+    const fileBuffer = await readUploadedFile(formData);
+    const outcome = await runCsvImport({
+      fileBuffer,
+      organizationId,
+      userId: dbUserId,
+      dryRun: isDryRun(formData),
+    });
+    return NextResponse.json(outcome);
+  } catch (error) {
+    const mapped = mapKnownError(error);
+    if (mapped) {
+      return mapped;
+    }
+    return apiError(API_ERRORS.INTERNAL, 500, { error, context: 'import-bookings' });
+  }
+}

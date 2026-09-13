@@ -1,0 +1,724 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+
+import {
+  roomAvailabilityService,
+  roomCopyService,
+  roomTypeCountsService,
+  tripService,
+  unassignedPilgrimReasonsService,
+} from '@/lib/database';
+import { supabase } from '@/lib/supabase/client';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useAutomaticRoomAssignment,
+  useConfirmRoomChanges,
+  useCopyRoomData,
+  useUpsertRoomTypeCounts,
+} from '@/hooks/queries/useRooms';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type {
+  Pilgrim,
+  RoomAvailability,
+  RoomTypeCount,
+  TripAccommodation,
+  TripWithDetails,
+  User,
+} from '@/lib/types';
+
+export interface PendingRoomChanges {
+  needsConfirmation: true;
+  affectedRooms: Array<{ room_number: string; room_type: string; assignments?: unknown[] }>;
+  totalAffectedPilgrims: number;
+  changes: unknown;
+  roomTypeCounts: unknown[];
+}
+
+export interface UnassignedPilgrimWithReason {
+  pilgrim: Pilgrim;
+  reason: string;
+}
+
+export interface ManualRemovalEntry {
+  pilgrimId: string;
+  reason: string;
+}
+
+export interface AccommodationOption {
+  id: string;
+  city: string;
+  hotel_name: string;
+  roomTypeCounts: number;
+}
+
+interface PilgrimReasonRecord {
+  pilgrim_id: string;
+  reason: string;
+  pilgrim?: Pilgrim;
+}
+
+export interface RoomAvailabilityResult {
+  unassigned: Pilgrim[];
+  manualRemovalLog: ManualRemovalEntry[];
+  enrichedData: RoomAvailability[];
+}
+
+export type RoomTypeEntry = {
+  type: string;
+  quantity: string;
+  places: string;
+  remarks: string;
+};
+
+export type RoomTypeField = keyof RoomTypeEntry;
+
+export interface RoomTypePreset {
+  name: string;
+  places: number;
+}
+
+/** Known room types and the places they hold; they pre-fill both fields. */
+export const ROOM_TYPE_PRESETS: RoomTypePreset[] = [
+  { name: '1-persoons', places: 1 },
+  { name: '2-persoons', places: 2 },
+  { name: '3-persoons', places: 3 },
+  { name: '4-persoons', places: 4 },
+];
+
+export const MINIMUM_ROOM_PLACES = 1;
+const DEFAULT_ROOM_PLACES = 1;
+const PRESET_ROOM_TYPE_NAMES = ['2-persoons', '3-persoons', '4-persoons'];
+
+const EMPTY_ROOM_TYPE: RoomTypeEntry = { type: '', quantity: '', places: '', remarks: '' };
+
+export function presetPlaces(roomType: string): string {
+  const preset = ROOM_TYPE_PRESETS.find((candidate) => candidate.name === roomType);
+  return preset ? preset.places.toString() : '';
+}
+
+const DEFAULT_ROOM_TYPES: RoomTypeEntry[] = PRESET_ROOM_TYPE_NAMES.map((name) => ({
+  type: name,
+  quantity: '',
+  places: presetPlaces(name),
+  remarks: '',
+}));
+
+function resolveErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
+export function buildRoomTypesFromCounts(counts: RoomTypeCount[]): RoomTypeEntry[] {
+  const mapped = counts.map((rtc) => ({
+    type: rtc.room_type,
+    quantity: rtc.count.toString(),
+    places: (rtc.places ?? DEFAULT_ROOM_PLACES).toString(),
+    remarks: rtc.remarks || '',
+  }));
+  if (mapped.length === 0) {
+    mapped.push({ ...EMPTY_ROOM_TYPE });
+  }
+  return mapped;
+}
+
+export function applyRoomTypeField(
+  entry: RoomTypeEntry,
+  field: RoomTypeField,
+  value: string,
+): RoomTypeEntry {
+  const updated = { ...entry, [field]: value };
+  if (field === 'type' && updated.places === '') {
+    updated.places = presetPlaces(value);
+  }
+  return updated;
+}
+
+function isRequestedRoomType(entry: RoomTypeEntry): boolean {
+  return Boolean(entry.type) && parseInt(entry.quantity) > 0;
+}
+
+export function hasValidPlaces(entry: RoomTypeEntry): boolean {
+  return parseInt(entry.places) >= MINIMUM_ROOM_PLACES;
+}
+
+export function toRoomTypeCountInputs(entries: RoomTypeEntry[]) {
+  return entries.filter(isRequestedRoomType).map((entry) => ({
+    room_type: entry.type,
+    count: parseInt(entry.quantity),
+    places: parseInt(entry.places),
+    remarks: entry.remarks || undefined,
+  }));
+}
+
+export function hasRoomTypeWithoutPlaces(entries: RoomTypeEntry[]): boolean {
+  return entries.some((entry) => isRequestedRoomType(entry) && !hasValidPlaces(entry));
+}
+
+interface BuildCombinedReasonsParams {
+  unassigned: Pilgrim[];
+  persistentReasons: PilgrimReasonRecord[];
+  manualRemovalLog: ManualRemovalEntry[];
+  hasExistingAssignments: boolean;
+}
+
+function buildCombinedReasons({
+  unassigned,
+  persistentReasons,
+  manualRemovalLog,
+  hasExistingAssignments,
+}: BuildCombinedReasonsParams): UnassignedPilgrimWithReason[] {
+  const combinedReasons: UnassignedPilgrimWithReason[] = [];
+
+  for (const pr of persistentReasons) {
+    if (pr.pilgrim) {
+      combinedReasons.push({ pilgrim: pr.pilgrim, reason: pr.reason });
+    }
+  }
+
+  for (const pilgrim of unassigned) {
+    const hasPersistentReason = persistentReasons.some((pr) => pr.pilgrim_id === pilgrim.id);
+    if (hasPersistentReason) {
+      continue;
+    }
+    const manualRemoval = manualRemovalLog.find(
+      (entry) =>
+        entry.pilgrimId === pilgrim.id &&
+        (entry.reason.includes('Handmatig uit kamer verwijderd') ||
+          entry.reason.includes('Kamer verwijderd')),
+    );
+
+    if (manualRemoval) {
+      combinedReasons.push({ pilgrim, reason: manualRemoval.reason });
+    } else if (hasExistingAssignments) {
+      combinedReasons.push({ pilgrim, reason: 'Niet toegewezen' });
+    }
+  }
+
+  return combinedReasons;
+}
+
+function enrichRoomWithBookings(
+  room: RoomAvailability,
+  bookingMap: Map<string, string | null>,
+): RoomAvailability {
+  return {
+    ...room,
+    assignments: room.assignments?.map((assignment) => {
+      const pilgrimId = assignment.pilgrim?.id;
+      const roomTypeBooked = pilgrimId ? (bookingMap.get(pilgrimId) ?? null) : null;
+      if (pilgrimId && !bookingMap.has(pilgrimId)) {
+        // intentionally ignored
+      }
+      return {
+        ...assignment,
+        pilgrim: assignment.pilgrim
+          ? { ...assignment.pilgrim, room_type_booked: roomTypeBooked }
+          : assignment.pilgrim,
+      };
+    }),
+  } as RoomAvailability;
+}
+
+async function fetchEnrichedRoomData(
+  accommodationId: string,
+  tripId: string,
+): Promise<RoomAvailability[]> {
+  // Perf: the room availability fetch (keyed by accommodationId) and the
+  // trip_pilgrims booking fetch (keyed by tripId) are independent. Run them
+  // concurrently so the kamerindeling tab paints after the slower of the two
+  // instead of their sum.
+  const [rooms, bookingsResult] = await Promise.all([
+    roomAvailabilityService.getByAccommodationId(accommodationId),
+    supabase.from('trip_pilgrims').select('pilgrim_id, room_type_booked').eq('trip_id', tripId),
+  ]);
+
+  const { data: bookings } = bookingsResult;
+
+  const bookingMap = new Map<string, string | null>(
+    bookings?.map((booking) => [booking.pilgrim_id, booking.room_type_booked]) ?? [],
+  );
+
+  return rooms.map((room) => enrichRoomWithBookings(room, bookingMap));
+}
+
+interface LoadRoomAvailabilityDataParams {
+  accommodationId: string;
+  tripId: string;
+  tripPilgrims: Pilgrim[];
+  onRoomAvailabilityLoaded: (data: RoomAvailability[]) => void;
+  onUnassignedLoaded: (data: Pilgrim[]) => void;
+}
+
+async function loadRoomAvailabilityData({
+  accommodationId,
+  tripId,
+  tripPilgrims,
+  onRoomAvailabilityLoaded,
+  onUnassignedLoaded,
+}: LoadRoomAvailabilityDataParams): Promise<RoomAvailabilityResult> {
+  const enrichedData = await fetchEnrichedRoomData(accommodationId, tripId);
+  onRoomAvailabilityLoaded(enrichedData);
+
+  const assignedPilgrimIds = new Set<string>();
+  enrichedData.forEach((room) => {
+    room.assignments?.forEach((assignment) => {
+      assignedPilgrimIds.add(assignment.pilgrim_id);
+    });
+  });
+
+  const unassigned = tripPilgrims.filter((pilgrim) => !assignedPilgrimIds.has(pilgrim.id));
+  onUnassignedLoaded(unassigned);
+
+  const manualRemovalLog: ManualRemovalEntry[] =
+    typeof window !== 'undefined'
+      ? (JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]') as ManualRemovalEntry[])
+      : [];
+
+  return { unassigned, manualRemovalLog, enrichedData };
+}
+
+async function loadAccommodationsWithRoomData(
+  tripId: string,
+  accommodationId: string,
+): Promise<{ accommodations: unknown[]; hasData: boolean }> {
+  try {
+    const accommodations = await roomCopyService.getAccommodationsWithRoomData(
+      tripId,
+      accommodationId,
+    );
+    return { accommodations, hasData: accommodations.length > 0 };
+  } catch {
+    return { accommodations: [], hasData: false };
+  }
+}
+
+export interface RoomManagementState {
+  user: User | null;
+  trip: TripWithDetails | null;
+  accommodation: TripAccommodation | null;
+  roomTypeCounts: RoomTypeCount[];
+  loading: boolean;
+  error: string | null;
+  editingAvailability: boolean;
+  showConfirmationModal: boolean;
+  roomAvailability: RoomAvailability[];
+  unassignedPilgrims: Pilgrim[];
+  unassignedPilgrimsWithReasons: UnassignedPilgrimWithReason[];
+  searchQuery: string;
+  showRoomAssignmentButton: boolean;
+  showRoomRemovalModal: boolean;
+  pendingRoomChanges: PendingRoomChanges | null;
+  isSavingAvailability: boolean;
+  isAssigningRooms: boolean;
+  isConfirmingRemoval: boolean;
+  showCopyModal: boolean;
+  showCopyConfirmationModal: boolean;
+  availableAccommodations: AccommodationOption[];
+  selectedSourceAccommodation: string;
+  copying: boolean;
+  hasAccommodationsWithRoomData: boolean;
+  roomTypes: RoomTypeEntry[];
+  tripId: string;
+  accommodationId: string;
+}
+
+export interface RoomManagementHandlers {
+  setSearchQuery: (value: string) => void;
+  setSelectedSourceAccommodation: (value: string) => void;
+  handleEditAvailability: () => void;
+  handleSaveAvailability: () => Promise<void>;
+  handleCancelAvailability: () => void;
+  handleAddRoomType: () => void;
+  handleRoomTypeChange: (index: number, field: RoomTypeField, value: string) => void;
+  handleStartRoomAssignment: () => Promise<void>;
+  handleCancelRoomAssignment: () => void;
+  handleConfirmRoomRemoval: () => Promise<void>;
+  handleCancelRoomRemoval: () => Promise<void>;
+  handleShowCopyModal: () => Promise<void>;
+  handleCopyRoomData: () => Promise<void>;
+  handleConfirmCopy: () => void;
+  handleCancelCopy: () => void;
+  handleNavigateBack: () => void;
+  handleNavigateToEdit: () => void;
+}
+
+// eslint-disable-next-line max-lines-per-function -- custom hook for page state management
+export function useRoomManagement(): {
+  state: RoomManagementState;
+  handlers: RoomManagementHandlers;
+} {
+  const params = useParams();
+  const router = useRouter();
+  const tripId = params.id as string;
+  const accommodationId = params.accommodationId as string;
+
+  const { data: currentUser } = useCurrentUser();
+  const user = currentUser ?? null;
+
+  const upsertRoomTypeCounts = useUpsertRoomTypeCounts({ accommodationId, tripId });
+  const confirmRoomChanges = useConfirmRoomChanges({ accommodationId, tripId });
+  const copyRoomData = useCopyRoomData({ accommodationId, tripId });
+  const automaticRoomAssignment = useAutomaticRoomAssignment({ accommodationId, tripId });
+
+  const [trip, setTrip] = useState<TripWithDetails | null>(null);
+  const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
+  const [roomTypeCounts, setRoomTypeCounts] = useState<RoomTypeCount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editingAvailability, setEditingAvailability] = useState(false);
+  const [showConfirmationModal, setShowConfirmationModal] = useState(false);
+  const [roomAvailability, setRoomAvailability] = useState<RoomAvailability[]>([]);
+  const [unassignedPilgrims, setUnassignedPilgrims] = useState<Pilgrim[]>([]);
+  const [unassignedPilgrimsWithReasons, setUnassignedPilgrimsWithReasons] = useState<
+    UnassignedPilgrimWithReason[]
+  >([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showRoomAssignmentButton, setShowRoomAssignmentButton] = useState(false);
+  const [showRoomRemovalModal, setShowRoomRemovalModal] = useState(false);
+  const [pendingRoomChanges, setPendingRoomChanges] = useState<PendingRoomChanges | null>(null);
+  const [isSavingAvailability, setIsSavingAvailability] = useState(false);
+  const [isAssigningRooms, setIsAssigningRooms] = useState(false);
+  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
+  const [showCopyModal, setShowCopyModal] = useState(false);
+  const [showCopyConfirmationModal, setShowCopyConfirmationModal] = useState(false);
+  const [availableAccommodations, setAvailableAccommodations] = useState<AccommodationOption[]>([]);
+  const [selectedSourceAccommodation, setSelectedSourceAccommodation] = useState<string>('');
+  const [copying, setCopying] = useState(false);
+  const [hasAccommodationsWithRoomData, setHasAccommodationsWithRoomData] = useState(false);
+  const [roomTypes, setRoomTypes] = useState<RoomTypeEntry[]>(DEFAULT_ROOM_TYPES);
+
+  useDashboardGuard();
+
+  const loadRoomAvailability = useCallback(
+    async (tripData?: TripWithDetails) => {
+      try {
+        const tripPilgrims = tripData?.pilgrims ?? trip?.pilgrims ?? [];
+        return await loadRoomAvailabilityData({
+          accommodationId,
+          tripId,
+          tripPilgrims,
+          onRoomAvailabilityLoaded: setRoomAvailability,
+          onUnassignedLoaded: setUnassignedPilgrims,
+        });
+      } catch {
+        setError('Er is een fout opgetreden bij het laden van de kamerindeling');
+        return { unassigned: [], manualRemovalLog: [], enrichedData: [] };
+      }
+    },
+    [accommodationId, tripId, trip?.pilgrims],
+  );
+
+  const loadRoomTypeCounts = useCallback(async () => {
+    try {
+      const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId);
+      setRoomTypeCounts(countsData);
+      setRoomTypes(buildRoomTypesFromCounts(countsData));
+    } catch {
+      setError('Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid');
+    }
+  }, [accommodationId]);
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const tripData = await tripService.getWithDetails(tripId);
+      setTrip(tripData);
+
+      const accommodationData = tripData.accommodations?.find((acc) => acc.id === accommodationId);
+      if (!accommodationData) {
+        setError('Accommodatie niet gevonden');
+        return;
+      }
+      setAccommodation(accommodationData);
+
+      const [accommodationsResult, roomTypeCountsData, roomData, persistentReasons] =
+        await Promise.all([
+          loadAccommodationsWithRoomData(tripId, accommodationId),
+          roomTypeCountsService.getByAccommodationId(accommodationId),
+          loadRoomAvailabilityData({
+            accommodationId,
+            tripId,
+            tripPilgrims: tripData.pilgrims || [],
+            onRoomAvailabilityLoaded: setRoomAvailability,
+            onUnassignedLoaded: setUnassignedPilgrims,
+          }),
+          unassignedPilgrimReasonsService.getByAccommodationId(accommodationId),
+        ]);
+
+      setHasAccommodationsWithRoomData(accommodationsResult.hasData);
+      setRoomTypeCounts(roomTypeCountsData);
+      setRoomTypes(buildRoomTypesFromCounts(roomTypeCountsData));
+
+      const hasExistingAssignments = roomData.enrichedData?.some(
+        (room) => room.assignments && room.assignments.length > 0,
+      );
+
+      const combinedReasons = buildCombinedReasons({
+        unassigned: roomData.unassigned,
+        persistentReasons: persistentReasons as PilgrimReasonRecord[],
+        manualRemovalLog: roomData.manualRemovalLog,
+        hasExistingAssignments: hasExistingAssignments ?? false,
+      });
+
+      setUnassignedPilgrimsWithReasons(combinedReasons);
+    } catch {
+      setError('Er is een fout opgetreden bij het laden van de gegevens');
+    } finally {
+      setLoading(false);
+    }
+  }, [tripId, accommodationId]);
+
+  useEffect(() => {
+    if (user) {
+      loadData();
+    }
+  }, [user, loadData]);
+
+  useEffect(() => {
+    const handleRoomDataChanged = () => {
+      loadData();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('roomDataChanged', handleRoomDataChanged);
+      return () => {
+        window.removeEventListener('roomDataChanged', handleRoomDataChanged);
+      };
+    }
+  }, [loadData]);
+
+  const handleEditAvailability = () => {
+    if (trip?.status === 'archived') {
+      setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt');
+      return;
+    }
+    setRoomTypes(buildRoomTypesFromCounts(roomTypeCounts));
+    setEditingAvailability(true);
+  };
+
+  const handleSaveAvailability = async () => {
+    if (trip?.status === 'archived') {
+      setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt');
+      setEditingAvailability(false);
+      return;
+    }
+    if (hasRoomTypeWithoutPlaces(roomTypes)) {
+      setError('Vul voor elk kamertype de capaciteit in (minimaal 1).');
+      return;
+    }
+    setIsSavingAvailability(true);
+    try {
+      const roomTypeCountsData = toRoomTypeCountInputs(roomTypes);
+      const result = await upsertRoomTypeCounts.mutateAsync([accommodationId, roomTypeCountsData]);
+      if (result && typeof result === 'object' && 'needsConfirmation' in result) {
+        setIsSavingAvailability(false);
+        setPendingRoomChanges(result as PendingRoomChanges);
+        setShowRoomRemovalModal(true);
+        return;
+      }
+      setEditingAvailability(false);
+      await loadRoomTypeCounts();
+      setShowConfirmationModal(true);
+    } catch (err: unknown) {
+      setError(
+        resolveErrorMessage(
+          err,
+          'Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid',
+        ),
+      );
+    } finally {
+      setIsSavingAvailability(false);
+    }
+  };
+
+  const handleCancelAvailability = () => {
+    setEditingAvailability(false);
+    setRoomTypes(buildRoomTypesFromCounts(roomTypeCounts));
+  };
+
+  const handleAddRoomType = () => {
+    setRoomTypes([...roomTypes, { ...EMPTY_ROOM_TYPE }]);
+  };
+
+  const handleRoomTypeChange = (index: number, field: RoomTypeField, value: string) => {
+    const updated = [...roomTypes];
+    updated[index] = applyRoomTypeField(updated[index], field, value);
+    setRoomTypes(updated);
+  };
+
+  const handleStartRoomAssignment = async () => {
+    if (!user?.id) {
+      setError('Gebruiker niet gevonden');
+      return;
+    }
+    if (trip?.status === 'archived') {
+      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+      return;
+    }
+    setIsAssigningRooms(true);
+    setError('');
+    try {
+      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId, user.id]);
+      if (result.success) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem('roomRemovalLog');
+          sessionStorage.removeItem(`manualRemovalLog_${accommodationId}`);
+        }
+        setUnassignedPilgrimsWithReasons([]);
+        await loadRoomAvailability();
+        await loadRoomTypeCounts();
+        setShowConfirmationModal(false);
+      } else {
+        setError(`Automatische kamerindeling mislukt: ${result.errors.join(', ')}`);
+      }
+    } catch (err: unknown) {
+      setError(
+        resolveErrorMessage(err, 'Er is een fout opgetreden bij de automatische kamerindeling'),
+      );
+    } finally {
+      setIsAssigningRooms(false);
+    }
+  };
+
+  const handleCancelRoomAssignment = () => {
+    setShowConfirmationModal(false);
+    setShowRoomAssignmentButton(true);
+  };
+
+  const handleConfirmRoomRemoval = async () => {
+    setIsConfirmingRemoval(true);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await confirmRoomChanges.mutateAsync([accommodationId, pendingRoomChanges as any]);
+      setEditingAvailability(false);
+      await loadRoomTypeCounts();
+      await loadRoomAvailability();
+      setShowRoomRemovalModal(false);
+      setShowConfirmationModal(true);
+    } catch (err: unknown) {
+      setError(
+        resolveErrorMessage(err, 'Er is een fout opgetreden bij het verwijderen van de kamers'),
+      );
+    } finally {
+      setIsConfirmingRemoval(false);
+    }
+  };
+
+  const handleCancelRoomRemoval = async () => {
+    setShowRoomRemovalModal(false);
+    setPendingRoomChanges(null);
+    setEditingAvailability(false);
+    await loadRoomTypeCounts();
+  };
+
+  const handleShowCopyModal = async () => {
+    try {
+      setLoading(true);
+      const accommodations = await roomCopyService.getAccommodationsWithRoomData(
+        tripId,
+        accommodationId,
+      );
+      setAvailableAccommodations(accommodations as AccommodationOption[]);
+      setShowCopyModal(true);
+    } catch {
+      setError('Fout bij het laden van accommodaties');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopyRoomData = async () => {
+    if (!selectedSourceAccommodation) {
+      setError('Selecteer een accommodatie om van te kopiëren');
+      return;
+    }
+    try {
+      setCopying(true);
+      setError(null);
+      await copyRoomData.mutateAsync([selectedSourceAccommodation, accommodationId]);
+      await loadRoomTypeCounts();
+      await loadRoomAvailability();
+      setShowCopyModal(false);
+      setShowCopyConfirmationModal(false);
+      setSelectedSourceAccommodation('');
+    } catch (err: unknown) {
+      setError('Fout bij het kopiëren van kamerdata: ' + resolveErrorMessage(err, ''));
+    } finally {
+      setCopying(false);
+    }
+  };
+
+  const handleConfirmCopy = () => {
+    if (!selectedSourceAccommodation) {
+      setError('Selecteer een accommodatie om van te kopiëren');
+      return;
+    }
+    setShowCopyModal(false);
+    setShowCopyConfirmationModal(true);
+  };
+
+  const handleCancelCopy = () => {
+    setShowCopyModal(false);
+    setShowCopyConfirmationModal(false);
+    setSelectedSourceAccommodation('');
+    setError(null);
+  };
+
+  const state: RoomManagementState = {
+    user,
+    trip,
+    accommodation,
+    roomTypeCounts,
+    loading,
+    error,
+    editingAvailability,
+    showConfirmationModal,
+    roomAvailability,
+    unassignedPilgrims,
+    unassignedPilgrimsWithReasons,
+    searchQuery,
+    showRoomAssignmentButton,
+    showRoomRemovalModal,
+    pendingRoomChanges,
+    isSavingAvailability,
+    isAssigningRooms,
+    isConfirmingRemoval,
+    showCopyModal,
+    showCopyConfirmationModal,
+    availableAccommodations,
+    selectedSourceAccommodation,
+    copying,
+    hasAccommodationsWithRoomData,
+    roomTypes,
+    tripId,
+    accommodationId,
+  };
+
+  const handlers: RoomManagementHandlers = {
+    setSearchQuery,
+    setSelectedSourceAccommodation,
+    handleEditAvailability,
+    handleSaveAvailability,
+    handleCancelAvailability,
+    handleAddRoomType,
+    handleRoomTypeChange,
+    handleStartRoomAssignment,
+    handleCancelRoomAssignment,
+    handleConfirmRoomRemoval,
+    handleCancelRoomRemoval,
+    handleShowCopyModal,
+    handleCopyRoomData,
+    handleConfirmCopy,
+    handleCancelCopy,
+    handleNavigateBack: () => router.back(),
+    handleNavigateToEdit: () =>
+      router.push(
+        `/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}/bewerken`,
+      ),
+  };
+
+  return { state, handlers };
+}

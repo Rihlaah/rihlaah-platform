@@ -1,0 +1,210 @@
+import type { Guide } from './guide';
+import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
+
+export interface Trip {
+  id: string;
+  organization_id: string;
+  trip_name: string;
+  trip_code: string;
+  day_count: number;
+  city_count?: number;
+  status: 'planned' | 'on_trip' | 'archived';
+  start_date: string;
+  end_date: string;
+  description?: string;
+  groups_count: number;
+  pilgrim_count: number;
+  guides_info?: string;
+  lead_guide_id?: string;
+
+  max_group_size?: number;
+  publish_trip_on_site?: boolean;
+  notify_on_schedule_change?: boolean;
+  show_schedule_days_before_departure?: number;
+  send_survey_days_after_trip?: number;
+  auto_deactivate_pilgrims_days_after_trip?: number;
+
+  slug?: string | null;
+
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TripFormData {
+  trip_name: string;
+  trip_code: string;
+  day_count: number;
+  status: 'planned' | 'on_trip' | 'archived';
+  start_date: string;
+  end_date: string;
+  description?: string;
+  groups_count?: number;
+  pilgrim_count?: number;
+  guides_info?: string;
+  lead_guide_id?: string;
+  city_count?: number;
+}
+
+export interface TripFlight {
+  id: string;
+  trip_id: string;
+  flight_type: 'heen' | 'terug';
+  leg_order: number;
+  connection_type: 'direct' | 'met_overstap';
+  /** Derived by a database trigger from `airline_id`; read-only for the app. */
+  airline: string;
+  flight_number: string;
+  departure_time: string;
+  /** Derived by a database trigger from `departure_airport_id`; read-only. */
+  departure_airport: string;
+  /** Derived by a database trigger from `arrival_airport_id`; read-only. */
+  arrival_airport: string;
+  arrival_time: string;
+  created_at: string;
+  updated_at: string;
+  /**
+   * Reference-data FKs. Optional because rows whose backfill found no exact
+   * text match keep their legacy text and a NULL id.
+   */
+  departure_airport_id?: string | null;
+  arrival_airport_id?: string | null;
+  airline_id?: string | null;
+}
+
+/**
+ * Columns the app is allowed to write on `trip_flights`.
+ *
+ * The airport/airline text columns are deliberately absent: a database trigger
+ * derives them from the FK ids, so writing text would fight the trigger and
+ * would overwrite the value a NULL-id row still relies on for display. An id
+ * field is omitted entirely (rather than sent as null) when the flight has no
+ * matched reference row, which preserves that stored text.
+ */
+export interface TripFlightWritePayload {
+  flight_type: 'heen' | 'terug';
+  leg_order: number;
+  connection_type: 'direct' | 'met_overstap';
+  flight_number: string;
+  departure_time: string;
+  arrival_time: string;
+  departure_airport_id?: string;
+  arrival_airport_id?: string;
+  airline_id?: string;
+}
+
+export interface TripAccommodation {
+  id: string;
+  trip_id: string;
+  city: string;
+  hotel_name: string;
+  check_in_date: string;
+  check_out_date: string;
+  check_in_time?: string;
+  check_out_time?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TripTransport {
+  id: string;
+  trip_id: string;
+  route_name: string;
+  transport_type: string;
+  transport_date: string;
+  transport_time: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoomTypeCount {
+  id: string;
+  accommodation_id: string;
+  room_type: string;
+  count: number;
+  /** Room-type capacity (card #240): seats one booked room of this type holds. */
+  places?: number | null;
+  remarks?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoomAvailability {
+  id: string;
+  accommodation_id: string;
+  room_number: string;
+  room_type: string;
+  /**
+   * Room capacity, derived from `room_type_counts.places` for the row
+   * matching this room's `(accommodation_id, room_type)`. This is not a
+   * column on `room_availability` itself.
+   */
+  places: number;
+  is_available: boolean;
+  gender_type?: 'Male' | 'Female' | 'Mixed';
+  created_at: string;
+  updated_at: string;
+  assignments?: RoomAssignment[];
+}
+
+export interface RoomAssignment {
+  id: string;
+  room_availability_id: string;
+  pilgrim_id: string;
+  assigned_at: string;
+  assigned_by?: string | null;
+  pilgrim?: Pilgrim;
+}
+
+export interface AccommodationWithRooms extends TripAccommodation {
+  room_availability?: RoomAvailability[];
+  room_assignments?: RoomAssignment[];
+}
+
+export interface Group {
+  id: string;
+  trip_id: string;
+  group_name: string;
+  guide_id?: string | null;
+  max_pilgrims: number;
+  created_at: string;
+  updated_at: string;
+
+  guide?: Guide;
+  pilgrims?: Pilgrim[];
+  pilgrim_count?: number;
+}
+
+export interface GroupPilgrim {
+  id: string;
+  group_id: string;
+  pilgrim_id: string;
+  assigned_at: string;
+
+  pilgrim?: Pilgrim;
+  group?: Group;
+}
+
+export interface TripSettings {
+  id: string;
+  organization_id: string;
+  max_group_size: number;
+  notify_on_schedule_change: boolean;
+  show_schedule_days_before_departure: number;
+  send_survey_days_after_trip: number;
+  auto_deactivate_pilgrims_days_after_trip: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TripWithDetails extends Trip {
+  flights: TripFlight[];
+  accommodations: TripAccommodation[];
+  transport: TripTransport[];
+  pilgrims?: PilgrimWithGroup[];
+  groups?: Group[];
+  begeleider?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+  };
+}

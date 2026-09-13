@@ -1,0 +1,120 @@
+import { NextResponse } from 'next/server';
+
+import { tripService } from '@/lib/database';
+import { sendAlert } from '@/lib/monitoring/alert';
+import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
+import {
+  createSingleActivity,
+  fetchTripActivities,
+  generateBulkActivities,
+  insertActivityNotification,
+} from '@/lib/services/trip/trip-schedule-service';
+
+import type { CreateSingleActivityInput } from '@/lib/services/trip/trip-schedule-service';
+import type { NextRequest } from 'next/server';
+
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+function reportIfUnhandled(response: NextResponse, tripId: string | undefined): NextResponse {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    void sendAlert({
+      severity: 'P1',
+      eventKey: 'api.trips.schedule.create.unhandled',
+      title: 'Unhandled error creating trip schedule activities',
+      tripId,
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
+
+function mapSchedulePostError(error: unknown): NextResponse {
+  if (error instanceof TripNotFoundOrForbidden) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+  if (error instanceof Error && error.message === 'ACTIVITIES_EXIST') {
+    return NextResponse.json(
+      { error: 'System activities already exist', hasExistingActivities: true },
+      { status: 409 },
+    );
+  }
+  if (error instanceof Error && error.message.startsWith('Trip not found')) {
+    return NextResponse.json({ error: 'Trip not found' }, { status: 404 });
+  }
+  return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+}
+
+type ScheduleMutationBody = Partial<CreateSingleActivityInput> & { overwrite?: boolean };
+
+async function dispatchScheduleMutation(
+  tripId: string,
+  body: ScheduleMutationBody,
+  authUserId: string,
+): Promise<NextResponse> {
+  if (body.date && body.time && body.name) {
+    const activity = await createSingleActivity(tripId, body as CreateSingleActivityInput);
+
+    if (body.send_notification) {
+      try {
+        await insertActivityNotification(tripId, authUserId, body.target_group ?? 'all');
+      } catch {
+        // intentionally ignored
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      activity,
+      message: 'Activiteit succesvol aangemaakt',
+    });
+  }
+
+  const activities = await generateBulkActivities(tripId, body.overwrite ?? false);
+  return NextResponse.json({
+    success: true,
+    activities,
+    message: 'Systeem-activities succesvol bijgewerkt',
+  });
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ tripId: string }> },
+) {
+  let tripId: string | undefined;
+  try {
+    ({ tripId } = await params);
+
+    const user = await assertTripOwnership(tripId);
+
+    const isArchived = await tripService.isArchived(tripId);
+    if (isArchived) {
+      return NextResponse.json(
+        { error: 'Cannot modify activities: trip is archived' },
+        { status: 403 },
+      );
+    }
+
+    const body = await request.json();
+    return await dispatchScheduleMutation(tripId, body, user.authUserId);
+  } catch (error) {
+    return reportIfUnhandled(mapSchedulePostError(error), tripId);
+  }
+}
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ tripId: string }> },
+) {
+  try {
+    const { tripId } = await params;
+    await assertTripOwnership(tripId);
+    const activities = await fetchTripActivities(tripId);
+    return NextResponse.json({ activities });
+  } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

@@ -1,0 +1,30 @@
+import { z } from 'zod';
+
+import { dateStringSchema, dutchNameSchema, phoneSchema } from './common.schema';
+
+export const updatePilgrimSchema = z
+  .object({
+    first_name: dutchNameSchema.optional(),
+    last_name: dutchNameSchema.optional(),
+    date_of_birth: dateStringSchema.optional(),
+    nationality: z.string().optional(),
+    gender: z.enum(['male', 'female']).optional(),
+    preferred_language: z.string().optional(),
+    profile_photo_url: z.string().url().optional(),
+    mobile: phoneSchema,
+    address: z.string().optional(),
+    postal_code: z.string().optional(),
+    city: z.string().optional(),
+    emergency_contact_relationship: z.string().optional(),
+    emergency_contact_name: z.string().optional(),
+    emergency_contact_mobile: phoneSchema,
+    passport_number: z.string().optional(),
+    passport_expiry_date: dateStringSchema.optional(),
+    visa_status: z.enum(['Valid', 'Expired', 'Requested', 'To request']).optional(),
+    visa_expiry_date: dateStringSchema.optional(),
+    medical_conditions: z.string().optional(),
+    wheelchair: z.boolean().optional(),
+  })
+  .passthrough();
+
+export type UpdatePilgrimInput = z.infer<typeof updatePilgrimSchema>;

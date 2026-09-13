@@ -1,0 +1,112 @@
+import { Resend } from 'resend';
+
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+// Lazily construct the Resend client. Building it at module-eval time throws
+// when RESEND_API_KEY is absent (e.g. the security-test CI env), which crashes
+// SSR for every page whose module graph transitively imports this file — even
+// pages that never send email. Defer construction to first use so the key is
+// only required when an email is actually sent.
+let resendClient: Resend | null = null;
+
+function getResendClient(): Resend {
+  if (!resendClient) {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      throw new Error('RESEND_API_KEY is not set');
+    }
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}
+
+export const resend: Pick<Resend, 'emails'> = {
+  get emails() {
+    return getResendClient().emails;
+  },
+};
+
+interface LogEmailToDBParams {
+  bookingId?: string | null;
+  bookingNumber?: string | null;
+  email: string;
+  subject: string;
+  category: string;
+  organizationId?: string | null;
+}
+
+async function resolveBookingId(
+  bookingNumber: string,
+): Promise<{ bookingId: string | null; organizationId: string | null }> {
+  const supabaseAdmin = getSupabaseAdmin();
+  const { data: booking, error } = await supabaseAdmin
+    .from('bookings')
+    .select('id, organization_id')
+    .eq('booking_number', bookingNumber)
+    .single();
+
+  if (error || !booking) {
+    return { bookingId: null, organizationId: null };
+  }
+
+  return {
+    bookingId: booking.id,
+    organizationId: booking.organization_id || null,
+  };
+}
+
+async function resolveOrganizationId(bookingId: string): Promise<string | null> {
+  const supabaseAdmin = getSupabaseAdmin();
+  const { data: booking, error } = await supabaseAdmin
+    .from('bookings')
+    .select('organization_id')
+    .eq('id', bookingId)
+    .single();
+
+  if (error || !booking?.organization_id) {
+    return null;
+  }
+
+  return booking.organization_id;
+}
+
+/**
+ * Safely logs an email to the mail_logs table.
+ * Non-blocking — will not throw errors.
+ */
+export async function logEmailToDB({
+  bookingId,
+  bookingNumber,
+  email,
+  subject,
+  category,
+  organizationId,
+}: LogEmailToDBParams): Promise<void> {
+  try {
+    let finalBookingId: string | null = bookingId || null;
+    let finalOrganizationId: string | null = organizationId || null;
+
+    if (!finalBookingId && bookingNumber) {
+      const resolved = await resolveBookingId(bookingNumber);
+      finalBookingId = resolved.bookingId;
+      if (!finalOrganizationId) {
+        finalOrganizationId = resolved.organizationId;
+      }
+    }
+
+    if (!finalOrganizationId && finalBookingId) {
+      finalOrganizationId = await resolveOrganizationId(finalBookingId);
+    }
+
+    const supabaseAdmin = getSupabaseAdmin();
+    await supabaseAdmin.from('mail_logs').insert({
+      booking_id: finalBookingId,
+      organization_id: finalOrganizationId,
+      recipient_email: email,
+      subject,
+      category,
+    });
+  } catch {
+    // intentionally ignored
+  }
+}

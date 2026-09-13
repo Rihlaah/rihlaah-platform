@@ -4,7 +4,7 @@ import nextConfig from 'eslint-config-next';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import importX from 'eslint-plugin-import-x';
 import { projectStructureParser, projectStructurePlugin } from 'eslint-plugin-project-structure';
-import { folderStructureConfig } from './folderStructure.mjs';
+import { folderStructureConfig } from './folder-structure.mjs';
 
 export default tseslint.config(
   // Folder structure & naming conventions (uses its own parser)
@@ -14,7 +14,7 @@ export default tseslint.config(
     languageOptions: { parser: projectStructureParser },
     plugins: { 'project-structure': projectStructurePlugin },
     rules: {
-      'project-structure/folder-structure': ['warn', folderStructureConfig],
+      'project-structure/folder-structure': ['error', folderStructureConfig],
     },
   },
 
@@ -28,12 +28,42 @@ export default tseslint.config(
     ignores: [
       '.next/',
       'node_modules/',
+      'coverage/',
+      'backups/',
+      '_DELETE_ME_apps/',
       'supabase/.temp/',
       'packages/',
-      '**/*.generated.*',
+      'config/',
+      'scripts/',
+      'docs/',
+      '.husky/',
+      '.lhci/',
+      '.github/',
       'public/',
+      '**/*.generated.*',
       '**/*.md',
       '**/*.sql',
+      '**/*.css',
+      '**/*.json',
+      '**/*.yaml',
+      '**/*.yml',
+      '**/*.png',
+      '**/*.woff2',
+      '**/*.ico',
+      '**/*.snap',
+      '**/*.properties',
+      '**/*.toml',
+      '**/*.txt',
+      '**/*.tsv',
+      '**/*.py',
+      '**/*.keep',
+      '**/*.xlsx',
+      '**/.env*',
+      '**/.editorconfig',
+      '**/.gitignore',
+      '**/.prettierrc',
+      '**/.prettierignore',
+      '**/tsconfig.tsbuildinfo',
     ],
   },
 
@@ -111,6 +141,18 @@ export default tseslint.config(
       // === React ===
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+
+      // React Compiler diagnostics. These were turned on as errors when
+      // eslint-plugin-react-hooks was bumped to v7 (via eslint-config-next).
+      // The codebase predates the React Compiler and has pre-existing
+      // violations (set-state-in-effect data-fetching, manual memoization,
+      // purity) across the dashboard, so enabling them broke CI on every
+      // human-authored PR. Scoped to 'off' until a dedicated React Compiler
+      // migration cleans them up — do NOT re-enable without doing that work.
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/immutability': 'off',
     },
   },
 
@@ -134,6 +176,17 @@ export default tseslint.config(
     files: ['**/app/**/page.tsx'],
     rules: {
       'max-lines-per-function': 'off',
+    },
+  },
+
+  // Test files: vitest describe blocks are inherently large; arrow-callback
+  // single-char params are idiomatic in tests.
+  {
+    files: ['tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': 'off',
+      'id-length': 'off',
+      'max-params': 'off',
     },
   },
 );

@@ -1,0 +1,582 @@
+import { cache, Fragment } from 'react';
+import { Roboto } from 'next/font/google';
+import Link from 'next/link';
+
+import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import OrgAnalytics from '@/components/booking/OrgAnalytics';
+import BookingNotFound from '@/components/public/BookingNotFound';
+import PublicPageLayout from '@/components/public/PublicPageLayout';
+
+import BookingSuccessTracker from './BookingSuccessTracker';
+
+import type { Metadata } from 'next';
+
+const roboto = Roboto({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '700'],
+  variable: '--font-roboto',
+});
+
+interface PageProps {
+  searchParams: Promise<{
+    booking_id?: string;
+    booking?: string;
+    session_id?: string;
+    token?: string;
+    method?: string;
+  }>;
+}
+
+interface BookingRecord {
+  id: string;
+  booking_number: string;
+  organization_id: string;
+  trip_id: string;
+  pilgrims_count: number;
+  total_amount: number | null;
+  deposit_amount: number | null;
+  payment_method: string | null;
+  payment_provider: string | null;
+  payment_status: string | null;
+}
+
+interface TripRecord {
+  id: string;
+  trip_name: string;
+  start_date: string | null;
+  end_date: string | null;
+  slug: string | null;
+}
+
+interface OrganizationRecord {
+  id: string;
+  company_name: string;
+  email: string | null;
+  phone: string | null;
+  slug: string | null;
+}
+
+interface OrgSettingsRecord {
+  branding_header_background_color: string | null;
+  branding_logo_url: string | null;
+  branding_secondary_color: string | null;
+  branding_background_color: string | null;
+  branding_button_color: string | null;
+}
+
+const PAYMENT_METHOD_MAP: Record<string, string> = {
+  full: 'Volledig betaald',
+  deposit: 'Aanbetaling',
+  cash: 'Contant betalen op kantoor',
+  ideal: 'iDEAL',
+  bancontact: 'Bancontact',
+  credit_card: 'Creditcard',
+  credit_debit: 'Creditcard',
+  card: 'Creditcard',
+  sofort: 'Sofort',
+  giropay: 'Giropay',
+  eps: 'EPS',
+  p24: 'Przelewy24',
+  sepa_debit: 'SEPA Direct Debit',
+};
+
+function formatPaymentMethod(paymentMethod: string | null): string {
+  if (!paymentMethod) {
+    return 'Onbekend';
+  }
+
+  const method = paymentMethod.toLowerCase();
+  if (PAYMENT_METHOD_MAP[method]) {
+    return PAYMENT_METHOD_MAP[method];
+  }
+
+  for (const [key, value] of Object.entries(PAYMENT_METHOD_MAP)) {
+    if (method.includes(key)) {
+      return value;
+    }
+  }
+
+  return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1);
+}
+
+function formatAmount(amount: number | string | null): string {
+  if (!amount) {
+    return '€ 0,-';
+  }
+
+  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+  return new Intl.NumberFormat('nl-NL', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(numAmount);
+}
+
+function formatDate(dateString: string | null): string {
+  if (!dateString) {
+    return '';
+  }
+
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('nl-NL', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  } catch {
+    return dateString;
+  }
+}
+
+function buildDateRange(startDate: string | null, endDate: string | null): string {
+  const start = formatDate(startDate);
+  const end = formatDate(endDate);
+
+  if (start && end) {
+    return `${start} t/m ${end}`;
+  }
+  return start || end || 'Datum niet beschikbaar';
+}
+
+function calculatePaidAmount(booking: BookingRecord): number {
+  const totalAmount = booking.total_amount || 0;
+  const depositAmount = booking.deposit_amount || 0;
+
+  if (booking.payment_status === 'paid') {
+    return totalAmount;
+  }
+  if (booking.payment_status === 'deposit_paid') {
+    return depositAmount;
+  }
+  return 0;
+}
+
+function resolveDisplayPaymentMethod(booking: BookingRecord, method?: string): string {
+  if (method === 'cash') {
+    return 'Contant betalen op kantoor';
+  }
+
+  return booking.payment_provider
+    ? formatPaymentMethod(booking.payment_provider)
+    : formatPaymentMethod(booking.payment_method);
+}
+
+const DEFAULT_BRANDING_VALUES = {
+  headerBackgroundColor: '#F9F4E8',
+  secondaryColor: '#ffffff',
+  backgroundColor: '#f3f4f6',
+};
+
+function extractBranding(orgSettings: OrgSettingsRecord | null) {
+  if (!orgSettings) {
+    return {
+      ...DEFAULT_BRANDING_VALUES,
+      logoUrl: null,
+      buttonColor: null,
+    };
+  }
+
+  return {
+    headerBackgroundColor:
+      orgSettings.branding_header_background_color || DEFAULT_BRANDING_VALUES.headerBackgroundColor,
+    logoUrl: orgSettings.branding_logo_url || null,
+    secondaryColor: orgSettings.branding_secondary_color || DEFAULT_BRANDING_VALUES.secondaryColor,
+    backgroundColor:
+      orgSettings.branding_background_color || DEFAULT_BRANDING_VALUES.backgroundColor,
+    buttonColor: orgSettings.branding_button_color || null,
+  };
+}
+
+function buildReturnLink(organization: OrganizationRecord, tripSlug: string | null): string {
+  const orgSlug = organization.slug || organization.company_name.toLowerCase().replace(/\s+/g, '-');
+  return `/book/${orgSlug}/${tripSlug || 'trip'}`;
+}
+
+interface BookingData {
+  booking: BookingRecord;
+  trip: TripRecord;
+  organization: OrganizationRecord;
+  orgSettings: OrgSettingsRecord | null;
+  gaMeasurementId: string | null;
+}
+
+async function loadBookingData(bookingId: string): Promise<BookingData | null> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: booking } = await supabase
+    .from('bookings')
+    .select(
+      'id, booking_number, organization_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status',
+    )
+    .eq('id', bookingId)
+    .maybeSingle();
+
+  if (!booking) {
+    return null;
+  }
+
+  const [tripResult, orgResult, settingsResult, gaMeasurementId] = await Promise.all([
+    supabase
+      .from('trips')
+      .select('id, trip_name, start_date, end_date, slug')
+      .eq('id', booking.trip_id)
+      .maybeSingle(),
+    supabase
+      .from('organizations')
+      .select('id, company_name, email, phone, slug')
+      .eq('id', booking.organization_id)
+      .maybeSingle(),
+    supabase
+      .from('organization_booking_settings')
+      .select(
+        'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
+      )
+      .eq('organization_id', booking.organization_id)
+      .maybeSingle(),
+    // Separate, fail-open query (see fetchOrgGaMeasurementId) so an
+    // environment where the ga_measurement_id migration hasn't landed yet
+    // doesn't take the branding settingsResult query down with it.
+    fetchOrgGaMeasurementId(booking.organization_id),
+  ]);
+
+  if (!tripResult.data || !orgResult.data) {
+    return null;
+  }
+
+  return {
+    booking: booking as BookingRecord,
+    trip: tripResult.data as TripRecord,
+    organization: orgResult.data as OrganizationRecord,
+    orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
+    gaMeasurementId,
+  };
+}
+
+// Read-only, so generateMetadata and the page body can share one lookup;
+// React's cache() keeps it to a single set of queries per request.
+const fetchBookingData = cache(loadBookingData);
+
+async function handleCashPaymentEmail(bookingId: string, organizationId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: existingToken } = await supabase
+    .from('booking_completion_tokens')
+    .select('id, token')
+    .eq('booking_id', bookingId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  let completionToken: string | null = null;
+
+  if (existingToken) {
+    completionToken = existingToken.token;
+  } else {
+    const { data: tokenRow, error: tokenError } = await supabase.rpc(
+      'rpc_generate_booking_completion_token',
+      { p_booking_id: bookingId },
+    );
+
+    if (!tokenError && tokenRow && tokenRow.length > 0) {
+      completionToken = tokenRow[0].token;
+    }
+  }
+
+  if (!completionToken) {
+    return;
+  }
+
+  await sendConfirmationEmail(bookingId, completionToken, organizationId);
+}
+
+async function sendConfirmationEmail(
+  bookingId: string,
+  token: string,
+  organizationId: string,
+): Promise<void> {
+  await sendBookingConfirmation({ bookingId, token, organizationId });
+}
+
+async function processCashPayment(bookingId: string, organizationId: string): Promise<void> {
+  try {
+    await handleCashPaymentEmail(bookingId, organizationId);
+  } catch {
+    // Non-critical: continue showing success page
+  }
+}
+
+function buildSuccessViewProps(data: BookingData, method?: string) {
+  const { booking, trip, organization, orgSettings, gaMeasurementId } = data;
+  const branding = extractBranding(orgSettings);
+  const paidAmount = calculatePaidAmount(booking);
+
+  return {
+    booking,
+    branding,
+    returnLink: buildReturnLink(organization, trip.slug),
+    tripName: trip.trip_name,
+    tripSlug: trip.slug,
+    dateRange: buildDateRange(trip.start_date, trip.end_date),
+    displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
+    paidAmount,
+    outstandingAmount: (booking.total_amount || 0) - paidAmount,
+    organizationEmail: organization.email || '[organization.email]',
+    organizationPhone: organization.phone || '[organization.phone]',
+    organization,
+    gaMeasurementId,
+  };
+}
+
+function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccessViewProps> }) {
+  return (
+    <div className={roboto.className}>
+      <PublicPageLayout
+        settings={{
+          branding_primary_color: props.branding.buttonColor,
+          branding_header_background_color: props.branding.headerBackgroundColor,
+          branding_background_color: props.branding.backgroundColor,
+          branding_logo_url: props.branding.logoUrl,
+        }}
+        organization={{
+          company_name: props.organization.company_name || '',
+          email: props.organization.email || null,
+          phone: props.organization.phone || null,
+        }}
+        maxWidth="max-w-2xl"
+      >
+        {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+        <BookingSuccessTracker
+          tripId={props.booking.trip_id}
+          bookingId={props.booking.id}
+          totalAmount={props.booking.total_amount || 0}
+          tripSlug={props.tripSlug}
+          tripName={props.tripName}
+        />
+
+        <SuccessContent
+          booking={props.booking}
+          tripName={props.tripName}
+          dateRange={props.dateRange}
+          displayPaymentMethod={props.displayPaymentMethod}
+          paidAmount={props.paidAmount}
+          outstandingAmount={props.outstandingAmount}
+          organizationEmail={props.organizationEmail}
+          organizationPhone={props.organizationPhone}
+          returnLink={props.returnLink}
+          secondaryColor={props.branding.secondaryColor}
+          backgroundColor={props.branding.backgroundColor}
+        />
+      </PublicPageLayout>
+    </div>
+  );
+}
+
+// A missing or unknown booking renders BookingNotFound; empty metadata there
+// keeps the root layout's "Rihlaah" title instead of a half-built one.
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const bookingId = params.booking_id || params.booking;
+
+  if (!bookingId) {
+    return {};
+  }
+
+  const data = await fetchBookingData(bookingId);
+  const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
+  return title ? { title } : {};
+}
+
+export default async function BookingSuccessPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const bookingId = params.booking_id || params.booking;
+
+  if (!bookingId) {
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  }
+
+  const data = await fetchBookingData(bookingId);
+
+  if (!data) {
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  }
+
+  if (params.method === 'cash') {
+    await processCashPayment(bookingId, data.booking.organization_id);
+  }
+
+  const props = buildSuccessViewProps(data, params.method);
+
+  return <BookingSuccessLayout props={props} />;
+}
+
+interface SuccessContentProps {
+  booking: BookingRecord;
+  tripName: string;
+  dateRange: string;
+  displayPaymentMethod: string;
+  paidAmount: number;
+  outstandingAmount: number;
+  organizationEmail: string;
+  organizationPhone: string;
+  returnLink: string;
+  secondaryColor: string;
+  backgroundColor: string;
+}
+
+function SuccessContent({
+  booking,
+  tripName,
+  dateRange,
+  displayPaymentMethod,
+  paidAmount,
+  outstandingAmount,
+  organizationEmail,
+  organizationPhone,
+  returnLink,
+  secondaryColor,
+  backgroundColor,
+}: SuccessContentProps) {
+  return (
+    <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
+      <SuccessHeader organizationEmail={organizationEmail} />
+
+      <BookingOverview
+        bookingNumber={booking.booking_number}
+        tripName={tripName}
+        dateRange={dateRange}
+        pilgrimsCount={booking.pilgrims_count}
+        totalAmount={formatAmount(booking.total_amount)}
+        paidAmount={formatAmount(paidAmount)}
+        outstandingAmount={formatAmount(outstandingAmount)}
+        displayPaymentMethod={displayPaymentMethod}
+        backgroundColor={backgroundColor}
+      />
+
+      <SuccessInstructions />
+
+      <ContactSection organizationEmail={organizationEmail} organizationPhone={organizationPhone} />
+
+      <Link
+        href={returnLink}
+        className="inline-block rounded-xl px-12 py-4 text-lg font-bold transition hover:brightness-95"
+        style={{ backgroundColor, color: '#000000' }}
+      >
+        Terug naar reisinformatie
+      </Link>
+    </div>
+  );
+}
+
+interface SuccessHeaderProps {
+  organizationEmail: string;
+}
+
+function SuccessHeader({ organizationEmail }: SuccessHeaderProps) {
+  return (
+    <div className="mb-8">
+      <h1 className="mb-4 text-3xl font-bold text-gray-900">
+        Bedankt! Uw boeking is succesvol afgerond.
+      </h1>
+      <p className="mb-2 text-gray-600">
+        We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten
+        een boekingsbevestiging per mail.
+      </p>
+      <p className="mb-8 text-xs text-gray-400">
+        Geen e-mail ontvangen? Controleer uw spamfolder of neem contact op met{' '}
+        <a href={`mailto:${organizationEmail}`} className="underline">
+          {organizationEmail}
+        </a>
+      </p>
+    </div>
+  );
+}
+
+interface BookingOverviewProps {
+  bookingNumber: string;
+  tripName: string;
+  dateRange: string;
+  pilgrimsCount: number;
+  totalAmount: string;
+  paidAmount: string;
+  outstandingAmount: string;
+  displayPaymentMethod: string;
+  backgroundColor: string;
+}
+
+function BookingOverview({
+  bookingNumber,
+  tripName,
+  dateRange,
+  pilgrimsCount,
+  totalAmount,
+  paidAmount,
+  outstandingAmount,
+  displayPaymentMethod,
+  backgroundColor,
+}: BookingOverviewProps) {
+  const rows = [
+    { label: 'Boekingsnummer:', value: bookingNumber },
+    { label: 'Reis:', value: tripName },
+    { label: 'Reisdata:', value: dateRange },
+    { label: 'Aantal reizigers:', value: pilgrimsCount },
+    { label: 'Totaal bedrag:', value: totalAmount },
+    { label: 'Betaald:', value: paidAmount },
+    { label: 'Openstaand:', value: outstandingAmount },
+    { label: 'Betaalmethode:', value: displayPaymentMethod },
+  ];
+
+  return (
+    <div className="mx-auto mb-8 max-w-lg rounded-2xl p-5 sm:p-8" style={{ backgroundColor }}>
+      <h2 className="mb-6 text-center text-xl font-bold text-gray-900">Boekingsoverzicht</h2>
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[max-content_1fr]">
+        {rows.map((row) => (
+          <Fragment key={row.label}>
+            <dt className="font-bold text-gray-700 sm:text-right">{row.label}</dt>
+            <dd className="break-words text-gray-900">{row.value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function SuccessInstructions() {
+  return (
+    <div className="mx-auto mb-8 max-w-xl space-y-1 text-center leading-relaxed text-gray-700">
+      <p>Stap 1: Controleer uw gegevens in de bevestigingsmail.</p>
+      <p>Stap 2: U ontvangt een mail om uw gegevens en die van uw mede-reizigers in te vullen.</p>
+      <p>
+        Stap 3: Een aantal dagen voor vertrek ontvangt u een mail met een link om een account aan te
+        maken in onze pelgrim-app.
+      </p>
+    </div>
+  );
+}
+
+interface ContactSectionProps {
+  organizationEmail: string;
+  organizationPhone: string;
+}
+
+function ContactSection({ organizationEmail, organizationPhone }: ContactSectionProps) {
+  return (
+    <div className="mb-12 text-gray-600">
+      <p>
+        Voor vragen kunt u ons mailen op{' '}
+        <a href={`mailto:${organizationEmail}`} className="underline">
+          {organizationEmail}
+        </a>{' '}
+        of bellen op{' '}
+        <a href={`tel:${organizationPhone}`} className="underline">
+          {organizationPhone}
+        </a>
+      </p>
+    </div>
+  );
+}

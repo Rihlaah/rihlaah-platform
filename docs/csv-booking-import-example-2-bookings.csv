@@ -1,0 +1,7 @@
+booking_reference,trip_id,pilgrim_first_name,pilgrim_last_name,pilgrim_email,pilgrim_phone,pilgrim_gender,pilgrim_birthdate,pilgrim_address,pilgrim_postal_code,pilgrim_city,pilgrim_country,room_type_count_id,room_type_label,payment_method,extra_codes,total_amount
+BK001,317286a0-6061-4053-a5ec-62e44a833caf,Ahmed,Al-Hassan,ahmed.alhassan@example.com,+31611111111,male,1978-04-12,Voorbeeldstraat 1,1011AA,Amsterdam,NL,22222222-2222-4222-8222-222222222222,4-persoons,full,,4800.00
+BK001,317286a0-6061-4053-a5ec-62e44a833caf,Fatima,Al-Hassan,fatima.alhassan@example.com,+31611111112,female,1980-09-23,Voorbeeldstraat 1,1011AA,Amsterdam,NL,22222222-2222-4222-8222-222222222222,4-persoons,full,,
+BK001,317286a0-6061-4053-a5ec-62e44a833caf,Yusuf,Al-Hassan,yusuf.alhassan@example.com,,male,2008-02-04,Voorbeeldstraat 1,1011AA,Amsterdam,NL,22222222-2222-4222-8222-222222222222,4-persoons,full,,
+BK001,317286a0-6061-4053-a5ec-62e44a833caf,Layla,Al-Hassan,layla.alhassan@example.com,,female,2012-07-19,Voorbeeldstraat 1,1011AA,Amsterdam,NL,22222222-2222-4222-8222-222222222222,4-persoons,full,,
+BK002,317286a0-6061-4053-a5ec-62e44a833caf,Omar,Khan,omar.khan@example.com,+31622222221,male,1985-03-15,Kanaalweg 14,3531CK,Utrecht,NL,33333333-3333-4333-8333-333333333333,2-persoons,full,,2600.00
+BK002,317286a0-6061-4053-a5ec-62e44a833caf,Aisha,Khan,aisha.khan@example.com,+31622222222,female,1987-11-08,Kanaalweg 14,3531CK,Utrecht,NL,33333333-3333-4333-8333-333333333333,2-persoons,full,,

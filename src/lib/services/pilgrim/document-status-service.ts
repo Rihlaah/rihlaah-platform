@@ -1,0 +1,57 @@
+import { revalidatePath } from 'next/cache';
+
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+type DocumentStatus = 'Complete' | 'Incomplete';
+
+interface UpdateStatusResult {
+  success: boolean;
+  message: string;
+}
+
+const VALID_STATUSES: ReadonlySet<string> = new Set(['Complete', 'Incomplete']);
+
+function isValidStatus(status: string): status is DocumentStatus {
+  return VALID_STATUSES.has(status);
+}
+
+async function updateDocumentVerificationStatus(
+  pilgrimId: string,
+  status: DocumentStatus,
+): Promise<string | null> {
+  const { error } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .update({
+      document_verification_status: status,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', pilgrimId);
+
+  if (error) {
+    return 'Fout bij het bijwerken van de status.';
+  }
+  return null;
+}
+
+export async function updatePilgrimDocumentStatus(
+  pilgrimId: string,
+  status: string,
+): Promise<UpdateStatusResult> {
+  try {
+    if (!isValidStatus(status)) {
+      return { success: false, message: 'Ongeldige status waarde.' };
+    }
+
+    const updateError = await updateDocumentVerificationStatus(pilgrimId, status);
+    if (updateError) {
+      return { success: false, message: updateError };
+    }
+
+    revalidatePath(`/dashboard/organisator/pelgrims/${pilgrimId}`);
+    return { success: true, message: `Status bijgewerkt naar ${status}` };
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
+    return { success: false, message };
+  }
+}

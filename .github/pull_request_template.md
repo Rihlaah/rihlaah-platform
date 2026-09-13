@@ -1,18 +1,41 @@
-## What changed
+## Summary
 
-<!-- One sentence describing the change -->
+<!-- Bullet points of what changed. Focus on intent, not implementation. -->
 
-## Why
+-
 
-<!-- The reason this change is needed -->
+## How to Test (CLI)
 
-## How to test
+<!-- Checkboxes with exact pnpm commands targeting only changed files. -->
 
-<!-- Steps to verify the change works -->
+- [ ] Lint
+  ```bash
+  pnpm eslint <changed_file_paths>
+  ```
+- [ ] Format
+  ```bash
+  pnpm prettier --check <changed_folder_paths>
+  ```
+- [ ] Types
+  ```bash
+  pnpm type-check
+  ```
+- [ ] Build
+  ```bash
+  pnpm build
+  ```
+- [ ] Folder structure
+  ```bash
+  pnpm check:folders 2>&1 | grep -E '<path_pattern>'
+  ```
 
-## Checklist
+## How to Test (UI)
 
-- [ ] Tests pass locally
-- [ ] Types pass locally
-- [ ] No secrets committed
-- [ ] PR title follows conventional commit format
+<!-- Browser testing steps. Be specific and reproducible. -->
+
+- [ ] Navigate to ...
+- [ ] Verify ...
+
+## Notes
+
+<!-- Optional: caveats, follow-ups, migration notes. Delete this section if empty. -->

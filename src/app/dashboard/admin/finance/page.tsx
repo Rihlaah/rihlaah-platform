@@ -1,0 +1,349 @@
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+
+import { resolveAuthLookupRedirect } from '@/lib/auth/dashboard-guard';
+import { checkUserRole } from '@/lib/auth-utils';
+import { userService } from '@/lib/database';
+import { supabase } from '@/lib/supabase/client';
+import DashboardTable from '@/components/dashboard/DashboardTable';
+import AdminHeader from '@/components/layout/AdminHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import { useAdminFinance, useUpdateInvoiceStatus } from '@/hooks/queries/useAdmin';
+
+interface FinanceData {
+  organization_id: string;
+  company_name: string;
+  logo_url: string | null;
+  aantal_boekingen: number;
+  aantal_pelgrims: number;
+  vaste_kosten: number;
+  variabele_kosten: number;
+  totaal_bedrag: number;
+  invoice_status: 'open' | 'paid';
+}
+
+/** Parses a URL search-param number, falling back when the param is absent. */
+function parseNumberParam(paramValue: string | null, fallback: number): number {
+  return parseInt(paramValue || String(fallback), 10);
+}
+
+/** Extracts the finance rows from the raw query response shape. */
+function extractFinanceData(financeResponse: unknown): FinanceData[] {
+  return ((financeResponse as { data?: FinanceData[] } | undefined)?.data ?? []) as FinanceData[];
+}
+
+/** Builds the user-facing error message for a failed finance-data fetch. */
+function getFinanceErrorMessage(financeError: unknown): string | null {
+  if (!financeError) {
+    return null;
+  }
+
+  return financeError instanceof Error
+    ? financeError.message
+    : 'Er is een fout opgetreden bij het laden van de financiële data';
+}
+
+const MONTHS = [
+  { value: 1, label: 'Januari' },
+  { value: 2, label: 'Februari' },
+  { value: 3, label: 'Maart' },
+  { value: 4, label: 'April' },
+  { value: 5, label: 'Mei' },
+  { value: 6, label: 'Juni' },
+  { value: 7, label: 'Juli' },
+  { value: 8, label: 'Augustus' },
+  { value: 9, label: 'September' },
+  { value: 10, label: 'Oktober' },
+  { value: 11, label: 'November' },
+  { value: 12, label: 'December' },
+];
+
+function FinanceContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [loading, setLoading] = useState(true);
+  const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
+
+  // Get month and year from URL params, default to current month
+  const currentDate = new Date();
+  const defaultMonth = currentDate.getMonth() + 1;
+  const defaultYear = currentDate.getFullYear();
+
+  const [selectedMonth, setSelectedMonth] = useState<number>(
+    parseNumberParam(searchParams.get('month'), defaultMonth),
+  );
+  const [selectedYear, setSelectedYear] = useState<number>(
+    parseNumberParam(searchParams.get('year'), defaultYear),
+  );
+
+  useEffect(() => {
+    const getUser = async () => {
+      try {
+        const {
+          data: { user: authUser },
+          error: authError,
+        } = await supabase.auth.getUser();
+        if (!authUser) {
+          const redirectTarget = resolveAuthLookupRedirect({ user: authUser, error: authError });
+          if (redirectTarget) {
+            router.replace(redirectTarget);
+          }
+          return;
+        }
+
+        // Check if user has admin role
+        const adminUser = await checkUserRole('admin');
+
+        if (!adminUser) {
+          const dbUser = await userService.getById(authUser.id);
+          if (dbUser) {
+            const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
+            const primaryRole = getPrimaryRole(dbUser.role);
+
+            switch (primaryRole) {
+              case 'organizer':
+                router.replace('/dashboard/organisator');
+                break;
+              case 'guide':
+                router.replace('/dashboard/guide');
+                break;
+              case 'pilgrim':
+                router.replace('/dashboard/pilgrim');
+                break;
+              default:
+                router.replace('/login');
+            }
+          } else {
+            router.replace('/login');
+          }
+          return;
+        }
+      } catch {
+        router.replace('/login');
+      } finally {
+        setLoading(false);
+      }
+    };
+    getUser();
+  }, [router]);
+
+  const {
+    data: financeResponse,
+    isPending: dataLoading,
+    error: financeError,
+  } = useAdminFinance({ month: selectedMonth, year: selectedYear });
+  const financeData = extractFinanceData(financeResponse);
+  const error = getFinanceErrorMessage(financeError);
+
+  const updateInvoiceStatusMutation = useUpdateInvoiceStatus();
+
+  // Update URL when month/year changes
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('month', String(selectedMonth));
+    params.set('year', String(selectedYear));
+    router.replace(`/dashboard/admin/finance?${params.toString()}`, { scroll: false });
+  }, [selectedMonth, selectedYear, router, searchParams]);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('nl-NL', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(amount);
+  };
+
+  const handleStatusChange = async (organizationId: string, newStatus: 'open' | 'paid') => {
+    const updateKey = `${organizationId}-${selectedMonth}-${selectedYear}`;
+    setUpdatingStatus(updateKey);
+
+    try {
+      const result = await updateInvoiceStatusMutation.mutateAsync({
+        organizationId,
+        month: selectedMonth,
+        year: selectedYear,
+        newStatus,
+      });
+
+      if (!result.success) {
+        alert(result.message || 'Fout bij het bijwerken van de status');
+      }
+    } catch {
+      alert('Er is een fout opgetreden bij het bijwerken van de status');
+    } finally {
+      setUpdatingStatus(null);
+    }
+  };
+
+  // Generate year options (current year and previous 2 years)
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 3 }, (_, i) => currentYear - i);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <AdminHeader currentPage="finance" />
+        <PageContainer>
+          <div className="text-center text-gray-600">Laden...</div>
+        </PageContainer>
+      </div>
+    );
+  }
+
+  const columns = [
+    {
+      header: 'Bedrijf',
+      render: (item: FinanceData) => (
+        <span className="font-medium text-gray-900">{item.company_name}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Boekingen',
+      render: (item: FinanceData) => <span className="text-gray-900">{item.aantal_boekingen}</span>,
+      className: 'text-left',
+    },
+    {
+      header: 'Pelgrims',
+      render: (item: FinanceData) => <span className="text-gray-900">{item.aantal_pelgrims}</span>,
+      className: 'text-left',
+    },
+    {
+      header: 'Vaste Kosten',
+      render: (item: FinanceData) => (
+        <span className="text-gray-900 tabular-nums">{formatCurrency(item.vaste_kosten)}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Variabele Kosten',
+      render: (item: FinanceData) => (
+        <span className="text-gray-900 tabular-nums">{formatCurrency(item.variabele_kosten)}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Totaal',
+      render: (item: FinanceData) => (
+        <span className="font-medium text-gray-900 tabular-nums">
+          {formatCurrency(item.totaal_bedrag)}
+        </span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Status',
+      render: (item: FinanceData) => {
+        const updateKey = `${item.organization_id}-${selectedMonth}-${selectedYear}`;
+        const isUpdating = updatingStatus === updateKey;
+
+        return (
+          <div className="mx-auto flex items-center justify-center gap-2">
+            <select
+              value={item.invoice_status}
+              onChange={(e) =>
+                handleStatusChange(item.organization_id, e.target.value as 'open' | 'paid')
+              }
+              disabled={isUpdating}
+              onClick={(e) => e.stopPropagation()}
+              className={`cursor-pointer rounded-lg border-2 px-3 py-2 text-center text-base font-medium transition-colors focus:ring-2 focus:ring-offset-1 focus:outline-none ${
+                item.invoice_status === 'paid'
+                  ? 'border-green-500 bg-white text-green-700 hover:bg-green-50 focus:ring-green-400'
+                  : 'border-red-500 bg-white text-red-700 hover:bg-red-50 focus:ring-red-400'
+              } ${isUpdating ? 'cursor-not-allowed opacity-50' : ''}`}
+            >
+              <option value="open">Onbetaald</option>
+              <option value="paid">Betaald</option>
+            </select>
+            {isUpdating && (
+              <div className="inline-block h-4 w-4 animate-spin rounded-full border-b-2 border-yellow-400"></div>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <AdminHeader currentPage="finance" />
+
+      <PageContainer>
+        {/* Header Section */}
+        <div className="mb-6 flex items-center justify-between">
+          <PageTitle title="Maandoverzicht" />
+
+          {/* Month/Year Selector */}
+          <div className="flex items-center gap-3">
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(parseInt(e.target.value, 10))}
+              className="cursor-pointer rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 shadow-sm focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
+            >
+              {MONTHS.map((month) => (
+                <option key={month.value} value={month.value}>
+                  {month.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
+              className="cursor-pointer rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 shadow-sm focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
+            >
+              {yearOptions.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
+            <p className="text-sm text-red-800">{error}</p>
+          </div>
+        )}
+
+        {/* Finance Table */}
+        {dataLoading && (
+          <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
+            Laden...
+          </div>
+        )}
+        {!dataLoading && financeData.length === 0 && (
+          <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
+            Geen data beschikbaar voor deze periode.
+          </div>
+        )}
+        {!dataLoading && financeData.length > 0 && (
+          <DashboardTable
+            data={financeData}
+            columns={columns}
+            loading={dataLoading}
+            getRowId={(item: FinanceData) => item.organization_id}
+            showActionColumn={false}
+          />
+        )}
+      </PageContainer>
+    </div>
+  );
+}
+
+export default function FinancePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      }
+    >
+      <FinanceContent />
+    </Suspense>
+  );
+}

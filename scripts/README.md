@@ -1,84 +1,43 @@
 # Scripts Directory
 
-This directory contains utility scripts for managing the Rihlaah MVP application.
+Platform tooling scripts for rihlaah-platform. Database and backend utility
+scripts have been moved to `rihlaah-backend/scripts/`.
 
-## Available Scripts
+## Platform Tooling Scripts
 
-### delete-trip-schedule.js
+### check-folder-limits.py
 
-Deletes all activities (reisschema) for a specific trip, allowing you to regenerate the schedule with updated data.
-
-**Usage:**
-
-```bash
-node scripts/delete-trip-schedule.js <tripId>
-```
-
-**Examples:**
+Validates folder structure rules: max files per folder and naming conventions.
 
 ```bash
-# Delete schedule for a specific trip
-node scripts/delete-trip-schedule.js 5f4790a3-1882-424c-8e15-a00527aa2c27
-
-# Or make it executable and run directly
-chmod +x scripts/delete-trip-schedule.js
-./scripts/delete-trip-schedule.js 5f4790a3-1882-424c-8e15-a00527aa2c27
+python3 scripts/check-folder-limits.py           # warn mode (default)
+python3 scripts/check-folder-limits.py --strict  # exit 1 on violations (Phase 5+)
 ```
 
-**Features:**
+Rules checked:
 
-- ✅ Validates trip ID format (UUID)
-- ✅ Checks if trip exists before deletion
-- ✅ Shows existing activities before deletion
-- ✅ Provides clear success/error messages
-- ✅ Uses service role key to bypass RLS
-- ✅ Safe deletion with confirmation of what's being deleted
+- Max 15 source files per folder (12 for ui/, forms/, layout/, modals/, dashboard/)
+- `.tsx` component files in `components/` → PascalCase
+- `.ts` utility files in `lib/` and `utils/` → kebab-case
 
-**Use Cases:**
+### folderStructure.mjs
 
-- 🧪 Testing schedule generation with different data
-- 🔄 Resetting a trip's schedule after data updates
-- 🐛 Debugging schedule-related issues
-- 🧹 Cleaning up test data
+ESLint plugin config for `eslint-plugin-project-structure`. Imported by
+`eslint.config.mjs`. Enforces naming conventions across components/, lib/,
+utils/, hooks/, emails/.
 
-**Requirements:**
+### check-coverage.mjs
 
-- Node.js environment
-- Valid `.env` file with Supabase credentials:
-  - `NEXT_PUBLIC_SUPABASE_URL`
-  - `SUPABASE_SERVICE_ROLE_KEY`
+Test coverage reporting helper. Used in CI to validate coverage thresholds.
 
-**Setup:**
+---
 
-1. Create a `.env` file in the project root
-2. Add your Supabase credentials:
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-   ```
-3. Find these values in your Supabase project:
-   - **Project URL**: Settings > API > Project URL
-   - **Service Role Key**: Settings > API > service_role key (secret)
+## Backend Scripts
 
-**Finding Trip IDs:**
-Trip IDs can be found in the URL when viewing a trip in the dashboard:
+All database operations, backup utilities, and data cleanup scripts are now
+in `rihlaah-backend/scripts/`. See that repo for:
 
-```
-/dashboard/organisator/reizen/[tripId]
-```
-
-## Environment Setup
-
-Make sure your `.env` file contains the required Supabase credentials:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-```
-
-## Safety Notes
-
-- ⚠️ This script permanently deletes activities from the database
-- 🔒 Uses service role key to bypass Row Level Security
-- 🎯 Only deletes activities for the specified trip ID
-- 📋 Always shows what will be deleted before proceeding
+- `create-full-backup.sh`, `create_database_dump.sh`, `verify-backup.sh`
+- `delete-*` data cleanup scripts
+- `execute-sql-script.js`
+- `test-edge-function.sh`
