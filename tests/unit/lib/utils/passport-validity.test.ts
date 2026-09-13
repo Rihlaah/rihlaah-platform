@@ -4,39 +4,36 @@ import {
   findFutureTripsWithInsufficientPassport,
   formatDutchDate,
   isPassportValidForTrip,
-  PASSPORT_VALIDITY_MONTHS_AFTER_TRIP,
   requiredPassportExpiryDate,
   type TripDateRange,
 } from '@/lib/utils/passport-validity';
 
-describe('PASSPORT_VALIDITY_MONTHS_AFTER_TRIP', () => {
-  it('is 6 months', () => {
-    expect(PASSPORT_VALIDITY_MONTHS_AFTER_TRIP).toBe(6);
-  });
-});
+// Local-calendar YYYY-MM-DD, so assertions read as dates instead of as
+// zero-indexed month numbers.
+function toIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 describe('requiredPassportExpiryDate', () => {
   it('adds 6 calendar months to the trip end date', () => {
     const required = requiredPassportExpiryDate('2026-06-10');
-    expect(required.getFullYear()).toBe(2026);
-    expect(required.getMonth()).toBe(11); // December (0-indexed)
-    expect(required.getDate()).toBe(10);
+    expect(toIsoDate(required)).toBe('2026-12-10');
   });
 
   it('handles month-length overflow (31 August)', () => {
     const required = requiredPassportExpiryDate('2026-08-31');
     // Feb 2027 has 28 days, so setMonth overflows into March 3rd — this
     // mirrors the existing inline implementations' behavior exactly.
-    expect(required.getFullYear()).toBe(2027);
-    expect(required.getMonth()).toBe(2); // March (0-indexed)
-    expect(required.getDate()).toBe(3);
+    expect(toIsoDate(required)).toBe('2027-03-03');
   });
 
   it('accepts a Date instance without mutating it', () => {
-    const tripEnd = new Date(2026, 5, 10); // 10 June 2026
+    const tripEnd = new Date('2026-06-10T00:00:00');
     const required = requiredPassportExpiryDate(tripEnd);
-    expect(tripEnd.getMonth()).toBe(5); // untouched
-    expect(required.getMonth()).toBe(11);
+    expect(toIsoDate(tripEnd)).toBe('2026-06-10'); // untouched
+    expect(toIsoDate(required)).toBe('2026-12-10');
   });
 });
 
@@ -133,6 +130,6 @@ describe('findFutureTripsWithInsufficientPassport', () => {
 
 describe('formatDutchDate', () => {
   it('formats a date using long Dutch month names', () => {
-    expect(formatDutchDate(new Date(2026, 0, 15))).toBe('15 januari 2026');
+    expect(formatDutchDate(new Date('2026-01-15T00:00:00'))).toBe('15 januari 2026');
   });
 });
