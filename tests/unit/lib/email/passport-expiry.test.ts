@@ -1,3 +1,4 @@
+import { render } from '@react-email/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -88,5 +89,59 @@ describe('sendBrandedPassportExpiryAlert', () => {
     await expect(sendBrandedPassportExpiryAlert(baseParams)).resolves.toBeUndefined();
     expect(logEmailToDBMock).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
+  });
+
+  it('does not render the self-service update link when updateLink is not provided', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'msg-2' }, error: null });
+
+    const { sendBrandedPassportExpiryAlert } = await import('@/lib/email/passport-expiry');
+    await sendBrandedPassportExpiryAlert(baseParams);
+
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.subject).toBe('Actie vereist: paspoort verloopt te vroeg voor Umrah 2026');
+    expect(logEmailToDBMock).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'passport_expiry_alert' }),
+    );
+
+    const html = await render(call.react);
+    expect(html).not.toContain('Paspoortgegevens bijwerken');
+    expect(html).toContain('Zodra u een nieuw paspoort heeft');
+  });
+
+  it('renders the update link button and expiry note when updateLink is provided', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'msg-3' }, error: null });
+
+    const { sendBrandedPassportExpiryAlert } = await import('@/lib/email/passport-expiry');
+    await sendBrandedPassportExpiryAlert({
+      ...baseParams,
+      updateLink: 'https://app.rihlaah.com/passport-update/token-abc',
+      linkExpiresText: 'over 2 dagen',
+    });
+
+    const call = resendSendMock.mock.calls[0]![0];
+    const html = await render(call.react);
+    expect(html).toContain('https://app.rihlaah.com/passport-update/token-abc');
+    expect(html).toContain('Paspoortgegevens bijwerken');
+    expect(html).toContain('De link verloopt');
+    expect(html).toContain('over 2 dagen');
+  });
+
+  it('uses the reminder subject and category when variant is reminder', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'msg-4' }, error: null });
+
+    const { sendBrandedPassportExpiryAlert } = await import('@/lib/email/passport-expiry');
+    await sendBrandedPassportExpiryAlert({ ...baseParams, variant: 'reminder' });
+
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.subject).toBe('Herinnering: werk uw paspoortgegevens bij voor Umrah 2026');
+    expect(logEmailToDBMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: 'Herinnering: werk uw paspoortgegevens bij voor Umrah 2026',
+        category: 'passport_update_reminder',
+      }),
+    );
+
+    const html = await render(call.react);
+    expect(html).toContain('Herinnering: paspoort bijwerken');
   });
 });

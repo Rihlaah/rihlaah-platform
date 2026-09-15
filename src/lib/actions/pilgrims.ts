@@ -1,6 +1,7 @@
 'use server';
 
 import { updatePilgrimDocumentStatus as updateDocStatus } from '@/lib/services/pilgrim/document-status-service';
+import { resendPassportUpdateLinkForOrganizer as resendPassportLink } from '@/lib/services/pilgrim/passport-update-resend-service';
 import { resetPilgrimPassword as resetPassword } from '@/lib/services/pilgrim/password-reset-service';
 import {
   computeWindowStatus as computeWindow,
@@ -14,6 +15,10 @@ export async function resetPilgrimPassword(pilgrimId: string) {
 
 export async function reinvitePilgrim(pilgrimId: string) {
   return reinvite(pilgrimId);
+}
+
+export async function resendPassportUpdateLink(pilgrimId: string) {
+  return resendPassportLink(pilgrimId);
 }
 
 export async function computeWindowStatus(pilgrimId: string) {

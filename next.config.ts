@@ -2,43 +2,6 @@ import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
 import type { NextConfig } from 'next';
 
-const isDev = process.env.NODE_ENV === 'development';
-const isVercelPreview = process.env.VERCEL_ENV === 'preview';
-const allowsVercelToolbar = isDev || isVercelPreview;
-
-const vercelToolbarHost = allowsVercelToolbar ? ' https://vercel.live' : '';
-const vercelToolbarImgHosts = allowsVercelToolbar ? ' https://vercel.live https://vercel.com' : '';
-const vercelToolbarFontHosts = allowsVercelToolbar
-  ? ' https://vercel.live https://assets.vercel.com'
-  : '';
-const vercelToolbarConnectHosts = allowsVercelToolbar
-  ? ' https://vercel.live https://*.pusher.com wss://*.pusher.com'
-  : '';
-const devLocalSupabaseHosts = isDev
-  ? ' http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321'
-  : '';
-
-// Card #156: the browser Sentry SDK (src/instrumentation-client.ts) posts
-// error events straight to Sentry's ingest endpoint. Only relax the CSP when
-// a DSN is actually configured for this build, so environments without
-// Sentry keep the tighter policy unchanged.
-const sentryConnectHosts = process.env.NEXT_PUBLIC_SENTRY_DSN
-  ? ' https://*.sentry.io https://*.ingest.sentry.io'
-  : '';
-
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${vercelToolbarHost} https://www.googletagmanager.com`,
-  `style-src 'self' 'unsafe-inline'${vercelToolbarHost}`,
-  `img-src 'self' data: blob: https://*.supabase.co${vercelToolbarImgHosts} https://*.google-analytics.com`,
-  `font-src 'self' data:${vercelToolbarFontHosts}`,
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com`,
-  `frame-src 'self'${vercelToolbarHost}`,
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join('; ');
-
 const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
@@ -82,7 +45,12 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
           },
-          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          // Content-Security-Policy is NOT set here: it carries a per-request
+          // nonce and is built in src/middleware.ts. headers() can only emit one
+          // fixed value for every response, which is what forced 'unsafe-inline'
+          // (ZAP alert 10055). Static assets under /_next/static are outside the
+          // middleware matcher and get no CSP, which is correct — a policy on a
+          // subresource governs nothing, and ZAP only inspects HTML responses.
           // ZAP baseline rule 90004: opt every document into cross-origin
           // isolation. `same-origin` COOP is safe here because the only
           // `window.open` callers open same-origin blob: URLs, which stay in

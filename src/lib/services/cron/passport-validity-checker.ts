@@ -1,8 +1,14 @@
+import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { buildDateWindow } from './cron-date-utils';
 
 import type { CheckerResult } from './overdue-payments-checker';
+
+export interface PassportCheckerResult extends CheckerResult {
+  linksSent?: number;
+  linksSkipped?: number;
+}
 
 const PASSPORT_CHECK_WINDOW_DAYS = 14;
 const PASSPORT_VALIDITY_MONTHS_AFTER_TRIP = 6;
@@ -139,22 +145,36 @@ async function createPassportAlert(trip: TripRecord, pilgrim: PilgrimRecord): Pr
   return true;
 }
 
-async function processPilgrimPassportCheck(
+interface LinkOutcome {
+  linkSent: boolean;
+  linkSkipped: boolean;
+}
+
+interface PilgrimCheckOutcome extends LinkOutcome {
+  alert: 'created' | 'skipped' | 'ignored';
+}
+
+const NO_LINK: LinkOutcome = { linkSent: false, linkSkipped: false };
+
+// The self-service link is only useful when the expiry date itself is the
+// problem; a missing passport document cannot be fixed by updating the date.
+export async function trySendPassportUpdateLink(
+  pilgrimId: string,
+  tripId: string,
+): Promise<LinkOutcome> {
+  try {
+    const outcome = await sendPassportUpdateLink({ pilgrimId, tripId, reuseActiveToken: true });
+    return { linkSent: outcome.sent, linkSkipped: !outcome.sent };
+  } catch (error) {
+    console.error('[passport-validity-checker] passport update link failed:', error);
+    return { linkSent: false, linkSkipped: true };
+  }
+}
+
+async function resolvePassportAlert(
   trip: TripRecord,
   pilgrim: PilgrimRecord,
-  requiredPassportExpiry: Date,
 ): Promise<'created' | 'skipped' | 'ignored'> {
-  const issues = collectPassportIssues(pilgrim, requiredPassportExpiry);
-
-  const hasDocument = await pilgrimHasPassportDocument(pilgrim.id);
-  if (!hasDocument) {
-    issues.push('Paspoort document ontbreekt in documenten');
-  }
-
-  if (issues.length === 0) {
-    return 'ignored';
-  }
-
   const alreadyAlerted = await hasExistingPassportAlert(trip.id, pilgrim.id);
   if (alreadyAlerted) {
     return 'skipped';
@@ -164,42 +184,127 @@ async function processPilgrimPassportCheck(
   return created ? 'created' : 'ignored';
 }
 
-async function processTripPassportChecks(
+async function processPilgrimPassportCheck(
   trip: TripRecord,
-): Promise<{ created: number; skipped: number; checked: number }> {
+  pilgrim: PilgrimRecord,
+  requiredPassportExpiry: Date,
+): Promise<PilgrimCheckOutcome> {
+  const expiryIssues = collectPassportIssues(pilgrim, requiredPassportExpiry);
+  const issues = [...expiryIssues];
+
+  const hasDocument = await pilgrimHasPassportDocument(pilgrim.id);
+  if (!hasDocument) {
+    issues.push('Paspoort document ontbreekt in documenten');
+  }
+
+  if (issues.length === 0) {
+    return { alert: 'ignored', ...NO_LINK };
+  }
+
+  const alert = await resolvePassportAlert(trip, pilgrim);
+  const link =
+    expiryIssues.length > 0 ? await trySendPassportUpdateLink(pilgrim.id, trip.id) : NO_LINK;
+  return { alert, ...link };
+}
+
+interface TripCheckTotals {
+  created: number;
+  skipped: number;
+  checked: number;
+  linksSent: number;
+  linksSkipped: number;
+}
+
+function emptyTripTotals(checked: number): TripCheckTotals {
+  return { created: 0, skipped: 0, checked, linksSent: 0, linksSkipped: 0 };
+}
+
+function addOutcome(totals: TripCheckTotals, outcome: PilgrimCheckOutcome): void {
+  if (outcome.alert === 'created') {
+    totals.created++;
+  }
+  if (outcome.alert === 'skipped') {
+    totals.skipped++;
+  }
+  if (outcome.linkSent) {
+    totals.linksSent++;
+  }
+  if (outcome.linkSkipped) {
+    totals.linksSkipped++;
+  }
+}
+
+async function accumulatePilgrimCheck(params: {
+  trip: TripRecord;
+  pilgrim: PilgrimRecord;
+  requiredPassportExpiry: Date;
+  totals: TripCheckTotals;
+}): Promise<void> {
+  try {
+    const outcome = await processPilgrimPassportCheck(
+      params.trip,
+      params.pilgrim,
+      params.requiredPassportExpiry,
+    );
+    addOutcome(params.totals, outcome);
+  } catch {
+    // intentionally ignored
+  }
+}
+
+async function processTripPassportChecks(trip: TripRecord): Promise<TripCheckTotals> {
   const tripPilgrims = await fetchTripPilgrims(trip.id);
+  const totals = emptyTripTotals(tripPilgrims.length);
   if (tripPilgrims.length === 0) {
-    return { created: 0, skipped: 0, checked: 0 };
+    return totals;
   }
 
   const requiredPassportExpiry = buildRequiredPassportExpiry(trip.end_date);
 
-  let created = 0;
-  let skipped = 0;
-
   for (const row of tripPilgrims) {
-    const pilgrim = row.pilgrim;
-    if (!pilgrim) {
+    if (!row.pilgrim) {
       continue;
     }
+    await accumulatePilgrimCheck({ trip, pilgrim: row.pilgrim, requiredPassportExpiry, totals });
+  }
 
+  return totals;
+}
+
+function mergeTotals(totals: TripCheckTotals, partial: TripCheckTotals): void {
+  totals.created += partial.created;
+  totals.skipped += partial.skipped;
+  totals.checked += partial.checked;
+  totals.linksSent += partial.linksSent;
+  totals.linksSkipped += partial.linksSkipped;
+}
+
+async function accumulateTripTotals(trips: TripRecord[]): Promise<TripCheckTotals> {
+  const totals = emptyTripTotals(0);
+
+  for (const trip of trips) {
     try {
-      const outcome = await processPilgrimPassportCheck(trip, pilgrim, requiredPassportExpiry);
-      if (outcome === 'created') {
-        created++;
-      }
-      if (outcome === 'skipped') {
-        skipped++;
-      }
+      mergeTotals(totals, await processTripPassportChecks(trip));
     } catch {
       // intentionally ignored
     }
   }
 
-  return { created, skipped, checked: tripPilgrims.length };
+  return totals;
 }
 
-export async function checkPassportValidity(): Promise<CheckerResult> {
+function buildPassportCheckerResult(totals: TripCheckTotals): PassportCheckerResult {
+  return {
+    success: true,
+    alertsCreated: totals.created,
+    alertsSkipped: totals.skipped,
+    checked: totals.checked,
+    linksSent: totals.linksSent,
+    linksSkipped: totals.linksSkipped,
+  };
+}
+
+export async function checkPassportValidity(): Promise<PassportCheckerResult> {
   const { todayString, futureString } = buildDateWindow(PASSPORT_CHECK_WINDOW_DAYS);
 
   const trips = await fetchUpcomingTrips(todayString, futureString);
@@ -207,23 +312,8 @@ export async function checkPassportValidity(): Promise<CheckerResult> {
     return { success: false, error: 'Failed to fetch trips', alertsCreated: 0 };
   }
   if (trips.length === 0) {
-    return { success: true, alertsCreated: 0, checked: 0 };
+    return { success: true, alertsCreated: 0, checked: 0, linksSent: 0, linksSkipped: 0 };
   }
 
-  let alertsCreated = 0;
-  let alertsSkipped = 0;
-  let pilgrimsChecked = 0;
-
-  for (const trip of trips) {
-    try {
-      const { created, skipped, checked } = await processTripPassportChecks(trip);
-      alertsCreated += created;
-      alertsSkipped += skipped;
-      pilgrimsChecked += checked;
-    } catch {
-      // intentionally ignored
-    }
-  }
-
-  return { success: true, alertsCreated, alertsSkipped, checked: pilgrimsChecked };
+  return buildPassportCheckerResult(await accumulateTripTotals(trips));
 }
