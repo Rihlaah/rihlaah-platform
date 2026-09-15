@@ -18,6 +18,7 @@ const PUBLIC_PATHS = [
   '/auth',
   '/booking',
   '/book',
+  '/pelgrim/update-passport',
   '/pay',
   '/api/booking',
   '/_next',

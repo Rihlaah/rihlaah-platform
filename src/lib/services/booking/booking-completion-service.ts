@@ -1,6 +1,7 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
+import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -17,6 +18,7 @@ import type {
   ProcessCompletionResult,
 } from './booking-types';
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
 // --- Main entry point ---
 
@@ -984,7 +986,39 @@ async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Pr
     tripName: input.tripName,
   });
 
-  await sendPassportExpiryEmail({ input, pilgrimName, expiryDate });
+  await deliverPassportExpiryNotice({ input, pilgrimName, expiryDate });
+}
+
+async function trySendPassportUpdateLink(
+  input: PilgrimActivationInput,
+): Promise<SendPassportUpdateLinkOutcome | null> {
+  if (!input.pilgrim.pilgrim_id) {
+    return null;
+  }
+  try {
+    return await sendPassportUpdateLink({
+      pilgrimId: input.pilgrim.pilgrim_id,
+      tripId: input.tripId || null,
+    });
+  } catch (error) {
+    console.error('[booking-completion] passport update link failed:', error);
+    return null;
+  }
+}
+
+// The self-service link replaces the plain alert email. When no link could be
+// sent (no recipient, no failing trip, unknown pilgrim, or an unexpected
+// failure) the pilgrim still gets the alert email they got before.
+async function deliverPassportExpiryNotice(params: {
+  input: PilgrimActivationInput;
+  pilgrimName: string;
+  expiryDate: string;
+}): Promise<void> {
+  const outcome = await trySendPassportUpdateLink(params.input);
+  if (outcome && (outcome.sent || outcome.reason === 'active_token_exists')) {
+    return;
+  }
+  await sendPassportExpiryEmail(params);
 }
 
 function formatDateNL(iso: string): string {

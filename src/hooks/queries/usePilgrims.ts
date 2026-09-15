@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import {
   reinvitePilgrim,
+  resendPassportUpdateLink,
   resetPilgrimPassword,
   updatePilgrimDocumentStatus,
   updatePilgrimUserStatus,
@@ -473,6 +474,13 @@ export function useReinvitePilgrim() {
   return useMutation({
     mutationFn: (pilgrimId: string) => reinvitePilgrim(pilgrimId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
+  });
+}
+
+/** Revoke any existing passport-update link and send a fresh one. */
+export function useResendPassportUpdateLink() {
+  return useMutation({
+    mutationFn: (pilgrimId: string) => resendPassportUpdateLink(pilgrimId),
   });
 }
 

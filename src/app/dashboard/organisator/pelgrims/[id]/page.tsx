@@ -14,6 +14,7 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -43,6 +44,7 @@ import {
   usePilgrimRelationships,
   usePilgrimTrips,
   useReinvitePilgrim,
+  useResendPassportUpdateLink,
   useResetPilgrimPassword,
   useUpdatePilgrim,
   useUpdatePilgrimNote,
@@ -67,6 +69,20 @@ interface TravelRecord {
   start_date: string;
   end_date: string;
   status: string;
+}
+
+/** Whether the pilgrim's passport falls short for any non-cancelled future trip. */
+function hasInsufficientPassportForFutureTrips(
+  travels: TravelRecord[],
+  passportExpiryDate: string | null,
+): boolean {
+  const activeTravels = travels.filter((travel) => travel.status !== 'cancelled');
+  return (
+    findFutureTripsWithInsufficientPassport({
+      trips: activeTravels,
+      passportExpiryDate,
+    }).length > 0
+  );
 }
 
 interface BookingRecord {
@@ -920,6 +936,35 @@ function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFie
   );
 }
 
+interface ResendPassportLinkButtonProps {
+  isSending: boolean;
+  onResend: () => void;
+}
+
+function ResendPassportLinkButton({ isSending, onResend }: ResendPassportLinkButtonProps) {
+  return (
+    <span className="group relative inline-block">
+      <button
+        type="button"
+        onClick={onResend}
+        disabled={isSending}
+        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isSending ? 'Bezig...' : 'Opnieuw versturen'}
+      </button>
+      <TooltipText>Stuurt de pelgrim een nieuwe link om het paspoort bij te werken</TooltipText>
+    </span>
+  );
+}
+
+interface ReisdocumentenSectionProps extends SectionEditProps {
+  pilgrim: Pilgrim;
+  showResendPassportLink: boolean;
+  isResendingPassportLink: boolean;
+  passportUpdateMessage: StatusMessage | null;
+  onResendPassportLink: () => void;
+}
+
 function ReisdocumentenSection({
   pilgrim,
   editingSection,
@@ -928,7 +973,11 @@ function ReisdocumentenSection({
   onEdit,
   onSave,
   onCancel,
-}: SectionEditProps & { pilgrim: Pilgrim }) {
+  showResendPassportLink,
+  isResendingPassportLink,
+  passportUpdateMessage,
+  onResendPassportLink,
+}: ReisdocumentenSectionProps) {
   const isEditing = editingSection === 'documenten';
 
   return (
@@ -937,9 +986,16 @@ function ReisdocumentenSection({
         <div className="flex items-center space-x-3">
           <SectionTitle title="Reis- en documentinformatie" />
           {!isEditing && <EditButton onClick={() => onEdit('documenten')} />}
+          {!isEditing && showResendPassportLink && (
+            <ResendPassportLinkButton
+              isSending={isResendingPassportLink}
+              onResend={onResendPassportLink}
+            />
+          )}
         </div>
         {isEditing && <SectionSaveControls onSave={onSave} onCancel={onCancel} />}
       </div>
+      <ActionMessageBanner message={passportUpdateMessage} />
       <ReisDocFields
         pilgrim={pilgrim}
         isEditing={isEditing}
@@ -2440,6 +2496,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [passportUpdateMessage, setPassportUpdateMessage] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Close note action menu on outside click
   useEffect(() => {
@@ -2485,6 +2545,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const isWindowOpen = reinviteWindow.isWindowOpen;
   const reinviteAvailableFrom = reinviteWindow.availableFrom;
+  const showResendPassportLink = hasInsufficientPassportForFutureTrips(
+    travels,
+    pilgrim?.passport_expiry_date ?? null,
+  );
 
   const updatePilgrimMutation = useUpdatePilgrim();
   const deletePilgrimMutation = useDeletePilgrim();
@@ -2494,6 +2558,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const deleteNoteMutation = useDeletePilgrimNote();
   const updateUserStatusMutation = useUpdatePilgrimUserStatus();
   const reinviteMutation = useReinvitePilgrim();
+  const resendPassportUpdateLinkMutation = useResendPassportUpdateLink();
   const resetPasswordMutation = useResetPilgrimPassword();
   const overwriteDocumentMutation = useOverwritePilgrimDocument();
   const deleteDocumentMutation = useDeletePilgrimDocument();
@@ -2516,6 +2581,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const uploadingDocument = documentUploadMutation.isPending;
   const isResettingPassword = resetPasswordMutation.isPending;
   const isReinviting = reinviteMutation.isPending;
+  const isResendingPassportLink = resendPassportUpdateLinkMutation.isPending;
 
   useDashboardGuard();
 
@@ -2731,6 +2797,26 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       }
     } catch {
       setReinviteMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
+    }
+  };
+
+  const handleResendPassportUpdateLink = async () => {
+    if (!pilgrimId) {
+      return;
+    }
+
+    setPassportUpdateMessage(null);
+
+    try {
+      const result = await resendPassportUpdateLinkMutation.mutateAsync(pilgrimId);
+
+      if (result.success) {
+        setPassportUpdateMessage({ type: 'success', message: result.message });
+      } else {
+        setPassportUpdateMessage({ type: 'error', message: result.message });
+      }
+    } catch {
+      setPassportUpdateMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
     }
   };
 
@@ -3005,6 +3091,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             onEdit={handleEditSection}
             onSave={handleSaveSection}
             onCancel={handleCancelEdit}
+            showResendPassportLink={showResendPassportLink}
+            isResendingPassportLink={isResendingPassportLink}
+            passportUpdateMessage={passportUpdateMessage}
+            onResendPassportLink={() => void handleResendPassportUpdateLink()}
           />
 
           {/* Documenten Section */}
