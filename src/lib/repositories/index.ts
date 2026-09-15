@@ -2,6 +2,19 @@ export { groupService } from './group-repository';
 export { guideService } from './guide-repository';
 export { organizationService, organizationWithOrganizersService } from './organization-repository';
 export { organizerService } from './organizer-repository';
+export { findMainBookerEmailForPilgrim } from './passport/main-booker-repository';
+export {
+  classifyPassportUpdateToken,
+  findPassportUpdateTokenById,
+  findPassportUpdateTokenByToken,
+  generatePassportUpdateToken,
+  parsePassportUpdateError,
+  PassportUpdateError,
+  revokePassportUpdateToken,
+  revokePassportUpdateTokensForPilgrim,
+  updatePilgrimPassportByToken,
+} from './passport/passport-update-token-repository';
+export { listTripsForPilgrim } from './passport/pilgrim-trip-repository';
 export { pilgrimService } from './pilgrim-repository';
 export { accommodationService } from './reference/accommodation-repository';
 export { airlineService } from './reference/airline-repository';

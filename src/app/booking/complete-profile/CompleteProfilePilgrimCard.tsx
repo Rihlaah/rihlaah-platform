@@ -10,7 +10,13 @@ import { personTypeByName } from '@/lib/services/booking/pricing/person-type-loo
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
+import PassportSection from './PassportSection';
+import { DateField, TextField } from './ProfileFormFields';
+
+import type { Settings } from './ProfileFormFields';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
+
+export type { Settings };
 
 export interface BookingPilgrim {
   id: string;
@@ -68,15 +74,6 @@ export interface PilgrimFormData {
   useMainBookerEmergencyContact: boolean;
 }
 
-export interface Settings {
-  primaryColor: string;
-  buttonColor: string;
-  backgroundColor: string;
-  headerBackgroundColor: string;
-  logoUrl: string | null;
-  secondaryColor: string;
-}
-
 interface PilgrimCardProps {
   pilgrim: BookingPilgrim;
   index: number;
@@ -122,43 +119,6 @@ function derivePilgrimTypeFallback(
   }
   const age = new Date().getFullYear() - new Date(pilgrim.birthdate).getFullYear();
   return age >= 18 ? 'Volwassene' : 'Kind';
-}
-
-function renderPassportUploadLabel(pilgrimFormData: PilgrimFormData) {
-  if (pilgrimFormData.passportUploading && pilgrimFormData.passportFile) {
-    return (
-      <span className="block max-w-[180px] truncate" title={pilgrimFormData.passportFile.name}>
-        Uploaden… {pilgrimFormData.passportFile.name}
-      </span>
-    );
-  }
-  if (pilgrimFormData.passportDocumentUrl) {
-    return '✓ Document geüpload';
-  }
-  if (pilgrimFormData.passportFile) {
-    return (
-      <span className="block max-w-[180px] truncate" title={pilgrimFormData.passportFile.name}>
-        ✓ {pilgrimFormData.passportFile.name}
-      </span>
-    );
-  }
-  return 'Bestand kiezen';
-}
-
-function formatIsoToDisplay(isoValue: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(isoValue)) {
-    const [year, month, day] = isoValue.split('-');
-    return `${day}-${month}-${year}`;
-  }
-  return isoValue;
-}
-
-function parseDisplayToIso(displayValue: string): string | null {
-  if (/^\d{2}-\d{2}-\d{4}$/.test(displayValue)) {
-    const [day, month, year] = displayValue.split('-');
-    return `${year}-${month}-${day}`;
-  }
-  return null;
 }
 
 function CompleteProfilePilgrimCardComponent({
@@ -277,10 +237,10 @@ function DocumentSections({ pilgrim, pilgrimData, settings, onUpdate }: Document
   return (
     <>
       <PassportSection
-        pilgrim={pilgrim}
-        pilgrimData={pilgrimData}
+        pilgrimId={pilgrim.id}
+        values={pilgrimData}
         settings={settings}
-        onUpdate={onUpdate}
+        onChange={(field, value) => onUpdate(pilgrim.id, field, value)}
       />
       <MedicalSection
         pilgrim={pilgrim}
@@ -465,75 +425,6 @@ function GenderField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
           />
           Vrouw
         </label>
-      </div>
-    </div>
-  );
-}
-
-interface TextFieldProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  settings: Settings;
-  required?: boolean;
-  type?: 'text' | 'email' | 'tel';
-}
-
-function TextField({ label, value, onChange, settings, required, type = 'text' }: TextFieldProps) {
-  return (
-    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-        style={{ borderColor: settings.buttonColor }}
-        required={required}
-      />
-    </div>
-  );
-}
-
-interface DateFieldProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  settings: Settings;
-  required?: boolean;
-}
-
-function DateField({ label, value, onChange, settings, required }: DateFieldProps) {
-  const displayValue = formatIsoToDisplay(value);
-
-  function handleMobileChange(rawValue: string) {
-    const isoValue = parseDisplayToIso(rawValue);
-    onChange(isoValue ?? rawValue);
-  }
-
-  return (
-    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">{label}</label>
-      <div className="w-full">
-        <input
-          type="date"
-          value={/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''}
-          onChange={(e) => onChange(e.target.value)}
-          className="hidden w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500 lg:block"
-          style={{ borderColor: settings.buttonColor }}
-          required={required}
-        />
-        <input
-          type="text"
-          placeholder="dd-mm-jjjj"
-          maxLength={10}
-          inputMode="numeric"
-          value={displayValue}
-          onChange={(e) => handleMobileChange(e.target.value)}
-          className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500 lg:hidden"
-          style={{ borderColor: settings.buttonColor }}
-          required={required}
-        />
       </div>
     </div>
   );
@@ -906,81 +797,6 @@ function EmergencyRelationField({ pilgrim, pilgrimData, settings, onUpdate }: Fi
         <option value="Vriend/Vriendin">Vriend/Vriendin</option>
         <option value="Anders">Anders</option>
       </select>
-    </div>
-  );
-}
-
-interface PassportSectionProps {
-  pilgrim: BookingPilgrim;
-  pilgrimData: PilgrimFormData;
-  settings: Settings;
-  onUpdate: (
-    pilgrimId: string,
-    field: keyof PilgrimFormData,
-    value: PilgrimFormData[keyof PilgrimFormData],
-  ) => void;
-}
-
-function PassportSection({ pilgrim, pilgrimData, settings, onUpdate }: PassportSectionProps) {
-  return (
-    <div>
-      <h3 className="mb-4 text-lg font-semibold text-gray-900">Paspoort</h3>
-      <div className="space-y-4">
-        <TextField
-          label="Paspoortnummer *"
-          value={pilgrimData.passportNumber || ''}
-          onChange={(val) => onUpdate(pilgrim.id, 'passportNumber', val)}
-          settings={settings}
-          required
-        />
-        <DateField
-          label="Vervaldatum *"
-          value={pilgrimData.passportExpiry || ''}
-          onChange={(val) => onUpdate(pilgrim.id, 'passportExpiry', val)}
-          settings={settings}
-          required
-        />
-        <PassportUploadField
-          pilgrim={pilgrim}
-          pilgrimData={pilgrimData}
-          settings={settings}
-          onUpdate={onUpdate}
-        />
-      </div>
-    </div>
-  );
-}
-
-function PassportUploadField({ pilgrim, pilgrimData, settings, onUpdate }: PassportSectionProps) {
-  return (
-    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">Kopie paspoort *</label>
-      <div className="relative">
-        <input
-          type="file"
-          accept="image/*,.pdf"
-          onChange={(e) => onUpdate(pilgrim.id, 'passportFile', e.target.files?.[0] || null)}
-          className="hidden"
-          id={`passport-upload-${pilgrim.id}`}
-        />
-        <label
-          htmlFor={`passport-upload-${pilgrim.id}`}
-          className="flex w-full cursor-pointer items-center justify-center rounded-lg border-2 px-4 py-3 font-semibold transition-colors hover:opacity-90"
-          style={{
-            borderColor: settings.buttonColor,
-            color: settings.buttonColor,
-            backgroundColor: 'transparent',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = settings.buttonColor + '15';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
-        >
-          {renderPassportUploadLabel(pilgrimData)}
-        </label>
-      </div>
     </div>
   );
 }

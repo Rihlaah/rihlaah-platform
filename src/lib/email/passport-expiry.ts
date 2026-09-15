@@ -15,13 +15,32 @@ export interface SendBrandedPassportExpiryAlertParams {
   branding: EmailBranding;
   bookingId?: string | null;
   organizationId?: string | null;
+  updateLink?: string;
+  variant?: 'alert' | 'reminder';
+  linkExpiresText?: string;
+}
+
+function buildSubjectAndCategory(
+  variant: 'alert' | 'reminder',
+  tripName: string,
+): { subject: string; category: string } {
+  if (variant === 'reminder') {
+    return {
+      subject: `Herinnering: werk uw paspoortgegevens bij voor ${tripName}`,
+      category: 'passport_update_reminder',
+    };
+  }
+  return {
+    subject: `Actie vereist: paspoort verloopt te vroeg voor ${tripName}`,
+    category: 'passport_expiry_alert',
+  };
 }
 
 export async function sendBrandedPassportExpiryAlert(
   params: SendBrandedPassportExpiryAlertParams,
 ): Promise<void> {
-  const { to, tripName, branding, bookingId, organizationId } = params;
-  const subject = `Actie vereist: paspoort verloopt te vroeg voor ${tripName}`;
+  const { to, tripName, branding, bookingId, organizationId, variant = 'alert' } = params;
+  const { subject, category } = buildSubjectAndCategory(variant, tripName);
 
   try {
     const result = await resend.emails.send({
@@ -39,7 +58,7 @@ export async function sendBrandedPassportExpiryAlert(
     await logEmailToDB({
       email: to,
       subject,
-      category: 'passport_expiry_alert',
+      category,
       bookingId,
       organizationId,
     });
