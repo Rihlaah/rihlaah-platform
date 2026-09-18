@@ -21,11 +21,22 @@ const geistMono = Geist_Mono({
   preload: false,
 });
 
+// Vercel sets VERCEL_ENV=production only for the promoted app.rihlaah.com
+// deployment. Develop and staging land as preview deployments, so they — and
+// local dev — get the TESTING mark, which makes the environment obvious from
+// the browser tab alone.
+const brandIcon =
+  process.env.VERCEL_ENV === 'production'
+    ? '/logos/rihlaah-icon.png'
+    : '/logos/rihlaah-icon-testing.png';
+
 export const metadata: Metadata = {
   title: 'Rihlaah',
   description: 'Your Rihlah, Guided with Sakinah',
   icons: {
-    icon: '/logos/r-logo.png?v=2',
+    icon: brandIcon,
+    shortcut: brandIcon,
+    apple: brandIcon,
   },
 };
 
