@@ -4123,7 +4123,7 @@ export default function TripDetailPage() {
                               columns={columns}
                               data={getCurrentPagePilgrims()}
                               onRowClick={(pilgrim) => {
-                                window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`;
+                                router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`);
                               }}
                               onSort={(field) => {
                                 if (
