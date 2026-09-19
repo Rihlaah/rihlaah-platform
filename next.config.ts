@@ -2,18 +2,52 @@ import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
 import type { NextConfig } from 'next';
 
+const SUPABASE_PUBLIC_STORAGE_PATH = '/storage/v1/object/public/**';
+
+/**
+ * Hosts `next/image` may load Supabase storage objects from.
+ *
+ * Card #260 put production on a custom domain (`api.rihlaah.com`), which the
+ * `*.supabase.co` wildcard does not match — and an unlisted host makes
+ * `next/image` answer 400, so every stored image disappears at once. The
+ * configured host is derived from the same env var the clients use, so the
+ * next domain change needs no edit here.
+ *
+ * The wildcard stays: dev and staging remain on the Supabase-provided host,
+ * and image URLs already written to the database still point there.
+ */
+function supabaseImagePatterns() {
+  const supabaseProvidedHost = {
+    protocol: 'https' as const,
+    hostname: '*.supabase.co',
+    pathname: SUPABASE_PUBLIC_STORAGE_PATH,
+  };
+
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!configuredUrl) {
+    return [supabaseProvidedHost];
+  }
+
+  try {
+    const { hostname } = new URL(configuredUrl);
+    if (hostname.endsWith('.supabase.co')) {
+      return [supabaseProvidedHost];
+    }
+    return [
+      supabaseProvidedHost,
+      { protocol: 'https' as const, hostname, pathname: SUPABASE_PUBLIC_STORAGE_PATH },
+    ];
+  } catch {
+    return [supabaseProvidedHost];
+  }
+}
+
 const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.supabase.co',
-        pathname: '/storage/v1/object/public/**',
-      },
-    ],
+    remotePatterns: supabaseImagePatterns(),
   },
   experimental: {
     serverActions: {
