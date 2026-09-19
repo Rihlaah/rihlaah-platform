@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 
@@ -69,5 +69,63 @@ describe('buildContentSecurityPolicy', () => {
   it('allows sonner to inject its stylesheet by hash', () => {
     // sonner has no nonce support, so the injected <style> is hash-allowed.
     expect(directive(policy, 'style-src')).toContain("'sha256-");
+  });
+});
+
+/**
+ * Card #260 moved production onto the custom domain `api.rihlaah.com`, which
+ * `*.supabase.co` does not match. A missing origin here is invisible in
+ * testing and total in production: the browser blocks every PostgREST call and
+ * the realtime socket, with only a console error to show for it.
+ */
+describe('buildContentSecurityPolicy with a configured Supabase origin', () => {
+  const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
+    vi.resetModules();
+  });
+
+  async function policyFor(supabaseUrl: string | undefined): Promise<string> {
+    if (supabaseUrl === undefined) {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    } else {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = supabaseUrl;
+    }
+    vi.resetModules();
+    const freshModule = await import('@/lib/security/content-security-policy');
+    return freshModule.buildContentSecurityPolicy('test-nonce');
+  }
+
+  it('allows the custom domain for API calls and the realtime socket', async () => {
+    const policy = await policyFor('https://api.rihlaah.com');
+
+    expect(directive(policy, 'connect-src')).toContain('https://api.rihlaah.com');
+    expect(directive(policy, 'connect-src')).toContain('wss://api.rihlaah.com');
+  });
+
+  it('allows the custom domain to serve storage images', async () => {
+    const policy = await policyFor('https://api.rihlaah.com');
+
+    expect(directive(policy, 'img-src')).toContain('https://api.rihlaah.com');
+  });
+
+  it('keeps the supabase.co wildcard so dev and staging are unaffected', async () => {
+    const policy = await policyFor('https://api.rihlaah.com');
+
+    expect(directive(policy, 'connect-src')).toContain('https://*.supabase.co');
+    expect(directive(policy, 'img-src')).toContain('https://*.supabase.co');
+  });
+
+  it('falls back to the wildcard alone when the URL is unset', async () => {
+    const policy = await policyFor(undefined);
+
+    expect(directive(policy, 'connect-src')).toContain('https://*.supabase.co');
+  });
+
+  it('does not throw on an unparseable URL', async () => {
+    const policy = await policyFor('not-a-url');
+
+    expect(directive(policy, 'connect-src')).toContain('https://*.supabase.co');
   });
 });

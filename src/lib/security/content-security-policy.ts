@@ -41,6 +41,43 @@ const sentryConnectHosts = process.env.NEXT_PUBLIC_SENTRY_DSN
   : '';
 
 /**
+ * The Supabase origin this build actually talks to, derived from the same env
+ * var the clients use rather than hardcoded.
+ *
+ * Card #260 moved production onto a custom domain (`api.rihlaah.com`), which
+ * the `*.supabase.co` wildcard below does NOT cover. A missing origin here
+ * fails silently and totally: the browser blocks every PostgREST call and the
+ * realtime socket, leaving only a console error. Deriving it means the next
+ * domain change needs no edit to this file.
+ *
+ * The wildcard stays alongside it: dev and staging remain on the
+ * Supabase-provided host, and storage URLs already written to the database
+ * still point there.
+ */
+function configuredSupabaseOrigin(): string {
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!configuredUrl) {
+    return '';
+  }
+  try {
+    return new URL(configuredUrl).origin;
+  } catch {
+    return '';
+  }
+}
+
+/** The `wss://` form of an `https://` origin, for the realtime socket. */
+function websocketOrigin(httpsOrigin: string): string {
+  return httpsOrigin.replace(/^https:/, 'wss:');
+}
+
+const supabaseOrigin = configuredSupabaseOrigin();
+const supabaseImgHost = supabaseOrigin ? ` ${supabaseOrigin}` : '';
+const supabaseConnectHosts = supabaseOrigin
+  ? ` ${supabaseOrigin} ${websocketOrigin(supabaseOrigin)}`
+  : '';
+
+/**
  * Inline `style` attributes cannot carry a nonce — only `<style>` elements can.
  * React writes them for any `style={{ … }}` prop, which the booking templates
  * and sonner's Toaster rely on, so they are allowed through `style-src-attr`.
@@ -99,9 +136,9 @@ export function buildContentSecurityPolicy(nonce: string): string {
     scriptSources(nonce),
     styleSources(nonce),
     STYLE_ATTRIBUTE_SOURCES,
-    `img-src 'self' data: blob: https://*.supabase.co${vercelToolbarImgHosts} https://*.google-analytics.com`,
+    `img-src 'self' data: blob: https://*.supabase.co${supabaseImgHost}${vercelToolbarImgHosts} https://*.google-analytics.com`,
     `font-src 'self' data:${vercelToolbarFontHosts}`,
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com`,
     `frame-src 'self'${vercelToolbarHost}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
