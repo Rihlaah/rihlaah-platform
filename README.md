@@ -1,44 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# rihlaah-platform
 
-## Automated Tasks
+The web app Rihlaah's customers use: the organization dashboard for managing
+trips, bookings and pilgrims, plus the public booking flow their own travellers
+go through.
 
-![Update Pilgrim Status](https://github.com/rihlaah/rihlaah-mvp/workflows/Update%20Pilgrim%20Status%20Daily%20Cronjob/badge.svg)
+**Stack:** Next.js 15 (App Router, Turbopack) · pnpm · Supabase
 
-- **Daily Pilgrim Status Update**: Automatically updates pilgrim statuses based on trip windows. Runs daily at 00:01 Europe/Amsterdam (23:01 UTC).
-  - See [GitHub Actions workflow](.github/workflows/update-pilgrim-status-cronjob.yml)
-  - Documentation: [GITHUB-ACTIONS-CRONJOB-PLAN.md](GITHUB-ACTIONS-CRONJOB-PLAN.md)
+## Environments
 
-## Getting Started
+Each branch is bound to its own hosts and its own Supabase project.
 
-First, run the development server:
+| Environment | Branch | App | Booking flow | Supabase |
+|---|---|---|---|---|
+| Develop (test) | `develop` | https://test.app.rihlaah.com | https://test.book.rihlaah.com | `xrbciziqiuxjadendhdg` |
+| Staging (acceptance) | `staging` | https://staging.app.rihlaah.com | https://staging.book.rihlaah.com | `wuvoglhagtozifrocfwy` |
+| Production | `main` | https://app.rihlaah.com | https://book.rihlaah.com | `wtukjbzgkimqfrotrneg` |
+
+Hosting is Vercel, project `rihlaah-platform` on team `rihlaah1`. Every push to
+a mapped branch deploys; pull requests get a preview URL.
+
+The bare `book.` host answers with a branded 404 by design — the booking flow
+is reached through an organization's own custom domain, or an org-scoped path.
+Custom domains are resolved by the middleware host rewrite.
+
+## Local development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev            # -> Supabase develop  (.env.dev)
+pnpm dev:local      # -> local Supabase    (.env.localdb)
+pnpm dev:staging    # -> Supabase staging  (.env.staging)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Runs on http://localhost:3000. Environment files are not in the repo — pull
+them from Vercel or ask a maintainer.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To point the app at a backend branch you are testing, start the local Supabase
+stack in `rihlaah-backend` first, then use `pnpm dev:local`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
+```bash
+pnpm lint                # eslint, zero warnings allowed
+pnpm format:check
+pnpm type-check
+pnpm test                # vitest
+pnpm test:e2e            # playwright
+pnpm check:folders       # folder-size and structure limits
+pnpm build
+```
 
-To learn more about Next.js, take a look at the following resources:
+CI runs the same set per branch (`ci-pr.yml`, `ci-develop.yml`,
+`ci-staging.yml`, `ci-main.yml`). Note that PRs which do not target `main`,
+`develop` or `staging` — stacked PRs, for instance — run no quality workflow,
+so gate those locally.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Related repos
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The schema and every edge function this app calls live in
+[rihlaah-backend](https://github.com/Rihlaah/rihlaah-backend). Deploy a backend
+change there first when a release needs both.
 
-## Deploy on Vercel
+## Contributing
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Branch off `develop`, keep commits small and single-purpose, and open a PR back
+to `develop`. See `CLAUDE.md` for the conventions this repo enforces.
