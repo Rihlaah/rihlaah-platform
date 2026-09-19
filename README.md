@@ -10,11 +10,11 @@ go through.
 
 Each branch is bound to its own hosts and its own Supabase project.
 
-| Environment | Branch | App | Booking flow | Supabase |
-|---|---|---|---|---|
-| Develop (test) | `develop` | https://test.app.rihlaah.com | https://test.book.rihlaah.com | `xrbciziqiuxjadendhdg` |
+| Environment          | Branch    | App                             | Booking flow                     | Supabase               |
+| -------------------- | --------- | ------------------------------- | -------------------------------- | ---------------------- |
+| Develop (test)       | `develop` | https://test.app.rihlaah.com    | https://test.book.rihlaah.com    | `xrbciziqiuxjadendhdg` |
 | Staging (acceptance) | `staging` | https://staging.app.rihlaah.com | https://staging.book.rihlaah.com | `wuvoglhagtozifrocfwy` |
-| Production | `main` | https://app.rihlaah.com | https://book.rihlaah.com | `wtukjbzgkimqfrotrneg` |
+| Production           | `main`    | https://app.rihlaah.com         | https://book.rihlaah.com         | `wtukjbzgkimqfrotrneg` |
 
 Hosting is Vercel, project `rihlaah-platform` on team `rihlaah1`. Every push to
 a mapped branch deploys; pull requests get a preview URL.
