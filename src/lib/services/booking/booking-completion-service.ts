@@ -514,21 +514,34 @@ async function handlePublicUserInsertError(
   error: { code: string; message: string },
   input: EnsurePublicUserInput,
 ): Promise<void> {
-  const isDuplicate =
+  if (!isUniqueViolation(error)) {
+    throw new BookingRpcError(`Failed to create public user: ${error.message}`);
+  }
+  const found = await findExistingPublicUser({
+    organizationId: input.organizationId,
+    email: input.email,
+  });
+  if (!found) {
+    warnUsersRowEmailConflict(input);
+  }
+}
+
+function isUniqueViolation(error: { code: string; message: string }): boolean {
+  return (
     error.code === '23505' ||
     error.message.includes('unique_user_email_per_org') ||
-    error.message.includes('duplicate key');
+    error.message.includes('duplicate key')
+  );
+}
 
-  if (isDuplicate) {
-    const found = await findExistingPublicUser({
-      organizationId: input.organizationId,
-      email: input.email,
-    });
-    if (found) {
-      return;
-    }
-  }
-  throw new BookingRpcError(`Failed to create public user: ${error.message}`);
+// The (organization_id, lower(email)) index holds a row the exact-case lookup
+// missed. Booking completion must not fail for this, so surface it and go on.
+function warnUsersRowEmailConflict(input: EnsurePublicUserInput): void {
+  console.warn('[booking-completion] users row not created: email already taken in organization', {
+    organizationId: input.organizationId,
+    email: input.email,
+    authUserId: input.authUserId,
+  });
 }
 
 // --- RPC call ---
