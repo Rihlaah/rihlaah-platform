@@ -426,8 +426,9 @@ interface EnsurePublicUserInput {
   lastName: string;
 }
 
+// One auth user owns one users row per organization, so an auth user that
+// already has a row at another organization still gets a row here.
 async function ensurePublicUser(input: EnsurePublicUserInput): Promise<void> {
-  const supabase = getSupabaseAdmin();
   const existing = await findExistingPublicUser({
     organizationId: input.organizationId,
     email: input.email,
@@ -442,7 +443,7 @@ async function ensurePublicUser(input: EnsurePublicUserInput): Promise<void> {
     return;
   }
 
-  await createPublicUserIfPossible({ ...input, supabase });
+  await insertPublicUser(input);
 }
 
 interface ExistingUser {
@@ -486,31 +487,6 @@ async function updateAuthUserIdIfNeeded(input: {
   if (error) {
     throw new BookingRpcError(`Failed to update auth_user_id: ${error.message}`);
   }
-}
-
-async function createPublicUserIfPossible(
-  input: EnsurePublicUserInput & { supabase: ReturnType<typeof getSupabaseAdmin> },
-): Promise<void> {
-  const isAuthIdTaken = await checkAuthUserIdTaken(input.authUserId);
-  if (isAuthIdTaken) {
-    return;
-  }
-
-  await insertPublicUser(input);
-}
-
-async function checkAuthUserIdTaken(authUserId: string): Promise<boolean> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('id')
-    .eq('auth_user_id', authUserId)
-    .maybeSingle();
-
-  if (error && error.code !== 'PGRST116') {
-    return false;
-  }
-  return Boolean(data);
 }
 
 async function insertPublicUser(input: EnsurePublicUserInput): Promise<void> {
