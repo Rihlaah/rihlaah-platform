@@ -64,3 +64,21 @@ export const getTripStatusText = (status: TripStatus): string => {
       return status;
   }
 };
+
+export interface TripDateRange {
+  start_date: string;
+  end_date: string;
+}
+
+/**
+ * Counts trips that are not archived, using the same date-derived status
+ * (calculateTripStatus) as the trips list, trip detail page, and organizer
+ * dashboard. The persisted `trips.status` column is only recalculated when
+ * a trip's dates are edited, so it goes stale once a trip's end date has
+ * simply passed — counting by date instead keeps "active" consistent with
+ * what the organizer actually sees.
+ */
+export function countNonArchivedTrips(trips: TripDateRange[]): number {
+  return trips.filter((trip) => calculateTripStatus(trip.start_date, trip.end_date) !== 'archived')
+    .length;
+}
