@@ -1,3 +1,4 @@
+import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -107,17 +108,16 @@ async function createDefaultTripSettings(organizationId: string): Promise<TripDe
 async function checkTripLimitForOrganization(
   organizationId: string,
 ): Promise<TripLimitError | null> {
-  const { count, error: countError } = await getSupabaseAdmin()
+  const { data: organizationTrips, error: countError } = await getSupabaseAdmin()
     .from('trips')
-    .select('id', { count: 'exact', head: true })
-    .eq('organization_id', organizationId)
-    .in('status', ['on_trip', 'planned']);
+    .select('start_date, end_date')
+    .eq('organization_id', organizationId);
 
   if (countError) {
     return null;
   }
 
-  const activeTripsCount = count ?? 0;
+  const activeTripsCount = countNonArchivedTrips(organizationTrips ?? []);
 
   try {
     const limits = await subscriptionPlanService.getLimitsForOrganizationAdmin(organizationId);

@@ -94,7 +94,10 @@ vi.mock('@/lib/services/trip/trip-auth-guard', () => ({
 }));
 
 const ORG_ID = '00000000-0000-0000-0000-0000000000aa';
-const TRIPS_COUNT = 'trips:select:await:true';
+// checkTripLimitForOrganization() fetches start_date/end_date rows (no
+// PostgREST count option) so it can count active trips by date instead of
+// by the persisted `status` column — see countNonArchivedTrips().
+const TRIPS_SELECT = 'trips:select:await:false';
 const TRIP_SETTINGS_SELECT = 'trip_settings:select:single:false';
 const TRIP_SETTINGS_INSERT = 'trip_settings:insert:single:false';
 const TRIPS_INSERT = 'trips:insert:single:false';
@@ -118,7 +121,7 @@ function baseFormData() {
 beforeEach(() => {
   calls.length = 0;
   responses = {
-    [TRIPS_COUNT]: () => ({ count: 0, error: null }),
+    [TRIPS_SELECT]: () => ({ data: [], error: null }),
   };
   getLimitsMock.mockReset().mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: -1 });
   guardOrganizerOrAdminMock.mockReset().mockResolvedValue({
@@ -257,5 +260,110 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
 
     const tripInsertCalls = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
     expect(tripInsertCalls).toHaveLength(MAX_REISCODE_ATTEMPTS);
+  });
+});
+
+describe('TC-TRIP-LIMIT: active-trip count excludes archived trips by date', () => {
+  const FIXED_NOW = new Date('2026-06-06T12:00:00Z');
+  const TRIP_LIMIT = 3;
+  const ARCHIVED_TRIP_START_OFFSET_DAYS = -20;
+  const ARCHIVED_TRIP_END_OFFSET_DAYS = -10;
+
+  function daysFromNow(days: number): string {
+    const date = new Date(FIXED_NOW);
+    date.setDate(date.getDate() + days);
+    return date.toISOString().split('T')[0];
+  }
+
+  // calculateTripStatus() classifies this as 'on_trip': started yesterday,
+  // ends tomorrow — active regardless of what the DB `status` column says.
+  function activeTripRow() {
+    return { start_date: daysFromNow(-1), end_date: daysFromNow(1) };
+  }
+
+  // calculateTripStatus() classifies this as 'archived': it ended 10 days
+  // ago. The persisted `status` column may still say 'planned'/'on_trip'
+  // since nothing recalculates it once a trip's dates simply pass.
+  function archivedTripRow() {
+    return {
+      start_date: daysFromNow(ARCHIVED_TRIP_START_OFFSET_DAYS),
+      end_date: daysFromNow(ARCHIVED_TRIP_END_OFFSET_DAYS),
+    };
+  }
+
+  function mockOrganizationTrips(trips: { start_date: string; end_date: string }[]): void {
+    responses[TRIPS_SELECT] = () => ({ data: trips, error: null });
+  }
+
+  function mockSuccessfulTripSettingsAndInsert(): void {
+    responses[TRIP_SETTINGS_SELECT] = () => ({
+      data: {
+        max_group_size: DEFAULT_MAX_GROUP_SIZE,
+        notify_on_schedule_change: true,
+        show_schedule_days_before_departure: 7,
+        send_survey_days_after_trip: 1,
+        auto_deactivate_pilgrims_days_after_trip: 14,
+      },
+      error: null,
+    });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+  }
+
+  async function attemptCreateTrip() {
+    const { createTrip } = await importService();
+    return createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIXED_NOW);
+    getLimitsMock.mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: TRIP_LIMIT });
+    mockSuccessfulTripSettingsAndInsert();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('allows 1 active + 2 archived trips under a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), archivedTripRow(), archivedTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toBeUndefined();
+    expect(result.trip).toBeDefined();
+  });
+
+  it('blocks at 3 active trips against a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), activeTripRow(), activeTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toEqual(
+      expect.objectContaining({ code: 'TRIP_LIMIT_REACHED', maxActieveReizen: TRIP_LIMIT }),
+    );
+    expect(result.trip).toBeUndefined();
+  });
+
+  it('allows 2 active + 1 archived trip under a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), activeTripRow(), archivedTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toBeUndefined();
+  });
+
+  it('blocks at 3 active + 1 archived trip against a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), activeTripRow(), activeTripRow(), archivedTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toEqual(
+      expect.objectContaining({ code: 'TRIP_LIMIT_REACHED', maxActieveReizen: TRIP_LIMIT }),
+    );
   });
 });
