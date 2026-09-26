@@ -1,3 +1,4 @@
+import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
 
@@ -20,7 +21,6 @@ import type { TransportRouteRow } from '@/lib/utils/transport-route-utils';
 // Extracted from lib/database.ts — tripService
 // ============================================================
 
-const TRIP_ACTIVE_STATUSES = ['on_trip', 'planned'] as const;
 const TRIP_ARCHIVED_STATUS = 'archived';
 const REISCODE_PREFIX = 'UMR';
 const MAX_REISCODE_ATTEMPTS = 3;
@@ -242,17 +242,16 @@ export const tripService = {
   },
 
   async getActiveTripsCount(organizationId: string): Promise<number> {
-    const { count, error } = await supabase
+    const { data, error } = await supabase
       .from('trips')
-      .select('id', { count: 'exact', head: true })
-      .eq('organization_id', organizationId)
-      .in('status', TRIP_ACTIVE_STATUSES);
+      .select('start_date, end_date')
+      .eq('organization_id', organizationId);
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return count || 0;
+    return countNonArchivedTrips(data ?? []);
   },
 
   // Perf: lightweight variant for list views that render only the trip's
