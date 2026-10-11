@@ -1,4 +1,5 @@
-import { hasAnyRole, hasRole } from '@/lib/helpers/role-utils';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { hasRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const HTTP_BAD_REQUEST = 400;
@@ -198,11 +199,8 @@ async function resolveOrganizationForLimits(context: UserOrgContext): Promise<st
     throw new SubscriptionPlanError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
-  if (!hasAnyRole(data.role, ['organizer', 'admin'])) {
-    throw new SubscriptionPlanError(
-      'Unauthorized - Organizer or admin access required',
-      HTTP_FORBIDDEN,
-    );
+  if (!canActAsOrganizer(data.role)) {
+    throw new SubscriptionPlanError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
   }
 
   const organizationId = context.requestedOrganizationId ?? data.organization_id;
@@ -211,10 +209,7 @@ async function resolveOrganizationForLimits(context: UserOrgContext): Promise<st
     throw new SubscriptionPlanError('organization_id is required', HTTP_BAD_REQUEST);
   }
 
-  const isOrganizerAccessingOtherOrg =
-    hasRole(data.role, 'organizer') && data.organization_id !== organizationId;
-
-  if (isOrganizerAccessingOtherOrg) {
+  if (data.organization_id !== organizationId) {
     throw new SubscriptionPlanError(
       'Forbidden - Cannot access limits for other organizations',
       HTTP_FORBIDDEN,
