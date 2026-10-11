@@ -1,4 +1,4 @@
-import { hasAnyRole, hasRole } from '@/lib/helpers/role-utils';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 // --- Custom error classes ---
@@ -157,14 +157,11 @@ async function fetchDbUser(authUserId: string): Promise<AuthenticatedUser> {
 }
 
 function validateOrganizerAccess(dbUser: AuthenticatedUser, organizationId: string): void {
-  if (!hasAnyRole(dbUser.role, ['organizer', 'admin'])) {
-    throw new ForbiddenError('Organizer or admin access required');
+  if (!canActAsOrganizer(dbUser.role)) {
+    throw new ForbiddenError('Organizer access required');
   }
 
-  const isOrganizerCrossOrg =
-    hasRole(dbUser.role, 'organizer') && dbUser.organization_id !== organizationId;
-
-  if (isOrganizerCrossOrg) {
+  if (dbUser.organization_id !== organizationId) {
     throw new ForbiddenError('Cannot check limits for other organizations');
   }
 }
