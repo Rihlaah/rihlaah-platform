@@ -2,12 +2,24 @@ import { cache } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
+import {
+  buildTripPackageDescription,
+  resolveAmountDue,
+  resolvePaymentProviders,
+  resolveRoomTypeLabel,
+} from '@/lib/services/booking/booking-cancel-view-model';
+import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
+import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { BASIC_CHECKOUT_TEMPLATE } from '@/lib/utils/checkout-templates';
+import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import DemoTravelCancelPage from '@/components/booking/templates/DemoTravelCancelPage';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
+import type { PaymentProvidersConfig } from '@/lib/services/booking/booking-cancel-view-model';
 import type { Metadata } from 'next';
 
 const roboto = Roboto({
@@ -19,13 +31,26 @@ const roboto = Roboto({
 interface PageProps {
   searchParams: Promise<{
     booking_id?: string;
+    checkout_template?: string;
   }>;
+}
+
+interface RoomSelectionItem {
+  room_type_label?: string | null;
+  quantity?: number;
 }
 
 interface BookingRecord {
   id: string;
   organization_id: string;
   trip_id: string;
+  booking_status: string;
+  payment_status: string;
+  payment_method: string;
+  payment_provider: string | null;
+  total_amount: number;
+  deposit_amount: number | null;
+  room_selection: RoomSelectionItem[] | null;
 }
 
 interface TripRecord {
@@ -33,6 +58,8 @@ interface TripRecord {
   slug: string;
   trip_name: string;
   organization_id: string;
+  start_date: string;
+  end_date: string;
 }
 
 interface OrganizationRecord {
@@ -41,6 +68,7 @@ interface OrganizationRecord {
   email: string | null;
   phone: string | null;
   slug: string | null;
+  website: string | null;
 }
 
 export interface OrgSettingsRecord {
@@ -49,6 +77,11 @@ export interface OrgSettingsRecord {
   branding_secondary_color: string | null;
   branding_background_color: string | null;
   branding_button_color: string | null;
+  payment_providers_default?: PaymentProvidersConfig;
+}
+
+interface TripSettingsRecord {
+  payment_providers: PaymentProvidersConfig;
 }
 
 function buildReturnLink(organization: OrganizationRecord, tripSlug: string): string {
@@ -82,49 +115,79 @@ export function extractBranding(orgSettings: OrgSettingsRecord | null) {
   };
 }
 
-async function loadBookingData(bookingId: string) {
+async function fetchBooking(bookingId: string): Promise<BookingRecord | null> {
   const supabase = getSupabaseAdmin();
-
-  const { data: booking } = await supabase
+  const { data } = await supabase
     .from('bookings')
-    .select('id, organization_id, trip_id')
+    .select(
+      'id, organization_id, trip_id, booking_status, payment_status, payment_method, payment_provider, total_amount, deposit_amount, room_selection',
+    )
     .eq('id', bookingId)
     .maybeSingle();
+  return data as BookingRecord | null;
+}
 
+async function fetchTrip(tripId: string): Promise<TripRecord | null> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from('trips')
+    .select('id, slug, trip_name, organization_id, start_date, end_date')
+    .eq('id', tripId)
+    .maybeSingle();
+  return data as TripRecord | null;
+}
+
+async function fetchOrganization(organizationId: string): Promise<OrganizationRecord | null> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from('organizations')
+    .select('id, company_name, email, phone, slug')
+    .eq('id', organizationId)
+    .maybeSingle();
+  return data ? ({ ...data, website: null } as OrganizationRecord) : null;
+}
+
+async function fetchOrgSettings(organizationId: string): Promise<OrgSettingsRecord | null> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from('organization_booking_settings')
+    .select(
+      'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color, payment_providers_default',
+    )
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  return data as OrgSettingsRecord | null;
+}
+
+async function fetchTripSettings(tripId: string): Promise<TripSettingsRecord | null> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from('trip_booking_settings')
+    .select('payment_providers')
+    .eq('trip_id', tripId)
+    .maybeSingle();
+  return data as TripSettingsRecord | null;
+}
+
+async function loadBookingData(bookingId: string) {
+  const booking = await fetchBooking(bookingId);
   if (!booking) {
     return null;
   }
 
-  const [tripResult, orgResult, settingsResult] = await Promise.all([
-    supabase
-      .from('trips')
-      .select('id, slug, trip_name, organization_id')
-      .eq('id', booking.trip_id)
-      .maybeSingle(),
-    supabase
-      .from('organizations')
-      .select('id, company_name, email, phone, slug')
-      .eq('id', booking.organization_id)
-      .maybeSingle(),
-    supabase
-      .from('organization_booking_settings')
-      .select(
-        'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
-      )
-      .eq('organization_id', booking.organization_id)
-      .maybeSingle(),
+  const [trip, organization, orgSettings, tripSettings, checkoutTemplate] = await Promise.all([
+    fetchTrip(booking.trip_id),
+    fetchOrganization(booking.organization_id),
+    fetchOrgSettings(booking.organization_id),
+    fetchTripSettings(booking.trip_id),
+    fetchCheckoutTemplate(booking.organization_id),
   ]);
 
-  if (!tripResult.data || !orgResult.data) {
+  if (!trip || !organization) {
     return null;
   }
 
-  return {
-    booking: booking as BookingRecord,
-    trip: tripResult.data as TripRecord,
-    organization: orgResult.data as OrganizationRecord,
-    orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
-  };
+  return { booking, trip, organization, orgSettings, tripSettings, checkoutTemplate };
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -159,6 +222,62 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
+  // The ?checkout_template= query parameter previews a registered template
+  // without changing the organization's stored setting (same convention as
+  // PublicBookingPage.tsx's booking-flow preview).
+  const checkoutTemplate = params.checkout_template ?? data.checkoutTemplate;
+
+  if (checkoutTemplate && checkoutTemplate !== BASIC_CHECKOUT_TEMPLATE) {
+    return <DemoTravelCancelContent data={data} />;
+  }
+
+  return <BasicCancelContent data={data} />;
+}
+
+interface LoadedBookingData {
+  booking: BookingRecord;
+  trip: TripRecord;
+  organization: OrganizationRecord;
+  orgSettings: OrgSettingsRecord | null;
+  tripSettings: TripSettingsRecord | null;
+}
+
+function DemoTravelCancelContent({ data }: { data: LoadedBookingData }) {
+  const { booking, trip, organization, orgSettings, tripSettings } = data;
+  const branding = extractBranding(orgSettings);
+  const roomTypeLabel = resolveRoomTypeLabel(booking.room_selection);
+
+  return (
+    <DemoTravelCancelPage
+      org={{
+        companyName: organization.company_name || '',
+        phone: organization.phone || null,
+        email: organization.email || null,
+        website: organization.website,
+        logoUrl: branding.logoUrl,
+      }}
+      orgSlug={organization.slug || ''}
+      bookingId={booking.id}
+      packageDescription={buildTripPackageDescription({
+        tripName: trip.trip_name,
+        startDate: trip.start_date,
+        endDate: trip.end_date,
+        roomTypeLabel,
+      })}
+      amountDue={resolveAmountDue(booking)}
+      paymentProviders={resolvePaymentProviders(
+        tripSettings?.payment_providers ?? null,
+        orgSettings?.payment_providers_default ?? null,
+      )}
+      initialProvider={normalizePaymentProviderKey(booking.payment_provider)}
+      paymentMethod={booking.payment_method}
+      canRetry={canRetryBookingPayment(booking)}
+      returnLink={buildReturnLink(organization, trip.slug)}
+    />
+  );
+}
+
+function BasicCancelContent({ data }: { data: LoadedBookingData }) {
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
   const returnLink = buildReturnLink(organization, trip.slug);
