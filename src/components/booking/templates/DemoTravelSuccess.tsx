@@ -81,12 +81,12 @@ export default function DemoTravelSuccess({ org }: DemoTravelSuccessProps) {
     <div className={`min-h-screen bg-white ${metropolis.className}`}>
       <DemoTravelHeader org={org} />
       <main className="px-5 pt-16 text-center sm:pt-24">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-10">
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center gap-10">
           <SuccessLogo org={org} />
           <SuccessMessage />
           <FollowUsSection />
         </div>
-        <div className="relative mx-auto mt-10 h-[220px] w-full max-w-[1400px] sm:h-[340px]">
+        <div className="relative z-0 mx-auto -mt-16 h-[220px] w-full max-w-[1400px] sm:-mt-20 sm:h-[340px]">
           <DemoTravelSuccessDecoration />
         </div>
       </main>

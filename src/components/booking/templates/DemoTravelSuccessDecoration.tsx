@@ -1,19 +1,19 @@
 import { DT_COLORS } from './DemoTravelTheme';
 
-// Classic Material Symbols "flight" glyph (24x24), rotated to climb toward
-// the upper right -- a stylized jet silhouette, not a literal trace of the
-// reference's plane artwork.
+// Same flat jet-silhouette path as the "Vertrekdatum" flight-card date pill
+// (DemoTravelUi.tsx's GoldPlanePill, "outbound" direction) -- reused here at
+// a larger scale instead of duplicating a second plane icon shape.
 const PLANE_PATH =
-  'M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2.5 1.5V22l4-1 4 1v-1.5L13 19v-5.5l8 2.5z';
+  'M27.714 0.608791L27.6538 0.555284C27.134 0.191472 26.3938 0 25.5145 0C24.1167 0 22.6691 0.474014 22.0162 0.91863L16.8709 4.43162L6.84059 6.56207C6.75279 6.5812 6.67128 6.61558 6.59686 6.66621C6.40212 6.80114 6.28982 7.03072 6.30265 7.26652C6.32271 7.60514 6.58146 7.8743 6.91533 7.90533L11.1571 8.33245L7.0225 11.1548C5.79146 10.5897 4.6228 10.0415 3.54777 9.52678C1.88176 8.72822 0.794138 8.58769 0.283028 9.09904C-0.24908 9.63145 0.0976222 10.5411 0.287461 10.8185L4.27026 15.9821C4.40426 16.1778 4.55817 16.2899 4.74288 16.3236C5.04945 16.3763 5.31566 16.1927 5.59307 15.9961L6.60152 15.3013L12.2039 12.5809L11.384 15.509C11.2941 15.8335 11.4511 16.1703 11.7577 16.3117C11.8448 16.3519 11.9428 16.3729 12.0397 16.3729C12.178 16.3729 12.3104 16.3318 12.4257 16.2547C12.5002 16.2047 12.5599 16.1422 12.6097 16.0665L15.8154 11.1947L17.7763 8.90041L26.4719 2.96393C26.605 2.87356 26.7348 2.79019 26.8651 2.70611C27.1649 2.51488 27.4484 2.33344 27.6525 2.1275C28.0919 1.68965 28.1171 1.20094 27.714 0.608791Z';
 
 function GoldPlane() {
   return (
-    <g transform="translate(40 30) rotate(-20)">
+    <g transform="translate(40 30) rotate(-18)">
       {/* Motion lines trailing behind the plane, shortest closest to the body. */}
-      <line x1="-58" y1="18" x2="-28" y2="18" stroke={DT_COLORS.gold} strokeWidth="3" />
-      <line x1="-50" y1="26" x2="-28" y2="26" stroke={DT_COLORS.gold} strokeWidth="3" />
-      <line x1="-42" y1="34" x2="-28" y2="34" stroke={DT_COLORS.gold} strokeWidth="3" />
-      <path d={PLANE_PATH} fill={DT_COLORS.gold} transform="translate(-12 12) scale(1.7)" />
+      <line x1="-58" y1="10" x2="-24" y2="10" stroke={DT_COLORS.gold} strokeWidth="3" />
+      <line x1="-50" y1="17" x2="-24" y2="17" stroke={DT_COLORS.gold} strokeWidth="3" />
+      <line x1="-42" y1="24" x2="-24" y2="24" stroke={DT_COLORS.gold} strokeWidth="3" />
+      <path d={PLANE_PATH} fill={DT_COLORS.gold} transform="translate(-14 -8) scale(2.1)" />
     </g>
   );
 }
