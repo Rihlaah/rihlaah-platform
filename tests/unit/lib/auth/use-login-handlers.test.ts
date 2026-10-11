@@ -157,6 +157,74 @@ describe('TC-AUTH-003: handleLogin for a pilgrim-only account', () => {
   });
 });
 
+// Card #279: admin accounts (also admin + organizer) use the admin app.
+describe('handleLogin for an admin account', () => {
+  it.each([[['admin']], [['admin', 'organizer']]])(
+    'signs %j out and flags the admin-app denial',
+    async (role) => {
+      signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+      usersTableRows = [{ role }];
+
+      const { result } = renderHook(() => useHarness(loginState()));
+      await act(async () => {
+        await result.current.handlers.handleLogin(fakeSubmitEvent());
+      });
+
+      expect(signOutMock).toHaveBeenCalled();
+      expect(result.current.state.platformAccessDenial).toBe('admin-use-admin-app');
+      expect(getUserOrganizationsMock).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    },
+  );
+
+  it('denies an organizer whose account holds admin on another organization row', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer'] }, { role: ['admin'] }];
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.platformAccessDenial).toBe('admin-use-admin-app');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('clears a previous denial on the next attempt', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer'] }];
+    getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
+    getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'active', role: 'organizer' });
+
+    const { result } = renderHook(() =>
+      useHarness(loginState({ platformAccessDenial: 'admin-use-admin-app' })),
+    );
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.platformAccessDenial).toBeNull();
+    expect(router.push).toHaveBeenCalledWith('/dashboard');
+  });
+});
+
+describe('handleLogin for a guide-only account', () => {
+  it('signs the guide out and shows the mobile-app-only message', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['guide'] }];
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(signOutMock).toHaveBeenCalled();
+    expect(result.current.state.error).toContain('Log in via de mobiele app');
+    expect(result.current.state.platformAccessDenial).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
 describe('TC-AUTH-010: handleLogin for an inactive dashboard account', () => {
   it('signs the user out and shows the inactive-account message', async () => {
     signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
@@ -257,7 +325,7 @@ describe('TC-AUTH-004 & TC-AUTH-005: multi-organization login', () => {
 describe('TC-AUTH-012: multi-role login', () => {
   it('shows the role-select modal when a user has two non-admin web roles', async () => {
     // NOTE: the plan's automation script tests checkUserRoles(['organizer', 'guide']) expecting
-    // the modal, but the real code filters WEB_BLOCKED_ROLES (guide) via filterWebAccessibleRoles
+    // the modal, but the real code filters PLATFORM_BLOCKED_ROLES (admin, guide) via filterWebAccessibleRoles
     // before counting non-admin roles, so a guide role never contributes to this branch. Two
     // *web-accessible* non-admin roles (organizer + pilgrim) are what actually trigger it.
     signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
