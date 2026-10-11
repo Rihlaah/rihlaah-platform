@@ -12,6 +12,14 @@ vi.mock('next/font/local', () => ({
   default: () => ({ className: 'metropolis-mock' }),
 }));
 
+// This test only exercises extractBranding, not template resolution. The real
+// registry eagerly imports every custom template (including
+// DemoTravelBookingPage, which pulls in a browser Supabase client via its GA
+// hook), so it's mocked out the same way template-registry.test.ts does.
+vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
+  resolveCustomCancelTemplate: () => null,
+}));
+
 const { extractBranding } = await import('@/app/(public)/booking/cancel/BookingCancelPage');
 
 describe('TC-EDGE-08: BookingCancelPage fallback branding', () => {
