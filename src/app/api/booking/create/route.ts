@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
+import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
 import { rateLimit } from '@/lib/helpers/rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
@@ -30,9 +31,11 @@ function reportIfUnhandled(response: NextResponse): NextResponse {
 
 export async function POST(req: NextRequest) {
   try {
-    const { success } = rateLimit(`booking-create:${extractClientIp(req)}`, 20, 15 * 60 * 1000);
-    if (!success) {
-      return apiError(API_ERRORS.RATE_LIMITED, 429);
+    if (!hasLoadTestBypass(req.headers)) {
+      const { success } = rateLimit(`booking-create:${extractClientIp(req)}`, 20, 15 * 60 * 1000);
+      if (!success) {
+        return apiError(API_ERRORS.RATE_LIMITED, 429);
+      }
     }
 
     const body = await req.json();
