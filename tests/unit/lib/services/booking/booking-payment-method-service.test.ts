@@ -43,10 +43,7 @@ function makeUpdateChain() {
       updateEqMock(...args);
       return chain;
     },
-    select: (...args: unknown[]) => {
-      updateSelectMock(...args);
-      return updateSelectMock();
-    },
+    select: () => updateSelectMock(),
   };
   return chain;
 }
