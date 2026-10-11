@@ -63,6 +63,8 @@ describe('AccountActivationEmail — pilgrim app download section', () => {
 
     expect(html).toContain('app-store-badge.png');
     expect(html).toContain('google-play-badge.png');
+    expect(html).toContain('app-store-qr.png');
+    expect(html).toContain('google-play-qr.png');
   });
 
   it('does not show the app download badges for an organizer', async () => {
@@ -72,6 +74,8 @@ describe('AccountActivationEmail — pilgrim app download section', () => {
 
     expect(html).not.toContain('app-store-badge.png');
     expect(html).not.toContain('google-play-badge.png');
+    expect(html).not.toContain('app-store-qr.png');
+    expect(html).not.toContain('google-play-qr.png');
   });
 });
 

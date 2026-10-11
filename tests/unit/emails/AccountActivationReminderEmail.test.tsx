@@ -28,6 +28,8 @@ describe('AccountActivationReminderEmail — app download badges', () => {
 
     expect(html).toContain('app-store-badge.png');
     expect(html).toContain('google-play-badge.png');
+    expect(html).toContain('app-store-qr.png');
+    expect(html).toContain('google-play-qr.png');
     expect(html).toContain('https://apps.apple.com/nl/app/rihlaah/id6812510459');
     expect(html).toContain('https://play.google.com/store/apps/details?id=com.rihlaah.app');
   });
