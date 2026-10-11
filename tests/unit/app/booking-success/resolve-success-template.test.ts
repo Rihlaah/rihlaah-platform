@@ -24,8 +24,13 @@ vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
   resolveCustomSuccessTemplate: (...args: unknown[]) => resolveCustomSuccessTemplateMock(...args),
 }));
 
+// Imported once (not per test / without vi.resetModules()): the mocks above
+// are static for the whole file, so there is no need to re-transform this
+// heavy page module for every `it` block.
+const { resolveSuccessTemplate } =
+  await import('@/app/(public)/booking/success/BookingSuccessPage');
+
 afterEach(() => {
-  vi.resetModules();
   vi.clearAllMocks();
 });
 
@@ -33,9 +38,6 @@ describe('TC-EDGE-09: BookingSuccessPage custom template resolution', () => {
   it('fetches the stored checkout template when no preview override is given', async () => {
     fetchCheckoutTemplateMock.mockResolvedValue('demo-travel');
     resolveCustomSuccessTemplateMock.mockReturnValue('demo-travel-component');
-
-    const { resolveSuccessTemplate } =
-      await import('@/app/(public)/booking/success/BookingSuccessPage');
 
     const result = await resolveSuccessTemplate('org-1', undefined);
 
@@ -47,9 +49,6 @@ describe('TC-EDGE-09: BookingSuccessPage custom template resolution', () => {
   it('prefers the ?checkout_template= preview override and skips the DB lookup', async () => {
     resolveCustomSuccessTemplateMock.mockReturnValue('demo-travel-component');
 
-    const { resolveSuccessTemplate } =
-      await import('@/app/(public)/booking/success/BookingSuccessPage');
-
     const result = await resolveSuccessTemplate('org-1', 'demo-travel');
 
     expect(fetchCheckoutTemplateMock).not.toHaveBeenCalled();
@@ -60,9 +59,6 @@ describe('TC-EDGE-09: BookingSuccessPage custom template resolution', () => {
   it('returns null when the registry fails open (basic, missing, or unknown key)', async () => {
     fetchCheckoutTemplateMock.mockResolvedValue('basic');
     resolveCustomSuccessTemplateMock.mockReturnValue(null);
-
-    const { resolveSuccessTemplate } =
-      await import('@/app/(public)/booking/success/BookingSuccessPage');
 
     const result = await resolveSuccessTemplate('org-1', undefined);
 
