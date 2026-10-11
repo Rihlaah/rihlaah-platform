@@ -1,16 +1,15 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-
-import { type PaymentProvidersConfig, resolvePaymentProviders } from './booking-cancel-view-model';
-import { BookingConflictError, BookingNotFoundError } from './booking-errors';
-import { canRetryBookingPayment } from './booking-retry-eligibility';
-
 import {
   isBancontactEnabled,
   isCashEnabled,
   isCreditCardEnabled,
   isIdealEnabled,
   type PaymentProviders,
-} from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+} from '@/lib/utils/payment-provider-enablement';
+
+import { type PaymentProvidersConfig, resolvePaymentProviders } from './booking-cancel-view-model';
+import { BookingConflictError, BookingNotFoundError } from './booking-errors';
+import { canRetryBookingPayment } from './booking-retry-eligibility';
 
 // Card #270: lets the booking-failed retry page switch which payment method
 // a still-unpaid booking checks out with. booking-checkout-service.ts's

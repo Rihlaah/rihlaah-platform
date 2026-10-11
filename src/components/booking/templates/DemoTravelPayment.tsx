@@ -5,6 +5,14 @@ import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 import {
+  isBancontactEnabled,
+  isCashEnabled,
+  isCreditCardEnabled,
+  isIdealEnabled,
+  type PaymentProviders,
+} from '@/lib/utils/payment-provider-enablement';
+
+import {
   DT_ASSETS,
   DT_CHECKOUT_CARD_CLASS,
   DT_CHECKOUT_CARD_SHADOW,
@@ -12,14 +20,6 @@ import {
 } from './DemoTravelTheme';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
-
-import {
-  isBancontactEnabled,
-  isCashEnabled,
-  isCreditCardEnabled,
-  isIdealEnabled,
-  type PaymentProviders,
-} from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
 
 export interface DemoTravelPaymentProps {
   paymentProviders: PaymentProviders;

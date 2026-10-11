@@ -4,25 +4,16 @@ import Image from 'next/image';
 
 import { Loader2 } from 'lucide-react';
 
+import {
+  isBancontactEnabled,
+  isCashEnabled,
+  isCreditCardEnabled,
+  isIdealEnabled,
+  type PaymentProviders,
+} from '@/lib/utils/payment-provider-enablement';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
-export interface PaymentProviders {
-  ideal?: boolean;
-  IDEAL?: boolean;
-  ideal_payment?: boolean;
-  bancontact?: boolean;
-  Bancontact?: boolean;
-  bancontact_payment?: boolean;
-  credit_card?: boolean;
-  credit_debit?: boolean;
-  'credit-/debetkaarten_(eer)'?: boolean;
-  creditcard?: boolean;
-  credit__debetkaarten__eer_?: boolean;
-  cash?: boolean;
-  contant_betaling?: boolean;
-  contante_betaling?: boolean;
-  [key: string]: boolean | undefined;
-}
+export type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
 
 interface PaymentSectionProps {
   paymentProviders: PaymentProviders;
@@ -185,28 +176,6 @@ function CreditCardLogos() {
       />
     </div>
   );
-}
-
-export function isIdealEnabled(providers: PaymentProviders): boolean {
-  return !!(providers.ideal || providers.IDEAL || providers.ideal_payment);
-}
-
-export function isBancontactEnabled(providers: PaymentProviders): boolean {
-  return !!(providers.bancontact || providers.Bancontact || providers.bancontact_payment);
-}
-
-export function isCreditCardEnabled(providers: PaymentProviders): boolean {
-  return !!(
-    providers.credit_card ||
-    providers.credit_debit ||
-    providers['credit-/debetkaarten_(eer)'] ||
-    providers.creditcard ||
-    providers.credit__debetkaarten__eer_
-  );
-}
-
-export function isCashEnabled(providers: PaymentProviders): boolean {
-  return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
 }
 
 interface PaymentMethodsListProps {
