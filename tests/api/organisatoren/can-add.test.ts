@@ -124,4 +124,22 @@ describe('TC-ADMIN-03: GET /api/organisatoren/can-add limit guard', () => {
 
     expect(res.status).toBe(401);
   });
+
+  // Card #279: admin grants nothing on the platform.
+  it.each([[['admin']], [['admin', 'organizer']]])('returns 403 for a %j caller', async (role) => {
+    dbUser = { role, organization_id: ORG_ID };
+    const { GET } = await import('@/app/api/organisatoren/can-add/route');
+
+    const res = await GET(makeRequest(ORG_ID));
+
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 403 for an organizer checking another organization', async () => {
+    const { GET } = await import('@/app/api/organisatoren/can-add/route');
+
+    const res = await GET(makeRequest('other-org'));
+
+    expect(res.status).toBe(403);
+  });
 });
