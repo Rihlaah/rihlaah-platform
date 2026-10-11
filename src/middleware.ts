@@ -33,21 +33,12 @@ const PUBLIC_PATHS = [
 // renders the branded "page not found" screen with a link to rihlaah.com.
 const BOOKING_NOT_FOUND_PATH = '/book';
 
-// The admin area moved to the admin app (card #279). Admin accounts are turned
-// away before reaching it, and every other account never had access, so it is
-// closed to everyone until the code is deleted.
-const ADMIN_AREA_PREFIXES = ['/dashboard/admin', '/api/admin'];
-
 function isInternalRoute(pathname: string): boolean {
   return INTERNAL_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
 function isPublicRoute(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname.startsWith(path));
-}
-
-function isAdminAreaRoute(pathname: string): boolean {
-  return ADMIN_AREA_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
 // Booking hosts (book.rihlaah.com and friends) serve the public booking flow
@@ -162,19 +153,6 @@ interface PlatformAccessDenial {
   reason: PlatformAccessDenialReason;
 }
 
-function closedAdminAreaResponse(request: NextRequest, responseRef: { current: NextResponse }) {
-  if (isApiRoute(request.nextUrl.pathname)) {
-    return withSessionCookies(
-      NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
-      responseRef.current,
-    );
-  }
-  const url = request.nextUrl.clone();
-  url.pathname = '/dashboard';
-  url.search = '';
-  return withSessionCookies(NextResponse.redirect(url), responseRef.current);
-}
-
 // API callers get a plain 403. Page visitors are signed out and sent to
 // /login, which explains the reason (e.g. "use the admin app").
 async function handlePlatformAccessDenied({
@@ -254,10 +232,6 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const access = resolvePlatformAccess(await fetchUserRoles(supabase, user.id));
   if (!access.allowed) {
     return handlePlatformAccessDenied({ request, supabase, responseRef, reason: access.reason });
-  }
-
-  if (isAdminAreaRoute(request.nextUrl.pathname)) {
-    return closedAdminAreaResponse(request, responseRef);
   }
 
   return responseRef.current;
