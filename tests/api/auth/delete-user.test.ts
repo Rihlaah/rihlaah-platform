@@ -9,7 +9,7 @@ vi.mock('@/lib/services/auth/auth-user-service', () => ({
   deleteAuthUser: (...args: unknown[]) => deleteAuthUserMock(...args),
 }));
 
-const assertOrganizerOrAdminSessionMock = vi.fn();
+const assertOrganizerSessionMock = vi.fn();
 const assertOrgMembershipMock = vi.fn();
 // Keep the real module (so OrgAccessError stays a real class for the route's
 // instanceof check) but swap the guards for spies.
@@ -17,8 +17,7 @@ vi.mock('@/lib/services/trip/trip-auth-guard', async (importActual) => {
   const actual = await importActual<Record<string, unknown>>();
   return {
     ...actual,
-    assertOrganizerOrAdminSession: (...args: unknown[]) =>
-      assertOrganizerOrAdminSessionMock(...args),
+    assertOrganizerSession: (...args: unknown[]) => assertOrganizerSessionMock(...args),
     assertOrgMembership: (...args: unknown[]) => assertOrgMembershipMock(...args),
   };
 });
@@ -45,11 +44,11 @@ function makeRequest(method: 'DELETE' | 'POST', body: unknown): NextRequest {
 beforeEach(() => {
   findUserByEmailMock.mockReset();
   deleteAuthUserMock.mockReset();
-  assertOrganizerOrAdminSessionMock.mockReset();
+  assertOrganizerSessionMock.mockReset();
   assertOrgMembershipMock.mockReset();
   maybeSingleMock.mockReset();
 
-  assertOrganizerOrAdminSessionMock.mockResolvedValue({
+  assertOrganizerSessionMock.mockResolvedValue({
     authUserId: 'auth-caller',
     dbUserId: 'db-caller',
     role: ['organizer'],
@@ -72,7 +71,7 @@ afterEach(() => {
 describe('DELETE /api/auth/delete-user', () => {
   it('returns 401 when there is no session', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
 
     const { DELETE } = await import('@/app/api/auth/delete-user/route');
     const res = await DELETE(makeRequest('DELETE', { email: 'pilgrim@test.com' }));
@@ -83,7 +82,7 @@ describe('DELETE /api/auth/delete-user', () => {
 
   it('returns 403 when the caller is not staff', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
 
     const { DELETE } = await import('@/app/api/auth/delete-user/route');
     const res = await DELETE(makeRequest('DELETE', { email: 'pilgrim@test.com' }));
@@ -132,7 +131,7 @@ describe('DELETE /api/auth/delete-user', () => {
 describe('POST /api/auth/delete-user', () => {
   it('returns 401 when there is no session', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
 
     const { POST } = await import('@/app/api/auth/delete-user/route');
     const res = await POST(makeRequest('POST', { userId: 'auth-target' }));

@@ -86,10 +86,10 @@ vi.mock('@/lib/repositories/subscription-repository', () => ({
   },
 }));
 
-const guardOrganizerOrAdminMock = vi.fn();
+const guardOrganizerMock = vi.fn();
 const isOrganizerFromDifferentOrgMock = vi.fn();
 vi.mock('@/lib/services/trip/trip-auth-guard', () => ({
-  guardOrganizerOrAdmin: (...args: unknown[]) => guardOrganizerOrAdminMock(...args),
+  guardOrganizer: (...args: unknown[]) => guardOrganizerMock(...args),
   isOrganizerFromDifferentOrg: (...args: unknown[]) => isOrganizerFromDifferentOrgMock(...args),
 }));
 
@@ -124,7 +124,7 @@ beforeEach(() => {
     [TRIPS_SELECT]: () => ({ data: [], error: null }),
   };
   getLimitsMock.mockReset().mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: -1 });
-  guardOrganizerOrAdminMock.mockReset().mockResolvedValue({
+  guardOrganizerMock.mockReset().mockResolvedValue({
     user: { authUserId: 'auth-1', dbUserId: 'user-1', role: ['organizer'], organizationId: ORG_ID },
     error: null,
     status: 200,

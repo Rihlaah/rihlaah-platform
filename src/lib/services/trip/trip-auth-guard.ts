@@ -61,7 +61,7 @@ async function fetchDbUser(authUserId: string) {
   return data;
 }
 
-export async function guardOrganizerOrAdmin(authHeader: string | null): Promise<AuthGuardResult> {
+export async function guardOrganizer(authHeader: string | null): Promise<AuthGuardResult> {
   const token = extractBearerToken(authHeader);
   if (!token) {
     return { user: null, error: 'Unauthorized - No authorization token found', status: 401 };
@@ -275,7 +275,7 @@ export async function assertOrgMembership(organizationId: string): Promise<Authe
  * is rejected. Returns one of the caller's organizer/admin user rows.
  * Throws `OrgAccessError` (401 no session / 403 not staff).
  */
-export async function assertOrganizerOrAdminSession(): Promise<AuthenticatedUser> {
+export async function assertOrganizerSession(): Promise<AuthenticatedUser> {
   const authUserId = await fetchAuthUserId();
   if (!authUserId) {
     throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);

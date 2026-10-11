@@ -7,15 +7,14 @@ vi.mock('@/lib/services/auth/auth-user-service', () => ({
   createAuthUser: (...args: unknown[]) => createAuthUserMock(...args),
 }));
 
-const assertOrganizerOrAdminSessionMock = vi.fn();
+const assertOrganizerSessionMock = vi.fn();
 // Keep the real module (so OrgAccessError stays a real class for the route's
 // instanceof check) but swap the guard for a spy.
 vi.mock('@/lib/services/trip/trip-auth-guard', async (importActual) => {
   const actual = await importActual<Record<string, unknown>>();
   return {
     ...actual,
-    assertOrganizerOrAdminSession: (...args: unknown[]) =>
-      assertOrganizerOrAdminSessionMock(...args),
+    assertOrganizerSession: (...args: unknown[]) => assertOrganizerSessionMock(...args),
   };
 });
 
@@ -44,8 +43,8 @@ beforeEach(() => {
   createAuthUserMock
     .mockReset()
     .mockResolvedValue({ success: true, userId: 'auth-1', wasAlreadyCreated: false });
-  assertOrganizerOrAdminSessionMock.mockReset();
-  assertOrganizerOrAdminSessionMock.mockResolvedValue({
+  assertOrganizerSessionMock.mockReset();
+  assertOrganizerSessionMock.mockResolvedValue({
     authUserId: 'auth-caller',
     dbUserId: 'db-caller',
     role: ['organizer'],
@@ -60,7 +59,7 @@ afterEach(() => {
 describe('POST /api/auth/create-user — session guard', () => {
   it('returns 401 when there is no session', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
 
     const { POST } = await import('@/app/api/auth/create-user/route');
     const res = await POST(makeRequest(nextScenarioIp(), { email: 'pilgrim@test.com' }));
@@ -71,7 +70,7 @@ describe('POST /api/auth/create-user — session guard', () => {
 
   it('returns 403 when the caller is not staff', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
 
     const { POST } = await import('@/app/api/auth/create-user/route');
     const res = await POST(makeRequest(nextScenarioIp(), { email: 'pilgrim@test.com' }));

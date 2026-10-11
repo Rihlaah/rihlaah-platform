@@ -2,7 +2,7 @@ import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 
 export interface AddPilgrimResult {
   linkData?: Record<string, unknown>;
@@ -204,7 +204,7 @@ export async function addPilgrimToTrip(params: {
 }): Promise<AddPilgrimResult> {
   const { authHeader, tripId, pilgrimId, roomTypeBooked } = params;
 
-  const authResult = await guardOrganizerOrAdmin(authHeader);
+  const authResult = await guardOrganizer(authHeader);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }

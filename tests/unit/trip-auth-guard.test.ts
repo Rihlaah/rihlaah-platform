@@ -57,7 +57,7 @@ function makeUsersChain() {
       return { data: matches[0], error: null };
     },
     // Awaiting the chain directly (no single/maybeSingle) returns all matches —
-    // this backs fetchAllDbUserRows used by assertOrganizerOrAdminSession.
+    // this backs fetchAllDbUserRows used by assertOrganizerSession.
     then: (resolve: (value: { data: UserRow[]; error: null }) => unknown) =>
       resolve({ data: matchUserRows(filters), error: null }),
   };
@@ -247,33 +247,33 @@ describe('assertOrgMembership', () => {
   });
 });
 
-describe('assertOrganizerOrAdminSession', () => {
+describe('assertOrganizerSession', () => {
   it('returns an organizer row when the caller is staff in some org', async () => {
-    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
       { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
       { id: 'org-row', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
     ];
 
-    const result = await assertOrganizerOrAdminSession();
+    const result = await assertOrganizerSession();
 
     expect(result.dbUserId).toBe('org-row');
   });
 
   it('throws 403 for a pilgrim-only session', async () => {
-    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
       { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
     ];
 
-    await expect(assertOrganizerOrAdminSession()).rejects.toMatchObject({ status: 403 });
+    await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 403 });
   });
 
   it('throws 401 when there is no session', async () => {
-    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     authUser = null;
 
-    await expect(assertOrganizerOrAdminSession()).rejects.toMatchObject({ status: 401 });
+    await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 401 });
   });
 });
 
