@@ -10,10 +10,24 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 interface AccountActivationEmailProps {
   firstName: string;
-  tripName?: string; // Optional: for organizers, this will be undefined
+  tripName?: string; // Optional: may be unknown for organizers or when no trip is linked yet
   activationLink: string;
   branding: EmailBranding;
+  // Explicit audience switch. When omitted, the audience is inferred from
+  // `tripName` for backwards compatibility with the organizer and guide
+  // senders, which never pass a tripName. Pilgrim senders should always
+  // pass `isOrganizer: false` explicitly so a pilgrim without trip data yet
+  // still gets their own organization's branding instead of the generic
+  // Rihlaah fallback.
+  isOrganizer?: boolean;
 }
+
+// ============================================
+// Helper Functions
+// ============================================
+
+const resolveIsOrganizer = (explicit: boolean | undefined, tripName: string | undefined) =>
+  explicit ?? !tripName;
 
 // ============================================
 // Sub-Components
@@ -55,22 +69,22 @@ const ActivationInstructionsSection = ({
   </Section>
 );
 
-const FeaturesSection = ({ tripName }: { tripName?: string }) => (
+const FeaturesSection = ({ isOrganizer }: { isOrganizer: boolean }) => (
   <Section style={styles.featuresSection}>
     <Text style={styles.sectionTitle}>Na activatie kun je:</Text>
-    {tripName ? (
-      <>
-        <Text style={styles.listItem}>• Je reisschema bekijken</Text>
-        <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
-        <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
-        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
-      </>
-    ) : (
+    {isOrganizer ? (
       <>
         <Text style={styles.listItem}>• Rihlaah platform gebruiken</Text>
         <Text style={styles.listItem}>• Reizen en boekingen beheren</Text>
         <Text style={styles.listItem}>• Pelgrims en organizers beheren</Text>
         <Text style={styles.listItem}>• Rapportages en statistieken bekijken</Text>
+      </>
+    ) : (
+      <>
+        <Text style={styles.listItem}>• Je reisschema bekijken</Text>
+        <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
+        <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
+        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
       </>
     )}
   </Section>
@@ -100,9 +114,10 @@ export const AccountActivationEmail = ({
   tripName,
   activationLink,
   branding: initialBranding,
+  isOrganizer: isOrganizerProp,
 }: AccountActivationEmailProps) => {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const isOrganizer = !tripName;
+  const isOrganizer = resolveIsOrganizer(isOrganizerProp, tripName);
 
   const finalBranding = isOrganizer
     ? resolveOrganizerBranding(initialBranding, siteUrl)
@@ -125,7 +140,7 @@ export const AccountActivationEmail = ({
         activationLink={activationLink}
         buttonColor={finalBranding.buttonColor}
       />
-      <FeaturesSection tripName={tripName} />
+      <FeaturesSection isOrganizer={isOrganizer} />
     </EmailLayout>
   );
 };
