@@ -16,7 +16,7 @@ const branding = {
 describe('buildPilgrimActivationEmailPayload', () => {
   it('formats the trip dates to nl-NL display strings and forces isOrganizer:false', async () => {
     const { buildPilgrimActivationEmailPayload } =
-      await import('@/lib/services/booking/booking-completion-service');
+      await import('@/lib/services/pilgrim/pilgrim-account-service');
 
     const payload = buildPilgrimActivationEmailPayload({
       email: 'pilgrim@test.nl',
@@ -38,7 +38,7 @@ describe('buildPilgrimActivationEmailPayload', () => {
 
   it('degrades gracefully (no date strings) when a trip date is missing', async () => {
     const { buildPilgrimActivationEmailPayload } =
-      await import('@/lib/services/booking/booking-completion-service');
+      await import('@/lib/services/pilgrim/pilgrim-account-service');
 
     const payload = buildPilgrimActivationEmailPayload({
       email: 'pilgrim@test.nl',
@@ -59,7 +59,7 @@ describe('buildPilgrimActivationEmailPayload', () => {
 
   it('falls back to "Beste klant" when no first name is known', async () => {
     const { buildPilgrimActivationEmailPayload } =
-      await import('@/lib/services/booking/booking-completion-service');
+      await import('@/lib/services/pilgrim/pilgrim-account-service');
 
     const payload = buildPilgrimActivationEmailPayload({
       email: 'pilgrim@test.nl',

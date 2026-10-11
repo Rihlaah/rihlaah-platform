@@ -122,6 +122,13 @@ async function fetchUpcomingTripDetails(pilgrimId: string): Promise<UpcomingTrip
   return extractTripDetails(recent as { trips: NestedTripRow | NestedTripRow[] | null } | null);
 }
 
+// Name-only view kept for callers that only need the trip name
+// (make-independent-service).
+export async function fetchUpcomingTripName(pilgrimId: string): Promise<string | null> {
+  const details = await fetchUpcomingTripDetails(pilgrimId);
+  return details?.name ?? null;
+}
+
 function buildActivationEmailPayload(params: {
   email: string;
   firstName: string | null;
