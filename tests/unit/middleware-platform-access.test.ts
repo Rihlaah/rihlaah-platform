@@ -140,25 +140,6 @@ describe('middleware — non-admin accounts are unchanged', () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
-  it('keeps an organizer out of the retired admin pages', async () => {
-    signInWith(['organizer']);
-
-    const response = await middleware(requestFor('/dashboard/admin/organisaties'));
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe('https://app.rihlaah.com/dashboard');
-    expect(signOut).not.toHaveBeenCalled();
-  });
-
-  it('answers an organizer on /api/admin with a 403', async () => {
-    signInWith(['organizer']);
-
-    const response = await middleware(requestFor('/api/admin/organisaties'));
-
-    expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: 'Forbidden' });
-  });
-
   it('still answers an unauthenticated API call with 401', async () => {
     const response = await middleware(requestFor('/api/trips/abc/dashboard'));
 

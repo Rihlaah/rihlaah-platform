@@ -25,10 +25,9 @@ src/
   app/                     # Next.js App Router
     (auth)/                # login, signup, forgot/reset password
     (public)/              # booking flow, payment pages
-    api/                   # 20+ route groups: booking/, auth/, admin/,
-                           # cron/, internal/, organizer/, webhooks/, ...
-    dashboard/admin/       # admin panel
-    dashboard/organisator/ # organizer panel
+    api/                   # 20+ route groups: booking/, auth/, cron/,
+                           # internal/, organizer/, webhooks/, ...
+    dashboard/organisator/ # organizer panel (admin lives in rihlaah-admin)
   components/              # ui/ (shadcn), booking/, dashboard/, ...
   emails/                  # React Email templates
   hooks/                   # React hooks
@@ -109,7 +108,10 @@ Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 
 Optional: `NEXT_PUBLIC_ADMIN_URL` — the admin app (rihlaah-admin) host for
 this environment. The login page links to it when an admin account is turned
-away; without it the link is hidden.
+away; without it the link is hidden. `next.config.ts` also redirects old
+`/dashboard/admin/*` bookmarks (307) to `${NEXT_PUBLIC_ADMIN_URL}/dashboard`,
+or to `/dashboard` when it is unset at build time — it is read at build time,
+so changing it needs a redeploy.
 
 Never use a fallback for a secret (`process.env.X || 'default'`). Throw if
 missing. Public `NEXT_PUBLIC_*` may have fallbacks.

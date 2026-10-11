@@ -9,13 +9,6 @@ export class OrganizationNotFoundError extends Error {
   }
 }
 
-export class OrganizationDeleteError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'OrganizationDeleteError';
-  }
-}
-
 // --- Types ---
 
 interface OrganizationRecord {
@@ -41,22 +34,4 @@ export async function getOrganizationById(organizationId: string): Promise<Organ
   }
 
   return data as OrganizationRecord;
-}
-
-// Deletes the organization row. FK constraints cascade the delete to users,
-// guides, pilgrims, trips, subscriptions, discount codes, etc., so child rows
-// are never removed by hand here.
-export async function deleteOrganization(organizationId: string): Promise<void> {
-  // Surface a missing organization as OrganizationNotFoundError (→ 404) before
-  // attempting the delete.
-  await getOrganizationById(organizationId);
-
-  const { error } = await getSupabaseAdmin()
-    .from('organizations')
-    .delete()
-    .eq('id', organizationId);
-
-  if (error) {
-    throw new OrganizationDeleteError('Failed to delete organization');
-  }
 }

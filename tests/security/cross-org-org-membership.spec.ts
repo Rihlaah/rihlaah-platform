@@ -43,10 +43,6 @@ const ROUTES: GuardedRoute[] = [
   { method: 'delete', path: `/api/pilgrims/documents/${ORG_A.pilgrimDocumentId}` },
   { method: 'get', path: `/api/organisaties/${ORG_A.organizationId}` },
   { method: 'delete', path: `/api/organisatoren/${ORG_A.organizerUserId}` },
-  { method: 'get', path: `/api/users/${ORG_A.organizerUserId}/group-guide` },
-  { method: 'get', path: `/api/users/${ORG_A.organizerUserId}/guide-trips` },
-  { method: 'patch', path: `/api/users/${ORG_A.organizerUserId}`, body: { first_name: 'x' } },
-  { method: 'delete', path: `/api/users/${ORG_A.organizerUserId}` },
 ];
 
 const UPLOAD_FIXTURES: UploadFixture[] = [

@@ -29,13 +29,6 @@ const DUTCH_MONTH_NAMES = [
   'Dec',
 ];
 
-type CreatorUser = {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  role: string;
-};
-
 type GroupData = {
   group_name: string | null;
   guide: {
@@ -343,28 +336,6 @@ async function buildOrganizationEntry(
     status: status as UserOrganization['status'],
     organization: resolvedOrganization,
   };
-}
-
-async function fetchCreatorUser(createdBy: string | null | undefined): Promise<CreatorUser | null> {
-  if (!createdBy) {
-    return null;
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('users')
-      .select('id, first_name, last_name, role')
-      .eq('id', createdBy)
-      .single();
-
-    if (error) {
-      return null;
-    }
-
-    return data as CreatorUser;
-  } catch {
-    return null;
-  }
 }
 
 // ─── Storage path helpers ─────────────────────────────────────────────────────
@@ -786,27 +757,6 @@ export const userService = {
     } catch {
       return { groupName: null, guideName: null };
     }
-  },
-
-  async getByDatabaseId(databaseId: string): Promise<UserWithOrganization> {
-    const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select(
-        `
-        *,
-        organization:organizations(id, company_name)
-      `,
-      )
-      .eq('id', databaseId)
-      .single();
-
-    if (userError) {
-      throw new Error(`Database error: ${userError.message}`);
-    }
-
-    const createdByUser = await fetchCreatorUser(userData?.created_by);
-
-    return { ...userData, created_by_user: createdByUser } as UserWithOrganization;
   },
 
   async update(id: string, updates: Partial<User>): Promise<User> {

@@ -94,7 +94,6 @@ export const queryKeys = {
 
   organizations: {
     root: ['organizations'] as const,
-    list: () => ['organizations', 'list'] as const,
     detail: (organizationId: string) => ['organizations', 'detail', organizationId] as const,
   },
 
@@ -104,23 +103,14 @@ export const queryKeys = {
     detail: (organizerId: string) => ['organizers', 'detail', organizerId] as const,
   },
 
-  adminUsers: {
-    root: ['admin-users'] as const,
-    list: () => ['admin-users', 'list'] as const,
-    detail: (userId: string) => ['admin-users', 'detail', userId] as const,
-  },
-
   subscriptions: {
     root: ['subscriptions'] as const,
-    list: () => ['subscriptions', 'list'] as const,
-    detail: (subscriptionId: string) => ['subscriptions', 'detail', subscriptionId] as const,
     byOrganization: (organizationId: string) =>
       ['subscriptions', 'organization', organizationId] as const,
   },
 
   plans: {
     root: ['plans'] as const,
-    list: () => ['plans', 'list'] as const,
     detail: (planId: string) => ['plans', 'detail', planId] as const,
     limits: (organizationId: string) => ['plans', 'limits', organizationId] as const,
   },
@@ -145,8 +135,6 @@ export const queryKeys = {
 
   stats: {
     root: ['stats'] as const,
-    admin: (filters?: Filters) => ['stats', 'admin', filters ?? {}] as const,
-    adminFinance: (filters?: Filters) => ['stats', 'admin-finance', filters ?? {}] as const,
     organizer: (organizationId: string, filters?: Filters) =>
       ['stats', 'organizer', organizationId, filters ?? {}] as const,
     bookingAnalytics: (organizationId: string, filters?: Filters) =>

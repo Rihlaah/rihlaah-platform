@@ -56,14 +56,13 @@ async function resolveAndApplySingleRole(userId: string): Promise<boolean> {
     return false;
   }
 
-  const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
   const nonAdminRoles = extractNonAdminRoles(userData);
 
   if (nonAdminRoles.length > 1) {
     return false;
   }
 
-  const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0];
+  const roleToUse = nonAdminRoles[0];
   if (roleToUse) {
     setCurrentRole(roleToUse);
   }

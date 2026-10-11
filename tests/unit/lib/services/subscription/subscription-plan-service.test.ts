@@ -1,20 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const HTTP_FORBIDDEN = 403;
-const UNLIMITED = -1;
-
 // ── Admin Supabase client fake ───────────────────────────────────────────────
-// Two service entry points share this mock:
-//   updateSubscriptionPlan()  reads users / subscription_plans /
-//                             organization_subscriptions (by plan_id) / trips
-//   getSubscriptionLimits()   reads users / organization_subscriptions
-//                             (by organization_id, ordered + limited)
-// Each table gets its own query-chain fake driven by mutable `state`.
-
-interface ActiveSubscriptionFixture {
-  organization_id: string;
-  organization: { id: string; company_name: string };
-}
+// getSubscriptionLimits() reads users, then organization_subscriptions
+// (by organization_id, ordered + limited). Each table's query-chain fake is
+// driven by mutable `state`.
 
 interface SubscriptionLimitsFixture {
   plan_id: string;
@@ -25,47 +15,29 @@ interface SubscriptionLimitsFixture {
 interface MockState {
   usersRole: string[];
   usersOrganizationId: string | null;
-  planActiveTrips: number;
-  activeSubscriptions: ActiveSubscriptionFixture[];
-  tripCountsByOrg: Record<string, number>;
   limitsSubscriptions: SubscriptionLimitsFixture[];
 }
 
 const state: MockState = {
-  usersRole: ['admin'],
+  usersRole: ['organizer'],
   usersOrganizationId: null,
-  planActiveTrips: 5,
-  activeSubscriptions: [],
-  tripCountsByOrg: {},
   limitsSubscriptions: [],
 };
 
 function resetState(): void {
-  state.usersRole = ['admin'];
+  state.usersRole = ['organizer'];
   state.usersOrganizationId = null;
-  state.planActiveTrips = 5;
-  state.activeSubscriptions = [];
-  state.tripCountsByOrg = {};
   state.limitsSubscriptions = [];
 }
 
-// organization_subscriptions is queried two different ways. The filter column
-// tells them apart: `plan_id` is the reduction guard, `organization_id` is the
-// limits lookup (which also chains .order().limit()).
 function buildOrganizationSubscriptionsChain() {
-  const filters: Record<string, unknown> = {};
   const chain = {
     select: () => chain,
-    eq: (column: string, value: unknown) => {
-      filters[column] = value;
-      return chain;
-    },
+    eq: () => chain,
     order: () => chain,
     limit: () => chain,
-    then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => {
-      const data = 'plan_id' in filters ? state.activeSubscriptions : state.limitsSubscriptions;
-      return Promise.resolve({ data, error: null }).then(resolve, reject);
-    },
+    then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+      Promise.resolve({ data: state.limitsSubscriptions, error: null }).then(resolve, reject),
   };
   return chain;
 }
@@ -85,36 +57,8 @@ function buildAdminMock() {
           }),
         };
       }
-      if (table === 'subscription_plans') {
-        return {
-          select: () => ({
-            eq: () => ({
-              single: async () => ({
-                data: { active_trips: state.planActiveTrips },
-                error: null,
-              }),
-            }),
-          }),
-          update: (payload: Record<string, unknown>) => ({
-            eq: () => ({
-              select: () => ({
-                single: async () => ({ data: { id: 'plan-1', ...payload }, error: null }),
-              }),
-            }),
-          }),
-        };
-      }
       if (table === 'organization_subscriptions') {
         return buildOrganizationSubscriptionsChain();
-      }
-      if (table === 'trips') {
-        return {
-          select: () => ({
-            eq: (_column: string, organizationId: string) => ({
-              in: async () => ({ count: state.tripCountsByOrg[organizationId] ?? 0, error: null }),
-            }),
-          }),
-        };
       }
       throw new Error(`Unexpected table in mock: ${table}`);
     },
@@ -132,106 +76,6 @@ beforeEach(() => {
 async function importService() {
   return import('@/lib/services/subscription/subscription-plan-service');
 }
-
-// TC-ADMIN-02 and TC-ONBOARD-005 describe the same reduction guard from the
-// admin and onboarding angles; the cases below cover both plan IDs.
-describe('TC-ADMIN-02 / TC-ONBOARD-005: updateSubscriptionPlan trip-limit reduction guard', () => {
-  it('blocks the update with TRIP_LIMIT_REDUCTION_BLOCKED when an organisation exceeds the new limit', async () => {
-    const { updateSubscriptionPlan } = await importService();
-
-    state.planActiveTrips = 5;
-    state.activeSubscriptions = [
-      { organization_id: 'org-a', organization: { id: 'org-a', company_name: 'Org A' } },
-    ];
-    state.tripCountsByOrg = { 'org-a': 4 };
-
-    await expect(
-      updateSubscriptionPlan({
-        planId: 'plan-1',
-        authUserId: 'admin-1',
-        updateData: { active_trips: 3 },
-      }),
-    ).rejects.toThrow('TRIP_LIMIT_REDUCTION_BLOCKED');
-  });
-
-  it('reports the conflicting organisation and its active trip count on the error payload', async () => {
-    const { updateSubscriptionPlan, SubscriptionPlanError } = await importService();
-
-    state.planActiveTrips = 5;
-    state.activeSubscriptions = [
-      { organization_id: 'org-a', organization: { id: 'org-a', company_name: 'Org A' } },
-    ];
-    state.tripCountsByOrg = { 'org-a': 4 };
-
-    let caughtError: unknown;
-    try {
-      await updateSubscriptionPlan({
-        planId: 'plan-1',
-        authUserId: 'admin-1',
-        updateData: { active_trips: 3 },
-      });
-    } catch (error) {
-      caughtError = error;
-    }
-
-    expect(caughtError).toBeInstanceOf(SubscriptionPlanError);
-    const planError = caughtError as InstanceType<typeof SubscriptionPlanError>;
-    expect(planError.statusCode).toBe(HTTP_FORBIDDEN);
-    expect(planError.payload?.conflictingOrganizations).toEqual([
-      { organizationId: 'org-a', company_name: 'Org A', actieveReizen: 4 },
-    ]);
-  });
-
-  it('allows the update when no organisation exceeds the new limit', async () => {
-    const { updateSubscriptionPlan } = await importService();
-
-    state.planActiveTrips = 5;
-    state.activeSubscriptions = [
-      { organization_id: 'org-a', organization: { id: 'org-a', company_name: 'Org A' } },
-    ];
-    state.tripCountsByOrg = { 'org-a': 2 };
-
-    await expect(
-      updateSubscriptionPlan({
-        planId: 'plan-1',
-        authUserId: 'admin-1',
-        updateData: { active_trips: 3 },
-      }),
-    ).resolves.toBeDefined();
-  });
-
-  it('bypasses the guard when the current limit is unlimited (-1)', async () => {
-    const { updateSubscriptionPlan } = await importService();
-
-    state.planActiveTrips = UNLIMITED;
-    state.activeSubscriptions = [
-      { organization_id: 'org-a', organization: { id: 'org-a', company_name: 'Org A' } },
-    ];
-    state.tripCountsByOrg = { 'org-a': 999 };
-
-    await expect(
-      updateSubscriptionPlan({
-        planId: 'plan-1',
-        authUserId: 'admin-1',
-        updateData: { active_trips: 3 },
-      }),
-    ).resolves.toBeDefined();
-  });
-
-  it('rejects a non-admin caller before touching the plan', async () => {
-    state.usersRole = ['organizer'];
-
-    const { updateSubscriptionPlan, SubscriptionPlanError } = await importService();
-
-    await expect(
-      updateSubscriptionPlan({
-        planId: 'plan-1',
-        authUserId: 'auth-organizer',
-        updateData: { active_trips: 2 },
-      }),
-    ).rejects.toMatchObject(new SubscriptionPlanError('Forbidden', HTTP_FORBIDDEN));
-  });
-});
 
 describe('TC-ONBOARD-006: getSubscriptionLimits cross-organization guard', () => {
   it('returns 403 when an organizer requests limits for a different organization', async () => {
