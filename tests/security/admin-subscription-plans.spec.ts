@@ -133,7 +133,9 @@ test.describe
     await page.getByRole('textbox', { name: 'Wachtwoord' }).fill(adminCredentials.password);
     await page.getByRole('button', { name: 'Inloggen' }).click();
 
-    await expect(page.getByRole('alert')).toContainText('beheeromgeving');
+    // getByRole('alert') also matches Next.js's route announcer (#__next-route-announcer__),
+    // so scope to the one carrying our message.
+    await expect(page.getByRole('alert').filter({ hasText: 'beheeromgeving' })).toBeVisible();
 
     await page.goto('/dashboard/admin/abonnementen/plan/nieuw');
 
