@@ -10,6 +10,7 @@ import {
 import { type PaymentProvidersConfig, resolvePaymentProviders } from './booking-cancel-view-model';
 import { BookingConflictError, BookingNotFoundError } from './booking-errors';
 import { canRetryBookingPayment } from './booking-retry-eligibility';
+import { createCashBookingAlert } from './creation/cash-alert-creator';
 
 // Card #270: lets the booking-failed retry page switch which payment method
 // a still-unpaid booking checks out with. booking-checkout-service.ts's
@@ -27,18 +28,25 @@ import { canRetryBookingPayment } from './booking-retry-eligibility';
 //   2. The UPDATE itself is scoped to id + pending + unpaid, so a Stripe
 //      webhook that settles the booking between the initial read and this
 //      write can never be overridden by a late retry request.
+//
+// Switching to cash also confirms the booking: rpc_create_booking_with_pilgrims
+// inserts a fresh cash booking as booking_status='confirmed' (no webhook will
+// ever settle it), so a retry to cash must reach the same end state. The
+// pending→confirmed UPDATE fires trigger_create_invoice_on_confirm, which
+// creates the invoice the RPC would have created.
 interface BookingRetryRow {
   booking_status: string;
   payment_status: string;
   trip_id: string;
   organization_id: string;
+  booking_number: string;
 }
 
 async function fetchBooking(bookingId: string): Promise<BookingRetryRow> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('bookings')
-    .select('booking_status, payment_status, trip_id, organization_id')
+    .select('booking_status, payment_status, trip_id, organization_id, booking_number')
     .eq('id', bookingId)
     .single();
 
@@ -107,11 +115,18 @@ function assertProviderOffered(paymentProvider: string, offeredProviders: Paymen
   }
 }
 
+function buildPaymentProviderUpdate(paymentProvider: string): Record<string, string> {
+  if (paymentProvider === 'cash') {
+    return { payment_provider: paymentProvider, booking_status: 'confirmed' };
+  }
+  return { payment_provider: paymentProvider };
+}
+
 async function persistPaymentProvider(bookingId: string, paymentProvider: string): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('bookings')
-    .update({ payment_provider: paymentProvider })
+    .update(buildPaymentProviderUpdate(paymentProvider))
     .eq('id', bookingId)
     .eq('booking_status', 'pending')
     .eq('payment_status', 'unpaid')
@@ -129,6 +144,18 @@ async function persistPaymentProvider(bookingId: string, paymentProvider: string
   }
 }
 
+async function alertOrganizationOfCashBooking(
+  bookingId: string,
+  booking: BookingRetryRow,
+): Promise<void> {
+  await createCashBookingAlert({
+    organizationId: booking.organization_id,
+    tripId: booking.trip_id,
+    bookingId,
+    bookingNumber: booking.booking_number,
+  });
+}
+
 export async function updateBookingPaymentProvider(
   bookingId: string,
   paymentProvider: string,
@@ -138,4 +165,7 @@ export async function updateBookingPaymentProvider(
   const offeredProviders = await resolveOfferedProviders(booking);
   assertProviderOffered(paymentProvider, offeredProviders);
   await persistPaymentProvider(bookingId, paymentProvider);
+  if (paymentProvider === 'cash') {
+    await alertOrganizationOfCashBooking(bookingId, booking);
+  }
 }

@@ -23,6 +23,7 @@ interface BookingFixture {
   payment_status: string;
   trip_id: string;
   organization_id: string;
+  booking_number: string;
 }
 
 let booking: BookingFixture | null;
@@ -96,6 +97,14 @@ vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({ from: fromMock }),
 }));
 
+const { createCashBookingAlertMock } = vi.hoisted(() => ({
+  createCashBookingAlertMock: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock('@/lib/services/booking/creation/cash-alert-creator', () => ({
+  createCashBookingAlert: createCashBookingAlertMock,
+}));
+
 beforeEach(() => {
   booking = {
     id: 'bk-1',
@@ -103,6 +112,7 @@ beforeEach(() => {
     payment_status: 'unpaid',
     trip_id: 'trip-1',
     organization_id: 'org-1',
+    booking_number: 'BK-001',
   };
   tripSettings = null;
   orgSettings = { payment_providers_default: { ideal: true, bancontact: true, cash: true } };
@@ -172,6 +182,7 @@ describe('updateBookingPaymentProvider', () => {
         payment_status: 'unpaid',
         trip_id: 'trip-1',
         organization_id: 'org-1',
+        booking_number: 'BK-001',
       };
       const { updateBookingPaymentProvider } = await importService();
       const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
@@ -192,6 +203,7 @@ describe('updateBookingPaymentProvider', () => {
         payment_status: paymentStatus,
         trip_id: 'trip-1',
         organization_id: 'org-1',
+        booking_number: 'BK-001',
       };
       const { updateBookingPaymentProvider } = await importService();
       const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
@@ -245,7 +257,7 @@ describe('updateBookingPaymentProvider', () => {
 
     await updateBookingPaymentProvider('bk-1', 'cash');
 
-    expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'cash' });
+    expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ payment_provider: 'cash' }));
   });
 
   it('prefers the trip-level override over the org default (reuses resolvePaymentProviders)', async () => {
@@ -263,5 +275,55 @@ describe('updateBookingPaymentProvider', () => {
 
     await updateBookingPaymentProvider('bk-1', 'bancontact');
     expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'bancontact' });
+  });
+
+  // --- Cash retry confirms the booking (review round 2) ---
+  // rpc_create_booking_with_pilgrims inserts a cash booking straight as
+  // booking_status='confirmed' (Stripe bookings stay 'pending' until the
+  // webhook). A retry that switches to cash never goes through that RPC or
+  // a webhook, so this write has to confirm it — otherwise the pilgrim sees
+  // the success page while the booking stays 'pending' forever.
+
+  it('confirms the booking in the same guarded update when switching to cash', async () => {
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'cash');
+
+    expect(updateMock).toHaveBeenCalledWith({
+      payment_provider: 'cash',
+      booking_status: 'confirmed',
+    });
+    expect(updateEqMock).toHaveBeenCalledWith('booking_status', 'pending');
+    expect(updateEqMock).toHaveBeenCalledWith('payment_status', 'unpaid');
+  });
+
+  it('raises the cash-verification org alert like a fresh cash booking does', async () => {
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'cash');
+
+    expect(createCashBookingAlertMock).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      tripId: 'trip-1',
+      bookingId: 'bk-1',
+      bookingNumber: 'BK-001',
+    });
+  });
+
+  it('leaves booking_status untouched and raises no alert for an online method', async () => {
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'ideal');
+
+    expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'ideal' });
+    expect(createCashBookingAlertMock).not.toHaveBeenCalled();
+  });
+
+  it('raises no alert when the cash update matches 0 rows', async () => {
+    updateSelectMock.mockImplementation(() => Promise.resolve({ data: [], error: null }));
+    const { updateBookingPaymentProvider } = await importService();
+
+    await expect(updateBookingPaymentProvider('bk-1', 'cash')).rejects.toThrow();
+    expect(createCashBookingAlertMock).not.toHaveBeenCalled();
   });
 });
