@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-import { dateStringSchema, dutchNameSchema, phoneSchema } from './common.schema';
+import {
+  dateStringSchema,
+  dutchNameSchema,
+  emailSchema,
+  phoneSchema,
+  uuidSchema,
+} from './common.schema';
+
+const MAX_MOBILE_LENGTH = 20;
 
 export const updatePilgrimSchema = z
   .object({
@@ -28,3 +36,21 @@ export const updatePilgrimSchema = z
   .passthrough();
 
 export type UpdatePilgrimInput = z.infer<typeof updatePilgrimSchema>;
+
+export const makeIndependentSchema = z.object({
+  pilgrimId: uuidSchema,
+  email: emailSchema,
+  mobile: z
+    .string()
+    .trim()
+    .min(1, 'Mobiel nummer is verplicht')
+    .max(MAX_MOBILE_LENGTH, 'Mobiel nummer is te lang'),
+  countryCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, 'Ongeldige landcode')
+    .default('NL'),
+});
+
+export type MakeIndependentInput = z.infer<typeof makeIndependentSchema>;
