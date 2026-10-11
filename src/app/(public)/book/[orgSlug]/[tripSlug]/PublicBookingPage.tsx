@@ -2,7 +2,7 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
-import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-service';
+import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
