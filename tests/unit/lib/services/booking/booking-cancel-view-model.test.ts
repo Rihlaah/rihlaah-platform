@@ -11,23 +11,38 @@ import {
 // retry page's order-summary card — kept separate from BookingCancelPage.tsx
 // so the trip/room/amount composition is unit-testable without rendering the
 // Next.js page.
+const TOTAL_AMOUNT = 1350;
+const DEPOSIT_AMOUNT = 300;
+
 describe('resolveAmountDue', () => {
   it('returns total_amount for a full payment', () => {
     expect(
-      resolveAmountDue({ payment_method: 'full', total_amount: 1350, deposit_amount: null }),
-    ).toBe(1350);
+      resolveAmountDue({
+        payment_method: 'full',
+        total_amount: TOTAL_AMOUNT,
+        deposit_amount: null,
+      }),
+    ).toBe(TOTAL_AMOUNT);
   });
 
   it('returns deposit_amount for a deposit payment', () => {
     expect(
-      resolveAmountDue({ payment_method: 'deposit', total_amount: 1350, deposit_amount: 300 }),
-    ).toBe(300);
+      resolveAmountDue({
+        payment_method: 'deposit',
+        total_amount: TOTAL_AMOUNT,
+        deposit_amount: DEPOSIT_AMOUNT,
+      }),
+    ).toBe(DEPOSIT_AMOUNT);
   });
 
   it('falls back to total_amount when payment_method is deposit but no deposit_amount is set', () => {
     expect(
-      resolveAmountDue({ payment_method: 'deposit', total_amount: 1350, deposit_amount: null }),
-    ).toBe(1350);
+      resolveAmountDue({
+        payment_method: 'deposit',
+        total_amount: TOTAL_AMOUNT,
+        deposit_amount: null,
+      }),
+    ).toBe(TOTAL_AMOUNT);
   });
 });
 
