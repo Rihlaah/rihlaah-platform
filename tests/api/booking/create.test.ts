@@ -2,6 +2,9 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const LOADTEST_BYPASS_KEY = 'super-secret-loadtest-key';
+const LOADTEST_RAPID_CALL_COUNT = 25;
+
 const createBookingMock = vi.fn();
 
 vi.mock('@/lib/services/booking/booking-create-service', () => ({
@@ -62,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
 });
 
 async function callRoute(body: unknown, headers: Record<string, string> = {}) {
@@ -111,5 +115,32 @@ describe('POST /api/booking/create', () => {
     const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
 
     expect(res.status).toBe(500);
+  });
+
+  // Trello #268: the staging load-test harness sends every request from one
+  // IP, so the per-IP rate limiter must never 429 a tagged load-test request.
+  it('never returns 429 across rapid calls from one IP when the load-test bypass header is set', async () => {
+    vi.stubEnv('LOADTEST_BYPASS_KEY', LOADTEST_BYPASS_KEY);
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    createBookingMock.mockResolvedValue({
+      success: true,
+      booking: {
+        id: 'bk-1',
+        booking_number: 'BK-0001',
+        created_at: '2026-01-01T00:00:00.000Z',
+        payment_status: 'unpaid',
+        booking_status: 'pending',
+        version: 1,
+      },
+    });
+
+    const sameIp = uniqueIp();
+    for (let i = 0; i < LOADTEST_RAPID_CALL_COUNT; i++) {
+      const res = await callRoute(validBody, {
+        'x-forwarded-for': sameIp,
+        'x-loadtest-key': LOADTEST_BYPASS_KEY,
+      });
+      expect(res.status).not.toBe(429);
+    }
   });
 });
