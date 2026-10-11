@@ -2,13 +2,13 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendOrganizerActivation } from '@/lib/services/auth/organizer-activation-service';
-import { assertOrganizerOrAdminSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 
 import type { NextRequest } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
-    await assertOrganizerOrAdminSession();
+    await assertOrganizerSession();
 
     const { email, firstName } = await request.json();
 

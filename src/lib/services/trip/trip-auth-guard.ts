@@ -1,7 +1,9 @@
 // eslint-disable-next-line no-restricted-imports -- anon client needed to verify bearer tokens
 import { createClient } from '@supabase/supabase-js';
 
-import { hasAnyRole, hasRole } from '@/lib/helpers/role-utils';
+import { canActAsOrganizer, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
+import { hasRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -61,7 +63,7 @@ async function fetchDbUser(authUserId: string) {
   return data;
 }
 
-export async function guardOrganizerOrAdmin(authHeader: string | null): Promise<AuthGuardResult> {
+export async function guardOrganizer(authHeader: string | null): Promise<AuthGuardResult> {
   const token = extractBearerToken(authHeader);
   if (!token) {
     return { user: null, error: 'Unauthorized - No authorization token found', status: 401 };
@@ -77,12 +79,9 @@ export async function guardOrganizerOrAdmin(authHeader: string | null): Promise<
     return { user: null, error: 'Unauthorized - User not found in database', status: 401 };
   }
 
-  if (!hasAnyRole(dbUser.role, ['organizer', 'admin'])) {
-    return {
-      user: null,
-      error: 'Unauthorized - Organizer or admin access required',
-      status: 403,
-    };
+  const hasPlatformAccess = await isAccountAllowedOnPlatform(authUserId);
+  if (!hasPlatformAccess || !canActAsOrganizer(dbUser.role)) {
+    return { user: null, error: 'Unauthorized - Organizer access required', status: 403 };
   }
 
   return {
@@ -150,21 +149,9 @@ async function fetchDbUserForOrganization(authUserId: string, organizationId: st
   return data;
 }
 
-async function fetchAnyDbUserRow(authUserId: string) {
-  const { data, error } = await getSupabaseAdmin()
-    .from('users')
-    .select('id, role, organization_id')
-    .eq('auth_user_id', authUserId)
-    .maybeSingle();
-  if (error || !data) {
-    return null;
-  }
-  return data;
-}
+type DbUserRow = { id: string; role: string[]; organization_id: string };
 
-async function fetchAllDbUserRows(
-  authUserId: string,
-): Promise<Array<{ id: string; role: string[]; organization_id: string }>> {
+async function fetchAllDbUserRows(authUserId: string): Promise<DbUserRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
     .select('id, role, organization_id')
@@ -173,6 +160,13 @@ async function fetchAllDbUserRows(
     return [];
   }
   return data;
+}
+
+// The platform access policy looks at every role the account holds, across
+// all of its organization rows — an admin role on any row denies the account.
+function rowsPassPlatformAccess(rows: DbUserRow[]): boolean {
+  const accountRoles = rows.flatMap((row) => row.role ?? []);
+  return resolvePlatformAccess(accountRoles).allowed;
 }
 
 async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
@@ -202,21 +196,21 @@ function toAuthenticatedUser(
 
 /**
  * Resolve the cookie-session caller's membership in `organizationId`.
- * Returns the authenticated user when they are an organizer/admin in that org,
- * or a global admin (allowed into any org). Returns null otherwise.
+ * Returns the authenticated user when they are an organizer in that org and
+ * the account passes the platform access policy. `admin` grants nothing here
+ * (card #279). Returns null otherwise.
  */
 async function resolveOrgMember(
   authUserId: string,
   organizationId: string,
 ): Promise<AuthenticatedUser | null> {
-  const orgScopedDbUser = await fetchDbUserForOrganization(authUserId, organizationId);
-  if (orgScopedDbUser && hasAnyRole(orgScopedDbUser.role, ['organizer', 'admin'])) {
-    return toAuthenticatedUser(authUserId, orgScopedDbUser);
+  if (!(await isAccountAllowedOnPlatform(authUserId))) {
+    return null;
   }
 
-  const anyDbUser = await fetchAnyDbUserRow(authUserId);
-  if (anyDbUser && hasRole(anyDbUser.role, 'admin')) {
-    return toAuthenticatedUser(authUserId, anyDbUser);
+  const orgScopedDbUser = await fetchDbUserForOrganization(authUserId, organizationId);
+  if (orgScopedDbUser && canActAsOrganizer(orgScopedDbUser.role)) {
+    return toAuthenticatedUser(authUserId, orgScopedDbUser);
   }
 
   return null;
@@ -246,8 +240,8 @@ export async function assertTripOwnership(tripId: string): Promise<Authenticated
  *
  * Resolves the caller from the Supabase cookie session (the same session
  * `middleware.ts` already validated for non-public routes) and requires them to
- * be an organizer/admin in `organizationId`; a global admin is allowed into any
- * org. Throws `OrgAccessError` (401 when there is no session, 403 when the
+ * be an organizer in `organizationId`; an account holding `admin` is denied by
+ * the platform access policy. Throws `OrgAccessError` (401 when there is no session, 403 when the
  * caller is not a member) so the handler never leaks why access was denied.
  *
  * Use this in `[id]`/`[documentId]`/`[noteId]` handlers that currently trust the
@@ -271,19 +265,19 @@ export async function assertOrgMembership(organizationId: string): Promise<Authe
 /**
  * Cookie-session staff guard for routes that are not scoped to one resource
  * (e.g. creating an auth user, uploading a shared attachment). Requires the
- * caller to be an organizer/admin in at least one org — a pilgrim-only session
- * is rejected. Returns one of the caller's organizer/admin user rows.
- * Throws `OrgAccessError` (401 no session / 403 not staff).
+ * caller to be an organizer in at least one org — a pilgrim-only session and
+ * any account holding `admin` are rejected. Returns one of the caller's
+ * organizer user rows. Throws `OrgAccessError` (401 no session / 403 not staff).
  */
-export async function assertOrganizerOrAdminSession(): Promise<AuthenticatedUser> {
+export async function assertOrganizerSession(): Promise<AuthenticatedUser> {
   const authUserId = await fetchAuthUserId();
   if (!authUserId) {
     throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);
   }
 
   const rows = await fetchAllDbUserRows(authUserId);
-  const staffRow = rows.find((row) => hasAnyRole(row.role, ['organizer', 'admin']));
-  if (!staffRow) {
+  const staffRow = rows.find((row) => canActAsOrganizer(row.role));
+  if (!staffRow || !rowsPassPlatformAccess(rows)) {
     throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
   }
 

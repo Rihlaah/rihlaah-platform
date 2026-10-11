@@ -2,7 +2,7 @@ import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -194,7 +194,7 @@ export async function createTrip(params: {
 }): Promise<CreateTripResult> {
   const { authHeader, organizationId, formData } = params;
 
-  const authResult = await guardOrganizerOrAdmin(authHeader);
+  const authResult = await guardOrganizer(authHeader);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }

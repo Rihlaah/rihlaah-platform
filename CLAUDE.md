@@ -107,8 +107,22 @@ Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`,
 `NEXT_PUBLIC_SITE_URL`.
 
+Optional: `NEXT_PUBLIC_ADMIN_URL` — the admin app (rihlaah-admin) host for
+this environment. The login page links to it when an admin account is turned
+away; without it the link is hidden.
+
 Never use a fallback for a secret (`process.env.X || 'default'`). Throw if
 missing. Public `NEXT_PUBLIC_*` may have fallbacks.
+
+## Platform Access Policy
+
+`resolvePlatformAccess` in `src/lib/auth/platform-access.ts` is the single
+rule for who may use the platform. Today (card #279) any account holding
+`admin` — also `admin` + `organizer` — is denied and sent to the admin app.
+Middleware, the login handler and the shared server guards
+(`trip-auth-guard.ts`, `organizer-auth.ts`, `canActAsOrganizer`) all call
+through it; change the rule there, not at the call sites. `admin` grants
+nothing in org-scoped platform code.
 
 ## CI / Deployment
 

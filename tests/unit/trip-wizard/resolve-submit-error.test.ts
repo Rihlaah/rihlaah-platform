@@ -31,7 +31,7 @@ describe('resolveSubmitError', () => {
   });
 
   it('passes through the role-denied 403 message verbatim', () => {
-    const serverMessage = 'Unauthorized - Organizer or admin access required';
+    const serverMessage = 'Unauthorized - Organizer access required';
     expect(resolveSubmitError(serverMessage)).toBe(serverMessage);
   });
 

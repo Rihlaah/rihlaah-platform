@@ -1,6 +1,7 @@
 // eslint-disable-next-line no-restricted-imports -- needed for token-based auth verification (no cookie-based alternative)
 import { createClient } from '@supabase/supabase-js';
 
+import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { OrganizerAuthError, OrganizerForbiddenError } from './organizer-service-errors';
@@ -61,6 +62,9 @@ export async function authenticateOrganizer(
 ): Promise<AuthenticatedOrganizer> {
   const accessToken = extractBearerToken(authHeader);
   const userId = await verifySupabaseUser(accessToken);
+  if (!(await isAccountAllowedOnPlatform(userId))) {
+    throw new OrganizerForbiddenError('Platform access denied');
+  }
   const { dbUserId, organizationId } = await fetchUserOrganization(userId, requestedOrganizationId);
 
   return { userId, dbUserId, organizationId };

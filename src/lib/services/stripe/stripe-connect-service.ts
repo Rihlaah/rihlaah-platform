@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
 
-import { hasAnyRole } from '@/lib/helpers/role-utils';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const HTTP_BAD_REQUEST = 400;
@@ -122,11 +122,8 @@ async function fetchUserOrganization(authUserId: string): Promise<{
     throw new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
-  if (!hasAnyRole(data.role, ['organizer', 'admin'])) {
-    throw new StripeConnectError(
-      'Unauthorized - Organizer or admin access required',
-      HTTP_FORBIDDEN,
-    );
+  if (!canActAsOrganizer(data.role)) {
+    throw new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
   }
 
   if (!data.organization_id) {

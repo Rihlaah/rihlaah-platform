@@ -115,7 +115,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 vi.mock('@/lib/services/trip/trip-auth-guard', () => ({
-  guardOrganizerOrAdmin: vi.fn(async () => ({
+  guardOrganizer: vi.fn(async () => ({
     user: {
       authUserId: 'auth-1',
       dbUserId: 'user-1',

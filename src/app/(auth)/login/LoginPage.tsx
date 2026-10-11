@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 import Logo from '@/components/layout/Logo';
@@ -8,6 +8,7 @@ import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
 
 import { INITIAL_LOGIN_STATE } from './loginTypes';
+import { parsePlatformAccessDenial, PlatformAccessNotice } from './PlatformAccessNotice';
 import { useLoginHandlers } from './useLoginHandlers';
 
 import type { LoginState } from './loginTypes';
@@ -19,6 +20,19 @@ interface LoginFormViewProps {
   onSubmit: (event: React.FormEvent) => Promise<void>;
 }
 
+function LoginMessages({ state }: { state: LoginState }) {
+  return (
+    <>
+      {state.platformAccessDenial && <PlatformAccessNotice reason={state.platformAccessDenial} />}
+      {state.error && (
+        <div className="text-lg-custom rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">
+          {state.error}
+        </div>
+      )}
+    </>
+  );
+}
+
 function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: LoginFormViewProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
@@ -27,11 +41,7 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
           <Logo size="2xl" showTagline={true} />
         </div>
         <form onSubmit={onSubmit} className="space-y-6">
-          {state.error && (
-            <div className="text-lg-custom rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">
-              {state.error}
-            </div>
-          )}
+          <LoginMessages state={state} />
           <input
             type="email"
             value={state.email}
@@ -72,6 +82,15 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
 export default function LoginPage() {
   const [state, setState] = useState(INITIAL_LOGIN_STATE);
   const handlers = useLoginHandlers(state, setState);
+
+  // The middleware signs a blocked account out and lands it on
+  // /login?error=<reason>; explain why.
+  useEffect(() => {
+    const platformAccessDenial = parsePlatformAccessDenial(window.location.search);
+    if (platformAccessDenial) {
+      setState((prev) => ({ ...prev, platformAccessDenial }));
+    }
+  }, []);
 
   return (
     <>

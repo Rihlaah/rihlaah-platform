@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
-import { assertOrganizerOrAdminSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { uploadNoteAttachment } from '@/lib/services/upload/upload-note-service';
 
 import type { NextRequest } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
-    await assertOrganizerOrAdminSession();
+    await assertOrganizerSession();
 
     const formData = await request.formData();
     const file = formData.get('file') as File;

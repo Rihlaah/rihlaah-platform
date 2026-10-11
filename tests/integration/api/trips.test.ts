@@ -79,6 +79,12 @@ vi.mock('@/lib/supabase/client', () => ({
   supabase: browserClient,
 }));
 
+// The account-wide platform access check (card #279) is covered in
+// tests/unit/lib/auth; here every caller's account passes it.
+vi.mock('@/lib/auth/platform-access-server', () => ({
+  isAccountAllowedOnPlatform: async () => true,
+}));
+
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => anonClient,
 }));
@@ -128,7 +134,7 @@ beforeEach(() => {
 });
 
 describe('POST /api/trips — 403 responses always carry an `error` field', () => {
-  it('returns 403 with `error` when the authenticated user lacks organizer/admin role', async () => {
+  it('returns 403 with `error` when the authenticated user lacks the organizer role', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: { id: DB_USER_ID, role: ['guide'], organization_id: ORG_ALPHA },
@@ -139,7 +145,7 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
     const body = (await response.json()) as { error?: string };
 
     expect(response.status).toBe(403);
-    expect(body.error).toBe('Unauthorized - Organizer or admin access required');
+    expect(body.error).toBe('Unauthorized - Organizer access required');
   });
 
   it('returns 403 with `error` when an organizer posts a different organization id', async () => {

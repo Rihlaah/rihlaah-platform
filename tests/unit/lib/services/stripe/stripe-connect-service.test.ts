@@ -130,7 +130,7 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
   });
 
   it('includes the organization id as the state parameter on the return/refresh URLs', async () => {
-    adminResponses.users = { data: { role: ['admin'], organization_id: ORG_ID }, error: null };
+    adminResponses.users = { data: { role: ['organizer'], organization_id: ORG_ID }, error: null };
     adminResponses.organizations = { data: { stripe_account_id: 'acct_existing' }, error: null };
     accountLinksCreateMock.mockResolvedValue({
       url: 'https://connect.stripe.com/setup/z',
@@ -152,20 +152,24 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
     );
   });
 
-  it('rejects a user with neither organizer nor admin role', async () => {
-    adminResponses.users = { data: { role: ['pilgrim'], organization_id: ORG_ID }, error: null };
+  // Card #279: admin grants nothing on the platform.
+  it.each([[['pilgrim']], [['admin']], [['admin', 'organizer']]])(
+    'rejects a %j user',
+    async (role) => {
+      adminResponses.users = { data: { role, organization_id: ORG_ID }, error: null };
 
-    const { generateOnboardUrl, StripeConnectError } = await importService();
+      const { generateOnboardUrl, StripeConnectError } = await importService();
 
-    await expect(
-      generateOnboardUrl({
-        userContext: { authUserId: 'auth-1', email: 'p@test.nl' },
-        baseUrl: 'https://app.rihlaah.test',
-      }),
-    ).rejects.toMatchObject(
-      new StripeConnectError('Unauthorized - Organizer or admin access required', HTTP_FORBIDDEN),
-    );
-  });
+      await expect(
+        generateOnboardUrl({
+          userContext: { authUserId: 'auth-1', email: 'p@test.nl' },
+          baseUrl: 'https://app.rihlaah.test',
+        }),
+      ).rejects.toMatchObject(
+        new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN),
+      );
+    },
+  );
 
   it('throws a config error when STRIPE_SECRET_KEY is missing', async () => {
     delete process.env.STRIPE_SECRET_KEY;
