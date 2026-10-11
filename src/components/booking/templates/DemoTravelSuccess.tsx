@@ -1,0 +1,95 @@
+import Image from 'next/image';
+
+import DemoTravelHeader, { type DemoTravelOrgInfo } from './DemoTravelHeader';
+import DemoTravelSuccessDecoration from './DemoTravelSuccessDecoration';
+import DemoTravelSuccessSocialIcons from './DemoTravelSuccessIcons';
+import { DT_COLORS } from './DemoTravelTheme';
+import { metropolis } from './MetropolisFont';
+
+export interface DemoTravelSuccessProps {
+  org: DemoTravelOrgInfo;
+}
+
+// Centered brand mark above the confirmation message -- larger than the
+// header's nav-row logo (reference card #269), falling back to the company
+// name when no logo has been uploaded yet.
+function SuccessLogo({ org }: { org: DemoTravelOrgInfo }) {
+  if (!org.logoUrl) {
+    return (
+      <span
+        className="text-2xl font-bold tracking-wide uppercase"
+        style={{ color: DT_COLORS.dark }}
+      >
+        {org.companyName}
+      </span>
+    );
+  }
+  return (
+    <Image
+      src={org.logoUrl}
+      alt={org.companyName}
+      width={280}
+      height={65}
+      className="h-auto w-[190px] sm:w-[280px]"
+    />
+  );
+}
+
+function SuccessMessage() {
+  return (
+    <div className="max-w-2xl">
+      <h1
+        className="text-[32px] leading-[1.1] font-bold sm:text-[48px]"
+        style={{ color: DT_COLORS.dark }}
+      >
+        Je boeking is verwerkt!
+      </h1>
+      <p
+        className="mt-6 text-[16px] leading-[27px] sm:text-[18px]"
+        style={{ color: DT_COLORS.muted }}
+      >
+        Je ontvangt binnen enkele minuten een bevestiging van je boeking in de email die je hebt
+        opgegeven. Mocht je deze niet ontvangen hebben, kijk dan voor de zekerheid ook in je folder
+        voor ongewenste email of neem contact met ons op.
+      </p>
+    </div>
+  );
+}
+
+function FollowUsSection() {
+  return (
+    <div>
+      <h2
+        className="text-[22px] leading-[1.1] font-medium sm:text-[38px]"
+        style={{ color: DT_COLORS.dark }}
+      >
+        Volg ons in de tussentijd op
+      </h2>
+      <div className="mt-6">
+        <DemoTravelSuccessSocialIcons />
+      </div>
+    </div>
+  );
+}
+
+// Booking-success page rendered for organizations on the "demo-travel"
+// checkout template (card #269) -- the Celebrity Hajj reference UI, reusing
+// the shared site header and Metropolis type from the custom checkout
+// template so both pages stay visually identical.
+export default function DemoTravelSuccess({ org }: DemoTravelSuccessProps) {
+  return (
+    <div className={`min-h-screen bg-white ${metropolis.className}`}>
+      <DemoTravelHeader org={org} />
+      <main className="px-5 pt-16 text-center sm:pt-24">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-10">
+          <SuccessLogo org={org} />
+          <SuccessMessage />
+          <FollowUsSection />
+        </div>
+        <div className="relative mx-auto mt-10 h-[220px] w-full max-w-[1400px] sm:h-[340px]">
+          <DemoTravelSuccessDecoration />
+        </div>
+      </main>
+    </div>
+  );
+}
