@@ -14,8 +14,13 @@ vi.mock('@/components/booking/templates/DemoTravelSuccess', () => ({
     return null;
   },
 }));
+vi.mock('@/components/booking/templates/DemoTravelCancelPage', () => ({
+  default: function DemoTravelCancelPageMock() {
+    return null;
+  },
+}));
 
-const { resolveCustomTemplate, resolveCustomSuccessTemplate } =
+const { resolveCustomTemplate, resolveCustomSuccessTemplate, resolveCustomCancelTemplate } =
   await import('@/components/booking/templates/TemplateRegistry');
 
 describe('resolveCustomTemplate', () => {
@@ -58,6 +63,38 @@ describe('resolveCustomSuccessTemplate', () => {
   it('resolves a different component than the booking-page registry for the same key', () => {
     expect(resolveCustomSuccessTemplate('demo-travel')).not.toBe(
       resolveCustomTemplate('demo-travel'),
+    );
+  });
+});
+
+// Card #270: the booking-failed (/booking/cancel) page's template resolver.
+describe('resolveCustomCancelTemplate', () => {
+  it('returns null for the basic checkout template key', () => {
+    expect(resolveCustomCancelTemplate('basic')).toBeNull();
+  });
+
+  it('returns null for a missing key', () => {
+    expect(resolveCustomCancelTemplate(null)).toBeNull();
+    expect(resolveCustomCancelTemplate(undefined)).toBeNull();
+  });
+
+  it('returns null for an unrecognized key (fail-open)', () => {
+    expect(resolveCustomCancelTemplate('some-unknown-template')).toBeNull();
+  });
+
+  it('returns the DemoTravelCancelPage component for the demo-travel key', () => {
+    expect(resolveCustomCancelTemplate('demo-travel')).not.toBeNull();
+  });
+
+  it('resolves a different component than the booking-page registry for the same key', () => {
+    expect(resolveCustomCancelTemplate('demo-travel')).not.toBe(
+      resolveCustomTemplate('demo-travel'),
+    );
+  });
+
+  it('resolves a different component than the success registry for the same key', () => {
+    expect(resolveCustomCancelTemplate('demo-travel')).not.toBe(
+      resolveCustomSuccessTemplate('demo-travel'),
     );
   });
 });

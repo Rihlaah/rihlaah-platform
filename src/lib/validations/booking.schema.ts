@@ -68,3 +68,11 @@ export const checkoutSchema = z.object({
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
+
+// Card #270: the booking-failed retry page's payment-method picker. Values
+// match the canonical radio keys DemoTravelPayment.tsx's PAYMENT_METHODS use.
+export const updatePaymentMethodSchema = z.object({
+  payment_provider: z.enum(['ideal', 'bancontact', 'creditcard', 'cash']),
+});
+
+export type UpdatePaymentMethodInput = z.infer<typeof updatePaymentMethodSchema>;
