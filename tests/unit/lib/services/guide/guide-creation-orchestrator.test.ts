@@ -130,7 +130,7 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
     );
   });
 
-  it('refuses when the caller is neither organizer nor admin', async () => {
+  it('refuses when the caller is not an organizer', async () => {
     dbUser = { id: 'db-user-pilgrim-1', role: ['pilgrim'], organization_id: ORG_ID };
 
     const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
@@ -143,6 +143,36 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
     expect(result.success).toBe(false);
     expect(result.message).toContain('Alleen organisatoren');
+    expect(upsertGuideRecordMock).not.toHaveBeenCalled();
+  });
+
+  // Card #279: admin grants nothing on the platform.
+  it.each([[['admin']], [['admin', 'organizer']]])('refuses a %j caller', async (role) => {
+    dbUser = { id: 'db-user-admin-1', role, organization_id: ORG_ID };
+
+    const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
+
+    const result = await createGuide(ORG_ID, {
+      email: 'x@regression.rihlaah.com',
+      first_name: 'X',
+      last_name: 'Y',
+    });
+
+    expect(result.success).toBe(false);
+    expect(upsertGuideRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses an organizer adding a guide to another organization', async () => {
+    const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
+
+    const result = await createGuide('another-org', {
+      email: 'x@regression.rihlaah.com',
+      first_name: 'X',
+      last_name: 'Y',
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('eigen organisatie');
     expect(upsertGuideRecordMock).not.toHaveBeenCalled();
   });
 });
