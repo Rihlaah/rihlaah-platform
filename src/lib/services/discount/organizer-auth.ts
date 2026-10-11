@@ -1,4 +1,5 @@
-import { hasRole } from '@/lib/helpers/role-utils';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -27,7 +28,11 @@ export async function getAuthenticatedOrganizer(
     .eq('organization_id', organizationId)
     .maybeSingle();
 
-  if (!dbUser || !hasRole(dbUser.role, 'organizer')) {
+  if (!dbUser || !canActAsOrganizer(dbUser.role)) {
+    return null;
+  }
+
+  if (!(await isAccountAllowedOnPlatform(authUser.id))) {
     return null;
   }
 
@@ -41,8 +46,5 @@ export function canAccessOrganization(
   organizer: AuthorizedOrganizer,
   organizationId: string,
 ): boolean {
-  if (hasRole(organizer.role, 'admin')) {
-    return true;
-  }
   return organizer.organizationId === organizationId;
 }
