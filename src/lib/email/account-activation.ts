@@ -10,20 +10,26 @@ interface SendBrandedActivationEmailParams {
   to: string;
   firstName: string;
   tripName?: string;
+  tripStartDate?: string;
+  tripEndDate?: string;
   activationLink: string;
   branding: EmailBranding;
   ccOrganization?: boolean;
   organizationId?: string | null;
+  isOrganizer?: boolean;
 }
 
 export const sendBrandedActivationEmail = async ({
   to,
   firstName,
   tripName,
+  tripStartDate,
+  tripEndDate,
   activationLink,
   branding,
   ccOrganization: _ccOrganization = true,
   organizationId,
+  isOrganizer,
 }: SendBrandedActivationEmailParams) => {
   try {
     const subject = tripName
@@ -38,8 +44,11 @@ export const sendBrandedActivationEmail = async ({
       react: AccountActivationEmail({
         firstName,
         tripName,
+        tripStartDate,
+        tripEndDate,
         activationLink,
         branding,
+        isOrganizer,
       }),
     });
 
