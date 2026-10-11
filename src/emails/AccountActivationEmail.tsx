@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { Link, Section, Text } from '@react-email/components';
 
+import { AppDownloadBadges, resolveEmailAssetsBaseUrl } from './AppDownloadBadges';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -10,28 +11,72 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 interface AccountActivationEmailProps {
   firstName: string;
-  tripName?: string; // Optional: for organizers, this will be undefined
+  tripName?: string; // Optional: may be unknown for organizers or when no trip is linked yet
+  tripStartDate?: string; // Pre-formatted (nl-NL) display date, e.g. "12 maart 2026"
+  tripEndDate?: string; // Pre-formatted (nl-NL) display date
   activationLink: string;
   branding: EmailBranding;
+  // Explicit audience switch. When omitted, the audience is inferred from
+  // `tripName` for backwards compatibility with the organizer and guide
+  // senders, which never pass a tripName. Pilgrim senders should always
+  // pass `isOrganizer: false` explicitly so a pilgrim without trip data yet
+  // still gets their own organization's branding instead of the generic
+  // Rihlaah fallback.
+  isOrganizer?: boolean;
 }
+
+// ============================================
+// Helper Functions
+// ============================================
+
+const resolveIsOrganizer = (explicit: boolean | undefined, tripName: string | undefined) =>
+  explicit ?? !tripName;
+
+const buildTripPeriodText = (tripStartDate?: string, tripEndDate?: string): string => {
+  if (!tripStartDate || !tripEndDate) {
+    return '';
+  }
+  return ` (van ${tripStartDate} t/m ${tripEndDate})`;
+};
 
 // ============================================
 // Sub-Components
 // ============================================
 
-const IntroductionText = ({ tripName }: { tripName?: string }) => (
+const PilgrimIntroductionText = ({
+  tripName,
+  tripStartDate,
+  tripEndDate,
+}: {
+  tripName?: string;
+  tripStartDate?: string;
+  tripEndDate?: string;
+}) => {
+  if (!tripName) {
+    return (
+      <Text style={styles.paragraph}>
+        Je account voor <strong>Rihlaah</strong> is nu beschikbaar! Om je goed te kunnen begeleiden
+        tijdens je reis, gebruiken wij een mobiele app. Download de app via de knoppen hieronder en
+        activeer daarna je account met de knop onderaan deze e-mail.
+      </Text>
+    );
+  }
+
+  const period = buildTripPeriodText(tripStartDate, tripEndDate);
+
+  return (
+    <Text style={styles.paragraph}>
+      Binnenkort vindt jouw reis <strong>{tripName}</strong> plaats{period}. Om je goed te kunnen
+      begeleiden tijdens de reis, gebruiken wij een mobiele app. Download de app via de knoppen
+      hieronder en activeer daarna je account met de knop onderaan deze e-mail.
+    </Text>
+  );
+};
+
+const OrganizerIntroductionText = () => (
   <Text style={styles.paragraph}>
-    {tripName ? (
-      <>
-        Je reisschema voor <strong>{tripName}</strong> is nu beschikbaar! We hebben een persoonlijk
-        account voor je aangemaakt zodat je toegang hebt tot alle informatie over je reis.
-      </>
-    ) : (
-      <>
-        Je account voor <strong>Rihlaah</strong> is nu beschikbaar! We hebben een persoonlijk
-        account voor je aangemaakt zodat je toegang hebt tot het platform.
-      </>
-    )}
+    Je account voor <strong>Rihlaah</strong> is nu beschikbaar! We hebben een persoonlijk account
+    voor je aangemaakt zodat je toegang hebt tot het platform.
   </Text>
 );
 
@@ -55,22 +100,22 @@ const ActivationInstructionsSection = ({
   </Section>
 );
 
-const FeaturesSection = ({ tripName }: { tripName?: string }) => (
+const FeaturesSection = ({ isOrganizer }: { isOrganizer: boolean }) => (
   <Section style={styles.featuresSection}>
     <Text style={styles.sectionTitle}>Na activatie kun je:</Text>
-    {tripName ? (
-      <>
-        <Text style={styles.listItem}>• Je reisschema bekijken</Text>
-        <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
-        <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
-        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
-      </>
-    ) : (
+    {isOrganizer ? (
       <>
         <Text style={styles.listItem}>• Rihlaah platform gebruiken</Text>
         <Text style={styles.listItem}>• Reizen en boekingen beheren</Text>
         <Text style={styles.listItem}>• Pelgrims en organizers beheren</Text>
         <Text style={styles.listItem}>• Rapportages en statistieken bekijken</Text>
+      </>
+    ) : (
+      <>
+        <Text style={styles.listItem}>• Je reisschema bekijken</Text>
+        <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
+        <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
+        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
       </>
     )}
   </Section>
@@ -98,11 +143,14 @@ const resolveOrganizerBranding = (
 export const AccountActivationEmail = ({
   firstName,
   tripName,
+  tripStartDate,
+  tripEndDate,
   activationLink,
   branding: initialBranding,
+  isOrganizer: isOrganizerProp,
 }: AccountActivationEmailProps) => {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const isOrganizer = !tripName;
+  const isOrganizer = resolveIsOrganizer(isOrganizerProp, tripName);
 
   const finalBranding = isOrganizer
     ? resolveOrganizerBranding(initialBranding, siteUrl)
@@ -120,12 +168,21 @@ export const AccountActivationEmail = ({
       cta={{ text: 'Activeer mijn account', link: activationLink }}
     >
       <Text style={styles.greeting}>Beste {firstName},</Text>
-      <IntroductionText tripName={tripName} />
+      {isOrganizer ? (
+        <OrganizerIntroductionText />
+      ) : (
+        <PilgrimIntroductionText
+          tripName={tripName}
+          tripStartDate={tripStartDate}
+          tripEndDate={tripEndDate}
+        />
+      )}
+      {!isOrganizer && <AppDownloadBadges assetBaseUrl={resolveEmailAssetsBaseUrl()} />}
       <ActivationInstructionsSection
         activationLink={activationLink}
         buttonColor={finalBranding.buttonColor}
       />
-      <FeaturesSection tripName={tripName} />
+      <FeaturesSection isOrganizer={isOrganizer} />
     </EmailLayout>
   );
 };

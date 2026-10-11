@@ -67,6 +67,27 @@ describe('TC-EMAIL-01: sendBrandedActivationEmail', () => {
     expect(call.subject).toBe('Activeer je Rihlaah account');
   });
 
+  it('forwards trip dates and isOrganizer through to the rendered email', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'test-email-id' }, error: null });
+
+    const { sendBrandedActivationEmail } = await import('@/lib/email/account-activation');
+    const { render } = await import('@react-email/render');
+    await sendBrandedActivationEmail({
+      ...baseParams,
+      tripStartDate: '12 maart 2026',
+      tripEndDate: '22 maart 2026',
+      isOrganizer: false,
+    });
+
+    const call = resendSendMock.mock.calls[0]![0];
+    const html = await render(call.react);
+
+    expect(html).toContain('12 maart 2026');
+    expect(html).toContain('22 maart 2026');
+    // isOrganizer: false keeps the pilgrim's own organization branding.
+    expect(html).toContain(branding.companyName);
+  });
+
   it('does not write to mail_logs when Resend returns an error envelope', async () => {
     resendSendMock.mockResolvedValue({ data: null, error: { message: 'rejected' } });
 

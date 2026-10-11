@@ -24,6 +24,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import MakeIndependentModal from '@/components/modals/MakeIndependentModal';
 import NoteCreateModal from '@/components/modals/NoteCreateModal';
 import NoteEditModal from '@/components/modals/NoteEditModal';
 import StandardModal from '@/components/modals/StandardModal';
@@ -35,6 +36,7 @@ import {
   useDeletePilgrim,
   useDeletePilgrimDocument,
   useDeletePilgrimNote,
+  useMakePilgrimIndependent,
   useOverwritePilgrimDocument,
   usePilgrim,
   usePilgrimBookings,
@@ -2169,10 +2171,13 @@ interface BeheerSectionProps {
   reinviteMessage: { type: 'success' | 'error'; message: string } | null;
   reinviteAvailableFrom: string | null;
   isWindowOpen: boolean;
+  dependentInfo: PilgrimDependentInfo | null;
+  makeIndependentMessage: { type: 'success' | 'error'; message: string } | null;
   onResetPassword: () => void;
   onReinvite: () => void;
   onStatusToggle: () => void;
   onDeleteClick: () => void;
+  onMakeIndependent: () => void;
 }
 
 type StatusMessage = { type: 'success' | 'error'; message: string };
@@ -2299,10 +2304,13 @@ function BeheerSection({
   reinviteMessage,
   reinviteAvailableFrom,
   isWindowOpen,
+  dependentInfo,
+  makeIndependentMessage,
   onResetPassword,
   onReinvite,
   onStatusToggle,
   onDeleteClick,
+  onMakeIndependent,
 }: BeheerSectionProps) {
   const resetDisabled = isResettingPassword || !pilgrim?.email || !pilgrim?.auth_user_id;
 
@@ -2311,6 +2319,7 @@ function BeheerSection({
       <SectionTitle title="Beheer" className="mb-4" />
       <ActionMessageBanner message={resetPasswordMessage} />
       <ActionMessageBanner message={reinviteMessage} />
+      <ActionMessageBanner message={makeIndependentMessage} />
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
@@ -2335,6 +2344,16 @@ function BeheerSection({
           reinviteAvailableFrom={reinviteAvailableFrom}
           onStatusToggle={onStatusToggle}
         />
+        {dependentInfo && (
+          <button
+            type="button"
+            onClick={onMakeIndependent}
+            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+            title="Geef deze pelgrim een eigen account, e-mailadres en mobiel nummer"
+          >
+            Gebruikersaccount aanmaken
+          </button>
+        )}
         <button
           type="button"
           onClick={onDeleteClick}
@@ -2421,6 +2440,14 @@ function deriveReinviteWindow(data: ReinviteWindowState | undefined): ReinviteWi
   return { isWindowOpen: false, availableFrom: data.availableFrom };
 }
 
+/** Main booker's full name for the dependent being made independent, or null when unknown. */
+function buildMainBookerName(dependentInfo: PilgrimDependentInfo | null): string | null {
+  if (!dependentInfo?.mainBooker) {
+    return null;
+  }
+  return `${dependentInfo.mainBooker.first_name} ${dependentInfo.mainBooker.last_name}`;
+}
+
 /**
  * Caches every read the pilgrim detail page needs (via the shared usePilgrims
  * hooks plus two inline queries for reads with no dedicated hook). Keeps the
@@ -2465,6 +2492,42 @@ function usePilgrimDetailData(pilgrimId: string | null) {
     reinviteWindow: deriveReinviteWindow(reinviteWindowQuery.data),
     isPilgrimPending: pilgrimQuery.isPending,
     isDocumentsPending: documentsQuery.isPending,
+  };
+}
+
+type MakeIndependentSaveInput = { email: string; mobile: string; countryCode: string };
+
+/**
+ * Owns the "Gebruikersaccount aanmaken" modal's open state, success banner and save
+ * call so the page component's wiring for this one flow stays out of the
+ * main function body.
+ */
+function useMakeIndependentFlow(pilgrimId: string | null) {
+  const makeIndependentMutation = useMakePilgrimIndependent();
+  const [isOpen, setIsOpen] = useState(false);
+  const [message, setMessage] = useState<StatusMessage | null>(null);
+
+  const onSave = async (input: MakeIndependentSaveInput) => {
+    if (!pilgrimId) {
+      return { success: false, message: 'Er is een fout opgetreden.' };
+    }
+    try {
+      const result = await makeIndependentMutation.mutateAsync({ pilgrimId, ...input });
+      if (result.success) {
+        setMessage({ type: 'success', message: result.message });
+      }
+      return result;
+    } catch {
+      return { success: false, message: 'Er is een fout opgetreden.' };
+    }
+  };
+
+  return {
+    isOpen,
+    message,
+    onOpen: () => setIsOpen(true),
+    onClose: () => setIsOpen(false),
+    onSave,
   };
 }
 
@@ -2562,6 +2625,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const resetPasswordMutation = useResetPilgrimPassword();
   const overwriteDocumentMutation = useOverwritePilgrimDocument();
   const deleteDocumentMutation = useDeletePilgrimDocument();
+  const makeIndependentFlow = useMakeIndependentFlow(pilgrimId);
 
   const photoUploadMutation = useMutation({
     mutationFn: (vars: { pilgrimId: string; file: File }) => uploadPilgrimPhoto(vars),
@@ -3016,6 +3080,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     );
   }
 
+  const pilgrimName = `${pilgrim.first_name} ${pilgrim.last_name}`;
+  const mainBookerName = buildMainBookerName(dependentInfo);
+
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="pelgrims" />
@@ -3183,10 +3250,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             reinviteMessage={reinviteMessage}
             reinviteAvailableFrom={reinviteAvailableFrom}
             isWindowOpen={isWindowOpen}
+            dependentInfo={dependentInfo}
+            makeIndependentMessage={makeIndependentFlow.message}
             onResetPassword={() => void handleResetPassword()}
             onReinvite={() => void handleReinvite()}
             onStatusToggle={() => void handleStatusToggle()}
             onDeleteClick={handleDeleteClick}
+            onMakeIndependent={makeIndependentFlow.onOpen}
           />
         </div>
       </PageContainer>
@@ -3215,6 +3285,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         onClose={() => setShowNoteEditModal(false)}
         onSave={handleSaveNoteEdit}
         note={editingNote}
+      />
+      <MakeIndependentModal
+        isOpen={makeIndependentFlow.isOpen}
+        onClose={makeIndependentFlow.onClose}
+        pilgrimName={pilgrimName}
+        mainBookerName={mainBookerName}
+        onSave={makeIndependentFlow.onSave}
       />
       <StandardModal
         isOpen={showAttachmentModal}

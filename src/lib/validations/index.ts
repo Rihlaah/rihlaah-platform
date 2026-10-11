@@ -15,6 +15,7 @@ export type {
   CreateBookingInput,
   MainBookerInput,
   SaveDraftInput,
+  UpdatePaymentMethodInput,
 } from './booking.schema';
 export {
   checkoutSchema,
@@ -23,6 +24,7 @@ export {
   mainBookerSchema,
   roomSelectionItemSchema,
   saveDraftSchema,
+  updatePaymentMethodSchema,
 } from './booking.schema';
 export {
   dateStringSchema,

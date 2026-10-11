@@ -1,0 +1,39 @@
+import { NextResponse } from 'next/server';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
+import { rateLimit } from '@/lib/helpers/rate-limit';
+import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import { updateBookingPaymentProvider } from '@/lib/services/booking/booking-payment-method-service';
+import { updatePaymentMethodSchema } from '@/lib/validations';
+
+import type { NextRequest } from 'next/server';
+
+// Card #270: the booking-failed retry page switches a still-unpaid booking's
+// payment method before re-invoking POST /checkout, which reads the stored
+// payment_provider column. Same rate-limit budget as /checkout — this sits
+// on the same public, unauthenticated, bookingId-is-the-only-key flow.
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ bookingId: string }> },
+): Promise<NextResponse> {
+  try {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+    const { success } = rateLimit(`payment-method:${ip}`, 10, 15 * 60 * 1000);
+    if (!success) {
+      return apiError(API_ERRORS.RATE_LIMITED, 429);
+    }
+
+    const { bookingId } = await params;
+    const body = await req.json();
+    const validation = validateBody(updatePaymentMethodSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
+
+    await updateBookingPaymentProvider(bookingId, validation.data.payment_provider);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return mapBookingErrorToResponse(error, 'booking/payment-method');
+  }
+}

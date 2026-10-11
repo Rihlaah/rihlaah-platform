@@ -1,6 +1,7 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { formatDateDutch } from '@/lib/utils/date-utils';
 
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 
@@ -118,9 +119,24 @@ async function fetchPilgrimDetails(
     : null;
 }
 
-async function fetchTripName(tripId: string): Promise<string | null> {
-  const { data } = await getSupabaseAdmin().from('trips').select('name').eq('id', tripId).single();
-  return (data?.name as string | null) ?? null;
+interface TripDetails {
+  name: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+async function fetchTripDetails(tripId: string): Promise<TripDetails> {
+  const { data } = await getSupabaseAdmin()
+    .from('trips')
+    .select('trip_name, start_date, end_date')
+    .eq('id', tripId)
+    .single();
+
+  return {
+    name: (data?.trip_name as string | null) ?? null,
+    startDate: (data?.start_date as string | null) ?? null,
+    endDate: (data?.end_date as string | null) ?? null,
+  };
 }
 
 async function generateActivationLink(email: string): Promise<string | null> {
@@ -146,9 +162,9 @@ async function maybeSendActivationEmail(params: {
     return;
   }
 
-  const [activationLink, tripName, { branding }] = await Promise.all([
+  const [activationLink, tripDetails, { branding }] = await Promise.all([
     generateActivationLink(pilgrimDetails.email),
-    fetchTripName(params.tripId),
+    fetchTripDetails(params.tripId),
     getOrganizationBranding(params.organizationId),
   ]);
 
@@ -159,11 +175,14 @@ async function maybeSendActivationEmail(params: {
   await sendBrandedActivationEmail({
     to: pilgrimDetails.email,
     firstName: pilgrimDetails.firstName || 'Beste klant',
-    tripName: tripName ?? undefined,
+    tripName: tripDetails.name ?? undefined,
+    tripStartDate: formatDateDutch(tripDetails.startDate) || undefined,
+    tripEndDate: formatDateDutch(tripDetails.endDate) || undefined,
     activationLink,
     branding,
     ccOrganization: true,
     organizationId: params.organizationId,
+    isOrganizer: false,
   });
 }
 

@@ -44,7 +44,9 @@ function formatRowAmount(amount: number): string {
   return `€${amount.toFixed(2)}`;
 }
 
-function formatWooPrice(amount: number): string {
+// Exported for DemoTravelCancelOrderSummary.tsx (card #270), which prints
+// amounts with the same Dutch WooCommerce-style formatting.
+export function formatWooPrice(amount: number): string {
   const digits = new Intl.NumberFormat('nl-NL', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
