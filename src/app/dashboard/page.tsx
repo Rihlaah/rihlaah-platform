@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
+import { resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
@@ -19,13 +20,23 @@ import type { UserOrganization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
-  admin: '/dashboard/admin',
   organizer: '/dashboard/organisator',
   pilgrim: '/dashboard/pilgrim',
 };
 
 function getDashboardPathForRole(role: string): string {
   return ROLE_DASHBOARD_PATHS[role] ?? '/login';
+}
+
+function toRoleList(dbUserRole: string | string[]): string[] {
+  return Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+}
+
+// Admins are turned away by the middleware already; never dispatch one to a
+// dashboard if a stale client session slips through (card #279).
+function getPlatformDenialPath(dbUserRole: string | string[]): string | null {
+  const platformAccess = resolvePlatformAccess(toRoleList(dbUserRole));
+  return platformAccess.allowed ? null : `/login?error=${platformAccess.reason}`;
 }
 
 async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string> {
@@ -59,6 +70,11 @@ export default function DashboardPage() {
     // `replace` keeps it out of the back-stack, so Back from a role dashboard
     // goes to whatever came before instead of re-dispatching (Trello #108).
     const routeByResolvedRole = async (dbUserRole: string | string[]) => {
+      const denialPath = getPlatformDenialPath(dbUserRole);
+      if (denialPath) {
+        router.replace(denialPath);
+        return;
+      }
       const roleToUse = await resolveEffectiveRole(dbUserRole);
       router.replace(getDashboardPathForRole(roleToUse));
     };
@@ -199,6 +215,12 @@ export default function DashboardPage() {
       if (dbUser.status !== 'active') {
         await supabase.auth.signOut();
         router.replace('/login');
+        return;
+      }
+
+      const denialPath = getPlatformDenialPath(dbUser.role);
+      if (denialPath) {
+        router.replace(denialPath);
         return;
       }
 
