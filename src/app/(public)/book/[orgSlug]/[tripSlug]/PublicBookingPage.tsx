@@ -2,6 +2,7 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
@@ -396,21 +397,6 @@ async function loadOrganizationData(organizationId: string): Promise<Organizatio
 }
 
 const fetchOrganizationData = cache(loadOrganizationData);
-
-// Queried separately from the main settings select so environments where the
-// checkout_template migration has not landed yet keep serving the basic page.
-async function fetchCheckoutTemplate(organizationId: string): Promise<string> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('organization_booking_settings')
-    .select('checkout_template')
-    .eq('organization_id', organizationId)
-    .maybeSingle();
-  if (error || !data) {
-    return 'basic';
-  }
-  return (data as { checkout_template?: string | null }).checkout_template ?? 'basic';
-}
 
 interface SiblingTripRecord {
   id: string;

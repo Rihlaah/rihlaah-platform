@@ -3,17 +3,21 @@ import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
 import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
+import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import BookingSuccessTracker from './BookingSuccessTracker';
 
+import type { CustomSuccessTemplateProps } from '@/components/booking/templates/TemplateRegistry';
 import type { Metadata } from 'next';
+import type { ComponentType } from 'react';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -28,6 +32,7 @@ interface PageProps {
     session_id?: string;
     token?: string;
     method?: string;
+    checkout_template?: string;
   }>;
 }
 
@@ -311,6 +316,21 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
   }
 }
 
+// Props contract for the custom checkout templates (DemoTravelHeader and
+// friends) -- only brand info, since those pages carry no booking details.
+function buildDemoTravelOrgInfo(
+  organization: OrganizationRecord,
+  branding: ReturnType<typeof extractBranding>,
+) {
+  return {
+    companyName: organization.company_name || '',
+    phone: organization.phone || null,
+    email: organization.email || null,
+    website: null,
+    logoUrl: branding.logoUrl,
+  };
+}
+
 function buildSuccessViewProps(data: BookingData, method?: string) {
   const { booking, trip, organization, orgSettings, gaMeasurementId } = data;
   const branding = extractBranding(orgSettings);
@@ -330,7 +350,19 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     organizationPhone: organization.phone || '[organization.phone]',
     organization,
     gaMeasurementId,
+    demoTravelOrg: buildDemoTravelOrgInfo(organization, branding),
   };
+}
+
+// The ?checkout_template= query parameter previews a registered template
+// without changing the organization's stored setting (mirrors the public
+// booking page's preview override in PublicBookingPage.tsx).
+export async function resolveSuccessTemplate(
+  organizationId: string,
+  templateOverride?: string,
+): Promise<ComponentType<CustomSuccessTemplateProps> | null> {
+  const templateKey = templateOverride ?? (await fetchCheckoutTemplate(organizationId));
+  return resolveCustomSuccessTemplate(templateKey);
 }
 
 function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccessViewProps> }) {
@@ -377,6 +409,31 @@ function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccess
   );
 }
 
+// Same non-visual behavior as BookingSuccessLayout (analytics + tracker) but
+// renders a custom checkout template's own full page instead of the default
+// PublicPageLayout + SuccessContent view.
+function CustomSuccessLayout({
+  props,
+  CustomTemplate,
+}: {
+  props: ReturnType<typeof buildSuccessViewProps>;
+  CustomTemplate: ComponentType<CustomSuccessTemplateProps>;
+}) {
+  return (
+    <>
+      {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+      <BookingSuccessTracker
+        tripId={props.booking.trip_id}
+        bookingId={props.booking.id}
+        totalAmount={props.booking.total_amount || 0}
+        tripSlug={props.tripSlug}
+        tripName={props.tripName}
+      />
+      <CustomTemplate org={props.demoTravelOrg} />
+    </>
+  );
+}
+
 // A missing or unknown booking renders BookingNotFound; empty metadata there
 // keeps the root layout's "Rihlaah" title instead of a half-built one.
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
@@ -411,6 +468,14 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
   }
 
   const props = buildSuccessViewProps(data, params.method);
+  const CustomTemplate = await resolveSuccessTemplate(
+    data.booking.organization_id,
+    params.checkout_template,
+  );
+
+  if (CustomTemplate) {
+    return <CustomSuccessLayout props={props} CustomTemplate={CustomTemplate} />;
+  }
 
   return <BookingSuccessLayout props={props} />;
 }
