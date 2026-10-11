@@ -235,7 +235,7 @@ async function switchOrganization({
       setShowRoleModal(true);
       return;
     }
-    const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0];
+    const roleToUse = nonAdminRoles[0];
     if (roleToUse) {
       setCurrentRole(roleToUse);
     }

@@ -29,7 +29,7 @@ import type { User } from '@supabase/supabase-js';
 
 function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-  return filterWebAccessibleRoles(roles).filter((role) => role !== 'admin');
+  return filterWebAccessibleRoles(roles);
 }
 
 function isBeheerPageActive(currentPage: string): boolean {
@@ -65,14 +65,13 @@ function resolveRoleAfterOrganizationSwitch(userData: { role: string | string[] 
   roleToSet: string | null;
 } {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-  const webRoles = filterWebAccessibleRoles(roles);
-  const nonAdminRoles = webRoles.filter((role) => role !== 'admin');
+  const nonAdminRoles = filterWebAccessibleRoles(roles);
 
   if (nonAdminRoles.length > 1) {
     return { nonAdminRoles, roleToSet: null };
   }
 
-  const roleToSet = webRoles.includes('admin') ? 'admin' : (nonAdminRoles[0] ?? null);
+  const roleToSet = nonAdminRoles[0] ?? null;
   return { nonAdminRoles, roleToSet };
 }
 
