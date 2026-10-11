@@ -2,16 +2,22 @@ import { BASIC_CHECKOUT_TEMPLATE } from '@/lib/utils/checkout-templates';
 
 import DemoTravelBookingPage, { type DemoTravelBookingPageProps } from './DemoTravelBookingPage';
 import DemoTravelCancelPage, { type DemoTravelCancelPageProps } from './DemoTravelCancelPage';
+import DemoTravelSuccess, { type DemoTravelSuccessProps } from './DemoTravelSuccess';
 
 import type { ComponentType } from 'react';
 
 // Every custom checkout template implements the same props contract.
 export type CustomCheckoutTemplateProps = DemoTravelBookingPageProps;
+export type CustomSuccessTemplateProps = DemoTravelSuccessProps;
 // Card #270: the booking-failed (/booking/cancel) page's custom template contract.
 export type CustomCancelTemplateProps = DemoTravelCancelPageProps;
 
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
   'demo-travel': DemoTravelBookingPage,
+};
+
+const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTemplateProps>> = {
+  'demo-travel': DemoTravelSuccess,
 };
 
 const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplateProps>> = {
@@ -36,6 +42,12 @@ export function resolveCustomTemplate(
   templateKey: string | null | undefined,
 ): ComponentType<CustomCheckoutTemplateProps> | null {
   return resolveFromRegistry(CUSTOM_CHECKOUT_TEMPLATES, templateKey);
+}
+
+export function resolveCustomSuccessTemplate(
+  templateKey: string | null | undefined,
+): ComponentType<CustomSuccessTemplateProps> | null {
+  return resolveFromRegistry(CUSTOM_SUCCESS_TEMPLATES, templateKey);
 }
 
 export function resolveCustomCancelTemplate(

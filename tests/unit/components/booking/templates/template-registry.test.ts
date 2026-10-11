@@ -9,13 +9,18 @@ vi.mock('@/components/booking/templates/DemoTravelBookingPage', () => ({
     return null;
   },
 }));
+vi.mock('@/components/booking/templates/DemoTravelSuccess', () => ({
+  default: function DemoTravelSuccessMock() {
+    return null;
+  },
+}));
 vi.mock('@/components/booking/templates/DemoTravelCancelPage', () => ({
   default: function DemoTravelCancelPageMock() {
     return null;
   },
 }));
 
-const { resolveCustomTemplate, resolveCustomCancelTemplate } =
+const { resolveCustomTemplate, resolveCustomSuccessTemplate, resolveCustomCancelTemplate } =
   await import('@/components/booking/templates/TemplateRegistry');
 
 describe('resolveCustomTemplate', () => {
@@ -34,6 +39,31 @@ describe('resolveCustomTemplate', () => {
 
   it('returns the registered component for a known custom key', () => {
     expect(resolveCustomTemplate('demo-travel')).not.toBeNull();
+  });
+});
+
+describe('resolveCustomSuccessTemplate', () => {
+  it('returns null for the basic checkout template key', () => {
+    expect(resolveCustomSuccessTemplate('basic')).toBeNull();
+  });
+
+  it('returns null for a missing key', () => {
+    expect(resolveCustomSuccessTemplate(null)).toBeNull();
+    expect(resolveCustomSuccessTemplate(undefined)).toBeNull();
+  });
+
+  it('returns null for an unrecognized key (fail-open)', () => {
+    expect(resolveCustomSuccessTemplate('some-unknown-template')).toBeNull();
+  });
+
+  it('returns the DemoTravelSuccess component for the demo-travel key', () => {
+    expect(resolveCustomSuccessTemplate('demo-travel')).not.toBeNull();
+  });
+
+  it('resolves a different component than the booking-page registry for the same key', () => {
+    expect(resolveCustomSuccessTemplate('demo-travel')).not.toBe(
+      resolveCustomTemplate('demo-travel'),
+    );
   });
 });
 
@@ -59,6 +89,12 @@ describe('resolveCustomCancelTemplate', () => {
   it('resolves a different component than the booking-page registry for the same key', () => {
     expect(resolveCustomCancelTemplate('demo-travel')).not.toBe(
       resolveCustomTemplate('demo-travel'),
+    );
+  });
+
+  it('resolves a different component than the success registry for the same key', () => {
+    expect(resolveCustomCancelTemplate('demo-travel')).not.toBe(
+      resolveCustomSuccessTemplate('demo-travel'),
     );
   });
 });
