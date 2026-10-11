@@ -53,6 +53,61 @@ describe('AccountActivationEmail — audience branding', () => {
 
     expect(html).not.toContain(orgBranding.companyName);
   });
+});
+
+describe('AccountActivationEmail — pilgrim app download section', () => {
+  it('shows the app download badges for a pilgrim', async () => {
+    const html = await render(
+      <AccountActivationEmail {...baseProps} tripName="Umrah 2026" isOrganizer={false} />,
+    );
+
+    expect(html).toContain('app-store-badge.png');
+    expect(html).toContain('google-play-badge.png');
+  });
+
+  it('does not show the app download badges for an organizer', async () => {
+    const html = await render(
+      <AccountActivationEmail {...baseProps} tripName={undefined} isOrganizer={true} />,
+    );
+
+    expect(html).not.toContain('app-store-badge.png');
+    expect(html).not.toContain('google-play-badge.png');
+  });
+});
+
+describe('AccountActivationEmail — trip copy degrades gracefully', () => {
+  it('mentions the trip name and the date range when both are known', async () => {
+    const html = await render(
+      <AccountActivationEmail
+        {...baseProps}
+        tripName="Umrah 2026"
+        tripStartDate="12 maart 2026"
+        tripEndDate="22 maart 2026"
+        isOrganizer={false}
+      />,
+    );
+
+    expect(html).toContain('Umrah 2026');
+    expect(html).toContain('12 maart 2026');
+    expect(html).toContain('22 maart 2026');
+  });
+
+  it('mentions only the trip name when dates are unavailable', async () => {
+    const html = await render(
+      <AccountActivationEmail {...baseProps} tripName="Umrah 2026" isOrganizer={false} />,
+    );
+
+    expect(html).toContain('Umrah 2026');
+  });
+
+  it('falls back to a generic sentence without a trip name', async () => {
+    const html = await render(
+      <AccountActivationEmail {...baseProps} tripName={undefined} isOrganizer={false} />,
+    );
+
+    expect(html).toContain('mobiele app');
+    expect(html).not.toContain('undefined');
+  });
 
   it('still renders the working activation link in every variant', async () => {
     const html = await render(

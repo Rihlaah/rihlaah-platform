@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { Link, Section, Text } from '@react-email/components';
 
+import { AppDownloadBadges } from './AppDownloadBadges';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -11,6 +12,8 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 interface AccountActivationEmailProps {
   firstName: string;
   tripName?: string; // Optional: may be unknown for organizers or when no trip is linked yet
+  tripStartDate?: string; // Pre-formatted (nl-NL) display date, e.g. "12 maart 2026"
+  tripEndDate?: string; // Pre-formatted (nl-NL) display date
   activationLink: string;
   branding: EmailBranding;
   // Explicit audience switch. When omitted, the audience is inferred from
@@ -29,23 +32,51 @@ interface AccountActivationEmailProps {
 const resolveIsOrganizer = (explicit: boolean | undefined, tripName: string | undefined) =>
   explicit ?? !tripName;
 
+const buildTripPeriodText = (tripStartDate?: string, tripEndDate?: string): string => {
+  if (!tripStartDate || !tripEndDate) {
+    return '';
+  }
+  return ` (van ${tripStartDate} t/m ${tripEndDate})`;
+};
+
 // ============================================
 // Sub-Components
 // ============================================
 
-const IntroductionText = ({ tripName }: { tripName?: string }) => (
+const PilgrimIntroductionText = ({
+  tripName,
+  tripStartDate,
+  tripEndDate,
+}: {
+  tripName?: string;
+  tripStartDate?: string;
+  tripEndDate?: string;
+}) => {
+  if (!tripName) {
+    return (
+      <Text style={styles.paragraph}>
+        Je account voor <strong>Rihlaah</strong> is nu beschikbaar! Om je goed te kunnen begeleiden
+        tijdens je reis, gebruiken wij een mobiele app. Download de app via de knoppen hieronder en
+        activeer daarna je account met de knop onderaan deze e-mail.
+      </Text>
+    );
+  }
+
+  const period = buildTripPeriodText(tripStartDate, tripEndDate);
+
+  return (
+    <Text style={styles.paragraph}>
+      Binnenkort vindt jouw reis <strong>{tripName}</strong> plaats{period}. Om je goed te kunnen
+      begeleiden tijdens de reis, gebruiken wij een mobiele app. Download de app via de knoppen
+      hieronder en activeer daarna je account met de knop onderaan deze e-mail.
+    </Text>
+  );
+};
+
+const OrganizerIntroductionText = () => (
   <Text style={styles.paragraph}>
-    {tripName ? (
-      <>
-        Je reisschema voor <strong>{tripName}</strong> is nu beschikbaar! We hebben een persoonlijk
-        account voor je aangemaakt zodat je toegang hebt tot alle informatie over je reis.
-      </>
-    ) : (
-      <>
-        Je account voor <strong>Rihlaah</strong> is nu beschikbaar! We hebben een persoonlijk
-        account voor je aangemaakt zodat je toegang hebt tot het platform.
-      </>
-    )}
+    Je account voor <strong>Rihlaah</strong> is nu beschikbaar! We hebben een persoonlijk account
+    voor je aangemaakt zodat je toegang hebt tot het platform.
   </Text>
 );
 
@@ -112,6 +143,8 @@ const resolveOrganizerBranding = (
 export const AccountActivationEmail = ({
   firstName,
   tripName,
+  tripStartDate,
+  tripEndDate,
   activationLink,
   branding: initialBranding,
   isOrganizer: isOrganizerProp,
@@ -135,7 +168,16 @@ export const AccountActivationEmail = ({
       cta={{ text: 'Activeer mijn account', link: activationLink }}
     >
       <Text style={styles.greeting}>Beste {firstName},</Text>
-      <IntroductionText tripName={tripName} />
+      {isOrganizer ? (
+        <OrganizerIntroductionText />
+      ) : (
+        <PilgrimIntroductionText
+          tripName={tripName}
+          tripStartDate={tripStartDate}
+          tripEndDate={tripEndDate}
+        />
+      )}
+      {!isOrganizer && <AppDownloadBadges siteUrl={siteUrl} />}
       <ActivationInstructionsSection
         activationLink={activationLink}
         buttonColor={finalBranding.buttonColor}
