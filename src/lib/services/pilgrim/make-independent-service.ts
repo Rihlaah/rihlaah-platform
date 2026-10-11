@@ -56,6 +56,7 @@ const NOT_DEPENDENT_MESSAGE = 'Deze pelgrim is geen afhankelijke pelgrim.';
 const EMAIL_IN_USE_MESSAGE = 'Dit e-mailadres is al in gebruik binnen de organisatie.';
 const GENERIC_ERROR_MESSAGE = 'Onafhankelijk maken is mislukt. Probeer het later opnieuw.';
 const SUCCESS_PREFIX = 'De pelgrim is onafhankelijk gemaakt.';
+const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Opnieuw uitnodigen" om het nogmaals te proberen.`;
 
 const RPC_ERROR_MESSAGES: Record<string, string> = {
   NOT_DEPENDENT: NOT_DEPENDENT_MESSAGE,
@@ -286,6 +287,23 @@ async function activateAndInvite(context: ActivationContext): Promise<string> {
   return `${SUCCESS_PREFIX} De activatiemail is verstuurd naar ${context.email}.`;
 }
 
+// The pilgrim is already relinked at this point, so a failed activation or
+// mail must not read as a failed action: a retry would hit NOT_DEPENDENT.
+async function activateOrExplain(context: ActivationContext): Promise<string> {
+  try {
+    return await activateAndInvite(context);
+  } catch (error) {
+    console.error('[make-independent] activation failed after relink:', error);
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.make-pilgrim-independent.activation-failed',
+      title: 'Pilgrim relinked but activation or activation mail failed',
+      context: { pilgrimId: context.pilgrimId },
+    });
+    return ACTIVATION_FAILED_MESSAGE;
+  }
+}
+
 // --- Orchestration ---
 
 async function runMakeIndependent(request: MakeIndependentInput): Promise<MakeIndependentResult> {
@@ -310,7 +328,7 @@ async function linkOwnAccount(
   if (rpcErrorMessage !== null) {
     return handleRelinkFailure(rpcErrorMessage, account);
   }
-  const message = await activateAndInvite({
+  const message = await activateOrExplain({
     pilgrimId: request.pilgrimId,
     organizationId: pilgrim.organization_id,
     email: request.email,

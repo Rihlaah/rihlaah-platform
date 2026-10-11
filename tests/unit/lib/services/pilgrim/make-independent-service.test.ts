@@ -228,6 +228,22 @@ describe('makePilgrimIndependent', () => {
     });
   });
 
+  it('still reports success when the activation mail fails after the relink', async () => {
+    accountMocks.sendActivationEmail.mockRejectedValue(new Error('resend down'));
+    const { makePilgrimIndependent } = await importService();
+
+    const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
+
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(true);
+    expect(result.message).toContain('onafhankelijk gemaakt');
+    expect(result.message).toContain('Opnieuw uitnodigen');
+    expect(deleteUserMock).not.toHaveBeenCalled();
+    expect(sendAlertMock).toHaveBeenCalledWith(
+      expect.objectContaining({ eventKey: 'actions.make-pilgrim-independent.activation-failed' }),
+    );
+  });
+
   it('reuses an existing auth user instead of creating one', async () => {
     accountMocks.findAuthUserByEmail.mockResolvedValue(EXISTING_AUTH_USER_ID);
     const { makePilgrimIndependent } = await importService();
