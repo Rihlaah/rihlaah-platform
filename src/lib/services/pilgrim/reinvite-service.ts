@@ -65,7 +65,7 @@ async function isWithinActivationWindow(userId: string, organizationId: string):
   return data?.status === 'active';
 }
 
-async function fetchUpcomingTripName(pilgrimId: string): Promise<string | null> {
+export async function fetchUpcomingTripName(pilgrimId: string): Promise<string | null> {
   const supabase = getSupabaseAdmin();
   const today = new Date().toISOString().split('T')[0];
 
