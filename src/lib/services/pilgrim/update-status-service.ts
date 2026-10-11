@@ -1,4 +1,4 @@
-import { hasRole } from '@/lib/helpers/role-utils';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -56,21 +56,15 @@ async function authorizeStatusChange(
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
   }
 
-  if (!hasRole(requestingUser.role, 'organizer') && !hasRole(requestingUser.role, 'admin')) {
-    return { success: false, message: 'Alleen organisatoren en admins mogen accounts aanpassen.' };
+  if (!canActAsOrganizer(requestingUser.role)) {
+    return { success: false, message: 'Alleen organisatoren mogen accounts aanpassen.' };
   }
 
   if (!targetUser) {
     return { success: false, message: 'Gebruiker niet gevonden.' };
   }
 
-  // 'organizer' — not the pre-rename 'organisator', which hasRole never matches,
-  // so this guard silently never fired.
-  if (
-    hasRole(requestingUser.role, 'organizer') &&
-    !hasRole(requestingUser.role, 'admin') &&
-    requestingUser.organization_id !== targetUser.organization_id
-  ) {
+  if (requestingUser.organization_id !== targetUser.organization_id) {
     return {
       success: false,
       message: 'Je hebt geen toegang om accounts van andere organisaties aan te passen.',
