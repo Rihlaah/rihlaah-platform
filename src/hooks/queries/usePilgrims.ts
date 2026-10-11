@@ -481,7 +481,9 @@ export function useReinvitePilgrim() {
 /**
  * Give a dependent pilgrim its own account, email and mobile. The page's
  * dependent-info, user and reinvite-window queries all live under
- * `queryKeys.pilgrims.root`, so one invalidation refreshes them.
+ * `queryKeys.pilgrims.root`, so one invalidation refreshes them; booking
+ * queries are refreshed too because the RPC rewrites the pilgrim's
+ * `booking_pilgrims` email/phone.
  */
 export function useMakePilgrimIndependent() {
   const queryClient = useQueryClient();
@@ -492,7 +494,11 @@ export function useMakePilgrimIndependent() {
         mobile: vars.mobile,
         countryCode: vars.countryCode,
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.bookings.root }),
+      ]),
   });
 }
 
