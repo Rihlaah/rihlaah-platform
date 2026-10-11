@@ -140,57 +140,6 @@ async function createNewUserWithOrganizerRole(options: NewUserOptions): Promise<
   return newUser as Organizer;
 }
 
-async function enforceExcessDeactivations(
-  organizationId: string,
-  excessCount: number,
-): Promise<{ deactivated: number; message: string; deactivatedEmails: string[] }> {
-  const { data: activeOrganizers, error: fetchError } = await supabase
-    .from('users')
-    .select('id, first_name, last_name, email, created_at')
-    .eq('organization_id', organizationId)
-    .contains('role', ['organizer'])
-    .eq('status', 'active')
-    .order('created_at', { ascending: false });
-
-  if (fetchError) {
-    throw new Error(`Database error: ${fetchError.message}`);
-  }
-
-  if (!activeOrganizers || activeOrganizers.length === 0) {
-    return {
-      deactivated: 0,
-      message: 'Geen actieve organisatoren gevonden',
-      deactivatedEmails: [],
-    };
-  }
-
-  const organizersToDeactivate = activeOrganizers.slice(0, excessCount);
-  let deactivatedCount = 0;
-  const deactivatedEmails: string[] = [];
-
-  for (const organizer of organizersToDeactivate) {
-    const { error: userError } = await supabase
-      .from('users')
-      .update({ status: 'inactive', updated_at: new Date().toISOString() })
-      .eq('id', organizer.id)
-      .contains('role', ['organizer']);
-
-    if (userError) {
-      // intentionally ignored
-    } else {
-      deactivatedCount++;
-      deactivatedEmails.push(organizer.email);
-    }
-  }
-
-  const message =
-    deactivatedCount > 0
-      ? `${deactivatedCount} organizer(en) automatisch op inactief gezet vanwege subscription_plan limiet: ${deactivatedEmails.join(', ')}`
-      : 'Geen organisatoren gedeactiveerd';
-
-  return { deactivated: deactivatedCount, message, deactivatedEmails };
-}
-
 async function removeOrganizerRole(userId: string, currentRoles: string[]): Promise<void> {
   const updatedRoles = currentRoles.filter((role) => role !== 'organizer');
 
@@ -260,35 +209,6 @@ export const organizerService = {
     }
   },
 
-  async enforceOrganizerLimits(
-    organizationId: string,
-  ): Promise<{ deactivated: number; message: string; deactivatedEmails?: string[] }> {
-    try {
-      const currentCount = await this.getActiveCountByOrganizationId(organizationId);
-      const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
-
-      if (!limits) {
-        return { deactivated: 0, message: 'Geen actief abonnement gevonden' };
-      }
-
-      if (limits.maxOrganizers === -1) {
-        return { deactivated: 0, message: 'Onbeperkt aantal organisatoren toegestaan' };
-      }
-
-      if (currentCount <= limits.maxOrganizers) {
-        return { deactivated: 0, message: 'Binnen de limiet' };
-      }
-
-      const excessCount = currentCount - limits.maxOrganizers;
-      return enforceExcessDeactivations(organizationId, excessCount);
-    } catch (error) {
-      throw new Error(
-        `Database error: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        { cause: error },
-      );
-    }
-  },
-
   async create(organizationId: string, formData: OrganizerFormData): Promise<Organizer> {
     const organizerData = {
       organization_id: organizationId,
@@ -348,28 +268,6 @@ export const organizerService = {
         });
 
     return { organizer: user, user };
-  },
-
-  async createMultiple(
-    organizationId: string,
-    organizers: OrganizerFormData[],
-  ): Promise<Organizer[]> {
-    const organizerData = organizers.map((org) => ({
-      organization_id: organizationId,
-      first_name: org.first_name,
-      last_name: org.last_name,
-      email: org.email,
-      mobile: org.mobile,
-      status: org.status as 'active' | 'inactive' | 'pending',
-    }));
-
-    const { data, error } = await supabase.from('organizers').insert(organizerData).select();
-
-    if (error) {
-      throw error;
-    }
-
-    return data as Organizer[];
   },
 
   async createMultipleWithUsers(
