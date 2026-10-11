@@ -143,13 +143,15 @@ test.describe
   test('admin is refused at login and pointed at the admin app', async ({ page }) => {
     await attemptLogin(page, adminCredentials);
 
-    await expect(page.getByRole('alert')).toContainText('beheeromgeving');
+    // getByRole('alert') also matches Next.js's route announcer (#__next-route-announcer__),
+    // so scope to the one carrying our message.
+    await expect(page.getByRole('alert').filter({ hasText: 'beheeromgeving' })).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 
   test('admin cannot open a platform dashboard after a refused login', async ({ page }) => {
     await attemptLogin(page, adminCredentials);
-    await expect(page.getByRole('alert')).toContainText('beheeromgeving');
+    await expect(page.getByRole('alert').filter({ hasText: 'beheeromgeving' })).toBeVisible();
 
     await page.goto('/dashboard/organisator');
 
