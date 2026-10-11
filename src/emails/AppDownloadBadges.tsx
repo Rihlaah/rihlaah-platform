@@ -9,49 +9,82 @@ import { Column, Img, Link, Row, Section, Text } from '@react-email/components';
 const IOS_APP_STORE_URL = 'https://apps.apple.com/nl/app/rihlaah/id6812510459';
 const ANDROID_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.rihlaah.app';
 
-const BADGE_HEIGHT = 48;
-const APP_STORE_BADGE_WIDTH = 144;
-const GOOGLE_PLAY_BADGE_WIDTH = 124;
+const QR_SIZE = 120;
+const BADGE_HEIGHT = 40;
+const APP_STORE_BADGE_WIDTH = 120;
+const GOOGLE_PLAY_BADGE_WIDTH = 134;
+
+// ============================================
+// Helper Functions
+// ============================================
+
+/**
+ * Resolves the public base URL for email-hosted assets (badges, QR codes),
+ * served from the Supabase Storage `email-assets` bucket.
+ *
+ * `EMAIL_ASSETS_BASE_URL` lets production point at the custom domain
+ * `https://api.rihlaah.com/storage/v1/object/public/email-assets` instead of
+ * the raw Supabase project URL, so the image host aligns with the sending
+ * domain (bookings@mail.rihlaah.com) and clients like Gmail stop flagging
+ * mismatched hosts.
+ */
+export const resolveEmailAssetsBaseUrl = (): string => {
+  const override = process.env.EMAIL_ASSETS_BASE_URL;
+  if (override) {
+    return override.replace(/\/$/, '');
+  }
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+  return `${supabaseUrl}/storage/v1/object/public/email-assets`;
+};
 
 // ============================================
 // Types
 // ============================================
 
 interface AppDownloadBadgesProps {
-  siteUrl: string;
+  assetBaseUrl: string;
   title?: string;
+}
+
+interface StoreColumnProps {
+  storeUrl: string;
+  qrSrc: string;
+  qrAlt: string;
+  badgeSrc: string;
+  badgeAlt: string;
+  badgeWidth: number;
 }
 
 // ============================================
 // Sub-Components
 // ============================================
 
-const AppStoreBadge = ({ siteUrl }: { siteUrl: string }) => (
-  <Column style={styles.badgeColumn} align="center">
-    <Link href={IOS_APP_STORE_URL}>
+const StoreColumn = ({
+  storeUrl,
+  qrSrc,
+  qrAlt,
+  badgeSrc,
+  badgeAlt,
+  badgeWidth,
+}: StoreColumnProps) => (
+  <Column align="center" style={styles.storeColumn}>
+    <Link href={storeUrl}>
+      <Img src={qrSrc} width={QR_SIZE} height={QR_SIZE} alt={qrAlt} style={styles.qrImage} />
+    </Link>
+    <Link href={storeUrl}>
       <Img
-        src={`${siteUrl}/badges/app-store-badge.png`}
-        alt="Download on the App Store"
-        width={APP_STORE_BADGE_WIDTH}
+        src={badgeSrc}
+        width={badgeWidth}
         height={BADGE_HEIGHT}
+        alt={badgeAlt}
         style={styles.badgeImage}
       />
     </Link>
   </Column>
 );
 
-const GooglePlayBadge = ({ siteUrl }: { siteUrl: string }) => (
-  <Column style={styles.badgeColumn} align="center">
-    <Link href={ANDROID_PLAY_STORE_URL}>
-      <Img
-        src={`${siteUrl}/badges/google-play-badge.png`}
-        alt="Get it on Google Play"
-        width={GOOGLE_PLAY_BADGE_WIDTH}
-        height={BADGE_HEIGHT}
-        style={styles.badgeImage}
-      />
-    </Link>
-  </Column>
+const HintText = () => (
+  <Text style={styles.hint}>Scan de QR-code met je telefoon of klik op de knop.</Text>
 );
 
 const TextFallback = () => (
@@ -73,14 +106,29 @@ const TextFallback = () => (
 // ============================================
 
 export const AppDownloadBadges = ({
-  siteUrl,
+  assetBaseUrl,
   title = 'Download de Rihlaah app',
 }: AppDownloadBadgesProps) => (
   <Section style={styles.section}>
     <Text style={styles.title}>{title}</Text>
+    <HintText />
     <Row>
-      <AppStoreBadge siteUrl={siteUrl} />
-      <GooglePlayBadge siteUrl={siteUrl} />
+      <StoreColumn
+        storeUrl={IOS_APP_STORE_URL}
+        qrSrc={`${assetBaseUrl}/badges/app-store-qr.png`}
+        qrAlt="QR-code App Store"
+        badgeSrc={`${assetBaseUrl}/badges/app-store-badge.png`}
+        badgeAlt="Download on the App Store"
+        badgeWidth={APP_STORE_BADGE_WIDTH}
+      />
+      <StoreColumn
+        storeUrl={ANDROID_PLAY_STORE_URL}
+        qrSrc={`${assetBaseUrl}/badges/google-play-qr.png`}
+        qrAlt="QR-code Google Play"
+        badgeSrc={`${assetBaseUrl}/badges/google-play-badge.png`}
+        badgeAlt="Get it on Google Play"
+        badgeWidth={GOOGLE_PLAY_BADGE_WIDTH}
+      />
     </Row>
     <TextFallback />
   </Section>
@@ -103,15 +151,31 @@ const styles = {
     margin: '0 0 16px 0',
   },
 
-  badgeColumn: {
-    padding: '0 8px',
-    textAlign: 'center' as const,
+  hint: {
+    color: '#6B7280',
+    fontSize: '14px',
+    lineHeight: '20px',
+    margin: '0 0 16px 0',
+  },
+
+  storeColumn: {
+    padding: '0 12px',
+    verticalAlign: 'top' as const,
+  },
+
+  qrImage: {
+    display: 'block',
+    margin: '0 auto 12px',
+    border: '1px solid #E5E7EB',
+    borderRadius: '8px',
+    padding: '6px',
+    backgroundColor: '#FFFFFF',
   },
 
   badgeImage: {
     border: '0',
-    display: 'inline-block',
-    maxWidth: '100%',
+    display: 'block',
+    margin: '0 auto',
   },
 
   fallbackText: {
