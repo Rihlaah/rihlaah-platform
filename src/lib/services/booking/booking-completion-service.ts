@@ -3,6 +3,7 @@ import { sendBrandedActivationEmail } from '@/lib/email';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { formatDateDutch } from '@/lib/utils/date-utils';
 
 import {
   BookingConflictError,
@@ -608,6 +609,7 @@ interface PostCompletionContext {
   bookingPilgrims: BookingPilgrimRecord[];
   tripName: string;
   tripId: string | null;
+  tripStartDate: string | null;
   tripEndDate: string | null;
   branding: EmailBranding;
 }
@@ -640,6 +642,7 @@ interface BrandingResult {
 interface TripInfo {
   name: string;
   id: string | null;
+  startDate: string | null;
   endDate: string | null;
 }
 
@@ -648,6 +651,7 @@ function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo 
   return {
     name: (trip?.trip_name as string) || 'uw reis',
     id: (trip?.id as string) || null,
+    startDate: (trip?.start_date as string) || null,
     endDate: (trip?.end_date as string) || null,
   };
 }
@@ -663,6 +667,7 @@ function assemblePostCompletionContext(args: {
     bookingPilgrims: (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
     tripName: tripInfo.name,
     tripId: tripInfo.id,
+    tripStartDate: tripInfo.startDate,
     tripEndDate: tripInfo.endDate,
     branding: args.brandingResult.branding,
   };
@@ -858,6 +863,7 @@ async function activatePilgrims(context: PostCompletionContext): Promise<void> {
         organizationId: context.input.organizationId,
         bookingId: context.input.bookingId,
         tripName: context.tripName,
+        tripStartDate: context.tripStartDate,
         tripEndDate: context.tripEndDate,
         tripId: context.tripId,
         branding: context.branding,
@@ -907,6 +913,7 @@ interface PilgrimActivationInput {
   organizationId: string;
   bookingId: string;
   tripName: string;
+  tripStartDate: string | null;
   tripEndDate: string | null;
   tripId: string | null;
   branding: EmailBranding;
@@ -938,6 +945,8 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
         email,
         firstName: input.pilgrim.first_name,
         tripName: input.tripName,
+        tripStartDate: input.tripStartDate,
+        tripEndDate: input.tripEndDate,
         organizationId: input.organizationId,
         branding: input.branding,
       })
@@ -1117,10 +1126,36 @@ async function checkUserIsActive(userId: string): Promise<boolean> {
 
 // --- Activation email ---
 
+export function buildPilgrimActivationEmailPayload(input: {
+  email: string;
+  firstName: string;
+  tripName: string;
+  tripStartDate: string | null;
+  tripEndDate: string | null;
+  activationLink: string;
+  organizationId: string;
+  branding: EmailBranding;
+}): Parameters<typeof sendBrandedActivationEmail>[0] {
+  return {
+    to: input.email,
+    firstName: input.firstName || 'Beste klant',
+    tripName: input.tripName,
+    tripStartDate: formatDateDutch(input.tripStartDate) || undefined,
+    tripEndDate: formatDateDutch(input.tripEndDate) || undefined,
+    activationLink: input.activationLink,
+    branding: input.branding,
+    ccOrganization: true,
+    organizationId: input.organizationId,
+    isOrganizer: false,
+  };
+}
+
 async function sendActivationEmail(input: {
   email: string;
   firstName: string;
   tripName: string;
+  tripStartDate: string | null;
+  tripEndDate: string | null;
   organizationId: string;
   branding: EmailBranding;
 }): Promise<void> {
@@ -1129,15 +1164,18 @@ async function sendActivationEmail(input: {
     return;
   }
 
-  await sendBrandedActivationEmail({
-    to: input.email,
-    firstName: input.firstName || 'Beste klant',
-    tripName: input.tripName,
-    activationLink,
-    branding: input.branding,
-    ccOrganization: true,
-    organizationId: input.organizationId,
-  });
+  await sendBrandedActivationEmail(
+    buildPilgrimActivationEmailPayload({
+      email: input.email,
+      firstName: input.firstName,
+      tripName: input.tripName,
+      tripStartDate: input.tripStartDate,
+      tripEndDate: input.tripEndDate,
+      activationLink,
+      organizationId: input.organizationId,
+      branding: input.branding,
+    }),
+  );
 }
 
 async function generateActivationLink(email: string): Promise<string | null> {
