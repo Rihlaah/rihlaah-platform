@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { Link, Section, Text } from '@react-email/components';
 
-import { AppDownloadBadges } from './AppDownloadBadges';
+import { AppDownloadBadges, resolveEmailAssetsBaseUrl } from './AppDownloadBadges';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -177,7 +177,7 @@ export const AccountActivationEmail = ({
           tripEndDate={tripEndDate}
         />
       )}
-      {!isOrganizer && <AppDownloadBadges siteUrl={siteUrl} />}
+      {!isOrganizer && <AppDownloadBadges assetBaseUrl={resolveEmailAssetsBaseUrl()} />}
       <ActivationInstructionsSection
         activationLink={activationLink}
         buttonColor={finalBranding.buttonColor}

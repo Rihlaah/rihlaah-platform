@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
-import { AppDownloadBadges } from './AppDownloadBadges';
+import { AppDownloadBadges, resolveEmailAssetsBaseUrl } from './AppDownloadBadges';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -73,7 +73,6 @@ export const AccountActivationReminderEmail = ({
   daysUntilTrip,
   branding,
 }: AccountActivationReminderEmailProps) => {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   const previewText =
     daysUntilTrip <= 1
       ? `Log in voor je ${tripName} reis — je vertrekt ${daysUntilTrip === 0 ? 'vandaag' : 'morgen'}!`
@@ -91,7 +90,10 @@ export const AccountActivationReminderEmail = ({
         <UrgencyMessage tripName={tripName} daysUntilTrip={daysUntilTrip} />
       </Section>
 
-      <AppDownloadBadges siteUrl={siteUrl} title="Heb je de Rihlaah app al gedownload?" />
+      <AppDownloadBadges
+        assetBaseUrl={resolveEmailAssetsBaseUrl()}
+        title="Heb je de Rihlaah app al gedownload?"
+      />
 
       <WhyLoginSection />
 
