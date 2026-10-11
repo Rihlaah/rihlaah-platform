@@ -50,15 +50,19 @@ describe('redirectToRoleDashboard', () => {
     expect(router.replace).toHaveBeenCalledWith('/login');
   });
 
-  it('routes an admin to /dashboard/admin', async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
-    getUserDataMock.mockResolvedValue({ role: ['admin'] });
-    const router = makeRouter();
+  // Card #279: admins use the admin app and are never routed to /dashboard/admin.
+  it.each([[['admin']], [['admin', 'organizer']]])(
+    'sends %j to /login with the admin-app reason',
+    async (role) => {
+      getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
+      getUserDataMock.mockResolvedValue({ role });
+      const router = makeRouter();
 
-    await redirectToRoleDashboard(router);
+      await redirectToRoleDashboard(router);
 
-    expect(router.replace).toHaveBeenCalledWith('/dashboard/admin');
-  });
+      expect(router.replace).toHaveBeenCalledWith('/login?error=admin-use-admin-app');
+    },
+  );
 
   it('routes an organizer to /dashboard/organisator', async () => {
     getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
