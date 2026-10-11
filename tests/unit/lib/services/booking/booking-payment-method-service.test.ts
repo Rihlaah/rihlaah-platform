@@ -7,46 +7,114 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // has to be persisted first — gated by the exact same pending/unpaid check
 // processCheckout() itself enforces, so a stale or already-settled booking_id
 // can never be mutated through this path.
+//
+// Two security properties this suite covers:
+//   1. Server-side allow-list: the chosen provider must actually be offered
+//      by the trip/org's resolved payment_providers config (reusing
+//      resolvePaymentProviders), not just be one of the 4 canonical values
+//      the request schema accepts.
+//   2. Atomic guard: the UPDATE itself is scoped to
+//      booking_status='pending' AND payment_status='unpaid', so a webhook
+//      that settles the booking between the initial read and this write
+//      can never be overridden by a late retry request.
 interface BookingFixture {
   id: string;
   booking_status: string;
   payment_status: string;
+  trip_id: string;
+  organization_id: string;
 }
 
 let booking: BookingFixture | null;
+let tripSettings: { payment_providers: Record<string, boolean> | null } | null;
+let orgSettings: { payment_providers_default: Record<string, boolean> | null } | null;
 
-const { updateEqMock, updateMock } = vi.hoisted(() => ({
-  updateEqMock: vi.fn(() => Promise.resolve({ error: null as { message: string } | null })),
+const { updateMock, updateEqMock, updateSelectMock } = vi.hoisted(() => ({
   updateMock: vi.fn(),
+  updateEqMock: vi.fn(),
+  updateSelectMock: vi.fn(() =>
+    Promise.resolve({ data: [{ id: 'bk-1' }] as { id: string }[] | null, error: null as unknown }),
+  ),
 }));
 
-function makeQueryBuilder() {
-  const builder = {
-    select: () => builder,
-    eq: () => builder,
-    single: () =>
-      Promise.resolve(
-        booking ? { data: booking, error: null } : { data: null, error: { message: 'not found' } },
-      ),
-    update: (payload: Record<string, string>) => {
-      updateMock(payload);
-      return { eq: updateEqMock };
+function makeUpdateChain() {
+  const chain = {
+    eq: (...args: unknown[]) => {
+      updateEqMock(...args);
+      return chain;
+    },
+    select: (...args: unknown[]) => {
+      updateSelectMock(...args);
+      return updateSelectMock();
     },
   };
-  return builder;
+  return chain;
 }
 
-const fromMock = vi.fn(() => makeQueryBuilder());
+function makeBookingsTable() {
+  return {
+    select: () => ({
+      eq: () => ({
+        single: () =>
+          Promise.resolve(
+            booking
+              ? { data: booking, error: null }
+              : { data: null, error: { message: 'not found' } },
+          ),
+      }),
+    }),
+    update: (payload: Record<string, string>) => {
+      updateMock(payload);
+      return makeUpdateChain();
+    },
+  };
+}
+
+function makeSettingsTable(row: unknown) {
+  return {
+    select: () => ({
+      eq: () => ({
+        maybeSingle: () => Promise.resolve({ data: row, error: null }),
+      }),
+    }),
+  };
+}
+
+function makeQueryBuilder(table: string) {
+  if (table === 'bookings') {
+    return makeBookingsTable();
+  }
+  if (table === 'trip_booking_settings') {
+    return makeSettingsTable(tripSettings);
+  }
+  if (table === 'organization_booking_settings') {
+    return makeSettingsTable(orgSettings);
+  }
+  throw new Error(`Unexpected table: ${table}`);
+}
+
+const fromMock = vi.fn((table: string) => makeQueryBuilder(table));
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({ from: fromMock }),
 }));
 
 beforeEach(() => {
-  booking = { id: 'bk-1', booking_status: 'pending', payment_status: 'unpaid' };
+  booking = {
+    id: 'bk-1',
+    booking_status: 'pending',
+    payment_status: 'unpaid',
+    trip_id: 'trip-1',
+    organization_id: 'org-1',
+  };
+  tripSettings = null;
+  orgSettings = { payment_providers_default: { ideal: true, bancontact: true, cash: true } };
   updateMock.mockClear();
-  updateEqMock.mockReset();
-  updateEqMock.mockImplementation(() => Promise.resolve({ error: null }));
+  updateEqMock.mockClear();
+  updateSelectMock.mockReset();
+  updateSelectMock.mockImplementation(() =>
+    Promise.resolve({ data: [{ id: 'bk-1' }], error: null }),
+  );
   fromMock.mockClear();
 });
 
@@ -59,13 +127,32 @@ function importService() {
 }
 
 describe('updateBookingPaymentProvider', () => {
-  it('persists the new payment_provider for a pending, unpaid booking', async () => {
+  it('persists the new payment_provider for a pending, unpaid booking with an offered method', async () => {
     const { updateBookingPaymentProvider } = await importService();
 
     await updateBookingPaymentProvider('bk-1', 'bancontact');
 
     expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'bancontact' });
+  });
+
+  it('scopes the update itself to id + pending + unpaid (atomic guard)', async () => {
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'ideal');
+
     expect(updateEqMock).toHaveBeenCalledWith('id', 'bk-1');
+    expect(updateEqMock).toHaveBeenCalledWith('booking_status', 'pending');
+    expect(updateEqMock).toHaveBeenCalledWith('payment_status', 'unpaid');
+  });
+
+  it('rejects with BookingConflictError when the conditional update matches 0 rows (settled mid-flight)', async () => {
+    updateSelectMock.mockImplementation(() => Promise.resolve({ data: [], error: null }));
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(updateBookingPaymentProvider('bk-1', 'ideal')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
   });
 
   it('rejects with BookingNotFoundError when the booking does not exist', async () => {
@@ -82,7 +169,13 @@ describe('updateBookingPaymentProvider', () => {
   it.each(['confirmed', 'cancelled'])(
     'rejects with BookingConflictError when booking_status is %s',
     async (bookingStatus) => {
-      booking = { id: 'bk-1', booking_status: bookingStatus, payment_status: 'unpaid' };
+      booking = {
+        id: 'bk-1',
+        booking_status: bookingStatus,
+        payment_status: 'unpaid',
+        trip_id: 'trip-1',
+        organization_id: 'org-1',
+      };
       const { updateBookingPaymentProvider } = await importService();
       const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
 
@@ -96,7 +189,13 @@ describe('updateBookingPaymentProvider', () => {
   it.each(['paid', 'deposit_paid', 'failed'])(
     'rejects with BookingConflictError when payment_status is %s',
     async (paymentStatus) => {
-      booking = { id: 'bk-1', booking_status: 'pending', payment_status: paymentStatus };
+      booking = {
+        id: 'bk-1',
+        booking_status: 'pending',
+        payment_status: paymentStatus,
+        trip_id: 'trip-1',
+        organization_id: 'org-1',
+      };
       const { updateBookingPaymentProvider } = await importService();
       const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
 
@@ -107,13 +206,65 @@ describe('updateBookingPaymentProvider', () => {
     },
   );
 
-  it('rejects with BookingConflictError when the update itself fails', async () => {
-    updateEqMock.mockImplementation(() => Promise.resolve({ error: { message: 'db error' } }));
+  it('rejects with BookingConflictError when the update query itself errors', async () => {
+    updateSelectMock.mockImplementation(() =>
+      Promise.resolve({ data: null, error: { message: 'db error' } }),
+    );
     const { updateBookingPaymentProvider } = await importService();
     const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
 
     await expect(updateBookingPaymentProvider('bk-1', 'ideal')).rejects.toBeInstanceOf(
       BookingConflictError,
     );
+  });
+
+  // --- Server-side provider allow-list (orchestrator review fix #1) ---
+
+  it('rejects with BookingConflictError when the org disables the chosen provider', async () => {
+    orgSettings = { payment_providers_default: { ideal: true, bancontact: true, cash: false } };
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(updateBookingPaymentProvider('bk-1', 'cash')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects with BookingConflictError when the provider is absent from the config entirely', async () => {
+    orgSettings = { payment_providers_default: { ideal: true } };
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(updateBookingPaymentProvider('bk-1', 'creditcard')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts a provider enabled by the org default', async () => {
+    orgSettings = { payment_providers_default: { cash: true } };
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'cash');
+
+    expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'cash' });
+  });
+
+  it('prefers the trip-level override over the org default (reuses resolvePaymentProviders)', async () => {
+    orgSettings = { payment_providers_default: { ideal: true, bancontact: true } };
+    tripSettings = { payment_providers: { bancontact: true } };
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    // The trip override only lists bancontact, so iDEAL (org-enabled but not
+    // trip-enabled) must be rejected once the override is in play.
+    await expect(updateBookingPaymentProvider('bk-1', 'ideal')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
+    expect(updateMock).not.toHaveBeenCalled();
+
+    await updateBookingPaymentProvider('bk-1', 'bancontact');
+    expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'bancontact' });
   });
 });
