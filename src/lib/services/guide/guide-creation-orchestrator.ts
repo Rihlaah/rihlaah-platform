@@ -1,4 +1,4 @@
-import { hasRole } from '@/lib/helpers/role-utils';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -44,11 +44,11 @@ async function verifyCallerAuthorization(
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
   }
 
-  if (!hasRole(dbUser.role, 'organizer') && !hasRole(dbUser.role, 'admin')) {
+  if (!canActAsOrganizer(dbUser.role)) {
     return { success: false, message: 'Alleen organisatoren kunnen begeleiders toevoegen.' };
   }
 
-  if (!hasRole(dbUser.role, 'admin') && dbUser.organization_id !== organizationId) {
+  if (dbUser.organization_id !== organizationId) {
     return {
       success: false,
       message: 'Je kunt alleen begeleiders toevoegen voor je eigen organisatie.',
