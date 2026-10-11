@@ -270,23 +270,17 @@ describe('TC-ONBOARD-006: getSubscriptionLimits cross-organization guard', () =>
     expect(limits).toEqual({ maxOrganizers: 3, maxActieveReizen: 5 });
   });
 
-  it('allows an admin to request limits for any organization', async () => {
-    state.usersRole = ['admin'];
-    state.usersOrganizationId = null;
-    state.limitsSubscriptions = [
-      {
-        plan_id: 'plan-1',
-        status: 'active',
-        subscription_plans: { organizers: 10, active_trips: UNLIMITED },
-      },
-    ];
+  // Card #279: admin grants nothing on the platform.
+  it.each([[['admin']], [['admin', 'organizer']]])('returns 403 for a %j caller', async (role) => {
+    state.usersRole = role;
+    state.usersOrganizationId = 'org-b';
 
-    const { getSubscriptionLimits } = await importService();
-    const limits = await getSubscriptionLimits({
-      authUserId: 'auth-admin',
-      requestedOrganizationId: 'org-b',
-    });
+    const { getSubscriptionLimits, SubscriptionPlanError } = await importService();
 
-    expect(limits).toEqual({ maxOrganizers: 10, maxActieveReizen: UNLIMITED });
+    await expect(
+      getSubscriptionLimits({ authUserId: 'auth-admin', requestedOrganizationId: 'org-b' }),
+    ).rejects.toMatchObject(
+      new SubscriptionPlanError('Unauthorized - Organizer access required', HTTP_FORBIDDEN),
+    );
   });
 });
