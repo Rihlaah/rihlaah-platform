@@ -378,7 +378,9 @@ async function runPostCompletionTasks(input: PostCompletionInput): Promise<void>
   await Promise.all([
     timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
     timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
-    timeTask('activatePilgrims', () => activatePilgrims(context)),
+    timeTask('activatePilgrims', async () => {
+      await activatePilgrims(context);
+    }),
     timeTask('updateDocVerificationStatus', () => updateDocumentVerificationStatus(context)),
   ]);
 }
@@ -610,12 +612,14 @@ async function clearPilgrimDraftUrl(
 
 // --- Pilgrim activation ---
 
-async function activatePilgrims(context: PostCompletionContext): Promise<void> {
+async function activatePilgrims(
+  context: PostCompletionContext,
+): Promise<Array<'activated' | 'skipped'>> {
   if (!context.bookingPilgrims.length) {
-    return;
+    return [];
   }
 
-  await Promise.all(
+  return Promise.all(
     context.bookingPilgrims.map((pilgrim) =>
       processSinglePilgrimActivation({
         pilgrim,
@@ -629,6 +633,22 @@ async function activatePilgrims(context: PostCompletionContext): Promise<void> {
       }),
     ),
   );
+}
+
+// Standalone entry point for triggering activation emails for an entire
+// booking outside the self-service completion flow (admin manual-booking
+// wizard, Card #282). Reuses the same context-building and per-pilgrim
+// activation logic as the completion flow above.
+export async function activatePilgrimsForBooking(input: {
+  bookingId: string;
+  organizationId: string;
+}): Promise<{ activated: number; skipped: number }> {
+  const context = await buildPostCompletionContext({ ...input, enrichedPilgrims: [], tripId: '' });
+  const statuses = await activatePilgrims(context);
+  return {
+    activated: statuses.filter((status) => status === 'activated').length,
+    skipped: statuses.filter((status) => status === 'skipped').length,
+  };
 }
 
 interface BookingPilgrimRecord {
@@ -678,14 +698,16 @@ interface PilgrimActivationInput {
   branding: EmailBranding;
 }
 
-async function processSinglePilgrimActivation(input: PilgrimActivationInput): Promise<void> {
+async function processSinglePilgrimActivation(
+  input: PilgrimActivationInput,
+): Promise<'activated' | 'skipped'> {
   if (!input.pilgrim.pilgrim_id) {
-    return;
+    return 'skipped';
   }
 
   const email = resolvePilgrimEmail(input.pilgrim);
   if (!email) {
-    return;
+    return 'skipped';
   }
 
   const userRecord = await findPilgrimUserRecord({
@@ -693,7 +715,7 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
     organizationId: input.organizationId,
   });
   if (!userRecord) {
-    return;
+    return 'skipped';
   }
 
   await updatePilgrimStatus(userRecord.id, input.organizationId);
@@ -715,6 +737,7 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
   const visaTask = createVisaAlertForPilgrim(input);
 
   await Promise.all([emailTask, passportTask, visaTask]);
+  return isActive ? 'activated' : 'skipped';
 }
 
 async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Promise<void> {
