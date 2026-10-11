@@ -13,7 +13,7 @@ const NON_ADMIN_USER = {
 };
 
 // Only run the live provisioning tests (C, D) when we're pointed at a real Supabase project on
-// purpose: they create/delete rows (auth.users, public.users, public.organizations) in whatever
+// purpose: they create/delete rows (auth.users, public.users) in whatever
 // project SUPABASE_SERVICE_ROLE_KEY resolves to. CI wires the develop project's secrets in;
 // locally, set ALLOW_LIVE_ADMIN_SPEC=1 only against a disposable project.
 function isConfiguredSecret(value: string | undefined): boolean {
@@ -91,11 +91,18 @@ function buildCreateOrganizationBody(
   };
 }
 
-async function login(page: Page, credentials: { email: string; password: string }): Promise<void> {
+async function attemptLogin(
+  page: Page,
+  credentials: { email: string; password: string },
+): Promise<void> {
   await page.goto('/login');
   await page.getByRole('textbox', { name: 'E-mailadres' }).fill(credentials.email);
   await page.getByRole('textbox', { name: 'Wachtwoord' }).fill(credentials.password);
   await page.getByRole('button', { name: 'Inloggen' }).click();
+}
+
+async function login(page: Page, credentials: { email: string; password: string }): Promise<void> {
+  await attemptLogin(page, credentials);
   await page.waitForURL(/dashboard/);
 }
 
@@ -129,8 +136,8 @@ test.describe('Admin organization creation — access control', () => {
       }),
     });
 
-    // src/middleware.ts handleForbiddenAdmin(): authenticated but role !includes('admin') on an
-    // /api/* route -> 403 JSON.
+    // src/middleware.ts closedAdminAreaResponse(): the admin area moved to the admin app
+    // (card #279) and is closed to every platform account -> 403 JSON on /api/admin/*.
     expect(response.ok()).toBe(false);
     expect(response.status()).toBe(403);
     const body = await response.json();
@@ -139,12 +146,12 @@ test.describe('Admin organization creation — access control', () => {
 });
 
 test.describe
-  .serial('Admin organization creation — live happy path (writes to the shared Supabase project)', () => {
+  .serial('Admin account is refused by the platform — live (writes to the shared Supabase project)', () => {
   test.skip(
     !LIVE_ADMIN_SPEC_ENABLED,
     'Live admin-provisioning test: only runs in CI (CI=true) or locally with ALLOW_LIVE_ADMIN_SPEC=1, ' +
       'and requires a real SUPABASE_SERVICE_ROLE_KEY + NEXT_PUBLIC_SUPABASE_URL — it creates and ' +
-      'deletes rows (auth.users, public.users, public.organizations) in the target Supabase project.',
+      'deletes rows (auth.users, public.users) in the target Supabase project.',
   );
 
   const adminCredentials = {
@@ -154,7 +161,6 @@ test.describe
 
   let adminAuthUserId: string | undefined;
   let adminDbUserId: string | undefined;
-  let createdOrganizationId: string | undefined;
 
   test.beforeAll(async () => {
     if (!LIVE_ADMIN_SPEC_ENABLED) {
@@ -204,19 +210,6 @@ test.describe
 
     // Each cleanup step checks its own captured id and reports its own error, so one failure
     // never skips the rest. Never delete by email/name pattern — only by captured ids.
-    if (createdOrganizationId) {
-      const { error } = await supabaseAdmin
-        .from('organizations')
-        .delete()
-        .eq('id', createdOrganizationId);
-      if (error) {
-        console.error(
-          '[admin-organisaties.spec] failed to delete e2e organization:',
-          error.message,
-        );
-      }
-    }
-
     if (adminDbUserId) {
       const { error } = await supabaseAdmin.from('users').delete().eq('id', adminDbUserId);
       if (error) {
@@ -238,81 +231,22 @@ test.describe
     }
   });
 
-  test('admin can create an organization without organizers (live happy path)', async ({
-    page,
-  }) => {
-    await login(page, adminCredentials);
-    await page.goto('/dashboard/admin/organisaties/nieuw');
+  // Card #279: admin accounts are blocked from the platform and use the admin app. Creating
+  // organizations is an admin-app feature now; these specs assert the platform refuses the
+  // admin instead (the platform admin code itself is deleted in Phase 5.3).
+  test('admin is refused at login and pointed at the admin app', async ({ page }) => {
+    await attemptLogin(page, adminCredentials);
 
-    const companyName = `E2E Card91 ${Date.now()}`;
-
-    // The Bedrijfsnaam/E-mailadres/Stad labels aren't programmatically associated with their
-    // inputs (sibling <label>, no htmlFor/id), and this form has three separate inputs whose
-    // placeholder is literally "E-mailadres" (organization, contact, billing) — so
-    // getByRole('textbox', { name }) is ambiguous here. Target the `name` attribute instead.
-    await page.locator('input[name="company_name"]').fill(companyName);
-    await page.locator('input[name="email"]').fill(`e2e-card91-org-${Date.now()}@example.com`);
-    await page.locator('input[name="city"]').fill('Amsterdam');
-
-    // Deliberately leave Status, organizers and subscription plan unselected — the form's
-    // default state. The service must omit the empty status so the DB default ('pending')
-    // applies instead of tripping organizations_status_check.
-    await page.getByRole('button', { name: 'Opslaan' }).click();
-
-    // page.tsx handleSave(): on a 2xx response it redirects to the organizations list and
-    // never renders the error banner.
-    await page.waitForURL(/\/dashboard\/admin\/organisaties\/?$/);
-    await expect(page.getByText(/fout opgetreden|verplichte velden/i)).not.toBeVisible();
-
-    // TC-ADMIN-01: the new organization must be visible in the admin list UI, not just the DB.
-    await expect(page.getByText(companyName)).toBeVisible();
-
-    const supabaseAdmin = getServiceRoleClient();
-    const { data: organizationRow } = await supabaseAdmin
-      .from('organizations')
-      .select('id, status')
-      .eq('company_name', companyName)
-      .maybeSingle();
-
-    expect(organizationRow).not.toBeNull();
-    expect((organizationRow as { status: string } | null)?.status).toBe('pending');
-    createdOrganizationId = (organizationRow as { id: string } | null)?.id;
+    await expect(page.getByRole('alert')).toContainText('beheeromgeving');
+    await expect(page).toHaveURL(/\/login/);
   });
 
-  test('creating organizers without a subscription plan is rejected with 422', async ({ page }) => {
-    await login(page, adminCredentials);
+  test('admin cannot open the admin pages after a refused login', async ({ page }) => {
+    await attemptLogin(page, adminCredentials);
+    await expect(page.getByRole('alert')).toContainText('beheeromgeving');
 
-    const rejectedCompanyName = `E2E Card91 Rejected ${Date.now()}`;
-    const organizer: OrganizerPayload = {
-      first_name: 'E2E',
-      last_name: 'Organizer',
-      email: `e2e-card91-organizer-${Date.now()}@example.com`,
-      mobile: '',
-      status: '',
-    };
+    await page.goto('/dashboard/admin/organisaties/nieuw');
 
-    const response = await page.request.post('/api/admin/organisaties', {
-      data: buildCreateOrganizationBody(
-        {
-          company_name: rejectedCompanyName,
-          email: `e2e-card91-rejected-${Date.now()}@example.com`,
-          city: 'Amsterdam',
-        },
-        [organizer],
-      ),
-    });
-
-    // organization-create-service.ts:330-334 rejects before creating any rows when organizers
-    // are present but no subscription_plan is set.
-    expect(response.status()).toBe(422);
-    const body = await response.json();
-    expect(body.error).toBe('Selecteer een abonnement om organisatoren te kunnen toevoegen.');
-
-    const supabaseAdmin = getServiceRoleClient();
-    const { data: rejectedOrganizationRows } = await supabaseAdmin
-      .from('organizations')
-      .select('id')
-      .eq('company_name', rejectedCompanyName);
-    expect(rejectedOrganizationRows ?? []).toHaveLength(0);
+    await expect(page).toHaveURL(/\/login/);
   });
 });
