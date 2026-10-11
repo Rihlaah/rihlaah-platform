@@ -6,6 +6,7 @@
 import { sendBrandedActivationEmail } from '@/lib/email';
 import { BookingRpcError } from '@/lib/services/booking/booking-errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { formatDateDutch } from '@/lib/utils/date-utils';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -304,10 +305,36 @@ export async function checkUserIsActive(userId: string): Promise<boolean> {
 
 // --- Activation email ---
 
+export function buildPilgrimActivationEmailPayload(input: {
+  email: string;
+  firstName: string;
+  tripName: string;
+  tripStartDate?: string | null;
+  tripEndDate?: string | null;
+  activationLink: string;
+  organizationId: string;
+  branding: EmailBranding;
+}): Parameters<typeof sendBrandedActivationEmail>[0] {
+  return {
+    to: input.email,
+    firstName: input.firstName || 'Beste klant',
+    tripName: input.tripName,
+    tripStartDate: formatDateDutch(input.tripStartDate ?? null) || undefined,
+    tripEndDate: formatDateDutch(input.tripEndDate ?? null) || undefined,
+    activationLink: input.activationLink,
+    branding: input.branding,
+    ccOrganization: true,
+    organizationId: input.organizationId,
+    isOrganizer: false,
+  };
+}
+
 export async function sendActivationEmail(input: {
   email: string;
   firstName: string;
   tripName: string;
+  tripStartDate?: string | null;
+  tripEndDate?: string | null;
   organizationId: string;
   branding: EmailBranding;
 }): Promise<void> {
@@ -316,15 +343,9 @@ export async function sendActivationEmail(input: {
     return;
   }
 
-  await sendBrandedActivationEmail({
-    to: input.email,
-    firstName: input.firstName || 'Beste klant',
-    tripName: input.tripName,
-    activationLink,
-    branding: input.branding,
-    ccOrganization: true,
-    organizationId: input.organizationId,
-  });
+  await sendBrandedActivationEmail(
+    buildPilgrimActivationEmailPayload({ ...input, activationLink }),
+  );
 }
 
 export async function generateActivationLink(email: string): Promise<string | null> {

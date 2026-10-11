@@ -368,6 +368,7 @@ interface PostCompletionContext {
   bookingPilgrims: BookingPilgrimRecord[];
   tripName: string;
   tripId: string | null;
+  tripStartDate: string | null;
   tripEndDate: string | null;
   branding: EmailBranding;
 }
@@ -400,6 +401,7 @@ interface BrandingResult {
 interface TripInfo {
   name: string;
   id: string | null;
+  startDate: string | null;
   endDate: string | null;
 }
 
@@ -408,6 +410,7 @@ function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo 
   return {
     name: (trip?.trip_name as string) || 'uw reis',
     id: (trip?.id as string) || null,
+    startDate: (trip?.start_date as string) || null,
     endDate: (trip?.end_date as string) || null,
   };
 }
@@ -423,6 +426,7 @@ function assemblePostCompletionContext(args: {
     bookingPilgrims: (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
     tripName: tripInfo.name,
     tripId: tripInfo.id,
+    tripStartDate: tripInfo.startDate,
     tripEndDate: tripInfo.endDate,
     branding: args.brandingResult.branding,
   };
@@ -618,6 +622,7 @@ async function activatePilgrims(context: PostCompletionContext): Promise<void> {
         organizationId: context.input.organizationId,
         bookingId: context.input.bookingId,
         tripName: context.tripName,
+        tripStartDate: context.tripStartDate,
         tripEndDate: context.tripEndDate,
         tripId: context.tripId,
         branding: context.branding,
@@ -667,6 +672,7 @@ interface PilgrimActivationInput {
   organizationId: string;
   bookingId: string;
   tripName: string;
+  tripStartDate: string | null;
   tripEndDate: string | null;
   tripId: string | null;
   branding: EmailBranding;
@@ -698,6 +704,8 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
         email,
         firstName: input.pilgrim.first_name,
         tripName: input.tripName,
+        tripStartDate: input.tripStartDate,
+        tripEndDate: input.tripEndDate,
         organizationId: input.organizationId,
         branding: input.branding,
       })
