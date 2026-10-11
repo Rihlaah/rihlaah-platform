@@ -14,8 +14,11 @@ interface BookingFixture {
 }
 
 let booking: BookingFixture | null;
-let updateEqMock: ReturnType<typeof vi.fn>;
-let updateMock: ReturnType<typeof vi.fn>;
+
+const { updateEqMock, updateMock } = vi.hoisted(() => ({
+  updateEqMock: vi.fn(() => Promise.resolve({ error: null as { message: string } | null })),
+  updateMock: vi.fn(),
+}));
 
 function makeQueryBuilder() {
   const builder = {
@@ -25,8 +28,8 @@ function makeQueryBuilder() {
       Promise.resolve(
         booking ? { data: booking, error: null } : { data: null, error: { message: 'not found' } },
       ),
-    update: (...args: unknown[]) => {
-      updateMock(...args);
+    update: (payload: Record<string, string>) => {
+      updateMock(payload);
       return { eq: updateEqMock };
     },
   };
@@ -41,8 +44,9 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 beforeEach(() => {
   booking = { id: 'bk-1', booking_status: 'pending', payment_status: 'unpaid' };
-  updateMock = vi.fn();
-  updateEqMock = vi.fn(() => Promise.resolve({ error: null }));
+  updateMock.mockClear();
+  updateEqMock.mockReset();
+  updateEqMock.mockImplementation(() => Promise.resolve({ error: null }));
   fromMock.mockClear();
 });
 
@@ -104,7 +108,7 @@ describe('updateBookingPaymentProvider', () => {
   );
 
   it('rejects with BookingConflictError when the update itself fails', async () => {
-    updateEqMock = vi.fn(() => Promise.resolve({ error: { message: 'db error' } }));
+    updateEqMock.mockImplementation(() => Promise.resolve({ error: { message: 'db error' } }));
     const { updateBookingPaymentProvider } = await importService();
     const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
 
