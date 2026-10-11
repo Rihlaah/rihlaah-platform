@@ -88,7 +88,8 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it('still allows an admin to update a pilgrim in another organisation', async () => {
+  // Card #279: admin grants nothing on the platform.
+  it('refuses an admin updating a pilgrim in another organisation', async () => {
     authUser = { id: 'auth-admin' };
     userRows.push({
       id: 'user-admin',
@@ -102,13 +103,13 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
 
     const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
 
-    expect(result.success).toBe(true);
-    expect(updateMock).toHaveBeenCalled();
+    expect(result.success).toBe(false);
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
-  // role is a text[]; an account can hold both. The organizer-scoped guard
-  // must not shut an admin out of other organisations.
-  it('still allows an admin who also holds the organizer role across organisations', async () => {
+  // role is a text[]; an account can hold both. Holding admin denies the
+  // account on the platform, even for its own organization's pilgrims.
+  it('refuses an admin who also holds the organizer role', async () => {
     authUser = { id: 'auth-admin-organizer' };
     userRows.push({
       id: 'user-admin-organizer',
@@ -122,8 +123,9 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
 
     const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
 
-    expect(result.success).toBe(true);
-    expect(updateMock).toHaveBeenCalled();
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('Alleen organisatoren');
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
   it('allows an organizer to update a pilgrim within their own organisation', async () => {
@@ -143,7 +145,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
     expect(updateMock).toHaveBeenCalled();
   });
 
-  it('rejects a caller with neither organizer nor admin role', async () => {
+  it('rejects a caller without the organizer role', async () => {
     authUser = { id: 'auth-plain-pilgrim' };
     userRows.push({
       id: 'user-plain-pilgrim',
@@ -158,7 +160,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
     const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
 
     expect(result.success).toBe(false);
-    expect(result.message).toContain('Alleen organisatoren en admins');
+    expect(result.message).toContain('Alleen organisatoren mogen');
     expect(updateMock).not.toHaveBeenCalled();
   });
 });
