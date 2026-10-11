@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  makePilgrimIndependent,
   reinvitePilgrim,
   resendPassportUpdateLink,
   resetPilgrimPassword,
@@ -473,6 +474,24 @@ export function useReinvitePilgrim() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (pilgrimId: string) => reinvitePilgrim(pilgrimId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
+  });
+}
+
+/**
+ * Give a dependent pilgrim its own account, email and mobile. The page's
+ * dependent-info, user and reinvite-window queries all live under
+ * `queryKeys.pilgrims.root`, so one invalidation refreshes them.
+ */
+export function useMakePilgrimIndependent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { pilgrimId: string; email: string; mobile: string; countryCode: string }) =>
+      makePilgrimIndependent(vars.pilgrimId, {
+        email: vars.email,
+        mobile: vars.mobile,
+        countryCode: vars.countryCode,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
   });
 }
