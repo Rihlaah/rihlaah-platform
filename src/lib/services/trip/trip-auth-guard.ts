@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 import { canActAsOrganizer, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { hasRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -78,7 +79,7 @@ export async function guardOrganizer(authHeader: string | null): Promise<AuthGua
     return { user: null, error: 'Unauthorized - User not found in database', status: 401 };
   }
 
-  const hasPlatformAccess = await isPlatformAccessAllowed(authUserId);
+  const hasPlatformAccess = await isAccountAllowedOnPlatform(authUserId);
   if (!hasPlatformAccess || !canActAsOrganizer(dbUser.role)) {
     return { user: null, error: 'Unauthorized - Organizer access required', status: 403 };
   }
@@ -163,13 +164,9 @@ async function fetchAllDbUserRows(authUserId: string): Promise<DbUserRow[]> {
 
 // The platform access policy looks at every role the account holds, across
 // all of its organization rows — an admin role on any row denies the account.
-function isAccountAllowedOnPlatform(rows: DbUserRow[]): boolean {
+function rowsPassPlatformAccess(rows: DbUserRow[]): boolean {
   const accountRoles = rows.flatMap((row) => row.role ?? []);
   return resolvePlatformAccess(accountRoles).allowed;
-}
-
-async function isPlatformAccessAllowed(authUserId: string): Promise<boolean> {
-  return isAccountAllowedOnPlatform(await fetchAllDbUserRows(authUserId));
 }
 
 async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
@@ -207,7 +204,7 @@ async function resolveOrgMember(
   authUserId: string,
   organizationId: string,
 ): Promise<AuthenticatedUser | null> {
-  if (!(await isPlatformAccessAllowed(authUserId))) {
+  if (!(await isAccountAllowedOnPlatform(authUserId))) {
     return null;
   }
 
@@ -280,7 +277,7 @@ export async function assertOrganizerSession(): Promise<AuthenticatedUser> {
 
   const rows = await fetchAllDbUserRows(authUserId);
   const staffRow = rows.find((row) => canActAsOrganizer(row.role));
-  if (!staffRow || !isAccountAllowedOnPlatform(rows)) {
+  if (!staffRow || !rowsPassPlatformAccess(rows)) {
     throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
   }
 
