@@ -20,6 +20,14 @@ vi.mock('@/lib/supabase/server', () => ({
   })),
 }));
 
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => ({
+    auth: {
+      getUser: vi.fn(async () => ({ data: { user: authUser }, error: null })),
+    },
+  })),
+}));
+
 function matchUserRows(filters: Record<string, unknown>): UserRow[] {
   return userRows.filter((row) =>
     Object.entries(filters).every(
@@ -363,5 +371,39 @@ describe('assertAccommodationOwnership', () => {
     await expect(assertAccommodationOwnership(ACCOMMODATION_ID)).rejects.toMatchObject({
       status: 403,
     });
+  });
+});
+
+describe('guardOrganizer (bearer token)', () => {
+  const BEARER = 'Bearer test-token';
+
+  it('returns the organizer for an organizer token', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'org-row', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+
+    const result = await guardOrganizer(BEARER);
+
+    expect(result.status).toBe(200);
+    expect(result.user?.dbUserId).toBe('org-row');
+  });
+
+  it.each([[['admin']], [['admin', 'organizer']]])('answers 403 for %j', async (role) => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [{ id: 'row', role, organization_id: ORG_A, auth_user_id: AUTH_USER_ID }];
+
+    const result = await guardOrganizer(BEARER);
+
+    expect(result.status).toBe(403);
+    expect(result.user).toBeNull();
+  });
+
+  it('answers 401 without a bearer token', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+
+    const result = await guardOrganizer(null);
+
+    expect(result.status).toBe(401);
   });
 });
