@@ -159,7 +159,6 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
   const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
   const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles));
   const roleRoutes: Record<string, string> = {
-    admin: '/dashboard/admin',
     pilgrim: '/dashboard/pilgrim',
   };
   // Same destinations as before — `replace` so the page a wrong-role visitor

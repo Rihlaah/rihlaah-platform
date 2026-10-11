@@ -16,7 +16,6 @@ interface OrganizationSelectModalProps {
 }
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
-  admin: 'Admin',
   organizer: 'Organizer',
   guide: 'Begeleider',
   pilgrim: 'Pelgrim',
