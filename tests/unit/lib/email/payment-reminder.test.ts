@@ -4,8 +4,7 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 
 // TC-EMAIL-02: calculateTimeUntilTrip()/calculateDaysDifference() are private to
 // src/lib/email/payment-reminder.ts (not exported). Exercised indirectly through the exported
-// sendBrandedPaymentReminder() by inspecting the subject line it builds — same approach used for
-// the private validateTripLimitReduction() in subscription-plan-service.test.ts, so no
+// sendBrandedPaymentReminder() by inspecting the subject line it builds, so no
 // behavior-preserving export/refactor was needed to make this testable.
 
 const resendSendMock = vi.fn();
