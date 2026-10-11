@@ -54,7 +54,7 @@ interface OwnBookingRow {
 const PILGRIM_NOT_FOUND_MESSAGE = 'Pelgrim niet gevonden.';
 const NOT_DEPENDENT_MESSAGE = 'Deze pelgrim is geen afhankelijke pelgrim.';
 const EMAIL_IN_USE_MESSAGE = 'Dit e-mailadres is al in gebruik binnen de organisatie.';
-const GENERIC_ERROR_MESSAGE = 'Onafhankelijk maken is mislukt. Probeer het later opnieuw.';
+const GENERIC_ERROR_MESSAGE = 'Gebruikersaccount aanmaken is mislukt. Probeer het later opnieuw.';
 const SUCCESS_PREFIX = 'De pelgrim is onafhankelijk gemaakt.';
 const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Opnieuw uitnodigen" om het nogmaals te proberen.`;
 

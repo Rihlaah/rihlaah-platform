@@ -197,7 +197,7 @@ export default function MakeIndependentModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Pelgrim onafhankelijk maken"
+      title="Gebruikersaccount aanmaken"
       onClose={handleCancel}
       showCloseButton={false}
       maxWidth="custom"

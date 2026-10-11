@@ -2351,7 +2351,7 @@ function BeheerSection({
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
             title="Geef deze pelgrim een eigen account, e-mailadres en mobiel nummer"
           >
-            Maak onafhankelijk
+            Gebruikersaccount aanmaken
           </button>
         )}
         <button
@@ -2498,7 +2498,7 @@ function usePilgrimDetailData(pilgrimId: string | null) {
 type MakeIndependentSaveInput = { email: string; mobile: string; countryCode: string };
 
 /**
- * Owns the "Maak onafhankelijk" modal's open state, success banner and save
+ * Owns the "Gebruikersaccount aanmaken" modal's open state, success banner and save
  * call so the page component's wiring for this one flow stays out of the
  * main function body.
  */
