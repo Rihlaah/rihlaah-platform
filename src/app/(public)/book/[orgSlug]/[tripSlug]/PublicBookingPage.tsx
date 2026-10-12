@@ -600,11 +600,11 @@ function resolveBookingContentConfig(
   orgSettings: OrgSettings | null,
 ) {
   return {
-    modalConfig: resolveTripOrOrgValue<ModalConfig | null>(
+    modalConfig: resolveTripOrOrgValue<ModalConfig>(
       tripSettings?.modal_config_override as ModalConfig | null,
       orgSettings?.modal_config as ModalConfig | null,
-      null,
-    ) as ModalConfig,
+      {},
+    ),
     longInfo: resolveTripOrOrgValue(
       tripSettings?.longinfo_override,
       orgSettings?.longinfo_default,

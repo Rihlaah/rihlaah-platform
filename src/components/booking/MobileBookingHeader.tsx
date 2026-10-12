@@ -19,7 +19,7 @@ interface MobileBookingHeaderProps {
   headerImageUrl: string | null;
   buttonColor: string | null;
   backgroundColor: string;
-  modalConfig: ModalConfig;
+  modalConfig: ModalConfig | null;
   isSoldOut: boolean;
   minPrice: number;
   formattedPrice: string;
@@ -42,9 +42,9 @@ interface PriceBlockProps {
   formattedPrice: string;
 }
 
-function extractFeatures(modalConfig: ModalConfig): string[] {
+function extractFeatures(modalConfig: ModalConfig | null): string[] {
   return [1, 2, 3, 4, 5]
-    .map((num) => modalConfig[`text_field_${num}`])
+    .map((num) => modalConfig?.[`text_field_${num}`])
     .filter((text): text is string => Boolean(text));
 }
 
