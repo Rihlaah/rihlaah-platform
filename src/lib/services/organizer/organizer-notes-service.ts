@@ -165,7 +165,13 @@ async function fetchNoteWithBookingId(noteId: string) {
   return data;
 }
 
-function extractAuthorName(noteUser: unknown): string {
+// A null user_id means the note was written by the system (e.g. an automated
+// process), not a missing join -- that's "Onbekende gebruiker" instead.
+function extractAuthorName(noteUser: unknown, userId: string | null): string {
+  if (userId === null) {
+    return 'Systeem';
+  }
+
   const userData = Array.isArray(noteUser)
     ? (noteUser as Array<{ first_name?: string; last_name?: string }>)[0]
     : (noteUser as { first_name?: string; last_name?: string } | null);
@@ -235,7 +241,7 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
 
   return {
     ...data,
-    author_name: extractAuthorName(data.user),
+    author_name: extractAuthorName(data.user, data.user_id),
     author_id: dbUserId,
   };
 }
@@ -276,7 +282,7 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
 
   return {
     ...updated,
-    author_name: extractAuthorName(updated.user),
+    author_name: extractAuthorName(updated.user, updated.user_id),
     author_id: dbUserId,
   };
 }

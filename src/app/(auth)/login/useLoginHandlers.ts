@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 
-import { type PlatformAccessDenialReason, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { ADMIN_ORGANIZATION_PICKER_PATH } from '@/lib/admin-org-session/constants';
+import { resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -35,7 +36,8 @@ function extractUserRoles(userRows: { role: string | string[] }[] | null): Set<s
 interface WebAccessResult {
   allowed: boolean;
   error?: string;
-  platformAccessDenial?: PlatformAccessDenialReason;
+  /** An admin has no org rows -- route it to the org picker, not the modals. */
+  isAdmin?: boolean;
 }
 
 async function validateWebAccess(userId: string): Promise<WebAccessResult> {
@@ -45,7 +47,11 @@ async function validateWebAccess(userId: string): Promise<WebAccessResult> {
   const platformAccess = resolvePlatformAccess([...roles]);
   if (!platformAccess.allowed) {
     await supabase.auth.signOut();
-    return { allowed: false, platformAccessDenial: platformAccess.reason };
+    return { allowed: false };
+  }
+
+  if (roles.has('admin')) {
+    return { allowed: true, isAdmin: true };
   }
 
   if (!roles.has('organizer')) {
@@ -291,10 +297,11 @@ function useModalHandlers(
 
 export function useLoginHandlers(state: LoginState, setState: StateUpdater): LoginHandlers {
   const completeLogin = useCompleteLogin();
+  const router = useRouter();
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
-    setState((prev) => ({ ...prev, loading: true, error: '', platformAccessDenial: null }));
+    setState((prev) => ({ ...prev, loading: true, error: '' }));
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: state.email,
@@ -309,11 +316,11 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
       }
       const accessResult = await validateWebAccess(data.user.id);
       if (!accessResult.allowed) {
-        setState((prev) => ({
-          ...prev,
-          error: accessResult.error || '',
-          platformAccessDenial: accessResult.platformAccessDenial ?? null,
-        }));
+        setState((prev) => ({ ...prev, error: accessResult.error || '' }));
+        return;
+      }
+      if (accessResult.isAdmin) {
+        router.push(ADMIN_ORGANIZATION_PICKER_PATH);
         return;
       }
       setRlsOrganization();
