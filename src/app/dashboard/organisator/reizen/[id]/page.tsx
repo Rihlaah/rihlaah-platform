@@ -20,6 +20,7 @@ import {
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { withFunctionRegion } from '@/lib/supabase/function-region';
 import {
   normalizePersonType,
   parsePersonsConfig,
@@ -1675,7 +1676,9 @@ export default function TripDetailPage() {
 
       // Call Edge Function
       // Note: The Edge Function name must match the folder name exactly
-      const edgeFunctionUrl = `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`;
+      const edgeFunctionUrl = withFunctionRegion(
+        `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`,
+      );
 
       const response = await fetch(edgeFunctionUrl, {
         method: 'POST',
