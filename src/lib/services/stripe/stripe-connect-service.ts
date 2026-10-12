@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 
+import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -111,26 +112,22 @@ interface OnboardUrlResult {
 async function fetchUserOrganization(authUserId: string): Promise<{
   organizationId: string;
 }> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('role, organization_id')
-    .eq('auth_user_id', authUserId)
-    .single();
+  const userClient = await createCookieUserClientFor(authUserId);
+  const caller = await resolveOrganizerCaller(userClient, authUserId);
 
-  if (error || !data) {
+  if (!caller) {
     throw new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
-  if (!canActAsOrganizer(data.role)) {
+  if (!canActAsOrganizer(caller.roles)) {
     throw new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
   }
 
-  if (!data.organization_id) {
+  if (!caller.organizationId) {
     throw new StripeConnectError('No organization found for this user', HTTP_BAD_REQUEST);
   }
 
-  return { organizationId: data.organization_id };
+  return { organizationId: caller.organizationId };
 }
 
 async function getOrCreateStripeAccount(params: {
