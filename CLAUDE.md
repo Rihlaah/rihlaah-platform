@@ -119,12 +119,18 @@ missing. Public `NEXT_PUBLIC_*` may have fallbacks.
 ## Platform Access Policy
 
 `resolvePlatformAccess` in `src/lib/auth/platform-access.ts` is the single
-rule for who may use the platform. Today (card #279) any account holding
-`admin` — also `admin` + `organizer` — is denied and sent to the admin app.
-Middleware, the login handler and the shared server guards
-(`trip-auth-guard.ts`, `organizer-auth.ts`, `canActAsOrganizer`) all call
-through it; change the rule there, not at the call sites. `admin` grants
-nothing in org-scoped platform code.
+rule for who may use the platform. Since card #281 an account holding
+`admin` — also `admin` + `organizer` — is allowed only through an
+`admin_org_sessions` grant: it picks one organization at
+`/select-organization` and then acts as that org's organizer. Without a grant
+the middleware lets it reach only the picker and `/api/admin-org-session*`.
+The grant is read with the caller's own session client
+(`current_acting_org_id`), never the service-role client:
+`src/lib/auth/acting-context.ts` resolves it for the shared guards
+(`trip-auth-guard.ts`, both `organizer-auth.ts`) and
+`src/lib/auth/organizer-caller.ts` for services that resolve the caller's own
+`users` row. `canActAsOrganizer` still grants nothing to `admin`; an admin
+row never becomes an organizer outside the grant path.
 
 ## CI / Deployment
 

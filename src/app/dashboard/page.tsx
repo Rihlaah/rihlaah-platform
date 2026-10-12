@@ -3,15 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { fetchAdminGrant } from '@/lib/admin-org-session/client';
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
-import { resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
   getCurrentOrganizationId,
   setCurrentOrganizationId,
 } from '@/lib/storage/organization-storage';
-import { getCurrentRole } from '@/lib/storage/role-storage';
+import { getCurrentRole, setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
@@ -30,6 +31,28 @@ function getDashboardPathForRole(role: string): string {
 
 function toRoleList(dbUserRole: string | string[]): string[] {
   return Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+}
+
+async function fetchAccountRoles(authUserId: string): Promise<string[]> {
+  const { data } = await supabase.from('users').select('role').eq('auth_user_id', authUserId);
+  const roles = new Set<string>();
+  (data ?? []).forEach((row: { role: string | string[] }) => {
+    toRoleList(row.role).forEach((role) => roles.add(role));
+  });
+  return [...roles];
+}
+
+// Admin accounts have no org rows -- route via the grant instead of the
+// usual organizations-count branching (card #281).
+async function routeAdminAccount(router: { replace: (path: string) => void }): Promise<void> {
+  const grant = await fetchAdminGrant();
+  if (!grant) {
+    router.replace(ADMIN_ORG_PICKER_PATH);
+    return;
+  }
+  setCurrentOrganizationId(grant.organizationId);
+  setCurrentRole('organizer');
+  router.replace('/dashboard/organisator');
 }
 
 // Admins are turned away by the middleware already; never dispatch one to a
@@ -140,6 +163,12 @@ export default function DashboardPage() {
 
         if (!user) {
           router.replace('/login');
+          return;
+        }
+
+        const accountRoles = await fetchAccountRoles(user.id);
+        if (accountRoles.includes('admin')) {
+          await routeAdminAccount(router);
           return;
         }
 

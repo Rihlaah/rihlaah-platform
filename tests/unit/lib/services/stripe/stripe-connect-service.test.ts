@@ -1,5 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ActingContextModule from '@/lib/auth/acting-context';
+import type { ActingContext } from '@/lib/auth/acting-context';
+
+let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
+
+vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof ActingContextModule>()),
+  resolveActingContext: async () => actingContext,
+}));
+
+vi.mock('@/lib/supabase/server', () => ({
+  createSupabaseServerClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: 'auth-1' } } }) },
+  }),
+}));
+
+const HTTP_UNAUTHORIZED = 401;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
@@ -61,6 +78,7 @@ beforeEach(() => {
     delete adminResponses[key];
   }
   updateCalls.length = 0;
+  actingContext = { kind: 'organizer', roles: ['organizer'] };
   oauthTokenMock.mockReset();
   accountsRetrieveMock.mockReset();
   accountsCreateMock.mockReset();
@@ -152,10 +170,26 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
     );
   });
 
-  // Card #279: admin grants nothing on the platform.
-  it.each([[['pilgrim']], [['admin']], [['admin', 'organizer']]])(
-    'rejects a %j user',
+  it.each([[['pilgrim']]])('rejects a %j user', async (role) => {
+    adminResponses.users = { data: { role, organization_id: ORG_ID }, error: null };
+
+    const { generateOnboardUrl, StripeConnectError } = await importService();
+
+    await expect(
+      generateOnboardUrl({
+        userContext: { authUserId: 'auth-1', email: 'p@test.nl' },
+        baseUrl: 'https://app.rihlaah.test',
+      }),
+    ).rejects.toMatchObject(
+      new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN),
+    );
+  });
+
+  // Card #281: an admin without an org grant has no organizer identity at all.
+  it.each([[['admin']], [['admin', 'organizer']]])(
+    'rejects a %j user without a grant',
     async (role) => {
+      actingContext = { kind: 'admin-no-grant' };
       adminResponses.users = { data: { role, organization_id: ORG_ID }, error: null };
 
       const { generateOnboardUrl, StripeConnectError } = await importService();
@@ -166,10 +200,43 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
           baseUrl: 'https://app.rihlaah.test',
         }),
       ).rejects.toMatchObject(
-        new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN),
+        new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED),
       );
     },
   );
+
+  it('onboards the org an admin acts for', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'adm' };
+    adminResponses.organizations = { data: { stripe_account_id: 'acct_existing' }, error: null };
+    accountLinksCreateMock.mockResolvedValue({ url: 'https://stripe.test/x', expires_at: 1 });
+
+    const { generateOnboardUrl } = await importService();
+    await generateOnboardUrl({
+      userContext: { authUserId: 'auth-1', email: 'a@test.nl' },
+      baseUrl: 'https://app.rihlaah.test',
+    });
+
+    const [[callArgs]] = accountLinksCreateMock.mock.calls;
+    expect(callArgs.account).toBe('acct_existing');
+    expect(callArgs.return_url).toContain(`state=${ORG_ID}`);
+  });
+
+  it('creates the account without the admin email or id for an admin org grant', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'adm' };
+    adminResponses.organizations = { data: { stripe_account_id: null }, error: null };
+    accountsCreateMock.mockResolvedValue({ id: 'acct_new' });
+    accountLinksCreateMock.mockResolvedValue({ url: 'https://stripe.test/x', expires_at: 1 });
+
+    const { generateOnboardUrl } = await importService();
+    await generateOnboardUrl({
+      userContext: { authUserId: 'auth-1', email: 'admin@rihlaah.test' },
+      baseUrl: 'https://app.rihlaah.test',
+    });
+
+    const [[createArgs]] = accountsCreateMock.mock.calls;
+    expect(createArgs.email).toBeUndefined();
+    expect(createArgs.metadata).toEqual({ organization_id: ORG_ID });
+  });
 
   it('throws a config error when STRIPE_SECRET_KEY is missing', async () => {
     delete process.env.STRIPE_SECRET_KEY;

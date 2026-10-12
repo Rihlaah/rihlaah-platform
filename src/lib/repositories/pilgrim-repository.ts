@@ -19,7 +19,9 @@ interface PilgrimDocument {
 interface PilgrimNote {
   id: string;
   pilgrim_id: string;
-  user_id: string;
+  // null means the note was written by a Rihlaah admin acting as organizer,
+  // not a missing join -- no automated process writes notes.
+  user_id: string | null;
   note_text: string;
   contact_method: string;
   contact_reason?: string | null;
@@ -169,7 +171,14 @@ function normalizeAttachmentUrls(note: PilgrimNote): string[] {
   return [];
 }
 
+// A null author means the note was written by a Rihlaah admin acting as
+// organizer -- no automated process writes notes, so a null user_id always
+// means that. A missing join on a non-null user_id stays "Onbekende
+// gebruiker" instead.
 function formatNoteName(note: PilgrimNote): string {
+  if (note.user_id === null) {
+    return 'Administrator';
+  }
   return note.user ? `${note.user.first_name} ${note.user.last_name}` : 'Onbekende gebruiker';
 }
 

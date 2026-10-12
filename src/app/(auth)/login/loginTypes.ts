@@ -1,4 +1,3 @@
-import type { PlatformAccessDenialReason } from '@/lib/auth/platform-access';
 import type { UserOrganization } from '@/lib/types';
 
 export interface LoginState {
@@ -6,8 +5,6 @@ export interface LoginState {
   password: string;
   loading: boolean;
   error: string;
-  /** Set when the platform access policy turned the account away. */
-  platformAccessDenial: PlatformAccessDenialReason | null;
   showOrganizationModal: boolean;
   showRoleModal: boolean;
   userOrganizations: UserOrganization[];
@@ -21,7 +18,6 @@ export const INITIAL_LOGIN_STATE: LoginState = {
   password: '',
   loading: false,
   error: '',
-  platformAccessDenial: null,
   showOrganizationModal: false,
   showRoleModal: false,
   userOrganizations: [],

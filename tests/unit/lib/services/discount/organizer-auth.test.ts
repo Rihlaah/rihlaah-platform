@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ActingContext } from '@/lib/auth/acting-context';
+
 const ORG_A = 'org-a';
 const ORG_B = 'org-b';
 
 let orgRow: { organization_id: string; role: string[] } | null = null;
 let accountAllowed = true;
+let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
+
+vi.mock('@/lib/auth/acting-context', () => ({
+  resolveActingContext: async () => actingContext,
+}));
 
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: async () => ({
@@ -33,6 +40,7 @@ const { canAccessOrganization, getAuthenticatedOrganizer } =
 beforeEach(() => {
   orgRow = null;
   accountAllowed = true;
+  actingContext = { kind: 'organizer', roles: ['organizer'] };
 });
 
 describe('getAuthenticatedOrganizer', () => {
@@ -45,7 +53,7 @@ describe('getAuthenticatedOrganizer', () => {
     });
   });
 
-  it('returns null for an admin + organizer row (card #279)', async () => {
+  it('returns null for an admin + organizer row on the organizer path', async () => {
     orgRow = { organization_id: ORG_A, role: ['admin', 'organizer'] };
 
     expect(await getAuthenticatedOrganizer(ORG_A)).toBeNull();
@@ -60,6 +68,30 @@ describe('getAuthenticatedOrganizer', () => {
 
   it('returns null for a pilgrim row', async () => {
     orgRow = { organization_id: ORG_A, role: ['pilgrim'] };
+
+    expect(await getAuthenticatedOrganizer(ORG_A)).toBeNull();
+  });
+});
+
+describe('getAuthenticatedOrganizer for an admin acting through an org grant (card #281)', () => {
+  it('returns the organizer of the granted org', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_A, adminUserId: 'admin-1' };
+
+    expect(await getAuthenticatedOrganizer(ORG_A)).toEqual({
+      organizationId: ORG_A,
+      role: ['organizer'],
+    });
+  });
+
+  it('returns null for another org', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_A, adminUserId: 'admin-1' };
+
+    expect(await getAuthenticatedOrganizer(ORG_B)).toBeNull();
+  });
+
+  it('returns null without a grant, whatever row the account holds', async () => {
+    actingContext = { kind: 'admin-no-grant' };
+    orgRow = { organization_id: ORG_A, role: ['organizer'] };
 
     expect(await getAuthenticatedOrganizer(ORG_A)).toBeNull();
   });

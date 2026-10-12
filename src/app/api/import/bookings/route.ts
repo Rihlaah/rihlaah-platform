@@ -24,6 +24,8 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 // authenticateOrganizer only proves org membership — a pilgrim/guide of the org
 // would pass. Importing bookings is an organizer action, so require the role.
+// An admin acting through an org grant (#281) is an organizer by construction
+// and skips this row check — its own users row holds `admin`, not `organizer`.
 async function assertOrganizerRole(dbUserId: string): Promise<void> {
   const { data } = await getSupabaseAdmin()
     .from('users')
@@ -98,11 +100,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return disabledInProduction();
   }
   try {
-    const { dbUserId, organizationId } = await authenticateOrganizer(
+    const { dbUserId, organizationId, actsViaAdminGrant } = await authenticateOrganizer(
       request.headers.get('authorization'),
       request.headers.get('x-organization-id'),
     );
-    await assertOrganizerRole(dbUserId);
+    if (!actsViaAdminGrant) {
+      await assertOrganizerRole(dbUserId);
+    }
     const formData = await request.formData();
     const fileBuffer = await readUploadedFile(formData);
     const outcome = await runCsvImport({
