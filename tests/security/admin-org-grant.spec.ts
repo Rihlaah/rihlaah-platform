@@ -99,8 +99,25 @@ async function pickOrganization(page: Page, companyName: string): Promise<void> 
   await page.waitForURL(/\/dashboard\/organisator/);
 }
 
+/**
+ * Resolves once the organizer dashboard has fetched `organizationId`'s trips.
+ * Register it BEFORE the navigation that triggers the fetch: the trips load
+ * client-side after the URL settles, and until then the dashboard renders its
+ * empty "Geen ... reizen gevonden" state, which would read as zero trips.
+ */
+async function waitForDashboardTrips(page: Page, organizationId: string): Promise<void> {
+  await page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/organizer/dashboard-trips') &&
+      response.request().headers()['x-organization-id'] === organizationId &&
+      response.ok(),
+  );
+}
+
 /** Trip names visible on /dashboard/organisator (TripCard renders trip_name in an h3). */
-async function visibleTripNames(page: Page): Promise<string[]> {
+async function visibleTripNames(page: Page, tripsLoaded: Promise<void>): Promise<string[]> {
+  await tripsLoaded;
+  await expect(page.getByText('Komende reizen', { exact: true })).toBeVisible();
   const headings = await page.getByRole('heading', { level: 3 }).allTextContents();
   return headings.map((heading) => heading.trim()).sort();
 }
@@ -218,16 +235,18 @@ test.describe
   // (compared with ORG_A_ORGANIZER's own view), and the header shows the
   // "Rihlaah-beheerder" badge.
   test("picking Org A acts as Org A's organizer", async ({ page, browser }) => {
+    const adminTripsLoaded = waitForDashboardTrips(page, ORG_A.organizationId);
     await attemptLogin(page, adminCredentials);
     await pickOrganization(page, orgACompanyName);
 
     await expect(page.getByText(/Rihlaah-beheerder/)).toBeVisible();
-    const adminViewTrips = await visibleTripNames(page);
+    const adminViewTrips = await visibleTripNames(page, adminTripsLoaded);
 
     const organizerContext = await browser.newContext();
     const organizerPage = await organizerContext.newPage();
+    const organizerTripsLoaded = waitForDashboardTrips(organizerPage, ORG_A.organizationId);
     await loginAs(organizerPage, ORG_A_ORGANIZER);
-    const organizerViewTrips = await visibleTripNames(organizerPage);
+    const organizerViewTrips = await visibleTripNames(organizerPage, organizerTripsLoaded);
     await organizerContext.close();
 
     expect(adminViewTrips).toEqual(organizerViewTrips);
@@ -289,15 +308,17 @@ test.describe
     await page.getByRole('button', { name: /organisatie wisselen/i }).click();
     await page.waitForURL(/\/select-organization/);
 
+    const adminTripsLoaded = waitForDashboardTrips(page, ORG_B.organizationId);
     await pickOrganization(page, orgBCompanyName);
     await expect(page.getByText(/Rihlaah-beheerder/)).toBeVisible();
 
-    const adminViewTrips = await visibleTripNames(page);
+    const adminViewTrips = await visibleTripNames(page, adminTripsLoaded);
 
     const organizerContext = await browser.newContext();
     const organizerPage = await organizerContext.newPage();
+    const organizerTripsLoaded = waitForDashboardTrips(organizerPage, ORG_B.organizationId);
     await loginAs(organizerPage, ORG_B_ORGANIZER);
-    const organizerViewTrips = await visibleTripNames(organizerPage);
+    const organizerViewTrips = await visibleTripNames(organizerPage, organizerTripsLoaded);
     await organizerContext.close();
 
     expect(adminViewTrips).toEqual(organizerViewTrips);
