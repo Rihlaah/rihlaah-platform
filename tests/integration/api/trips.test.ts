@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ActingContextModule from '@/lib/auth/acting-context';
+
 interface SupabaseResponse {
   data?: unknown;
   count?: number | null;
@@ -83,6 +85,13 @@ vi.mock('@/lib/supabase/client', () => ({
 // tests/unit/lib/auth; here every caller's account passes it.
 vi.mock('@/lib/auth/platform-access-server', () => ({
   isAccountAllowedOnPlatform: async () => true,
+}));
+
+// Admin org grants (card #281) are covered in tests/unit/trip-auth-guard.test.ts;
+// here every caller resolves as a normal organizer account.
+vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof ActingContextModule>()),
+  resolveActingContext: async () => ({ kind: 'organizer', roles: ['organizer'] }),
 }));
 
 vi.mock('@supabase/supabase-js', () => ({
