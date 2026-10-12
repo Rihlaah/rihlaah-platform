@@ -29,7 +29,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: async () => cookieClient,
 }));
 
-const { createCookieUserClientFor, resolveOrganizerCaller } =
+const { attributableActorId, createCookieUserClientFor, resolveOrganizerCaller } =
   await import('@/lib/auth/organizer-caller');
 
 const GRANT: ActingContext = { kind: 'admin-as-org', organizationId: 'org-a', adminUserId: 'adm' };
@@ -101,4 +101,22 @@ describe('createCookieUserClientFor', () => {
 
     expect(await createCookieUserClientFor('auth-1')).toBeNull();
   });
+});
+
+describe('attributableActorId', () => {
+  it('keeps the client actor for a normal organizer session', async () => {
+    cookieUser = { id: 'auth-1' };
+
+    expect(await attributableActorId('u-1')).toBe('u-1');
+  });
+
+  it.each([[GRANT], [{ kind: 'admin-no-grant' } as ActingContext]])(
+    'stores no actor for an admin session (%j)',
+    async (context) => {
+      cookieUser = { id: 'auth-1' };
+      actingContext = context;
+
+      expect(await attributableActorId('admin-users-row')).toBeNull();
+    },
+  );
 });
