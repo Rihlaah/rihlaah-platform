@@ -44,6 +44,8 @@ function supabaseImagePatterns() {
 }
 
 const nextConfig: NextConfig = {
+  // Issue #676: ZAP flags `X-Powered-By: Next.js` as information leakage.
+  poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true,
   },
