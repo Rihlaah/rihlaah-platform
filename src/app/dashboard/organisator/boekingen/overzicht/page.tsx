@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
+import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SelectField from '@/components/forms/SelectField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -141,23 +142,6 @@ function BookingsResultsSection({
         </div>
       )}
     </>
-  );
-}
-
-function BookingReferenceBadge({ reference }: { reference?: string | null }) {
-  const trimmedReference = reference?.trim();
-  if (!trimmedReference) {
-    return null;
-  }
-
-  return (
-    <span
-      className="inline-flex max-w-[12rem] items-center gap-1.5 rounded-md bg-gray-100 px-2 py-0.5 text-sm text-gray-600"
-      title={`Referentie: ${trimmedReference}`}
-    >
-      <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">Ref.</span>
-      <span className="truncate font-mono tabular-nums">{trimmedReference}</span>
-    </span>
   );
 }
 
