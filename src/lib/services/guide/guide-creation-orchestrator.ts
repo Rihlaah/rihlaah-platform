@@ -1,6 +1,6 @@
+import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { sendAlert } from '@/lib/monitoring/alert';
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { createAuthUser, findAuthUserByEmail } from './auth-user-finder';
@@ -33,29 +33,23 @@ async function verifyCallerAuthorization(
     return { success: false, message: 'Niet geautoriseerd. Log opnieuw in.' };
   }
 
-  const admin = getSupabaseAdmin();
-  const { data: dbUser, error: dbError } = await admin
-    .from('users')
-    .select('id, role, organization_id')
-    .eq('auth_user_id', user.id)
-    .single();
-
-  if (dbError || !dbUser) {
+  const caller = await resolveOrganizerCaller(supabase, user.id);
+  if (!caller) {
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
   }
 
-  if (!canActAsOrganizer(dbUser.role)) {
+  if (!canActAsOrganizer(caller.roles)) {
     return { success: false, message: 'Alleen organisatoren kunnen begeleiders toevoegen.' };
   }
 
-  if (dbUser.organization_id !== organizationId) {
+  if (caller.organizationId !== organizationId) {
     return {
       success: false,
       message: 'Je kunt alleen begeleiders toevoegen voor je eigen organisatie.',
     };
   }
 
-  return { userId: dbUser.id };
+  return { userId: caller.userId };
 }
 
 async function resolveAuthUserId(
