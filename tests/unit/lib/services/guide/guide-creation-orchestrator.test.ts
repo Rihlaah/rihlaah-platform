@@ -135,6 +135,9 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
     expect(result.success).toBe(true);
     expect(createAuthUserMock).not.toHaveBeenCalled();
+    expect(upsertGuideRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ createdByUserId: 'db-user-organizer-1' }),
+    );
     expect(sendGuideEmailMock).toHaveBeenCalledWith(
       expect.objectContaining({ shouldSendActivation: false }),
     );
@@ -187,7 +190,7 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
     expect(upsertGuideRecordMock).not.toHaveBeenCalled();
   });
 
-  it('lets an admin add a guide to the org it acts for, as the admin users row', async () => {
+  it('lets an admin add a guide to the org it acts for, with no stored creator', async () => {
     actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'admin-db-1' };
     findAuthUserByEmailMock.mockResolvedValue({
       authUserId: 'existing-auth-user-id',
@@ -206,7 +209,10 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
     expect(result.success).toBe(true);
     expect(upsertGuideRecordMock).toHaveBeenCalledWith(
-      expect.objectContaining({ createdByUserId: 'admin-db-1', organizationId: ORG_ID }),
+      expect.objectContaining({ createdByUserId: null, organizationId: ORG_ID }),
+    );
+    expect(upsertUserRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ createdByUserId: null }),
     );
   });
 

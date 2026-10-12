@@ -22,7 +22,7 @@ interface GuideFormData {
 
 async function verifyCallerAuthorization(
   organizationId: string,
-): Promise<{ userId: string } | CreateGuideResult> {
+): Promise<{ actorId: string | null } | CreateGuideResult> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -49,7 +49,7 @@ async function verifyCallerAuthorization(
     };
   }
 
-  return { userId: caller.userId };
+  return { actorId: caller.actorId };
 }
 
 async function resolveAuthUserId(
@@ -84,14 +84,14 @@ export async function createGuide(
       authUserId,
       organizationId,
       formData,
-      createdByUserId: authResult.userId,
+      createdByUserId: authResult.actorId,
     });
 
     const guideId = await upsertGuideRecord({
       authUserId,
       organizationId,
       formData,
-      createdByUserId: authResult.userId,
+      createdByUserId: authResult.actorId,
     });
 
     const message = await sendGuideEmail({
