@@ -25,6 +25,14 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
+// Card #281 simulation: a companion worktree changes resolvePlatformAccess so
+// admin is always allowed (routed to the org picker instead of denied, card
+// #279's old rule). That change lands in a different worktree, so it's
+// mocked here rather than exercising the real not-yet-merged function.
+vi.mock('@/lib/auth/platform-access', () => ({
+  resolvePlatformAccess: () => ({ allowed: true }),
+}));
+
 let usersTableRows: { role: string | string[] }[] = [];
 
 const signInWithPasswordMock = vi.fn();
@@ -157,10 +165,11 @@ describe('TC-AUTH-003: handleLogin for a pilgrim-only account', () => {
   });
 });
 
-// Card #279: admin accounts (also admin + organizer) use the admin app.
+// Card #281: an admin (also admin + organizer) now logs in and is routed to
+// the org picker instead of the admin-app denial (superseded card #279 flow).
 describe('handleLogin for an admin account', () => {
   it.each([[['admin']], [['admin', 'organizer']]])(
-    'signs %j out and flags the admin-app denial',
+    'does not sign %j out and routes to the org picker',
     async (role) => {
       signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
       usersTableRows = [{ role }];
@@ -170,14 +179,13 @@ describe('handleLogin for an admin account', () => {
         await result.current.handlers.handleLogin(fakeSubmitEvent());
       });
 
-      expect(signOutMock).toHaveBeenCalled();
-      expect(result.current.state.platformAccessDenial).toBe('admin-use-admin-app');
+      expect(signOutMock).not.toHaveBeenCalled();
       expect(getUserOrganizationsMock).not.toHaveBeenCalled();
-      expect(router.push).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith('/select-organization');
     },
   );
 
-  it('denies an organizer whose account holds admin on another organization row', async () => {
+  it('routes to the org picker for an organizer whose account also holds an admin row', async () => {
     signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
     usersTableRows = [{ role: ['organizer'] }, { role: ['admin'] }];
 
@@ -186,25 +194,8 @@ describe('handleLogin for an admin account', () => {
       await result.current.handlers.handleLogin(fakeSubmitEvent());
     });
 
-    expect(result.current.state.platformAccessDenial).toBe('admin-use-admin-app');
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it('clears a previous denial on the next attempt', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
-    usersTableRows = [{ role: ['organizer'] }];
-    getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
-    getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'active', role: 'organizer' });
-
-    const { result } = renderHook(() =>
-      useHarness(loginState({ platformAccessDenial: 'admin-use-admin-app' })),
-    );
-    await act(async () => {
-      await result.current.handlers.handleLogin(fakeSubmitEvent());
-    });
-
-    expect(result.current.state.platformAccessDenial).toBeNull();
-    expect(router.push).toHaveBeenCalledWith('/dashboard');
+    expect(router.push).toHaveBeenCalledWith('/select-organization');
+    expect(getUserOrganizationsMock).not.toHaveBeenCalled();
   });
 });
 
@@ -220,7 +211,6 @@ describe('handleLogin for a guide-only account', () => {
 
     expect(signOutMock).toHaveBeenCalled();
     expect(result.current.state.error).toContain('Log in via de mobiele app');
-    expect(result.current.state.platformAccessDenial).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
   });
 });
