@@ -7,6 +7,7 @@ import {
   cookieHeader,
   DENIED_STATUSES,
   loginAs,
+  ORG_A,
   ORG_A_ORGANIZER,
   ORG_B,
   ORG_B_ORGANIZER,
@@ -28,12 +29,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // RPC call, not at the assertion -- that is a deployment-ordering problem,
 // not a regression in this spec.
 //
-// Org A ("Umrah Travel") and Org B ("Regressie Travello") are the same
-// card-#161 fixtures the rest of the cross-org suite uses (see
-// ./helpers/cross-org.ts) -- their company names below must match the
-// develop-seeded rows exactly, since the picker list is searched by name.
-const ORG_A_COMPANY_NAME = 'Umrah Travel';
-const ORG_B_COMPANY_NAME = 'Regressie Travello';
+// Org A and Org B are the same card-#161 fixtures the rest of the cross-org
+// suite uses (see ./helpers/cross-org.ts), identified by id. Their
+// organizations.company_name values drift between environments (e.g. Org A
+// is "Demo Travel" on develop), so the picker-visible names are resolved at
+// runtime from the database in beforeAll rather than hardcoded here.
 
 function isConfiguredSecret(value: string | undefined): boolean {
   return Boolean(value) && value !== 'placeholder';
@@ -63,6 +63,22 @@ function getServiceRoleClient(): SupabaseClient {
 function generateStrongPassword(): string {
   const randomSegment = Math.random().toString(36).slice(2, 10);
   return `E2eCard281-${randomSegment}-${Date.now().toString(36)}!`;
+}
+
+/** Resolves an organization's picker-visible name from the database, by id. */
+async function fetchCompanyName(organizationId: string): Promise<string> {
+  const supabaseAdmin = getServiceRoleClient();
+  const { data, error } = await supabaseAdmin
+    .from('organizations')
+    .select('company_name')
+    .eq('id', organizationId)
+    .single();
+  if (error || !data) {
+    throw new Error(
+      `Failed to resolve company_name for organization ${organizationId}: ${error?.message}`,
+    );
+  }
+  return data.company_name as string;
 }
 
 async function attemptLogin(
@@ -106,11 +122,18 @@ test.describe
 
   let adminAuthUserId: string | undefined;
   let adminDbUserId: string | undefined;
+  let orgACompanyName = '';
+  let orgBCompanyName = '';
 
   test.beforeAll(async () => {
     if (!LIVE_ADMIN_SPEC_ENABLED) {
       return;
     }
+
+    [orgACompanyName, orgBCompanyName] = await Promise.all([
+      fetchCompanyName(ORG_A.organizationId),
+      fetchCompanyName(ORG_B.organizationId),
+    ]);
 
     const supabaseAdmin = getServiceRoleClient();
 
@@ -196,7 +219,7 @@ test.describe
   // "Rihlaah-beheerder" badge.
   test("picking Org A acts as Org A's organizer", async ({ page, browser }) => {
     await attemptLogin(page, adminCredentials);
-    await pickOrganization(page, ORG_A_COMPANY_NAME);
+    await pickOrganization(page, orgACompanyName);
 
     await expect(page.getByText(/Rihlaah-beheerder/)).toBeVisible();
     const adminViewTrips = await visibleTripNames(page);
@@ -215,7 +238,7 @@ test.describe
   // organizer, even though this caller is "acting as" an organizer at all.
   test('the grant does not reach into Org B', async ({ page, request }) => {
     await attemptLogin(page, adminCredentials);
-    await pickOrganization(page, ORG_A_COMPANY_NAME);
+    await pickOrganization(page, orgACompanyName);
 
     const cookie = await cookieHeader(page);
 
@@ -249,7 +272,7 @@ test.describe
   // call and its "Geen organisatoren gevonden" empty state).
   test("Org A's team page lists no admin", async ({ page }) => {
     await attemptLogin(page, adminCredentials);
-    await pickOrganization(page, ORG_A_COMPANY_NAME);
+    await pickOrganization(page, orgACompanyName);
 
     await page.goto('/dashboard/organisator/mijn-organisatie');
 
@@ -261,12 +284,12 @@ test.describe
   // to the picker; picking Org B then acts as Org B's organizer instead.
   test('"Organisatie wisselen" switches the grant to Org B', async ({ page, browser }) => {
     await attemptLogin(page, adminCredentials);
-    await pickOrganization(page, ORG_A_COMPANY_NAME);
+    await pickOrganization(page, orgACompanyName);
 
     await page.getByRole('button', { name: /organisatie wisselen/i }).click();
     await page.waitForURL(/\/select-organization/);
 
-    await pickOrganization(page, ORG_B_COMPANY_NAME);
+    await pickOrganization(page, orgBCompanyName);
     await expect(page.getByText(/Rihlaah-beheerder/)).toBeVisible();
 
     const adminViewTrips = await visibleTripNames(page);
