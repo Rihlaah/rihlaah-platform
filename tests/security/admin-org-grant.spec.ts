@@ -305,6 +305,8 @@ test.describe
     await attemptLogin(page, adminCredentials);
     await pickOrganization(page, orgACompanyName);
 
+    // "Organisatie wisselen" lives in the user menu behind the avatar button.
+    await page.getByRole('button', { name: 'Gebruikersmenu' }).click();
     await page.getByRole('button', { name: /organisatie wisselen/i }).click();
     await page.waitForURL(/\/select-organization/);
 
