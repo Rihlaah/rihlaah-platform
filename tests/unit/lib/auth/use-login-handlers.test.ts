@@ -25,14 +25,6 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
-// Card #281 simulation: a companion worktree changes resolvePlatformAccess so
-// admin is always allowed (routed to the org picker instead of denied, card
-// #279's old rule). That change lands in a different worktree, so it's
-// mocked here rather than exercising the real not-yet-merged function.
-vi.mock('@/lib/auth/platform-access', () => ({
-  resolvePlatformAccess: () => ({ allowed: true }),
-}));
-
 let usersTableRows: { role: string | string[] }[] = [];
 
 const signInWithPasswordMock = vi.fn();
