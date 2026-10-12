@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
@@ -25,7 +25,16 @@ interface BookingListItem {
 }
 
 interface OrganizerBookingsListResponse {
+  bookings?: BookingListItem[];
+  // Absent on a backend that predates server-side pagination.
+  total?: number;
+  limit?: number;
+  offset?: number;
+}
+
+export interface BookingsPage {
   bookings: BookingListItem[];
+  total: number;
 }
 
 interface OrganizerBookingDetailResponse {
@@ -64,6 +73,11 @@ interface BookingsListOptions {
   organizationId: string | undefined;
   search: string;
   tripId: string;
+  bookingStatus?: string;
+  paymentStatus?: string;
+  /** Zero-based page index. */
+  page: number;
+  pageSize: number;
 }
 
 interface BookingNotePayload {
@@ -112,7 +126,7 @@ function authHeaders(accessToken: string): Record<string, string> {
 
 // --- Read helpers (copied verbatim from the boekingen pages) ---
 
-function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: string }): string {
+export function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: string }): string {
   const searchParams = new URLSearchParams();
   searchParams.append('organization_id', params.organizationId!);
   if (params.search.trim()) {
@@ -121,12 +135,26 @@ function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: string })
   if (params.tripId && params.tripId !== 'all') {
     searchParams.append('trip_id', params.tripId);
   }
+  if (params.bookingStatus) {
+    searchParams.append('booking_status', params.bookingStatus);
+  }
+  if (params.paymentStatus) {
+    searchParams.append('payment_status', params.paymentStatus);
+  }
+  searchParams.append('limit', String(params.pageSize));
+  searchParams.append('offset', String(params.page * params.pageSize));
   return withFunctionRegion(
     `${params.baseUrl}/functions/v1/organizer-bookings-list?${searchParams.toString()}`,
   );
 }
 
-async function fetchBookingsList(options: BookingsListOptions): Promise<BookingListItem[]> {
+/** Older backends return all rows without `total`; fall back to the row count. */
+export function normalizeBookingsPage(data: OrganizerBookingsListResponse): BookingsPage {
+  const bookings = data.bookings ?? [];
+  return { bookings, total: data.total ?? bookings.length };
+}
+
+async function fetchBookingsList(options: BookingsListOptions): Promise<BookingsPage> {
   const accessToken = await fetchAccessToken();
   const url = buildBookingsListUrl({ ...options, baseUrl: buildSupabaseBaseUrl() });
   const response = await fetch(url, {
@@ -136,8 +164,7 @@ async function fetchBookingsList(options: BookingsListOptions): Promise<BookingL
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
   }
-  const data = (await response.json()) as OrganizerBookingsListResponse;
-  return data.bookings ?? [];
+  return normalizeBookingsPage((await response.json()) as OrganizerBookingsListResponse);
 }
 
 async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
@@ -170,15 +197,20 @@ async function fetchBookingInvoices(bookingId: string): Promise<BookingInvoice[]
 
 // --- Query hooks ---
 
-/** Organizer bookings list via the edge function (volatile — also written server-side). */
+/** One server-paginated page of the organizer bookings list (volatile — also written server-side). */
 export function useBookings(options: BookingsListOptions) {
   return useQuery({
     queryKey: queryKeys.bookings.list(options.organizationId ?? '', {
       search: options.search,
       tripId: options.tripId,
+      bookingStatus: options.bookingStatus ?? '',
+      paymentStatus: options.paymentStatus ?? '',
+      page: options.page,
+      pageSize: options.pageSize,
     }),
     queryFn: () => fetchBookingsList(options),
     enabled: Boolean(options.organizationId),
+    placeholderData: keepPreviousData,
     staleTime: staleTimes.volatile,
     refetchOnMount: 'always',
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
@@ -13,6 +13,9 @@ import { useBookings } from '@/hooks/queries/useBookings';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+const PAGE_SIZE = 25;
+const SEARCH_DEBOUNCE_MS = 300;
 
 interface Booking {
   id: string;
@@ -87,6 +90,51 @@ function getMainBookerName(booking: Booking): string {
     return `${booking.main_booker.first_name} ${booking.main_booker.last_name}`;
   }
   return 'Onbekend';
+}
+
+function paginationButtonClass(disabled: boolean): string {
+  return `rounded-lg px-4 py-2 font-medium transition-colors ${
+    disabled
+      ? 'cursor-not-allowed bg-gray-200 text-gray-400'
+      : 'bg-yellow-400 text-white hover:bg-yellow-500'
+  }`;
+}
+
+interface BookingsPagerProps {
+  page: number;
+  totalCount: number;
+  onPageChange: (page: number) => void;
+}
+
+function BookingsPager({ page, totalCount, onPageChange }: BookingsPagerProps) {
+  if (totalCount <= PAGE_SIZE) {
+    return null;
+  }
+  const isFirstPage = page === 0;
+  const isLastPage = (page + 1) * PAGE_SIZE >= totalCount;
+  return (
+    <div className="mt-6 flex items-center justify-center gap-4">
+      <button
+        type="button"
+        onClick={() => onPageChange(page - 1)}
+        disabled={isFirstPage}
+        className={paginationButtonClass(isFirstPage)}
+      >
+        Vorige
+      </button>
+      <span className="font-medium text-gray-700">
+        Pagina {page + 1} van {Math.ceil(totalCount / PAGE_SIZE)}
+      </span>
+      <button
+        type="button"
+        onClick={() => onPageChange(page + 1)}
+        disabled={isLastPage}
+        className={paginationButtonClass(isLastPage)}
+      >
+        Volgende
+      </button>
+    </div>
+  );
 }
 
 function buildTripFilterUrl(searchParams: URLSearchParams, tripId: string): string {
@@ -175,11 +223,78 @@ function buildBookingColumns(): Column<Booking>[] {
   ];
 }
 
+/** Debounces `value`; `onSettled` fires when the debounced value updates (e.g. to reset paging). */
+function useDebouncedValue(value: string, onSettled: () => void): string {
+  const [debounced, setDebounced] = useState(value);
+  const onSettledRef = useRef(onSettled);
+  useEffect(() => {
+    onSettledRef.current = onSettled;
+  });
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebounced(value);
+      onSettledRef.current();
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(handler);
+  }, [value]);
+  return debounced;
+}
+
+/** Search text, trip filter and page index; any filter change returns to page 1. */
+function useBookingsOverviewPaging(searchParams: URLSearchParams) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTripId, setSelectedTripId] = useState<string>('');
+  const [page, setPage] = useState(0);
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, () => setPage(0));
+
+  // Initialize tripId from URL on mount
+  useEffect(() => {
+    const tripIdFromUrl = searchParams.get('tripId');
+    if (tripIdFromUrl) {
+      setSelectedTripId(tripIdFromUrl);
+      setPage(0);
+    }
+  }, [searchParams]);
+
+  const selectTrip = (tripId: string) => {
+    setSelectedTripId(tripId);
+    setPage(0);
+  };
+
+  return {
+    searchQuery,
+    setSearchQuery,
+    debouncedSearchQuery,
+    selectedTripId,
+    selectTrip,
+    page,
+    setPage,
+  };
+}
+
+function useBookingsPage(options: Omit<Parameters<typeof useBookings>[0], 'pageSize'>) {
+  const bookingsQuery = useBookings({ ...options, pageSize: PAGE_SIZE });
+  return {
+    bookingsQuery,
+    bookings: bookingsQuery.data?.bookings ?? [],
+    totalCount: bookingsQuery.data?.total ?? 0,
+    loading: bookingsQuery.isPending,
+    pageError: bookingsQuery.error ? bookingsQuery.error.message : null,
+  };
+}
+
 function BoekingenOverzichtContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTripId, setSelectedTripId] = useState<string>('');
+  const {
+    searchQuery,
+    setSearchQuery,
+    debouncedSearchQuery,
+    selectedTripId,
+    selectTrip,
+    page,
+    setPage,
+  } = useBookingsOverviewPaging(searchParams);
 
   const { data: user } = useCurrentUser();
 
@@ -188,29 +303,19 @@ function BoekingenOverzichtContent() {
   const tripsQuery = useTripSummaries(user?.organization_id ?? '');
   const trips = tripsQuery.data ?? [];
 
-  const bookingsQuery = useBookings({
+  const { bookingsQuery, bookings, totalCount, loading, pageError } = useBookingsPage({
     organizationId: user?.organization_id,
-    search: searchQuery,
+    search: debouncedSearchQuery,
     tripId: selectedTripId,
+    page,
   });
-  const bookings = bookingsQuery.data ?? [];
-  const loading = bookingsQuery.isPending;
-  const pageError = bookingsQuery.error ? bookingsQuery.error.message : null;
-
-  // Initialize tripId from URL on mount
-  useEffect(() => {
-    const tripIdFromUrl = searchParams.get('tripId');
-    if (tripIdFromUrl) {
-      setSelectedTripId(tripIdFromUrl);
-    }
-  }, [searchParams]);
 
   const handleBookingClick = (booking: Booking) => {
     router.push(`/dashboard/organisator/boekingen/${booking.id}`);
   };
 
   const handleTripFilterChange = (tripId: string) => {
-    setSelectedTripId(tripId);
+    selectTrip(tripId);
     router.push(buildTripFilterUrl(searchParams, tripId), { scroll: false });
   };
 
@@ -277,6 +382,7 @@ function BoekingenOverzichtContent() {
           onRowClick={handleBookingClick}
           onRetry={() => bookingsQuery.refetch()}
         />
+        {!pageError && <BookingsPager page={page} totalCount={totalCount} onPageChange={setPage} />}
       </div>
     </div>
   );
