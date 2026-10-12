@@ -103,6 +103,38 @@ describe('userService.getById admin grant fallback', () => {
       },
     });
   });
+
+  // Header/default lookups pass no organization. The admin's own org-less row
+  // then resolves, and the grant identity must still win over it.
+  it('prefers the grant identity over the admin own org-less row when no org is requested', async () => {
+    usersQueryQueue = [
+      { data: adminOwnRow(), error: null }, // buildUserWithJoin finds the bare admin row
+      { data: adminOwnRow(), error: null }, // fetchAdminOwnRow
+    ];
+    rpcMock.mockResolvedValue({ data: [grantRow(ORG_ID)], error: null });
+    organizationsResult = { data: { id: ORG_ID, company_name: 'Umrah Travel' }, error: null };
+
+    const { userService } = await import('@/lib/repositories/user-repository');
+    const result = await userService.getById(AUTH_USER_ID);
+
+    expect(result).toMatchObject({
+      id: 'admin-db-id',
+      organization_id: ORG_ID,
+      role: ['organizer'],
+      admin_grant: { organizationId: ORG_ID },
+    });
+  });
+
+  it('keeps the admin own row when no org is requested and no grant is active', async () => {
+    usersQueryQueue = [{ data: adminOwnRow(), error: null }];
+    rpcMock.mockResolvedValue({ data: [], error: null });
+
+    const { userService } = await import('@/lib/repositories/user-repository');
+    const result = await userService.getById(AUTH_USER_ID);
+
+    expect(result).toMatchObject({ id: 'admin-db-id', role: ['admin'], organization_id: null });
+    expect(result?.admin_grant).toBeUndefined();
+  });
 });
 
 describe('userService.getUserByAuthIdAndOrganization admin grant fallback', () => {

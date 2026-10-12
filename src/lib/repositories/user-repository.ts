@@ -356,6 +356,27 @@ async function fetchAdminOwnRow(authUserId: string): Promise<Record<string, unkn
   return fallbackRows?.[0] ?? null;
 }
 
+function isOrgLessAdminRow(user: UserWithOrganization): boolean {
+  return !user.organization_id && user.role.includes('admin');
+}
+
+/**
+ * An admin's own `users` row has no organization. When the caller asked for
+ * no specific organization (header / default lookups) and that admin holds an
+ * active org grant (#281), the grant identity must win over the bare admin row
+ * — otherwise the organizer UI sees `role: ['admin']` and bounces the session.
+ */
+async function preferAdminGrantUser(
+  user: UserWithOrganization,
+  authUserId: string,
+  organizationId?: string | null,
+): Promise<UserWithOrganization> {
+  if (organizationId || !isOrgLessAdminRow(user)) {
+    return user;
+  }
+  return (await resolveAdminGrantUser(authUserId, null)) ?? user;
+}
+
 async function resolveAdminGrantUser(
   authUserId: string,
   organizationId?: string | null,
@@ -734,7 +755,7 @@ export const userService = {
   ): Promise<UserWithOrganization | null> {
     const userWithJoin = await buildUserWithJoin(authUserId, organizationId);
     if (userWithJoin) {
-      return userWithJoin;
+      return preferAdminGrantUser(userWithJoin, authUserId, organizationId);
     }
 
     let query = supabase.from('users').select('*').eq('auth_user_id', authUserId);
@@ -751,7 +772,8 @@ export const userService = {
       return resolveAdminGrantUser(authUserId, organizationId);
     }
 
-    return buildUserWithFallbackJoins(simpleData);
+    const user = await buildUserWithFallbackJoins(simpleData);
+    return preferAdminGrantUser(user, authUserId, organizationId);
   },
 
   async getUserByAuthIdAndOrganization(
