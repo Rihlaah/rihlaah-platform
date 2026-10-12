@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
+import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SelectField from '@/components/forms/SelectField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -16,6 +17,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 interface Booking {
   id: string;
   booking_number: string;
+  external_reference?: string | null;
   booking_status: string;
   payment_status: string;
   created_at: string;
@@ -147,7 +149,12 @@ function buildBookingColumns(): Column<Booking>[] {
   return [
     {
       header: 'Boekingsnummer',
-      render: (booking) => <span className="font-medium">{booking.booking_number}</span>,
+      render: (booking) => (
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-medium">{booking.booking_number}</span>
+          <BookingReferenceBadge reference={booking.external_reference} />
+        </div>
+      ),
     },
     {
       header: 'Hoofdboeker',
