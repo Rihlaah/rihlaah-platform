@@ -16,6 +16,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 interface Booking {
   id: string;
   booking_number: string;
+  external_reference?: string | null;
   booking_status: string;
   payment_status: string;
   created_at: string;
@@ -143,11 +144,33 @@ function BookingsResultsSection({
   );
 }
 
+function BookingReferenceBadge({ reference }: { reference?: string | null }) {
+  const trimmedReference = reference?.trim();
+  if (!trimmedReference) {
+    return null;
+  }
+
+  return (
+    <span
+      className="inline-flex max-w-[12rem] items-center gap-1.5 rounded-md bg-gray-100 px-2 py-0.5 text-sm text-gray-600"
+      title={`Referentie: ${trimmedReference}`}
+    >
+      <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">Ref.</span>
+      <span className="truncate font-mono tabular-nums">{trimmedReference}</span>
+    </span>
+  );
+}
+
 function buildBookingColumns(): Column<Booking>[] {
   return [
     {
       header: 'Boekingsnummer',
-      render: (booking) => <span className="font-medium">{booking.booking_number}</span>,
+      render: (booking) => (
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-medium">{booking.booking_number}</span>
+          <BookingReferenceBadge reference={booking.external_reference} />
+        </div>
+      ),
     },
     {
       header: 'Hoofdboeker',
