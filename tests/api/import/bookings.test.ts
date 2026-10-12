@@ -168,4 +168,35 @@ describe('POST /api/import/bookings', () => {
       expect.objectContaining({ organizationId: 'org-1', userId: 'user-1', dryRun: true }),
     );
   });
+
+  // Card #281: an admin acting through an org grant is an organizer by
+  // construction; its own users row holds `admin`, so the row check is skipped.
+  it('lets an admin acting through an org grant import without the users-role check', async () => {
+    isDevEnvMock.mockReturnValue(true);
+    callerUserRole.value = ['admin'];
+    authenticateOrganizerMock.mockResolvedValue({
+      dbUserId: 'admin-1',
+      organizationId: 'org-1',
+      actsViaAdminGrant: true,
+    });
+    runCsvImportMock.mockResolvedValue({ report: { status: 'succeeded' }, importId: 'import-2' });
+
+    const response = await POST(buildPostRequest(buildUploadForm(true)));
+
+    expect(response.status).toBe(200);
+    expect(runCsvImportMock).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: 'org-1', userId: 'admin-1' }),
+    );
+  });
+
+  it('still rejects an admin row without an org grant', async () => {
+    isDevEnvMock.mockReturnValue(true);
+    callerUserRole.value = ['admin'];
+    authenticateOrganizerMock.mockResolvedValue({ dbUserId: 'admin-1', organizationId: 'org-1' });
+
+    const response = await POST(buildPostRequest(buildUploadForm(true)));
+
+    expect(response.status).toBe(403);
+    expect(runCsvImportMock).not.toHaveBeenCalled();
+  });
 });

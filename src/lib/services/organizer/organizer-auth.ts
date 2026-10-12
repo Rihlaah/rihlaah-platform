@@ -11,6 +11,8 @@ interface AuthenticatedOrganizer {
   userId: string;
   dbUserId: string;
   organizationId: string;
+  /** True when an admin acts through an org grant: organizer by construction, not by `users.role`. */
+  actsViaAdminGrant?: boolean;
 }
 
 const BEARER_PREFIX_LENGTH = 'Bearer '.length;
@@ -71,7 +73,12 @@ function authenticateAdminOrganizer(
   if (requestedOrganizationId && requestedOrganizationId !== context.organizationId) {
     throw new OrganizerForbiddenError('User organization not found');
   }
-  return { userId, dbUserId: context.adminUserId, organizationId: context.organizationId };
+  return {
+    userId,
+    dbUserId: context.adminUserId,
+    organizationId: context.organizationId,
+    actsViaAdminGrant: true,
+  };
 }
 
 export async function authenticateOrganizer(

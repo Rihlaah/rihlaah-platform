@@ -74,6 +74,7 @@ describe('authenticateOrganizer', () => {
         userId: 'auth-1',
         dbUserId: 'admin-db-1',
         organizationId: 'org-granted',
+        actsViaAdminGrant: true,
       });
     });
 
