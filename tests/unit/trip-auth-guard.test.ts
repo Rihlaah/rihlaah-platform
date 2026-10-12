@@ -382,6 +382,32 @@ describe('assertAccommodationOwnership', () => {
       status: 403,
     });
   });
+
+  it('returns the caller when the accommodation belongs to the expected trip', async () => {
+    const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+    accommodationTripId = TRIP_ID;
+    tripOrganizationId = ORG_A;
+
+    const result = await assertAccommodationOwnership(ACCOMMODATION_ID, TRIP_ID);
+
+    expect(result.actorId).toBe('user-row-a');
+  });
+
+  it('throws 403 when the accommodation belongs to another trip than expected', async () => {
+    const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+    accommodationTripId = TRIP_ID;
+    tripOrganizationId = ORG_A;
+
+    await expect(
+      assertAccommodationOwnership(ACCOMMODATION_ID, '00000000-0000-0000-0000-00000000cccc'),
+    ).rejects.toMatchObject({ status: 403 });
+  });
 });
 
 describe('guardOrganizer (bearer token)', () => {

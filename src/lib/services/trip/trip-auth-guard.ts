@@ -362,17 +362,29 @@ async function fetchAccommodationTripId(accommodationId: string): Promise<string
   return data.trip_id;
 }
 
+function accommodationBelongsToTrip(
+  tripId: string | null,
+  expectedTripId?: string,
+): tripId is string {
+  return tripId !== null && (expectedTripId === undefined || tripId === expectedTripId);
+}
+
 /**
  * Cookie-session tenant guard for accommodation-scoped resources. Resolves the
  * accommodation's owning trip → organization, then delegates to
  * `assertOrgMembership`. Throws `OrgAccessError` (403) when the accommodation
  * does not exist or the caller is not a member of its org.
+ *
+ * Pass `expectedTripId` when the caller also took a trip id from the client
+ * (card #283): the accommodation must belong to that trip, else 403, so a
+ * member of one org cannot pair its own accommodation with another org's trip.
  */
 export async function assertAccommodationOwnership(
   accommodationId: string,
+  expectedTripId?: string,
 ): Promise<AuthenticatedUser> {
   const tripId = await fetchAccommodationTripId(accommodationId);
-  if (!tripId) {
+  if (!accommodationBelongsToTrip(tripId, expectedTripId)) {
     throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
   }
 
