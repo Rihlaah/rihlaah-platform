@@ -1,6 +1,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  type ActingUser,
   actingUserFor,
   type AdminActingContext,
   resolveActingContext,
@@ -17,6 +18,12 @@ export interface AuthenticatedUser {
   dbUserId: string;
   role: string[];
   organizationId: string;
+  /**
+   * The id to store as author/creator (`created_by`, `user_id`, ...). Equals
+   * `dbUserId` for a real organizer row; null for an admin acting through an
+   * org grant (card #281), whose users.id must never land on org data.
+   */
+  actorId: string | null;
 }
 
 export interface AuthGuardResult {
@@ -97,7 +104,7 @@ function guardAdminOrganizer(authUserId: string, context: AdminActingContext): A
   if (context.kind !== 'admin-as-org') {
     return ORGANIZER_REQUIRED;
   }
-  const user = toAuthenticatedUser(authUserId, actingUserFor(context));
+  const user = toActingAuthenticatedUser(authUserId, actingUserFor(context));
   return { user, error: null, status: 200 };
 }
 
@@ -210,7 +217,12 @@ function toAuthenticatedUser(
     dbUserId: dbUser.id,
     role: dbUser.role,
     organizationId: dbUser.organization_id,
+    actorId: dbUser.id,
   };
+}
+
+function toActingAuthenticatedUser(authUserId: string, actingUser: ActingUser): AuthenticatedUser {
+  return { ...toAuthenticatedUser(authUserId, actingUser), actorId: actingUser.actorId };
 }
 
 /**
@@ -238,7 +250,7 @@ function resolveAdminOrgMember(
   if (context.kind !== 'admin-as-org' || context.organizationId !== organizationId) {
     return null;
   }
-  return toAuthenticatedUser(authUserId, actingUserFor(context));
+  return toActingAuthenticatedUser(authUserId, actingUserFor(context));
 }
 
 async function resolveDbOrgMember(
@@ -319,7 +331,7 @@ export async function assertOrganizerSession(): Promise<AuthenticatedUser> {
 
   const context = await resolveActingContext(session.userClient, session.authUserId);
   if (context.kind === 'admin-as-org') {
-    return toAuthenticatedUser(session.authUserId, actingUserFor(context));
+    return toActingAuthenticatedUser(session.authUserId, actingUserFor(context));
   }
   if (context.kind === 'admin-no-grant') {
     throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);

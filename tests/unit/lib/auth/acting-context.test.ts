@@ -105,6 +105,7 @@ describe('actingUserFor', () => {
       id: 'admin-1',
       role: ['organizer'],
       organization_id: ORG_A,
+      actorId: null,
     });
   });
 });

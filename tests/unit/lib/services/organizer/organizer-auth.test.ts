@@ -49,6 +49,7 @@ describe('authenticateOrganizer', () => {
       userId: 'auth-1',
       dbUserId: 'db-1',
       organizationId: 'org-a',
+      actorId: 'db-1',
     });
   });
 
@@ -74,6 +75,7 @@ describe('authenticateOrganizer', () => {
         userId: 'auth-1',
         dbUserId: 'admin-db-1',
         organizationId: 'org-granted',
+        actorId: null,
         actsViaAdminGrant: true,
       });
     });

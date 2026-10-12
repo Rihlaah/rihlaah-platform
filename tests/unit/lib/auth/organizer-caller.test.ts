@@ -48,6 +48,7 @@ describe('resolveOrganizerCaller', () => {
       userId: 'u-1',
       organizationId: 'org-a',
       roles: ['organizer'],
+      actorId: 'u-1',
     });
   });
 
@@ -62,6 +63,7 @@ describe('resolveOrganizerCaller', () => {
       userId: 'adm',
       organizationId: 'org-a',
       roles: ['organizer'],
+      actorId: null,
     });
   });
 

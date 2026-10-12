@@ -235,6 +235,7 @@ describe('assertOrgMembership', () => {
 
     expect(result.organizationId).toBe(ORG_A);
     expect(result.dbUserId).toBe('user-row-a');
+    expect(result.actorId).toBe('user-row-a');
   });
 
   it('throws 403 for an admin, even in their own org', async () => {
@@ -298,6 +299,7 @@ describe('assertOrganizerSession', () => {
     const result = await assertOrganizerSession();
 
     expect(result.dbUserId).toBe('org-row');
+    expect(result.actorId).toBe('org-row');
   });
 
   it('throws 403 for an admin + organizer session', async () => {
@@ -395,6 +397,7 @@ describe('guardOrganizer (bearer token)', () => {
 
     expect(result.status).toBe(200);
     expect(result.user?.dbUserId).toBe('org-row');
+    expect(result.user?.actorId).toBe('org-row');
   });
 
   it.each([[['admin']], [['admin', 'organizer']]])('answers 403 for %j', async (role) => {
@@ -439,6 +442,7 @@ describe('admin acting as organizer through an org grant', () => {
       dbUserId: 'admin-row',
       role: ['organizer'],
       organizationId: ORG_A,
+      actorId: null,
     });
     expect(actingOrgRpc).toHaveBeenCalledWith('current_acting_org_id');
   });
@@ -465,7 +469,7 @@ describe('admin acting as organizer through an org grant', () => {
 
     const result = await assertTripOwnership(TRIP_ID);
 
-    expect(result).toMatchObject({ dbUserId: 'admin-row', organizationId: ORG_A });
+    expect(result).toMatchObject({ dbUserId: 'admin-row', organizationId: ORG_A, actorId: null });
   });
 
   it('assertTripOwnership rejects a trip of another org', async () => {
@@ -492,7 +496,7 @@ describe('admin acting as organizer through an org grant', () => {
 
     const result = await assertOrganizerSession();
 
-    expect(result).toMatchObject({ dbUserId: 'admin-row', role: ['organizer'] });
+    expect(result).toMatchObject({ dbUserId: 'admin-row', role: ['organizer'], actorId: null });
     expect(result.organizationId).toBe(ORG_A);
   });
 
@@ -514,6 +518,7 @@ describe('admin acting as organizer through an org grant', () => {
       dbUserId: 'admin-row',
       role: ['organizer'],
       organizationId: ORG_A,
+      actorId: null,
     });
   });
 

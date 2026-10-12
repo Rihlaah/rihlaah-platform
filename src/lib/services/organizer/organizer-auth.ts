@@ -11,6 +11,8 @@ interface AuthenticatedOrganizer {
   userId: string;
   dbUserId: string;
   organizationId: string;
+  /** Author/creator id to store on rows: `dbUserId`, or null for an admin grant (#281). */
+  actorId: string | null;
   /** True when an admin acts through an org grant: organizer by construction, not by `users.role`. */
   actsViaAdminGrant?: boolean;
 }
@@ -77,6 +79,7 @@ function authenticateAdminOrganizer(
     userId,
     dbUserId: context.adminUserId,
     organizationId: context.organizationId,
+    actorId: null,
     actsViaAdminGrant: true,
   };
 }
@@ -96,5 +99,5 @@ export async function authenticateOrganizer(
   }
   const { dbUserId, organizationId } = await fetchUserOrganization(userId, requestedOrganizationId);
 
-  return { userId, dbUserId, organizationId };
+  return { userId, dbUserId, organizationId, actorId: dbUserId };
 }

@@ -16,6 +16,8 @@ export interface OrganizerCaller {
   userId: string;
   organizationId: string | null;
   roles: string[];
+  /** Author/creator id to store on rows: `userId`, or null for an admin grant. */
+  actorId: string | null;
 }
 
 interface OwnUserRow {
@@ -35,7 +37,12 @@ async function fetchOwnUserRow(authUserId: string): Promise<OrganizerCaller | nu
     return null;
   }
   const row = data as OwnUserRow;
-  return { userId: row.id, organizationId: row.organization_id, roles: row.role ?? [] };
+  return {
+    userId: row.id,
+    organizationId: row.organization_id,
+    roles: row.role ?? [],
+    actorId: row.id,
+  };
 }
 
 function toAdminCaller(
@@ -53,6 +60,7 @@ function toAdminCaller(
     userId: actingUser.id,
     organizationId: actingUser.organization_id,
     roles: actingUser.role,
+    actorId: actingUser.actorId,
   };
 }
 

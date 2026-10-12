@@ -27,6 +27,12 @@ export interface ActingUser {
   id: string;
   role: string[];
   organization_id: string;
+  /**
+   * Who to record as author/creator on rows the platform writes. Always null
+   * for an admin acting through a grant: service-role writes bypass the DB
+   * scrub trigger, so the platform must never store the admin's users.id.
+   */
+  actorId: null;
 }
 
 interface AccountRow {
@@ -80,5 +86,10 @@ export async function resolveActingContext(
 
 /** The synthetic organizer an admin acts as while its grant is active. */
 export function actingUserFor(ctx: AdminAsOrgContext): ActingUser {
-  return { id: ctx.adminUserId, role: ['organizer'], organization_id: ctx.organizationId };
+  return {
+    id: ctx.adminUserId,
+    role: ['organizer'],
+    organization_id: ctx.organizationId,
+    actorId: null,
+  };
 }
