@@ -108,7 +108,9 @@ describe('viewDocument', () => {
       password: 'hunter2',
     });
 
-    expect(lastRequestUrl(fetchMock)).toBe(`${SUPABASE_URL}/functions/v1/document-view`);
+    expect(lastRequestUrl(fetchMock)).toBe(
+      `${SUPABASE_URL}/functions/v1/document-view?forceFunctionRegion=eu-central-1`,
+    );
     const requestInit = lastRequestInit(fetchMock);
     expect(requestInit.headers).toMatchObject({
       Authorization: 'Bearer user-access-token',
@@ -201,7 +203,9 @@ describe('uploadDocument', () => {
       file: file(),
     });
 
-    expect(lastRequestUrl(fetchMock)).toBe(`${SUPABASE_URL}/functions/v1/document-upload`);
+    expect(lastRequestUrl(fetchMock)).toBe(
+      `${SUPABASE_URL}/functions/v1/document-upload?forceFunctionRegion=eu-central-1`,
+    );
     expect(lastRequestInit(fetchMock).headers).toMatchObject({
       Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
     });

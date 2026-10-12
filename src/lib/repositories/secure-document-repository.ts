@@ -8,6 +8,8 @@
  * only writable through `document-upload`, which encrypts before storing.
  */
 
+import { withFunctionRegion } from '@/lib/supabase/function-region';
+
 export type SecureDocumentSource = 'pilgrim_documents' | 'guide_documents';
 export type SecureDocumentBucket = 'pilgrim-documents' | 'guide-documents';
 
@@ -158,7 +160,7 @@ export interface ViewedDocument {
 export async function viewDocument(params: ViewDocumentParams): Promise<ViewedDocument> {
   const accessToken = await getSessionAccessToken();
 
-  const response = await fetch(`${getSupabaseUrl()}${DOCUMENT_VIEW_PATH}`, {
+  const response = await fetch(withFunctionRegion(`${getSupabaseUrl()}${DOCUMENT_VIEW_PATH}`), {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -209,7 +211,7 @@ function buildUploadFormData(params: UploadDocumentParams): FormData {
  * return, so callers can keep persisting it in `document_url` unchanged.
  */
 export async function uploadDocument(params: UploadDocumentParams): Promise<UploadedDocument> {
-  const response = await fetch(`${getSupabaseUrl()}${DOCUMENT_UPLOAD_PATH}`, {
+  const response = await fetch(withFunctionRegion(`${getSupabaseUrl()}${DOCUMENT_UPLOAD_PATH}`), {
     method: 'POST',
     headers: buildUploadAuthHeaders(params.accessToken),
     body: buildUploadFormData(params),
