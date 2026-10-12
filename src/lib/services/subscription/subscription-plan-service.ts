@@ -1,3 +1,4 @@
+import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -27,28 +28,24 @@ interface UserOrgContext {
 }
 
 async function resolveOrganizationForLimits(context: UserOrgContext): Promise<string> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('role, organization_id')
-    .eq('auth_user_id', context.authUserId)
-    .single();
+  const userClient = await createCookieUserClientFor(context.authUserId);
+  const caller = await resolveOrganizerCaller(userClient, context.authUserId);
 
-  if (error || !data) {
+  if (!caller) {
     throw new SubscriptionPlanError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
-  if (!canActAsOrganizer(data.role)) {
+  if (!canActAsOrganizer(caller.roles)) {
     throw new SubscriptionPlanError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
   }
 
-  const organizationId = context.requestedOrganizationId ?? data.organization_id;
+  const organizationId = context.requestedOrganizationId ?? caller.organizationId;
 
   if (!organizationId) {
     throw new SubscriptionPlanError('organization_id is required', HTTP_BAD_REQUEST);
   }
 
-  if (data.organization_id !== organizationId) {
+  if (caller.organizationId !== organizationId) {
     throw new SubscriptionPlanError(
       'Forbidden - Cannot access limits for other organizations',
       HTTP_FORBIDDEN,
