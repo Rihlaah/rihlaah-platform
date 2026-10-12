@@ -166,11 +166,13 @@ async function fetchNoteWithBookingId(noteId: string) {
   return data;
 }
 
-// A null user_id means the note was written by the system (e.g. an automated
-// process), not a missing join -- that's "Onbekende gebruiker" instead.
+// A null author means the note was written by a Rihlaah admin acting as
+// organizer -- no automated process writes notes, so a null user_id always
+// means that. A missing join on a non-null user_id stays "Onbekende
+// gebruiker" instead.
 function extractAuthorName(noteUser: unknown, userId: string | null): string {
   if (userId === null) {
-    return 'Systeem';
+    return 'Administrator';
   }
 
   const userData = Array.isArray(noteUser)
