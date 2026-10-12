@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase/client';
+import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -1779,6 +1780,7 @@ export default function GuideProfilePage() {
     try {
       const { error: supabaseError } = await supabase.functions.invoke('forgot-password', {
         body: { email: guide.email, platform: 'web' },
+        region: SUPABASE_FUNCTION_INVOKE_REGION,
       });
 
       if (supabaseError) {

@@ -6,6 +6,7 @@ import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/a
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
+import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 import type { QueryClient } from '@tanstack/react-query';
@@ -120,7 +121,9 @@ function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: string })
   if (params.tripId && params.tripId !== 'all') {
     searchParams.append('trip_id', params.tripId);
   }
-  return `${params.baseUrl}/functions/v1/organizer-bookings-list?${searchParams.toString()}`;
+  return withFunctionRegion(
+    `${params.baseUrl}/functions/v1/organizer-bookings-list?${searchParams.toString()}`,
+  );
 }
 
 async function fetchBookingsList(options: BookingsListOptions): Promise<BookingListItem[]> {
@@ -140,10 +143,13 @@ async function fetchBookingsList(options: BookingsListOptions): Promise<BookingL
 async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(`${baseUrl}/functions/v1/organizer-booking-detail/${bookingId}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-  });
+  const response = await fetch(
+    withFunctionRegion(`${baseUrl}/functions/v1/organizer-booking-detail/${bookingId}`),
+    {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    },
+  );
   if (!response.ok) {
     throw new Error('Failed to load booking details');
   }
@@ -219,17 +225,20 @@ interface CancelBookingVars {
 async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_link?: string }> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(`${baseUrl}/functions/v1/organizer-payment-create`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      booking_id: vars.bookingId,
-      amount: vars.amount,
-      description: vars.description,
-      provider: vars.provider,
-      payment_type: vars.paymentType,
-    }),
-  });
+  const response = await fetch(
+    withFunctionRegion(`${baseUrl}/functions/v1/organizer-payment-create`),
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        booking_id: vars.bookingId,
+        amount: vars.amount,
+        description: vars.description,
+        provider: vars.provider,
+        payment_type: vars.paymentType,
+      }),
+    },
+  );
   if (!response.ok) {
     throw new Error('Fout bij het aanmaken van betaling');
   }
@@ -239,7 +248,7 @@ async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_
 async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(`${baseUrl}/functions/v1/cancel-booking`, {
+  const response = await fetch(withFunctionRegion(`${baseUrl}/functions/v1/cancel-booking`), {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({

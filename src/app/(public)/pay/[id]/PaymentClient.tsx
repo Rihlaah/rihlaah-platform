@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { withFunctionRegion } from '@/lib/supabase/function-region';
+
 interface PaymentClientProps {
   paymentId: string;
   buttonColor: string;
@@ -14,7 +16,7 @@ async function initiateCheckout(paymentId: string): Promise<string> {
     throw new Error('Supabase URL niet geconfigureerd');
   }
 
-  const response = await fetch(`${supabaseUrl}/functions/v1/payment-checkout`, {
+  const response = await fetch(withFunctionRegion(`${supabaseUrl}/functions/v1/payment-checkout`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ payment_id: paymentId }),
