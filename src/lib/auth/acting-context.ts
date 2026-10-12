@@ -2,6 +2,7 @@ import 'server-only';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import { fetchActingOrgId } from './acting-org';
 import { resolvePlatformAccess } from './platform-access';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -43,22 +44,6 @@ async function fetchAccountRows(authUserId: string): Promise<AccountRow[]> {
     return [];
   }
   return data as AccountRow[];
-}
-
-/**
- * The org the caller's admin grant covers in THIS auth session. Needs the
- * USER's session client (the RPC keys on `auth.uid()` + the JWT session id);
- * no client or any RPC error counts as "no grant".
- */
-export async function fetchActingOrgId(userClient: SupabaseClient | null): Promise<string | null> {
-  if (!userClient) {
-    return null;
-  }
-  const { data, error } = await userClient.rpc('current_acting_org_id');
-  if (error || typeof data !== 'string' || data.length === 0) {
-    return null;
-  }
-  return data;
 }
 
 /** The admin's own `users.id`: the org-less admin row, else the first row. */
