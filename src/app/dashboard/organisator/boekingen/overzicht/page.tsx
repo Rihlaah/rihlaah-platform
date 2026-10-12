@@ -240,32 +240,12 @@ function useDebouncedValue(value: string, onSettled: () => void): string {
   return debounced;
 }
 
-function BoekingenOverzichtContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+/** Search text, trip filter and page index; any filter change returns to page 1. */
+function useBookingsOverviewPaging(searchParams: URLSearchParams) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTripId, setSelectedTripId] = useState<string>('');
   const [page, setPage] = useState(0);
   const debouncedSearchQuery = useDebouncedValue(searchQuery, () => setPage(0));
-  const [selectedTripId, setSelectedTripId] = useState<string>('');
-
-  const { data: user } = useCurrentUser();
-
-  useDashboardGuard();
-
-  const tripsQuery = useTripSummaries(user?.organization_id ?? '');
-  const trips = tripsQuery.data ?? [];
-
-  const bookingsQuery = useBookings({
-    organizationId: user?.organization_id,
-    search: debouncedSearchQuery,
-    tripId: selectedTripId,
-    page,
-    pageSize: PAGE_SIZE,
-  });
-  const bookings = bookingsQuery.data?.bookings ?? [];
-  const totalCount = bookingsQuery.data?.total ?? 0;
-  const loading = bookingsQuery.isPending;
-  const pageError = bookingsQuery.error ? bookingsQuery.error.message : null;
 
   // Initialize tripId from URL on mount
   useEffect(() => {
@@ -276,13 +256,66 @@ function BoekingenOverzichtContent() {
     }
   }, [searchParams]);
 
+  const selectTrip = (tripId: string) => {
+    setSelectedTripId(tripId);
+    setPage(0);
+  };
+
+  return {
+    searchQuery,
+    setSearchQuery,
+    debouncedSearchQuery,
+    selectedTripId,
+    selectTrip,
+    page,
+    setPage,
+  };
+}
+
+function useBookingsPage(options: Omit<Parameters<typeof useBookings>[0], 'pageSize'>) {
+  const bookingsQuery = useBookings({ ...options, pageSize: PAGE_SIZE });
+  return {
+    bookingsQuery,
+    bookings: bookingsQuery.data?.bookings ?? [],
+    totalCount: bookingsQuery.data?.total ?? 0,
+    loading: bookingsQuery.isPending,
+    pageError: bookingsQuery.error ? bookingsQuery.error.message : null,
+  };
+}
+
+function BoekingenOverzichtContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const {
+    searchQuery,
+    setSearchQuery,
+    debouncedSearchQuery,
+    selectedTripId,
+    selectTrip,
+    page,
+    setPage,
+  } = useBookingsOverviewPaging(searchParams);
+
+  const { data: user } = useCurrentUser();
+
+  useDashboardGuard();
+
+  const tripsQuery = useTripSummaries(user?.organization_id ?? '');
+  const trips = tripsQuery.data ?? [];
+
+  const { bookingsQuery, bookings, totalCount, loading, pageError } = useBookingsPage({
+    organizationId: user?.organization_id,
+    search: debouncedSearchQuery,
+    tripId: selectedTripId,
+    page,
+  });
+
   const handleBookingClick = (booking: Booking) => {
     router.push(`/dashboard/organisator/boekingen/${booking.id}`);
   };
 
   const handleTripFilterChange = (tripId: string) => {
-    setSelectedTripId(tripId);
-    setPage(0);
+    selectTrip(tripId);
     router.push(buildTripFilterUrl(searchParams, tripId), { scroll: false });
   };
 
