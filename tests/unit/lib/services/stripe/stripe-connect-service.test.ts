@@ -221,6 +221,23 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
     expect(callArgs.return_url).toContain(`state=${ORG_ID}`);
   });
 
+  it('creates the account without the admin email or id for an admin org grant', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'adm' };
+    adminResponses.organizations = { data: { stripe_account_id: null }, error: null };
+    accountsCreateMock.mockResolvedValue({ id: 'acct_new' });
+    accountLinksCreateMock.mockResolvedValue({ url: 'https://stripe.test/x', expires_at: 1 });
+
+    const { generateOnboardUrl } = await importService();
+    await generateOnboardUrl({
+      userContext: { authUserId: 'auth-1', email: 'admin@rihlaah.test' },
+      baseUrl: 'https://app.rihlaah.test',
+    });
+
+    const [[createArgs]] = accountsCreateMock.mock.calls;
+    expect(createArgs.email).toBeUndefined();
+    expect(createArgs.metadata).toEqual({ organization_id: ORG_ID });
+  });
+
   it('throws a config error when STRIPE_SECRET_KEY is missing', async () => {
     delete process.env.STRIPE_SECRET_KEY;
 
