@@ -25,16 +25,17 @@ describe('isAccountAllowedOnPlatform', () => {
     expect(await isAccountAllowedOnPlatform('auth-1')).toBe(true);
   });
 
-  it('denies an account holding admin on any organization row', async () => {
+  // Card #281: admins are allowed; the org grant is checked by the guards.
+  it('allows an account holding admin on any organization row', async () => {
     roleRows = [{ role: ['organizer'] }, { role: ['admin'] }];
 
-    expect(await isAccountAllowedOnPlatform('auth-1')).toBe(false);
+    expect(await isAccountAllowedOnPlatform('auth-1')).toBe(true);
   });
 
-  it('denies an admin + organizer row', async () => {
+  it('allows an admin + organizer row', async () => {
     roleRows = [{ role: ['admin', 'organizer'] }];
 
-    expect(await isAccountAllowedOnPlatform('auth-1')).toBe(false);
+    expect(await isAccountAllowedOnPlatform('auth-1')).toBe(true);
   });
 
   it('tolerates a null role column', async () => {

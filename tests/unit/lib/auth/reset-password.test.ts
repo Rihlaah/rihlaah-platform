@@ -160,7 +160,7 @@ describe('resolveSuccessCopyVariant', () => {
     expect(resolveSuccessCopyVariant(['organizer'])).toBe('dashboard');
   });
 
-  // Card #279: the platform turns admins away, so never promise a redirect.
+  // Card #281: admins pick an organization first, so never promise a dashboard.
   it.each([[['admin']], [['admin', 'organizer']]])('returns neutral for a %j account', (roles) => {
     expect(resolveSuccessCopyVariant(roles)).toBe('neutral');
   });

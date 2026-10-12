@@ -2,7 +2,7 @@ import { filterWebAccessibleRoles, getPrimaryRole, hasRole } from '@/lib/helpers
 import { getCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 
-import { resolvePlatformAccess } from './platform-access';
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from './platform-access';
 import { getUserData } from './user-data';
 
 import type { UserWithOrganization } from '@/lib/types';
@@ -33,6 +33,18 @@ function resolveActiveRole(dbUser: UserWithOrganization): string {
   }
 
   return getPrimaryRole(webRoles) ?? 'pilgrim';
+}
+
+/** Where a signed-in account lands: admins pick an organization first (#281). */
+function resolveDestination(dbUser: UserWithOrganization): string {
+  const platformAccess = resolvePlatformAccess(toRoleList(dbUser));
+  if (!platformAccess.allowed) {
+    return `/login?error=${platformAccess.reason}`;
+  }
+  if (platformAccess.requiresOrgGrant) {
+    return ADMIN_ORG_PICKER_PATH;
+  }
+  return getDashboardPath(resolveActiveRole(dbUser));
 }
 
 export async function checkUserRole(requiredRole: string): Promise<UserWithOrganization | null> {
@@ -79,13 +91,7 @@ export async function redirectToRoleDashboard(router: AppRouter): Promise<void> 
       return;
     }
 
-    const platformAccess = resolvePlatformAccess(toRoleList(dbUser));
-    if (!platformAccess.allowed) {
-      router.replace(`/login?error=${platformAccess.reason}`);
-      return;
-    }
-
-    router.replace(getDashboardPath(resolveActiveRole(dbUser)));
+    router.replace(resolveDestination(dbUser));
   } catch {
     router.replace('/login');
   }
