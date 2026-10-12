@@ -36,3 +36,22 @@ describe('email client lazy initialisation', () => {
     expect(typeof resend.emails.send).toBe('function');
   });
 });
+
+describe('email client load-test suppression', () => {
+  it('returns a no-op success for sink recipients on a non-production deployment', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key');
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.resetModules();
+
+    const { resend } = await import('@/lib/email/client');
+    const result = await resend.emails.send({
+      from: 'a@b.nl',
+      to: 'delivered+lt-run-1-1@resend.dev',
+      subject: 's',
+      html: '<p>x</p>',
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.data?.id).toBe('suppressed-loadtest');
+  });
+});
