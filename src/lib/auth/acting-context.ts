@@ -20,6 +20,8 @@ export type ActingContext =
 
 export type AdminAsOrgContext = Extract<ActingContext, { kind: 'admin-as-org' }>;
 
+export type AdminActingContext = Exclude<ActingContext, { kind: 'organizer' }>;
+
 export interface ActingUser {
   id: string;
   role: string[];
@@ -46,9 +48,12 @@ async function fetchAccountRows(authUserId: string): Promise<AccountRow[]> {
 /**
  * The org the caller's admin grant covers in THIS auth session. Needs the
  * USER's session client (the RPC keys on `auth.uid()` + the JWT session id);
- * any RPC error counts as "no grant".
+ * no client or any RPC error counts as "no grant".
  */
-export async function fetchActingOrgId(userClient: SupabaseClient): Promise<string | null> {
+export async function fetchActingOrgId(userClient: SupabaseClient | null): Promise<string | null> {
+  if (!userClient) {
+    return null;
+  }
   const { data, error } = await userClient.rpc('current_acting_org_id');
   if (error || typeof data !== 'string' || data.length === 0) {
     return null;
@@ -63,7 +68,7 @@ function pickAdminUserId(rows: AccountRow[]): string | null {
 }
 
 async function resolveAdminContext(
-  userClient: SupabaseClient,
+  userClient: SupabaseClient | null,
   rows: AccountRow[],
 ): Promise<ActingContext> {
   const organizationId = await fetchActingOrgId(userClient);
@@ -74,8 +79,9 @@ async function resolveAdminContext(
   return { kind: 'admin-as-org', organizationId, adminUserId };
 }
 
+/** `userClient` must act with the caller's own session; null means no grant. */
 export async function resolveActingContext(
-  userClient: SupabaseClient,
+  userClient: SupabaseClient | null,
   authUserId: string,
 ): Promise<ActingContext> {
   const rows = await fetchAccountRows(authUserId);

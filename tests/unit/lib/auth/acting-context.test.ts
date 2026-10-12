@@ -67,6 +67,12 @@ describe('resolveActingContext', () => {
     expect(await resolveActingContext(client, 'auth-1')).toEqual({ kind: 'admin-no-grant' });
   });
 
+  it('treats an admin without a user session client as admin-no-grant', async () => {
+    accountRows = [{ id: 'admin-1', role: ['admin'], organization_id: null }];
+
+    expect(await resolveActingContext(null, 'auth-1')).toEqual({ kind: 'admin-no-grant' });
+  });
+
   it('prefers the org-less row as the admin user id for a dual-role account', async () => {
     accountRows = [
       { id: 'org-row', role: ['admin', 'organizer'], organization_id: ORG_A },
