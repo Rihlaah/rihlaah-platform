@@ -2,7 +2,12 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
-import { type PlatformAccessDenialReason, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { fetchActingOrgId } from '@/lib/auth/acting-org';
+import {
+  ADMIN_ORG_PICKER_PATH,
+  type PlatformAccessDenialReason,
+  resolvePlatformAccess,
+} from '@/lib/auth/platform-access';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 
@@ -28,6 +33,10 @@ const PUBLIC_PATHS = [
   '/reset-password',
   '/reset-app',
 ];
+
+// Card #281: where an admin starts/ends its org grant (picker + its API).
+const ADMIN_ORG_SESSION_API = '/api/admin-org-session';
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 // Where an unknown booking-host path is served from: the /book index, which
 // renders the branded "page not found" screen with a link to rihlaah.com.
@@ -154,7 +163,7 @@ interface PlatformAccessDenial {
 }
 
 // API callers get a plain 403. Page visitors are signed out and sent to
-// /login, which explains the reason (e.g. "use the admin app").
+// /login, which explains the reason (no denial reason exists since #281).
 async function handlePlatformAccessDenied({
   request,
   supabase,
@@ -169,6 +178,92 @@ async function handlePlatformAccessDenied({
   }
   await supabase.auth.signOut();
   return withSessionCookies(createLoginRedirect(request, { error: reason }), responseRef.current);
+}
+
+function isPathOrSubPath(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+function isAdminOrgSessionApi(pathname: string): boolean {
+  return isPathOrSubPath(pathname, ADMIN_ORG_SESSION_API);
+}
+
+function createPathRedirect(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = '';
+  return NextResponse.redirect(url);
+}
+
+interface AuthenticatedRequest {
+  request: NextRequest;
+  supabase: SupabaseClient;
+  responseRef: { current: NextResponse };
+}
+
+// An admin without an org grant may only reach the picker and its API; other
+// pages go to the picker, other API calls get a 403 naming the reason.
+function handleAdminWithoutGrant({ request, responseRef }: AuthenticatedRequest) {
+  const { pathname } = request.nextUrl;
+  if (isPathOrSubPath(pathname, ADMIN_ORG_PICKER_PATH) || isAdminOrgSessionApi(pathname)) {
+    return responseRef.current;
+  }
+  if (isApiRoute(pathname)) {
+    const forbidden = { error: 'Forbidden', reason: 'org-grant-required' };
+    return withSessionCookies(NextResponse.json(forbidden, { status: 403 }), responseRef.current);
+  }
+  return withSessionCookies(
+    createPathRedirect(request, ADMIN_ORG_PICKER_PATH),
+    responseRef.current,
+  );
+}
+
+function isAuditedMutation(request: NextRequest): boolean {
+  return MUTATING_METHODS.has(request.method) && !isAdminOrgSessionApi(request.nextUrl.pathname);
+}
+
+// Audit trail of what an admin changes while acting for an org. A failed
+// audit write is logged but never blocks the request.
+async function logAdminMutation({ request, supabase }: AuthenticatedRequest): Promise<void> {
+  if (!isAuditedMutation(request)) {
+    return;
+  }
+  const event = { p_method: request.method, p_path: request.nextUrl.pathname, p_status: null };
+  try {
+    const { error } = await supabase.rpc('log_admin_org_session_event', event);
+    if (error) {
+      console.error('[middleware] admin org session audit failed:', error.code);
+    }
+  } catch (auditError) {
+    console.error('[middleware] admin org session audit threw:', auditError);
+  }
+}
+
+async function handleAdminRequest(context: AuthenticatedRequest): Promise<NextResponse> {
+  const actingOrgId = await fetchActingOrgId(context.supabase);
+  if (!actingOrgId) {
+    return handleAdminWithoutGrant(context);
+  }
+  await logAdminMutation(context);
+  return context.responseRef.current;
+}
+
+async function routeAuthenticatedAccount(
+  context: AuthenticatedRequest,
+  authUserId: string,
+): Promise<NextResponse> {
+  const { request, supabase, responseRef } = context;
+  const access = resolvePlatformAccess(await fetchUserRoles(supabase, authUserId));
+  if (!access.allowed) {
+    return handlePlatformAccessDenied({ request, supabase, responseRef, reason: access.reason });
+  }
+  if (access.requiresOrgGrant) {
+    return handleAdminRequest(context);
+  }
+  if (isPathOrSubPath(request.nextUrl.pathname, ADMIN_ORG_PICKER_PATH)) {
+    return withSessionCookies(createPathRedirect(request, '/dashboard'), responseRef.current);
+  }
+  return responseRef.current;
 }
 
 function createSupabaseMiddlewareClient(
@@ -229,12 +324,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     return createLoginRedirect(request, { error: 'account_deactivated' });
   }
 
-  const access = resolvePlatformAccess(await fetchUserRoles(supabase, user.id));
-  if (!access.allowed) {
-    return handlePlatformAccessDenied({ request, supabase, responseRef, reason: access.reason });
-  }
-
-  return responseRef.current;
+  return routeAuthenticatedAccount({ request, supabase, responseRef }, user.id);
 }
 
 export async function middleware(request: NextRequest) {

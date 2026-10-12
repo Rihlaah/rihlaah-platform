@@ -1,14 +1,20 @@
+import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface UpdateStatusResult {
   success: boolean;
   message: string;
 }
 
-async function getRequestingUser(): Promise<{ authUserId: string } | null> {
+async function getRequestingUser(): Promise<{
+  authUserId: string;
+  userClient: SupabaseClient;
+} | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -18,7 +24,7 @@ async function getRequestingUser(): Promise<{ authUserId: string } | null> {
   if (error || !user) {
     return null;
   }
-  return { authUserId: user.id };
+  return { authUserId: user.id, userClient: supabase };
 }
 
 async function fetchUserWithOrg(
@@ -48,7 +54,7 @@ async function authorizeStatusChange(
   }
 
   const [requestingUser, targetUser] = await Promise.all([
-    fetchUserWithOrg('auth_user_id', requesting.authUserId),
+    resolveOrganizerCaller(requesting.userClient, requesting.authUserId),
     fetchUserWithOrg('id', targetUserId),
   ]);
 
@@ -56,7 +62,7 @@ async function authorizeStatusChange(
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
   }
 
-  if (!canActAsOrganizer(requestingUser.role)) {
+  if (!canActAsOrganizer(requestingUser.roles)) {
     return { success: false, message: 'Alleen organisatoren mogen accounts aanpassen.' };
   }
 
@@ -64,7 +70,7 @@ async function authorizeStatusChange(
     return { success: false, message: 'Gebruiker niet gevonden.' };
   }
 
-  if (requestingUser.organization_id !== targetUser.organization_id) {
+  if (requestingUser.organizationId !== targetUser.organization_id) {
     return {
       success: false,
       message: 'Je hebt geen toegang om accounts van andere organisaties aan te passen.',

@@ -1,40 +1,43 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  ADMIN_USE_ADMIN_APP,
+  ADMIN_ORG_PICKER_PATH,
   canActAsOrganizer,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
 import { filterWebAccessibleRoles, PLATFORM_BLOCKED_ROLES } from '@/lib/helpers/role-utils';
 
 describe('resolvePlatformAccess', () => {
+  // Card #281: an admin may use the platform, but only through an org grant.
   it.each([
     [['admin']],
     [['admin', 'organizer']],
     [['organizer', 'admin']],
     [['organizer', 'guide', 'admin']],
-  ])('denies %j and points at the admin app', (roles) => {
-    expect(resolvePlatformAccess(roles)).toEqual({
-      allowed: false,
-      reason: ADMIN_USE_ADMIN_APP,
-    });
+  ])('allows %j only through an admin org grant', (roles) => {
+    expect(resolvePlatformAccess(roles)).toEqual({ allowed: true, requiresOrgGrant: true });
   });
 
   it.each([[['organizer']], [['organizer', 'guide']], [['organizer', 'pilgrim']], [['pilgrim']]])(
-    'allows %j',
+    'allows %j without a grant',
     (roles) => {
-      expect(resolvePlatformAccess(roles)).toEqual({ allowed: true });
+      expect(resolvePlatformAccess(roles)).toEqual({ allowed: true, requiresOrgGrant: false });
     },
   );
 
-  // Guide-only stays blocked at login (no organizer role), not by this policy —
-  // the policy only adds the admin rule on top of today's behaviour.
+  // Guide-only stays blocked at login (no organizer role), not by this policy.
   it('does not itself deny a guide-only account', () => {
-    expect(resolvePlatformAccess(['guide'])).toEqual({ allowed: true });
+    expect(resolvePlatformAccess(['guide'])).toEqual({ allowed: true, requiresOrgGrant: false });
   });
 
   it('allows an empty role set (callers still require a role of their own)', () => {
-    expect(resolvePlatformAccess([])).toEqual({ allowed: true });
+    expect(resolvePlatformAccess([])).toEqual({ allowed: true, requiresOrgGrant: false });
+  });
+});
+
+describe('ADMIN_ORG_PICKER_PATH', () => {
+  it('is the organization picker page', () => {
+    expect(ADMIN_ORG_PICKER_PATH).toBe('/select-organization');
   });
 });
 
@@ -51,6 +54,7 @@ describe('canActAsOrganizer', () => {
     expect(canActAsOrganizer(['admin'])).toBe(false);
   });
 
+  // The grant path never goes through canActAsOrganizer.
   it('rejects an admin + organizer account', () => {
     expect(canActAsOrganizer(['admin', 'organizer'])).toBe(false);
   });

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ActingContextModule from '@/lib/auth/acting-context';
+import type { ActingContext } from '@/lib/auth/acting-context';
+
 interface DbUserRow {
   id: string;
   role: string[];
@@ -8,6 +11,12 @@ interface DbUserRow {
 
 let authUser: { id: string } | null = null;
 let dbUser: DbUserRow | null = null;
+let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
+
+vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof ActingContextModule>()),
+  resolveActingContext: async () => actingContext,
+}));
 
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: vi.fn(async () => ({
@@ -63,6 +72,7 @@ const CALLER_AUTH_ID = 'auth-organizer-1';
 beforeEach(() => {
   authUser = { id: CALLER_AUTH_ID };
   dbUser = { id: 'db-user-organizer-1', role: ['organizer'], organization_id: ORG_ID };
+  actingContext = { kind: 'organizer', roles: ['organizer'] };
 
   findAuthUserByEmailMock.mockReset();
   createAuthUserMock.mockReset();
@@ -125,6 +135,9 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
     expect(result.success).toBe(true);
     expect(createAuthUserMock).not.toHaveBeenCalled();
+    expect(upsertGuideRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ createdByUserId: 'db-user-organizer-1' }),
+    );
     expect(sendGuideEmailMock).toHaveBeenCalledWith(
       expect.objectContaining({ shouldSendActivation: false }),
     );
@@ -146,8 +159,9 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
     expect(upsertGuideRecordMock).not.toHaveBeenCalled();
   });
 
-  // Card #279: admin grants nothing on the platform.
+  // Card #281: an admin without an org grant gets nothing on the platform.
   it.each([[['admin']], [['admin', 'organizer']]])('refuses a %j caller', async (role) => {
+    actingContext = { kind: 'admin-no-grant' };
     dbUser = { id: 'db-user-admin-1', role, organization_id: ORG_ID };
 
     const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
@@ -173,6 +187,47 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
     expect(result.success).toBe(false);
     expect(result.message).toContain('eigen organisatie');
+    expect(upsertGuideRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin add a guide to the org it acts for, with no stored creator', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'admin-db-1' };
+    findAuthUserByEmailMock.mockResolvedValue({
+      authUserId: 'existing-auth-user-id',
+      isNewUser: false,
+      shouldSendActivation: false,
+    });
+    sendGuideEmailMock.mockResolvedValue('ok');
+
+    const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
+
+    const result = await createGuide(ORG_ID, {
+      email: 'x@regression.rihlaah.com',
+      first_name: 'X',
+      last_name: 'Y',
+    });
+
+    expect(result.success).toBe(true);
+    expect(upsertGuideRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ createdByUserId: null, organizationId: ORG_ID }),
+    );
+    expect(upsertUserRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ createdByUserId: null }),
+    );
+  });
+
+  it('refuses an admin adding a guide outside the org it acts for', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'admin-db-1' };
+
+    const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
+
+    const result = await createGuide('another-org', {
+      email: 'x@regression.rihlaah.com',
+      first_name: 'X',
+      last_name: 'Y',
+    });
+
+    expect(result.success).toBe(false);
     expect(upsertGuideRecordMock).not.toHaveBeenCalled();
   });
 });

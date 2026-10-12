@@ -316,6 +316,101 @@ async function buildUserWithFallbackJoins(simpleData: {
   }
 }
 
+// ─── Admin org-session grant fallback (card #281) ──────────────────────────
+// An admin has no org-scoped `users` row; when a grant is active it is
+// synthesized here so the rest of the app sees a normal organizer user.
+
+interface CurrentAdminOrgSessionRow {
+  session_id: string;
+  organization_id: string;
+  company_name: string;
+  expires_at: string;
+}
+
+async function fetchCurrentAdminOrgGrant(): Promise<CurrentAdminOrgSessionRow | null> {
+  const { data, error } = await supabase.rpc('current_admin_org_session');
+  if (error || !data || (data as unknown[]).length === 0) {
+    return null;
+  }
+  return (data as CurrentAdminOrgSessionRow[])[0];
+}
+
+// The admin's own row has organization_id IS NULL; fall back to any row on
+// the account if that lookup somehow misses (defensive -- should not happen).
+async function fetchAdminOwnRow(authUserId: string): Promise<Record<string, unknown> | null> {
+  const { data: orgLessRow } = await supabase
+    .from('users')
+    .select('*')
+    .eq('auth_user_id', authUserId)
+    .is('organization_id', null)
+    .maybeSingle();
+  if (orgLessRow) {
+    return orgLessRow;
+  }
+
+  const { data: fallbackRows } = await supabase
+    .from('users')
+    .select('*')
+    .eq('auth_user_id', authUserId)
+    .limit(1);
+  return fallbackRows?.[0] ?? null;
+}
+
+function isOrgLessAdminRow(user: UserWithOrganization): boolean {
+  return !user.organization_id && user.role.includes('admin');
+}
+
+/**
+ * An admin's own `users` row has no organization. When the caller asked for
+ * no specific organization (header / default lookups) and that admin holds an
+ * active org grant (#281), the grant identity must win over the bare admin row
+ * — otherwise the organizer UI sees `role: ['admin']` and bounces the session.
+ */
+async function preferAdminGrantUser(
+  user: UserWithOrganization,
+  authUserId: string,
+  organizationId?: string | null,
+): Promise<UserWithOrganization> {
+  if (organizationId || !isOrgLessAdminRow(user)) {
+    return user;
+  }
+  return (await resolveAdminGrantUser(authUserId, null)) ?? user;
+}
+
+async function resolveAdminGrantUser(
+  authUserId: string,
+  organizationId?: string | null,
+): Promise<UserWithOrganization | null> {
+  const grant = await fetchCurrentAdminOrgGrant();
+  if (!grant) {
+    return null;
+  }
+  if (organizationId && organizationId !== grant.organization_id) {
+    return null;
+  }
+
+  const adminRow = await fetchAdminOwnRow(authUserId);
+  if (!adminRow) {
+    return null;
+  }
+
+  const userWithJoins = await buildUserWithFallbackJoins({
+    ...adminRow,
+    organization_id: grant.organization_id,
+    role: ['organizer'],
+  });
+
+  return {
+    ...userWithJoins,
+    admin_grant: {
+      sessionId: grant.session_id,
+      organizationId: grant.organization_id,
+      companyName: grant.company_name,
+      expiresAt: grant.expires_at,
+    },
+  };
+}
+
 async function buildOrganizationEntry(
   organizationId: string,
   role: unknown,
@@ -660,7 +755,7 @@ export const userService = {
   ): Promise<UserWithOrganization | null> {
     const userWithJoin = await buildUserWithJoin(authUserId, organizationId);
     if (userWithJoin) {
-      return userWithJoin;
+      return preferAdminGrantUser(userWithJoin, authUserId, organizationId);
     }
 
     let query = supabase.from('users').select('*').eq('auth_user_id', authUserId);
@@ -674,10 +769,11 @@ export const userService = {
     }
 
     if (!simpleData) {
-      return null;
+      return resolveAdminGrantUser(authUserId, organizationId);
     }
 
-    return buildUserWithFallbackJoins(simpleData);
+    const user = await buildUserWithFallbackJoins(simpleData);
+    return preferAdminGrantUser(user, authUserId, organizationId);
   },
 
   async getUserByAuthIdAndOrganization(
@@ -696,7 +792,7 @@ export const userService = {
     }
 
     if (!simpleData) {
-      return null;
+      return resolveAdminGrantUser(authUserId, organizationId);
     }
 
     return buildUserWithFallbackJoins(simpleData);

@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 
+import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -110,32 +111,40 @@ interface OnboardUrlResult {
 
 async function fetchUserOrganization(authUserId: string): Promise<{
   organizationId: string;
+  actorId: string | null;
 }> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('role, organization_id')
-    .eq('auth_user_id', authUserId)
-    .single();
+  const userClient = await createCookieUserClientFor(authUserId);
+  const caller = await resolveOrganizerCaller(userClient, authUserId);
 
-  if (error || !data) {
+  if (!caller) {
     throw new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
-  if (!canActAsOrganizer(data.role)) {
+  if (!canActAsOrganizer(caller.roles)) {
     throw new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
   }
 
-  if (!data.organization_id) {
+  if (!caller.organizationId) {
     throw new StripeConnectError('No organization found for this user', HTTP_BAD_REQUEST);
   }
 
-  return { organizationId: data.organization_id };
+  return { organizationId: caller.organizationId, actorId: caller.actorId };
+}
+
+function buildAccountMetadata(
+  organizationId: string,
+  userContext: OnboardUserContext | null,
+): Record<string, string> {
+  if (!userContext) {
+    return { organization_id: organizationId };
+  }
+  return { organization_id: organizationId, user_id: userContext.authUserId };
 }
 
 async function getOrCreateStripeAccount(params: {
   organizationId: string;
-  userContext: OnboardUserContext;
+  /** Null when an admin acts through an org grant: never put the admin on the account. */
+  userContext: OnboardUserContext | null;
   stripe: Stripe;
 }): Promise<string> {
   const supabase = getSupabaseAdmin();
@@ -156,11 +165,8 @@ async function getOrCreateStripeAccount(params: {
   const account = await params.stripe.accounts.create({
     type: 'standard',
     country: 'NL',
-    email: params.userContext.email ?? undefined,
-    metadata: {
-      organization_id: params.organizationId,
-      user_id: params.userContext.authUserId,
-    },
+    email: params.userContext?.email ?? undefined,
+    metadata: buildAccountMetadata(params.organizationId, params.userContext),
   });
 
   await saveStripeAccountId({
@@ -188,11 +194,11 @@ export async function generateOnboardUrl(params: {
 }): Promise<OnboardUrlResult> {
   const stripe = createStripeClient();
 
-  const { organizationId } = await fetchUserOrganization(params.userContext.authUserId);
+  const { organizationId, actorId } = await fetchUserOrganization(params.userContext.authUserId);
 
   const connectedAccountId = await getOrCreateStripeAccount({
     organizationId,
-    userContext: params.userContext,
+    userContext: actorId === null ? null : params.userContext,
     stripe,
   });
 

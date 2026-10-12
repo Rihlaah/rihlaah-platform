@@ -2,12 +2,25 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ActingContextModule from '@/lib/auth/acting-context';
+import type { ActingContext } from '@/lib/auth/acting-context';
+
 interface DbUser {
   role: string[];
   organization_id: string;
 }
 
 let dbUser: DbUser | null = null;
+let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
+
+vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof ActingContextModule>()),
+  resolveActingContext: async () => actingContext,
+}));
+
+vi.mock('@/lib/supabase/bearer', () => ({
+  createBearerUserClient: () => ({}),
+}));
 let activeOrganizerCount = 0;
 let subscriptionRows: Array<{ subscription_plans: { organizers: number; active_trips: number } }> =
   [];
@@ -75,6 +88,7 @@ const ORG_ID = 'org-at-limit';
 
 beforeEach(() => {
   dbUser = { role: ['organizer'], organization_id: ORG_ID };
+  actingContext = { kind: 'organizer', roles: ['organizer'] };
   activeOrganizerCount = 2;
   subscriptionRows = [{ subscription_plans: { organizers: 2, active_trips: 5 } }];
 });
@@ -125,12 +139,34 @@ describe('TC-ADMIN-03: GET /api/organisatoren/can-add limit guard', () => {
     expect(res.status).toBe(401);
   });
 
-  // Card #279: admin grants nothing on the platform.
-  it.each([[['admin']], [['admin', 'organizer']]])('returns 403 for a %j caller', async (role) => {
-    dbUser = { role, organization_id: ORG_ID };
+  // Card #281: an admin without an org grant has no organizer identity at all.
+  it.each([[['admin']], [['admin', 'organizer']]])(
+    'returns 401 for a %j caller without a grant',
+    async (role) => {
+      actingContext = { kind: 'admin-no-grant' };
+      dbUser = { role, organization_id: ORG_ID };
+      const { GET } = await import('@/app/api/organisatoren/can-add/route');
+
+      const res = await GET(makeRequest(ORG_ID));
+
+      expect(res.status).toBe(401);
+    },
+  );
+
+  it('answers for the org an admin acts for', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'adm' };
     const { GET } = await import('@/app/api/organisatoren/can-add/route');
 
     const res = await GET(makeRequest(ORG_ID));
+
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 403 for an admin checking another organization', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'adm' };
+    const { GET } = await import('@/app/api/organisatoren/can-add/route');
+
+    const res = await GET(makeRequest('other-org'));
 
     expect(res.status).toBe(403);
   });

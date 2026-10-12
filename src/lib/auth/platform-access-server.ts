@@ -20,9 +20,10 @@ async function fetchAccountRoles(authUserId: string): Promise<string[]> {
 }
 
 /**
- * Server-side check of the platform access policy for an auth user. Shared
- * session guards call this so an account holding `admin` on ANY of its
- * organization rows gets nothing from an API route or Server Action.
+ * Server-side check of the platform access policy for an auth user. Since
+ * card #281 an account holding `admin` passes here too; whether it holds an
+ * admin org grant (and for which organization) is checked by the shared
+ * session guards through `acting-context.ts`, not here.
  */
 export async function isAccountAllowedOnPlatform(authUserId: string): Promise<boolean> {
   return resolvePlatformAccess(await fetchAccountRoles(authUserId)).allowed;

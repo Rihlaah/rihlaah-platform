@@ -1,3 +1,4 @@
+import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -21,10 +22,32 @@ export async function getAuthenticatedOrganizer(
     return null;
   }
 
+  const context = await resolveActingContext(supabase, authUser.id);
+  if (context.kind !== 'organizer') {
+    return authorizeAdminOrganizer(context, organizationId);
+  }
+  return authorizeDbOrganizer(authUser.id, organizationId);
+}
+
+/** An admin is the organizer only of the org its grant covers (card #281). */
+function authorizeAdminOrganizer(
+  context: AdminActingContext,
+  organizationId: string,
+): AuthorizedOrganizer | null {
+  if (context.kind !== 'admin-as-org' || context.organizationId !== organizationId) {
+    return null;
+  }
+  return { organizationId: context.organizationId, role: ['organizer'] };
+}
+
+async function authorizeDbOrganizer(
+  authUserId: string,
+  organizationId: string,
+): Promise<AuthorizedOrganizer | null> {
   const { data: dbUser } = await getSupabaseAdmin()
     .from('users')
     .select('organization_id, role')
-    .eq('auth_user_id', authUser.id)
+    .eq('auth_user_id', authUserId)
     .eq('organization_id', organizationId)
     .maybeSingle();
 
@@ -32,7 +55,7 @@ export async function getAuthenticatedOrganizer(
     return null;
   }
 
-  if (!(await isAccountAllowedOnPlatform(authUser.id))) {
+  if (!(await isAccountAllowedOnPlatform(authUserId))) {
     return null;
   }
 

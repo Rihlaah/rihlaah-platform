@@ -1,8 +1,9 @@
-// eslint-disable-next-line no-restricted-imports -- needed for token-based auth verification (no cookie-based alternative)
-import { createClient } from '@supabase/supabase-js';
+import { type SupabaseClient } from '@supabase/supabase-js';
 
+import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { createBearerUserClient } from '@/lib/supabase/bearer';
 
 import { OrganizerAuthError, OrganizerForbiddenError } from './organizer-service-errors';
 
@@ -10,6 +11,10 @@ interface AuthenticatedOrganizer {
   userId: string;
   dbUserId: string;
   organizationId: string;
+  /** Author/creator id to store on rows: `dbUserId`, or null for an admin grant (#281). */
+  actorId: string | null;
+  /** True when an admin acts through an org grant: organizer by construction, not by `users.role`. */
+  actsViaAdminGrant?: boolean;
 }
 
 const BEARER_PREFIX_LENGTH = 'Bearer '.length;
@@ -21,20 +26,19 @@ function extractBearerToken(authHeader: string | null): string {
   return authHeader.substring(BEARER_PREFIX_LENGTH);
 }
 
-async function verifySupabaseUser(accessToken: string): Promise<string> {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  );
+async function verifySupabaseUser(
+  accessToken: string,
+): Promise<{ userId: string; userClient: SupabaseClient }> {
+  const userClient = createBearerUserClient(accessToken);
   const {
     data: { user },
     error,
-  } = await supabase.auth.getUser(accessToken);
+  } = await userClient.auth.getUser(accessToken);
 
   if (error || !user) {
     throw new OrganizerAuthError('Invalid authorization token');
   }
-  return user.id;
+  return { userId: user.id, userClient };
 }
 
 async function fetchUserOrganization(
@@ -56,16 +60,44 @@ async function fetchUserOrganization(
   return { dbUserId: data.id, organizationId: data.organization_id };
 }
 
+/**
+ * An admin acts only as organizer of the org its grant covers (card #281);
+ * asking for any other org, or having no grant, is forbidden.
+ */
+function authenticateAdminOrganizer(
+  userId: string,
+  context: AdminActingContext,
+  requestedOrganizationId?: string | null,
+): AuthenticatedOrganizer {
+  if (context.kind !== 'admin-as-org') {
+    throw new OrganizerForbiddenError('Organization grant required');
+  }
+  if (requestedOrganizationId && requestedOrganizationId !== context.organizationId) {
+    throw new OrganizerForbiddenError('User organization not found');
+  }
+  return {
+    userId,
+    dbUserId: context.adminUserId,
+    organizationId: context.organizationId,
+    actorId: null,
+    actsViaAdminGrant: true,
+  };
+}
+
 export async function authenticateOrganizer(
   authHeader: string | null,
   requestedOrganizationId?: string | null,
 ): Promise<AuthenticatedOrganizer> {
   const accessToken = extractBearerToken(authHeader);
-  const userId = await verifySupabaseUser(accessToken);
+  const { userId, userClient } = await verifySupabaseUser(accessToken);
+  const context = await resolveActingContext(userClient, userId);
+  if (context.kind !== 'organizer') {
+    return authenticateAdminOrganizer(userId, context, requestedOrganizationId);
+  }
   if (!(await isAccountAllowedOnPlatform(userId))) {
     throw new OrganizerForbiddenError('Platform access denied');
   }
   const { dbUserId, organizationId } = await fetchUserOrganization(userId, requestedOrganizationId);
 
-  return { userId, dbUserId, organizationId };
+  return { userId, dbUserId, organizationId, actorId: dbUserId };
 }
