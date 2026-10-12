@@ -4,9 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { fetchAdminGrant } from '@/lib/admin-org-session/client';
-import { ADMIN_ORGANIZATION_PICKER_PATH } from '@/lib/admin-org-session/constants';
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
-import { resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
@@ -48,7 +47,7 @@ async function fetchAccountRoles(authUserId: string): Promise<string[]> {
 async function routeAdminAccount(router: { replace: (path: string) => void }): Promise<void> {
   const grant = await fetchAdminGrant();
   if (!grant) {
-    router.replace(ADMIN_ORGANIZATION_PICKER_PATH);
+    router.replace(ADMIN_ORG_PICKER_PATH);
     return;
   }
   setCurrentOrganizationId(grant.organizationId);

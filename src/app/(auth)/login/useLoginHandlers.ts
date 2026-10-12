@@ -2,8 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
-import { ADMIN_ORGANIZATION_PICKER_PATH } from '@/lib/admin-org-session/constants';
-import { resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -320,7 +319,7 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
         return;
       }
       if (accessResult.isAdmin) {
-        router.push(ADMIN_ORGANIZATION_PICKER_PATH);
+        router.push(ADMIN_ORG_PICKER_PATH);
         return;
       }
       setRlsOrganization();

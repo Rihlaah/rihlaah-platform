@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { BarChart3 } from 'lucide-react';
 
 import { endAdminGrant } from '@/lib/admin-org-session/client';
-import { ADMIN_ORGANIZATION_PICKER_PATH } from '@/lib/admin-org-session/constants';
+import { ADMIN_ORG_PICKER_PATH } from '@/lib/auth/platform-access';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -362,7 +362,7 @@ async function switchAdminOrganization(): Promise<void> {
   clearCurrentOrganizationId();
   // Full navigation (not router.push) so the QueryClient starts clean.
 
-  window.location.assign(ADMIN_ORGANIZATION_PICKER_PATH);
+  window.location.assign(ADMIN_ORG_PICKER_PATH);
 }
 
 interface ModalSwitchHandlerParams {
