@@ -947,6 +947,8 @@ function UserProfileDropdown({
       <button
         type="button"
         onClick={onToggle}
+        aria-label="Gebruikersmenu"
+        aria-expanded={isOpen}
         className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 transition-colors hover:bg-yellow-500"
       >
         <svg className="h-5 w-5 text-gray-700" fill="currentColor" viewBox="0 0 20 20">
