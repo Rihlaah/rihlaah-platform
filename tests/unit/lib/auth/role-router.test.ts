@@ -50,15 +50,19 @@ describe('redirectToRoleDashboard', () => {
     expect(router.replace).toHaveBeenCalledWith('/login');
   });
 
-  it('routes an admin to /dashboard/admin', async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
-    getUserDataMock.mockResolvedValue({ role: ['admin'] });
-    const router = makeRouter();
+  // Card #281: admins pick an organization to act for; never /dashboard/admin.
+  it.each([[['admin']], [['admin', 'organizer']]])(
+    'sends %j to the organization picker',
+    async (role) => {
+      getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
+      getUserDataMock.mockResolvedValue({ role });
+      const router = makeRouter();
 
-    await redirectToRoleDashboard(router);
+      await redirectToRoleDashboard(router);
 
-    expect(router.replace).toHaveBeenCalledWith('/dashboard/admin');
-  });
+      expect(router.replace).toHaveBeenCalledWith('/select-organization');
+    },
+  );
 
   it('routes an organizer to /dashboard/organisator', async () => {
     getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });

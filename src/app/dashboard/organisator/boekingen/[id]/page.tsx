@@ -9,6 +9,7 @@ import { Check, FileText, Link2, Wallet } from 'lucide-react';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
+import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -45,6 +46,7 @@ interface BookingDetail {
   booking: {
     id: string;
     booking_number: string;
+    external_reference?: string | null;
     created_at: string;
     total_amount: number;
     deposit_amount: number | null;
@@ -1520,7 +1522,10 @@ export default function BookingDetailPage() {
 
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8 flex items-center justify-between">
-          <PageTitle title={`Boeking #${booking.booking_number}`} className="mb-0" />
+          <div className="flex items-center gap-3">
+            <PageTitle title={`Boeking #${booking.booking_number}`} className="mb-0" />
+            <BookingReferenceBadge reference={booking.external_reference} />
+          </div>
         </div>
 
         <MainBookerCard booking={booking} />

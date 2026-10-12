@@ -5,6 +5,14 @@ import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 import {
+  isBancontactEnabled,
+  isCashEnabled,
+  isCreditCardEnabled,
+  isIdealEnabled,
+  type PaymentProviders,
+} from '@/lib/utils/payment-provider-enablement';
+
+import {
   DT_ASSETS,
   DT_CHECKOUT_CARD_CLASS,
   DT_CHECKOUT_CARD_SHADOW,
@@ -12,14 +20,6 @@ import {
 } from './DemoTravelTheme';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
-
-import {
-  isBancontactEnabled,
-  isCashEnabled,
-  isCreditCardEnabled,
-  isIdealEnabled,
-  type PaymentProviders,
-} from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
 
 export interface DemoTravelPaymentProps {
   paymentProviders: PaymentProviders;
@@ -40,7 +40,7 @@ interface PaymentLogo {
   height: number;
 }
 
-interface PaymentMethod {
+export interface PaymentMethod {
   value: string;
   label: string;
   logos: PaymentLogo[];
@@ -49,7 +49,11 @@ interface PaymentMethod {
 // The reference shows the Mollie gateway's vector logos (card #229): the
 // 30px PNGs blurred at 2x and their raster edges collided when stacked.
 // Paying in cash has no logo on the reference.
-const PAYMENT_METHODS: Array<{
+//
+// Exported (with listEnabledMethods/PaymentMethodRow below) so the
+// booking-failed retry page (card #270) renders an identical payment-method
+// list instead of redefining the method/logo catalog a second time.
+export const PAYMENT_METHODS: Array<{
   isEnabled: (providers: PaymentProviders) => boolean;
   method: PaymentMethod;
 }> = [
@@ -88,10 +92,17 @@ const PAYMENT_METHODS: Array<{
   },
 ];
 
-function listEnabledMethods(providers: PaymentProviders): PaymentMethod[] {
+export function listEnabledMethods(providers: PaymentProviders): PaymentMethod[] {
   return PAYMENT_METHODS.filter(({ isEnabled }) => isEnabled(providers)).map(
     ({ method }) => method,
   );
+}
+
+// Label lookup independent of what the org currently has enabled — used by
+// the booking-failed retry page to show the booking's original payment
+// method even if the org later turned that provider off.
+export function getPaymentMethodLabel(value: string): string | null {
+  return PAYMENT_METHODS.find(({ method }) => method.value === value)?.method.label ?? null;
 }
 
 // The reference checkout has no consent checkbox (cards #226/#227): the
@@ -116,7 +127,7 @@ function useCheckoutDefaults(props: DemoTravelPaymentProps, methods: PaymentMeth
 // 18px / 500 dark, 22px row pitch. The logo floats right at 24px tall and
 // starts 2px above the row so it ends flush with the row's bottom, with a
 // 9px gap before it.
-function PaymentMethodRow({
+export function PaymentMethodRow({
   method,
   checked,
   onSelect,

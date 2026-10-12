@@ -11,13 +11,28 @@ let authUser: { id: string } | null = null;
 let userRows: UserRow[] = [];
 let tripOrganizationId: string | null = null;
 let accommodationTripId: string | null = null;
+// What `current_acting_org_id` answers for the caller's session (card #281).
+let actingOrgRpcResult: { data: string | null; error: { code: string } | null } = {
+  data: null,
+  error: null,
+};
+const actingOrgRpc = vi.fn(async () => actingOrgRpcResult);
 
-vi.mock('@/lib/supabase/server', () => ({
-  createSupabaseServerClient: vi.fn(async () => ({
+function makeUserSessionClient() {
+  return {
     auth: {
       getUser: vi.fn(async () => ({ data: { user: authUser }, error: null })),
     },
-  })),
+    rpc: actingOrgRpc,
+  };
+}
+
+vi.mock('@/lib/supabase/server', () => ({
+  createSupabaseServerClient: vi.fn(async () => makeUserSessionClient()),
+}));
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => makeUserSessionClient()),
 }));
 
 function matchUserRows(filters: Record<string, unknown>): UserRow[] {
@@ -57,7 +72,7 @@ function makeUsersChain() {
       return { data: matches[0], error: null };
     },
     // Awaiting the chain directly (no single/maybeSingle) returns all matches —
-    // this backs fetchAllDbUserRows used by assertOrganizerOrAdminSession.
+    // this backs fetchAllDbUserRows used by assertOrganizerSession.
     then: (resolve: (value: { data: UserRow[]; error: null }) => unknown) =>
       resolve({ data: matchUserRows(filters), error: null }),
   };
@@ -123,6 +138,7 @@ beforeEach(() => {
   userRows = [];
   tripOrganizationId = null;
   accommodationTripId = null;
+  actingOrgRpcResult = { data: null, error: null };
 });
 
 afterEach(() => {
@@ -179,17 +195,32 @@ describe('assertTripOwnership', () => {
     await expect(assertTripOwnership(TRIP_ID)).rejects.toBeInstanceOf(TripNotFoundOrForbidden);
   });
 
-  it('returns admin without checking the trip organisation', async () => {
-    const { assertTripOwnership } = await import('@/lib/services/trip/trip-auth-guard');
+  // Card #281: without an org grant an admin gets nothing on the platform.
+  it('throws for an admin on a trip in another org', async () => {
+    const { assertTripOwnership, TripNotFoundOrForbidden } =
+      await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
       { id: 'admin-row', role: ['admin'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
     ];
-    const UNRELATED_ORG = '00000000-0000-0000-0000-0000000000cc';
-    tripOrganizationId = UNRELATED_ORG;
+    tripOrganizationId = '00000000-0000-0000-0000-0000000000cc';
 
-    const result = await assertTripOwnership(TRIP_ID);
+    await expect(assertTripOwnership(TRIP_ID)).rejects.toBeInstanceOf(TripNotFoundOrForbidden);
+  });
 
-    expect(result.role).toContain('admin');
+  it('throws for an admin + organizer on a trip in their own org', async () => {
+    const { assertTripOwnership, TripNotFoundOrForbidden } =
+      await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      {
+        id: 'dual-row',
+        role: ['admin', 'organizer'],
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+    ];
+    tripOrganizationId = ORG_A;
+
+    await expect(assertTripOwnership(TRIP_ID)).rejects.toBeInstanceOf(TripNotFoundOrForbidden);
   });
 });
 
@@ -204,17 +235,27 @@ describe('assertOrgMembership', () => {
 
     expect(result.organizationId).toBe(ORG_A);
     expect(result.dbUserId).toBe('user-row-a');
+    expect(result.actorId).toBe('user-row-a');
   });
 
-  it('lets a global admin into any org', async () => {
+  it('throws 403 for an admin, even in their own org', async () => {
     const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
       { id: 'admin-row', role: ['admin'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
     ];
 
-    const result = await assertOrgMembership(ORG_B);
+    await expect(assertOrgMembership(ORG_A)).rejects.toMatchObject({ status: 403 });
+    await expect(assertOrgMembership(ORG_B)).rejects.toMatchObject({ status: 403 });
+  });
 
-    expect(result.role).toContain('admin');
+  it('throws 403 for an organizer whose account holds admin on another org row', async () => {
+    const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'org-row', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      { id: 'admin-row', role: ['admin'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+    ];
+
+    await expect(assertOrgMembership(ORG_A)).rejects.toMatchObject({ status: 403 });
   });
 
   it('throws 403 when the caller is an organisator in a different org', async () => {
@@ -247,33 +288,57 @@ describe('assertOrgMembership', () => {
   });
 });
 
-describe('assertOrganizerOrAdminSession', () => {
+describe('assertOrganizerSession', () => {
   it('returns an organizer row when the caller is staff in some org', async () => {
-    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
       { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
       { id: 'org-row', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
     ];
 
-    const result = await assertOrganizerOrAdminSession();
+    const result = await assertOrganizerSession();
 
     expect(result.dbUserId).toBe('org-row');
+    expect(result.actorId).toBe('org-row');
+  });
+
+  it('throws 403 for an admin + organizer session', async () => {
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      {
+        id: 'dual-row',
+        role: ['admin', 'organizer'],
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+    ];
+
+    await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('throws 403 for an admin-only session', async () => {
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'admin-row', role: ['admin'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+
+    await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 403 });
   });
 
   it('throws 403 for a pilgrim-only session', async () => {
-    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
       { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
     ];
 
-    await expect(assertOrganizerOrAdminSession()).rejects.toMatchObject({ status: 403 });
+    await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 403 });
   });
 
   it('throws 401 when there is no session', async () => {
-    const { assertOrganizerOrAdminSession } = await import('@/lib/services/trip/trip-auth-guard');
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     authUser = null;
 
-    await expect(assertOrganizerOrAdminSession()).rejects.toMatchObject({ status: 401 });
+    await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 401 });
   });
 });
 
@@ -315,6 +380,183 @@ describe('assertAccommodationOwnership', () => {
 
     await expect(assertAccommodationOwnership(ACCOMMODATION_ID)).rejects.toMatchObject({
       status: 403,
+    });
+  });
+
+  it('returns the caller when the accommodation belongs to the expected trip', async () => {
+    const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+    accommodationTripId = TRIP_ID;
+    tripOrganizationId = ORG_A;
+
+    const result = await assertAccommodationOwnership(ACCOMMODATION_ID, TRIP_ID);
+
+    expect(result.actorId).toBe('user-row-a');
+  });
+
+  it('throws 403 when the accommodation belongs to another trip than expected', async () => {
+    const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+    accommodationTripId = TRIP_ID;
+    tripOrganizationId = ORG_A;
+
+    await expect(
+      assertAccommodationOwnership(ACCOMMODATION_ID, '00000000-0000-0000-0000-00000000cccc'),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('guardOrganizer (bearer token)', () => {
+  const BEARER = 'Bearer test-token';
+
+  it('returns the organizer for an organizer token', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [
+      { id: 'org-row', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+    ];
+
+    const result = await guardOrganizer(BEARER);
+
+    expect(result.status).toBe(200);
+    expect(result.user?.dbUserId).toBe('org-row');
+    expect(result.user?.actorId).toBe('org-row');
+  });
+
+  it.each([[['admin']], [['admin', 'organizer']]])('answers 403 for %j', async (role) => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [{ id: 'row', role, organization_id: ORG_A, auth_user_id: AUTH_USER_ID }];
+
+    const result = await guardOrganizer(BEARER);
+
+    expect(result.status).toBe(403);
+    expect(result.user).toBeNull();
+  });
+
+  it('answers 401 without a bearer token', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+
+    const result = await guardOrganizer(null);
+
+    expect(result.status).toBe(401);
+  });
+});
+
+// Card #281: an admin acts as organizer of exactly the org its grant covers.
+describe('admin acting as organizer through an org grant', () => {
+  const ADMIN_ROW: UserRow = {
+    id: 'admin-row',
+    role: ['admin'],
+    organization_id: null as unknown as string,
+    auth_user_id: AUTH_USER_ID,
+  };
+
+  function grantFor(organizationId: string) {
+    userRows = [ADMIN_ROW];
+    actingOrgRpcResult = { data: organizationId, error: null };
+  }
+
+  it('assertOrgMembership returns the synthetic organizer for the granted org', async () => {
+    const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+
+    await expect(assertOrgMembership(ORG_A)).resolves.toEqual({
+      authUserId: AUTH_USER_ID,
+      dbUserId: 'admin-row',
+      role: ['organizer'],
+      organizationId: ORG_A,
+      actorId: null,
+    });
+    expect(actingOrgRpc).toHaveBeenCalledWith('current_acting_org_id');
+  });
+
+  it('assertOrgMembership answers 403 for another org', async () => {
+    const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+
+    await expect(assertOrgMembership(ORG_B)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('assertOrgMembership answers 403 when the grant RPC errors', async () => {
+    const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [ADMIN_ROW];
+    actingOrgRpcResult = { data: ORG_A, error: { code: '500' } };
+
+    await expect(assertOrgMembership(ORG_A)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('assertTripOwnership accepts a trip of the granted org', async () => {
+    const { assertTripOwnership } = await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+    tripOrganizationId = ORG_A;
+
+    const result = await assertTripOwnership(TRIP_ID);
+
+    expect(result).toMatchObject({ dbUserId: 'admin-row', organizationId: ORG_A, actorId: null });
+  });
+
+  it('assertTripOwnership rejects a trip of another org', async () => {
+    const { assertTripOwnership, TripNotFoundOrForbidden } =
+      await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+    tripOrganizationId = ORG_B;
+
+    await expect(assertTripOwnership(TRIP_ID)).rejects.toBeInstanceOf(TripNotFoundOrForbidden);
+  });
+
+  it('assertAccommodationOwnership rejects an accommodation of another org', async () => {
+    const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+    accommodationTripId = TRIP_ID;
+    tripOrganizationId = ORG_B;
+
+    await expect(assertAccommodationOwnership('acc-1')).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('assertOrganizerSession returns the synthetic organizer', async () => {
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+
+    const result = await assertOrganizerSession();
+
+    expect(result).toMatchObject({ dbUserId: 'admin-row', role: ['organizer'], actorId: null });
+    expect(result.organizationId).toBe(ORG_A);
+  });
+
+  it('assertOrganizerSession answers 403 without a grant', async () => {
+    const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows = [ADMIN_ROW];
+
+    await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('guardOrganizer returns 200 with the synthetic organizer', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+
+    const result = await guardOrganizer('Bearer test-token');
+
+    expect(result.status).toBe(200);
+    expect(result.user).toMatchObject({
+      dbUserId: 'admin-row',
+      role: ['organizer'],
+      organizationId: ORG_A,
+      actorId: null,
+    });
+  });
+
+  it('guardOrganizer sends the caller token so the grant RPC runs as the caller', async () => {
+    const { createClient } = await import('@supabase/supabase-js');
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+    grantFor(ORG_A);
+
+    await guardOrganizer('Bearer test-token');
+
+    expect(vi.mocked(createClient).mock.calls.at(-1)?.[2]).toEqual({
+      global: { headers: { Authorization: 'Bearer test-token' } },
     });
   });
 });

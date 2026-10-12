@@ -9,8 +9,6 @@ import { supabase } from '@/lib/supabase/client';
 import type { OrganizationFormData, OrganizerFormData } from '@/lib/types';
 import type { QueryClient } from '@tanstack/react-query';
 
-type PeriodType = 'day' | 'week' | 'month' | 'year';
-
 interface CanAddResponse {
   canAdd: boolean;
   reason?: string;
@@ -52,39 +50,12 @@ function invalidateOrganizerScopes(queryClient: QueryClient, organizationId: str
 
 // ── Queries ──────────────────────────────────────────────────────────────────
 
-/** All organizations (admin list). */
-export function useOrganizations() {
-  return useQuery({
-    queryKey: queryKeys.organizations.list(),
-    queryFn: () => organizationService.getAll(),
-    staleTime: staleTimes.standard,
-  });
-}
-
 /** Single organization by id. */
 export function useOrganization(organizationId: string | null) {
   return useQuery({
     queryKey: queryKeys.organizations.detail(organizationId ?? ''),
     queryFn: () => organizationService.getById(organizationId as string),
     enabled: !!organizationId,
-    staleTime: staleTimes.standard,
-  });
-}
-
-/** Count of active organizations (admin dashboard KPI). */
-export function useActiveOrganizationCount() {
-  return useQuery({
-    queryKey: [...queryKeys.organizations.root, 'active-count'],
-    queryFn: () => organizationService.getActiveCount(),
-    staleTime: staleTimes.standard,
-  });
-}
-
-/** Organization signup activity series (admin dashboard chart). */
-export function useOrganizationActivity(periods?: number, periodType?: PeriodType) {
-  return useQuery({
-    queryKey: [...queryKeys.organizations.root, 'activity', periods ?? null, periodType ?? null],
-    queryFn: () => organizationService.getActivityData(periods, periodType),
     staleTime: staleTimes.standard,
   });
 }
@@ -136,7 +107,7 @@ interface UpdateOrganizationVars {
   formData: Partial<OrganizationFormData>;
 }
 
-/** Update an organization (organizer self-service + admin). */
+/** Update an organization (organizer self-service). */
 export function useUpdateOrganization() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -144,74 +115,7 @@ export function useUpdateOrganization() {
       organizationService.update(organizationId, formData),
     onSuccess: (_data, { organizationId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.organizations.detail(organizationId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.organizations.list() });
       queryClient.invalidateQueries({ queryKey: queryKeys.session.root });
-    },
-  });
-}
-
-/** Delete an organization (admin). */
-export function useDeleteOrganization() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (organizationId: string) =>
-      requestDelete(`/api/admin/organisaties/${organizationId}`),
-    onSuccess: (_data, organizationId) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.organizations.root });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.organizers.byOrganization(organizationId),
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.root });
-    },
-  });
-}
-
-interface CreateOrganizationVars {
-  organizationData: OrganizationFormData;
-  organizersData: OrganizerFormData[];
-}
-
-interface CreateOrganizationResult {
-  organizationId: string;
-}
-
-const CREATE_ORGANIZATION_ERROR = 'Er is een fout opgetreden bij het opslaan van de organisatie.';
-
-// Creation runs on the server route so the privileged writes use the
-// service-role admin client and the enforced organizer-limit check; the
-// browser never holds those keys. created_by is derived from the session
-// server-side, so it is intentionally not sent from here.
-async function postCreateOrganization({
-  organizationData,
-  organizersData,
-}: CreateOrganizationVars): Promise<CreateOrganizationResult> {
-  const response = await fetch('/api/admin/organisaties', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ organization: organizationData, organizers: organizersData }),
-  });
-
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(
-      response.status === 422 && body?.error ? body.error : CREATE_ORGANIZATION_ERROR,
-    );
-  }
-
-  return (await response.json()) as CreateOrganizationResult;
-}
-
-/** Create an organization together with its organizers + auth users (admin). */
-export function useCreateOrganizationWithOrganizers() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: postCreateOrganization,
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.organizations.root });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.organizers.byOrganization(result.organizationId),
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.root });
     },
   });
 }
@@ -256,7 +160,7 @@ interface DeleteOrganizerVars {
   organizationId: string;
 }
 
-/** Delete an organizer (admin). */
+/** Delete an organizer. */
 export function useDeleteOrganizer() {
   const queryClient = useQueryClient();
   return useMutation({

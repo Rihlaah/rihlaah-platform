@@ -561,7 +561,7 @@ export function useRoomManagement(): {
     setIsAssigningRooms(true);
     setError('');
     try {
-      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId, user.id]);
+      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId]);
       if (result.success) {
         if (typeof window !== 'undefined') {
           sessionStorage.removeItem('roomRemovalLog');

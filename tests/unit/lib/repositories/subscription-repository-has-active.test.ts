@@ -83,8 +83,8 @@ describe('TC-ADMIN-05: hasActiveSubscription for an expired subscription', () =>
   it('returns false without touching the organization row directly', async () => {
     // NOTE (finding): the test-plan expects hasActiveSubscription() itself to
     // deactivate the *organization*, matching `deactivateOrganizationIfActive`.
-    // In the real implementation that only happens as a follow-up step inside
-    // organizationSubscriptionService.create()/update() — hasActiveSubscription()
+    // That only ever happened as a follow-up step of the subscription
+    // create/update writes (now in rihlaah-admin) — hasActiveSubscription()
     // on its own only ever touches organization_subscriptions, never
     // `organizations`. Calling it directly (as this test does, and as a cron
     // job or read path might) does not deactivate the organization.

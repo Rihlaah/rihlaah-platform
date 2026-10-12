@@ -85,6 +85,8 @@ export interface GuardedRoute {
   /** Minimal body/form the route parses before it reaches its guard. */
   body?: Record<string, unknown>;
   form?: Record<string, string | FormFile>;
+  /** Extra headers (e.g. x-organization-id) a header-scoped route needs. */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -98,7 +100,7 @@ export async function callRoute(
   route: GuardedRoute,
   cookie: string,
 ): Promise<number> {
-  const headers: Record<string, string> = cookie ? { cookie } : {};
+  const headers: Record<string, string> = { ...route.headers, ...(cookie ? { cookie } : {}) };
   const options: Parameters<APIRequestContext['fetch']>[1] = { method: route.method, headers };
   if (route.form) {
     options.multipart = route.form;

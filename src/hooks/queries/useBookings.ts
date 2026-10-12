@@ -13,6 +13,7 @@ import type { QueryClient } from '@tanstack/react-query';
 interface BookingListItem {
   id: string;
   booking_number: string;
+  external_reference?: string | null;
   booking_status: string;
   payment_status: string;
   created_at: string;

@@ -228,7 +228,7 @@ export function useUpdateGuide() {
   });
 }
 
-/** Delete a guide; also touches groups and admin users. */
+/** Delete a guide; also touches groups. */
 export function useDeleteGuide() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -237,7 +237,6 @@ export function useDeleteGuide() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.guides.root }),
         queryClient.invalidateQueries({ queryKey: queryKeys.groups.root }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.adminUsers.root }),
       ]),
   });
 }

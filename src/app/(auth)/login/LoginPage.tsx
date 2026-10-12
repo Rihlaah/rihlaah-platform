@@ -19,6 +19,18 @@ interface LoginFormViewProps {
   onSubmit: (event: React.FormEvent) => Promise<void>;
 }
 
+function LoginMessages({ state }: { state: LoginState }) {
+  return (
+    <>
+      {state.error && (
+        <div className="text-lg-custom rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">
+          {state.error}
+        </div>
+      )}
+    </>
+  );
+}
+
 function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: LoginFormViewProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
@@ -27,11 +39,7 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
           <Logo size="2xl" showTagline={true} />
         </div>
         <form onSubmit={onSubmit} className="space-y-6">
-          {state.error && (
-            <div className="text-lg-custom rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">
-              {state.error}
-            </div>
-          )}
+          <LoginMessages state={state} />
           <input
             type="email"
             value={state.email}

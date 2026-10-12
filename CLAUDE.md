@@ -25,10 +25,9 @@ src/
   app/                     # Next.js App Router
     (auth)/                # login, signup, forgot/reset password
     (public)/              # booking flow, payment pages
-    api/                   # 20+ route groups: booking/, auth/, admin/,
-                           # cron/, internal/, organizer/, webhooks/, ...
-    dashboard/admin/       # admin panel
-    dashboard/organisator/ # organizer panel
+    api/                   # 20+ route groups: booking/, auth/, cron/,
+                           # internal/, organizer/, webhooks/, ...
+    dashboard/organisator/ # organizer panel (admin lives in rihlaah-admin)
   components/              # ui/ (shadcn), booking/, dashboard/, ...
   emails/                  # React Email templates
   hooks/                   # React hooks
@@ -107,8 +106,31 @@ Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`,
 `NEXT_PUBLIC_SITE_URL`.
 
+Optional: `NEXT_PUBLIC_ADMIN_URL` — the admin app (rihlaah-admin) host for
+this environment. The login page links to it when an admin account is turned
+away; without it the link is hidden. `next.config.ts` also redirects old
+`/dashboard/admin/*` bookmarks (307) to `${NEXT_PUBLIC_ADMIN_URL}/dashboard`,
+or to `/dashboard` when it is unset at build time — it is read at build time,
+so changing it needs a redeploy.
+
 Never use a fallback for a secret (`process.env.X || 'default'`). Throw if
 missing. Public `NEXT_PUBLIC_*` may have fallbacks.
+
+## Platform Access Policy
+
+`resolvePlatformAccess` in `src/lib/auth/platform-access.ts` is the single
+rule for who may use the platform. Since card #281 an account holding
+`admin` — also `admin` + `organizer` — is allowed only through an
+`admin_org_sessions` grant: it picks one organization at
+`/select-organization` and then acts as that org's organizer. Without a grant
+the middleware lets it reach only the picker and `/api/admin-org-session*`.
+The grant is read with the caller's own session client
+(`current_acting_org_id`), never the service-role client:
+`src/lib/auth/acting-context.ts` resolves it for the shared guards
+(`trip-auth-guard.ts`, both `organizer-auth.ts`) and
+`src/lib/auth/organizer-caller.ts` for services that resolve the caller's own
+`users` row. `canActAsOrganizer` still grants nothing to `admin`; an admin
+row never becomes an organizer outside the grant path.
 
 ## CI / Deployment
 

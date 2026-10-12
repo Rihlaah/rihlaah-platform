@@ -148,6 +148,22 @@ describe('performAutomaticRoomAssignment', () => {
     expect(updateGenderTypeMock).toHaveBeenCalledWith({ gender_type: 'Female' }, 'room-1');
   });
 
+  it('stores the given assigned_by on every assignment', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ assigned_by: unknown }>;
+    expect(inserted.every((row) => row.assigned_by === 'user-1')).toBe(true);
+  });
+
+  // Card #281: an admin acting through an org grant is never stored as actor.
+  it('stores a null assigned_by when no actor may be recorded', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, null);
+
+    const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ assigned_by: unknown }>;
+    expect(inserted.length).toBeGreaterThan(0);
+    expect(inserted.every((row) => row.assigned_by === null)).toBe(true);
+  });
+
   it('reads the stored places per room type instead of parsing room type names', async () => {
     await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
 

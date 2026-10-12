@@ -11,12 +11,12 @@ import type * as TripAuthGuard from '@/lib/services/trip/trip-auth-guard';
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test-project.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 
-const assertOrganizerOrAdminSessionMock = vi.fn();
+const assertOrganizerSessionMock = vi.fn();
 vi.mock('@/lib/services/trip/trip-auth-guard', async () => {
   const actual = await vi.importActual<typeof TripAuthGuard>('@/lib/services/trip/trip-auth-guard');
   return {
     ...actual,
-    assertOrganizerOrAdminSession: assertOrganizerOrAdminSessionMock,
+    assertOrganizerSession: assertOrganizerSessionMock,
   };
 });
 
@@ -38,7 +38,7 @@ function buildRequest(): NextRequest {
 }
 
 beforeEach(() => {
-  assertOrganizerOrAdminSessionMock.mockReset();
+  assertOrganizerSessionMock.mockReset();
   uploadNoteAttachmentMock.mockReset();
 });
 
@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe('POST /api/upload/note-attachment', () => {
   it('rejects a pilgrim-only session (403) and never uploads the attachment', async () => {
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
 
     const response = await POST(buildRequest());
     const body = (await response.json()) as { error?: string };
@@ -59,7 +59,7 @@ describe('POST /api/upload/note-attachment', () => {
   });
 
   it('uploads the attachment for an authenticated organizer/admin (happy path)', async () => {
-    assertOrganizerOrAdminSessionMock.mockResolvedValue({
+    assertOrganizerSessionMock.mockResolvedValue({
       authUserId: 'auth-1',
       dbUserId: 'db-1',
       role: ['organizer'],

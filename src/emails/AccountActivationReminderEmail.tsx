@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
+import { AppDownloadBadges, resolveEmailAssetsBaseUrl } from './AppDownloadBadges';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -88,6 +89,11 @@ export const AccountActivationReminderEmail = ({
         <Text style={styles.greeting}>Beste {firstName},</Text>
         <UrgencyMessage tripName={tripName} daysUntilTrip={daysUntilTrip} />
       </Section>
+
+      <AppDownloadBadges
+        assetBaseUrl={resolveEmailAssetsBaseUrl()}
+        title="Heb je de Rihlaah app al gedownload?"
+      />
 
       <WhyLoginSection />
 

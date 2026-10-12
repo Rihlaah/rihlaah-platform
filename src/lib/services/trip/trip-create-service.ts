@@ -1,7 +1,8 @@
+import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -107,17 +108,16 @@ async function createDefaultTripSettings(organizationId: string): Promise<TripDe
 async function checkTripLimitForOrganization(
   organizationId: string,
 ): Promise<TripLimitError | null> {
-  const { count, error: countError } = await getSupabaseAdmin()
+  const { data: organizationTrips, error: countError } = await getSupabaseAdmin()
     .from('trips')
-    .select('id', { count: 'exact', head: true })
-    .eq('organization_id', organizationId)
-    .in('status', ['on_trip', 'planned']);
+    .select('start_date, end_date')
+    .eq('organization_id', organizationId);
 
   if (countError) {
     return null;
   }
 
-  const activeTripsCount = count ?? 0;
+  const activeTripsCount = countNonArchivedTrips(organizationTrips ?? []);
 
   try {
     const limits = await subscriptionPlanService.getLimitsForOrganizationAdmin(organizationId);
@@ -194,7 +194,7 @@ export async function createTrip(params: {
 }): Promise<CreateTripResult> {
   const { authHeader, organizationId, formData } = params;
 
-  const authResult = await guardOrganizerOrAdmin(authHeader);
+  const authResult = await guardOrganizer(authHeader);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ActingContextModule from '@/lib/auth/acting-context';
+import type { ActingContext } from '@/lib/auth/acting-context';
+
 interface UserRow {
   id: string;
   organization_id: string;
@@ -9,6 +12,12 @@ interface UserRow {
 
 let authUser: { id: string } | null = null;
 let userRows: UserRow[] = [];
+let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
+
+vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof ActingContextModule>()),
+  resolveActingContext: async () => actingContext,
+}));
 const updateMock = vi.fn(() => ({ eq: () => Promise.resolve({ error: null }) }));
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -67,6 +76,7 @@ beforeEach(() => {
     },
   ];
   updateMock.mockClear();
+  actingContext = { kind: 'organizer', roles: ['organizer'] };
 });
 
 afterEach(() => {
@@ -88,7 +98,9 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it('still allows an admin to update a pilgrim in another organisation', async () => {
+  // Card #281: an admin without an org grant gets nothing on the platform.
+  it('refuses an admin updating a pilgrim in another organisation', async () => {
+    actingContext = { kind: 'admin-no-grant' };
     authUser = { id: 'auth-admin' };
     userRows.push({
       id: 'user-admin',
@@ -102,13 +114,14 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
 
     const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
 
-    expect(result.success).toBe(true);
-    expect(updateMock).toHaveBeenCalled();
+    expect(result.success).toBe(false);
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
-  // role is a text[]; an account can hold both. The organizer-scoped guard
-  // must not shut an admin out of other organisations.
-  it('still allows an admin who also holds the organizer role across organisations', async () => {
+  // role is a text[]; an account can hold both. Holding admin means acting
+  // only through an org grant, even for its own organization's pilgrims.
+  it('refuses an admin who also holds the organizer role', async () => {
+    actingContext = { kind: 'admin-no-grant' };
     authUser = { id: 'auth-admin-organizer' };
     userRows.push({
       id: 'user-admin-organizer',
@@ -122,8 +135,36 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
 
     const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
 
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('gebruikersprofiel');
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('allows an admin to update a pilgrim of the org it acts for', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_B, adminUserId: 'user-admin' };
+    authUser = { id: 'auth-admin' };
+
+    const { updatePilgrimUserStatus } =
+      await import('@/lib/services/pilgrim/update-status-service');
+
+    const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
+
     expect(result.success).toBe(true);
     expect(updateMock).toHaveBeenCalled();
+  });
+
+  it('refuses an admin updating a pilgrim outside the org it acts for', async () => {
+    actingContext = { kind: 'admin-as-org', organizationId: ORG_A, adminUserId: 'user-admin' };
+    authUser = { id: 'auth-admin' };
+
+    const { updatePilgrimUserStatus } =
+      await import('@/lib/services/pilgrim/update-status-service');
+
+    const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
+
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('andere organisaties');
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
   it('allows an organizer to update a pilgrim within their own organisation', async () => {
@@ -143,7 +184,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
     expect(updateMock).toHaveBeenCalled();
   });
 
-  it('rejects a caller with neither organizer nor admin role', async () => {
+  it('rejects a caller without the organizer role', async () => {
     authUser = { id: 'auth-plain-pilgrim' };
     userRows.push({
       id: 'user-plain-pilgrim',
@@ -158,7 +199,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
     const result = await updatePilgrimUserStatus('user-org-b-pilgrim', 'inactive');
 
     expect(result.success).toBe(false);
-    expect(result.message).toContain('Alleen organisatoren en admins');
+    expect(result.message).toContain('Alleen organisatoren mogen');
     expect(updateMock).not.toHaveBeenCalled();
   });
 });

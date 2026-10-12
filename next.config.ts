@@ -1,3 +1,4 @@
+import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
 import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
 import type { NextConfig } from 'next';
@@ -61,6 +62,10 @@ const nextConfig: NextConfig = {
       // already requires a redeploy (docs/features/CUSTOM_BOOKING_DOMAINS.md).
       allowedOrigins: bookingServerActionOrigins(),
     },
+  },
+  async redirects() {
+    // Card #279: the admin area lives in rihlaah-admin now.
+    return adminAreaRedirects(process.env.NEXT_PUBLIC_ADMIN_URL);
   },
   async headers() {
     return [

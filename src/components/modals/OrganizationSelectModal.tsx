@@ -16,7 +16,6 @@ interface OrganizationSelectModalProps {
 }
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
-  admin: 'Admin',
   organizer: 'Organizer',
   guide: 'Begeleider',
   pilgrim: 'Pelgrim',
@@ -30,11 +29,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 function resolveActiveWebRole(role: string[] | string): string | null {
   const roles = Array.isArray(role) ? role : [role];
-  const webRoles = filterWebAccessibleRoles(roles);
-  if (webRoles.includes('admin')) {
-    return 'admin';
-  }
-  return getPrimaryRole(webRoles);
+  return getPrimaryRole(filterWebAccessibleRoles(roles));
 }
 
 function RoleBadge({ role, isActive }: { role: string; isActive: boolean }) {
