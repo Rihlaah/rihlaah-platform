@@ -132,6 +132,11 @@ test.describe
       '#281 migrations already deployed there.',
   );
 
+  // Each test runs up to two full browser logins (admin + the org's own organizer)
+  // against the CI dev server, which takes ~27s on a warm run -- too close to the
+  // default 30s budget.
+  test.describe.configure({ timeout: 90_000 });
+
   const adminCredentials = {
     email: `e2e-card281-admin-${Date.now()}@example.com`,
     password: generateStrongPassword(),
