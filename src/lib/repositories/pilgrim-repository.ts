@@ -19,7 +19,8 @@ interface PilgrimDocument {
 interface PilgrimNote {
   id: string;
   pilgrim_id: string;
-  user_id: string;
+  // null means the note was written by the system, not a missing join.
+  user_id: string | null;
   note_text: string;
   contact_method: string;
   contact_reason?: string | null;
@@ -170,6 +171,9 @@ function normalizeAttachmentUrls(note: PilgrimNote): string[] {
 }
 
 function formatNoteName(note: PilgrimNote): string {
+  if (note.user_id === null) {
+    return 'Systeem';
+  }
   return note.user ? `${note.user.first_name} ${note.user.last_name}` : 'Onbekende gebruiker';
 }
 

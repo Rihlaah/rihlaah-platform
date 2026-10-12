@@ -150,7 +150,12 @@ async function fetchUpdatedNote(noteId: string): Promise<UpdatedNoteResult> {
   return { ...data, attachment_urls: attachmentUrls, user_name: userName };
 }
 
+// A null user_id means the note was written by the system, not a missing join.
 function resolveUserName(note: Record<string, unknown>): string {
+  if (note.user_id === null) {
+    return 'Systeem';
+  }
+
   const defaultName = 'Onbekende gebruiker';
   const user = Array.isArray(note.user) ? note.user[0] : note.user;
 
