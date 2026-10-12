@@ -37,7 +37,8 @@ interface DeleteNoteInput {
 interface NoteWithAuthor {
   [key: string]: unknown;
   author_name: string;
-  author_id: string;
+  /** The stored author: null for a note an admin wrote through an org grant. */
+  author_id: string | null;
 }
 
 // -----------------------------------------------------------
@@ -209,7 +210,7 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { dbUserId, organizationId } = await authenticateOrganizer(
+  const { actorId, organizationId } = await authenticateOrganizer(
     input.authHeader,
     input.organizationId,
   );
@@ -223,7 +224,7 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
     .from('booking_notes')
     .insert({
       booking_id: input.bookingId,
-      user_id: dbUserId,
+      user_id: actorId,
       note_text: input.noteText,
       attachments: input.attachments,
     })
@@ -242,7 +243,7 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
   return {
     ...data,
     author_name: extractAuthorName(data.user, data.user_id),
-    author_id: dbUserId,
+    author_id: actorId,
   };
 }
 
@@ -251,7 +252,7 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Note ID is required');
   }
 
-  const { dbUserId, organizationId } = await authenticateOrganizer(
+  const { actorId, organizationId } = await authenticateOrganizer(
     input.authHeader,
     input.organizationId,
   );
@@ -283,7 +284,7 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
   return {
     ...updated,
     author_name: extractAuthorName(updated.user, updated.user_id),
-    author_id: dbUserId,
+    author_id: actorId,
   };
 }
 

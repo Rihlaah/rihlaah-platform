@@ -20,6 +20,10 @@ function makeAdminChain(result: QueryResult): Record<string, unknown> {
   chain.select = () => chain;
   chain.eq = () => chain;
   chain.update = () => chain;
+  chain.insert = (payload: unknown) => {
+    insertedPayloads.push(payload);
+    return chain;
+  };
   chain.single = async () => result;
   chain.then = (resolve: (value: QueryResult) => unknown, reject?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
@@ -31,6 +35,7 @@ function makeAdminChain(result: QueryResult): Record<string, unknown> {
 // through it) -- vi.mock is hoisted and module-scoped, so only one factory
 // per path can exist.
 const adminTableQueues: Record<string, QueryResult[]> = {};
+const insertedPayloads: unknown[] = [];
 
 function queueAdminResult(table: string, result: QueryResult): void {
   (adminTableQueues[table] ??= []).push(result);
@@ -68,9 +73,12 @@ beforeEach(() => {
   for (const key of Object.keys(adminTableQueues)) {
     delete adminTableQueues[key];
   }
-  authenticateOrganizerMock
-    .mockReset()
-    .mockResolvedValue({ dbUserId: 'organizer-1', organizationId: 'org-1' });
+  authenticateOrganizerMock.mockReset().mockResolvedValue({
+    dbUserId: 'organizer-1',
+    organizationId: 'org-1',
+    actorId: 'organizer-1',
+  });
+  insertedPayloads.length = 0;
   browserFromMock.mockReset().mockImplementation((table: string) => {
     if (table !== 'pilgrim_notes') {
       throw new Error(`Unexpected table: ${table}`);
@@ -119,6 +127,52 @@ describe('organizer-notes-service.updateNote author attribution', () => {
   it('renders the joined name for a non-null user_id with a resolved join', async () => {
     const result = await runUpdateNote('some-user-id', { first_name: 'Musa', last_name: 'Umrah' });
     expect(result.author_name).toBe('Musa Umrah');
+  });
+});
+
+// Card #281: the platform writes notes with the service-role client, so the
+// DB scrub trigger never sees the admin grant -- the platform itself must
+// store a null author for an admin acting as organizer.
+describe('organizer-notes-service.createNote stored author', () => {
+  async function runCreateNote() {
+    queueAdminResult('bookings', {
+      data: { id: 'booking-1', organization_id: 'org-1' },
+      error: null,
+    });
+    queueAdminResult('booking_notes', {
+      data: { id: 'note-1', note_text: 'hi', user_id: null, user: null },
+      error: null,
+    });
+
+    const { createNote } = await import('@/lib/services/organizer/organizer-notes-service');
+    return createNote({
+      bookingId: 'booking-1',
+      authHeader: 'Bearer token',
+      organizationId: 'org-1',
+      noteText: 'hi',
+      attachments: [],
+    });
+  }
+
+  it('stores user_id null for an admin acting through an org grant', async () => {
+    authenticateOrganizerMock.mockResolvedValue({
+      dbUserId: 'admin-users-row',
+      organizationId: 'org-1',
+      actorId: null,
+      actsViaAdminGrant: true,
+    });
+
+    const result = await runCreateNote();
+
+    expect(insertedPayloads).toEqual([expect.objectContaining({ user_id: null })]);
+    expect(result.author_id).toBeNull();
+  });
+
+  it('stores the organizer users.id for a normal organizer', async () => {
+    const result = await runCreateNote();
+
+    expect(insertedPayloads).toEqual([expect.objectContaining({ user_id: 'organizer-1' })]);
+    expect(result.author_id).toBe('organizer-1');
   });
 });
 
