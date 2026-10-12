@@ -83,23 +83,6 @@ export async function resolveOrganizerCaller(
 }
 
 /**
- * The actor to store for a write whose actor id the client supplied: null
- * while the cookie session belongs to an admin (it may act only through an
- * org grant, and its users.id must never land on org data), else unchanged.
- */
-export async function attributableActorId(clientActorId: string): Promise<string | null> {
-  const userClient = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await userClient.auth.getUser();
-  if (!user) {
-    return clientActorId;
-  }
-  const context = await resolveActingContext(userClient, user.id);
-  return context.kind === 'organizer' ? clientActorId : null;
-}
-
-/**
  * The cookie-session client, but only when its user is `authUserId` — a
  * service that verified the caller another way must never borrow a grant
  * from a different session.
