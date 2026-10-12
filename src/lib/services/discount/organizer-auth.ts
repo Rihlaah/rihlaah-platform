@@ -1,4 +1,4 @@
-import { type ActingContext, resolveActingContext } from '@/lib/auth/acting-context';
+import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -31,7 +31,7 @@ export async function getAuthenticatedOrganizer(
 
 /** An admin is the organizer only of the org its grant covers (card #281). */
 function authorizeAdminOrganizer(
-  context: Exclude<ActingContext, { kind: 'organizer' }>,
+  context: AdminActingContext,
   organizationId: string,
 ): AuthorizedOrganizer | null {
   if (context.kind !== 'admin-as-org' || context.organizationId !== organizationId) {

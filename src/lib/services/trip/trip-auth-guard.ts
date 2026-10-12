@@ -1,11 +1,15 @@
-// eslint-disable-next-line no-restricted-imports -- anon client needed to verify bearer tokens
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { type SupabaseClient } from '@supabase/supabase-js';
 
-import { type ActingContext, actingUserFor, resolveActingContext } from '@/lib/auth/acting-context';
+import {
+  actingUserFor,
+  type AdminActingContext,
+  resolveActingContext,
+} from '@/lib/auth/acting-context';
 import { canActAsOrganizer, resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { hasRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { createBearerUserClient } from '@/lib/supabase/bearer';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export interface AuthenticatedUser {
@@ -19,15 +23,6 @@ export interface AuthGuardResult {
   user: AuthenticatedUser | null;
   error: string | null;
   status: number;
-}
-
-/** Anon-key client that sends the caller's token, so RPCs run as the caller. */
-function createBearerUserClient(token: string): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-  return createClient(url, anonKey, {
-    global: { headers: { Authorization: `${BEARER_PREFIX}${token}` } },
-  });
 }
 
 /** A verified caller plus a Supabase client acting with the caller's session. */
@@ -98,7 +93,7 @@ export async function guardOrganizer(authHeader: string | null): Promise<AuthGua
 }
 
 /** An admin passes only with a grant, as an organizer of the granted org. */
-function guardAdminOrganizer(authUserId: string, context: AdminContext): AuthGuardResult {
+function guardAdminOrganizer(authUserId: string, context: AdminActingContext): AuthGuardResult {
   if (context.kind !== 'admin-as-org') {
     return ORGANIZER_REQUIRED;
   }
@@ -206,8 +201,6 @@ async function fetchTripOrganizationId(tripId: string): Promise<string | null> {
   return data.organization_id;
 }
 
-type AdminContext = Exclude<ActingContext, { kind: 'organizer' }>;
-
 function toAuthenticatedUser(
   authUserId: string,
   dbUser: { id: string; role: string[]; organization_id: string },
@@ -239,7 +232,7 @@ async function resolveOrgMember(
 
 function resolveAdminOrgMember(
   authUserId: string,
-  context: AdminContext,
+  context: AdminActingContext,
   organizationId: string,
 ): AuthenticatedUser | null {
   if (context.kind !== 'admin-as-org' || context.organizationId !== organizationId) {

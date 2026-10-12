@@ -1,9 +1,9 @@
-// eslint-disable-next-line no-restricted-imports -- needed for token-based auth verification (no cookie-based alternative)
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { type SupabaseClient } from '@supabase/supabase-js';
 
-import { type ActingContext, resolveActingContext } from '@/lib/auth/acting-context';
+import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { createBearerUserClient } from '@/lib/supabase/bearer';
 
 import { OrganizerAuthError, OrganizerForbiddenError } from './organizer-service-errors';
 
@@ -20,15 +20,6 @@ function extractBearerToken(authHeader: string | null): string {
     throw new OrganizerAuthError('No authorization token found');
   }
   return authHeader.substring(BEARER_PREFIX_LENGTH);
-}
-
-/** Anon-key client that sends the caller's token, so RPCs run as the caller. */
-function createBearerUserClient(accessToken: string): SupabaseClient {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { headers: { Authorization: `Bearer ${accessToken}` } } },
-  );
 }
 
 async function verifySupabaseUser(
@@ -71,7 +62,7 @@ async function fetchUserOrganization(
  */
 function authenticateAdminOrganizer(
   userId: string,
-  context: Exclude<ActingContext, { kind: 'organizer' }>,
+  context: AdminActingContext,
   requestedOrganizationId?: string | null,
 ): AuthenticatedOrganizer {
   if (context.kind !== 'admin-as-org') {
