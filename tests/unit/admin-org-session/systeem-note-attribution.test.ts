@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Card #281: a note whose user_id is null was written by the system, not by
-// a caller whose users-row join is simply missing -- it renders "Systeem"
-// instead of "Onbekende gebruiker" in all three places that format a note
-// author: organizer-notes-service.ts, pilgrim-repository.ts and
-// pilgrim-note-service.ts.
+// Card #281: a note whose user_id is null was written by a Rihlaah admin
+// acting as organizer, not by a caller whose users-row join is simply
+// missing -- it renders "Administrator" instead of "Onbekende gebruiker" in
+// all three places that format a note author: organizer-notes-service.ts,
+// pilgrim-repository.ts and pilgrim-note-service.ts.
 
 interface QueryResult {
   data: unknown;
@@ -114,9 +114,9 @@ describe('organizer-notes-service.updateNote author attribution', () => {
     });
   }
 
-  it('renders "Systeem" when user_id is null', async () => {
+  it('renders "Administrator" when user_id is null', async () => {
     const result = await runUpdateNote(null, null);
-    expect(result.author_name).toBe('Systeem');
+    expect(result.author_name).toBe('Administrator');
   });
 
   it('renders "Onbekende gebruiker" for a non-null user_id with a missing join', async () => {
@@ -187,8 +187,8 @@ describe('pilgrimService.getNotesByPilgrimId author attribution', () => {
     return (notes[0] as { user_name: string }).user_name;
   }
 
-  it('renders "Systeem" when user_id is null', async () => {
-    expect(await fetchFirstNoteName(null, null)).toBe('Systeem');
+  it('renders "Administrator" when user_id is null', async () => {
+    expect(await fetchFirstNoteName(null, null)).toBe('Administrator');
   });
 
   it('renders "Onbekende gebruiker" for a non-null user_id with a missing join', async () => {
@@ -218,9 +218,9 @@ describe('pilgrim-note-service.updatePilgrimNote author attribution', () => {
     return updatePilgrimNote('note-1', { note_text: 'hi', contact_method: 'Telefoon' });
   }
 
-  it('renders "Systeem" when user_id is null', async () => {
+  it('renders "Administrator" when user_id is null', async () => {
     const result = await runUpdate(null, null);
-    expect(result.user_name).toBe('Systeem');
+    expect(result.user_name).toBe('Administrator');
   });
 
   it('renders "Onbekende gebruiker" for a non-null user_id with a missing join', async () => {
