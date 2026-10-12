@@ -105,7 +105,7 @@ async function wipeExistingAssignmentsForAccommodation(accommodationId: string):
 
 async function persistAssignments(
   assignments: AssignmentResult[],
-  assignedBy: string,
+  assignedBy: string | null,
 ): Promise<void> {
   if (assignments.length === 0) {
     return;
@@ -191,7 +191,8 @@ function buildSuccessOutcome(
 export async function performAutomaticRoomAssignment(
   accommodationId: string,
   tripId: string,
-  assignedBy: string,
+  /** Stored as `assigned_by`; null when an admin acts through an org grant. */
+  assignedBy: string | null,
 ): Promise<RoomAssignmentOutcome> {
   try {
     await wipeExistingAssignmentsForAccommodation(accommodationId);

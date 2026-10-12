@@ -1,5 +1,6 @@
 'use server';
 
+import { attributableActorId } from '@/lib/auth/organizer-caller';
 import { performAutomaticRoomAssignment } from '@/lib/services/room-assignment/room-assignment-service';
 
 export async function runAutomaticRoomAssignment(
@@ -7,5 +8,6 @@ export async function runAutomaticRoomAssignment(
   tripId: string,
   assignedBy: string,
 ) {
-  return performAutomaticRoomAssignment(accommodationId, tripId, assignedBy);
+  const storedAssignedBy = await attributableActorId(assignedBy);
+  return performAutomaticRoomAssignment(accommodationId, tripId, storedAssignedBy);
 }
