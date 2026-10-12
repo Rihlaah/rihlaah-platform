@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { withFunctionRegion } from '@/lib/supabase/function-region';
+
 /**
  * Server-only client for the backend `alert-ingest` Edge Function
  * (card #156 — monitoring, logging & alerting).
@@ -48,7 +50,7 @@ interface AlertIngestPayload {
 
 function getAlertIngestUrl(): string | null {
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return baseUrl ? `${baseUrl}${ALERT_INGEST_PATH}` : null;
+  return baseUrl ? withFunctionRegion(`${baseUrl}${ALERT_INGEST_PATH}`) : null;
 }
 
 function buildAlertPayload(options: SendAlertOptions): AlertIngestPayload {

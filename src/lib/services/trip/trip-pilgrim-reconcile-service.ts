@@ -1,3 +1,5 @@
+import { withFunctionRegion } from '@/lib/supabase/function-region';
+
 const EDGE_FUNCTION_PATH = '/functions/v1/update-pilgrim-status';
 
 function getSupabaseUrl(): string {
@@ -34,7 +36,7 @@ function buildReconcileRequestInit(tripId: string): RequestInit {
  * on the Edge runtime, so this only confirms the run was accepted.
  */
 export async function triggerPilgrimStatusReconciliation(tripId: string): Promise<void> {
-  const url = `${getSupabaseUrl()}${EDGE_FUNCTION_PATH}`;
+  const url = withFunctionRegion(`${getSupabaseUrl()}${EDGE_FUNCTION_PATH}`);
   const response = await fetch(url, buildReconcileRequestInit(tripId));
 
   if (!response.ok) {
