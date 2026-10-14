@@ -789,7 +789,7 @@ function BookingPageWithAnalytics({
 }) {
   return (
     <>
-      {gaMeasurementId && <OrgAnalytics gaId={gaMeasurementId} />}
+      {gaMeasurementId && <OrgAnalytics gaMeasurementId={gaMeasurementId} gtmContainerId={null} />}
       {pageContent}
     </>
   );

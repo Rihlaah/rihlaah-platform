@@ -382,7 +382,9 @@ function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccess
         }}
         maxWidth="max-w-2xl"
       >
-        {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+        {props.gaMeasurementId && (
+          <OrgAnalytics gaMeasurementId={props.gaMeasurementId} gtmContainerId={null} />
+        )}
         <BookingSuccessTracker
           tripId={props.booking.trip_id}
           bookingId={props.booking.id}
@@ -421,7 +423,9 @@ function CustomSuccessLayout({
 }) {
   return (
     <>
-      {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+      {props.gaMeasurementId && (
+        <OrgAnalytics gaMeasurementId={props.gaMeasurementId} gtmContainerId={null} />
+      )}
       <BookingSuccessTracker
         tripId={props.booking.trip_id}
         bookingId={props.booking.id}
