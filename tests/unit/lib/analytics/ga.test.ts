@@ -1,0 +1,83 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { GA4_ECOMMERCE_EVENTS, trackGaEvent } from '@/lib/analytics/ga';
+
+const VIEW_ITEM_PARAMS = {
+  currency: 'EUR',
+  items: [{ item_id: 'hajj-2026', item_name: 'Hajj 2026' }],
+};
+
+afterEach(() => {
+  delete window.gtag;
+  delete window.dataLayer;
+  delete window.__orgAnalyticsTransport;
+});
+
+describe('trackGaEvent in gtag mode', () => {
+  it('forwards the event to gtag unchanged', () => {
+    const gtag = vi.fn();
+    window.gtag = gtag;
+
+    trackGaEvent('view_item', VIEW_ITEM_PARAMS);
+
+    expect(gtag).toHaveBeenCalledWith('event', 'view_item', VIEW_ITEM_PARAMS);
+    expect(window.dataLayer).toBeUndefined();
+  });
+});
+
+describe('trackGaEvent in GTM mode', () => {
+  it.each([...GA4_ECOMMERCE_EVENTS])(
+    'clears the previous ecommerce object, then pushes %s under ecommerce',
+    (eventName) => {
+      window.__orgAnalyticsTransport = 'gtm';
+
+      trackGaEvent(eventName, VIEW_ITEM_PARAMS);
+
+      expect(window.dataLayer).toEqual([
+        { ecommerce: null },
+        { event: eventName, ecommerce: VIEW_ITEM_PARAMS },
+      ]);
+    },
+  );
+
+  it('covers exactly the four GA4 ecommerce events the funnel fires', () => {
+    expect([...GA4_ECOMMERCE_EVENTS].sort()).toEqual(
+      ['add_payment_info', 'begin_checkout', 'purchase', 'view_item'].sort(),
+    );
+  });
+
+  it('pushes non-ecommerce events with their params flattened', () => {
+    window.__orgAnalyticsTransport = 'gtm';
+
+    trackGaEvent('purchase_attempt', { currency: 'EUR', value: 1250 });
+
+    expect(window.dataLayer).toEqual([{ event: 'purchase_attempt', currency: 'EUR', value: 1250 }]);
+  });
+
+  it('appends to a dataLayer the GTM bootstrap already created', () => {
+    window.__orgAnalyticsTransport = 'gtm';
+    window.dataLayer = [{ event: 'gtm.js' }];
+
+    trackGaEvent('purchase_attempt');
+
+    expect(window.dataLayer).toEqual([{ event: 'gtm.js' }, { event: 'purchase_attempt' }]);
+  });
+
+  it('prefers the dataLayer over gtag when both are present', () => {
+    window.__orgAnalyticsTransport = 'gtm';
+    const gtag = vi.fn();
+    window.gtag = gtag;
+
+    trackGaEvent('purchase_attempt', { value: 1 });
+
+    expect(gtag).not.toHaveBeenCalled();
+    expect(window.dataLayer).toEqual([{ event: 'purchase_attempt', value: 1 }]);
+  });
+});
+
+describe('trackGaEvent without a loaded transport', () => {
+  it('is a silent no-op', () => {
+    expect(() => trackGaEvent('view_item', VIEW_ITEM_PARAMS)).not.toThrow();
+    expect(window.dataLayer).toBeUndefined();
+  });
+});
