@@ -2,7 +2,7 @@ import { cache, Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
-import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -16,6 +16,7 @@ import PublicPageLayout from '@/components/public/PublicPageLayout';
 import BookingSuccessTracker from './BookingSuccessTracker';
 
 import type { CustomSuccessTemplateProps } from '@/components/booking/templates/TemplateRegistry';
+import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { Metadata } from 'next';
 import type { ComponentType } from 'react';
 
@@ -208,7 +209,7 @@ interface BookingData {
   trip: TripRecord;
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
-  gaMeasurementId: string | null;
+  analyticsConfig: OrgAnalyticsConfig;
 }
 
 async function loadBookingData(bookingId: string): Promise<BookingData | null> {
@@ -226,7 +227,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     return null;
   }
 
-  const [tripResult, orgResult, settingsResult, gaMeasurementId] = await Promise.all([
+  const [tripResult, orgResult, settingsResult, analyticsConfig] = await Promise.all([
     supabase
       .from('trips')
       .select('id, trip_name, start_date, end_date, slug')
@@ -244,10 +245,11 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
       )
       .eq('organization_id', booking.organization_id)
       .maybeSingle(),
-    // Separate, fail-open query (see fetchOrgGaMeasurementId) so an
-    // environment where the ga_measurement_id migration hasn't landed yet
-    // doesn't take the branding settingsResult query down with it.
-    fetchOrgGaMeasurementId(booking.organization_id),
+    // Separate, fail-open queries (see fetchOrgAnalyticsConfig) so an
+    // environment where the ga_measurement_id / gtm_container_id migrations
+    // haven't landed yet doesn't take the branding settingsResult query down
+    // with it.
+    fetchOrgAnalyticsConfig(booking.organization_id),
   ]);
 
   if (!tripResult.data || !orgResult.data) {
@@ -259,7 +261,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     trip: tripResult.data as TripRecord,
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
-    gaMeasurementId,
+    analyticsConfig,
   };
 }
 
@@ -332,7 +334,7 @@ function buildDemoTravelOrgInfo(
 }
 
 function buildSuccessViewProps(data: BookingData, method?: string) {
-  const { booking, trip, organization, orgSettings, gaMeasurementId } = data;
+  const { booking, trip, organization, orgSettings, analyticsConfig } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
 
@@ -349,7 +351,7 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     organizationEmail: organization.email || '[organization.email]',
     organizationPhone: organization.phone || '[organization.phone]',
     organization,
-    gaMeasurementId,
+    analyticsConfig,
     demoTravelOrg: buildDemoTravelOrgInfo(organization, branding),
   };
 }
@@ -382,9 +384,8 @@ function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccess
         }}
         maxWidth="max-w-2xl"
       >
-        {props.gaMeasurementId && (
-          <OrgAnalytics gaMeasurementId={props.gaMeasurementId} gtmContainerId={null} />
-        )}
+        {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
+        <OrgAnalytics {...props.analyticsConfig} />
         <BookingSuccessTracker
           tripId={props.booking.trip_id}
           bookingId={props.booking.id}
@@ -423,9 +424,8 @@ function CustomSuccessLayout({
 }) {
   return (
     <>
-      {props.gaMeasurementId && (
-        <OrgAnalytics gaMeasurementId={props.gaMeasurementId} gtmContainerId={null} />
-      )}
+      {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
+      <OrgAnalytics {...props.analyticsConfig} />
       <BookingSuccessTracker
         tripId={props.booking.trip_id}
         bookingId={props.booking.id}
