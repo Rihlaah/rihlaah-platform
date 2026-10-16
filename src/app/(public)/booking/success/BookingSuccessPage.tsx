@@ -8,6 +8,8 @@ import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { buildDateRange } from '@/lib/utils/date-utils';
+import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
@@ -75,41 +77,6 @@ interface OrgSettingsRecord {
   branding_button_color: string | null;
 }
 
-const PAYMENT_METHOD_MAP: Record<string, string> = {
-  full: 'Volledig betaald',
-  deposit: 'Aanbetaling',
-  cash: 'Contant betalen op kantoor',
-  ideal: 'iDEAL',
-  bancontact: 'Bancontact',
-  credit_card: 'Creditcard',
-  credit_debit: 'Creditcard',
-  card: 'Creditcard',
-  sofort: 'Sofort',
-  giropay: 'Giropay',
-  eps: 'EPS',
-  p24: 'Przelewy24',
-  sepa_debit: 'SEPA Direct Debit',
-};
-
-function formatPaymentMethod(paymentMethod: string | null): string {
-  if (!paymentMethod) {
-    return 'Onbekend';
-  }
-
-  const method = paymentMethod.toLowerCase();
-  if (PAYMENT_METHOD_MAP[method]) {
-    return PAYMENT_METHOD_MAP[method];
-  }
-
-  for (const [key, value] of Object.entries(PAYMENT_METHOD_MAP)) {
-    if (method.includes(key)) {
-      return value;
-    }
-  }
-
-  return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1);
-}
-
 function formatAmount(amount: number | string | null): string {
   if (!amount) {
     return '€ 0,-';
@@ -124,33 +91,6 @@ function formatAmount(amount: number | string | null): string {
   }).format(numAmount);
 }
 
-function formatDate(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-}
-
-function buildDateRange(startDate: string | null, endDate: string | null): string {
-  const start = formatDate(startDate);
-  const end = formatDate(endDate);
-
-  if (start && end) {
-    return `${start} t/m ${end}`;
-  }
-  return start || end || 'Datum niet beschikbaar';
-}
-
 function calculatePaidAmount(booking: BookingRecord): number {
   const totalAmount = booking.total_amount || 0;
   const depositAmount = booking.deposit_amount || 0;
@@ -162,16 +102,6 @@ function calculatePaidAmount(booking: BookingRecord): number {
     return depositAmount;
   }
   return 0;
-}
-
-function resolveDisplayPaymentMethod(booking: BookingRecord, method?: string): string {
-  if (method === 'cash') {
-    return 'Contant betalen op kantoor';
-  }
-
-  return booking.payment_provider
-    ? formatPaymentMethod(booking.payment_provider)
-    : formatPaymentMethod(booking.payment_method);
 }
 
 const DEFAULT_BRANDING_VALUES = {

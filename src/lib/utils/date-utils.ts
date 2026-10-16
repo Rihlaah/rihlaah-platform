@@ -76,3 +76,32 @@ export function calculateDaysAndNights(
     return { dagen: '', nachten: '' };
   }
 }
+
+// "3 augustus 2026 t/m 11 augustus 2026" for the success and cancel pages'
+// booking overview. Moved verbatim out of BookingSuccessPage.tsx.
+function formatDate(dateString: string | null): string {
+  if (!dateString) {
+    return '';
+  }
+
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('nl-NL', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  } catch {
+    return dateString;
+  }
+}
+
+export function buildDateRange(startDate: string | null, endDate: string | null): string {
+  const start = formatDate(startDate);
+  const end = formatDate(endDate);
+
+  if (start && end) {
+    return `${start} t/m ${end}`;
+  }
+  return start || end || 'Datum niet beschikbaar';
+}
