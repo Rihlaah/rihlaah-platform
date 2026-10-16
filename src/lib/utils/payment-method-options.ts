@@ -22,7 +22,10 @@ const PAYMENT_METHOD_OPTIONS: Array<{
 }> = [
   { isEnabled: isIdealEnabled, option: { value: 'ideal', label: 'iDEAL' } },
   { isEnabled: isBancontactEnabled, option: { value: 'bancontact', label: 'Bancontact' } },
-  { isEnabled: isCreditCardEnabled, option: { value: 'creditcard', label: 'Creditcard' } },
+  {
+    isEnabled: isCreditCardEnabled,
+    option: { value: 'creditcard', label: 'Credit-/Debetkaarten' },
+  },
   { isEnabled: isCashEnabled, option: { value: 'cash', label: 'Contant betalen op kantoor' } },
 ];
 
