@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { pollPaymentStatus } from '@/lib/services/payment/payment-status-poller';
+import {
+  POLL_ATTEMPTS,
+  POLL_INTERVAL_MS,
+  pollPaymentStatus,
+} from '@/lib/services/payment/payment-status-poller';
 
 import type {
   NormalizedPaymentStatus,
@@ -61,8 +65,8 @@ describe('pollPaymentStatus', () => {
     const fetchStatus = sequence();
     const wait = vi.fn(async () => undefined);
     await expect(pollPaymentStatus({ query: QUERY, fetchStatus, wait })).resolves.toBe('exhausted');
-    expect(fetchStatus).toHaveBeenCalledTimes(5);
-    expect(wait).toHaveBeenCalledWith(2000);
+    expect(fetchStatus).toHaveBeenCalledTimes(POLL_ATTEMPTS);
+    expect(wait).toHaveBeenCalledWith(POLL_INTERVAL_MS);
   });
 
   it('stops without fetching once cancelled', async () => {

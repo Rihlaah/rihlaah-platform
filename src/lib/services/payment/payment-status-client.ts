@@ -8,6 +8,8 @@ import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 const PAYMENT_STATUS_PATH = '/functions/v1/payment-status';
 const DEFAULT_TIMEOUT_MS = 8000;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
 const NORMALIZED_STATUSES = ['initiated', 'paid', 'failed'] as const;
 
 export type NormalizedPaymentStatus = (typeof NORMALIZED_STATUSES)[number];
@@ -63,7 +65,7 @@ export async function fetchPaymentStatus(
 }
 
 async function interpretResponse(response: Response): Promise<PaymentStatusResult> {
-  if (response.status === 404 || response.status === 400) {
+  if (response.status === HTTP_NOT_FOUND || response.status === HTTP_BAD_REQUEST) {
     return { kind: 'not_found' };
   }
   if (!response.ok) {

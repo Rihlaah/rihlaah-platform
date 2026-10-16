@@ -9,6 +9,12 @@ const SUPABASE_URL = 'https://project.supabase.co';
 const PAYMENT_ID = '11111111-1111-4111-8111-111111111111';
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
+const HTTP_UNAVAILABLE = 503;
+
 const PAID_BODY = {
   booking_id: BOOKING_ID,
   payment_id: PAYMENT_ID,
@@ -81,25 +87,28 @@ describe('fetchPaymentStatus', () => {
   });
 
   it('maps 404 to not_found', async () => {
-    stubFetch(jsonResponse({ error: { message: 'Payment not found' } }, 404));
+    stubFetch(jsonResponse({ error: { message: 'Payment not found' } }, HTTP_NOT_FOUND));
     await expect(
       fetchPaymentStatus({ paymentId: PAYMENT_ID }, { supabaseUrl: SUPABASE_URL }),
     ).resolves.toEqual({ kind: 'not_found' });
   });
 
   it('maps 400 (bad uuid) to not_found', async () => {
-    stubFetch(jsonResponse({ error: { message: 'Invalid id' } }, 400));
+    stubFetch(jsonResponse({ error: { message: 'Invalid id' } }, HTTP_BAD_REQUEST));
     await expect(
       fetchPaymentStatus({ paymentId: 'nope' }, { supabaseUrl: SUPABASE_URL }),
     ).resolves.toEqual({ kind: 'not_found' });
   });
 
-  it.each([500, 503, 429])('maps HTTP %i to unavailable', async (status) => {
-    stubFetch(jsonResponse({ error: { message: 'down' } }, status));
-    await expect(
-      fetchPaymentStatus({ paymentId: PAYMENT_ID }, { supabaseUrl: SUPABASE_URL }),
-    ).resolves.toEqual({ kind: 'unavailable' });
-  });
+  it.each([HTTP_SERVER_ERROR, HTTP_UNAVAILABLE, HTTP_TOO_MANY_REQUESTS])(
+    'maps HTTP %i to unavailable',
+    async (status) => {
+      stubFetch(jsonResponse({ error: { message: 'down' } }, status));
+      await expect(
+        fetchPaymentStatus({ paymentId: PAYMENT_ID }, { supabaseUrl: SUPABASE_URL }),
+      ).resolves.toEqual({ kind: 'unavailable' });
+    },
+  );
 
   it('maps a timeout to unavailable', async () => {
     stubFetch(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
