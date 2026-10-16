@@ -16,6 +16,7 @@ import {
 import { VISA_COLUMN_LABELS } from './visa-labels';
 
 import type {
+  BoardColumn,
   VisaBoardRow,
   VisaBoardTrip,
   VisaCardMessage,
@@ -203,6 +204,20 @@ export function groupBoardRowsByTrip(
 export function isTripUrgent(trip: VisaBoardTrip, today: Date = startOfToday()): boolean {
   const openCount = trip.counts.to_request + trip.counts.requested;
   return isWithinUrgencyWindow(trip.startDate, today) && openCount > 0;
+}
+
+/**
+ * Rows with in-flight moves shown in their target column. The stored
+ * `visa_status` is kept, so a failed move snaps back on the next render.
+ */
+export function applyPendingMoves(
+  rows: VisaBoardRow[],
+  pendingMoves: Partial<Record<string, BoardColumn>>,
+): VisaBoardRow[] {
+  return rows.map((row) => {
+    const target = pendingMoves[row.trip_pilgrim_id];
+    return target ? { ...row, board_column: target } : row;
+  });
 }
 
 /** "First Last", trimmed. */
