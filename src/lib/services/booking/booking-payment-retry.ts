@@ -1,6 +1,7 @@
 // Client-side retry of a failed booking payment from the /booking/cancel
 // page (card #270): re-points the booking at the chosen provider, then either
-// lands on the cash success page or opens a fresh Stripe Checkout session.
+// lands on the cash success page or opens a fresh checkout at the
+// organization's payment processor (Stripe or Mollie, card #309).
 // Moved verbatim out of DemoTravelCancelPayment.tsx so every cancel template
 // shares one retry flow.
 
@@ -25,10 +26,7 @@ export async function patchPaymentProvider(bookingId: string, provider: string):
   }
 }
 
-export async function startStripeCheckout(
-  bookingId: string,
-  paymentMethod: string,
-): Promise<string> {
+export async function startCheckout(bookingId: string, paymentMethod: string): Promise<string> {
   const resp = await fetch(`/api/booking/${bookingId}/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -62,6 +60,6 @@ export async function retryPayment(props: PaymentRetryRequest): Promise<void> {
     return;
   }
 
-  const url = await startStripeCheckout(props.bookingId, props.paymentMethod);
+  const url = await startCheckout(props.bookingId, props.paymentMethod);
   window.location.href = url;
 }
