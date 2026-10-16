@@ -21,6 +21,11 @@ vi.mock('@/components/booking/templates/DemoTravelCancelPage', () => ({
 }));
 
 // The demotravel.nl template's pages (they load next/font/google fonts).
+vi.mock('@/components/booking/templates-demo-travels/DemoTravelsBookingPage', () => ({
+  default: function DemoTravelsBookingPageMock() {
+    return null;
+  },
+}));
 vi.mock('@/components/booking/templates-demo-travels/DemoTravelsSuccessPage', () => ({
   default: function DemoTravelsSuccessPageMock() {
     return null;
@@ -40,6 +45,8 @@ const { default: DemoTravelSuccess } =
   await import('@/components/booking/templates/DemoTravelSuccess');
 const { default: DemoTravelCancelPage } =
   await import('@/components/booking/templates/DemoTravelCancelPage');
+const { default: DemoTravelsBookingPage } =
+  await import('@/components/booking/templates-demo-travels/DemoTravelsBookingPage');
 const { default: DemoTravelsSuccessPage } =
   await import('@/components/booking/templates-demo-travels/DemoTravelsSuccessPage');
 const { default: DemoTravelsCancelPage } =
@@ -124,13 +131,10 @@ describe('resolveCustomCancelTemplate', () => {
 // The demotravel.nl look ('demo-travels') next to the Celebrity Hajj look
 // ('demo-travel'): one character apart, so both directions are pinned down.
 describe('demo-travels template registration', () => {
-  it('resolves the Demo Travels success and cancel pages', () => {
+  it('resolves the Demo Travels booking, success and cancel pages', () => {
+    expect(resolveCustomTemplate('demo-travels')).toBe(DemoTravelsBookingPage);
     expect(resolveCustomSuccessTemplate('demo-travels')).toBe(DemoTravelsSuccessPage);
     expect(resolveCustomCancelTemplate('demo-travels')).toBe(DemoTravelsCancelPage);
-  });
-
-  it('falls open to the basic booking page until its booking page is registered', () => {
-    expect(resolveCustomTemplate('demo-travels')).toBeNull();
   });
 
   it('keeps demo-travel on the Celebrity Hajj DemoTravel* pages (regression)', () => {

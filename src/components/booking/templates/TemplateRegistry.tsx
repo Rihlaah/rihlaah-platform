@@ -1,4 +1,5 @@
 import { BASIC_CHECKOUT_TEMPLATE } from '@/lib/utils/checkout-templates';
+import DemoTravelsBookingPage from '@/components/booking/templates-demo-travels/DemoTravelsBookingPage';
 import DemoTravelsCancelPage from '@/components/booking/templates-demo-travels/DemoTravelsCancelPage';
 import DemoTravelsSuccessPage from '@/components/booking/templates-demo-travels/DemoTravelsSuccessPage';
 
@@ -43,13 +44,13 @@ export type CustomCancelTemplateProps = DemoTravelCancelPageProps & {
   booking: CustomTemplateBookingSummary;
 };
 
+// 'demo-travel' is the Celebrity Hajj look; 'demo-travels' is the
+// demotravel.nl look (templates-demo-travels/).
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
   'demo-travel': DemoTravelBookingPage,
+  'demo-travels': DemoTravelsBookingPage,
 };
 
-// 'demo-travel' is the Celebrity Hajj look; 'demo-travels' is the
-// demotravel.nl look (templates-demo-travels/). Its booking page is not
-// registered yet, so that page falls back to the basic one meanwhile.
 const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTemplateProps>> = {
   'demo-travel': DemoTravelSuccess,
   'demo-travels': DemoTravelsSuccessPage,
