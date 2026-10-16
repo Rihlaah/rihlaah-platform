@@ -77,7 +77,7 @@ interface TripRecord {
   end_date: string;
 }
 
-interface OrganizationRecord {
+export interface OrganizationRecord {
   id: string;
   company_name: string;
   email: string | null;
@@ -152,7 +152,9 @@ async function fetchTrip(tripId: string): Promise<TripRecord | null> {
   return data as TripRecord | null;
 }
 
-async function fetchOrganization(organizationId: string): Promise<OrganizationRecord | null> {
+export async function fetchOrganization(
+  organizationId: string,
+): Promise<OrganizationRecord | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organizations')
@@ -162,7 +164,7 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
   return data ? ({ ...data, website: null } as OrganizationRecord) : null;
 }
 
-async function fetchOrgSettings(organizationId: string): Promise<OrgSettingsRecord | null> {
+export async function fetchOrgSettings(organizationId: string): Promise<OrgSettingsRecord | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organization_booking_settings')
