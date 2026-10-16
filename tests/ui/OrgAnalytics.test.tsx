@@ -19,6 +19,7 @@ vi.mock('next/script', () => ({
     strategy?: string;
     id?: string;
     src?: string;
+    nonce?: string;
   }) => (
     <script data-strategy={strategy} {...props}>
       {children}
@@ -75,6 +76,27 @@ describe('OrgAnalytics', () => {
     expect(container.querySelector('#org-gtm-init')).toBeNull();
     expect(container.querySelector(`script[src="${GTAG_SRC}"]`)).not.toBeNull();
     expect(container.querySelector('#org-ga-init')).not.toBeNull();
+  });
+
+  // The nonce-based script-src blocks inline scripts without the request nonce,
+  // which silently disabled both loaders on the CSP-protected booking pages.
+  it('puts the CSP nonce on the GTM bootstrap', () => {
+    const { container } = render(
+      <OrgAnalytics gaMeasurementId={null} gtmContainerId="GTM-ABC123" nonce="n0nce" />,
+    );
+
+    expect(container.querySelector('#org-gtm-init')?.getAttribute('nonce')).toBe('n0nce');
+  });
+
+  it('puts the CSP nonce on both gtag scripts', () => {
+    const { container } = render(
+      <OrgAnalytics gaMeasurementId="G-ABC1234" gtmContainerId={null} nonce="n0nce" />,
+    );
+
+    expect(container.querySelector(`script[src="${GTAG_SRC}"]`)?.getAttribute('nonce')).toBe(
+      'n0nce',
+    );
+    expect(container.querySelector('#org-ga-init')?.getAttribute('nonce')).toBe('n0nce');
   });
 
   it.each([

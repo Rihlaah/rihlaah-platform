@@ -5,16 +5,19 @@ import {
   resolveOrgAnalyticsMode,
 } from '@/lib/analytics/org-analytics-mode';
 
-type OrgAnalyticsProps = OrgAnalyticsConfig;
+// nonce: the per-request CSP nonce (readCspNonce). The inline loaders are
+// blocked by the nonce-based script-src without it.
+type OrgAnalyticsProps = OrgAnalyticsConfig & { nonce?: string };
 
-function GtagLoader({ measurementId }: { measurementId: string }) {
+function GtagLoader({ measurementId, nonce }: { measurementId: string; nonce?: string }) {
   return (
     <>
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
         strategy="afterInteractive"
+        nonce={nonce}
       />
-      <Script id="org-ga-init" strategy="afterInteractive">
+      <Script id="org-ga-init" strategy="afterInteractive" nonce={nonce}>
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
@@ -28,9 +31,9 @@ gtag('config', '${measurementId}');`}
 // trackGaEvent (src/lib/analytics/ga.ts) to push to the dataLayer instead of
 // calling gtag(). No <noscript> iframe fallback: the booking page is a client
 // app that does nothing without JavaScript, so a no-JS pageview is useless.
-function GtmLoader({ containerId }: { containerId: string }) {
+function GtmLoader({ containerId, nonce }: { containerId: string; nonce?: string }) {
   return (
-    <Script id="org-gtm-init" strategy="afterInteractive">
+    <Script id="org-gtm-init" strategy="afterInteractive" nonce={nonce}>
       {`window.__orgAnalyticsTransport='gtm';
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${containerId}');`}
     </Script>
@@ -59,13 +62,13 @@ function GtmLoader({ containerId }: { containerId: string }) {
  * banner + Consent Mode v2 is a documented follow-up before GA is enabled
  * for a real customer.
  */
-export default function OrgAnalytics(config: OrgAnalyticsProps) {
+export default function OrgAnalytics({ nonce, ...config }: OrgAnalyticsProps) {
   const resolved = resolveOrgAnalyticsMode(config);
   if (!resolved) {
     return null;
   }
   if (resolved.mode === 'gtm') {
-    return <GtmLoader containerId={resolved.id} />;
+    return <GtmLoader containerId={resolved.id} nonce={nonce} />;
   }
-  return <GtagLoader measurementId={resolved.id} />;
+  return <GtagLoader measurementId={resolved.id} nonce={nonce} />;
 }
