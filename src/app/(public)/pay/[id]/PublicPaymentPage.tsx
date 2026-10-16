@@ -1,14 +1,27 @@
 import { cache } from 'react';
 import { Roboto } from 'next/font/google';
 
+import { fetchPaymentStatus } from '@/lib/services/payment/payment-status-client';
+import {
+  isProcessorReturn,
+  resolvePublicPaymentFormNotice,
+  resolvePublicPaymentView,
+} from '@/lib/services/payment/public-payment-view-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
+import ReturnPoller from '@/components/public/ReturnPoller';
 
 import PaymentClient from './PaymentClient';
 
+import type { PaymentStatusResult } from '@/lib/services/payment/payment-status-client';
+import type {
+  PublicPaymentFormNotice,
+  PublicPaymentSearchParams,
+  PublicPaymentView,
+} from '@/lib/services/payment/public-payment-view-resolver';
 import type { Metadata } from 'next';
 
 const roboto = Roboto({
@@ -19,10 +32,7 @@ const roboto = Roboto({
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{
-    status?: string;
-    redirect_status?: string;
-  }>;
+  searchParams: Promise<PublicPaymentSearchParams>;
 }
 
 interface BookingRecord {
@@ -62,6 +72,8 @@ interface PaymentRecord {
   stripe_status: string;
   description: string | null;
   booking_id: string;
+  payment_processor: string | null;
+  external_payment_id: string | null;
 }
 
 interface PaymentPageData {
@@ -139,6 +151,7 @@ async function loadPaymentData(paymentId: string): Promise<PaymentPageData | nul
     .from('booking_payments')
     .select(
       `id, amount, currency, payment_type, stripe_status, description, booking_id,
+      payment_processor, external_payment_id,
       booking:bookings!inner(
         id, booking_number, organization_id, booking_status, payment_status, total_amount,
         trip:trips!inner(id, trip_name)
@@ -216,10 +229,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return title ? { title } : {};
 }
 
+// After a Mollie return the webhook may not have landed yet: pull the status
+// (payment-status asks Mollie) instead of trusting the URL. Stripe rows and
+// rows that already left `initiated` need no pull.
+async function pullStatusOnReturn(
+  payment: PaymentRecord,
+  searchParams: PublicPaymentSearchParams,
+): Promise<PaymentStatusResult | null> {
+  const shouldPull =
+    isProcessorReturn(searchParams) &&
+    payment.payment_processor === 'mollie' &&
+    payment.stripe_status === 'initiated';
+  return shouldPull ? fetchPaymentStatus({ paymentId: payment.id }) : null;
+}
+
 export default async function PublicPaymentPage({ params, searchParams }: PageProps) {
   const { id: paymentId } = await params;
-  const { status, redirect_status } = await searchParams;
-  const isSuccessRedirect = redirect_status === 'succeeded' || status === 'success';
+  const query = await searchParams;
 
   const data = await fetchPaymentData(paymentId);
 
@@ -229,28 +255,22 @@ export default async function PublicPaymentPage({ params, searchParams }: PagePr
 
   const { payment, booking, organization, orgSettings, totalPaid } = data;
   const branding = extractBranding(orgSettings);
-  const outstandingBalance = Math.max(0, (booking.total_amount || 0) - totalPaid);
-
-  const blockingView = resolveBlockingView({
+  const viewInput = {
     booking,
-    organization,
-    branding,
-    isSuccessRedirect,
-    outstandingBalance,
-    paymentAmount: Number(payment.amount),
-    stripeStatus: payment.stripe_status,
-  });
-
-  if (blockingView) {
-    return blockingView;
-  }
+    payment,
+    outstandingBalance: Math.max(0, (booking.total_amount || 0) - totalPaid),
+    searchParams: query,
+    pulledStatus: await pullStatusOnReturn(payment, query),
+  };
+  const view = resolvePublicPaymentView(viewInput);
 
   return (
     <PageWrapper organization={organization} branding={branding}>
-      <PaymentFormContent
-        payment={payment}
-        booking={booking}
-        organization={organization}
+      <PaymentViewContent
+        view={view}
+        notice={resolvePublicPaymentFormNotice(viewInput)}
+        data={data}
+        outstandingBalance={viewInput.outstandingBalance}
         buttonColor={branding.buttonColor}
       />
     </PageWrapper>
@@ -286,111 +306,62 @@ function PageWrapper({ organization, branding, children }: PageWrapperProps) {
   );
 }
 
-interface BlockingViewParams {
-  booking: BookingRecord;
-  organization: OrganizationRecord;
-  branding: BrandingValues;
-  isSuccessRedirect: boolean;
+interface PaymentViewContentProps {
+  view: PublicPaymentView;
+  notice: PublicPaymentFormNotice;
+  data: PaymentPageData;
   outstandingBalance: number;
-  paymentAmount: number;
-  stripeStatus: string;
+  buttonColor: string;
 }
 
-function resolveBlockingView(params: BlockingViewParams): React.ReactElement | null {
-  const cancelledView = checkCancelledBooking(params);
-  if (cancelledView) {
-    return cancelledView;
-  }
-
-  const paidView = checkAlreadyPaid(params);
-  if (paidView) {
-    return paidView;
-  }
-
-  const overpayView = checkOverpayment(params);
-  if (overpayView) {
-    return overpayView;
-  }
-
-  return checkSuccessRedirect(params);
-}
-
-function checkCancelledBooking({ booking, organization, branding }: BlockingViewParams) {
-  if (booking.booking_status !== 'cancelled') {
-    return null;
-  }
-
-  return (
-    <PageWrapper organization={organization} branding={branding}>
-      <BlockingContent
-        title="Betaling niet mogelijk"
-        message="Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten."
-        organization={organization}
-      />
-    </PageWrapper>
-  );
-}
-
-function checkAlreadyPaid({
-  booking,
-  organization,
-  branding,
-  isSuccessRedirect,
+function PaymentViewContent({
+  view,
+  notice,
+  data,
   outstandingBalance,
-}: BlockingViewParams) {
-  if (isSuccessRedirect || (booking.payment_status !== 'paid' && outstandingBalance > 0)) {
-    return null;
+  buttonColor,
+}: PaymentViewContentProps) {
+  const { payment, booking, organization } = data;
+  switch (view) {
+    case 'cancelled':
+      return (
+        <BlockingContent
+          title="Betaling niet mogelijk"
+          message="Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten."
+          organization={organization}
+        />
+      );
+    case 'already_paid':
+      return (
+        <BlockingContent
+          title="Betaling reeds voldaan"
+          message="Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer."
+          organization={organization}
+        />
+      );
+    case 'overpaid':
+      return (
+        <BlockingContent
+          title="Openstaand saldo gewijzigd"
+          message={`Het bedrag van deze betaallink (${formatCurrency(Number(payment.amount))}) is hoger dan het huidige openstaande saldo (${formatCurrency(outstandingBalance)}).`}
+          extraInfo="Vraag een nieuwe betaallink aan voor het correcte restbedrag."
+          showWarning
+          organization={organization}
+        />
+      );
+    case 'success':
+      return <SuccessContent />;
+    case 'form':
+      return (
+        <PaymentFormContent
+          payment={payment}
+          booking={booking}
+          organization={organization}
+          buttonColor={buttonColor}
+          notice={notice}
+        />
+      );
   }
-
-  return (
-    <PageWrapper organization={organization} branding={branding}>
-      <BlockingContent
-        title="Betaling reeds voldaan"
-        message="Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer."
-        organization={organization}
-      />
-    </PageWrapper>
-  );
-}
-
-function checkOverpayment({
-  organization,
-  branding,
-  outstandingBalance,
-  paymentAmount,
-}: BlockingViewParams) {
-  if (paymentAmount <= outstandingBalance || outstandingBalance <= 0) {
-    return null;
-  }
-
-  return (
-    <PageWrapper organization={organization} branding={branding}>
-      <BlockingContent
-        title="Openstaand saldo gewijzigd"
-        message={`Het bedrag van deze betaallink (${formatCurrency(paymentAmount)}) is hoger dan het huidige openstaande saldo (${formatCurrency(outstandingBalance)}).`}
-        extraInfo="Vraag een nieuwe betaallink aan voor het correcte restbedrag."
-        showWarning
-        organization={organization}
-      />
-    </PageWrapper>
-  );
-}
-
-function checkSuccessRedirect({
-  organization,
-  branding,
-  isSuccessRedirect,
-  stripeStatus,
-}: BlockingViewParams) {
-  if (stripeStatus !== 'paid' && stripeStatus !== 'succeeded' && !isSuccessRedirect) {
-    return null;
-  }
-
-  return (
-    <PageWrapper organization={organization} branding={branding}>
-      <SuccessContent />
-    </PageWrapper>
-  );
 }
 
 interface BlockingContentProps {
@@ -442,6 +413,7 @@ interface PaymentFormContentProps {
   booking: BookingRecord;
   organization: OrganizationRecord;
   buttonColor: string;
+  notice: PublicPaymentFormNotice;
 }
 
 function PaymentFormContent({
@@ -449,12 +421,17 @@ function PaymentFormContent({
   booking,
   organization,
   buttonColor,
+  notice,
 }: PaymentFormContentProps) {
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <h1 className="mb-8 text-3xl font-bold text-gray-900">
         Betaalverzoek van {organization.company_name}
       </h1>
+
+      {notice && (
+        <PaymentFormNotice notice={notice} payment={payment} organization={organization} />
+      )}
 
       <div className="mb-8 space-y-6">
         {booking.booking_number && (
@@ -469,6 +446,41 @@ function PaymentFormContent({
       </div>
 
       <PaymentClient paymentId={payment.id} buttonColor={buttonColor} />
+    </div>
+  );
+}
+
+interface PaymentFormNoticeProps {
+  notice: Exclude<PublicPaymentFormNotice, null>;
+  payment: PaymentRecord;
+  organization: OrganizationRecord;
+}
+
+// Shown after a processor return that did not (yet) end in a payment. While
+// it is still processing, ReturnPoller reloads the page once the payment is
+// settled; the ?return=1 reload then resolves the view again.
+function PaymentFormNotice({ notice, payment, organization }: PaymentFormNoticeProps) {
+  if (notice === 'failed') {
+    return (
+      <div className="mb-8 rounded-lg border border-red-200 bg-red-50 p-4" role="alert">
+        <p className="text-red-700">De betaling is niet gelukt. Probeer het opnieuw.</p>
+      </div>
+    );
+  }
+
+  const pageUrl = `/pay/${encodeURIComponent(payment.id)}?return=1`;
+  return (
+    <div className="mb-8 rounded-lg border border-gray-200 bg-gray-50 p-4">
+      <p className="mb-2 text-gray-700">Betaling wordt nog verwerkt…</p>
+      <ReturnPoller
+        paymentId={payment.id}
+        bookingId={payment.booking_id}
+        paidUrl={pageUrl}
+        failedUrl={pageUrl}
+        fallbackUrl={pageUrl}
+        fallbackLabel="Pagina vernieuwen"
+        contact={{ email: organization.email, phone: organization.phone }}
+      />
     </div>
   );
 }
