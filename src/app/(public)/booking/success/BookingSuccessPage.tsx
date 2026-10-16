@@ -3,6 +3,7 @@ import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { readCspNonce } from '@/lib/security/csp-nonce';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -210,6 +211,7 @@ interface BookingData {
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
   analyticsConfig: OrgAnalyticsConfig;
+  cspNonce: string | undefined;
 }
 
 async function loadBookingData(bookingId: string): Promise<BookingData | null> {
@@ -227,7 +229,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     return null;
   }
 
-  const [tripResult, orgResult, settingsResult, analyticsConfig] = await Promise.all([
+  const [tripResult, orgResult, settingsResult, analyticsConfig, cspNonce] = await Promise.all([
     supabase
       .from('trips')
       .select('id, trip_name, start_date, end_date, slug')
@@ -250,6 +252,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     // haven't landed yet doesn't take the branding settingsResult query down
     // with it.
     fetchOrgAnalyticsConfig(booking.organization_id),
+    readCspNonce(),
   ]);
 
   if (!tripResult.data || !orgResult.data) {
@@ -262,6 +265,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
     analyticsConfig,
+    cspNonce,
   };
 }
 
@@ -334,7 +338,7 @@ function buildDemoTravelOrgInfo(
 }
 
 function buildSuccessViewProps(data: BookingData, method?: string) {
-  const { booking, trip, organization, orgSettings, analyticsConfig } = data;
+  const { booking, trip, organization, orgSettings, analyticsConfig, cspNonce } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
 
@@ -352,6 +356,7 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     organizationPhone: organization.phone || '[organization.phone]',
     organization,
     analyticsConfig,
+    cspNonce,
     demoTravelOrg: buildDemoTravelOrgInfo(organization, branding),
   };
 }
@@ -385,7 +390,7 @@ function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccess
         maxWidth="max-w-2xl"
       >
         {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
-        <OrgAnalytics {...props.analyticsConfig} />
+        <OrgAnalytics {...props.analyticsConfig} nonce={props.cspNonce} />
         <BookingSuccessTracker
           tripId={props.booking.trip_id}
           bookingId={props.booking.id}
@@ -425,7 +430,7 @@ function CustomSuccessLayout({
   return (
     <>
       {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
-      <OrgAnalytics {...props.analyticsConfig} />
+      <OrgAnalytics {...props.analyticsConfig} nonce={props.cspNonce} />
       <BookingSuccessTracker
         tripId={props.booking.trip_id}
         bookingId={props.booking.id}
