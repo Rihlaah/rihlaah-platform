@@ -1147,6 +1147,21 @@ function MijnOrganizationPageContent() {
     }
   }, [organizationRecordId, queryClient]);
 
+  // The Mollie callback route sends the organiser back with ?mollie=connected
+  // or ?mollie=error&reason=<code>; strip the query once handled.
+  useEffect(() => {
+    const mollieResult = searchParams.get('mollie');
+    if (!mollieResult) {
+      return;
+    }
+    if (mollieResult === 'connected') {
+      void invalidateOrganization();
+    } else if (mollieResult === 'error') {
+      setPageError(`Koppelen met Mollie is mislukt (${searchParams.get('reason') ?? 'onbekend'})`);
+    }
+    router.replace('/dashboard/organisator/mijn-organisatie');
+  }, [searchParams, router, invalidateOrganization]);
+
   const handleConnectStripe = async () => {
     if (!user?.organization_id) {
       setPageError('Geen organisatie gevonden');
