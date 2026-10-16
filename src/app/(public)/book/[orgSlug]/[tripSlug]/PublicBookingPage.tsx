@@ -1,7 +1,7 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
-import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -19,6 +19,7 @@ import {
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
+import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { Metadata } from 'next';
 
 const roboto = Roboto({
@@ -781,15 +782,16 @@ function resolveLongInfo(params: {
 }
 
 function BookingPageWithAnalytics({
-  gaMeasurementId,
+  analyticsConfig,
   pageContent,
 }: {
-  gaMeasurementId: string | null;
+  analyticsConfig: OrgAnalyticsConfig;
   pageContent: React.ReactElement;
 }) {
   return (
     <>
-      {gaMeasurementId && <OrgAnalytics gaId={gaMeasurementId} />}
+      {/* Must stay first: its loader effect has to run before the booking tree's view_item effect. */}
+      <OrgAnalytics {...analyticsConfig} />
       {pageContent}
     </>
   );
@@ -989,10 +991,10 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const [organizationData, orgSettings, gaMeasurementId] = await Promise.all([
+  const [organizationData, orgSettings, analyticsConfig] = await Promise.all([
     fetchOrganizationData(organization.id),
     fetchOrgSettings(organization.id),
-    fetchOrgGaMeasurementId(organization.id),
+    fetchOrgAnalyticsConfig(organization.id),
   ]);
 
   const { organizationName, orgBranding, orgInfo } = buildOrgContext(organizationData, orgSettings);
@@ -1034,7 +1036,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
 
   return (
     <BookingPageWithAnalytics
-      gaMeasurementId={gaMeasurementId}
+      analyticsConfig={analyticsConfig}
       pageContent={
         customCheckoutPage ?? (
           <BookingPageLayout

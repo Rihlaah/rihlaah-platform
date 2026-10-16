@@ -66,6 +66,11 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).toContain('https://www.googletagmanager.com');
   });
 
+  it("allows GTM's Preview debug badge iframe without widening script-src", () => {
+    expect(directive(policy, 'frame-src')).toContain('https://www.googletagmanager.com');
+    expect(directive(policy, 'script-src')).not.toContain("'strict-dynamic'");
+  });
+
   it('allows sonner to inject its stylesheet by hash', () => {
     // sonner has no nonce support, so the injected <style> is hash-allowed.
     expect(directive(policy, 'style-src')).toContain("'sha256-");
