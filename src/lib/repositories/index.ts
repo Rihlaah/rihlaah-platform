@@ -34,3 +34,4 @@ export {
 export { tripService } from './trip-repository';
 export { tripSettingsService } from './trip-settings-repository';
 export { userService } from './user-repository';
+export { visaService } from './visa-repository';
