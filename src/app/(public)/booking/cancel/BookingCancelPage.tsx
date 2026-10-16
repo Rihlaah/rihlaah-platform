@@ -13,9 +13,11 @@ import {
 import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
+import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { buildDateRange } from '@/lib/utils/date-utils';
+import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
@@ -195,6 +197,7 @@ async function loadBookingData(bookingId: string) {
     tripSettings,
     checkoutTemplate,
     analyticsConfig,
+    faviconUrl,
     cspNonce,
   ] = await Promise.all([
     fetchTrip(booking.trip_id),
@@ -204,6 +207,7 @@ async function loadBookingData(bookingId: string) {
     fetchCheckoutTemplate(booking.organization_id),
     // Fail-open single-column queries, like on the booking + success pages.
     fetchOrgAnalyticsConfig(booking.organization_id),
+    fetchOrgFavicon(booking.organization_id),
     readCspNonce(),
   ]);
 
@@ -219,6 +223,7 @@ async function loadBookingData(bookingId: string) {
     tripSettings,
     checkoutTemplate,
     analyticsConfig,
+    faviconUrl,
     cspNonce,
   };
 }
@@ -238,7 +243,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
   const data = await fetchBookingData(bookingId);
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
-  return title ? { title } : {};
+  return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
 
 export default async function BookingCancelPage({ searchParams }: PageProps) {
