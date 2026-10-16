@@ -69,6 +69,19 @@ function CollapsibleCard({
   );
 }
 
+// Sanitizes inside its own render: as a child built by the parent, the call
+// would run during server rendering even while the card is collapsed, and
+// DOMPurify has no DOM to work with on the server.
+function SanitizedTripInfo({ html }: { html: string }) {
+  return (
+    <div
+      className="[&_a]:text-[#b8933f] [&_p]:mb-[13.2px]"
+      style={{ fontSize: DTS_FONT_SIZES.base }}
+      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
+    />
+  );
+}
+
 function FaqList({ items }: { items: FaqItem[] }) {
   return (
     <div className="flex flex-col">
@@ -110,11 +123,7 @@ export default function DemoTravelsInfoPanels({
     <>
       {longInfo && (
         <CollapsibleCard id="dts-trip-info" title="Reisinformatie">
-          <div
-            className="[&_a]:text-[#b8933f] [&_p]:mb-[13.2px]"
-            style={{ fontSize: DTS_FONT_SIZES.base }}
-            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(longInfo) }}
-          />
+          <SanitizedTripInfo html={longInfo} />
         </CollapsibleCard>
       )}
       {faqItems.length > 0 && (
