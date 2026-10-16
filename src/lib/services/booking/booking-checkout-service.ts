@@ -1,3 +1,7 @@
+import {
+  resolveProcessorForOrganization,
+  validateProcessorReady,
+} from '@/lib/services/payments/resolve-processor';
 import { startStripeCheckout } from '@/lib/services/payments/stripe-checkout-adapter';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { bookingReturnBaseFor } from '@/lib/utils/booking-domain-utils';
@@ -7,8 +11,11 @@ import {
   BookingNotFoundError,
   BookingValidationError,
 } from './booking-errors';
+import { runMollieCheckout, toBookingError } from './booking-mollie-checkout';
 
 import type { CheckoutParams, CheckoutResult } from './booking-types';
+import type { StripeCheckoutInput } from '@/lib/services/payments/stripe-checkout-adapter';
+import type { ProcessorName } from '@/lib/services/payments/types';
 
 interface BookingRecord {
   id: string;
@@ -25,7 +32,14 @@ interface OrganizationRecord {
   stripe_account_id: string | null;
   company_name: string;
   slug: string | null;
+  payment_processor: string | null;
+  mollie_profile_id: string | null;
+  mollie_organization_id: string | null;
+  mollie_can_receive_payments: boolean | null;
+  mollie_methods: Record<string, string> | null;
 }
+
+type ProcessorCheckoutInput = StripeCheckoutInput & { organization: OrganizationRecord };
 
 export async function processCheckout(params: CheckoutParams): Promise<CheckoutResult> {
   const booking = await fetchBooking(params.bookingId);
@@ -34,7 +48,8 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   validatePaymentStatus(booking);
 
   const organization = await fetchOrganization(booking.organization_id);
-  validateStripeAccount(organization);
+  const processor = resolveProcessorForOrganization(organization);
+  assertProcessorReady(organization, processor);
 
   const paymentAmount = resolvePaymentAmount({
     paymentMethod: params.paymentMethod,
@@ -45,16 +60,31 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   const customerEmail = await fetchMainBookerEmail(params.bookingId);
   await generateCompletionToken(params.bookingId);
 
-  const outcome = await startStripeCheckout({
+  const checkoutInput: ProcessorCheckoutInput = {
     booking,
     organization,
     paymentAmount,
     customerEmail,
     returnBaseUrl: bookingReturnBaseFor(params.bookingHost, organization.slug) ?? params.baseUrl,
     paymentMethod: params.paymentMethod,
-  });
+  };
 
+  return processor === 'mollie'
+    ? runMollieCheckout(checkoutInput)
+    : runStripeCheckout(checkoutInput);
+}
+
+async function runStripeCheckout(input: ProcessorCheckoutInput): Promise<CheckoutResult> {
+  const outcome = await startStripeCheckout(input);
   return { url: outcome.url, session_id: outcome.externalId };
+}
+
+function assertProcessorReady(organization: OrganizationRecord, processor: ProcessorName): void {
+  try {
+    validateProcessorReady(organization, processor);
+  } catch (error) {
+    throw toBookingError(error);
+  }
 }
 
 async function fetchBooking(bookingId: string): Promise<BookingRecord> {
@@ -87,7 +117,9 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('organizations')
-    .select('stripe_account_id, company_name, slug')
+    .select(
+      'stripe_account_id, company_name, slug, payment_processor, mollie_profile_id, mollie_organization_id, mollie_can_receive_payments, mollie_methods',
+    )
     .eq('id', organizationId)
     .single();
 
@@ -95,12 +127,6 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
     throw new BookingNotFoundError('Organization not found');
   }
   return data as OrganizationRecord;
-}
-
-function validateStripeAccount(organization: OrganizationRecord): void {
-  if (!organization.stripe_account_id) {
-    throw new BookingValidationError('Organization does not have a Stripe account configured');
-  }
 }
 
 function resolvePaymentAmount(input: {

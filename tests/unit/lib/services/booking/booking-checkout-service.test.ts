@@ -36,10 +36,30 @@ interface BookingFixture {
 }
 
 let booking: BookingFixture | null;
-let organization: { stripe_account_id: string | null; company_name: string } | null;
+interface OrganizationFixture {
+  stripe_account_id: string | null;
+  company_name: string;
+  payment_processor?: string | null;
+  mollie_profile_id?: string | null;
+  mollie_can_receive_payments?: boolean;
+  mollie_methods?: Record<string, string>;
+}
+
+let organization: OrganizationFixture | null;
+let initiatedPayment: Record<string, unknown> | null;
 let mainBookerEmail: string | null;
 
-const rpcMock = vi.fn(async () => ({ data: null, error: null }));
+const rpcMock = vi.fn(
+  async (_name: string, _args?: Record<string, unknown>): Promise<RpcResult> => ({
+    data: null,
+    error: null,
+  }),
+);
+
+interface RpcResult {
+  data: unknown;
+  error: { message: string } | null;
+}
 
 type EqFilters = Record<string, unknown>;
 
@@ -78,7 +98,11 @@ function makeQueryBuilder(table: string) {
       filters[column] = value;
       return builder;
     },
+    not: () => builder,
+    order: () => builder,
+    limit: () => builder,
     single: () => Promise.resolve(resolveSingle(table, filters)),
+    maybeSingle: () => Promise.resolve({ data: initiatedPayment, error: null }),
   };
   return builder;
 }
@@ -107,6 +131,7 @@ beforeEach(() => {
   booking = defaultBooking();
   organization = { stripe_account_id: 'acct_123', company_name: 'Test Organisatie' };
   mainBookerEmail = 'main@example.com';
+  initiatedPayment = null;
   sessionsCreateMock.mockReset();
   sessionsCreateMock.mockResolvedValue({
     id: 'cs_test_123',
@@ -401,5 +426,241 @@ describe('processCheckout payment method resolution (TC-BOOK-005)', () => {
       'ideal',
       'bancontact',
     ]);
+  });
+});
+
+// Card #307: organizations on payment_processor = 'mollie' check out through
+// Mollie. The initiated booking_payments row is created before the redirect
+// (Mollie only returns the tr_ id) and the tr_ id is attached afterwards.
+describe('processCheckout Mollie branch (card #307)', () => {
+  const HTTP_OK = 200;
+  const HTTP_CREATED = 201;
+  const HTTP_BAD_REQUEST = 400;
+  const HTTP_UNAVAILABLE = 503;
+  const CHECKOUT_URL = 'https://www.mollie.com/checkout/select-method/abc';
+  const PAYMENT_ID = 'pay-uuid-1';
+  const fetchMock = vi.fn();
+
+  function jsonResponse(status: number, body: unknown): Response {
+    return new Response(JSON.stringify(body), { status });
+  }
+
+  function stubMollie(paymentsResponse: () => Response) {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === 'https://api.mollie.com/oauth2/tokens') {
+        return jsonResponse(HTTP_OK, {
+          access_token: 'access_test',
+          refresh_token: 'refresh_test',
+          expires_in: 3600,
+        });
+      }
+      return paymentsResponse();
+    });
+  }
+
+  function stubRpcs(overrides: Record<string, RpcResult> = {}) {
+    const defaults: Record<string, RpcResult> = {
+      rpc_mollie_get_refresh_token: { data: 'refresh_test', error: null },
+      rpc_payment_initiate: { data: PAYMENT_ID, error: null },
+    };
+    rpcMock.mockImplementation(
+      async (name: string) => overrides[name] ?? defaults[name] ?? { data: null, error: null },
+    );
+  }
+
+  function rpcNames(): string[] {
+    return rpcMock.mock.calls.map((call) => call[0]);
+  }
+
+  function checkout() {
+    return importService().then(({ processCheckout }) =>
+      processCheckout({
+        bookingId: 'bk-1',
+        paymentMethod: 'full',
+        baseUrl: BASE_URL,
+        bookingHost: null,
+      }),
+    );
+  }
+
+  async function checkoutStatus(): Promise<number> {
+    const { mapBookingErrorToResponse } =
+      await import('@/lib/services/booking/booking-error-mapper');
+    const error = await checkout().catch((err: unknown) => err);
+    return mapBookingErrorToResponse(error, 'test').status;
+  }
+
+  beforeEach(async () => {
+    process.env.MOLLIE_CLIENT_ID = 'app_test';
+    process.env.MOLLIE_CLIENT_SECRET = 'secret_test';
+    process.env.MOLLIE_WEBHOOK_BASE_URL = 'https://backend.test/functions/v1';
+    delete process.env.MOLLIE_MODE;
+    organization = {
+      stripe_account_id: null,
+      company_name: 'Test Organisatie',
+      payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_test',
+      mollie_can_receive_payments: true,
+      mollie_methods: { ideal: 'activated' },
+    };
+    stubRpcs();
+    stubMollie(() =>
+      jsonResponse(HTTP_CREATED, {
+        id: 'tr_new',
+        status: 'open',
+        _links: { checkout: { href: CHECKOUT_URL } },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { clearMollieTokenCache } = await import('@/lib/services/payments/mollie/token');
+    clearMollieTokenCache();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+    rpcMock.mockReset();
+  });
+
+  it('initiates the payment, creates it at Mollie and attaches the tr_ id', async () => {
+    const result = await checkout();
+
+    expect(result).toEqual({ url: CHECKOUT_URL, session_id: 'tr_new' });
+    expect(sessionsCreateMock).not.toHaveBeenCalled();
+    expect(rpcNames()).toEqual([
+      'rpc_generate_booking_completion_token',
+      'rpc_payment_initiate',
+      'rpc_mollie_get_refresh_token',
+      'rpc_payment_attach_external',
+    ]);
+    expect(rpcMock).toHaveBeenCalledWith('rpc_payment_initiate', {
+      p_booking_id: 'bk-1',
+      p_amount: 2500,
+      p_payment_type: 'full',
+      p_processor: 'mollie',
+      p_method: 'ideal',
+    });
+    expect(rpcMock).toHaveBeenCalledWith('rpc_payment_attach_external', {
+      p_payment_id: PAYMENT_ID,
+      p_external_id: 'tr_new',
+      p_external_status: 'open',
+    });
+  });
+
+  it('POSTs the exact payment body to /v2/payments', async () => {
+    await checkout();
+
+    const paymentCall = fetchMock.mock.calls.find(
+      (call) => call[0] === 'https://api.mollie.com/v2/payments',
+    ) as [string, RequestInit];
+    expect(paymentCall[1].method).toBe('POST');
+    expect((paymentCall[1].headers as Record<string, string>).Authorization).toBe(
+      'Bearer access_test',
+    );
+    const returnUrl = `${BASE_URL}/booking/return?booking_id=bk-1&payment_id=${PAYMENT_ID}`;
+    expect(JSON.parse(String(paymentCall[1].body))).toStrictEqual({
+      amount: { currency: 'EUR', value: '2500.00' },
+      description: 'Boeking BK-0001',
+      redirectUrl: returnUrl,
+      cancelUrl: returnUrl,
+      webhookUrl: 'https://backend.test/functions/v1/webhook-mollie',
+      method: 'ideal',
+      profileId: 'pfl_test',
+      metadata: {
+        booking_id: 'bk-1',
+        booking_number: 'BK-0001',
+        organization_id: 'org-1',
+        payment_method: 'full',
+        payment_id: PAYMENT_ID,
+      },
+      locale: 'nl_NL',
+      testmode: true,
+    });
+  });
+
+  it('reuses a still-open Mollie payment without initiating a new one', async () => {
+    initiatedPayment = {
+      external_payment_id: 'tr_open',
+      amount: '2500',
+      payment_type: 'full',
+      payment_provider: 'ideal',
+    };
+    stubMollie(() =>
+      jsonResponse(HTTP_OK, {
+        id: 'tr_open',
+        status: 'open',
+        _links: { checkout: { href: CHECKOUT_URL } },
+      }),
+    );
+
+    const result = await checkout();
+
+    expect(result).toEqual({ url: CHECKOUT_URL, session_id: 'tr_open' });
+    expect(rpcNames()).not.toContain('rpc_payment_initiate');
+    expect(rpcNames()).not.toContain('rpc_payment_attach_external');
+    expect(fetchMock.mock.calls.map((call) => call[0])).toContain(
+      'https://api.mollie.com/v2/payments/tr_open?testmode=true',
+    );
+  });
+
+  it('creates a new payment when the open one was for a different amount', async () => {
+    initiatedPayment = {
+      external_payment_id: 'tr_deposit',
+      amount: 500,
+      payment_type: 'deposit',
+      payment_provider: 'ideal',
+    };
+
+    const result = await checkout();
+
+    expect(result.session_id).toBe('tr_new');
+    expect(rpcNames()).toContain('rpc_payment_initiate');
+  });
+
+  it('rejects a not-connected organization with HTTP 400 and the Dutch message', async () => {
+    organization = { ...organization!, mollie_profile_id: null };
+    const { mapBookingErrorToResponse } =
+      await import('@/lib/services/booking/booking-error-mapper');
+
+    const error = await checkout().catch((err: unknown) => err);
+    const response = mapBookingErrorToResponse(error, 'test');
+
+    expect(response.status).toBe(HTTP_BAD_REQUEST);
+    expect(await response.json()).toEqual({
+      error: 'Mollie is nog niet gekoppeld voor deze organisatie.',
+    });
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('maps a Mollie outage to HTTP 503', async () => {
+    stubMollie(() => jsonResponse(HTTP_UNAVAILABLE, {}));
+
+    expect(await checkoutStatus()).toBe(HTTP_UNAVAILABLE);
+  });
+
+  it('maps BOOKING_NOT_PAYABLE from rpc_payment_initiate to HTTP 409', async () => {
+    stubRpcs({
+      rpc_payment_initiate: {
+        data: null,
+        error: { message: 'BOOKING_NOT_PAYABLE: status pending/paid' },
+      },
+    });
+
+    expect(await checkoutStatus()).toBe(HTTP_CONFLICT);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not need STRIPE_SECRET_KEY for a Mollie organization', async () => {
+    vi.resetModules();
+    const savedKey = process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_SECRET_KEY;
+
+    try {
+      const result = await checkout();
+      expect(result.session_id).toBe('tr_new');
+    } finally {
+      process.env.STRIPE_SECRET_KEY = savedKey;
+    }
   });
 });
