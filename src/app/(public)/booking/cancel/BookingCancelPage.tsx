@@ -12,10 +12,13 @@ import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eli
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { buildDateRange } from '@/lib/utils/date-utils';
+import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import {
   type CustomCancelTemplateProps,
+  type CustomTemplateBookingSummary,
   resolveCustomCancelTemplate,
 } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
@@ -44,12 +47,14 @@ interface RoomSelectionItem {
 
 interface BookingRecord {
   id: string;
+  booking_number: string;
   organization_id: string;
   trip_id: string;
   booking_status: string;
   payment_status: string;
   payment_method: string;
   payment_provider: string | null;
+  pilgrims_count: number;
   total_amount: number;
   deposit_amount: number | null;
   room_selection: RoomSelectionItem[] | null;
@@ -122,7 +127,7 @@ async function fetchBooking(bookingId: string): Promise<BookingRecord | null> {
   const { data } = await supabase
     .from('bookings')
     .select(
-      'id, organization_id, trip_id, booking_status, payment_status, payment_method, payment_provider, total_amount, deposit_amount, room_selection',
+      'id, booking_number, organization_id, trip_id, booking_status, payment_status, payment_method, payment_provider, pilgrims_count, total_amount, deposit_amount, room_selection',
     )
     .eq('id', bookingId)
     .maybeSingle();
@@ -237,7 +242,7 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   return <BasicCancelContent data={data} />;
 }
 
-interface LoadedBookingData {
+export interface LoadedBookingData {
   booking: BookingRecord;
   trip: TripRecord;
   organization: OrganizationRecord;
@@ -250,16 +255,30 @@ interface DemoTravelCancelContentProps {
   Component: React.ComponentType<CustomCancelTemplateProps>;
 }
 
-// createElement instead of JSX: the component reference comes from a
-// module-level registry (TemplateRegistry.tsx), which the
-// react-hooks/static-components heuristic cannot see — same reasoning as
-// PublicBookingPage.tsx's renderCustomCheckout.
-function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentProps) {
+// Nothing has been charged on this page, so "Openstaand" is what a retry
+// would charge (resolveAmountDue) and "Betaald" whatever of the total that
+// leaves (non-zero only for a deposit booking).
+function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBookingSummary {
+  const { booking, trip } = data;
+  const amountDue = resolveAmountDue(booking);
+
+  return {
+    bookingNumber: booking.booking_number,
+    tripName: trip.trip_name,
+    dateRange: buildDateRange(trip.start_date, trip.end_date),
+    travelersCount: booking.pilgrims_count,
+    totalAmount: booking.total_amount,
+    paidAmount: Math.max(0, booking.total_amount - amountDue),
+    outstandingAmount: amountDue,
+    paymentMethodLabel: resolveDisplayPaymentMethod(booking),
+  };
+}
+
+export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomCancelTemplateProps {
   const { booking, trip, organization, orgSettings, tripSettings } = data;
   const branding = extractBranding(orgSettings);
-  const roomTypeLabel = resolveRoomTypeLabel(booking.room_selection);
 
-  const props: CustomCancelTemplateProps = {
+  return {
     org: {
       companyName: organization.company_name || '',
       phone: organization.phone || null,
@@ -273,7 +292,7 @@ function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentPro
       tripName: trip.trip_name,
       startDate: trip.start_date,
       endDate: trip.end_date,
-      roomTypeLabel,
+      roomTypeLabel: resolveRoomTypeLabel(booking.room_selection),
     }),
     amountDue: resolveAmountDue(booking),
     paymentProviders: resolvePaymentProviders(
@@ -284,9 +303,16 @@ function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentPro
     paymentMethod: booking.payment_method,
     canRetry: canRetryBookingPayment(booking),
     returnLink: buildReturnLink(organization, trip.slug),
+    booking: buildCancelBookingSummary(data),
   };
+}
 
-  return createElement(Component, props);
+// createElement instead of JSX: the component reference comes from a
+// module-level registry (TemplateRegistry.tsx), which the
+// react-hooks/static-components heuristic cannot see — same reasoning as
+// PublicBookingPage.tsx's renderCustomCheckout.
+function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentProps) {
+  return createElement(Component, buildCustomCancelTemplateProps(data));
 }
 
 function BasicCancelContent({ data }: { data: LoadedBookingData }) {

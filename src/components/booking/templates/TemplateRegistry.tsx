@@ -35,8 +35,11 @@ export interface CustomSuccessTemplateProps {
   returnLink: string;
   booking: CustomTemplateBookingSummary;
 }
-// Card #270: the booking-failed (/booking/cancel) page's custom template contract.
-export type CustomCancelTemplateProps = DemoTravelCancelPageProps;
+// Card #270: the booking-failed (/booking/cancel) page's custom template
+// contract. DemoTravelCancelPage ignores `booking`.
+export type CustomCancelTemplateProps = DemoTravelCancelPageProps & {
+  booking: CustomTemplateBookingSummary;
+};
 
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
   'demo-travel': DemoTravelBookingPage,
