@@ -39,3 +39,12 @@ export class BookingConfigError extends Error {
     this.name = 'BookingConfigError';
   }
 }
+
+// A payment provider (Mollie) was temporarily unreachable; the pilgrim can
+// retry. Mapped to HTTP 503.
+export class BookingUpstreamError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BookingUpstreamError';
+  }
+}

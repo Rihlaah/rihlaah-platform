@@ -8,6 +8,7 @@ import {
   BookingNotFoundError,
   BookingRpcError,
   BookingTokenError,
+  BookingUpstreamError,
   BookingValidationError,
 } from './booking-errors';
 
@@ -15,6 +16,7 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const HTTP_INTERNAL_SERVER_ERROR = 500;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 
 export function mapBookingErrorToResponse(error: unknown, context: string): NextResponse {
   if (error instanceof BookingValidationError) {
@@ -28,6 +30,9 @@ export function mapBookingErrorToResponse(error: unknown, context: string): Next
   }
   if (error instanceof BookingConflictError) {
     return NextResponse.json({ error: error.message }, { status: HTTP_CONFLICT });
+  }
+  if (error instanceof BookingUpstreamError) {
+    return NextResponse.json({ error: error.message }, { status: HTTP_SERVICE_UNAVAILABLE });
   }
   if (error instanceof BookingConfigError) {
     return NextResponse.json({ error: error.message }, { status: HTTP_INTERNAL_SERVER_ERROR });
