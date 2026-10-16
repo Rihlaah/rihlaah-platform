@@ -1,6 +1,6 @@
 import { Profiler } from 'react';
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -96,17 +96,25 @@ async function completeStepOne() {
   await userEvent.click(continueButton());
 }
 
+// fireEvent.change instead of userEvent.type: same onChange handlers, but
+// typing ~60 characters key by key outruns the 5s timeout under full-suite load.
+const MAIN_BOOKER_FIELDS: Array<[label: string, value: string]> = [
+  ['Voornaam', 'Yusuf'],
+  ['Achternaam', 'Demo'],
+  ['Adres', 'Damrak 1'],
+  ['Postcode', '1012 LG'],
+  ['Stad', 'Amsterdam'],
+  ['Land', 'Nederland'],
+  ['Geboortedatum', '1990-01-01'],
+  ['Telefoon', '0612345678'],
+  ['E-mailadres', 'yusuf@example.test'],
+];
+
 async function fillMainBooker() {
   await userEvent.click(screen.getByRole('radio', { name: 'De heer' }));
-  await userEvent.type(screen.getByLabelText('Voornaam'), 'Yusuf');
-  await userEvent.type(screen.getByLabelText('Achternaam'), 'Demo');
-  await userEvent.type(screen.getByLabelText('Adres'), 'Damrak 1');
-  await userEvent.type(screen.getByLabelText('Postcode'), '1012 LG');
-  await userEvent.type(screen.getByLabelText('Stad'), 'Amsterdam');
-  await userEvent.selectOptions(screen.getByLabelText('Land'), 'Nederland');
-  await userEvent.type(screen.getByLabelText('Geboortedatum'), '1990-01-01');
-  await userEvent.type(screen.getByLabelText('Telefoon'), '0612345678');
-  await userEvent.type(screen.getByLabelText('E-mailadres'), 'yusuf@example.test');
+  for (const [label, value] of MAIN_BOOKER_FIELDS) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
 }
 
 function jsonResponse(body: unknown): Response {
