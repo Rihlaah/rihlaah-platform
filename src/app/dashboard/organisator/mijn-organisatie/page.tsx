@@ -15,6 +15,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import MollieConnectSection from '@/components/organizer/MollieConnectSection';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
   useActiveOrganizerCount,
@@ -647,6 +648,8 @@ interface SubscriptionPlanSectionProps {
   stripeAuthorizing: boolean;
   stripeConnecting: boolean;
   onConnectStripe: () => void;
+  onMollieChanged: () => void;
+  setPageError: (message: string | null) => void;
 }
 
 function SubscriptionPlanSection({
@@ -656,6 +659,8 @@ function SubscriptionPlanSection({
   stripeAuthorizing,
   stripeConnecting,
   onConnectStripe,
+  onMollieChanged,
+  setPageError,
 }: SubscriptionPlanSectionProps) {
   const plan = subscriptionPlan ?? null;
   const subscription = organizationSubscription ?? null;
@@ -688,13 +693,27 @@ function SubscriptionPlanSection({
       {plan && <PlanDetails subscriptionPlan={plan} />}
 
       <div className="mt-8 border-t border-gray-200 pt-8">
-        <SectionTitle title="Stripe Connect" />
-        <StripeConnectSection
-          stripeAuthorizing={stripeAuthorizing}
-          stripeAccountId={organization.stripe_account_id}
-          stripeConnecting={stripeConnecting}
-          onConnectStripe={onConnectStripe}
-        />
+        {organization.payment_processor === 'mollie' ? (
+          <>
+            <SectionTitle title="Mollie" />
+            <MollieConnectSection
+              organization={organization}
+              accessTokenProvider={getSessionToken}
+              onChanged={onMollieChanged}
+              setPageError={setPageError}
+            />
+          </>
+        ) : (
+          <>
+            <SectionTitle title="Stripe Connect" />
+            <StripeConnectSection
+              stripeAuthorizing={stripeAuthorizing}
+              stripeAccountId={organization.stripe_account_id}
+              stripeConnecting={stripeConnecting}
+              onConnectStripe={onConnectStripe}
+            />
+          </>
+        )}
       </div>
 
       <div className="mt-6">
@@ -1120,6 +1139,14 @@ function MijnOrganizationPageContent() {
     handleStripeCallback();
   }, [searchParams, organizationRecordId, router, handleStripeOAuthCode, queryClient]);
 
+  const invalidateOrganization = useCallback(async () => {
+    if (organizationRecordId) {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.organizations.detail(organizationRecordId),
+      });
+    }
+  }, [organizationRecordId, queryClient]);
+
   const handleConnectStripe = async () => {
     if (!user?.organization_id) {
       setPageError('Geen organisatie gevonden');
@@ -1350,6 +1377,8 @@ function MijnOrganizationPageContent() {
               stripeAuthorizing={stripeAuthorizing}
               stripeConnecting={stripeConnecting}
               onConnectStripe={handleConnectStripe}
+              onMollieChanged={() => void invalidateOrganization()}
+              setPageError={setPageError}
             />
 
             <OrganizersSection
