@@ -463,6 +463,7 @@ async function sendCancellationEmailIfNeeded(
     total_refunded?: number;
     stripe_refunded?: number;
     cash_refunded?: number;
+    refunds_pending?: boolean;
   },
   bookingId: string,
   calculatedRefundAmount: number,
@@ -474,6 +475,7 @@ async function sendCancellationEmailIfNeeded(
     total: responseData.total_refunded || calculatedRefundAmount || 0,
     stripe: responseData.stripe_refunded || 0,
     cash: responseData.cash_refunded || 0,
+    pending: !!responseData.refunds_pending,
   };
   await sendBookingCancellationEmail(bookingId, refundDetails);
 }
