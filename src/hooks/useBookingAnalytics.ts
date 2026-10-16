@@ -156,8 +156,9 @@ interface MirrorEventToGaOptions {
   hasFiredPurchaseAttempt?: React.MutableRefObject<boolean>;
 }
 
-// Mirrors an internal booking-funnel event to GA4 (trackGaEvent is a no-op
-// until OrgAnalytics has loaded gtag.js for this organization). purchase_attempt
+// Mirrors an internal booking-funnel event to GA4 (trackGaEvent pushes to the
+// GTM dataLayer or calls gtag, depending on what OrgAnalytics loaded for this
+// organization, and is a no-op when it loaded neither). purchase_attempt
 // isn't deduplicated by trackDeduplicatedEvent below (see its call site), so
 // it gets its own once-per-page-load guard here for the GA mirror.
 function mirrorEventToGa(options: MirrorEventToGaOptions): void {
