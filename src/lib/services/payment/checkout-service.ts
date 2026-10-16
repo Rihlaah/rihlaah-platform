@@ -120,7 +120,7 @@ async function fetchMainBookerEmail(bookingId: string): Promise<string | null> {
     .from('booking_pilgrims')
     .select('email')
     .eq('booking_id', bookingId)
-    .eq('is_main_booker', true)
+    .eq('type', 'main')
     .single();
 
   return data?.email || null;
