@@ -1,0 +1,58 @@
+import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
+
+import type { PaymentStatusResult } from './payment-status-client';
+
+// What /booking/return does with the backend payment-status answer (card
+// #309). The processor sends the customer back here for both success and
+// cancel, so the URL itself proves nothing: only the pulled status decides.
+
+export interface ReturnTargets {
+  successUrl: string;
+  cancelUrl: string;
+}
+
+export type ReturnDecision =
+  | { kind: 'redirect'; target: string }
+  | { kind: 'processing'; targets: ReturnTargets }
+  | { kind: 'not_found' };
+
+export interface ReturnDecisionInput {
+  result: PaymentStatusResult;
+  bookingId: string;
+  host: string | null;
+  orgSlug: string | null | undefined;
+}
+
+export function buildReturnTargets(input: Omit<ReturnDecisionInput, 'result'>): ReturnTargets {
+  const query = `?booking_id=${encodeURIComponent(input.bookingId)}`;
+  const location = { host: input.host, orgSlug: input.orgSlug };
+  return {
+    successUrl: `${bookingResultPathFor({ ...location, page: 'success' })}${query}`,
+    cancelUrl: `${bookingResultPathFor({ ...location, page: 'cancel' })}${query}`,
+  };
+}
+
+export function resolveReturnDecision(input: ReturnDecisionInput): ReturnDecision {
+  const { result } = input;
+  if (result.kind === 'not_found') {
+    return { kind: 'not_found' };
+  }
+  // A payment of another booking must not steer this booking's result page.
+  if (result.kind === 'found' && result.status.booking_id !== input.bookingId) {
+    return { kind: 'not_found' };
+  }
+
+  const targets = buildReturnTargets(input);
+  if (result.kind === 'unavailable') {
+    return { kind: 'processing', targets };
+  }
+  // A stale answer is the DB value: a recorded `paid` still counts, anything
+  // else waits for the processor instead of sending the customer to retry.
+  if (result.status.normalized === 'paid') {
+    return { kind: 'redirect', target: targets.successUrl };
+  }
+  if (result.status.normalized === 'failed' && !result.status.stale) {
+    return { kind: 'redirect', target: targets.cancelUrl };
+  }
+  return { kind: 'processing', targets };
+}
