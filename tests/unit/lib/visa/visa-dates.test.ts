@@ -9,6 +9,7 @@ import {
   formatDaysSinceRequested,
   formatDaysUntilDeparture,
   formatMonthYearNl,
+  isVisaExpired,
   isWithinUrgencyWindow,
   startOfToday,
 } from '@/lib/visa/visa-dates';
@@ -90,5 +91,16 @@ describe('label formatters', () => {
     expect(formatDaysSinceRequested(0)).toBe('Aangevraagd sinds 0 dagen');
     expect(formatDaysSinceRequested(1)).toBe('Aangevraagd sinds 1 dag');
     expect(formatDaysSinceRequested(12)).toBe('Aangevraagd sinds 12 dagen');
+  });
+});
+
+describe('isVisaExpired', () => {
+  it('is false for a future date and for today', () => {
+    expect(isVisaExpired('2026-03-11', TODAY)).toBe(false);
+    expect(isVisaExpired('2026-03-10', TODAY)).toBe(false);
+  });
+
+  it('is true for a past date', () => {
+    expect(isVisaExpired('2026-03-09', TODAY)).toBe(true);
   });
 });

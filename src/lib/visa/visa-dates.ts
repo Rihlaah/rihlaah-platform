@@ -101,6 +101,11 @@ export function daysUntil(dateIso: string, today: Date = startOfToday()): number
   return daysBetweenDates(toIsoDate(today), dateIso);
 }
 
+/** True when the visa expired before `today` (a visa expiring today is still valid). */
+export function isVisaExpired(expiryIso: string, today: Date = startOfToday()): boolean {
+  return daysUntil(expiryIso, today) < 0;
+}
+
 /** Calendar days since `timestampIso`, never below 0 (0 for invalid input). */
 export function daysSince(timestampIso: string, today: Date = startOfToday()): number {
   const days = daysBetweenDates(timestampIso, toIsoDate(today));
