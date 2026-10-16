@@ -1,5 +1,7 @@
+import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import {
+  filterMethodsForProcessor,
   isBancontactEnabled,
   isCashEnabled,
   isCreditCardEnabled,
@@ -90,12 +92,16 @@ async function fetchOrgPaymentProviders(organizationId: string): Promise<Payment
   return (data as OrgPaymentSettingsRow | null)?.payment_providers_default ?? null;
 }
 
+// Card #307: a Mollie organization only offers the methods Mollie has
+// activated, so the PATCH guard filters exactly like the checkout page does.
 async function resolveOfferedProviders(booking: BookingRetryRow): Promise<PaymentProviders> {
-  const [tripProviders, orgProviders] = await Promise.all([
+  const [tripProviders, orgProviders, processorSettings] = await Promise.all([
     fetchTripPaymentProviders(booking.trip_id),
     fetchOrgPaymentProviders(booking.organization_id),
+    fetchProcessorMethodSettings(booking.organization_id),
   ]);
-  return resolvePaymentProviders(tripProviders, orgProviders);
+  const offeredProviders = resolvePaymentProviders(tripProviders, orgProviders);
+  return filterMethodsForProcessor(offeredProviders, processorSettings) ?? offeredProviders;
 }
 
 // Canonical radio values DemoTravelPayment.tsx's PAYMENT_METHODS use, mapped
