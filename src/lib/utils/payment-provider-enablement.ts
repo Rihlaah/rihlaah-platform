@@ -46,3 +46,47 @@ export function isCreditCardEnabled(providers: PaymentProviders): boolean {
 export function isCashEnabled(providers: PaymentProviders): boolean {
   return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
 }
+
+// Card #307: an organization on Mollie can only take the methods Mollie has
+// activated for its profile. A method whose mollie_methods status is known
+// but not 'activated' (e.g. 'pending-review') is switched off under every
+// synonym key; methods Mollie reports nothing about stay as configured, and
+// cash never goes through a processor so it is never touched.
+export interface ProcessorMethodSettings {
+  payment_processor?: string | null;
+  mollie_methods?: Record<string, string> | null;
+}
+
+const MOLLIE_METHOD_SYNONYMS: Record<string, string[]> = {
+  ideal: ['ideal', 'IDEAL', 'ideal_payment'],
+  bancontact: ['bancontact', 'Bancontact', 'bancontact_payment'],
+  creditcard: [
+    'credit_card',
+    'credit_debit',
+    'credit-/debetkaarten_(eer)',
+    'creditcard',
+    'credit__debetkaarten__eer_',
+  ],
+};
+
+function inactiveMollieMethods(mollieMethods: Record<string, string>): string[] {
+  return Object.keys(MOLLIE_METHOD_SYNONYMS).filter(
+    (method) => mollieMethods[method] !== undefined && mollieMethods[method] !== 'activated',
+  );
+}
+
+export function filterMethodsForProcessor(
+  providers: PaymentProviders | null | undefined,
+  organization: ProcessorMethodSettings | null | undefined,
+): PaymentProviders | null | undefined {
+  if (!providers || organization?.payment_processor !== 'mollie') {
+    return providers;
+  }
+  const filtered: PaymentProviders = { ...providers };
+  for (const method of inactiveMollieMethods(organization.mollie_methods ?? {})) {
+    for (const key of MOLLIE_METHOD_SYNONYMS[method]) {
+      filtered[key] = false;
+    }
+  }
+  return filtered;
+}

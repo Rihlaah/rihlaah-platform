@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  filterMethodsForProcessor,
   isBancontactEnabled,
   isCashEnabled,
   isCreditCardEnabled,
@@ -48,5 +49,82 @@ describe('payment provider enablement', () => {
   it('ignores explicitly disabled synonyms', () => {
     expect(isCashEnabled({ cash: false, contante_betaling: false })).toBe(false);
     expect(isIdealEnabled({ ideal: false, unrelated: true })).toBe(false);
+  });
+});
+
+// Card #307: Mollie organizations only offer methods Mollie has activated.
+describe('filterMethodsForProcessor', () => {
+  const ALL_ENABLED = {
+    ideal: true,
+    bancontact: true,
+    creditcard: true,
+    credit_card: true,
+    credit_debit: true,
+    cash: true,
+  };
+
+  it('hides a pending-review credit card under every synonym for a Mollie org', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'mollie',
+      mollie_methods: { ideal: 'activated', creditcard: 'pending-review' },
+    });
+
+    expect(filtered).toEqual({
+      ideal: true,
+      bancontact: true,
+      creditcard: false,
+      credit_card: false,
+      credit_debit: false,
+      'credit-/debetkaarten_(eer)': false,
+      credit__debetkaarten__eer_: false,
+      cash: true,
+    });
+    expect(isCreditCardEnabled(filtered!)).toBe(false);
+    expect(isIdealEnabled(filtered!)).toBe(true);
+  });
+
+  it('leaves methods Mollie reports nothing about as configured', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'mollie',
+      mollie_methods: { ideal: 'activated' },
+    });
+
+    expect(isBancontactEnabled(filtered!)).toBe(true);
+    expect(isCreditCardEnabled(filtered!)).toBe(true);
+  });
+
+  it('never touches cash', () => {
+    const filtered = filterMethodsForProcessor(
+      { cash: true, contant_betaling: true },
+      { payment_processor: 'mollie', mollie_methods: { cash: 'pending-review' } },
+    );
+
+    expect(isCashEnabled(filtered!)).toBe(true);
+    expect(filtered).toEqual({ cash: true, contant_betaling: true });
+  });
+
+  it('returns a Stripe org config untouched', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'stripe',
+      mollie_methods: { creditcard: 'pending-review' },
+    });
+
+    expect(filtered).toBe(ALL_ENABLED);
+  });
+
+  it('passes null and undefined configs through', () => {
+    const mollieOrg = { payment_processor: 'mollie', mollie_methods: { ideal: 'pending-review' } };
+    expect(filterMethodsForProcessor(null, mollieOrg)).toBeNull();
+    expect(filterMethodsForProcessor(undefined, mollieOrg)).toBeUndefined();
+  });
+
+  it('does not mutate the input config', () => {
+    const providers = { ideal: true };
+    filterMethodsForProcessor(providers, {
+      payment_processor: 'mollie',
+      mollie_methods: { ideal: 'pending-review' },
+    });
+
+    expect(providers).toEqual({ ideal: true });
   });
 });
