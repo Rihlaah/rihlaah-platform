@@ -119,7 +119,7 @@ describe('mollieFetch', () => {
 
   it('maps a timeout to MollieTransientError', async () => {
     const fetchImpl = vi.fn(
-      (_url: string, init?: RequestInit) =>
+      (_url: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
         }),
