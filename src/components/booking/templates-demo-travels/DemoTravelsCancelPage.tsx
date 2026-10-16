@@ -26,6 +26,7 @@ import {
   DemoTravelsHeading,
   formatEuro,
   type OverviewRow,
+  PaymentOptionRow,
   PrimaryPillButton,
   SecondaryPillLink,
 } from './DemoTravelsUi';
@@ -62,35 +63,6 @@ function CancelIntro() {
         hieronder opnieuw proberen.
       </p>
     </>
-  );
-}
-
-// demotravel.nl PaymentSection option row: white, 1px divider border that
-// turns gold when selected, native radio in the accent colour.
-function PaymentMethodOptionRow(props: {
-  option: PaymentMethodOption;
-  checked: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <label
-      className="flex cursor-pointer items-center gap-3 px-4 py-3.5"
-      style={{
-        border: `1px solid ${props.checked ? DTS_COLORS.gold : DTS_COLORS.divider}`,
-        borderRadius: DTS_RADII.small,
-        background: DTS_COLORS.white,
-        fontSize: DTS_FONT_SIZES.base,
-      }}
-    >
-      <input
-        type="radio"
-        name="dts-retry-payment-method"
-        checked={props.checked}
-        onChange={props.onSelect}
-        style={{ accentColor: DTS_COLORS.gold }}
-      />
-      {props.option.label}
-    </label>
   );
 }
 
@@ -132,9 +104,10 @@ function RetryPaymentCard(cardProps: RetryPaymentCardProps) {
       <DemoTravelsCardTitle id="dts-retry-payment">Betaalmethode</DemoTravelsCardTitle>
       <div role="radiogroup" aria-labelledby="dts-retry-payment" className="flex flex-col gap-2.5">
         {options.map((option) => (
-          <PaymentMethodOptionRow
+          <PaymentOptionRow
             key={option.value}
-            option={option}
+            name="dts-retry-payment-method"
+            label={option.label}
             checked={selectedProvider === option.value}
             onSelect={() => onSelectProvider(option.value)}
           />

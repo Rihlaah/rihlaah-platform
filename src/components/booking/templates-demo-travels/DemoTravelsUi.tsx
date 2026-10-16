@@ -4,6 +4,7 @@
 import Link from 'next/link';
 
 import {
+  DTS_BLOCK_BUTTON_CLASS,
   DTS_BUTTON_STYLE,
   DTS_COLORS,
   DTS_FONT_SIZES,
@@ -16,6 +17,18 @@ import {
 
 import type { CustomTemplateOrgInfo } from '@/components/booking/templates/TemplateRegistry';
 import type { ReactNode } from 'react';
+
+const COMPACT_EURO_FORMATTER = new Intl.NumberFormat('nl-NL', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+// "€ 2.595" for whole prices (room and extra cards), cents only when present.
+export function formatEuroCompact(amount: number): string {
+  return COMPACT_EURO_FORMATTER.format(amount);
+}
 
 const EURO_FORMATTER = new Intl.NumberFormat('nl-NL', {
   style: 'currency',
@@ -67,21 +80,27 @@ export function MutedText({ children }: { children: ReactNode }) {
 }
 
 // Frosted warm-beige card (.card.elev-sm) sitting on the page haze.
+// `spacing` overrides the outer margin + inner gap: the overview card sits
+// 20px under the intro copy, checkout section cards use an 18px inner gap.
 export function DemoTravelsCard({
   labelledBy,
   children,
+  spacing = 'mt-5 gap-[14px]',
+  elevation = 'small',
 }: {
   labelledBy: string;
   children: ReactNode;
+  spacing?: string;
+  elevation?: keyof typeof DTS_SHADOWS;
 }) {
   return (
     <section
       aria-labelledby={labelledBy}
-      className="mt-5 flex flex-col gap-[14px] p-[18px] backdrop-blur-md sm:p-[26px]"
+      className={`flex flex-col p-[18px] backdrop-blur-md sm:p-[26px] ${spacing}`}
       style={{
         background: DTS_COLORS.surfaceFrosted,
         borderRadius: DTS_RADII.medium,
-        boxShadow: DTS_SHADOWS.small,
+        boxShadow: DTS_SHADOWS[elevation],
       }}
     >
       {children}
@@ -226,5 +245,154 @@ export function ContactLine({ org }: { org: CustomTemplateOrgInfo }) {
       {org.phone && 'bellen op '}
       {org.phone && <ContactLink href={telHref(org.phone)}>{org.phone}</ContactLink>}
     </p>
+  );
+}
+
+// Muted 12px helper or a 12px red field error under a control.
+export function FieldError({ message }: { message?: string | null }) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <span role="alert" style={{ fontSize: DTS_FONT_SIZES.helper, color: DTS_COLORS.error }}>
+      {message}
+    </span>
+  );
+}
+
+// .btn-primary.btn-block: full-width gold button with the 16px card radius.
+export function PrimaryBlockButton({
+  disabled,
+  onClick,
+  children,
+}: {
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={DTS_BLOCK_BUTTON_CLASS}
+      style={DTS_BUTTON_STYLE}
+    >
+      {children}
+    </button>
+  );
+}
+
+const STEPPER_BUTTON_CLASS =
+  'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[rgba(23,27,46,0.14)] bg-white text-[16px] leading-none text-[#171b2e] disabled:cursor-not-allowed disabled:opacity-45';
+
+// Round 32px minus/plus pair around the count (demotravel.nl Stepper).
+export function Stepper({
+  label,
+  value,
+  onDecrement,
+  onIncrement,
+}: {
+  label: string;
+  value: number;
+  onDecrement: () => void;
+  onIncrement: () => void;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-3">
+      <button
+        type="button"
+        aria-label={`Minder ${label}`}
+        className={STEPPER_BUTTON_CLASS}
+        disabled={value === 0}
+        onClick={onDecrement}
+      >
+        −
+      </button>
+      <span className="min-w-[18px] text-center" style={{ fontSize: DTS_FONT_SIZES.body }}>
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label={`Meer ${label}`}
+        className={STEPPER_BUTTON_CLASS}
+        onClick={onIncrement}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+// 42x24 pill switch for per-booking extras; a real (visually hidden)
+// checkbox keeps it keyboard and screen-reader accessible.
+export function Toggle({
+  label,
+  checked,
+  onToggle,
+}: {
+  label: string;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <label
+      className="flex cursor-pointer items-center gap-2.5"
+      style={{ fontSize: DTS_FONT_SIZES.small }}
+    >
+      <span style={{ color: DTS_COLORS.muted }}>Selecteer</span>
+      <input
+        type="checkbox"
+        aria-label={`Selecteer ${label}`}
+        className="peer sr-only"
+        checked={checked}
+        onChange={onToggle}
+      />
+      <span
+        aria-hidden="true"
+        className="relative inline-block h-6 w-[42px] rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#b8933f]"
+        style={{ background: checked ? DTS_COLORS.gold : DTS_COLORS.toggleOff }}
+      >
+        <span
+          className="absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-[left]"
+          style={{ left: checked ? 21 : 3 }}
+        />
+      </span>
+    </label>
+  );
+}
+
+// demotravel.nl PaymentSection option row: white, 1px divider border that
+// turns gold when selected, native radio in the accent colour.
+export function PaymentOptionRow({
+  name,
+  label,
+  checked,
+  onSelect,
+}: {
+  name: string;
+  label: string;
+  checked: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <label
+      className="flex cursor-pointer items-center gap-3 px-4 py-3.5"
+      style={{
+        border: `1px solid ${checked ? DTS_COLORS.gold : DTS_COLORS.divider}`,
+        borderRadius: DTS_RADII.small,
+        background: DTS_COLORS.white,
+        fontSize: DTS_FONT_SIZES.base,
+      }}
+    >
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        onChange={onSelect}
+        style={{ accentColor: DTS_COLORS.gold }}
+      />
+      {label}
+    </label>
   );
 }

@@ -16,6 +16,12 @@ export const DTS_COLORS = {
   divider: 'rgba(23, 27, 46, 0.14)',
   muted: 'rgba(23, 27, 46, 0.55)',
   white: '#ffffff',
+  error: '#b3261e',
+  toggleOff: '#ced3e2',
+  goldDark: '#977632',
+  noticeBackground: '#fbf3e2',
+  noticeBorder: '#e5c988',
+  noticeText: '#55421c',
 } as const;
 
 export const DTS_RADII = { small: 8, medium: 16, pill: 999 } as const;
@@ -75,6 +81,17 @@ export const DTS_PRIMARY_PILL_CLASS =
 
 export const DTS_SECONDARY_PILL_CLASS =
   'inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(23,27,46,0.14)] text-[#171b2e] no-underline transition-colors hover:bg-[rgba(23,27,46,0.07)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b8933f] active:bg-[rgba(23,27,46,0.14)]';
+
+export const DTS_BLOCK_BUTTON_CLASS =
+  'mt-[8.8px] inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-0 bg-[#b8933f] text-[#faf7f3] transition-colors hover:bg-[#977632] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b8933f] active:bg-[#765c27] disabled:cursor-not-allowed disabled:opacity-45';
+
+// .btn-ghost: gold text, tight inline padding, faint gold hover wash.
+export const DTS_GHOST_BUTTON_CLASS =
+  'inline-flex cursor-pointer items-center gap-1.5 self-start rounded-2xl border-0 bg-transparent px-[4.4px] py-[8.8px] text-[#b8933f] transition-colors hover:bg-[rgba(184,147,63,0.1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b8933f] active:bg-[rgba(184,147,63,0.18)]';
+
+// .checkout-input: white field, 1px divider border, 8px radius, 14px text.
+export const DTS_INPUT_CLASS =
+  'w-full rounded-lg border border-[rgba(23,27,46,0.14)] bg-white px-3 py-2.5 text-[14px] text-[#171b2e] placeholder:text-[rgba(23,27,46,0.4)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#b8933f]';
 
 // Soft, blurred-looking light background from the reference screenshot:
 // warm beige and light grey haze over the cream base, CSS only.
