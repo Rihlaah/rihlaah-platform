@@ -24,6 +24,12 @@ export interface Organization {
   logo_url?: string | null;
   stripe_account_id?: string | null;
 
+  payment_processor?: 'stripe' | 'mollie' | null;
+  mollie_profile_id?: string | null;
+  mollie_organization_id?: string | null;
+  mollie_can_receive_payments?: boolean | null;
+  mollie_methods?: Record<string, string> | null;
+
   created_at: string;
   updated_at: string;
 }
