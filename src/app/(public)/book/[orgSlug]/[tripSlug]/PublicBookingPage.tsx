@@ -4,10 +4,12 @@ import { Roboto } from 'next/font/google';
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
+import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
@@ -966,9 +968,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {};
   }
 
-  const [organizationData, trip] = await Promise.all([
+  const [organizationData, trip, faviconUrl] = await Promise.all([
     fetchOrganizationData(organization.id),
     findTripBySlug(tripSlug, organization.id),
+    fetchOrgFavicon(organization.id),
   ]);
 
   // A trip whose booking URL is switched off also renders BookingNotFound, so
@@ -981,7 +984,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     isBookable ? trip?.trip_name : null,
     organizationData?.company_name,
   );
-  return title ? { title } : {};
+  // The org's own favicon applies to every page of a known org, including its
+  // org-branded BookingNotFound (unknown trip or booking switched off).
+  return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
 }
 
 // eslint-disable-next-line max-lines-per-function -- sequential page orchestration

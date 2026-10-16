@@ -6,10 +6,12 @@ import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-con
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
+import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { buildDateRange } from '@/lib/utils/date-utils';
+import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -129,6 +131,7 @@ interface BookingData {
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
   analyticsConfig: OrgAnalyticsConfig;
+  faviconUrl: string | null;
   cspNonce: string | undefined;
 }
 
@@ -147,31 +150,33 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     return null;
   }
 
-  const [tripResult, orgResult, settingsResult, analyticsConfig, cspNonce] = await Promise.all([
-    supabase
-      .from('trips')
-      .select('id, trip_name, start_date, end_date, slug')
-      .eq('id', booking.trip_id)
-      .maybeSingle(),
-    supabase
-      .from('organizations')
-      .select('id, company_name, email, phone, slug')
-      .eq('id', booking.organization_id)
-      .maybeSingle(),
-    supabase
-      .from('organization_booking_settings')
-      .select(
-        'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
-      )
-      .eq('organization_id', booking.organization_id)
-      .maybeSingle(),
-    // Separate, fail-open queries (see fetchOrgAnalyticsConfig) so an
-    // environment where the ga_measurement_id / gtm_container_id migrations
-    // haven't landed yet doesn't take the branding settingsResult query down
-    // with it.
-    fetchOrgAnalyticsConfig(booking.organization_id),
-    readCspNonce(),
-  ]);
+  const [tripResult, orgResult, settingsResult, analyticsConfig, faviconUrl, cspNonce] =
+    await Promise.all([
+      supabase
+        .from('trips')
+        .select('id, trip_name, start_date, end_date, slug')
+        .eq('id', booking.trip_id)
+        .maybeSingle(),
+      supabase
+        .from('organizations')
+        .select('id, company_name, email, phone, slug')
+        .eq('id', booking.organization_id)
+        .maybeSingle(),
+      supabase
+        .from('organization_booking_settings')
+        .select(
+          'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
+        )
+        .eq('organization_id', booking.organization_id)
+        .maybeSingle(),
+      // Separate, fail-open queries (see fetchOrgAnalyticsConfig) so an
+      // environment where the ga_measurement_id / gtm_container_id migrations
+      // haven't landed yet doesn't take the branding settingsResult query down
+      // with it.
+      fetchOrgAnalyticsConfig(booking.organization_id),
+      fetchOrgFavicon(booking.organization_id),
+      readCspNonce(),
+    ]);
 
   if (!tripResult.data || !orgResult.data) {
     return null;
@@ -183,6 +188,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
     analyticsConfig,
+    faviconUrl,
     cspNonce,
   };
 }
@@ -396,7 +402,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
   const data = await fetchBookingData(bookingId);
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
-  return title ? { title } : {};
+  return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
 
 export default async function BookingSuccessPage({ searchParams }: PageProps) {
