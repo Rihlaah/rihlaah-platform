@@ -1004,7 +1004,7 @@ function useBookingSubmitHandler(config: {
       return;
     }
 
-    void handlersConfig.trackEvent('purchase_attempt');
+    void handlersConfig.trackEvent('purchase_attempt', { method: form.paymentProvider });
     await processBookingSubmission({ config, form, selection, computed, handlersConfig, orgSlug });
   };
 }
