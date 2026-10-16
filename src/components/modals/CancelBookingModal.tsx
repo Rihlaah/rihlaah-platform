@@ -576,6 +576,18 @@ async function callCancelMutation(vars: {
   };
 }
 
+function buildSuccessData(
+  responseData: Awaited<ReturnType<typeof callCancelMutation>>,
+  amount: number,
+): SuccessData {
+  return {
+    total_refunded: responseData.total_refunded || amount,
+    stripe_refunded: responseData.stripe_refunded || 0,
+    cash_refunded: responseData.cash_refunded || 0,
+    refunds_pending: responseData.refunds_pending === true,
+  };
+}
+
 async function executeSubmitCancellation(params: SubmitCancellationParams) {
   const {
     cancelBookingMutation,
@@ -608,12 +620,7 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
     });
     await sendCancellationEmailIfNeeded(responseData, bookingId, amount);
     if (amount > 0) {
-      setSuccessData({
-        total_refunded: responseData.total_refunded || amount,
-        stripe_refunded: responseData.stripe_refunded || 0,
-        cash_refunded: responseData.cash_refunded || 0,
-        refunds_pending: responseData.refunds_pending === true,
-      });
+      setSuccessData(buildSuccessData(responseData, amount));
     } else {
       onClose();
     }
