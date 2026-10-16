@@ -67,7 +67,8 @@ describe('calculateTotalPaid', () => {
       paymentRow({ amount: 20, stripe_status: 'succeeded' }),
       paymentRow({ amount: 40, payment_type: 'refund' }),
     ];
-    expect(calculateTotalPaid(payments)).toBe(150.5);
+    const paidNonRefundTotal = 150.5;
+    expect(calculateTotalPaid(payments)).toBe(paidNonRefundTotal);
   });
 
   it('returns zero for no payments', () => {
@@ -77,9 +78,13 @@ describe('calculateTotalPaid', () => {
 
 describe('calculateRefundAmount', () => {
   it('maps each refund action to its amount', () => {
-    expect(calculateRefundAmount('full_refund', 200, '')).toBe(200);
-    expect(calculateRefundAmount('partial_refund', 200, '75.25')).toBe(75.25);
-    expect(calculateRefundAmount('no_refund', 200, '75')).toBe(0);
+    const totalPaid = 200;
+    const partialAmount = 75.25;
+    expect(calculateRefundAmount('full_refund', totalPaid, '')).toBe(totalPaid);
+    expect(calculateRefundAmount('partial_refund', totalPaid, String(partialAmount))).toBe(
+      partialAmount,
+    );
+    expect(calculateRefundAmount('no_refund', totalPaid, '75')).toBe(0);
   });
 });
 
