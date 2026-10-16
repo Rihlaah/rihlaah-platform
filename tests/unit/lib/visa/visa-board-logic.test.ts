@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyPendingMoves,
   compareVisaCards,
   filterBoardRows,
   getApprovedVisaSummary,
@@ -277,5 +278,22 @@ describe('getVisaAlertIssueText', () => {
     [makeRow(), 'Visum nog niet aangevraagd'],
   ])('case %#', (row, expected) => {
     expect(getVisaAlertIssueText(row)).toBe(expected);
+  });
+});
+
+describe('applyPendingMoves', () => {
+  it('shows a pending row in its target column and keeps its stored status', () => {
+    const [moved, untouched] = applyPendingMoves(
+      [makeRow({ trip_pilgrim_id: 'tp-1' }), makeRow({ trip_pilgrim_id: 'tp-2' })],
+      { 'tp-1': 'requested' },
+    );
+    expect(moved.board_column).toBe('requested');
+    expect(moved.visa_status).toBe('to_request');
+    expect(untouched.board_column).toBe('to_request');
+  });
+
+  it('returns the same row objects when nothing is pending', () => {
+    const row = makeRow();
+    expect(applyPendingMoves([row], {})[0]).toBe(row);
   });
 });
