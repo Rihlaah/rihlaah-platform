@@ -92,6 +92,7 @@ interface OrganizationBookingSettings {
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
   checkout_template?: string | null;
+  favicon_url?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -2198,6 +2199,44 @@ function CheckoutTemplateSection({
         <p className="font-bold text-gray-800">
           {checkoutTemplateLabel(settings?.checkout_template)}
         </p>
+      )}
+      <FaviconUrlField
+        settings={settings}
+        editFormData={editFormData}
+        isEditing={editingSection === 'checkout-template'}
+        onInputChange={onInputChange}
+      />
+    </div>
+  );
+}
+
+// Saved with the checkout template; an empty value is stored as null by the
+// edge function, which brings back the default Rihlaah icon.
+function FaviconUrlField({
+  settings,
+  editFormData,
+  isEditing,
+  onInputChange,
+}: Pick<SectionProps, 'settings' | 'editFormData' | 'onInputChange'> & { isEditing: boolean }) {
+  return (
+    <div className="mt-6">
+      <label htmlFor="favicon-url" className="mb-1 block text-sm font-medium text-gray-700">
+        Favicon-URL
+      </label>
+      <p className="mb-2 text-sm text-gray-500">
+        Pad zoals /favicons/naam.png of een https-URL (.png, .svg of .ico); leeg = standaard icoon.
+      </p>
+      {isEditing ? (
+        <input
+          id="favicon-url"
+          type="text"
+          value={editFormData.favicon_url ?? ''}
+          onChange={(evt) => onInputChange('favicon_url', evt.target.value)}
+          placeholder="/favicons/naam.png"
+          className="w-full max-w-xl rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
+        />
+      ) : (
+        <p className="font-bold text-gray-800">{settings?.favicon_url || 'Standaard icoon'}</p>
       )}
     </div>
   );
