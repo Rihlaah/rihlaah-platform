@@ -1,4 +1,4 @@
-import { cache, Fragment } from 'react';
+import { cache, createElement, Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
@@ -322,8 +322,8 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
   }
 }
 
-// Props contract for the custom checkout templates (DemoTravelHeader and
-// friends) -- only brand info, since those pages carry no booking details.
+// Brand info for the custom checkout templates (CustomTemplateOrgInfo);
+// the booking overview travels separately in buildCustomSuccessTemplateProps.
 function buildDemoTravelOrgInfo(
   organization: OrganizationRecord,
   branding: ReturnType<typeof extractBranding>,
@@ -337,7 +337,7 @@ function buildDemoTravelOrgInfo(
   };
 }
 
-function buildSuccessViewProps(data: BookingData, method?: string) {
+export function buildSuccessViewProps(data: BookingData, method?: string) {
   const { booking, trip, organization, orgSettings, analyticsConfig, cspNonce } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
@@ -361,6 +361,29 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
   };
 }
 
+type SuccessViewProps = ReturnType<typeof buildSuccessViewProps>;
+
+// The custom template's contract: brand info, the return link and the same
+// booking overview values the default SuccessContent renders.
+export function buildCustomSuccessTemplateProps(
+  props: SuccessViewProps,
+): CustomSuccessTemplateProps {
+  return {
+    org: props.demoTravelOrg,
+    returnLink: props.returnLink,
+    booking: {
+      bookingNumber: props.booking.booking_number,
+      tripName: props.tripName,
+      dateRange: props.dateRange,
+      travelersCount: props.booking.pilgrims_count,
+      totalAmount: props.booking.total_amount || 0,
+      paidAmount: props.paidAmount,
+      outstandingAmount: props.outstandingAmount,
+      paymentMethodLabel: props.displayPaymentMethod,
+    },
+  };
+}
+
 // The ?checkout_template= query parameter previews a registered template
 // without changing the organization's stored setting (mirrors the public
 // booking page's preview override in PublicBookingPage.tsx).
@@ -372,7 +395,7 @@ export async function resolveSuccessTemplate(
   return resolveCustomSuccessTemplate(templateKey);
 }
 
-function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccessViewProps> }) {
+function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -424,7 +447,7 @@ function CustomSuccessLayout({
   props,
   CustomTemplate,
 }: {
-  props: ReturnType<typeof buildSuccessViewProps>;
+  props: SuccessViewProps;
   CustomTemplate: ComponentType<CustomSuccessTemplateProps>;
 }) {
   return (
@@ -438,7 +461,7 @@ function CustomSuccessLayout({
         tripSlug={props.tripSlug}
         tripName={props.tripName}
       />
-      <CustomTemplate org={props.demoTravelOrg} />
+      {createElement(CustomTemplate, buildCustomSuccessTemplateProps(props))}
     </>
   );
 }
