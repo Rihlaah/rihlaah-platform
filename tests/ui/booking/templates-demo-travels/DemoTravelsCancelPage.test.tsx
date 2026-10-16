@@ -36,7 +36,7 @@ const baseProps: CustomCancelTemplateProps = {
     dateRange: '20 december 2026 t/m 29 december 2026',
     travelersCount: 2,
     totalAmount: 5190,
-    paidAmount: 4190,
+    paidAmount: 0,
     outstandingAmount: 1000,
     paymentMethodLabel: 'iDEAL',
   },
@@ -78,10 +78,11 @@ describe('DemoTravelsCancelPage', () => {
     expect(screen.getByText(/Er is niets afgeschreven/)).toBeInTheDocument();
   });
 
-  it('shows the amount due as Openstaand in the overview', () => {
+  it('shows nothing paid and the amount due as Openstaand in the overview', () => {
     render(<DemoTravelsCancelPage {...baseProps} />);
 
     expect(overviewValue('Openstaand')).toBe('€ 1.000,00');
+    expect(overviewValue('Betaald')).toBe('€ 0,00');
     expect(overviewValue('Totaal bedrag')).toBe('€ 5.190,00');
     expect(overviewValue('Boekingsnummer')).toBe('DEMO-MVAGWBI9');
   });

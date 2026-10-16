@@ -35,7 +35,8 @@ import type {
   CustomTemplateBookingSummary,
 } from '@/components/booking/templates/TemplateRegistry';
 
-// Nothing was charged, so the card shows what a retry would charge.
+// Same eight rows as the success page; "Openstaand" is what a retry would
+// charge, "Betaald" the real payment state (€ 0,00 after a failed payment).
 function buildCancelRows(
   booking: CustomTemplateBookingSummary,
   paymentMethodLabel: string,
@@ -46,6 +47,7 @@ function buildCancelRows(
     { label: 'Reisdata', value: booking.dateRange },
     { label: 'Aantal reizigers', value: String(booking.travelersCount) },
     { label: 'Totaal bedrag', value: formatEuro(booking.totalAmount) },
+    { label: 'Betaald', value: formatEuro(booking.paidAmount) },
     { label: 'Openstaand', value: formatEuro(booking.outstandingAmount) },
     { label: 'Betaalmethode', value: paymentMethodLabel },
   ];

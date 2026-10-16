@@ -10,6 +10,7 @@ import {
   resolvePaymentProviders,
   resolveRoomTypeLabel,
 } from '@/lib/services/booking/booking-cancel-view-model';
+import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -309,9 +310,8 @@ interface DemoTravelCancelContentProps {
   Component: React.ComponentType<CustomCancelTemplateProps>;
 }
 
-// Nothing has been charged on this page, so "Openstaand" is what a retry
-// would charge (resolveAmountDue) and "Betaald" whatever of the total that
-// leaves (non-zero only for a deposit booking).
+// "Openstaand" is what a retry would charge (resolveAmountDue); "Betaald" is
+// the real payment state, the same calculation the success page uses.
 function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBookingSummary {
   const { booking, trip } = data;
   const amountDue = resolveAmountDue(booking);
@@ -322,7 +322,7 @@ function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBooki
     dateRange: buildDateRange(trip.start_date, trip.end_date),
     travelersCount: booking.pilgrims_count,
     totalAmount: booking.total_amount,
-    paidAmount: Math.max(0, booking.total_amount - amountDue),
+    paidAmount: calculatePaidAmount(booking),
     outstandingAmount: amountDue,
     paymentMethodLabel: resolveDisplayPaymentMethod(booking),
   };

@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -89,19 +90,6 @@ function formatAmount(amount: number | string | null): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(numAmount);
-}
-
-function calculatePaidAmount(booking: BookingRecord): number {
-  const totalAmount = booking.total_amount || 0;
-  const depositAmount = booking.deposit_amount || 0;
-
-  if (booking.payment_status === 'paid') {
-    return totalAmount;
-  }
-  if (booking.payment_status === 'deposit_paid') {
-    return depositAmount;
-  }
-  return 0;
 }
 
 const DEFAULT_BRANDING_VALUES = {

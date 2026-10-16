@@ -79,10 +79,18 @@ describe('buildCustomCancelTemplateProps', () => {
     });
   });
 
-  it('owes only the deposit for a deposit booking', () => {
+  it('owes only the deposit and reports nothing paid for an unpaid deposit booking', () => {
     const { booking } = buildCustomCancelTemplateProps(loadedData({ payment_method: 'deposit' }));
 
     expect(booking.outstandingAmount).toBe(1000);
-    expect(booking.paidAmount).toBe(4190);
+    expect(booking.paidAmount).toBe(0);
+  });
+
+  it('reports the deposit as paid once the deposit has been paid', () => {
+    const { booking } = buildCustomCancelTemplateProps(
+      loadedData({ payment_method: 'full', payment_status: 'deposit_paid' }),
+    );
+
+    expect(booking.paidAmount).toBe(1000);
   });
 });
