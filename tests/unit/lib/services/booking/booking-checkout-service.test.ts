@@ -41,7 +41,16 @@ let mainBookerEmail: string | null;
 
 const rpcMock = vi.fn(async () => ({ data: null, error: null }));
 
-function resolveSingle(table: string) {
+type EqFilters = Record<string, unknown>;
+
+// booking_pilgrims identifies the main booker by `type = 'main'` (the CHECK
+// constraint allows 'main' | 'additional'); there is no `is_main_booker`
+// column. Only return the email when the query filters on that.
+function isMainBookerQuery(filters: EqFilters): boolean {
+  return filters.type === 'main';
+}
+
+function resolveSingle(table: string, filters: EqFilters) {
   if (table === 'bookings') {
     return booking
       ? { data: booking, error: null }
@@ -53,16 +62,23 @@ function resolveSingle(table: string) {
       : { data: null, error: { message: 'not found' } };
   }
   if (table === 'booking_pilgrims') {
-    return { data: mainBookerEmail ? { email: mainBookerEmail } : null, error: null };
+    if (!isMainBookerQuery(filters) || !mainBookerEmail) {
+      return { data: null, error: { message: 'no rows' } };
+    }
+    return { data: { email: mainBookerEmail }, error: null };
   }
   return { data: null, error: null };
 }
 
 function makeQueryBuilder(table: string) {
+  const filters: EqFilters = {};
   const builder = {
     select: () => builder,
-    eq: () => builder,
-    single: () => Promise.resolve(resolveSingle(table)),
+    eq: (column: string, value: unknown) => {
+      filters[column] = value;
+      return builder;
+    },
+    single: () => Promise.resolve(resolveSingle(table, filters)),
   };
   return builder;
 }
@@ -144,6 +160,35 @@ describe('processCheckout (TC-PAY-01 happy path)', () => {
       booking_number: 'BK-0001',
       payment_method: 'full',
     });
+  });
+
+  it("prefills customer_email with the main booker's email", async () => {
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
+
+    const sessionParams = sessionsCreateMock.mock.calls[0][0];
+    expect(sessionParams.customer_email).toBe('main@example.com');
+  });
+
+  it('leaves customer_email unset when the main booker has no email', async () => {
+    mainBookerEmail = null;
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
+
+    const sessionParams = sessionsCreateMock.mock.calls[0][0];
+    expect(sessionParams.customer_email).toBeUndefined();
   });
 });
 
