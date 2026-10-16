@@ -2,10 +2,18 @@ import 'server-only';
 
 import { headers } from 'next/headers';
 
-// The per-request CSP nonce src/middleware.ts puts on the request as x-nonce.
-// Next.js applies it to its own framework scripts automatically, but inline
-// next/script children are injected client-side and only carry a nonce when
-// one is passed explicitly — without it the nonce-based script-src blocks them.
+const NONCE_SOURCE_PATTERN = /'nonce-([^']+)'/;
+
+// Same source Next.js uses to stamp its own framework scripts: the
+// Content-Security-Policy request header src/middleware.ts sets. The x-nonce
+// request header does not survive the booking-host rewrite, this one does.
+export function nonceFromContentSecurityPolicy(policy: string | null): string | undefined {
+  return policy?.match(NONCE_SOURCE_PATTERN)?.[1];
+}
+
+// Inline next/script children are injected client-side and only carry a nonce
+// when one is passed explicitly — without it the nonce-based script-src
+// blocks them.
 export async function readCspNonce(): Promise<string | undefined> {
-  return (await headers()).get('x-nonce') ?? undefined;
+  return nonceFromContentSecurityPolicy((await headers()).get('content-security-policy'));
 }
