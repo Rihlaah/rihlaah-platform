@@ -2,6 +2,8 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
+import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { readCspNonce } from '@/lib/security/csp-nonce';
 import {
   buildTripPackageDescription,
   resolveAmountDue,
@@ -16,6 +18,7 @@ import { buildDateRange } from '@/lib/utils/date-utils';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import {
   type CustomCancelTemplateProps,
   type CustomTemplateBookingSummary,
@@ -24,8 +27,10 @@ import {
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
+import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { PaymentProvidersConfig } from '@/lib/services/booking/booking-cancel-view-model';
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -182,19 +187,39 @@ async function loadBookingData(bookingId: string) {
     return null;
   }
 
-  const [trip, organization, orgSettings, tripSettings, checkoutTemplate] = await Promise.all([
+  const [
+    trip,
+    organization,
+    orgSettings,
+    tripSettings,
+    checkoutTemplate,
+    analyticsConfig,
+    cspNonce,
+  ] = await Promise.all([
     fetchTrip(booking.trip_id),
     fetchOrganization(booking.organization_id),
     fetchOrgSettings(booking.organization_id),
     fetchTripSettings(booking.trip_id),
     fetchCheckoutTemplate(booking.organization_id),
+    // Fail-open single-column queries, like on the booking + success pages.
+    fetchOrgAnalyticsConfig(booking.organization_id),
+    readCspNonce(),
   ]);
 
   if (!trip || !organization) {
     return null;
   }
 
-  return { booking, trip, organization, orgSettings, tripSettings, checkoutTemplate };
+  return {
+    booking,
+    trip,
+    organization,
+    orgSettings,
+    tripSettings,
+    checkoutTemplate,
+    analyticsConfig,
+    cspNonce,
+  };
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -234,12 +259,41 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   // PublicBookingPage.tsx's booking-flow preview).
   const checkoutTemplate = params.checkout_template ?? data.checkoutTemplate;
   const CustomCancelTemplate = resolveCustomCancelTemplate(checkoutTemplate);
+  const pageContent = CustomCancelTemplate ? (
+    <DemoTravelCancelContent data={data} Component={CustomCancelTemplate} />
+  ) : (
+    <BasicCancelContent data={data} />
+  );
 
-  if (CustomCancelTemplate) {
-    return <DemoTravelCancelContent data={data} Component={CustomCancelTemplate} />;
-  }
+  return (
+    <CancelPageWithAnalytics
+      analyticsConfig={data.analyticsConfig}
+      cspNonce={data.cspNonce}
+      pageContent={pageContent}
+    />
+  );
+}
 
-  return <BasicCancelContent data={data} />;
+interface CancelPageWithAnalyticsProps {
+  analyticsConfig: OrgAnalyticsConfig;
+  cspNonce: string | undefined;
+  pageContent: ReactNode;
+}
+
+// Loads the organization's GA/GTM on the booking-failed page too (basic and
+// custom templates alike); GTM's own page_view covers it, so no funnel event
+// is fired here. Same shape as PublicBookingPage.tsx's BookingPageWithAnalytics.
+export function CancelPageWithAnalytics({
+  analyticsConfig,
+  cspNonce,
+  pageContent,
+}: CancelPageWithAnalyticsProps) {
+  return (
+    <>
+      <OrgAnalytics {...analyticsConfig} nonce={cspNonce} />
+      {pageContent}
+    </>
+  );
 }
 
 export interface LoadedBookingData {
