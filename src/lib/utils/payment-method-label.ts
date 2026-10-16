@@ -14,6 +14,8 @@ const PAYMENT_METHOD_MAP: Record<string, string> = {
   ideal: 'iDEAL',
   bancontact: 'Bancontact',
   credit_card: 'Creditcard',
+  // Mollie's method key (card #309).
+  creditcard: 'Creditcard',
   credit_debit: 'Creditcard',
   card: 'Creditcard',
   sofort: 'Sofort',

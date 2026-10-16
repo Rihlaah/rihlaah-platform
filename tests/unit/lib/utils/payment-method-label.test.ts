@@ -9,6 +9,10 @@ describe('formatPaymentMethod', () => {
     expect(formatPaymentMethod('credit_card')).toBe('Creditcard');
   });
 
+  it('maps the Mollie creditcard key to Creditcard', () => {
+    expect(formatPaymentMethod('creditcard')).toBe('Creditcard');
+  });
+
   it('falls back to a capitalized raw value and "Onbekend" for null', () => {
     expect(formatPaymentMethod('klarna')).toBe('Klarna');
     expect(formatPaymentMethod(null)).toBe('Onbekend');
