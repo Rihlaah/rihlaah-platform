@@ -61,6 +61,7 @@ export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
   const { documents, fields } = props;
   const { uploadError, handleFileChange } = useVisaDocumentUpload(props);
   const visaDocuments = documents.filter((doc) => doc.document_type === VISA_DOCUMENT_TYPE);
+  const isUploadChoice = fields.documentChoice === UPLOAD_NEW_DOCUMENT;
 
   return (
     <div className="flex flex-col gap-2">
@@ -80,7 +81,7 @@ export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
           <option value={UPLOAD_NEW_DOCUMENT}>Nieuw document uploaden</option>
         </select>
       </label>
-      {fields.documentChoice === UPLOAD_NEW_DOCUMENT && (
+      {isUploadChoice && (
         <label className="text-sm text-gray-700">
           <span className="sr-only">Visumdocument kiezen</span>
           <input
@@ -93,7 +94,7 @@ export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
         </label>
       )}
       {fields.isUploading && <p className="text-xs text-gray-500">Document uploaden…</p>}
-      {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
+      {isUploadChoice && uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
     </div>
   );
 }
