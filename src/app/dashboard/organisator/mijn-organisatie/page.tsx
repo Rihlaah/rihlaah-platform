@@ -1011,6 +1011,12 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
   return data.url ?? null;
 }
 
+// Only the route's own short codes are echoed on the page; anything else in
+// the query string is shown as 'onbekend'.
+function mollieErrorReason(reason: string | null): string {
+  return reason && /^[a-z_-]{1,32}$/.test(reason) ? reason : 'onbekend';
+}
+
 // --- Main content component ---
 
 function MijnOrganizationPageContent() {
@@ -1157,7 +1163,9 @@ function MijnOrganizationPageContent() {
     if (mollieResult === 'connected') {
       void invalidateOrganization();
     } else if (mollieResult === 'error') {
-      setPageError(`Koppelen met Mollie is mislukt (${searchParams.get('reason') ?? 'onbekend'})`);
+      setPageError(
+        `Koppelen met Mollie is mislukt (${mollieErrorReason(searchParams.get('reason'))})`,
+      );
     }
     router.replace('/dashboard/organisator/mijn-organisatie');
   }, [searchParams, router, invalidateOrganization]);
