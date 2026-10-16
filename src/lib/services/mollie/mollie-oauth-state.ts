@@ -2,11 +2,16 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 // Single-use state nonces for the Mollie connect flow (mollie_oauth_states,
 // service role only). A state binds the callback to the organization and the
-// user that started the flow, and lives for ten minutes.
-
-const STATE_TTL_MS = 600_000;
+// user that started the flow. An OAuth state lives ten minutes; a Client
+// Link state a day, because the organiser first creates the Mollie account
+// (signup can take a while) before Mollie sends them to the same callback.
 
 export type MollieConnectFlow = 'oauth' | 'client_link';
+
+const STATE_TTL_MS: Record<MollieConnectFlow, number> = {
+  oauth: 600_000,
+  client_link: 86_400_000,
+};
 
 export interface NewOAuthState {
   organizationId: string;
@@ -38,7 +43,7 @@ export async function createOAuthState(
       organization_id: params.organizationId,
       created_by: params.userId,
       flow: params.flow,
-      expires_at: new Date(now() + STATE_TTL_MS).toISOString(),
+      expires_at: new Date(now() + STATE_TTL_MS[params.flow]).toISOString(),
     });
   if (error) {
     throw new Error(`mollie_oauth_states insert failed: ${error.message}`);
