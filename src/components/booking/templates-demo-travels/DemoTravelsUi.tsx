@@ -29,9 +29,10 @@ export function formatEuro(amount: number): string {
   return EURO_FORMATTER.format(amount);
 }
 
-// tel: links accept only digits and a leading "+".
+// tel: links accept only digits and a leading "+"; the Dutch "(0)" trunk
+// prefix in "+31 (0)20 …" must not be dialled.
 export function telHref(phone: string): string {
-  return `tel:${phone.replace(/[^+\d]/g, '')}`;
+  return `tel:${phone.replace(/\(0\)/g, '').replace(/[^+\d]/g, '')}`;
 }
 
 export function DemoTravelsHeading({ children }: { children: ReactNode }) {
