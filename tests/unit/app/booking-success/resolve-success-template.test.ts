@@ -102,6 +102,7 @@ function bookingData(overrides: Partial<BookingData['booking']> = {}): BookingDa
     },
     orgSettings: null,
     analyticsConfig: { gaMeasurementId: null, gtmContainerId: null },
+    faviconUrl: null,
     cspNonce: 'nonce-1',
   };
 }
