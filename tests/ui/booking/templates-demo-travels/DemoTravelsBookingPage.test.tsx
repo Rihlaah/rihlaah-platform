@@ -190,7 +190,8 @@ describe('DemoTravelsBookingPage', () => {
 
     await waitFor(() => expect(window.location.href).toBe('https://checkout.stripe.test/s1'));
     expect(fetchMock.mock.calls[0][0]).toBe('/api/booking/create');
-    expect(trackEvent).toHaveBeenCalledWith('purchase_attempt');
+    // #694: the submitted (pre-selected) method travels with purchase_attempt.
+    expect(trackEvent).toHaveBeenCalledWith('purchase_attempt', { method: 'ideal' });
   });
 
   it('shows the sold-out notice and no way to continue', () => {
