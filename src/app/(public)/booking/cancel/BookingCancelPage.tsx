@@ -14,11 +14,13 @@ import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount'
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
+import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
+import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enablement';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -32,6 +34,7 @@ import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { PaymentProvidersConfig } from '@/lib/services/booking/booking-cancel-view-model';
+import type { ProcessorMethodSettings } from '@/lib/utils/payment-provider-enablement';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -201,6 +204,7 @@ async function loadBookingData(bookingId: string) {
     analyticsConfig,
     faviconUrl,
     cspNonce,
+    processorSettings,
   ] = await Promise.all([
     fetchTrip(booking.trip_id),
     fetchOrganization(booking.organization_id),
@@ -211,6 +215,7 @@ async function loadBookingData(bookingId: string) {
     fetchOrgAnalyticsConfig(booking.organization_id),
     fetchOrgFavicon(booking.organization_id),
     readCspNonce(),
+    fetchProcessorMethodSettings(booking.organization_id),
   ]);
 
   if (!trip || !organization) {
@@ -227,6 +232,7 @@ async function loadBookingData(bookingId: string) {
     analyticsConfig,
     faviconUrl,
     cspNonce,
+    processorSettings,
   };
 }
 
@@ -310,6 +316,7 @@ export interface LoadedBookingData {
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
   tripSettings: TripSettingsRecord | null;
+  processorSettings: ProcessorMethodSettings | null;
 }
 
 interface DemoTravelCancelContentProps {
@@ -335,8 +342,20 @@ function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBooki
   };
 }
 
+// Card #309: a Mollie organization's retry list hides the methods Mollie has
+// not activated, the same filter the booking page applies (card #307).
+function resolveRetryPaymentProviders(
+  data: LoadedBookingData,
+): Record<string, boolean | undefined> {
+  const configured = resolvePaymentProviders(
+    data.tripSettings?.payment_providers ?? null,
+    data.orgSettings?.payment_providers_default ?? null,
+  );
+  return filterMethodsForProcessor(configured, data.processorSettings) ?? configured;
+}
+
 export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomCancelTemplateProps {
-  const { booking, trip, organization, orgSettings, tripSettings } = data;
+  const { booking, trip, organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
   return {
@@ -356,10 +375,7 @@ export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomC
       roomTypeLabel: resolveRoomTypeLabel(booking.room_selection),
     }),
     amountDue: resolveAmountDue(booking),
-    paymentProviders: resolvePaymentProviders(
-      tripSettings?.payment_providers ?? null,
-      orgSettings?.payment_providers_default ?? null,
-    ),
+    paymentProviders: resolveRetryPaymentProviders(data),
     initialProvider: normalizePaymentProviderKey(booking.payment_provider),
     paymentMethod: booking.payment_method,
     canRetry: canRetryBookingPayment(booking),
