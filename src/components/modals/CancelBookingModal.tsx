@@ -47,11 +47,12 @@ function LoadingSpinner() {
   );
 }
 
-function StripeRefundNotice({ amount }: { amount: number }) {
+function OnlineRefundNotice({ amount }: { amount: number }) {
   return (
     <div className="rounded-lg border border-green-200 bg-green-50 p-4">
       <p className="text-base text-green-800">
-        <strong>✓ {formatCurrency(amount)}</strong> is automatisch teruggestort via Stripe.
+        <strong>✓ {formatCurrency(amount)}</strong> wordt automatisch teruggestort op de rekening
+        van de klant.
       </p>
     </div>
   );
@@ -110,7 +111,7 @@ function CancelSuccessContent({
       </div>
       <div className="space-y-4">
         {successData.stripe_refunded > 0 && (
-          <StripeRefundNotice amount={successData.stripe_refunded} />
+          <OnlineRefundNotice amount={successData.stripe_refunded} />
         )}
         {successData.cash_refunded > 0 && <CashRefundWarning amount={successData.cash_refunded} />}
       </div>
@@ -178,7 +179,7 @@ function FullRefundOption({
     >
       <div className="font-medium text-gray-900">
         Volledige terugbetaling
-        {hasOnlinePayment && <span className="ml-2 text-gray-500">(Via Stripe)</span>}
+        {hasOnlinePayment && <span className="ml-2 text-gray-500">(online betaald)</span>}
       </div>
       <div className="mt-1 text-sm text-gray-600">{formatCurrency(totalPaid)}</div>
     </RefundOptionRadio>
