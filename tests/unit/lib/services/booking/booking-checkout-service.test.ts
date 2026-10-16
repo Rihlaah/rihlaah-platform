@@ -192,6 +192,71 @@ describe('processCheckout (TC-PAY-01 happy path)', () => {
   });
 });
 
+// Card #307: the Stripe path must stay byte-identical after the payment seam
+// was introduced. These literals snapshot the session params and the
+// connected-account option as they were before the refactor.
+describe('processCheckout Stripe snapshot (card #307)', () => {
+  it('creates the session with exactly the pre-seam params and options', async () => {
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
+
+    expect(sessionsCreateMock).toHaveBeenCalledTimes(1);
+    expect(sessionsCreateMock.mock.calls[0][0]).toStrictEqual({
+      payment_method_types: ['ideal'],
+      payment_intent_data: { application_fee_amount: 0 },
+      line_items: [
+        {
+          price_data: {
+            currency: 'eur',
+            product_data: {
+              name: 'Boeking BK-0001',
+              description: 'Boeking voor Test Organisatie',
+            },
+            unit_amount: 250000,
+          },
+          quantity: 1,
+        },
+      ],
+      mode: 'payment',
+      success_url:
+        'http://localhost:3000/booking/success?booking_id=bk-1&session_id={CHECKOUT_SESSION_ID}',
+      cancel_url: 'http://localhost:3000/booking/cancel?booking_id=bk-1',
+      customer_email: 'main@example.com',
+      metadata: {
+        booking_id: 'bk-1',
+        booking_number: 'BK-0001',
+        organization_id: 'org-1',
+        payment_method: 'full',
+      },
+    });
+    expect(sessionsCreateMock.mock.calls[0][1]).toStrictEqual({ stripeAccount: 'acct_123' });
+  });
+
+  it('generates the completion token before creating the session', async () => {
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
+
+    expect(rpcMock).toHaveBeenCalledWith('rpc_generate_booking_completion_token', {
+      p_booking_id: 'bk-1',
+    });
+    expect(rpcMock.mock.invocationCallOrder[0]).toBeLessThan(
+      sessionsCreateMock.mock.invocationCallOrder[0],
+    );
+  });
+});
+
 // TC-PAY-02: double-payment protection — already-paid booking is rejected
 // with a conflict, and no Stripe session is created.
 describe('processCheckout conflict guard (TC-PAY-02)', () => {
