@@ -2,6 +2,7 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { readCspNonce } from '@/lib/security/csp-nonce';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -783,15 +784,17 @@ function resolveLongInfo(params: {
 
 function BookingPageWithAnalytics({
   analyticsConfig,
+  cspNonce,
   pageContent,
 }: {
   analyticsConfig: OrgAnalyticsConfig;
+  cspNonce: string | undefined;
   pageContent: React.ReactElement;
 }) {
   return (
     <>
       {/* Must stay first: its loader effect has to run before the booking tree's view_item effect. */}
-      <OrgAnalytics {...analyticsConfig} />
+      <OrgAnalytics {...analyticsConfig} nonce={cspNonce} />
       {pageContent}
     </>
   );
@@ -991,10 +994,11 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const [organizationData, orgSettings, analyticsConfig] = await Promise.all([
+  const [organizationData, orgSettings, analyticsConfig, cspNonce] = await Promise.all([
     fetchOrganizationData(organization.id),
     fetchOrgSettings(organization.id),
     fetchOrgAnalyticsConfig(organization.id),
+    readCspNonce(),
   ]);
 
   const { organizationName, orgBranding, orgInfo } = buildOrgContext(organizationData, orgSettings);
@@ -1037,6 +1041,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
   return (
     <BookingPageWithAnalytics
       analyticsConfig={analyticsConfig}
+      cspNonce={cspNonce}
       pageContent={
         customCheckoutPage ?? (
           <BookingPageLayout
