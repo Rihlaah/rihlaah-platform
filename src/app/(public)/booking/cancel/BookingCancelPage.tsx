@@ -2,27 +2,36 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
+import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { readCspNonce } from '@/lib/security/csp-nonce';
 import {
   buildTripPackageDescription,
   resolveAmountDue,
   resolvePaymentProviders,
   resolveRoomTypeLabel,
 } from '@/lib/services/booking/booking-cancel-view-model';
+import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { buildDateRange } from '@/lib/utils/date-utils';
+import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import {
   type CustomCancelTemplateProps,
+  type CustomTemplateBookingSummary,
   resolveCustomCancelTemplate,
 } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
+import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { PaymentProvidersConfig } from '@/lib/services/booking/booking-cancel-view-model';
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -44,12 +53,14 @@ interface RoomSelectionItem {
 
 interface BookingRecord {
   id: string;
+  booking_number: string;
   organization_id: string;
   trip_id: string;
   booking_status: string;
   payment_status: string;
   payment_method: string;
   payment_provider: string | null;
+  pilgrims_count: number;
   total_amount: number;
   deposit_amount: number | null;
   room_selection: RoomSelectionItem[] | null;
@@ -122,7 +133,7 @@ async function fetchBooking(bookingId: string): Promise<BookingRecord | null> {
   const { data } = await supabase
     .from('bookings')
     .select(
-      'id, organization_id, trip_id, booking_status, payment_status, payment_method, payment_provider, total_amount, deposit_amount, room_selection',
+      'id, booking_number, organization_id, trip_id, booking_status, payment_status, payment_method, payment_provider, pilgrims_count, total_amount, deposit_amount, room_selection',
     )
     .eq('id', bookingId)
     .maybeSingle();
@@ -177,19 +188,39 @@ async function loadBookingData(bookingId: string) {
     return null;
   }
 
-  const [trip, organization, orgSettings, tripSettings, checkoutTemplate] = await Promise.all([
+  const [
+    trip,
+    organization,
+    orgSettings,
+    tripSettings,
+    checkoutTemplate,
+    analyticsConfig,
+    cspNonce,
+  ] = await Promise.all([
     fetchTrip(booking.trip_id),
     fetchOrganization(booking.organization_id),
     fetchOrgSettings(booking.organization_id),
     fetchTripSettings(booking.trip_id),
     fetchCheckoutTemplate(booking.organization_id),
+    // Fail-open single-column queries, like on the booking + success pages.
+    fetchOrgAnalyticsConfig(booking.organization_id),
+    readCspNonce(),
   ]);
 
   if (!trip || !organization) {
     return null;
   }
 
-  return { booking, trip, organization, orgSettings, tripSettings, checkoutTemplate };
+  return {
+    booking,
+    trip,
+    organization,
+    orgSettings,
+    tripSettings,
+    checkoutTemplate,
+    analyticsConfig,
+    cspNonce,
+  };
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -229,15 +260,44 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   // PublicBookingPage.tsx's booking-flow preview).
   const checkoutTemplate = params.checkout_template ?? data.checkoutTemplate;
   const CustomCancelTemplate = resolveCustomCancelTemplate(checkoutTemplate);
+  const pageContent = CustomCancelTemplate ? (
+    <DemoTravelCancelContent data={data} Component={CustomCancelTemplate} />
+  ) : (
+    <BasicCancelContent data={data} />
+  );
 
-  if (CustomCancelTemplate) {
-    return <DemoTravelCancelContent data={data} Component={CustomCancelTemplate} />;
-  }
-
-  return <BasicCancelContent data={data} />;
+  return (
+    <CancelPageWithAnalytics
+      analyticsConfig={data.analyticsConfig}
+      cspNonce={data.cspNonce}
+      pageContent={pageContent}
+    />
+  );
 }
 
-interface LoadedBookingData {
+interface CancelPageWithAnalyticsProps {
+  analyticsConfig: OrgAnalyticsConfig;
+  cspNonce: string | undefined;
+  pageContent: ReactNode;
+}
+
+// Loads the organization's GA/GTM on the booking-failed page too (basic and
+// custom templates alike); GTM's own page_view covers it, so no funnel event
+// is fired here. Same shape as PublicBookingPage.tsx's BookingPageWithAnalytics.
+export function CancelPageWithAnalytics({
+  analyticsConfig,
+  cspNonce,
+  pageContent,
+}: CancelPageWithAnalyticsProps) {
+  return (
+    <>
+      <OrgAnalytics {...analyticsConfig} nonce={cspNonce} />
+      {pageContent}
+    </>
+  );
+}
+
+export interface LoadedBookingData {
   booking: BookingRecord;
   trip: TripRecord;
   organization: OrganizationRecord;
@@ -250,16 +310,29 @@ interface DemoTravelCancelContentProps {
   Component: React.ComponentType<CustomCancelTemplateProps>;
 }
 
-// createElement instead of JSX: the component reference comes from a
-// module-level registry (TemplateRegistry.tsx), which the
-// react-hooks/static-components heuristic cannot see — same reasoning as
-// PublicBookingPage.tsx's renderCustomCheckout.
-function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentProps) {
+// "Openstaand" is what a retry would charge (resolveAmountDue); "Betaald" is
+// the real payment state, the same calculation the success page uses.
+function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBookingSummary {
+  const { booking, trip } = data;
+  const amountDue = resolveAmountDue(booking);
+
+  return {
+    bookingNumber: booking.booking_number,
+    tripName: trip.trip_name,
+    dateRange: buildDateRange(trip.start_date, trip.end_date),
+    travelersCount: booking.pilgrims_count,
+    totalAmount: booking.total_amount,
+    paidAmount: calculatePaidAmount(booking),
+    outstandingAmount: amountDue,
+    paymentMethodLabel: resolveDisplayPaymentMethod(booking),
+  };
+}
+
+export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomCancelTemplateProps {
   const { booking, trip, organization, orgSettings, tripSettings } = data;
   const branding = extractBranding(orgSettings);
-  const roomTypeLabel = resolveRoomTypeLabel(booking.room_selection);
 
-  const props: CustomCancelTemplateProps = {
+  return {
     org: {
       companyName: organization.company_name || '',
       phone: organization.phone || null,
@@ -273,7 +346,7 @@ function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentPro
       tripName: trip.trip_name,
       startDate: trip.start_date,
       endDate: trip.end_date,
-      roomTypeLabel,
+      roomTypeLabel: resolveRoomTypeLabel(booking.room_selection),
     }),
     amountDue: resolveAmountDue(booking),
     paymentProviders: resolvePaymentProviders(
@@ -284,9 +357,16 @@ function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentPro
     paymentMethod: booking.payment_method,
     canRetry: canRetryBookingPayment(booking),
     returnLink: buildReturnLink(organization, trip.slug),
+    booking: buildCancelBookingSummary(data),
   };
+}
 
-  return createElement(Component, props);
+// createElement instead of JSX: the component reference comes from a
+// module-level registry (TemplateRegistry.tsx), which the
+// react-hooks/static-components heuristic cannot see — same reasoning as
+// PublicBookingPage.tsx's renderCustomCheckout.
+function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentProps) {
+  return createElement(Component, buildCustomCancelTemplateProps(data));
 }
 
 function BasicCancelContent({ data }: { data: LoadedBookingData }) {

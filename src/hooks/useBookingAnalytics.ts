@@ -154,6 +154,50 @@ interface MirrorEventToGaOptions {
   // Omitted for call sites (like the view_page mount effect) that can never
   // fire purchase_attempt — the dedup check below is simply skipped then.
   hasFiredPurchaseAttempt?: React.MutableRefObject<boolean>;
+  // Same: only trackEvent passes it, the view_page mount effect never pays.
+  hasFiredPaymentInfo?: React.MutableRefObject<boolean>;
+}
+
+function sendMappedGaEvent(
+  eventType: EventType,
+  metadata: Record<string, unknown> | undefined,
+  gaContext: GaMappingContext,
+): boolean {
+  const gaEvent = mapInternalEventToGa(eventType, metadata, gaContext);
+  if (!gaEvent) {
+    return false;
+  }
+  trackGaEvent(gaEvent.name, gaEvent.params);
+  return true;
+}
+
+function isRepeatedPurchaseAttempt(
+  hasFiredPurchaseAttempt?: React.MutableRefObject<boolean>,
+): boolean {
+  if (hasFiredPurchaseAttempt?.current) {
+    return true;
+  }
+  if (hasFiredPurchaseAttempt) {
+    hasFiredPurchaseAttempt.current = true;
+  }
+  return false;
+}
+
+// Checkout templates pre-select a payment method, and add_payment_info is
+// otherwise only mirrored when the visitor changes it — so a visitor who kept
+// the default never reported it. Submitting the booking is when the payment
+// info is final, so it is sent then (with the submitted method) unless a
+// change already sent it on this page load.
+function mirrorPendingPaymentInfo(options: MirrorEventToGaOptions): void {
+  const { metadata, gaContext, hasFiredPaymentInfo } = options;
+  if (!hasFiredPaymentInfo || hasFiredPaymentInfo.current) {
+    return;
+  }
+  hasFiredPaymentInfo.current = sendMappedGaEvent(
+    'interaction_payment_method',
+    metadata,
+    gaContext,
+  );
 }
 
 // Mirrors an internal booking-funnel event to GA4 (trackGaEvent pushes to the
@@ -162,20 +206,18 @@ interface MirrorEventToGaOptions {
 // isn't deduplicated by trackDeduplicatedEvent below (see its call site), so
 // it gets its own once-per-page-load guard here for the GA mirror.
 function mirrorEventToGa(options: MirrorEventToGaOptions): void {
-  const { eventType, metadata, gaContext, hasFiredPurchaseAttempt } = options;
+  const { eventType, metadata, gaContext, hasFiredPaymentInfo } = options;
 
   if (eventType === 'purchase_attempt') {
-    if (hasFiredPurchaseAttempt?.current) {
+    if (isRepeatedPurchaseAttempt(options.hasFiredPurchaseAttempt)) {
       return;
     }
-    if (hasFiredPurchaseAttempt) {
-      hasFiredPurchaseAttempt.current = true;
-    }
+    mirrorPendingPaymentInfo(options);
   }
 
-  const gaEvent = mapInternalEventToGa(eventType, metadata, gaContext);
-  if (gaEvent) {
-    trackGaEvent(gaEvent.name, gaEvent.params);
+  const sent = sendMappedGaEvent(eventType, metadata, gaContext);
+  if (sent && eventType === 'interaction_payment_method' && hasFiredPaymentInfo) {
+    hasFiredPaymentInfo.current = true;
   }
 }
 
@@ -260,6 +302,7 @@ export function useBookingAnalytics(
 ): UseBookingAnalyticsReturn {
   const gaContextRef = useLatestGaContext(gaConfig);
   const hasFiredGaPurchaseAttempt = useRef(false);
+  const hasFiredGaPaymentInfo = useRef(false);
   const loggedRoomInteractionIds = useRef<Set<string>>(new Set());
 
   const deduplicationRefs = {
@@ -283,6 +326,7 @@ export function useBookingAnalytics(
       metadata,
       gaContext: gaContextRef.current,
       hasFiredPurchaseAttempt: hasFiredGaPurchaseAttempt,
+      hasFiredPaymentInfo: hasFiredGaPaymentInfo,
     });
 
     if (!sessionId) {

@@ -1,13 +1,16 @@
-import { cache, Fragment } from 'react';
+import { cache, createElement, Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { buildDateRange } from '@/lib/utils/date-utils';
+import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
@@ -75,41 +78,6 @@ interface OrgSettingsRecord {
   branding_button_color: string | null;
 }
 
-const PAYMENT_METHOD_MAP: Record<string, string> = {
-  full: 'Volledig betaald',
-  deposit: 'Aanbetaling',
-  cash: 'Contant betalen op kantoor',
-  ideal: 'iDEAL',
-  bancontact: 'Bancontact',
-  credit_card: 'Creditcard',
-  credit_debit: 'Creditcard',
-  card: 'Creditcard',
-  sofort: 'Sofort',
-  giropay: 'Giropay',
-  eps: 'EPS',
-  p24: 'Przelewy24',
-  sepa_debit: 'SEPA Direct Debit',
-};
-
-function formatPaymentMethod(paymentMethod: string | null): string {
-  if (!paymentMethod) {
-    return 'Onbekend';
-  }
-
-  const method = paymentMethod.toLowerCase();
-  if (PAYMENT_METHOD_MAP[method]) {
-    return PAYMENT_METHOD_MAP[method];
-  }
-
-  for (const [key, value] of Object.entries(PAYMENT_METHOD_MAP)) {
-    if (method.includes(key)) {
-      return value;
-    }
-  }
-
-  return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1);
-}
-
 function formatAmount(amount: number | string | null): string {
   if (!amount) {
     return '€ 0,-';
@@ -122,56 +90,6 @@ function formatAmount(amount: number | string | null): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(numAmount);
-}
-
-function formatDate(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-}
-
-function buildDateRange(startDate: string | null, endDate: string | null): string {
-  const start = formatDate(startDate);
-  const end = formatDate(endDate);
-
-  if (start && end) {
-    return `${start} t/m ${end}`;
-  }
-  return start || end || 'Datum niet beschikbaar';
-}
-
-function calculatePaidAmount(booking: BookingRecord): number {
-  const totalAmount = booking.total_amount || 0;
-  const depositAmount = booking.deposit_amount || 0;
-
-  if (booking.payment_status === 'paid') {
-    return totalAmount;
-  }
-  if (booking.payment_status === 'deposit_paid') {
-    return depositAmount;
-  }
-  return 0;
-}
-
-function resolveDisplayPaymentMethod(booking: BookingRecord, method?: string): string {
-  if (method === 'cash') {
-    return 'Contant betalen op kantoor';
-  }
-
-  return booking.payment_provider
-    ? formatPaymentMethod(booking.payment_provider)
-    : formatPaymentMethod(booking.payment_method);
 }
 
 const DEFAULT_BRANDING_VALUES = {
@@ -322,8 +240,8 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
   }
 }
 
-// Props contract for the custom checkout templates (DemoTravelHeader and
-// friends) -- only brand info, since those pages carry no booking details.
+// Brand info for the custom checkout templates (CustomTemplateOrgInfo);
+// the booking overview travels separately in buildCustomSuccessTemplateProps.
 function buildDemoTravelOrgInfo(
   organization: OrganizationRecord,
   branding: ReturnType<typeof extractBranding>,
@@ -337,7 +255,7 @@ function buildDemoTravelOrgInfo(
   };
 }
 
-function buildSuccessViewProps(data: BookingData, method?: string) {
+export function buildSuccessViewProps(data: BookingData, method?: string) {
   const { booking, trip, organization, orgSettings, analyticsConfig, cspNonce } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
@@ -361,6 +279,29 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
   };
 }
 
+type SuccessViewProps = ReturnType<typeof buildSuccessViewProps>;
+
+// The custom template's contract: brand info, the return link and the same
+// booking overview values the default SuccessContent renders.
+export function buildCustomSuccessTemplateProps(
+  props: SuccessViewProps,
+): CustomSuccessTemplateProps {
+  return {
+    org: props.demoTravelOrg,
+    returnLink: props.returnLink,
+    booking: {
+      bookingNumber: props.booking.booking_number,
+      tripName: props.tripName,
+      dateRange: props.dateRange,
+      travelersCount: props.booking.pilgrims_count,
+      totalAmount: props.booking.total_amount || 0,
+      paidAmount: props.paidAmount,
+      outstandingAmount: props.outstandingAmount,
+      paymentMethodLabel: props.displayPaymentMethod,
+    },
+  };
+}
+
 // The ?checkout_template= query parameter previews a registered template
 // without changing the organization's stored setting (mirrors the public
 // booking page's preview override in PublicBookingPage.tsx).
@@ -372,7 +313,7 @@ export async function resolveSuccessTemplate(
   return resolveCustomSuccessTemplate(templateKey);
 }
 
-function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccessViewProps> }) {
+function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -424,7 +365,7 @@ function CustomSuccessLayout({
   props,
   CustomTemplate,
 }: {
-  props: ReturnType<typeof buildSuccessViewProps>;
+  props: SuccessViewProps;
   CustomTemplate: ComponentType<CustomSuccessTemplateProps>;
 }) {
   return (
@@ -438,7 +379,7 @@ function CustomSuccessLayout({
         tripSlug={props.tripSlug}
         tripName={props.tripName}
       />
-      <CustomTemplate org={props.demoTravelOrg} />
+      {createElement(CustomTemplate, buildCustomSuccessTemplateProps(props))}
     </>
   );
 }

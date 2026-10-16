@@ -12,6 +12,7 @@ export interface CheckoutTemplateOption {
 export const CHECKOUT_TEMPLATE_OPTIONS: CheckoutTemplateOption[] = [
   { value: BASIC_CHECKOUT_TEMPLATE, label: 'Standaard checkout' },
   { value: 'demo-travel', label: 'Demo Travel (custom)' },
+  { value: 'demo-travels', label: 'Demo Travels (demotravel.nl)' },
 ];
 
 export function checkoutTemplateLabel(value: string | null | undefined): string {

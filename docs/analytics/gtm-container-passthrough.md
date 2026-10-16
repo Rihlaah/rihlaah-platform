@@ -47,8 +47,8 @@ dataLayer.push({
   `purchase_attempt` with event parameters `value` and `currency` (Data Layer Variables, v2).
 - Fastest route: import [`booking-funnel-container.json`](./booking-funnel-container.json)
   (Admin → Import Container → merge into a new workspace), then edit the Constant variable
-  `GA4 Measurement ID`. It ships with Rihlaah's demo property `G-TBGWQNP1PT`, which you must
-  replace with your own.
+  `GA4 Measurement ID`. It ships with the placeholder `G-XXXXXXXXXX`, which you must
+  replace with your own GA4 measurement ID.
 
 ### Same container on both sites
 
