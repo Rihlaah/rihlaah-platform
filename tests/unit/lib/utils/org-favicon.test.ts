@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { buildOrgFaviconIcons, orgFaviconMetadata } from '@/lib/utils/org-favicon';
 
+const MAX_FAVICON_URL_LENGTH = 500;
+const TOO_LONG_PATH = `/${'a'.repeat(MAX_FAVICON_URL_LENGTH)}.png`;
+
 describe('buildOrgFaviconIcons', () => {
   it('maps a site-relative PNG to an icon plus an apple touch icon', () => {
     expect(buildOrgFaviconIcons('/favicons/celebrity-hajj.png')).toEqual({
@@ -29,7 +32,7 @@ describe('buildOrgFaviconIcons', () => {
     ['favicons/x.png'],
     ['/favicons/x y.png'],
     ['/x.png"><script>alert(1)</script>'],
-    [`/${'a'.repeat(496)}.png`],
+    [TOO_LONG_PATH],
   ])('rejects the unsafe or malformed value %s', (url) => {
     expect(buildOrgFaviconIcons(url)).toBeUndefined();
   });
