@@ -19,6 +19,7 @@ interface SuccessData {
   total_refunded: number;
   stripe_refunded: number;
   cash_refunded: number;
+  refunds_pending: boolean;
 }
 
 interface CancelBookingModalProps {
@@ -47,12 +48,21 @@ function LoadingSpinner() {
   );
 }
 
-function OnlineRefundNotice({ amount }: { amount: number }) {
+function OnlineRefundNotice({ amount, pending }: { amount: number; pending: boolean }) {
   return (
     <div className="rounded-lg border border-green-200 bg-green-50 p-4">
       <p className="text-base text-green-800">
-        <strong>✓ {formatCurrency(amount)}</strong> wordt automatisch teruggestort op de rekening
-        van de klant.
+        {pending ? (
+          <>
+            <strong>⏳ Terugbetaling van {formatCurrency(amount)}</strong> is aangevraagd bij de
+            betaalprovider en wordt verwerkt.
+          </>
+        ) : (
+          <>
+            <strong>✓ {formatCurrency(amount)}</strong> wordt automatisch teruggestort op de
+            rekening van de klant.
+          </>
+        )}
       </p>
     </div>
   );
@@ -111,7 +121,10 @@ function CancelSuccessContent({
       </div>
       <div className="space-y-4">
         {successData.stripe_refunded > 0 && (
-          <OnlineRefundNotice amount={successData.stripe_refunded} />
+          <OnlineRefundNotice
+            amount={successData.stripe_refunded}
+            pending={successData.refunds_pending}
+          />
         )}
         {successData.cash_refunded > 0 && <CashRefundWarning amount={successData.cash_refunded} />}
       </div>
@@ -557,6 +570,7 @@ async function callCancelMutation(vars: {
     total_refunded?: number;
     stripe_refunded?: number;
     cash_refunded?: number;
+    refunds_pending?: boolean;
   };
 }
 
@@ -596,6 +610,7 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
         total_refunded: responseData.total_refunded || amount,
         stripe_refunded: responseData.stripe_refunded || 0,
         cash_refunded: responseData.cash_refunded || 0,
+        refunds_pending: responseData.refunds_pending === true,
       });
     } else {
       onClose();
