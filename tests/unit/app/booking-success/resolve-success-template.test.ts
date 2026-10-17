@@ -84,6 +84,7 @@ function bookingData(overrides: Partial<BookingData['booking']> = {}): BookingDa
       payment_method: 'full',
       payment_provider: 'ideal',
       payment_status: 'paid',
+      booking_status: 'confirmed',
       ...overrides,
     },
     trip: {
