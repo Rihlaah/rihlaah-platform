@@ -9,6 +9,11 @@ import { Check, FileText, Link2, Wallet } from 'lucide-react';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
+import {
+  getPaymentStatusBadge,
+  type PaymentStatusSource,
+  type PaymentStatusTone,
+} from '@/lib/utils/payment-status-label';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
@@ -109,6 +114,10 @@ interface BookingDetail {
       currency: string;
       payment_type: string;
       payment_provider: string | null;
+      external_payment_id?: string | null;
+      external_status?: string | null;
+      external_refund_id?: string | null;
+      external_refund_status?: string | null;
       stripe_status: string | null;
       stripe_payment_intent_id: string | null;
       description: string | null;
@@ -492,6 +501,24 @@ function PaymentLinkCell({
   );
 }
 
+const PAYMENT_STATUS_TONE_CLASSES: Record<PaymentStatusTone, string> = {
+  green: 'bg-green-100 text-green-800',
+  amber: 'bg-amber-100 text-amber-800',
+  red: 'bg-red-100 text-red-800',
+  gray: 'bg-gray-100 text-gray-700',
+};
+
+function PaymentStatusBadgeView({ payment }: { payment: PaymentStatusSource }) {
+  const { label, tone } = getPaymentStatusBadge(payment);
+  return (
+    <span
+      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${PAYMENT_STATUS_TONE_CLASSES[tone]}`}
+    >
+      {label}
+    </span>
+  );
+}
+
 interface PaymentsCardProps {
   booking: BookingDetail['booking'];
   copiedPaymentId: string | null;
@@ -522,6 +549,11 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
     {
       header: 'Soort betaling',
       render: (payment) => getPaymentTypeText(payment.payment_type),
+      className: 'text-left',
+    },
+    {
+      header: 'Status',
+      render: (payment) => <PaymentStatusBadgeView payment={payment} />,
       className: 'text-left',
     },
     {
