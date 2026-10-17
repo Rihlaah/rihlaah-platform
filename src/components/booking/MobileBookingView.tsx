@@ -10,6 +10,7 @@ import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pric
 import { activePersonTypes } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
 import { getDaysArray } from '@/lib/utils/booking-transport-utils';
+import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
 import MobilePersonsStep from '@/components/booking/MobilePersonsStep';
@@ -466,14 +467,29 @@ async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
   return booking.id as string;
 }
 
+// A retry after a failed checkout pays for the booking it left behind as
+// long as the form values are unchanged (G28 F-12).
+async function createOrRetryPendingBooking(
+  pendingBooking: React.MutableRefObject<PendingBooking | null>,
+  bookingData: ReturnType<typeof buildBookingData>,
+): Promise<string> {
+  pendingBooking.current = await createOrReuseBooking({
+    pending: pendingBooking.current,
+    payload: bookingData,
+    createBooking,
+  });
+  return pendingBooking.current.bookingId;
+}
+
 async function submitBookingAndRedirect(config: {
   bookingData: ReturnType<typeof buildBookingData>;
+  pendingBooking: React.MutableRefObject<PendingBooking | null>;
   paymentProvider: string;
   paymentRegulation: string;
   router: ReturnType<typeof useRouter>;
   orgSlug?: string;
 }) {
-  const bookingId = await createBooking(config.bookingData);
+  const bookingId = await createOrRetryPendingBooking(config.pendingBooking, config.bookingData);
 
   if (
     config.paymentProvider === 'cash' ||
@@ -993,6 +1009,7 @@ function useBookingSubmitHandler(config: {
   // The [orgSlug] route param scopes the cash result page on the shared
   // booking hosts (see bookingResultPathFor).
   const { orgSlug } = useParams<{ orgSlug?: string }>();
+  const pendingBooking = useRef<PendingBooking | null>(null);
 
   return async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1009,7 +1026,8 @@ function useBookingSubmitHandler(config: {
     }
 
     void handlersConfig.trackEvent('purchase_attempt', { method: form.paymentProvider });
-    await processBookingSubmission({ config, form, selection, computed, handlersConfig, orgSlug });
+    const submission = { config, form, selection, computed, handlersConfig, orgSlug };
+    await processBookingSubmission({ ...submission, pendingBooking });
   };
 }
 
@@ -1055,12 +1073,14 @@ async function processBookingSubmission(params: {
   computed: ReturnType<typeof useMobileBookingComputed>;
   handlersConfig: { router: ReturnType<typeof useRouter> };
   orgSlug?: string;
+  pendingBooking: React.MutableRefObject<PendingBooking | null>;
 }) {
   const { form, selection, handlersConfig } = params;
   try {
     const bookingData = bookingDataFromSubmission(params);
     await submitBookingAndRedirect({
       bookingData,
+      pendingBooking: params.pendingBooking,
       paymentProvider: form.paymentProvider,
       paymentRegulation: selection.paymentRegulation,
       router: handlersConfig.router,
