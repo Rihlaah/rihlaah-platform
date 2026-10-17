@@ -232,7 +232,7 @@ function prepareExtrasSelection(selectedExtras: Record<string, number>, extras: 
     .filter((item): item is NonNullable<typeof item> => item !== null);
 }
 
-function prepareMainBooker(info: {
+export function prepareMainBooker(info: {
   aanhef: string;
   first_name: string;
   last_name: string;
