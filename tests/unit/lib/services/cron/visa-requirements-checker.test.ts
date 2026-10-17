@@ -228,7 +228,15 @@ describe('alert message per board state', () => {
     const result = await runChecker();
 
     expect(result.alertsCreated).toBe(1);
-    expect(insertedMessage()).toBe(`${PREFIX}${issue}`);
+    expect(insertedMessage()).toBe(`${PREFIX}${issue}.`);
+  });
+
+  it('ends every alert message with exactly one period', async () => {
+    const { buildVisaAlertMessage } = await import('@/lib/services/cron/visa-requirements-checker');
+    const row = makeRow();
+
+    expect(buildVisaAlertMessage(row, 'Visum afgewezen')).toBe(`${PREFIX}Visum afgewezen.`);
+    expect(buildVisaAlertMessage(row, 'Visum afgewezen.')).toBe(`${PREFIX}Visum afgewezen.`);
   });
 
   it('creates no alert for an approved pilgrim whose document is present', async () => {
@@ -254,7 +262,7 @@ describe('alert insert payload', () => {
       category: 'documentation',
       urgency: 'high',
       title: 'Visum ontbreekt of ongeldig',
-      message: `${PREFIX}Visum nog niet aangevraagd`,
+      message: `${PREFIX}Visum nog niet aangevraagd.`,
       action_link: TRIP_ACTION_LINK,
       is_resolved: false,
     });
@@ -265,7 +273,7 @@ describe('deduplication and refresh', () => {
   it('skips an open alert whose message and link are unchanged', async () => {
     const row = makeRow();
     rowsFixture = [row];
-    seedExistingAlert(row, `${PREFIX}Visum nog niet aangevraagd`, TRIP_ACTION_LINK);
+    seedExistingAlert(row, `${PREFIX}Visum nog niet aangevraagd.`, TRIP_ACTION_LINK);
 
     const result = await runChecker();
 
@@ -285,15 +293,34 @@ describe('deduplication and refresh', () => {
     expect(result.alertsCreated).toBe(0);
     expect(insertMock).not.toHaveBeenCalled();
     expect(updateMock).toHaveBeenCalledWith(
-      { message: `${PREFIX}Visum afgewezen`, action_link: TRIP_ACTION_LINK },
+      { message: `${PREFIX}Visum afgewezen.`, action_link: TRIP_ACTION_LINK },
       'alert-pilgrim-1',
     );
+  });
+
+  it('refreshes an open alert that still lacks the trailing period, then leaves it alone', async () => {
+    const row = makeRow();
+    rowsFixture = [row];
+    seedExistingAlert(row, `${PREFIX}Visum nog niet aangevraagd`, TRIP_ACTION_LINK);
+
+    const first = await runChecker();
+    expect(first.alertsUpdated).toBe(1);
+    expect(updateMock).toHaveBeenCalledWith(
+      { message: `${PREFIX}Visum nog niet aangevraagd.`, action_link: TRIP_ACTION_LINK },
+      'alert-pilgrim-1',
+    );
+
+    seedExistingAlert(row, `${PREFIX}Visum nog niet aangevraagd.`, TRIP_ACTION_LINK);
+    updateMock.mockClear();
+    const second = await runChecker();
+    expect(second.alertsSkipped).toBe(1);
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
   it('refreshes an alert whose link points at the old pilgrim page', async () => {
     const row = makeRow();
     rowsFixture = [row];
-    seedExistingAlert(row, `${PREFIX}Visum nog niet aangevraagd`, '/old');
+    seedExistingAlert(row, `${PREFIX}Visum nog niet aangevraagd.`, '/old');
 
     const result = await runChecker();
 
@@ -354,7 +381,7 @@ describe('resilience and counters', () => {
     });
     const created = makeRow({ pilgrim_id: 'p-create' });
     rowsFixture = [skipped, updated, resolved, ignored, created];
-    seedExistingAlert(skipped, `${PREFIX}Visum nog niet aangevraagd`, TRIP_ACTION_LINK);
+    seedExistingAlert(skipped, `${PREFIX}Visum nog niet aangevraagd.`, TRIP_ACTION_LINK);
     seedExistingAlert(updated, 'old', TRIP_ACTION_LINK);
     seedExistingAlert(resolved, 'old', TRIP_ACTION_LINK);
 

@@ -59,9 +59,19 @@ async function findOpenVisaAlert(
   return (data as ExistingVisaAlert | null) ?? null;
 }
 
+function endWithPeriod(sentence: string): string {
+  return sentence.endsWith('.') ? sentence : `${sentence}.`;
+}
+
+/** The alert text; exported so the trailing-period rule can be unit-tested directly. */
+export function buildVisaAlertMessage(row: VisaBoardRow, issue: string): string {
+  const intro = `Voor pelgrim ${pilgrimFullName(row)} is de visumstatus niet in orde voor reis: ${row.trip_name}.`;
+  return `${intro} ${endWithPeriod(issue)}`;
+}
+
 function buildAlertContent(row: VisaBoardRow, issue: string): AlertContent {
   return {
-    message: `Voor pelgrim ${pilgrimFullName(row)} is de visumstatus niet in orde voor reis: ${row.trip_name}. ${issue}`,
+    message: buildVisaAlertMessage(row, issue),
     actionLink: buildVisaBoardTripUrl(row.trip_id),
   };
 }
