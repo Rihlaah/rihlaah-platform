@@ -58,13 +58,21 @@ describe('getBookingPaymentStatusLabel', () => {
     expect(getBookingPaymentStatusLabel('refunded', [paid, refund])).toBe('Terugbetaald');
   });
 
-  it('ignores failed refund rows', () => {
-    const refund = {
+  it('ignores failed refund rows when comparing totals', () => {
+    const failed = {
       payment_type: 'refund',
       amount: 3000,
       stripe_status: 'failed',
       external_refund_status: 'failed',
     };
-    expect(getBookingPaymentStatusLabel('refunded', [paid, refund])).toBe('Deels terugbetaald');
+    const partial = {
+      payment_type: 'refund',
+      amount: 250,
+      stripe_status: 'refunded',
+      external_refund_status: null,
+    };
+    expect(getBookingPaymentStatusLabel('refunded', [paid, failed, partial])).toBe(
+      'Deels terugbetaald',
+    );
   });
 });
