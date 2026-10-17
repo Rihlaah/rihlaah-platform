@@ -17,6 +17,21 @@ const MIN_VALUE = 0.01;
 const DUPLICATE_CODE_ERROR =
   'Naam van kortingscode reeds gebruikt door een actieve kortingscode. Verander de naam, of deactiveer de andere kortingscode.';
 
+const GENERIC_SAVE_ERROR = 'Kortingscode opslaan is mislukt. Probeer het opnieuw.';
+const UNEXPECTED_ERROR = 'Er is een onverwachte fout opgetreden';
+
+function getTodayAsDateString(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+}
+
+function toUserFacingDatabaseError(error: { message: string; code?: string }): string {
+  if (isDuplicateCodeError(error.message, error.code)) {
+    return DUPLICATE_CODE_ERROR;
+  }
+  console.error('[discount-code-upsert] database error', error);
+  return GENERIC_SAVE_ERROR;
+}
+
 const DiscountCodeFormSchema = z.object({
   code: z
     .string()
@@ -60,7 +75,7 @@ function buildDiscountCodeData(params: {
     is_active: params.validatedData.is_active ?? true,
     min_booking_amount: params.validatedData.min_booking_amount || null,
     max_uses: params.validatedData.max_uses || null,
-    starts_at: params.validatedData.starts_at || null,
+    starts_at: params.validatedData.starts_at || getTodayAsDateString(),
     expires_at: params.validatedData.expires_at || null,
   };
 }
@@ -78,10 +93,7 @@ async function updateExistingCode(
     .single();
 
   if (error) {
-    if (isDuplicateCodeError(error.message, error.code)) {
-      return { success: false, error: DUPLICATE_CODE_ERROR };
-    }
-    return { success: false, error: `Database error: ${error.message}` };
+    return { success: false, error: toUserFacingDatabaseError(error) };
   }
 
   if (!data) {
@@ -106,10 +118,7 @@ async function createNewCode(
     .single();
 
   if (error) {
-    if (isDuplicateCodeError(error.message, error.code)) {
-      return { success: false, error: DUPLICATE_CODE_ERROR };
-    }
-    return { success: false, error: `Database error: ${error.message}` };
+    return { success: false, error: toUserFacingDatabaseError(error) };
   }
 
   if (!data) {
@@ -187,8 +196,7 @@ export async function upsertDiscountCode(params: UpsertParams): Promise<UpsertDi
       title: 'Unhandled error upserting a discount code',
       organizationId: params.organizationId,
     });
-    const message =
-      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
-    return { success: false, error: message };
+    console.error('[discount-code-upsert] unexpected error', error);
+    return { success: false, error: UNEXPECTED_ERROR };
   }
 }
