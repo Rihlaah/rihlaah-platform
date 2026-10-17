@@ -63,7 +63,14 @@ export async function mollieFetch<T>(path: string, options: MollieFetchOptions):
 function buildMollieUrl(path: string, options: MollieFetchOptions): string {
   const url = `${MOLLIE_API_BASE_URL}${path}`;
   const isRead = (options.method ?? 'GET') === 'GET';
-  return isRead && options.testmode ? `${url}?testmode=true` : url;
+  return isRead && options.testmode ? withTestmodeParam(url) : url;
+}
+
+// Merges into any query string the path already carries.
+function withTestmodeParam(url: string): string {
+  const parsed = new URL(url);
+  parsed.searchParams.set('testmode', 'true');
+  return parsed.toString();
 }
 
 function buildHeaders(options: MollieFetchOptions): Record<string, string> {

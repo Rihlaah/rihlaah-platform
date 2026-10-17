@@ -65,6 +65,20 @@ describe('mollieFetch', () => {
     );
   });
 
+  it('merges testmode into a GET path that already has a query string', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(HTTP_OK, { _embedded: { methods: [] } }));
+
+    await mollieFetch('/v2/methods/all?profileId=pfl_1', {
+      token: TOKEN,
+      testmode: true,
+      fetchImpl,
+    });
+
+    expect((fetchImpl.mock.calls[0] as unknown as [string])[0]).toBe(
+      'https://api.mollie.com/v2/methods/all?profileId=pfl_1&testmode=true',
+    );
+  });
+
   it('maps 401 to MollieAuthError without leaking the token', async () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(HTTP_UNAUTHORIZED, { detail: `bad token ${TOKEN}` }),
