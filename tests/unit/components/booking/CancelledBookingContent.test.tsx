@@ -16,7 +16,7 @@ describe('CancelledBookingContent', () => {
     expect(screen.getByRole('heading', { name: 'Deze boeking is geannuleerd' })).toBeVisible();
     expect(
       screen.getByText(
-        'Uw betaling is ontvangen, maar deze boeking was al geannuleerd. De reisorganisatie neemt contact met u op over de terugbetaling.',
+        'Heeft u voor deze boeking betaald? Dan neemt de reisorganisatie contact met u op over de terugbetaling.',
       ),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'info@reis.nl' })).toBeVisible();
