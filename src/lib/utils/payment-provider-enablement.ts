@@ -52,8 +52,13 @@ export function isCashEnabled(providers: PaymentProviders): boolean {
 // but not 'activated' (e.g. 'pending-review') is switched off under every
 // synonym key; methods Mollie reports nothing about stay as configured, and
 // cash never goes through a processor so it is never touched.
+//
+// G28 U-10: an organization that is not connected (no profile id, e.g. after
+// "Ontkoppelen") or has no activated method at all cannot take any online
+// payment, so every online method is switched off.
 export interface ProcessorMethodSettings {
   payment_processor?: string | null;
+  mollie_profile_id?: string | null;
   mollie_methods?: Record<string, string> | null;
 }
 
@@ -69,8 +74,22 @@ const MOLLIE_METHOD_SYNONYMS: Record<string, string[]> = {
   ],
 };
 
-function inactiveMollieMethods(mollieMethods: Record<string, string>): string[] {
-  return Object.keys(MOLLIE_METHOD_SYNONYMS).filter(
+const MOLLIE_ONLINE_METHODS = Object.keys(MOLLIE_METHOD_SYNONYMS);
+
+function canTakeMolliePayments(organization: ProcessorMethodSettings): boolean {
+  const mollieMethods = organization.mollie_methods ?? {};
+  return (
+    Boolean(organization.mollie_profile_id) &&
+    MOLLIE_ONLINE_METHODS.some((method) => mollieMethods[method] === 'activated')
+  );
+}
+
+function inactiveMollieMethods(organization: ProcessorMethodSettings): string[] {
+  if (!canTakeMolliePayments(organization)) {
+    return MOLLIE_ONLINE_METHODS;
+  }
+  const mollieMethods = organization.mollie_methods ?? {};
+  return MOLLIE_ONLINE_METHODS.filter(
     (method) => mollieMethods[method] !== undefined && mollieMethods[method] !== 'activated',
   );
 }
@@ -83,7 +102,7 @@ export function filterMethodsForProcessor(
     return providers;
   }
   const filtered: PaymentProviders = { ...providers };
-  for (const method of inactiveMollieMethods(organization.mollie_methods ?? {})) {
+  for (const method of inactiveMollieMethods(organization)) {
     for (const key of MOLLIE_METHOD_SYNONYMS[method]) {
       filtered[key] = false;
     }

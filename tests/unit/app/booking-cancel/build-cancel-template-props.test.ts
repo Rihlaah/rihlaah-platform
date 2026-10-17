@@ -108,6 +108,7 @@ describe('buildCustomCancelTemplateProps', () => {
       },
       processorSettings: {
         payment_processor: 'mollie',
+        mollie_profile_id: 'pfl_main',
         mollie_methods: { ideal: 'activated', creditcard: 'pending-review' },
       },
     };

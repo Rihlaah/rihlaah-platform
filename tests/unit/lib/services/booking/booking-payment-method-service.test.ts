@@ -342,6 +342,7 @@ describe('updateBookingPaymentProvider on a Mollie organization', () => {
   it('rejects a method Mollie has not activated', async () => {
     processorSettings = {
       payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
       mollie_methods: { ideal: 'activated', bancontact: 'pending-review' },
     };
     const { updateBookingPaymentProvider } = await importService();
@@ -356,6 +357,7 @@ describe('updateBookingPaymentProvider on a Mollie organization', () => {
   it('still accepts an activated method and cash', async () => {
     processorSettings = {
       payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
       mollie_methods: { ideal: 'activated', bancontact: 'pending-review' },
     };
     const { updateBookingPaymentProvider } = await importService();

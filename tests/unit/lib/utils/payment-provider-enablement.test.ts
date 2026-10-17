@@ -129,7 +129,7 @@ describe('filterMethodsForProcessor', () => {
       {
         payment_processor: 'mollie',
         mollie_profile_id: 'pfl_main',
-        mollie_methods: { cash: 'pending-review' },
+        mollie_methods: { ideal: 'activated', cash: 'pending-review' },
       },
     );
 
