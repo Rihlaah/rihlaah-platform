@@ -511,7 +511,8 @@ async function submitBookingAndRedirect(config: {
   });
 
   if (!checkoutResponse.ok) {
-    throw new Error('Fout bij initiëren van betaling');
+    const errorData = await checkoutResponse.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Fout bij initiëren van betaling');
   }
 
   const { url } = await checkoutResponse.json();
