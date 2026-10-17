@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
 import {
   getPaymentStatusBadge,
+  getTransactionId,
   type PaymentStatusSource,
   type PaymentStatusTone,
 } from '@/lib/utils/payment-status-label';
@@ -540,8 +541,8 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
     {
       header: 'Transactie ID',
       render: (payment) => (
-        <span className="text-left break-all" title={payment.stripe_payment_intent_id ?? undefined}>
-          {payment.stripe_payment_intent_id ?? '-'}
+        <span className="text-left break-all" title={getTransactionId(payment)}>
+          {getTransactionId(payment)}
         </span>
       ),
       className: 'text-left',
