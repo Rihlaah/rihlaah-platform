@@ -1,12 +1,18 @@
-import { cache, Fragment } from 'react';
+import { cache, createElement, Fragment } from 'react';
 import { Roboto } from 'next/font/google';
 import Link from 'next/link';
 
-import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { readCspNonce } from '@/lib/security/csp-nonce';
+import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
+import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { buildDateRange } from '@/lib/utils/date-utils';
+import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
+import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
@@ -16,6 +22,7 @@ import PublicPageLayout from '@/components/public/PublicPageLayout';
 import BookingSuccessTracker from './BookingSuccessTracker';
 
 import type { CustomSuccessTemplateProps } from '@/components/booking/templates/TemplateRegistry';
+import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { Metadata } from 'next';
 import type { ComponentType } from 'react';
 
@@ -73,41 +80,6 @@ interface OrgSettingsRecord {
   branding_button_color: string | null;
 }
 
-const PAYMENT_METHOD_MAP: Record<string, string> = {
-  full: 'Volledig betaald',
-  deposit: 'Aanbetaling',
-  cash: 'Contant betalen op kantoor',
-  ideal: 'iDEAL',
-  bancontact: 'Bancontact',
-  credit_card: 'Creditcard',
-  credit_debit: 'Creditcard',
-  card: 'Creditcard',
-  sofort: 'Sofort',
-  giropay: 'Giropay',
-  eps: 'EPS',
-  p24: 'Przelewy24',
-  sepa_debit: 'SEPA Direct Debit',
-};
-
-function formatPaymentMethod(paymentMethod: string | null): string {
-  if (!paymentMethod) {
-    return 'Onbekend';
-  }
-
-  const method = paymentMethod.toLowerCase();
-  if (PAYMENT_METHOD_MAP[method]) {
-    return PAYMENT_METHOD_MAP[method];
-  }
-
-  for (const [key, value] of Object.entries(PAYMENT_METHOD_MAP)) {
-    if (method.includes(key)) {
-      return value;
-    }
-  }
-
-  return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1);
-}
-
 function formatAmount(amount: number | string | null): string {
   if (!amount) {
     return '€ 0,-';
@@ -120,56 +92,6 @@ function formatAmount(amount: number | string | null): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(numAmount);
-}
-
-function formatDate(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-}
-
-function buildDateRange(startDate: string | null, endDate: string | null): string {
-  const start = formatDate(startDate);
-  const end = formatDate(endDate);
-
-  if (start && end) {
-    return `${start} t/m ${end}`;
-  }
-  return start || end || 'Datum niet beschikbaar';
-}
-
-function calculatePaidAmount(booking: BookingRecord): number {
-  const totalAmount = booking.total_amount || 0;
-  const depositAmount = booking.deposit_amount || 0;
-
-  if (booking.payment_status === 'paid') {
-    return totalAmount;
-  }
-  if (booking.payment_status === 'deposit_paid') {
-    return depositAmount;
-  }
-  return 0;
-}
-
-function resolveDisplayPaymentMethod(booking: BookingRecord, method?: string): string {
-  if (method === 'cash') {
-    return 'Contant betalen op kantoor';
-  }
-
-  return booking.payment_provider
-    ? formatPaymentMethod(booking.payment_provider)
-    : formatPaymentMethod(booking.payment_method);
 }
 
 const DEFAULT_BRANDING_VALUES = {
@@ -208,7 +130,9 @@ interface BookingData {
   trip: TripRecord;
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
-  gaMeasurementId: string | null;
+  analyticsConfig: OrgAnalyticsConfig;
+  faviconUrl: string | null;
+  cspNonce: string | undefined;
 }
 
 async function loadBookingData(bookingId: string): Promise<BookingData | null> {
@@ -226,29 +150,33 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     return null;
   }
 
-  const [tripResult, orgResult, settingsResult, gaMeasurementId] = await Promise.all([
-    supabase
-      .from('trips')
-      .select('id, trip_name, start_date, end_date, slug')
-      .eq('id', booking.trip_id)
-      .maybeSingle(),
-    supabase
-      .from('organizations')
-      .select('id, company_name, email, phone, slug')
-      .eq('id', booking.organization_id)
-      .maybeSingle(),
-    supabase
-      .from('organization_booking_settings')
-      .select(
-        'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
-      )
-      .eq('organization_id', booking.organization_id)
-      .maybeSingle(),
-    // Separate, fail-open query (see fetchOrgGaMeasurementId) so an
-    // environment where the ga_measurement_id migration hasn't landed yet
-    // doesn't take the branding settingsResult query down with it.
-    fetchOrgGaMeasurementId(booking.organization_id),
-  ]);
+  const [tripResult, orgResult, settingsResult, analyticsConfig, faviconUrl, cspNonce] =
+    await Promise.all([
+      supabase
+        .from('trips')
+        .select('id, trip_name, start_date, end_date, slug')
+        .eq('id', booking.trip_id)
+        .maybeSingle(),
+      supabase
+        .from('organizations')
+        .select('id, company_name, email, phone, slug')
+        .eq('id', booking.organization_id)
+        .maybeSingle(),
+      supabase
+        .from('organization_booking_settings')
+        .select(
+          'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
+        )
+        .eq('organization_id', booking.organization_id)
+        .maybeSingle(),
+      // Separate, fail-open queries (see fetchOrgAnalyticsConfig) so an
+      // environment where the ga_measurement_id / gtm_container_id migrations
+      // haven't landed yet doesn't take the branding settingsResult query down
+      // with it.
+      fetchOrgAnalyticsConfig(booking.organization_id),
+      fetchOrgFavicon(booking.organization_id),
+      readCspNonce(),
+    ]);
 
   if (!tripResult.data || !orgResult.data) {
     return null;
@@ -259,7 +187,9 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     trip: tripResult.data as TripRecord,
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
-    gaMeasurementId,
+    analyticsConfig,
+    faviconUrl,
+    cspNonce,
   };
 }
 
@@ -316,8 +246,8 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
   }
 }
 
-// Props contract for the custom checkout templates (DemoTravelHeader and
-// friends) -- only brand info, since those pages carry no booking details.
+// Brand info for the custom checkout templates (CustomTemplateOrgInfo);
+// the booking overview travels separately in buildCustomSuccessTemplateProps.
 function buildDemoTravelOrgInfo(
   organization: OrganizationRecord,
   branding: ReturnType<typeof extractBranding>,
@@ -331,8 +261,8 @@ function buildDemoTravelOrgInfo(
   };
 }
 
-function buildSuccessViewProps(data: BookingData, method?: string) {
-  const { booking, trip, organization, orgSettings, gaMeasurementId } = data;
+export function buildSuccessViewProps(data: BookingData, method?: string) {
+  const { booking, trip, organization, orgSettings, analyticsConfig, cspNonce } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
 
@@ -349,8 +279,32 @@ function buildSuccessViewProps(data: BookingData, method?: string) {
     organizationEmail: organization.email || '[organization.email]',
     organizationPhone: organization.phone || '[organization.phone]',
     organization,
-    gaMeasurementId,
+    analyticsConfig,
+    cspNonce,
     demoTravelOrg: buildDemoTravelOrgInfo(organization, branding),
+  };
+}
+
+type SuccessViewProps = ReturnType<typeof buildSuccessViewProps>;
+
+// The custom template's contract: brand info, the return link and the same
+// booking overview values the default SuccessContent renders.
+export function buildCustomSuccessTemplateProps(
+  props: SuccessViewProps,
+): CustomSuccessTemplateProps {
+  return {
+    org: props.demoTravelOrg,
+    returnLink: props.returnLink,
+    booking: {
+      bookingNumber: props.booking.booking_number,
+      tripName: props.tripName,
+      dateRange: props.dateRange,
+      travelersCount: props.booking.pilgrims_count,
+      totalAmount: props.booking.total_amount || 0,
+      paidAmount: props.paidAmount,
+      outstandingAmount: props.outstandingAmount,
+      paymentMethodLabel: props.displayPaymentMethod,
+    },
   };
 }
 
@@ -365,7 +319,7 @@ export async function resolveSuccessTemplate(
   return resolveCustomSuccessTemplate(templateKey);
 }
 
-function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccessViewProps> }) {
+function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -382,7 +336,8 @@ function BookingSuccessLayout({ props }: { props: ReturnType<typeof buildSuccess
         }}
         maxWidth="max-w-2xl"
       >
-        {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+        {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
+        <OrgAnalytics {...props.analyticsConfig} nonce={props.cspNonce} />
         <BookingSuccessTracker
           tripId={props.booking.trip_id}
           bookingId={props.booking.id}
@@ -416,12 +371,13 @@ function CustomSuccessLayout({
   props,
   CustomTemplate,
 }: {
-  props: ReturnType<typeof buildSuccessViewProps>;
+  props: SuccessViewProps;
   CustomTemplate: ComponentType<CustomSuccessTemplateProps>;
 }) {
   return (
     <>
-      {props.gaMeasurementId && <OrgAnalytics gaId={props.gaMeasurementId} />}
+      {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
+      <OrgAnalytics {...props.analyticsConfig} nonce={props.cspNonce} />
       <BookingSuccessTracker
         tripId={props.booking.trip_id}
         bookingId={props.booking.id}
@@ -429,7 +385,7 @@ function CustomSuccessLayout({
         tripSlug={props.tripSlug}
         tripName={props.tripName}
       />
-      <CustomTemplate org={props.demoTravelOrg} />
+      {createElement(CustomTemplate, buildCustomSuccessTemplateProps(props))}
     </>
   );
 }
@@ -446,7 +402,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
   const data = await fetchBookingData(bookingId);
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
-  return title ? { title } : {};
+  return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
 
 export default async function BookingSuccessPage({ searchParams }: PageProps) {

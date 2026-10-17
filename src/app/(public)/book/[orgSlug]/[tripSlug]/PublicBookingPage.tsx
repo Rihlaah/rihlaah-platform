@@ -1,12 +1,15 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 
-import { fetchOrgGaMeasurementId } from '@/lib/analytics/fetch-org-ga-measurement-id';
+import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { readCspNonce } from '@/lib/security/csp-nonce';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
+import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
@@ -19,6 +22,7 @@ import {
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
+import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { Metadata } from 'next';
 
 const roboto = Roboto({
@@ -781,15 +785,18 @@ function resolveLongInfo(params: {
 }
 
 function BookingPageWithAnalytics({
-  gaMeasurementId,
+  analyticsConfig,
+  cspNonce,
   pageContent,
 }: {
-  gaMeasurementId: string | null;
+  analyticsConfig: OrgAnalyticsConfig;
+  cspNonce: string | undefined;
   pageContent: React.ReactElement;
 }) {
   return (
     <>
-      {gaMeasurementId && <OrgAnalytics gaId={gaMeasurementId} />}
+      {/* Must stay first: its loader effect has to run before the booking tree's view_item effect. */}
+      <OrgAnalytics {...analyticsConfig} nonce={cspNonce} />
       {pageContent}
     </>
   );
@@ -961,9 +968,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {};
   }
 
-  const [organizationData, trip] = await Promise.all([
+  const [organizationData, trip, faviconUrl] = await Promise.all([
     fetchOrganizationData(organization.id),
     findTripBySlug(tripSlug, organization.id),
+    fetchOrgFavicon(organization.id),
   ]);
 
   // A trip whose booking URL is switched off also renders BookingNotFound, so
@@ -976,7 +984,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     isBookable ? trip?.trip_name : null,
     organizationData?.company_name,
   );
-  return title ? { title } : {};
+  // The org's own favicon applies to every page of a known org, including its
+  // org-branded BookingNotFound (unknown trip or booking switched off).
+  return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
 }
 
 // eslint-disable-next-line max-lines-per-function -- sequential page orchestration
@@ -989,10 +999,11 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const [organizationData, orgSettings, gaMeasurementId] = await Promise.all([
+  const [organizationData, orgSettings, analyticsConfig, cspNonce] = await Promise.all([
     fetchOrganizationData(organization.id),
     fetchOrgSettings(organization.id),
-    fetchOrgGaMeasurementId(organization.id),
+    fetchOrgAnalyticsConfig(organization.id),
+    readCspNonce(),
   ]);
 
   const { organizationName, orgBranding, orgInfo } = buildOrgContext(organizationData, orgSettings);
@@ -1034,7 +1045,8 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
 
   return (
     <BookingPageWithAnalytics
-      gaMeasurementId={gaMeasurementId}
+      analyticsConfig={analyticsConfig}
+      cspNonce={cspNonce}
       pageContent={
         customCheckoutPage ?? (
           <BookingPageLayout
