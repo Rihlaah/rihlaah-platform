@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from 'vitest';
+
+// Same module-level font loaders and registry as extract-branding.test.ts.
+vi.mock('next/font/google', () => ({
+  Roboto: () => ({ className: 'roboto-mock', variable: '--font-roboto' }),
+}));
+vi.mock('next/font/local', () => ({
+  default: () => ({ className: 'metropolis-mock' }),
+}));
+vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
+  resolveCustomCancelTemplate: () => null,
+}));
+
+const { buildCustomCancelTemplateProps } =
+  await import('@/app/(public)/booking/cancel/BookingCancelPage');
+
+type LoadedBookingData = Parameters<typeof buildCustomCancelTemplateProps>[0];
+
+function loadedData(overrides: Partial<LoadedBookingData['booking']> = {}): LoadedBookingData {
+  return {
+    booking: {
+      id: 'booking-1',
+      booking_number: 'DEMO-MVAGWBI9',
+      organization_id: 'org-1',
+      trip_id: 'trip-1',
+      booking_status: 'pending',
+      payment_status: 'unpaid',
+      payment_method: 'full',
+      payment_provider: 'ideal',
+      pilgrims_count: 2,
+      total_amount: 5190,
+      deposit_amount: 1000,
+      room_selection: null,
+      ...overrides,
+    },
+    trip: {
+      id: 'trip-1',
+      slug: 'umrah-december',
+      trip_name: 'Umrah december',
+      organization_id: 'org-1',
+      start_date: '2026-12-20',
+      end_date: '2026-12-29',
+    },
+    organization: {
+      id: 'org-1',
+      company_name: 'Demo Travels',
+      email: 'info@demotravels.test',
+      phone: null,
+      slug: 'demo-travels',
+      website: null,
+    },
+    orgSettings: null,
+    tripSettings: null,
+  };
+}
+
+describe('buildCustomCancelTemplateProps', () => {
+  it('keeps the existing cancel contract fields', () => {
+    const props = buildCustomCancelTemplateProps(loadedData());
+
+    expect(props.bookingId).toBe('booking-1');
+    expect(props.orgSlug).toBe('demo-travels');
+    expect(props.amountDue).toBe(5190);
+    expect(props.initialProvider).toBe('ideal');
+    expect(props.canRetry).toBe(true);
+    expect(props.returnLink).toBe('/book/demo-travels/umrah-december');
+  });
+
+  it('adds the booking overview with the full amount outstanding', () => {
+    expect(buildCustomCancelTemplateProps(loadedData()).booking).toEqual({
+      bookingNumber: 'DEMO-MVAGWBI9',
+      tripName: 'Umrah december',
+      dateRange: '20 december 2026 t/m 29 december 2026',
+      travelersCount: 2,
+      totalAmount: 5190,
+      paidAmount: 0,
+      outstandingAmount: 5190,
+      paymentMethodLabel: 'iDEAL',
+    });
+  });
+
+  it('owes only the deposit and reports nothing paid for an unpaid deposit booking', () => {
+    const { booking } = buildCustomCancelTemplateProps(loadedData({ payment_method: 'deposit' }));
+
+    expect(booking.outstandingAmount).toBe(1000);
+    expect(booking.paidAmount).toBe(0);
+  });
+
+  it('reports the deposit as paid once the deposit has been paid', () => {
+    const { booking } = buildCustomCancelTemplateProps(
+      loadedData({ payment_method: 'full', payment_status: 'deposit_paid' }),
+    );
+
+    expect(booking.paidAmount).toBe(1000);
+  });
+});

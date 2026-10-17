@@ -1,44 +1,74 @@
 import Script from 'next/script';
 
-// Strict format check: the id is interpolated into script content below, so
-// anything that isn't a plain GA4 measurement id must be dropped. gaId is
-// customer-supplied (organization_booking_settings.ga_measurement_id) and
-// lands directly in an inline <script> — this is the XSS defense-in-depth
-// layer even though the DB column is already constrained to this pattern.
-const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{6,14}$/;
+import {
+  type OrgAnalyticsConfig,
+  resolveOrgAnalyticsMode,
+} from '@/lib/analytics/org-analytics-mode';
 
-interface OrgAnalyticsProps {
-  gaId: string;
+// nonce: the per-request CSP nonce (readCspNonce). The inline loaders are
+// blocked by the nonce-based script-src without it.
+type OrgAnalyticsProps = OrgAnalyticsConfig & { nonce?: string };
+
+function GtagLoader({ measurementId, nonce }: { measurementId: string; nonce?: string }) {
+  return (
+    <>
+      <Script
+        src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
+        strategy="afterInteractive"
+        nonce={nonce}
+      />
+      <Script id="org-ga-init" strategy="afterInteractive" nonce={nonce}>
+        {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${measurementId}');`}
+      </Script>
+    </>
+  );
+}
+
+// Google's canonical GTM bootstrap, preceded by the transport flag that tells
+// trackGaEvent (src/lib/analytics/ga.ts) to push to the dataLayer instead of
+// calling gtag(). No <noscript> iframe fallback: the booking page is a client
+// app that does nothing without JavaScript, so a no-JS pageview is useless.
+function GtmLoader({ containerId, nonce }: { containerId: string; nonce?: string }) {
+  return (
+    <Script id="org-gtm-init" strategy="afterInteractive" nonce={nonce}>
+      {`window.__orgAnalyticsTransport='gtm';
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${containerId}');`}
+    </Script>
+  );
 }
 
 /**
- * Loads gtag.js for a single organization's GA4 measurement id and mirrors
- * the public booking funnel to it (see src/hooks/useBookingAnalytics.ts).
- * Renders nothing when gaId is malformed, so a bad/missing value never
- * breaks the booking page. No cookie_domain override is set — the default
- * `auto` value is required so the tag shares eTLD+1 cookies across the
- * organization's custom domain and the booking host.
+ * Loads a single organization's own analytics and mirrors the public booking
+ * funnel to it (see src/hooks/useBookingAnalytics.ts). Two modes, resolved
+ * per organization by resolveOrgAnalyticsMode:
+ *
+ * - gtag mode (ga_measurement_id): loads gtag.js and configures the GA4
+ *   property directly.
+ * - GTM mode (gtm_container_id, wins when both are set): loads the
+ *   organization's Google Tag Manager container. The container must carry the
+ *   GA4 "Google tag" and the five event tags itself — see
+ *   docs/analytics/gtm-container-passthrough.md for the agency setup.
+ *
+ * Multi-tenant: everything here is per request and per organization; nothing
+ * is shared between organizations. Renders nothing when neither id is valid,
+ * so a bad/missing value never breaks the booking page. No cookie_domain
+ * override is set — the default `auto` value is required so the tag shares
+ * eTLD+1 cookies across the organization's custom domain and the booking host.
  *
  * No Consent Mode in this iteration — parity with the demo site. A consent
  * banner + Consent Mode v2 is a documented follow-up before GA is enabled
  * for a real customer.
  */
-export default function OrgAnalytics({ gaId }: OrgAnalyticsProps) {
-  if (!MEASUREMENT_ID_PATTERN.test(gaId)) {
+export default function OrgAnalytics({ nonce, ...config }: OrgAnalyticsProps) {
+  const resolved = resolveOrgAnalyticsMode(config);
+  if (!resolved) {
     return null;
   }
-  return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-        strategy="afterInteractive"
-      />
-      <Script id="org-ga-init" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', '${gaId}');`}
-      </Script>
-    </>
-  );
+  if (resolved.mode === 'gtm') {
+    return <GtmLoader containerId={resolved.id} nonce={nonce} />;
+  }
+  return <GtagLoader measurementId={resolved.id} nonce={nonce} />;
 }

@@ -461,7 +461,7 @@ export function useBookingHandlers(deps: {
       return;
     }
     deps.setIsBooking(true);
-    deps.trackEvent('purchase_attempt').catch(() => {});
+    deps.trackEvent('purchase_attempt', { method: deps.paymentProvider }).catch(() => {});
     try {
       const bookingId = await createBooking();
       const isCash =

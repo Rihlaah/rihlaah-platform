@@ -1,47 +1,115 @@
 import { render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
-// next/script inserts real <script> nodes into the document outside the
-// React tree and keeps them cached even after the component unmounts (by
-// design — Next avoids reloading a script that's already loaded). Clear
-// them between tests so one test's loader script can't leak into the next.
-afterEach(() => {
-  document
-    .querySelectorAll('script[src*="googletagmanager"], #org-ga-init')
-    .forEach((node) => node.remove());
-});
+import type { ReactNode } from 'react';
+
+// The real next/script dedupes scripts by their fixed `id` in a module-level
+// cache that survives unmounts, so only the first render per id would ever
+// produce output. Swap it for a plain <script> element so each test can render
+// independently and assert on exactly what OrgAnalytics hands next/script.
+vi.mock('next/script', () => ({
+  default: ({
+    children,
+    strategy,
+    ...props
+  }: {
+    children?: ReactNode;
+    strategy?: string;
+    id?: string;
+    src?: string;
+    nonce?: string;
+  }) => (
+    <script data-strategy={strategy} {...props}>
+      {children}
+    </script>
+  ),
+}));
+
+const GTAG_SRC = 'https://www.googletagmanager.com/gtag/js?id=G-ABC1234';
+
+function renderLoader(gaMeasurementId: string | null, gtmContainerId: string | null) {
+  return render(<OrgAnalytics gaMeasurementId={gaMeasurementId} gtmContainerId={gtmContainerId} />);
+}
 
 describe('OrgAnalytics', () => {
-  // next/script dedupes inline scripts by their fixed `id` across renders
-  // (even after unmount) to avoid re-executing the same script — so this
-  // stays a single render/test covering every assertion about the output,
-  // rather than several renders that would silently no-op after the first.
   it('renders the gtag.js loader and a cookie-default-preserving inline init script', () => {
-    render(<OrgAnalytics gaId="G-ABC1234" />);
+    const { container } = renderLoader('G-ABC1234', null);
 
-    const gtagScript = document.querySelector(
-      'script[src="https://www.googletagmanager.com/gtag/js?id=G-ABC1234"]',
-    );
-    expect(gtagScript).not.toBeNull();
-
-    const initScript = document.getElementById('org-ga-init');
-    expect(initScript).not.toBeNull();
+    expect(container.querySelector(`script[src="${GTAG_SRC}"]`)).not.toBeNull();
+    const initScript = container.querySelector('#org-ga-init');
+    expect(initScript?.getAttribute('data-strategy')).toBe('afterInteractive');
     expect(initScript?.textContent).toContain('window.dataLayer = window.dataLayer || [];');
     expect(initScript?.textContent).toContain("gtag('config', 'G-ABC1234');");
     expect(initScript?.textContent).not.toContain('cookie_domain');
+    expect(container.querySelector('#org-gtm-init')).toBeNull();
+  });
+
+  it('renders the GTM bootstrap with the container id and the dataLayer transport flag', () => {
+    const { container } = renderLoader(null, 'GTM-ABC123');
+
+    const gtmScript = container.querySelector('#org-gtm-init');
+    expect(gtmScript?.getAttribute('data-strategy')).toBe('afterInteractive');
+    expect(gtmScript?.textContent).toContain("window.__orgAnalyticsTransport='gtm';");
+    expect(gtmScript?.textContent).toContain("https://www.googletagmanager.com/gtm.js?id='+i+dl");
+    expect(gtmScript?.textContent).toContain(
+      "(window,document,'script','dataLayer','GTM-ABC123');",
+    );
+    expect(gtmScript?.textContent).not.toContain('cookie_domain');
+    expect(container.querySelector('#org-ga-init')).toBeNull();
+    expect(container.querySelector('script[src*="gtag/js"]')).toBeNull();
+    expect(container.querySelector('noscript')).toBeNull();
+  });
+
+  it('loads only GTM when both ids are valid, so GA4 is not double counted', () => {
+    const { container } = renderLoader('G-ABC1234', 'GTM-ABC123');
+
+    expect(container.querySelector('#org-gtm-init')).not.toBeNull();
+    expect(container.querySelector('#org-ga-init')).toBeNull();
+    expect(container.querySelector('script[src*="gtag/js"]')).toBeNull();
+  });
+
+  it('falls back to gtag mode when the container id is malformed', () => {
+    const { container } = renderLoader('G-ABC1234', 'GTM-ABC"><script>');
+
+    expect(container.querySelector('#org-gtm-init')).toBeNull();
+    expect(container.querySelector(`script[src="${GTAG_SRC}"]`)).not.toBeNull();
+    expect(container.querySelector('#org-ga-init')).not.toBeNull();
+  });
+
+  // The nonce-based script-src blocks inline scripts without the request nonce,
+  // which silently disabled both loaders on the CSP-protected booking pages.
+  it('puts the CSP nonce on the GTM bootstrap', () => {
+    const { container } = render(
+      <OrgAnalytics gaMeasurementId={null} gtmContainerId="GTM-ABC123" nonce="n0nce" />,
+    );
+
+    expect(container.querySelector('#org-gtm-init')?.getAttribute('nonce')).toBe('n0nce');
+  });
+
+  it('puts the CSP nonce on both gtag scripts', () => {
+    const { container } = render(
+      <OrgAnalytics gaMeasurementId="G-ABC1234" gtmContainerId={null} nonce="n0nce" />,
+    );
+
+    expect(container.querySelector(`script[src="${GTAG_SRC}"]`)?.getAttribute('nonce')).toBe(
+      'n0nce',
+    );
+    expect(container.querySelector('#org-ga-init')?.getAttribute('nonce')).toBe('n0nce');
   });
 
   it.each([
-    ['lowercase prefix', 'g-abc1234'],
-    ['wrong prefix', 'UA-123456-1'],
-    ['too short id', 'G-ABC'],
-    ['script-injection attempt', "G-ABC123'; alert(1); //"],
-    ['empty string', ''],
-  ])('renders nothing for an invalid measurement id (%s)', (_label, gaId) => {
-    const { container } = render(<OrgAnalytics gaId={gaId} />);
+    ['both null', null, null],
+    ['lowercase GA prefix', 'g-abc1234', null],
+    ['wrong GA prefix', 'UA-123456-1', null],
+    ['too short GA id', 'G-ABC', null],
+    ['GA script-injection attempt', "G-ABC123'; alert(1); //", null],
+    ['empty GA string', '', null],
+    ['GTM script-injection attempt', null, 'GTM-ABC"><script>'],
+    ['both malformed', 'G-ABC', 'gtm-abc123'],
+  ])('renders nothing when no id is valid (%s)', (_label, gaMeasurementId, gtmContainerId) => {
+    const { container } = renderLoader(gaMeasurementId, gtmContainerId);
     expect(container).toBeEmptyDOMElement();
-    expect(document.querySelector('script[src*="googletagmanager"]')).toBeNull();
   });
 });
