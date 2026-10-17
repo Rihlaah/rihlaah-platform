@@ -23,6 +23,7 @@ import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enablement';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import {
   type CustomCancelTemplateProps,
@@ -392,7 +393,17 @@ function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentPro
   return createElement(Component, buildCustomCancelTemplateProps(data));
 }
 
-function BasicCancelContent({ data }: { data: LoadedBookingData }) {
+// Card #309: the basic template offers the same retry as the custom ones,
+// built from the same props, and only while the booking is still retryable.
+function buildRetryForm(data: LoadedBookingData, buttonColor: string | null): ReactNode {
+  const props = buildCustomCancelTemplateProps(data);
+  if (!props.canRetry) {
+    return null;
+  }
+  return <BasicCancelRetryForm {...props} buttonColor={buttonColor} />;
+}
+
+export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
   const returnLink = buildReturnLink(organization, trip.slug);
@@ -421,6 +432,7 @@ function BasicCancelContent({ data }: { data: LoadedBookingData }) {
           returnLink={returnLink}
           secondaryColor={branding.secondaryColor}
           backgroundColor={branding.backgroundColor}
+          retryForm={buildRetryForm(data, branding.buttonColor)}
         />
       </PublicPageLayout>
     </div>
@@ -433,6 +445,7 @@ interface CancelContentProps {
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
+  retryForm?: ReactNode;
 }
 
 function CancelContent({
@@ -441,6 +454,7 @@ function CancelContent({
   returnLink,
   secondaryColor,
   backgroundColor,
+  retryForm,
 }: CancelContentProps) {
   return (
     <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
@@ -458,6 +472,8 @@ function CancelContent({
           </p>
         </div>
       </div>
+
+      {retryForm}
 
       <div className="mb-8 text-gray-600">
         <p>
