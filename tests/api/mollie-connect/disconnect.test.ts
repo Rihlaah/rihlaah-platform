@@ -22,7 +22,8 @@ vi.mock('@/lib/supabase/admin', async () => {
   const { fakeAdmin: admin } = await import('./fakes');
   return { getSupabaseAdmin: () => admin.admin };
 });
-vi.mock('@/lib/monitoring/alert', () => ({ sendAlert: vi.fn() }));
+const { sendAlertMock } = vi.hoisted(() => ({ sendAlertMock: vi.fn() }));
+vi.mock('@/lib/monitoring/alert', () => ({ sendAlert: sendAlertMock }));
 vi.mock('@/lib/services/payments/mollie/token', () => ({
   getMollieAccessToken: vi.fn(),
   clearMollieTokenCache: clearCacheMock,
@@ -61,7 +62,8 @@ describe('POST /api/organizer/mollie-connect/disconnect', () => {
     const res = await callRoute();
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ connected: false });
+    expect(await res.json()).toEqual({ connected: false, revoked: true });
+    expect(sendAlertMock).not.toHaveBeenCalled();
     const [, init] = fetchCalls(fetchMock)[0];
     expect((init.headers as Record<string, string>).Authorization).toBe(
       `Basic ${Buffer.from('app_client:client_secret').toString('base64')}`,
@@ -83,7 +85,27 @@ describe('POST /api/organizer/mollie-connect/disconnect', () => {
     const res = await callRoute();
 
     expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ connected: false, revoked: false });
     expect(fakeAdmin.rpc).toHaveBeenCalledWith('rpc_mollie_disconnect', expect.anything());
+  });
+
+  it('raises a P2 alert without the token when the revoke is refused', async () => {
+    stubMollieFetch({
+      [`DELETE ${TOKENS_URL}`]: () =>
+        jsonResponse(401, { error: 'invalid_client', error_description: 'Bad credentials' }),
+    });
+
+    await callRoute();
+
+    expect(sendAlertMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'P2',
+        eventKey: 'mollie-connect.revoke-failed',
+        organizationId: 'org-caller',
+        context: { status: 401, error: 'invalid_client: Bad credentials' },
+      }),
+    );
+    expect(JSON.stringify(sendAlertMock.mock.calls)).not.toContain('refresh_1');
   });
 
   it('skips the revoke when no refresh token is stored', async () => {
@@ -93,6 +115,7 @@ describe('POST /api/organizer/mollie-connect/disconnect', () => {
     const res = await callRoute();
 
     expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ connected: false, revoked: null });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(fakeAdmin.rpc).toHaveBeenCalledWith('rpc_mollie_disconnect', expect.anything());
   });
