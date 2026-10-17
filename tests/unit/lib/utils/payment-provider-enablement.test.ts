@@ -66,6 +66,7 @@ describe('filterMethodsForProcessor', () => {
   it('hides a pending-review credit card under every synonym for a Mollie org', () => {
     const filtered = filterMethodsForProcessor(ALL_ENABLED, {
       payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
       mollie_methods: { ideal: 'activated', creditcard: 'pending-review' },
     });
 
@@ -86,6 +87,7 @@ describe('filterMethodsForProcessor', () => {
   it('leaves methods Mollie reports nothing about as configured', () => {
     const filtered = filterMethodsForProcessor(ALL_ENABLED, {
       payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
       mollie_methods: { ideal: 'activated' },
     });
 
@@ -93,10 +95,42 @@ describe('filterMethodsForProcessor', () => {
     expect(isCreditCardEnabled(filtered!)).toBe(true);
   });
 
+  // G28 U-10: after "Ontkoppelen" the profile id is cleared and
+  // mollie_methods is {} -- no online method can be paid any more.
+  it('offers no online method when the Mollie org is not connected', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'mollie',
+      mollie_profile_id: null,
+      mollie_methods: { ideal: 'activated' },
+    });
+
+    expect(isIdealEnabled(filtered!)).toBe(false);
+    expect(isBancontactEnabled(filtered!)).toBe(false);
+    expect(isCreditCardEnabled(filtered!)).toBe(false);
+    expect(isCashEnabled(filtered!)).toBe(true);
+  });
+
+  it('offers no online method when Mollie reports no activated method', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
+      mollie_methods: {},
+    });
+
+    expect(isIdealEnabled(filtered!)).toBe(false);
+    expect(isBancontactEnabled(filtered!)).toBe(false);
+    expect(isCreditCardEnabled(filtered!)).toBe(false);
+    expect(isCashEnabled(filtered!)).toBe(true);
+  });
+
   it('never touches cash', () => {
     const filtered = filterMethodsForProcessor(
       { cash: true, contant_betaling: true },
-      { payment_processor: 'mollie', mollie_methods: { cash: 'pending-review' } },
+      {
+        payment_processor: 'mollie',
+        mollie_profile_id: 'pfl_main',
+        mollie_methods: { cash: 'pending-review' },
+      },
     );
 
     expect(isCashEnabled(filtered!)).toBe(true);
