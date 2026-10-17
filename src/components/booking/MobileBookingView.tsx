@@ -957,6 +957,22 @@ function useMobileBookingComputed(config: {
   return { personsList, totalTravelers, totalBookedPlaces, totalSelectedSpots, days, isFormValid };
 }
 
+function validateFormFields(form: ReturnType<typeof useFormFields>) {
+  return validateBookingForm({
+    first_name: form.first_name,
+    last_name: form.last_name,
+    emailadres: form.emailadres,
+    phone: form.phone,
+    address: form.address,
+    postal_code: form.postal_code,
+    city: form.city,
+    land: form.land,
+    date_of_birth: form.date_of_birth,
+    termsAccepted: form.termsAccepted,
+    paymentProvider: form.paymentProvider,
+  });
+}
+
 function useBookingSubmitHandler(config: {
   form: ReturnType<typeof useFormFields>;
   selection: ReturnType<typeof useSelectionState>;
@@ -983,19 +999,7 @@ function useBookingSubmitHandler(config: {
     form.setIsSubmitting(true);
     form.setValidationErrors({});
 
-    const newErrors = validateBookingForm({
-      first_name: form.first_name,
-      last_name: form.last_name,
-      emailadres: form.emailadres,
-      phone: form.phone,
-      address: form.address,
-      postal_code: form.postal_code,
-      city: form.city,
-      land: form.land,
-      date_of_birth: form.date_of_birth,
-      termsAccepted: form.termsAccepted,
-      paymentProvider: form.paymentProvider,
-    });
+    const newErrors = validateFormFields(form);
 
     if (Object.keys(newErrors).length > 0) {
       form.setValidationErrors(newErrors);
@@ -1009,6 +1013,41 @@ function useBookingSubmitHandler(config: {
   };
 }
 
+function bookingDataFromSubmission({
+  config,
+  form,
+  selection,
+  computed,
+}: Parameters<typeof processBookingSubmission>[0]) {
+  return buildBookingData({
+    tripId: config.tripId,
+    organizationId: config.organizationId,
+    aanhef: form.aanhef,
+    first_name: form.first_name,
+    last_name: form.last_name,
+    address: form.address,
+    postal_code: form.postal_code,
+    city: form.city,
+    land: form.land,
+    date_of_birth: form.date_of_birth,
+    phone: form.phone,
+    emailadres: form.emailadres,
+    travelers: selection.travelers,
+    selectedRooms: selection.selectedRooms,
+    roomtypes: config.roomtypes,
+    selectedExtras: selection.selectedExtras,
+    extras: config.extras,
+    personTypes: config.personTypes,
+    depositEnabled: config.depositEnabled,
+    depositPercentage: config.depositPercentage,
+    paymentRegulation: selection.paymentRegulation,
+    paymentProvider: form.paymentProvider,
+    totalTravelers: computed.totalTravelers,
+    discountCodeId: selection.discountCodeId,
+    discountAmount: selection.discountAmount,
+  });
+}
+
 async function processBookingSubmission(params: {
   config: Parameters<typeof useBookingSubmitHandler>[0];
   form: ReturnType<typeof useFormFields>;
@@ -1017,35 +1056,9 @@ async function processBookingSubmission(params: {
   handlersConfig: { router: ReturnType<typeof useRouter> };
   orgSlug?: string;
 }) {
-  const { config, form, selection, computed, handlersConfig } = params;
+  const { form, selection, handlersConfig } = params;
   try {
-    const bookingData = buildBookingData({
-      tripId: config.tripId,
-      organizationId: config.organizationId,
-      aanhef: form.aanhef,
-      first_name: form.first_name,
-      last_name: form.last_name,
-      address: form.address,
-      postal_code: form.postal_code,
-      city: form.city,
-      land: form.land,
-      date_of_birth: form.date_of_birth,
-      phone: form.phone,
-      emailadres: form.emailadres,
-      travelers: selection.travelers,
-      selectedRooms: selection.selectedRooms,
-      roomtypes: config.roomtypes,
-      selectedExtras: selection.selectedExtras,
-      extras: config.extras,
-      personTypes: config.personTypes,
-      depositEnabled: config.depositEnabled,
-      depositPercentage: config.depositPercentage,
-      paymentRegulation: selection.paymentRegulation,
-      paymentProvider: form.paymentProvider,
-      totalTravelers: computed.totalTravelers,
-      discountCodeId: selection.discountCodeId,
-      discountAmount: selection.discountAmount,
-    });
+    const bookingData = bookingDataFromSubmission(params);
     await submitBookingAndRedirect({
       bookingData,
       paymentProvider: form.paymentProvider,
