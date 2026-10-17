@@ -6,9 +6,11 @@ import { sendBookingCancellationEmail } from '@/lib/actions/booking';
 import {
   calculateRefundAmount,
   calculateTotalPaid,
+  getAvailableRefundActions,
   hasOnlinePayments,
   type PaymentRecord,
   type RefundAction,
+  resolveRefundAction,
   validatePartialRefund,
 } from '@/lib/services/booking/cancel-refund-helpers';
 import { useBooking, useCancelBooking } from '@/hooks/queries/useBookings';
@@ -275,24 +277,29 @@ function RefundOptionsSection({
   hasOnlinePayment: boolean;
   loading: boolean;
 }) {
+  const availableActions = getAvailableRefundActions(totalPaid);
   return (
     <div className="space-y-4">
       <div className="mb-3 text-sm font-medium text-gray-700">Terugbetalingsoptie</div>
-      <FullRefundOption
-        checked={refundAction === 'full_refund'}
-        onChange={onRefundActionChange}
-        disabled={loading}
-        totalPaid={totalPaid}
-        hasOnlinePayment={hasOnlinePayment}
-      />
-      <PartialRefundOption
-        checked={refundAction === 'partial_refund'}
-        onChange={onRefundActionChange}
-        disabled={loading}
-        totalPaid={totalPaid}
-        refundAmount={refundAmount}
-        onRefundAmountChange={onRefundAmountChange}
-      />
+      {availableActions.includes('full_refund') && (
+        <FullRefundOption
+          checked={refundAction === 'full_refund'}
+          onChange={onRefundActionChange}
+          disabled={loading}
+          totalPaid={totalPaid}
+          hasOnlinePayment={hasOnlinePayment}
+        />
+      )}
+      {availableActions.includes('partial_refund') && (
+        <PartialRefundOption
+          checked={refundAction === 'partial_refund'}
+          onChange={onRefundActionChange}
+          disabled={loading}
+          totalPaid={totalPaid}
+          refundAmount={refundAmount}
+          onRefundAmountChange={onRefundAmountChange}
+        />
+      )}
       <NoRefundOption
         checked={refundAction === 'no_refund'}
         onChange={onRefundActionChange}
@@ -692,7 +699,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
     executeSubmitCancellation({
       cancelBookingMutation: cancelMutation.mutateAsync,
       bookingId,
-      refundAction: form.refundAction,
+      refundAction: resolveRefundAction(form.refundAction, totalPaid),
       refundAmount: form.refundAmount,
       totalPaid,
       reason: form.reason,
@@ -723,7 +730,7 @@ function buildCancelFormProps(params: BuildFormPropsParams): CancelFormContentPr
     totalPaid,
     hasOnlinePayment,
     error: combinedError,
-    refundAction: form.refundAction,
+    refundAction: resolveRefundAction(form.refundAction, totalPaid),
     onRefundActionChange: (action) => dispatch({ type: 'SET_REFUND_ACTION', payload: action }),
     refundAmount: form.refundAmount,
     onRefundAmountChange: (amount) => dispatch({ type: 'SET_REFUND_AMOUNT', payload: amount }),

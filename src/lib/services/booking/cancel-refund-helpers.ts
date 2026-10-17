@@ -61,3 +61,11 @@ export function validatePartialRefund(refundAmount: string, totalPaid: number): 
   }
   return null;
 }
+
+export function getAvailableRefundActions(totalPaid: number): RefundAction[] {
+  return totalPaid > 0 ? ['full_refund', 'partial_refund', 'no_refund'] : ['no_refund'];
+}
+
+export function resolveRefundAction(chosenAction: RefundAction, totalPaid: number): RefundAction {
+  return getAvailableRefundActions(totalPaid).includes(chosenAction) ? chosenAction : 'no_refund';
+}
