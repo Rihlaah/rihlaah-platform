@@ -617,7 +617,7 @@ describe('processCheckout Mollie branch (card #307)', () => {
     expect(rpcNames()).toContain('rpc_payment_initiate');
   });
 
-  it('rejects a not-connected organization with HTTP 400 and the Dutch message', async () => {
+  it('rejects a not-connected organization with HTTP 400 and the pilgrim-facing message', async () => {
     organization = { ...organization!, mollie_profile_id: null };
     const { mapBookingErrorToResponse } =
       await import('@/lib/services/booking/booking-error-mapper');
@@ -627,7 +627,8 @@ describe('processCheckout Mollie branch (card #307)', () => {
 
     expect(response.status).toBe(HTTP_BAD_REQUEST);
     expect(await response.json()).toEqual({
-      error: 'Mollie is nog niet gekoppeld voor deze organisatie.',
+      error:
+        'Online betalen is op dit moment niet mogelijk. Neem contact op met de reisorganisatie.',
     });
     expect(rpcMock).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
