@@ -11,6 +11,11 @@ import {
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
 
+// Shown to the pilgrim when no online payment can be taken (G28 U-10), both
+// in the payment-method block and as the checkout error.
+export const ONLINE_PAYMENT_UNAVAILABLE_MESSAGE =
+  'Online betalen is op dit moment niet mogelijk. Neem contact op met de reisorganisatie.';
+
 export interface PaymentMethodOption {
   value: string;
   label: string;

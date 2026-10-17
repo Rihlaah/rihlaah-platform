@@ -11,6 +11,7 @@ import {
   PaymentConfigError,
 } from '@/lib/services/payments/types';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { ONLINE_PAYMENT_UNAVAILABLE_MESSAGE } from '@/lib/utils/payment-method-options';
 
 import {
   BookingConfigError,
@@ -32,7 +33,6 @@ import type { MollieCheckoutInput } from '@/lib/services/payments/mollie-checkou
 const UPSTREAM_UNAVAILABLE_MESSAGE =
   'Betaalprovider tijdelijk niet bereikbaar, probeer het opnieuw.';
 const MOLLIE_REJECTED_MESSAGE = 'De betaling kon niet worden aangemaakt. Probeer het opnieuw.';
-const MOLLIE_NOT_CONNECTED_MESSAGE = 'Mollie is nog niet gekoppeld voor deze organisatie.';
 
 export type MollieBookingCheckoutInput = Omit<MollieCheckoutInput, 'paymentId'>;
 
@@ -61,9 +61,16 @@ export async function runMollieCheckout(
   }
 }
 
+// The organiser-facing reason ("Mollie is nog niet gekoppeld…") stays in the
+// log; the pilgrim gets a sentence they can act on.
+function pilgrimFacingNotReadyError(code: string, detail: string): BookingValidationError {
+  console.warn(`[booking/checkout] Mollie not ready (${code}): ${detail}`);
+  return new BookingValidationError(ONLINE_PAYMENT_UNAVAILABLE_MESSAGE);
+}
+
 export function toBookingError(error: unknown): unknown {
   if (error instanceof MollieNotReadyError) {
-    return new BookingValidationError(error.message);
+    return pilgrimFacingNotReadyError(error.code, error.message);
   }
   if (error instanceof MollieTransientError) {
     return new BookingUpstreamError(UPSTREAM_UNAVAILABLE_MESSAGE);
@@ -73,7 +80,7 @@ export function toBookingError(error: unknown): unknown {
     return new BookingValidationError(MOLLIE_REJECTED_MESSAGE);
   }
   if (error instanceof MollieDisconnectedError) {
-    return new BookingValidationError(MOLLIE_NOT_CONNECTED_MESSAGE);
+    return pilgrimFacingNotReadyError('MOLLIE_DISCONNECTED', error.message);
   }
   if (error instanceof PaymentConfigError) {
     console.error('[booking/checkout] Mollie configuration error:', error.message);
