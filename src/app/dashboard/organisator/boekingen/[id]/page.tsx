@@ -10,6 +10,10 @@ import { type BookingLine, buildBookingLines } from '@/lib/services/booking/book
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
 import {
+  getBookingPaymentStatusLabel,
+  getPaymentTypeLabel,
+} from '@/lib/utils/booking-payment-labels';
+import {
   getPaymentStatusBadge,
   getTransactionId,
   type PaymentStatusSource,
@@ -197,36 +201,10 @@ function getPaymentStatusColor(status: string): string {
       return 'text-orange-600';
     case 'unpaid':
     case 'awaiting_payment':
+    case 'failed':
       return 'text-red-600';
     default:
       return 'text-gray-600';
-  }
-}
-
-function getPaymentStatusText(status: string): string {
-  switch (status) {
-    case 'paid':
-      return 'Betaald';
-    case 'deposit_paid':
-      return 'Aanbetaald';
-    case 'unpaid':
-    case 'awaiting_payment':
-      return 'Niet betaald';
-    default:
-      return status;
-  }
-}
-
-function getPaymentTypeText(paymentType: string): string {
-  switch (paymentType) {
-    case 'deposit':
-      return 'Aanbetaling';
-    case 'remainder':
-      return 'Restbetaling';
-    case 'full':
-      return 'Volledig';
-    default:
-      return paymentType;
   }
 }
 
@@ -549,7 +527,7 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
     },
     {
       header: 'Soort betaling',
-      render: (payment) => getPaymentTypeText(payment.payment_type),
+      render: (payment) => getPaymentTypeLabel(payment.payment_type),
       className: 'text-left',
     },
     {
@@ -1409,7 +1387,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
             label="Betaalstatus"
             value={
               <span className={`${getPaymentStatusColor(booking.payment_status)} font-semibold`}>
-                {getPaymentStatusText(booking.payment_status)}
+                {getBookingPaymentStatusLabel(booking.payment_status, booking.payments ?? [])}
               </span>
             }
           />
