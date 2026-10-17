@@ -1,3 +1,4 @@
+import { sendAlert } from '@/lib/monitoring/alert';
 import { mollieFetch } from '@/lib/services/payments/mollie/client';
 import { clearMollieTokenCache, getMollieAccessToken } from '@/lib/services/payments/mollie/token';
 import { MollieDisconnectedError } from '@/lib/services/payments/types';
@@ -26,6 +27,7 @@ import { revokeRefreshToken } from './mollie-oauth-client';
 import { createOAuthState } from './mollie-oauth-state';
 
 import type { ConnectOrganization } from './mollie-connect-organization';
+import type { MollieRevokeResult } from './mollie-oauth-client';
 import type { MollieOnboardingStatus } from '@/lib/types';
 
 // The organiser side of connecting a Mollie account (plan v3 §2.1, §2.2,
@@ -240,12 +242,48 @@ async function readStoredRefreshToken(organizationId: string): Promise<string | 
   return (data as string | null) ?? null;
 }
 
-export async function disconnectMollie(caller: MollieConnectCaller): Promise<{ connected: false }> {
-  const organization = await loadConnectOrganization(caller.organizationId);
-  const refreshToken = await readStoredRefreshToken(organization.id);
-  if (refreshToken) {
-    await revokeRefreshToken(refreshToken, readMollieOAuthAppConfig());
+export interface MollieDisconnectResult {
+  connected: false;
+  /** null when no refresh token was stored, so there was nothing to revoke. */
+  revoked: boolean | null;
+}
+
+function reportRevokeFailure(
+  organizationId: string,
+  result: Extract<MollieRevokeResult, { revoked: false }>,
+): void {
+  console.error(
+    `[mollie-connect] revoke-failed org=${organizationId} status=${result.status}`,
+    result.error ?? '',
+  );
+  void sendAlert({
+    severity: 'P2',
+    eventKey: 'mollie-connect.revoke-failed',
+    title: `Mollie token revoke refused (${result.status}) on disconnect`,
+    organizationId,
+    context: { status: result.status, error: result.error },
+  });
+}
+
+// Revokes the stored refresh token. A refused revoke is reported but never
+// blocks the disconnect.
+async function revokeStoredToken(organizationId: string): Promise<boolean | null> {
+  const refreshToken = await readStoredRefreshToken(organizationId);
+  if (!refreshToken) {
+    return null;
   }
+  const result = await revokeRefreshToken(refreshToken, readMollieOAuthAppConfig());
+  if (!result.revoked) {
+    reportRevokeFailure(organizationId, result);
+  }
+  return result.revoked;
+}
+
+export async function disconnectMollie(
+  caller: MollieConnectCaller,
+): Promise<MollieDisconnectResult> {
+  const organization = await loadConnectOrganization(caller.organizationId);
+  const revoked = await revokeStoredToken(organization.id);
   const { error } = await getSupabaseAdmin().rpc('rpc_mollie_disconnect', {
     p_org: organization.id,
     p_reason: 'organiser',
@@ -254,5 +292,5 @@ export async function disconnectMollie(caller: MollieConnectCaller): Promise<{ c
     throw new Error(`rpc_mollie_disconnect failed: ${error.message}`);
   }
   clearMollieTokenCache();
-  return { connected: false };
+  return { connected: false, revoked };
 }
