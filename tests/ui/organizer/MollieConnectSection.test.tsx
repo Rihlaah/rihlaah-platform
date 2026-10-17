@@ -75,6 +75,25 @@ describe('MollieConnectSection', () => {
     );
   });
 
+  it('shows the linked Mollie account name and profile id while Mollie needs data', () => {
+    renderSection(
+      buildOrganization({
+        ...CONNECTED,
+        mollie_organization_name: 'Demo Travel',
+        mollie_onboarding_status: 'needs-data',
+      }),
+    );
+
+    expect(screen.getByTestId('mollie-account')).toHaveTextContent('Gekoppeld met: Demo Travel');
+    expect(screen.getByTestId('mollie-account')).toHaveTextContent('Profiel-ID: pfl_1');
+  });
+
+  it('hides the account line when not connected', () => {
+    renderSection(buildOrganization());
+
+    expect(screen.queryByTestId('mollie-account')).not.toBeInTheDocument();
+  });
+
   it('shows the review state', () => {
     renderSection(buildOrganization({ ...CONNECTED, mollie_onboarding_status: 'in-review' }));
 
@@ -92,7 +111,7 @@ describe('MollieConnectSection', () => {
     );
 
     expect(screen.getByTestId('mollie-status')).toHaveTextContent(
-      'Gekoppeld met Umrah Travel BV ✔',
+      'Mollie is gekoppeld en actief ✔',
     );
     expect(screen.getByText('iDEAL | Wero: Actief')).toBeVisible();
     expect(screen.getByText('Bancontact: Niet actief')).toBeVisible();
