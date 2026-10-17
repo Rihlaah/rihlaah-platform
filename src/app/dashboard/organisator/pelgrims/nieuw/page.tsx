@@ -43,8 +43,6 @@ interface PilgrimFormData {
   emergency_contact_mobile: string;
   passport_number: string;
   passport_expiry_date: string;
-  visa_status: string;
-  visa_expiry_date: string;
   medical_conditions: string;
   wheelchair: boolean;
   preferred_contact_method: string;
@@ -76,8 +74,6 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   emergency_contact_mobile: '',
   passport_number: '',
   passport_expiry_date: '',
-  visa_status: '',
-  visa_expiry_date: '',
   medical_conditions: '',
   wheelchair: false,
   preferred_contact_method: '',
@@ -182,8 +178,6 @@ function buildPilgrimData(
     emergency_contact_mobile: formData.emergency_contact_mobile,
     passport_number: formData.passport_number,
     passport_expiry_date: formData.passport_expiry_date,
-    visa_status: formData.visa_status as 'Valid' | 'Expired' | 'Requested' | 'To request',
-    visa_expiry_date: formData.visa_expiry_date || undefined,
     medical_conditions: formData.medical_conditions || undefined,
     wheelchair: formData.wheelchair,
     registration_date: new Date().toISOString().split('T')[0],
@@ -591,34 +585,6 @@ export default function NieuwePelgrimPage() {
                     required
                     value={formData.passport_expiry_date}
                     onChange={(e) => handleInputChange('passport_expiry_date', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Visum status *
-                  </label>
-                  <select
-                    required
-                    value={formData.visa_status}
-                    onChange={(e) => handleInputChange('visa_status', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  >
-                    <option value="">Selecteer status</option>
-                    <option value="Valid">Geldig</option>
-                    <option value="Expired">Verlopen</option>
-                    <option value="Requested">Aangevraagd</option>
-                    <option value="To request">Nog aanvragen</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Vervaldatum visum
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.visa_expiry_date}
-                    onChange={(e) => handleInputChange('visa_expiry_date', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
