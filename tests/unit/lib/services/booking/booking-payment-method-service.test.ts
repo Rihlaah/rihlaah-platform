@@ -31,6 +31,7 @@ let tripSettings: { payment_providers: Record<string, boolean> | null } | null;
 let orgSettings: { payment_providers_default: Record<string, boolean> | null } | null;
 let processorSettings: {
   payment_processor: string;
+  mollie_profile_id?: string | null;
   mollie_methods: Record<string, string>;
 } | null;
 
