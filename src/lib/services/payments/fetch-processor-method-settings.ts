@@ -2,7 +2,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { ProcessorMethodSettings } from '@/lib/utils/payment-provider-enablement';
 
-// Reads the two organization columns filterMethodsForProcessor needs. A
+// Reads the organization columns filterMethodsForProcessor needs. A
 // failed read returns null (no filtering): the checkout itself still
 // validates the processor, so this only affects which radio rows render.
 export async function fetchProcessorMethodSettings(
@@ -10,7 +10,7 @@ export async function fetchProcessorMethodSettings(
 ): Promise<ProcessorMethodSettings | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('organizations')
-    .select('payment_processor, mollie_methods')
+    .select('payment_processor, mollie_profile_id, mollie_methods')
     .eq('id', organizationId)
     .maybeSingle();
   if (error) {
