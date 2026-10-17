@@ -104,7 +104,7 @@ describe('Mollie account reads', () => {
 });
 
 describe('enableMollieMethod', () => {
-  it('posts the method with testmode in test mode', async () => {
+  it('posts the method without a testmode body or query in test mode', async () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(HTTP_CREATED, { id: 'ideal', status: 'activated' }),
     );
@@ -117,7 +117,8 @@ describe('enableMollieMethod', () => {
     const [url, init] = call(fetchImpl);
     expect(url).toBe('https://api.mollie.com/v2/profiles/pfl_1/methods/ideal');
     expect(init.method).toBe('POST');
-    expect(init.body).toBe(JSON.stringify({ testmode: true }));
+    expect(init.body).toBeUndefined();
+    expect(url).not.toContain('testmode');
   });
 
   it('posts without a body in live mode', async () => {

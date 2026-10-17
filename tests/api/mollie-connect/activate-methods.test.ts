@@ -86,7 +86,7 @@ describe('POST /api/organizer/mollie-connect/activate-methods', () => {
       `${PROFILE_URL}/methods/bancontact`,
       `${PROFILE_URL}/methods/creditcard`,
     ]);
-    expect(posts[0][1].body).toBe(JSON.stringify({ testmode: true }));
+    expect(posts.every(([, init]) => init.body === undefined)).toBe(true);
     expect(await res.json()).toEqual({
       methods: { ideal: 'activated', bancontact: 'activated', creditcard: 'pending-review' },
     });

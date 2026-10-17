@@ -99,6 +99,8 @@ export async function fetchMollieMethodStatuses(
   ) as MollieMethodStatuses;
 }
 
+// The enable-method endpoint takes no body and no testmode parameter (Mollie
+// rejects one with 422); the OAuth token's profile decides the mode.
 // Mollie answers 422 for a method that is already enabled (or cannot be
 // enabled on this profile yet); the refreshed status shows the outcome.
 export interface MollieMethodTarget {
@@ -115,7 +117,6 @@ export async function enableMollieMethod(
     await mollieFetch(`/v2/profiles/${target.profileId}/methods/${target.method}`, {
       token: target.token,
       method: 'POST',
-      body: isMollieTestMode() ? { testmode: true } : undefined,
       fetchImpl: deps.fetchImpl,
     });
   } catch (error) {
