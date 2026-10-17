@@ -74,8 +74,9 @@ describe('revokeRefreshToken', () => {
   it('deletes the refresh token with Basic client credentials', async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
 
-    await revokeRefreshToken('refresh_1', CONFIG, fetchImpl);
+    const result = await revokeRefreshToken('refresh_1', CONFIG, fetchImpl);
 
+    expect(result).toEqual({ revoked: true });
     const [url, init] = firstCall(fetchImpl);
     expect(url).toBe('https://api.mollie.com/oauth2/tokens');
     expect(init.method).toBe('DELETE');
@@ -83,11 +84,32 @@ describe('revokeRefreshToken', () => {
     expect(String(init.body)).toBe('token=refresh_1&token_type_hint=refresh_token');
   });
 
-  it('ignores a 4xx answer', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const fetchImpl = vi.fn(async () => jsonResponse(HTTP_NOT_FOUND, {}));
+  it("reports a 4xx answer with Mollie's error body", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(HTTP_BAD_REQUEST, {
+        error: 'invalid_client',
+        error_description: 'Client authentication failed',
+      }),
+    );
 
-    await expect(revokeRefreshToken('gone', CONFIG, fetchImpl)).resolves.toBeUndefined();
+    const result = await revokeRefreshToken('refresh_secret', CONFIG, fetchImpl);
+
+    expect(result).toEqual({
+      revoked: false,
+      status: HTTP_BAD_REQUEST,
+      error: 'invalid_client: Client authentication failed',
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('refresh_secret');
+  });
+
+  it('reports a 4xx answer without a JSON body', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fetchImpl = vi.fn(async () => new Response('Not found', { status: HTTP_NOT_FOUND }));
+
+    const result = await revokeRefreshToken('gone', CONFIG, fetchImpl);
+
+    expect(result).toEqual({ revoked: false, status: HTTP_NOT_FOUND, error: null });
   });
 
   it('throws on a Mollie outage', async () => {
