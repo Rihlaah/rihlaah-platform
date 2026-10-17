@@ -51,3 +51,9 @@ export function resolveSelectableProvider(
   const isOffered = options.some((option) => option.value === preferredProvider);
   return isOffered ? preferredProvider : (options[0]?.value ?? '');
 }
+
+// False when the payment block has nothing left to offer (e.g. a Mollie
+// organization without a connection and no cash): Boeken cannot work.
+export function hasOfferedPaymentMethod(providers: PaymentProviders): boolean {
+  return listEnabledPaymentMethodOptions(providers).length > 0;
+}
