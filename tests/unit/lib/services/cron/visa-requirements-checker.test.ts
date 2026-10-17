@@ -88,6 +88,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 const FIXED_NOW = new Date('2026-06-06T12:00:00Z');
 const WINDOW_DAYS = 14;
+const TRIP_STARTS_IN_DAYS = 5;
+const TRIP_ENDS_IN_DAYS = 20;
 
 function daysFromNow(days: number): string {
   const date = new Date(FIXED_NOW);
@@ -99,8 +101,8 @@ function makeRow(overrides: Partial<VisaBoardRow> = {}): VisaBoardRow {
   return {
     trip_id: 'trip-1',
     trip_name: 'Hajj 2026',
-    trip_start_date: daysFromNow(5),
-    trip_end_date: daysFromNow(20),
+    trip_start_date: daysFromNow(TRIP_STARTS_IN_DAYS),
+    trip_end_date: daysFromNow(TRIP_ENDS_IN_DAYS),
     organization_id: 'org-1',
     trip_pilgrim_id: 'tp-1',
     pilgrim_id: 'pilgrim-1',
