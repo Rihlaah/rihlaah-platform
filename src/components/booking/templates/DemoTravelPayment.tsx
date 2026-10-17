@@ -11,6 +11,7 @@ import {
   isIdealEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
+import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 
 import {
   DT_ASSETS,
@@ -217,6 +218,9 @@ export default function DemoTravelPayment(props: DemoTravelPaymentProps) {
             onSelect={() => handleSelect(method.value)}
           />
         ))}
+        {methods.length === 0 && (
+          <OnlinePaymentUnavailableNotice className="text-[16px] leading-[21px] font-medium" />
+        )}
       </div>
       <p
         className="mt-[35px] text-[16px] leading-[21px] tracking-[-0.36px]"
