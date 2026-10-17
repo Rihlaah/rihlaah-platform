@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  hasOfferedPaymentMethod,
   listEnabledPaymentMethodOptions,
   resolveSelectableProvider,
 } from '@/lib/utils/payment-method-options';
@@ -33,5 +34,15 @@ describe('resolveSelectableProvider', () => {
 
   it('returns an empty string when nothing is offered', () => {
     expect(resolveSelectableProvider([], 'ideal')).toBe('');
+  });
+});
+
+describe('hasOfferedPaymentMethod', () => {
+  it('is true when cash alone is offered', () => {
+    expect(hasOfferedPaymentMethod({ cash: true, ideal: false })).toBe(true);
+  });
+
+  it('is false when every method is switched off', () => {
+    expect(hasOfferedPaymentMethod({ ideal: false, creditcard: false, cash: false })).toBe(false);
   });
 });
