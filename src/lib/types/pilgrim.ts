@@ -24,10 +24,6 @@ export interface Pilgrim {
 
   passport_number: string;
   passport_expiry_date: string;
-  /** @deprecated Legacy per-pilgrim visa field; replaced by pilgrim_visas + trip_pilgrims.visa_status (card #294 removes it). */
-  visa_status?: 'Valid' | 'Expired' | 'Requested' | 'To request';
-  /** @deprecated Legacy per-pilgrim visa field; replaced by pilgrim_visas + trip_pilgrims.visa_status (card #294 removes it). */
-  visa_expiry_date?: string;
 
   medical_conditions?: string;
   wheelchair?: boolean;
