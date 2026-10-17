@@ -244,7 +244,11 @@ export function prepareMainBooker(info: {
   phone: string;
   emailadres: string;
 }) {
-  return { ...info, gender: resolveGender(info.aanhef) };
+  return {
+    ...info,
+    postal_code: normalizePostalCode(info.postal_code),
+    gender: resolveGender(info.aanhef),
+  };
 }
 
 // eslint-disable-next-line max-lines-per-function -- orchestration hook with many dependencies
