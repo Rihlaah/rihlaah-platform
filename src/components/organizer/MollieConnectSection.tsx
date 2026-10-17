@@ -63,7 +63,7 @@ const STATUS_STYLES: Record<MollieConnectState, string> = {
   connected: 'bg-green-50 text-green-700',
 };
 
-function statusText(state: MollieConnectState, view: MollieConnectView): string {
+function statusText(state: MollieConnectState): string {
   switch (state) {
     case 'disconnected':
       return 'Koppeling verbroken, opnieuw koppelen';
@@ -72,7 +72,7 @@ function statusText(state: MollieConnectState, view: MollieConnectView): string 
     case 'in-review':
       return 'Mollie controleert je gegevens';
     case 'connected':
-      return `Gekoppeld met ${view.organizationName ?? 'Mollie'} ✔`;
+      return 'Mollie is gekoppeld en actief ✔';
     default:
       return 'Niet gekoppeld';
   }
@@ -82,7 +82,7 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
   const state = deriveMollieConnectState(view);
   return (
     <div className={`rounded-lg p-4 ${STATUS_STYLES[state]}`} data-testid="mollie-status">
-      <p className="font-medium">{statusText(state, view)}</p>
+      <p className="font-medium">{statusText(state)}</p>
       {state === 'needs-data' && (
         <a
           href={view.dashboardUrl ?? MOLLIE_DASHBOARD_URL}
@@ -93,6 +93,15 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
           Ga naar het Mollie-dashboard
         </a>
       )}
+    </div>
+  );
+}
+
+function MollieAccountDetails({ view }: { view: MollieConnectView }) {
+  return (
+    <div className="text-sm text-gray-700" data-testid="mollie-account">
+      <p>Gekoppeld met: {view.organizationName ?? 'Mollie-account'}</p>
+      {view.profileId && <p className="text-gray-500">Profiel-ID: {view.profileId}</p>}
     </div>
   );
 }
@@ -248,6 +257,7 @@ export default function MollieConnectSection(props: MollieConnectSectionProps) {
       <MollieStatusBanner view={view} />
       {view.connected ? (
         <>
+          <MollieAccountDetails view={view} />
           <MollieMethodBadges methods={view.methods} />
           <MollieConnectedActions busy={busy} run={(action) => void run(action)} />
         </>

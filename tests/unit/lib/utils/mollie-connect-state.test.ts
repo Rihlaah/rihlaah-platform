@@ -82,6 +82,7 @@ describe('mollieViewFromOrganization', () => {
     expect(mollieViewFromOrganization(organization)).toEqual({
       connected: true,
       organizationName: 'Umrah Travel BV',
+      profileId: 'pfl_1',
       onboardingStatus: 'completed',
       canReceivePayments: true,
       methods: { ideal: 'activated' },

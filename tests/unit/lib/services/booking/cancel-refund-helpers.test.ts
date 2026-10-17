@@ -11,6 +11,7 @@ import {
   validatePartialRefund,
 } from '@/lib/services/booking/cancel-refund-helpers';
 
+const PAID_AMOUNT = 250;
 const LEGACY_STRIPE_INTENT = 'pi_3Legacy';
 
 function paymentRow(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
@@ -114,7 +115,11 @@ describe('getAvailableRefundActions', () => {
   });
 
   it('offers every option when something was paid', () => {
-    expect(getAvailableRefundActions(250)).toEqual(['full_refund', 'partial_refund', 'no_refund']);
+    expect(getAvailableRefundActions(PAID_AMOUNT)).toEqual([
+      'full_refund',
+      'partial_refund',
+      'no_refund',
+    ]);
   });
 });
 
