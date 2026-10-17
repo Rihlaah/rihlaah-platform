@@ -4,6 +4,7 @@ import Image from 'next/image';
 
 import { Loader2 } from 'lucide-react';
 
+import { hasOfferedPaymentMethod } from '@/lib/utils/payment-method-options';
 import {
   isBancontactEnabled,
   isCashEnabled,
@@ -11,6 +12,7 @@ import {
   isIdealEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
+import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
 export type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
@@ -272,6 +274,9 @@ export function PaymentMethodsList({
   onSelect,
   buttonColor,
 }: PaymentMethodsListProps) {
+  if (!hasOfferedPaymentMethod(paymentProviders)) {
+    return <OnlinePaymentUnavailableNotice />;
+  }
   return (
     <div className="space-y-4">
       {isIdealEnabled(paymentProviders) && (
