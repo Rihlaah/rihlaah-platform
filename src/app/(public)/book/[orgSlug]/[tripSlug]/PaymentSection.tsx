@@ -266,7 +266,7 @@ function CashPaymentOption({
   );
 }
 
-function PaymentMethodsList({
+export function PaymentMethodsList({
   paymentProviders,
   paymentProvider,
   onSelect,
