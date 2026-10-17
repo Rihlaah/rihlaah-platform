@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateRefundAmount,
   calculateTotalPaid,
+  getAvailableRefundActions,
   hasOnlinePayments,
   onlineProcessorOf,
   type PaymentRecord,
+  resolveRefundAction,
   validatePartialRefund,
 } from '@/lib/services/booking/cancel-refund-helpers';
 
@@ -103,5 +105,25 @@ describe('validatePartialRefund', () => {
 
   it('accepts an amount within the total paid', () => {
     expect(validatePartialRefund('100', 100)).toBeNull();
+  });
+});
+
+describe('getAvailableRefundActions', () => {
+  it('offers only no_refund when nothing was paid', () => {
+    expect(getAvailableRefundActions(0)).toEqual(['no_refund']);
+  });
+
+  it('offers every option when something was paid', () => {
+    expect(getAvailableRefundActions(250)).toEqual(['full_refund', 'partial_refund', 'no_refund']);
+  });
+});
+
+describe('resolveRefundAction', () => {
+  it('forces no_refund when nothing was paid', () => {
+    expect(resolveRefundAction('full_refund', 0)).toBe('no_refund');
+  });
+
+  it('keeps the chosen action when something was paid', () => {
+    expect(resolveRefundAction('partial_refund', 100)).toBe('partial_refund');
   });
 });
