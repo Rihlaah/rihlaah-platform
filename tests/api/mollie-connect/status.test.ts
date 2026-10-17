@@ -46,7 +46,7 @@ function stubAccountReads() {
         canReceivePayments: false,
         _links: { dashboard: { href: DASHBOARD_HREF } },
       }),
-    [`GET ${API}/v2/profiles/pfl_main/methods?testmode=true`]: () =>
+    [`GET ${API}/v2/methods/all?profileId=pfl_main&testmode=true`]: () =>
       jsonResponse(200, { _embedded: { methods: [{ id: 'ideal', status: 'activated' }] } }),
   });
 }

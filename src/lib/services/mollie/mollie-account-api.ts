@@ -83,11 +83,14 @@ export async function fetchMollieMethodStatuses(
   profileId: string,
   deps: MollieAccountApiDeps = {},
 ): Promise<MollieMethodStatuses> {
-  const body = await mollieFetch<MethodsResponse>(`/v2/profiles/${profileId}/methods`, {
-    token,
-    testmode: isMollieTestMode(),
-    fetchImpl: deps.fetchImpl,
-  });
+  const body = await mollieFetch<MethodsResponse>(
+    `/v2/methods/all?profileId=${encodeURIComponent(profileId)}`,
+    {
+      token,
+      testmode: isMollieTestMode(),
+      fetchImpl: deps.fetchImpl,
+    },
+  );
   const listed = new Map(
     (body._embedded?.methods ?? []).map((method) => [method.id, method.status]),
   );

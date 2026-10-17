@@ -66,7 +66,7 @@ function mollieHandlers(overrides: Record<string, MollieHandler> = {}) {
     [`GET ${API}/v2/onboarding/me`]: () =>
       jsonResponse(200, { status: 'completed', canReceivePayments: true }),
     [`GET ${API}/v2/profiles`]: () => jsonResponse(200, { _embedded: { profiles: [PROFILE] } }),
-    [`GET ${API}/v2/profiles/pfl_main/methods?testmode=true`]: () =>
+    [`GET ${API}/v2/methods/all?profileId=pfl_main&testmode=true`]: () =>
       jsonResponse(200, {
         _embedded: {
           methods: [

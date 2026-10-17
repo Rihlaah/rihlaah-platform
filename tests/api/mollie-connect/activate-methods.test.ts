@@ -44,7 +44,7 @@ function stubActivation() {
     [`POST ${PROFILE_URL}/methods/creditcard`]: () => jsonResponse(201, { id: 'creditcard' }),
     ['GET https://api.mollie.com/v2/onboarding/me']: () =>
       jsonResponse(200, { status: 'completed', canReceivePayments: true }),
-    [`GET ${PROFILE_URL}/methods?testmode=true`]: () =>
+    [`GET https://api.mollie.com/v2/methods/all?profileId=pfl_main&testmode=true`]: () =>
       jsonResponse(200, {
         _embedded: {
           methods: [

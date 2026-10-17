@@ -89,7 +89,7 @@ describe('Mollie account reads', () => {
       creditcard: 'inactive',
     });
     expect(call(fetchImpl)[0]).toBe(
-      'https://api.mollie.com/v2/profiles/pfl_1/methods?testmode=true',
+      'https://api.mollie.com/v2/methods/all?profileId=pfl_1&testmode=true',
     );
   });
 
@@ -99,7 +99,7 @@ describe('Mollie account reads', () => {
 
     await fetchMollieMethodStatuses('access_1', 'pfl_1', { fetchImpl });
 
-    expect(call(fetchImpl)[0]).toBe('https://api.mollie.com/v2/profiles/pfl_1/methods');
+    expect(call(fetchImpl)[0]).toBe('https://api.mollie.com/v2/methods/all?profileId=pfl_1');
   });
 });
 
