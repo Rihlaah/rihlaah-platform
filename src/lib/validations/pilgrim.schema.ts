@@ -28,7 +28,9 @@ export const updatePilgrimSchema = z
     emergency_contact_mobile: phoneSchema,
     passport_number: z.string().optional(),
     passport_expiry_date: dateStringSchema.optional(),
+    /** @deprecated Legacy per-pilgrim visa field; replaced by pilgrim_visas + trip_pilgrims.visa_status (card #294 removes it). */
     visa_status: z.enum(['Valid', 'Expired', 'Requested', 'To request']).optional(),
+    /** @deprecated Legacy per-pilgrim visa field; replaced by pilgrim_visas + trip_pilgrims.visa_status (card #294 removes it). */
     visa_expiry_date: dateStringSchema.optional(),
     medical_conditions: z.string().optional(),
     wheelchair: z.boolean().optional(),

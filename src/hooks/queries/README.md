@@ -60,6 +60,8 @@ invalidate everything beneath them.
 | Alert / feedback resolve                                 | `alerts.root`, `feedback.root` (same `org_alerts` table)                                 |
 | Profile update / photo                                   | `session.root`                                                                           |
 | Org booking settings / branding upload                   | `settings.orgBooking(org)`                                                               |
+| Trip pilgrim visa status change (visa board)             | `visaBoard.root`, `alerts.root`, `pilgrimVisas.root`                                     |
+| Pilgrim visa save/delete                                 | `pilgrimVisas.root`, `visaBoard.root`                                                    |
 
 ## What invalidation cannot catch
 

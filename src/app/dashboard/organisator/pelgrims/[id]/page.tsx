@@ -15,6 +15,7 @@ import {
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
+import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -54,6 +55,8 @@ import {
   useUpdatePilgrimUserStatus,
 } from '@/hooks/queries/usePilgrims';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import PilgrimVisasSection from './PilgrimVisasSection';
 
 import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
@@ -236,7 +239,7 @@ interface UploadDocumentParams {
   documentType: string;
 }
 
-async function uploadDocumentToApi(params: UploadDocumentParams): Promise<void> {
+async function uploadDocumentToApi(params: UploadDocumentParams): Promise<string | null> {
   const formData = new FormData();
   formData.append('file', params.file);
   formData.append('pilgrimId', params.pilgrimId);
@@ -254,6 +257,14 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<void> 
     const errorData = (await response.json()) as { error?: string };
     throw new Error(errorData.error || 'Upload mislukt');
   }
+
+  const result = (await response.json()) as { document?: { id?: string } };
+  return result.document?.id ?? null;
+}
+
+/** Only a freshly uploaded visa document triggers the "record a visa" prompt. */
+function getVisaDocumentIdToPrompt(documentType: string, documentId: string | null) {
+  return documentType === VISA_DOCUMENT_TYPE ? documentId : null;
 }
 
 // No pilgrim-user hook exists (users row joined by the pilgrim's auth_user_id +
@@ -857,30 +868,6 @@ function NoodcontactSection({
   );
 }
 
-const VISUM_STATUS_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer status' },
-  { value: 'Valid', label: 'Geldig' },
-  { value: 'Expired', label: 'Verlopen' },
-  { value: 'Requested', label: 'Aangevraagd' },
-  { value: 'To request', label: 'Aan te vragen' },
-];
-
-function formatVisaStatus(status: string | undefined): string {
-  if (status === 'Valid') {
-    return 'Geldig';
-  }
-  if (status === 'Expired') {
-    return 'Verlopen';
-  }
-  if (status === 'Requested') {
-    return 'Aangevraagd';
-  }
-  if (status === 'To request') {
-    return 'Aan te vragen';
-  }
-  return '-';
-}
-
 interface ReisDocFieldsProps {
   pilgrim: Pilgrim;
   isEditing: boolean;
@@ -891,9 +878,6 @@ interface ReisDocFieldsProps {
 function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFieldsProps) {
   const paspoortVervaldatum = pilgrim.passport_expiry_date
     ? new Date(pilgrim.passport_expiry_date).toLocaleDateString('nl-NL')
-    : '-';
-  const visumVervaldatum = pilgrim.visa_expiry_date
-    ? new Date(pilgrim.visa_expiry_date).toLocaleDateString('nl-NL')
     : '-';
 
   return (
@@ -912,27 +896,6 @@ function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFie
         editValue={editData.passport_expiry_date || ''}
         inputType="date"
         onChange={(val) => setEditData({ ...editData, passport_expiry_date: val })}
-      />
-      <EditableSelectField
-        isEditing={isEditing}
-        label="Visum status"
-        value={formatVisaStatus(pilgrim.visa_status)}
-        editValue={editData.visa_status || ''}
-        options={VISUM_STATUS_OPTIONS}
-        onChange={(val) =>
-          setEditData({
-            ...editData,
-            visa_status: val as 'Valid' | 'Expired' | 'Requested' | 'To request',
-          })
-        }
-      />
-      <EditableTextField
-        isEditing={isEditing}
-        label="Vervaldatum visum"
-        value={visumVervaldatum}
-        editValue={editData.visa_expiry_date || ''}
-        inputType="date"
-        onChange={(val) => setEditData({ ...editData, visa_expiry_date: val })}
       />
     </div>
   );
@@ -2539,6 +2502,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [editData, setEditData] = useState<Partial<Pilgrim>>({});
   const [hasSeededEditData, setHasSeededEditData] = useState(false);
   const [pilgrimId, setPilgrimId] = useState<string | null>(null);
+  const [uploadedVisaDocumentId, setUploadedVisaDocumentId] = useState<string | null>(null);
   const [backgroundUploadStatus, setBackgroundUploadStatus] = useState<
     'idle' | 'uploading' | 'error'
   >('idle');
@@ -2939,12 +2903,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       // The mutation invalidates the documents query on success, so the UI
       // only shows documents that actually persisted (no optimistic append).
-      await documentUploadMutation.mutateAsync({
+      const uploadedDocumentId = await documentUploadMutation.mutateAsync({
         pilgrimId: pilgrim.id,
         file,
         documentName,
         documentType,
       });
+      setUploadedVisaDocumentId(getVisaDocumentIdToPrompt(documentType, uploadedDocumentId));
 
       resetDocumentForm();
       setShowDocumentUpload(false);
@@ -3162,6 +3127,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             isResendingPassportLink={isResendingPassportLink}
             passportUpdateMessage={passportUpdateMessage}
             onResendPassportLink={() => void handleResendPassportUpdateLink()}
+          />
+
+          {/* Visums */}
+          <PilgrimVisasSection
+            pilgrimId={pilgrim.id}
+            uploadedVisaDocumentId={uploadedVisaDocumentId}
+            onDismissUploadPrompt={() => setUploadedVisaDocumentId(null)}
           />
 
           {/* Documenten Section */}
