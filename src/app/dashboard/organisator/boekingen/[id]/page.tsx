@@ -13,6 +13,7 @@ import {
   getBookingPaymentStatusLabel,
   getPaymentTypeLabel,
 } from '@/lib/utils/booking-payment-labels';
+import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-label';
 import {
   getPaymentStatusBadge,
   getTransactionId,
@@ -205,28 +206,6 @@ function getPaymentStatusColor(status: string): string {
       return 'text-red-600';
     default:
       return 'text-gray-600';
-  }
-}
-
-function formatPaymentProvider(provider: string | null | undefined): string {
-  if (!provider) {
-    return '-';
-  }
-  const normalized = provider.toLowerCase().trim();
-  switch (normalized) {
-    case 'ideal':
-      return 'iDEAL';
-    case 'bancontact':
-      return 'Bancontact';
-    case 'creditcard':
-    case 'credit_card':
-    case 'card':
-      return 'Creditcard';
-    case 'cash':
-    case 'contant':
-      return 'Contant';
-    default:
-      return provider.charAt(0).toUpperCase() + provider.slice(1).toLowerCase();
   }
 }
 
@@ -989,7 +968,9 @@ function PaymentForm({
               >
                 Online (Betaallink)
               </p>
-              <p className="mt-1 text-xs text-gray-500">Klant betaalt via iDEAL/Card</p>
+              <p className="mt-1 text-xs text-gray-500">
+                Klant kiest de betaalmethode bij het afrekenen
+              </p>
             </button>
 
             <button
