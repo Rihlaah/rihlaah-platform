@@ -19,6 +19,7 @@ export interface PaymentProviders {
   'credit-/debetkaarten_(eer)'?: boolean;
   creditcard?: boolean;
   credit__debetkaarten__eer_?: boolean;
+  online?: boolean;
   cash?: boolean;
   contant_betaling?: boolean;
   contante_betaling?: boolean;
@@ -43,6 +44,12 @@ export function isCreditCardEnabled(providers: PaymentProviders): boolean {
   );
 }
 
+// Generic online payment for Stripe orgs: Stripe Checkout shows the methods
+// enabled on the connected account, so the pilgrim picks no specific method.
+export function isOnlineEnabled(providers: PaymentProviders): boolean {
+  return !!providers.online;
+}
+
 export function isCashEnabled(providers: PaymentProviders): boolean {
   return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
 }
@@ -62,7 +69,7 @@ export interface ProcessorMethodSettings {
   mollie_methods?: Record<string, string> | null;
 }
 
-const MOLLIE_METHOD_SYNONYMS: Record<string, string[]> = {
+const ONLINE_METHOD_SYNONYMS: Record<string, string[]> = {
   ideal: ['ideal', 'IDEAL', 'ideal_payment'],
   bancontact: ['bancontact', 'Bancontact', 'bancontact_payment'],
   creditcard: [
@@ -74,7 +81,7 @@ const MOLLIE_METHOD_SYNONYMS: Record<string, string[]> = {
   ],
 };
 
-const MOLLIE_ONLINE_METHODS = Object.keys(MOLLIE_METHOD_SYNONYMS);
+const MOLLIE_ONLINE_METHODS = Object.keys(ONLINE_METHOD_SYNONYMS);
 
 function canTakeMolliePayments(organization: ProcessorMethodSettings): boolean {
   const mollieMethods = organization.mollie_methods ?? {};
@@ -94,18 +101,47 @@ function inactiveMollieMethods(organization: ProcessorMethodSettings): string[] 
   );
 }
 
-export function filterMethodsForProcessor(
-  providers: PaymentProviders | null | undefined,
-  organization: ProcessorMethodSettings | null | undefined,
-): PaymentProviders | null | undefined {
-  if (!providers || organization?.payment_processor !== 'mollie') {
-    return providers;
+function collapseToOnlineOption(providers: PaymentProviders): PaymentProviders {
+  const collapsed: PaymentProviders = { ...providers };
+  const hadOnlineMethod =
+    isIdealEnabled(providers) || isBancontactEnabled(providers) || isCreditCardEnabled(providers);
+  for (const keys of Object.values(ONLINE_METHOD_SYNONYMS)) {
+    for (const key of keys) {
+      collapsed[key] = false;
+    }
   }
+  collapsed.online = hadOnlineMethod || isOnlineEnabled(providers);
+  return collapsed;
+}
+
+function restrictToActivatedMollieMethods(
+  providers: PaymentProviders,
+  organization: ProcessorMethodSettings,
+): PaymentProviders {
   const filtered: PaymentProviders = { ...providers };
   for (const method of inactiveMollieMethods(organization)) {
-    for (const key of MOLLIE_METHOD_SYNONYMS[method]) {
+    for (const key of ONLINE_METHOD_SYNONYMS[method]) {
       filtered[key] = false;
     }
   }
   return filtered;
+}
+
+// Stripe orgs get one generic online option (the connected account's Stripe
+// payment method configuration decides what Checkout shows); Mollie orgs keep
+// per-method choices limited to the activated ones.
+export function filterMethodsForProcessor(
+  providers: PaymentProviders | null | undefined,
+  organization: ProcessorMethodSettings | null | undefined,
+): PaymentProviders | null | undefined {
+  if (!providers) {
+    return providers;
+  }
+  if (organization?.payment_processor === 'mollie') {
+    return restrictToActivatedMollieMethods(providers, organization);
+  }
+  if (organization?.payment_processor === 'stripe') {
+    return collapseToOnlineOption(providers);
+  }
+  return providers;
 }
