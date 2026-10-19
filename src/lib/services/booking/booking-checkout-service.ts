@@ -1,33 +1,21 @@
-import Stripe from 'stripe';
-
+import {
+  resolveProcessorForOrganization,
+  validateProcessorReady,
+} from '@/lib/services/payments/resolve-processor';
+import { startStripeCheckout } from '@/lib/services/payments/stripe-checkout-adapter';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { bookingReturnBaseFor } from '@/lib/utils/booking-domain-utils';
 
 import {
-  BookingConfigError,
   BookingConflictError,
   BookingNotFoundError,
   BookingValidationError,
 } from './booking-errors';
+import { runMollieCheckout, toBookingError } from './booking-mollie-checkout';
 
 import type { CheckoutParams, CheckoutResult } from './booking-types';
-
-const APPLICATION_FEE_PERCENTAGE = 0;
-
-let stripeClient: Stripe | null = null;
-
-function getStripe(): Stripe {
-  if (stripeClient) {
-    return stripeClient;
-  }
-  if (!process.env.STRIPE_SECRET_KEY) {
-    throw new BookingConfigError('Stripe is not configured');
-  }
-  stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: '2026-07-29.dahlia',
-  });
-  return stripeClient;
-}
+import type { StripeCheckoutInput } from '@/lib/services/payments/stripe-checkout-adapter';
+import type { ProcessorName } from '@/lib/services/payments/types';
 
 interface BookingRecord {
   id: string;
@@ -44,17 +32,24 @@ interface OrganizationRecord {
   stripe_account_id: string | null;
   company_name: string;
   slug: string | null;
+  payment_processor: string | null;
+  mollie_profile_id: string | null;
+  mollie_organization_id: string | null;
+  mollie_can_receive_payments: boolean | null;
+  mollie_methods: Record<string, string> | null;
 }
 
+type ProcessorCheckoutInput = StripeCheckoutInput & { organization: OrganizationRecord };
+
 export async function processCheckout(params: CheckoutParams): Promise<CheckoutResult> {
-  const stripe = getStripe();
   const booking = await fetchBooking(params.bookingId);
 
   validateBookingStatus(booking);
   validatePaymentStatus(booking);
 
   const organization = await fetchOrganization(booking.organization_id);
-  validateStripeAccount(organization);
+  const processor = resolveProcessorForOrganization(organization);
+  assertProcessorReady(organization, processor);
 
   const paymentAmount = resolvePaymentAmount({
     paymentMethod: params.paymentMethod,
@@ -65,20 +60,31 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   const customerEmail = await fetchMainBookerEmail(params.bookingId);
   await generateCompletionToken(params.bookingId);
 
-  const paymentMethodTypes = resolvePaymentMethodTypes(booking.payment_provider);
-
-  const session = await createStripeSession({
-    stripe,
+  const checkoutInput: ProcessorCheckoutInput = {
     booking,
     organization,
     paymentAmount,
-    paymentMethodTypes,
     customerEmail,
     returnBaseUrl: bookingReturnBaseFor(params.bookingHost, organization.slug) ?? params.baseUrl,
     paymentMethod: params.paymentMethod,
-  });
+  };
 
-  return { url: session.url, session_id: session.id };
+  return processor === 'mollie'
+    ? runMollieCheckout(checkoutInput)
+    : runStripeCheckout(checkoutInput);
+}
+
+async function runStripeCheckout(input: ProcessorCheckoutInput): Promise<CheckoutResult> {
+  const outcome = await startStripeCheckout(input);
+  return { url: outcome.url, session_id: outcome.externalId };
+}
+
+function assertProcessorReady(organization: OrganizationRecord, processor: ProcessorName): void {
+  try {
+    validateProcessorReady(organization, processor);
+  } catch (error) {
+    throw toBookingError(error);
+  }
 }
 
 async function fetchBooking(bookingId: string): Promise<BookingRecord> {
@@ -111,7 +117,9 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('organizations')
-    .select('stripe_account_id, company_name, slug')
+    .select(
+      'stripe_account_id, company_name, slug, payment_processor, mollie_profile_id, mollie_organization_id, mollie_can_receive_payments, mollie_methods',
+    )
     .eq('id', organizationId)
     .single();
 
@@ -119,12 +127,6 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
     throw new BookingNotFoundError('Organization not found');
   }
   return data as OrganizationRecord;
-}
-
-function validateStripeAccount(organization: OrganizationRecord): void {
-  if (!organization.stripe_account_id) {
-    throw new BookingValidationError('Organization does not have a Stripe account configured');
-  }
 }
 
 function resolvePaymentAmount(input: {
@@ -158,87 +160,4 @@ async function generateCompletionToken(bookingId: string): Promise<void> {
   await supabase.rpc('rpc_generate_booking_completion_token', {
     p_booking_id: bookingId,
   });
-}
-
-type StripePaymentMethodType = Stripe.Checkout.SessionCreateParams.PaymentMethodType;
-
-function resolvePaymentMethodTypes(paymentProvider: string | null): StripePaymentMethodType[] {
-  const providerKey = (paymentProvider || '').toLowerCase().trim();
-
-  switch (providerKey) {
-    case 'ideal':
-      return ['ideal'];
-    case 'bancontact':
-      return ['bancontact'];
-    case 'credit_card':
-    case 'credit_debit':
-    case 'creditcard':
-    case 'card':
-      return ['card'];
-    default:
-      return ['card', 'ideal', 'bancontact'];
-  }
-}
-
-interface CreateStripeSessionInput {
-  stripe: Stripe;
-  booking: BookingRecord;
-  organization: OrganizationRecord;
-  paymentAmount: number;
-  paymentMethodTypes: StripePaymentMethodType[];
-  customerEmail: string | null;
-  // Already org-scoped or custom-domain-branded where applicable — the
-  // /booking/... suffix is appended verbatim (see bookingReturnBaseFor).
-  returnBaseUrl: string;
-  paymentMethod: string | undefined;
-}
-
-async function createStripeSession(
-  input: CreateStripeSessionInput,
-): Promise<Stripe.Checkout.Session> {
-  return input.stripe.checkout.sessions.create(buildStripeSessionParams(input), {
-    stripeAccount: input.organization.stripe_account_id!,
-  });
-}
-
-function buildStripeSessionParams(
-  input: CreateStripeSessionInput,
-): Stripe.Checkout.SessionCreateParams {
-  return {
-    payment_method_types: input.paymentMethodTypes,
-    payment_intent_data: {
-      application_fee_amount: Math.round(input.paymentAmount * APPLICATION_FEE_PERCENTAGE),
-    },
-    line_items: [buildLineItem(input)],
-    mode: 'payment',
-    success_url: `${input.returnBaseUrl}/booking/success?booking_id=${input.booking.id}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${input.returnBaseUrl}/booking/cancel?booking_id=${input.booking.id}`,
-    customer_email: input.customerEmail || undefined,
-    metadata: buildSessionMetadata(input),
-  };
-}
-
-function buildLineItem(
-  input: CreateStripeSessionInput,
-): Stripe.Checkout.SessionCreateParams.LineItem {
-  return {
-    price_data: {
-      currency: 'eur',
-      product_data: {
-        name: `Boeking ${input.booking.booking_number}`,
-        description: `Boeking voor ${input.organization.company_name || 'organization'}`,
-      },
-      unit_amount: Math.round(input.paymentAmount * 100),
-    },
-    quantity: 1,
-  };
-}
-
-function buildSessionMetadata(input: CreateStripeSessionInput): Record<string, string> {
-  return {
-    booking_id: input.booking.id,
-    booking_number: input.booking.booking_number,
-    organization_id: input.booking.organization_id,
-    payment_method: input.paymentMethod || 'full',
-  };
 }

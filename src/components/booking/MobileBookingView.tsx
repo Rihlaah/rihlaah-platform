@@ -10,6 +10,7 @@ import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pric
 import { activePersonTypes } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
 import { getDaysArray } from '@/lib/utils/booking-transport-utils';
+import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
 import MobilePersonsStep from '@/components/booking/MobilePersonsStep';
@@ -466,14 +467,29 @@ async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
   return booking.id as string;
 }
 
+// A retry after a failed checkout pays for the booking it left behind as
+// long as the form values are unchanged (G28 F-12).
+async function createOrRetryPendingBooking(
+  pendingBooking: React.MutableRefObject<PendingBooking | null>,
+  bookingData: ReturnType<typeof buildBookingData>,
+): Promise<string> {
+  pendingBooking.current = await createOrReuseBooking({
+    pending: pendingBooking.current,
+    payload: bookingData,
+    createBooking,
+  });
+  return pendingBooking.current.bookingId;
+}
+
 async function submitBookingAndRedirect(config: {
   bookingData: ReturnType<typeof buildBookingData>;
+  pendingBooking: React.MutableRefObject<PendingBooking | null>;
   paymentProvider: string;
   paymentRegulation: string;
   router: ReturnType<typeof useRouter>;
   orgSlug?: string;
 }) {
-  const bookingId = await createBooking(config.bookingData);
+  const bookingId = await createOrRetryPendingBooking(config.pendingBooking, config.bookingData);
 
   if (
     config.paymentProvider === 'cash' ||
@@ -495,7 +511,8 @@ async function submitBookingAndRedirect(config: {
   });
 
   if (!checkoutResponse.ok) {
-    throw new Error('Fout bij initiëren van betaling');
+    const errorData = await checkoutResponse.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Fout bij initiëren van betaling');
   }
 
   const { url } = await checkoutResponse.json();
@@ -957,6 +974,22 @@ function useMobileBookingComputed(config: {
   return { personsList, totalTravelers, totalBookedPlaces, totalSelectedSpots, days, isFormValid };
 }
 
+function validateFormFields(form: ReturnType<typeof useFormFields>) {
+  return validateBookingForm({
+    first_name: form.first_name,
+    last_name: form.last_name,
+    emailadres: form.emailadres,
+    phone: form.phone,
+    address: form.address,
+    postal_code: form.postal_code,
+    city: form.city,
+    land: form.land,
+    date_of_birth: form.date_of_birth,
+    termsAccepted: form.termsAccepted,
+    paymentProvider: form.paymentProvider,
+  });
+}
+
 function useBookingSubmitHandler(config: {
   form: ReturnType<typeof useFormFields>;
   selection: ReturnType<typeof useSelectionState>;
@@ -977,25 +1010,14 @@ function useBookingSubmitHandler(config: {
   // The [orgSlug] route param scopes the cash result page on the shared
   // booking hosts (see bookingResultPathFor).
   const { orgSlug } = useParams<{ orgSlug?: string }>();
+  const pendingBooking = useRef<PendingBooking | null>(null);
 
   return async (e: React.FormEvent) => {
     e.preventDefault();
     form.setIsSubmitting(true);
     form.setValidationErrors({});
 
-    const newErrors = validateBookingForm({
-      first_name: form.first_name,
-      last_name: form.last_name,
-      emailadres: form.emailadres,
-      phone: form.phone,
-      address: form.address,
-      postal_code: form.postal_code,
-      city: form.city,
-      land: form.land,
-      date_of_birth: form.date_of_birth,
-      termsAccepted: form.termsAccepted,
-      paymentProvider: form.paymentProvider,
-    });
+    const newErrors = validateFormFields(form);
 
     if (Object.keys(newErrors).length > 0) {
       form.setValidationErrors(newErrors);
@@ -1005,8 +1027,44 @@ function useBookingSubmitHandler(config: {
     }
 
     void handlersConfig.trackEvent('purchase_attempt', { method: form.paymentProvider });
-    await processBookingSubmission({ config, form, selection, computed, handlersConfig, orgSlug });
+    const submission = { config, form, selection, computed, handlersConfig, orgSlug };
+    await processBookingSubmission({ ...submission, pendingBooking });
   };
+}
+
+function bookingDataFromSubmission({
+  config,
+  form,
+  selection,
+  computed,
+}: Parameters<typeof processBookingSubmission>[0]) {
+  return buildBookingData({
+    tripId: config.tripId,
+    organizationId: config.organizationId,
+    aanhef: form.aanhef,
+    first_name: form.first_name,
+    last_name: form.last_name,
+    address: form.address,
+    postal_code: form.postal_code,
+    city: form.city,
+    land: form.land,
+    date_of_birth: form.date_of_birth,
+    phone: form.phone,
+    emailadres: form.emailadres,
+    travelers: selection.travelers,
+    selectedRooms: selection.selectedRooms,
+    roomtypes: config.roomtypes,
+    selectedExtras: selection.selectedExtras,
+    extras: config.extras,
+    personTypes: config.personTypes,
+    depositEnabled: config.depositEnabled,
+    depositPercentage: config.depositPercentage,
+    paymentRegulation: selection.paymentRegulation,
+    paymentProvider: form.paymentProvider,
+    totalTravelers: computed.totalTravelers,
+    discountCodeId: selection.discountCodeId,
+    discountAmount: selection.discountAmount,
+  });
 }
 
 async function processBookingSubmission(params: {
@@ -1016,38 +1074,14 @@ async function processBookingSubmission(params: {
   computed: ReturnType<typeof useMobileBookingComputed>;
   handlersConfig: { router: ReturnType<typeof useRouter> };
   orgSlug?: string;
+  pendingBooking: React.MutableRefObject<PendingBooking | null>;
 }) {
-  const { config, form, selection, computed, handlersConfig } = params;
+  const { form, selection, handlersConfig } = params;
   try {
-    const bookingData = buildBookingData({
-      tripId: config.tripId,
-      organizationId: config.organizationId,
-      aanhef: form.aanhef,
-      first_name: form.first_name,
-      last_name: form.last_name,
-      address: form.address,
-      postal_code: form.postal_code,
-      city: form.city,
-      land: form.land,
-      date_of_birth: form.date_of_birth,
-      phone: form.phone,
-      emailadres: form.emailadres,
-      travelers: selection.travelers,
-      selectedRooms: selection.selectedRooms,
-      roomtypes: config.roomtypes,
-      selectedExtras: selection.selectedExtras,
-      extras: config.extras,
-      personTypes: config.personTypes,
-      depositEnabled: config.depositEnabled,
-      depositPercentage: config.depositPercentage,
-      paymentRegulation: selection.paymentRegulation,
-      paymentProvider: form.paymentProvider,
-      totalTravelers: computed.totalTravelers,
-      discountCodeId: selection.discountCodeId,
-      discountAmount: selection.discountAmount,
-    });
+    const bookingData = bookingDataFromSubmission(params);
     await submitBookingAndRedirect({
       bookingData,
+      pendingBooking: params.pendingBooking,
       paymentProvider: form.paymentProvider,
       paymentRegulation: selection.paymentRegulation,
       router: handlersConfig.router,

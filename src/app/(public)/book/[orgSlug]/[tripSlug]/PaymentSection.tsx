@@ -4,13 +4,16 @@ import Image from 'next/image';
 
 import { Loader2 } from 'lucide-react';
 
+import { hasOfferedPaymentMethod } from '@/lib/utils/payment-method-options';
 import {
   isBancontactEnabled,
   isCashEnabled,
   isCreditCardEnabled,
   isIdealEnabled,
+  isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
+import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
 export type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
@@ -185,6 +188,27 @@ interface PaymentMethodsListProps {
   buttonColor?: string | null;
 }
 
+function OnlinePaymentOption({
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  return (
+    <PaymentOption
+      value="online"
+      label="Online betalen"
+      logoSrc=""
+      logoAlt=""
+      logoWidth={0}
+      logoHeight={0}
+      isSelected={paymentProvider === 'online'}
+      onSelect={onSelect}
+      buttonColor={buttonColor}
+      extraLogos={<></>}
+    />
+  );
+}
+
 function IdealPaymentOption({
   paymentProvider,
   onSelect,
@@ -266,14 +290,24 @@ function CashPaymentOption({
   );
 }
 
-function PaymentMethodsList({
+export function PaymentMethodsList({
   paymentProviders,
   paymentProvider,
   onSelect,
   buttonColor,
 }: PaymentMethodsListProps) {
+  if (!hasOfferedPaymentMethod(paymentProviders)) {
+    return <OnlinePaymentUnavailableNotice />;
+  }
   return (
     <div className="space-y-4">
+      {isOnlineEnabled(paymentProviders) && (
+        <OnlinePaymentOption
+          paymentProvider={paymentProvider}
+          onSelect={onSelect}
+          buttonColor={buttonColor}
+        />
+      )}
       {isIdealEnabled(paymentProviders) && (
         <IdealPaymentOption
           paymentProvider={paymentProvider}

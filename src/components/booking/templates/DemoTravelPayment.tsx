@@ -4,13 +4,16 @@ import { useEffect } from 'react';
 
 import { Loader2 } from 'lucide-react';
 
+import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
 import {
   isBancontactEnabled,
   isCashEnabled,
   isCreditCardEnabled,
   isIdealEnabled,
+  isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
+import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 
 import {
   DT_ASSETS,
@@ -57,6 +60,10 @@ export const PAYMENT_METHODS: Array<{
   isEnabled: (providers: PaymentProviders) => boolean;
   method: PaymentMethod;
 }> = [
+  {
+    isEnabled: isOnlineEnabled,
+    method: { value: 'online', label: ONLINE_PAYMENT_LABEL, logos: [] },
+  },
   {
     isEnabled: isIdealEnabled,
     method: {
@@ -217,6 +224,9 @@ export default function DemoTravelPayment(props: DemoTravelPaymentProps) {
             onSelect={() => handleSelect(method.value)}
           />
         ))}
+        {methods.length === 0 && (
+          <OnlinePaymentUnavailableNotice className="text-[16px] leading-[21px] font-medium" />
+        )}
       </div>
       <p
         className="mt-[35px] text-[16px] leading-[21px] tracking-[-0.36px]"

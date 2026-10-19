@@ -10,10 +10,12 @@ import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { getSuccessVariant } from '@/lib/utils/booking-success-variant';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import CancelledBookingContent from '@/components/booking/CancelledBookingContent';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
@@ -54,6 +56,7 @@ interface BookingRecord {
   payment_method: string | null;
   payment_provider: string | null;
   payment_status: string | null;
+  booking_status: string | null;
 }
 
 interface TripRecord {
@@ -141,7 +144,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
   const { data: booking } = await supabase
     .from('bookings')
     .select(
-      'id, booking_number, organization_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status',
+      'id, booking_number, organization_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status, booking_status',
     )
     .eq('id', bookingId)
     .maybeSingle();
@@ -364,6 +367,35 @@ function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
   );
 }
 
+// A payment that arrived after cancellation: no confirmation copy, no purchase
+// tracking, and the same page for every checkout template.
+function CancelledBookingLayout({ props }: { props: SuccessViewProps }) {
+  return (
+    <div className={roboto.className}>
+      <PublicPageLayout
+        settings={{
+          branding_primary_color: props.branding.buttonColor,
+          branding_header_background_color: props.branding.headerBackgroundColor,
+          branding_background_color: props.branding.backgroundColor,
+          branding_logo_url: props.branding.logoUrl,
+        }}
+        organization={{
+          company_name: props.organization.company_name || '',
+          email: props.organization.email || null,
+          phone: props.organization.phone || null,
+        }}
+        maxWidth="max-w-2xl"
+      >
+        <CancelledBookingContent
+          organizationEmail={props.organizationEmail}
+          organizationPhone={props.organizationPhone}
+          secondaryColor={props.branding.secondaryColor}
+        />
+      </PublicPageLayout>
+    </div>
+  );
+}
+
 // Same non-visual behavior as BookingSuccessLayout (analytics + tracker) but
 // renders a custom checkout template's own full page instead of the default
 // PublicPageLayout + SuccessContent view.
@@ -417,6 +449,10 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
 
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  }
+
+  if (getSuccessVariant(data.booking) === 'cancelled') {
+    return <CancelledBookingLayout props={buildSuccessViewProps(data, params.method)} />;
   }
 
   if (params.method === 'cash') {

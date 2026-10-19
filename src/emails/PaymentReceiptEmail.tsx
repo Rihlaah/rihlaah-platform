@@ -43,8 +43,9 @@ const formatCurrency = (amount: number): string => {
   }).format(amount);
 };
 
-const formatPaymentMethod = (method: string): string => {
+export const formatPaymentMethod = (method: string): string => {
   const methodMap: Record<string, string> = {
+    online: 'Online betalen',
     cash: 'Contant',
     contant: 'Contant',
     ideal: 'iDEAL',

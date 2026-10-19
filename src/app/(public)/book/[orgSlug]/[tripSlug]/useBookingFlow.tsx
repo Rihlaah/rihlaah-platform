@@ -15,6 +15,7 @@ import {
   type PersonTypeConfig,
 } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
+import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
@@ -231,7 +232,7 @@ function prepareExtrasSelection(selectedExtras: Record<string, number>, extras: 
     .filter((item): item is NonNullable<typeof item> => item !== null);
 }
 
-function prepareMainBooker(info: {
+export function prepareMainBooker(info: {
   aanhef: string;
   first_name: string;
   last_name: string;
@@ -243,7 +244,11 @@ function prepareMainBooker(info: {
   phone: string;
   emailadres: string;
 }) {
-  return { ...info, gender: resolveGender(info.aanhef) };
+  return {
+    ...info,
+    postal_code: normalizePostalCode(info.postal_code),
+    gender: resolveGender(info.aanhef),
+  };
 }
 
 // eslint-disable-next-line max-lines-per-function -- orchestration hook with many dependencies
@@ -285,6 +290,10 @@ export function useBookingHandlers(deps: {
   // booking hosts (see bookingResultPathFor).
   orgSlug?: string;
 }) {
+  // The booking a failed checkout left behind (G28 F-12): a retry with the
+  // same form values pays for it instead of creating another one.
+  const pendingBookingRef = useRef<PendingBooking | null>(null);
+
   function updateTraveler(name: string, delta: number) {
     const current = deps.travelers[name] || 0;
     const newValue = Math.max(0, current + delta);
@@ -424,8 +433,7 @@ export function useBookingHandlers(deps: {
     };
   }
 
-  async function createBooking() {
-    const bookingData = buildBookingPayload();
+  async function createBooking(bookingData: ReturnType<typeof buildBookingPayload>) {
     const resp = await fetch('/api/booking/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -437,6 +445,15 @@ export function useBookingHandlers(deps: {
     }
     const { booking } = await resp.json();
     return booking.id as string;
+  }
+
+  async function createOrRetryPendingBooking(): Promise<string> {
+    pendingBookingRef.current = await createOrReuseBooking({
+      pending: pendingBookingRef.current,
+      payload: buildBookingPayload(),
+      createBooking,
+    });
+    return pendingBookingRef.current.bookingId;
   }
 
   async function redirectToCheckout(bookingId: string) {
@@ -463,7 +480,7 @@ export function useBookingHandlers(deps: {
     deps.setIsBooking(true);
     deps.trackEvent('purchase_attempt', { method: deps.paymentProvider }).catch(() => {});
     try {
-      const bookingId = await createBooking();
+      const bookingId = await createOrRetryPendingBooking();
       const isCash =
         deps.paymentProvider === 'cash' || deps.paymentProvider === 'Contant betalen op kantoor';
       if (isCash) {

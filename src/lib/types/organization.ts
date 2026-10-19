@@ -1,3 +1,5 @@
+export type MollieOnboardingStatus = 'needs-data' | 'in-review' | 'completed';
+
 export interface Organization {
   id: string;
   company_name: string;
@@ -23,6 +25,16 @@ export interface Organization {
 
   logo_url?: string | null;
   stripe_account_id?: string | null;
+
+  payment_processor?: 'stripe' | 'mollie' | null;
+  mollie_profile_id?: string | null;
+  mollie_organization_id?: string | null;
+  mollie_organization_name?: string | null;
+  mollie_onboarding_status?: MollieOnboardingStatus | null;
+  mollie_can_receive_payments?: boolean | null;
+  mollie_methods?: Record<string, string> | null;
+  mollie_connected_at?: string | null;
+  mollie_disconnected_reason?: string | null;
 
   created_at: string;
   updated_at: string;

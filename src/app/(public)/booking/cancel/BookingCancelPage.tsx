@@ -14,13 +14,16 @@ import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount'
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
+import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
+import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enablement';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import {
   type CustomCancelTemplateProps,
@@ -32,6 +35,7 @@ import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
 import type { PaymentProvidersConfig } from '@/lib/services/booking/booking-cancel-view-model';
+import type { ProcessorMethodSettings } from '@/lib/utils/payment-provider-enablement';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -77,7 +81,7 @@ interface TripRecord {
   end_date: string;
 }
 
-interface OrganizationRecord {
+export interface OrganizationRecord {
   id: string;
   company_name: string;
   email: string | null;
@@ -152,7 +156,9 @@ async function fetchTrip(tripId: string): Promise<TripRecord | null> {
   return data as TripRecord | null;
 }
 
-async function fetchOrganization(organizationId: string): Promise<OrganizationRecord | null> {
+export async function fetchOrganization(
+  organizationId: string,
+): Promise<OrganizationRecord | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organizations')
@@ -162,7 +168,7 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
   return data ? ({ ...data, website: null } as OrganizationRecord) : null;
 }
 
-async function fetchOrgSettings(organizationId: string): Promise<OrgSettingsRecord | null> {
+export async function fetchOrgSettings(organizationId: string): Promise<OrgSettingsRecord | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organization_booking_settings')
@@ -199,6 +205,7 @@ async function loadBookingData(bookingId: string) {
     analyticsConfig,
     faviconUrl,
     cspNonce,
+    processorSettings,
   ] = await Promise.all([
     fetchTrip(booking.trip_id),
     fetchOrganization(booking.organization_id),
@@ -209,6 +216,7 @@ async function loadBookingData(bookingId: string) {
     fetchOrgAnalyticsConfig(booking.organization_id),
     fetchOrgFavicon(booking.organization_id),
     readCspNonce(),
+    fetchProcessorMethodSettings(booking.organization_id),
   ]);
 
   if (!trip || !organization) {
@@ -225,6 +233,7 @@ async function loadBookingData(bookingId: string) {
     analyticsConfig,
     faviconUrl,
     cspNonce,
+    processorSettings,
   };
 }
 
@@ -308,6 +317,7 @@ export interface LoadedBookingData {
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
   tripSettings: TripSettingsRecord | null;
+  processorSettings: ProcessorMethodSettings | null;
 }
 
 interface DemoTravelCancelContentProps {
@@ -333,8 +343,20 @@ function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBooki
   };
 }
 
+// Card #309: a Mollie organization's retry list hides the methods Mollie has
+// not activated, the same filter the booking page applies (card #307).
+function resolveRetryPaymentProviders(
+  data: LoadedBookingData,
+): Record<string, boolean | undefined> {
+  const configured = resolvePaymentProviders(
+    data.tripSettings?.payment_providers ?? null,
+    data.orgSettings?.payment_providers_default ?? null,
+  );
+  return filterMethodsForProcessor(configured, data.processorSettings) ?? configured;
+}
+
 export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomCancelTemplateProps {
-  const { booking, trip, organization, orgSettings, tripSettings } = data;
+  const { booking, trip, organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
   return {
@@ -354,10 +376,7 @@ export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomC
       roomTypeLabel: resolveRoomTypeLabel(booking.room_selection),
     }),
     amountDue: resolveAmountDue(booking),
-    paymentProviders: resolvePaymentProviders(
-      tripSettings?.payment_providers ?? null,
-      orgSettings?.payment_providers_default ?? null,
-    ),
+    paymentProviders: resolveRetryPaymentProviders(data),
     initialProvider: normalizePaymentProviderKey(booking.payment_provider),
     paymentMethod: booking.payment_method,
     canRetry: canRetryBookingPayment(booking),
@@ -374,7 +393,17 @@ function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentPro
   return createElement(Component, buildCustomCancelTemplateProps(data));
 }
 
-function BasicCancelContent({ data }: { data: LoadedBookingData }) {
+// Card #309: the basic template offers the same retry as the custom ones,
+// built from the same props, and only while the booking is still retryable.
+function buildRetryForm(data: LoadedBookingData, buttonColor: string | null): ReactNode {
+  const props = buildCustomCancelTemplateProps(data);
+  if (!props.canRetry) {
+    return null;
+  }
+  return <BasicCancelRetryForm {...props} buttonColor={buttonColor} />;
+}
+
+export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
   const returnLink = buildReturnLink(organization, trip.slug);
@@ -403,6 +432,7 @@ function BasicCancelContent({ data }: { data: LoadedBookingData }) {
           returnLink={returnLink}
           secondaryColor={branding.secondaryColor}
           backgroundColor={branding.backgroundColor}
+          retryForm={buildRetryForm(data, branding.buttonColor)}
         />
       </PublicPageLayout>
     </div>
@@ -415,6 +445,7 @@ interface CancelContentProps {
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
+  retryForm?: ReactNode;
 }
 
 function CancelContent({
@@ -423,6 +454,7 @@ function CancelContent({
   returnLink,
   secondaryColor,
   backgroundColor,
+  retryForm,
 }: CancelContentProps) {
   return (
     <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
@@ -440,6 +472,8 @@ function CancelContent({
           </p>
         </div>
       </div>
+
+      {retryForm}
 
       <div className="mb-8 text-gray-600">
         <p>

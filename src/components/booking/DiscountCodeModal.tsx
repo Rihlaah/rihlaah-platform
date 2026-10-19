@@ -470,7 +470,9 @@ function ValidityPeriodFields({
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <label className="mb-2 block text-base font-medium text-gray-700">Startdatum</label>
+        <label className="mb-2 block text-base font-medium text-gray-700">
+          Startdatum (leeg = vandaag)
+        </label>
         <input
           type="date"
           value={formatDateForInput(formData.starts_at)}

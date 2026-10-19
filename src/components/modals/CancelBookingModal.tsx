@@ -3,24 +3,25 @@
 import { useEffect, useReducer, useState } from 'react';
 
 import { sendBookingCancellationEmail } from '@/lib/actions/booking';
+import {
+  calculateRefundAmount,
+  calculateTotalPaid,
+  getAvailableRefundActions,
+  hasOnlinePayments,
+  type PaymentRecord,
+  type RefundAction,
+  resolveRefundAction,
+  validatePartialRefund,
+} from '@/lib/services/booking/cancel-refund-helpers';
 import { useBooking, useCancelBooking } from '@/hooks/queries/useBookings';
 
 import StandardModal from './StandardModal';
-
-interface PaymentRecord {
-  stripe_status: string;
-  payment_type: string;
-  amount: number | string;
-  stripe_payment_intent_id?: string;
-  [key: string]: unknown;
-}
-
-type RefundAction = 'full_refund' | 'partial_refund' | 'no_refund';
 
 interface SuccessData {
   total_refunded: number;
   stripe_refunded: number;
   cash_refunded: number;
+  refunds_pending: boolean;
 }
 
 interface CancelBookingModalProps {
@@ -40,39 +41,6 @@ function formatCurrency(amount: number) {
   return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount);
 }
 
-function calculateTotalPaid(payments: PaymentRecord[]) {
-  return payments
-    .filter((pm) => pm.stripe_status === 'paid' && pm.payment_type !== 'refund')
-    .reduce((sum, pm) => sum + Number(pm.amount || 0), 0);
-}
-
-function hasStripePayments(payments: PaymentRecord[]) {
-  return payments.some(
-    (pm) => pm.stripe_payment_intent_id && pm.stripe_payment_intent_id.startsWith('pi_'),
-  );
-}
-
-function calculateRefundAmount(action: RefundAction, totalPaid: number, partialAmount: string) {
-  if (action === 'full_refund') {
-    return totalPaid;
-  }
-  if (action === 'partial_refund') {
-    return parseFloat(partialAmount);
-  }
-  return 0;
-}
-
-function validatePartialRefund(refundAmount: string, totalPaid: number): string | null {
-  const amount = parseFloat(refundAmount);
-  if (isNaN(amount) || amount <= 0) {
-    return 'Voer een geldig bedrag in voor gedeeltelijke terugbetaling';
-  }
-  if (amount > totalPaid) {
-    return `Het terugbetalingsbedrag mag niet hoger zijn dan het betaalde bedrag (€${totalPaid.toFixed(2)})`;
-  }
-  return null;
-}
-
 function LoadingSpinner() {
   return (
     <div className="py-8 text-center">
@@ -82,11 +50,21 @@ function LoadingSpinner() {
   );
 }
 
-function StripeRefundNotice({ amount }: { amount: number }) {
+function OnlineRefundNotice({ amount, pending }: { amount: number; pending: boolean }) {
   return (
     <div className="rounded-lg border border-green-200 bg-green-50 p-4">
       <p className="text-base text-green-800">
-        <strong>✓ {formatCurrency(amount)}</strong> is automatisch teruggestort via Stripe.
+        {pending ? (
+          <>
+            <strong>⏳ Terugbetaling van {formatCurrency(amount)}</strong> is aangevraagd bij de
+            betaalprovider en wordt verwerkt.
+          </>
+        ) : (
+          <>
+            <strong>✓ {formatCurrency(amount)}</strong> wordt automatisch teruggestort op de
+            rekening van de klant.
+          </>
+        )}
       </p>
     </div>
   );
@@ -145,7 +123,10 @@ function CancelSuccessContent({
       </div>
       <div className="space-y-4">
         {successData.stripe_refunded > 0 && (
-          <StripeRefundNotice amount={successData.stripe_refunded} />
+          <OnlineRefundNotice
+            amount={successData.stripe_refunded}
+            pending={successData.refunds_pending}
+          />
         )}
         {successData.cash_refunded > 0 && <CashRefundWarning amount={successData.cash_refunded} />}
       </div>
@@ -196,13 +177,13 @@ function FullRefundOption({
   onChange,
   disabled,
   totalPaid,
-  hasStripePayment,
+  hasOnlinePayment,
 }: {
   checked: boolean;
   onChange: (action: RefundAction) => void;
   disabled: boolean;
   totalPaid: number;
-  hasStripePayment: boolean;
+  hasOnlinePayment: boolean;
 }) {
   return (
     <RefundOptionRadio
@@ -213,7 +194,7 @@ function FullRefundOption({
     >
       <div className="font-medium text-gray-900">
         Volledige terugbetaling
-        {hasStripePayment && <span className="ml-2 text-gray-500">(Via Stripe)</span>}
+        {hasOnlinePayment && <span className="ml-2 text-gray-500">(online betaald)</span>}
       </div>
       <div className="mt-1 text-sm text-gray-600">{formatCurrency(totalPaid)}</div>
     </RefundOptionRadio>
@@ -285,7 +266,7 @@ function RefundOptionsSection({
   refundAmount,
   onRefundAmountChange,
   totalPaid,
-  hasStripePayment,
+  hasOnlinePayment,
   loading,
 }: {
   refundAction: RefundAction;
@@ -293,27 +274,32 @@ function RefundOptionsSection({
   refundAmount: string;
   onRefundAmountChange: (amount: string) => void;
   totalPaid: number;
-  hasStripePayment: boolean;
+  hasOnlinePayment: boolean;
   loading: boolean;
 }) {
+  const availableActions = getAvailableRefundActions(totalPaid);
   return (
     <div className="space-y-4">
       <div className="mb-3 text-sm font-medium text-gray-700">Terugbetalingsoptie</div>
-      <FullRefundOption
-        checked={refundAction === 'full_refund'}
-        onChange={onRefundActionChange}
-        disabled={loading}
-        totalPaid={totalPaid}
-        hasStripePayment={hasStripePayment}
-      />
-      <PartialRefundOption
-        checked={refundAction === 'partial_refund'}
-        onChange={onRefundActionChange}
-        disabled={loading}
-        totalPaid={totalPaid}
-        refundAmount={refundAmount}
-        onRefundAmountChange={onRefundAmountChange}
-      />
+      {availableActions.includes('full_refund') && (
+        <FullRefundOption
+          checked={refundAction === 'full_refund'}
+          onChange={onRefundActionChange}
+          disabled={loading}
+          totalPaid={totalPaid}
+          hasOnlinePayment={hasOnlinePayment}
+        />
+      )}
+      {availableActions.includes('partial_refund') && (
+        <PartialRefundOption
+          checked={refundAction === 'partial_refund'}
+          onChange={onRefundActionChange}
+          disabled={loading}
+          totalPaid={totalPaid}
+          refundAmount={refundAmount}
+          onRefundAmountChange={onRefundAmountChange}
+        />
+      )}
       <NoRefundOption
         checked={refundAction === 'no_refund'}
         onChange={onRefundActionChange}
@@ -344,13 +330,13 @@ function ErrorBanner({ error }: { error: string | null }) {
 }
 
 function CashWarning({
-  hasStripePayment,
+  hasOnlinePayment,
   refundAction,
 }: {
-  hasStripePayment: boolean;
+  hasOnlinePayment: boolean;
   refundAction: RefundAction;
 }) {
-  if (hasStripePayment || refundAction === 'no_refund') {
+  if (hasOnlinePayment || refundAction === 'no_refund') {
     return null;
   }
   return (
@@ -378,7 +364,7 @@ function ReasonField({
       <textarea
         value={reason}
         onChange={(e) => onReasonChange(e.target.value)}
-        placeholder="Bijv. Klant heeft geboekt bij andere organization"
+        placeholder="Bijv. Klant heeft geboekt bij een andere organisatie"
         rows={3}
         className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         disabled={loading}
@@ -422,7 +408,7 @@ function FormActions({
 
 interface CancelFormContentProps {
   totalPaid: number;
-  hasStripePayment: boolean;
+  hasOnlinePayment: boolean;
   error: string | null;
   refundAction: RefundAction;
   onRefundActionChange: (action: RefundAction) => void;
@@ -437,7 +423,7 @@ interface CancelFormContentProps {
 
 function CancelFormContent({
   totalPaid,
-  hasStripePayment,
+  hasOnlinePayment,
   error,
   refundAction,
   onRefundActionChange,
@@ -457,14 +443,14 @@ function CancelFormContent({
     <div className="space-y-6">
       <PaymentSummary totalPaid={totalPaid} />
       <ErrorBanner error={error} />
-      <CashWarning hasStripePayment={hasStripePayment} refundAction={refundAction} />
+      <CashWarning hasOnlinePayment={hasOnlinePayment} refundAction={refundAction} />
       <RefundOptionsSection
         refundAction={refundAction}
         onRefundActionChange={onRefundActionChange}
         refundAmount={refundAmount}
         onRefundAmountChange={onRefundAmountChange}
         totalPaid={totalPaid}
-        hasStripePayment={hasStripePayment}
+        hasOnlinePayment={hasOnlinePayment}
         loading={loading}
       />
       <ReasonField reason={reason} onReasonChange={onReasonChange} loading={loading} />
@@ -484,6 +470,7 @@ async function sendCancellationEmailIfNeeded(
     total_refunded?: number;
     stripe_refunded?: number;
     cash_refunded?: number;
+    refunds_pending?: boolean;
   },
   bookingId: string,
   calculatedRefundAmount: number,
@@ -495,13 +482,14 @@ async function sendCancellationEmailIfNeeded(
     total: responseData.total_refunded || calculatedRefundAmount || 0,
     stripe: responseData.stripe_refunded || 0,
     cash: responseData.cash_refunded || 0,
+    pending: !!responseData.refunds_pending,
   };
   await sendBookingCancellationEmail(bookingId, refundDetails);
 }
 
 type PaymentLoaderState = {
   totalPaid: number;
-  hasStripePayment: boolean;
+  hasOnlinePayment: boolean;
   fetchingData: boolean;
   fetchError: string | null;
 };
@@ -519,7 +507,7 @@ function usePaymentLoader(isOpen: boolean, bookingId: string): PaymentLoaderStat
 
   return {
     totalPaid: calculateTotalPaid(payments),
-    hasStripePayment: hasStripePayments(payments),
+    hasOnlinePayment: hasOnlinePayments(payments),
     fetchingData: bookingQuery.isPending,
     fetchError: bookingQuery.error?.message ?? null,
   };
@@ -591,6 +579,19 @@ async function callCancelMutation(vars: {
     total_refunded?: number;
     stripe_refunded?: number;
     cash_refunded?: number;
+    refunds_pending?: boolean;
+  };
+}
+
+function buildSuccessData(
+  responseData: Awaited<ReturnType<typeof callCancelMutation>>,
+  amount: number,
+): SuccessData {
+  return {
+    total_refunded: responseData.total_refunded || amount,
+    stripe_refunded: responseData.stripe_refunded || 0,
+    cash_refunded: responseData.cash_refunded || 0,
+    refunds_pending: responseData.refunds_pending === true,
   };
 }
 
@@ -626,11 +627,7 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
     });
     await sendCancellationEmailIfNeeded(responseData, bookingId, amount);
     if (amount > 0) {
-      setSuccessData({
-        total_refunded: responseData.total_refunded || amount,
-        stripe_refunded: responseData.stripe_refunded || 0,
-        cash_refunded: responseData.cash_refunded || 0,
-      });
+      setSuccessData(buildSuccessData(responseData, amount));
     } else {
       onClose();
     }
@@ -702,7 +699,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
     executeSubmitCancellation({
       cancelBookingMutation: cancelMutation.mutateAsync,
       bookingId,
-      refundAction: form.refundAction,
+      refundAction: resolveRefundAction(form.refundAction, totalPaid),
       refundAmount: form.refundAmount,
       totalPaid,
       reason: form.reason,
@@ -719,7 +716,7 @@ type BuildFormPropsParams = {
   form: FormState;
   dispatch: React.Dispatch<FormAction>;
   totalPaid: number;
-  hasStripePayment: boolean;
+  hasOnlinePayment: boolean;
   combinedError: string | null;
   loading: boolean;
   onSubmit: () => void;
@@ -727,13 +724,13 @@ type BuildFormPropsParams = {
 };
 
 function buildCancelFormProps(params: BuildFormPropsParams): CancelFormContentProps {
-  const { form, dispatch, totalPaid, hasStripePayment, combinedError, loading, onSubmit, onClose } =
+  const { form, dispatch, totalPaid, hasOnlinePayment, combinedError, loading, onSubmit, onClose } =
     params;
   return {
     totalPaid,
-    hasStripePayment,
+    hasOnlinePayment,
     error: combinedError,
-    refundAction: form.refundAction,
+    refundAction: resolveRefundAction(form.refundAction, totalPaid),
     onRefundActionChange: (action) => dispatch({ type: 'SET_REFUND_ACTION', payload: action }),
     refundAmount: form.refundAmount,
     onRefundAmountChange: (amount) => dispatch({ type: 'SET_REFUND_AMOUNT', payload: amount }),
@@ -751,7 +748,7 @@ export default function CancelBookingModal({
   bookingId,
   bookingNumber: _bookingNumber,
 }: CancelBookingModalProps) {
-  const { totalPaid, hasStripePayment, fetchingData, fetchError } = usePaymentLoader(
+  const { totalPaid, hasOnlinePayment, fetchingData, fetchError } = usePaymentLoader(
     isOpen,
     bookingId,
   );
@@ -766,7 +763,7 @@ export default function CancelBookingModal({
     form,
     dispatch,
     totalPaid,
-    hasStripePayment,
+    hasOnlinePayment,
     combinedError: form.error ?? fetchError,
     loading,
     onSubmit: handleSubmit,

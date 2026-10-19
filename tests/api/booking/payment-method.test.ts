@@ -54,7 +54,7 @@ describe('PATCH /api/booking/[bookingId]/payment-method', () => {
     expect(updateBookingPaymentProviderMock).toHaveBeenCalledWith('bk-1', 'bancontact');
   });
 
-  it.each(['ideal', 'bancontact', 'creditcard', 'cash'])(
+  it.each(['ideal', 'bancontact', 'creditcard', 'online', 'cash'])(
     'accepts the canonical provider value %s',
     async (provider) => {
       updateBookingPaymentProviderMock.mockResolvedValue(undefined);

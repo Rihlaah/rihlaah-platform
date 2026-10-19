@@ -6,10 +6,15 @@ import { readCspNonce } from '@/lib/security/csp-nonce';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
+import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
+import {
+  filterMethodsForProcessor,
+  type ProcessorMethodSettings,
+} from '@/lib/utils/payment-provider-enablement';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
@@ -622,9 +627,25 @@ function resolveBookingContentConfig(
   };
 }
 
+// Card #307: an organization on Mollie only offers the methods Mollie has
+// activated; filterMethodsForProcessor switches the others off.
+function resolveOfferedPaymentProviders(
+  tripSettings: TripSettings | null,
+  orgSettings: OrgSettings | null,
+  processorSettings: ProcessorMethodSettings | null,
+): PaymentProviders {
+  const configured = resolveTripOrOrgValue<PaymentProviders>(
+    tripSettings?.payment_providers as PaymentProviders,
+    orgSettings?.payment_providers_default as PaymentProviders,
+    {} as PaymentProviders,
+  );
+  return filterMethodsForProcessor(configured, processorSettings) ?? configured;
+}
+
 function resolveBookingPaymentConfig(
   tripSettings: TripSettings | null,
   orgSettings: OrgSettings | null,
+  processorSettings: ProcessorMethodSettings | null,
 ) {
   return {
     depositEnabled: resolveTripOrOrgValue(
@@ -637,11 +658,7 @@ function resolveBookingPaymentConfig(
       orgSettings?.deposit_percentage_default,
       null,
     ),
-    paymentProviders: resolveTripOrOrgValue<PaymentProviders>(
-      tripSettings?.payment_providers as PaymentProviders,
-      orgSettings?.payment_providers_default as PaymentProviders,
-      {} as PaymentProviders,
-    ),
+    paymentProviders: resolveOfferedPaymentProviders(tripSettings, orgSettings, processorSettings),
     isSoldOut: tripSettings?.is_sold_out ?? false,
   };
 }
@@ -649,10 +666,11 @@ function resolveBookingPaymentConfig(
 function resolveBookingConfigValues(
   tripSettings: TripSettings | null,
   orgSettings: OrgSettings | null,
+  processorSettings: ProcessorMethodSettings | null,
 ): BookingConfigValues {
   return {
     ...resolveBookingContentConfig(tripSettings, orgSettings),
-    ...resolveBookingPaymentConfig(tripSettings, orgSettings),
+    ...resolveBookingPaymentConfig(tripSettings, orgSettings, processorSettings),
   };
 }
 
@@ -943,10 +961,13 @@ async function resolveBookingPageData(
   organization: NonNullable<Awaited<ReturnType<typeof findOrganizationBySlug>>>,
   orgSettings: Awaited<ReturnType<typeof fetchOrgSettings>>,
 ) {
-  const tripSettings = await fetchTripSettings(trip.id);
+  const [tripSettings, processorSettings] = await Promise.all([
+    fetchTripSettings(trip.id),
+    fetchProcessorMethodSettings(organization.id),
+  ]);
   const bookingData = tripSettings ? await fetchBookingData(trip, tripSettings, orgSettings) : null;
   const branding = resolveBrandingValues(orgSettings);
-  const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings);
+  const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings, processorSettings);
   const extrasConfig = resolveExtrasConfig(tripSettings, orgSettings);
   const resolvedLongInfo = resolveLongInfo({
     longInfo: bookingConfig.longInfo,

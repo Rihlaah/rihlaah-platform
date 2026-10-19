@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
+import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
+import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
@@ -288,6 +290,12 @@ function isCashAvailable(providers: PaymentProviders): boolean {
 function buildPaymentMethods(providers: PaymentProviders): PaymentMethodConfig[] {
   return [
     {
+      value: 'online',
+      label: ONLINE_PAYMENT_LABEL,
+      isAvailable: !!providers.online,
+      icon: <></>,
+    },
+    {
       value: 'ideal',
       label: 'iDEAL',
       isAvailable: isIdealAvailable(providers),
@@ -327,25 +335,24 @@ function PaymentMethodSection({
   onSelectMethod: (method: string) => void;
   validationError?: string;
 }) {
-  const methods = buildPaymentMethods(paymentProviders);
+  const methods = buildPaymentMethods(paymentProviders).filter((method) => method.isAvailable);
 
   return (
     <div className="mx-4 mt-8 rounded-[32px] border border-gray-100 bg-white p-6 shadow-sm">
       <h3 className="mb-6 text-xl font-bold text-gray-900">Betaalmethode</h3>
+      {methods.length === 0 && <OnlinePaymentUnavailableNotice className="text-sm text-gray-700" />}
       <div className="space-y-4">
-        {methods
-          .filter((method) => method.isAvailable)
-          .map((method) => (
-            <PaymentRadioOption
-              key={method.value}
-              value={method.value}
-              label={method.label}
-              checked={paymentProvider === method.value}
-              onChange={() => onSelectMethod(method.value)}
-              buttonColor={buttonColor}
-              icon={method.icon}
-            />
-          ))}
+        {methods.map((method) => (
+          <PaymentRadioOption
+            key={method.value}
+            value={method.value}
+            label={method.label}
+            checked={paymentProvider === method.value}
+            onChange={() => onSelectMethod(method.value)}
+            buttonColor={buttonColor}
+            icon={method.icon}
+          />
+        ))}
       </div>
       {validationError && <p className="mt-2 text-xs text-red-500">{validationError}</p>}
     </div>
