@@ -233,7 +233,6 @@ describe('processCheckout Stripe snapshot (card #307)', () => {
 
     expect(sessionsCreateMock).toHaveBeenCalledTimes(1);
     expect(sessionsCreateMock.mock.calls[0][0]).toStrictEqual({
-      payment_method_types: ['ideal'],
       payment_intent_data: { application_fee_amount: 0 },
       line_items: [
         {
@@ -379,54 +378,27 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
   });
 });
 
-// TC-BOOK-005: resolvePaymentMethodTypes, exercised black-box through the
-// booking's payment_provider column.
-describe('processCheckout payment method resolution (TC-BOOK-005)', () => {
-  it('restricts to ["ideal"] for an iDEAL booking', async () => {
-    booking = defaultBooking({ payment_provider: 'ideal' });
-    const { processCheckout } = await importService();
+// Stripe decides the payment methods per connected account (dynamic payment
+// methods), so no payment_method_types may be sent whatever the provider is.
+describe('processCheckout Stripe payment methods (dynamic)', () => {
+  it.each(['ideal', 'credit_card', 'bancontact', 'online', null])(
+    'sends no payment_method_types for payment_provider %s',
+    async (paymentProvider) => {
+      booking = defaultBooking({ payment_provider: paymentProvider });
+      const { processCheckout } = await importService();
 
-    await processCheckout({
-      bookingId: 'bk-1',
-      paymentMethod: 'full',
-      baseUrl: BASE_URL,
-      bookingHost: null,
-    });
+      await processCheckout({
+        bookingId: 'bk-1',
+        paymentMethod: 'full',
+        baseUrl: BASE_URL,
+        bookingHost: null,
+      });
 
-    expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual(['ideal']);
-  });
-
-  it('restricts to ["card"] for a credit_card booking', async () => {
-    booking = defaultBooking({ payment_provider: 'credit_card' });
-    const { processCheckout } = await importService();
-
-    await processCheckout({
-      bookingId: 'bk-1',
-      paymentMethod: 'full',
-      baseUrl: BASE_URL,
-      bookingHost: null,
-    });
-
-    expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual(['card']);
-  });
-
-  it('falls back to card/ideal/bancontact when no provider is set', async () => {
-    booking = defaultBooking({ payment_provider: null });
-    const { processCheckout } = await importService();
-
-    await processCheckout({
-      bookingId: 'bk-1',
-      paymentMethod: 'full',
-      baseUrl: BASE_URL,
-      bookingHost: null,
-    });
-
-    expect(sessionsCreateMock.mock.calls[0][0].payment_method_types).toEqual([
-      'card',
-      'ideal',
-      'bancontact',
-    ]);
-  });
+      const sessionParams = sessionsCreateMock.mock.calls[0][0];
+      expect(sessionParams).not.toHaveProperty('payment_method_types');
+      expect(sessionParams).not.toHaveProperty('payment_method_configuration');
+    },
+  );
 });
 
 // Card #307: organizations on payment_processor = 'mollie' check out through
