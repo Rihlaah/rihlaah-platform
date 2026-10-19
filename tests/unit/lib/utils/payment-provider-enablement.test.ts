@@ -6,6 +6,7 @@ import {
   isCashEnabled,
   isCreditCardEnabled,
   isIdealEnabled,
+  isOnlineEnabled,
 } from '@/lib/utils/payment-provider-enablement';
 
 // Card #270: these predicates decide both which radio rows the checkout and
@@ -137,13 +138,28 @@ describe('filterMethodsForProcessor', () => {
     expect(filtered).toEqual({ cash: true, contant_betaling: true });
   });
 
-  it('returns a Stripe org config untouched', () => {
-    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
-      payment_processor: 'stripe',
-      mollie_methods: { creditcard: 'pending-review' },
-    });
+  it('collapses a Stripe org online methods into one generic online option', () => {
+    const filtered = filterMethodsForProcessor(
+      { ...ALL_ENABLED, cash: true },
+      { payment_processor: 'stripe' },
+    );
 
-    expect(filtered).toBe(ALL_ENABLED);
+    expect(isOnlineEnabled(filtered!)).toBe(true);
+    expect(isIdealEnabled(filtered!)).toBe(false);
+    expect(isBancontactEnabled(filtered!)).toBe(false);
+    expect(isCreditCardEnabled(filtered!)).toBe(false);
+    expect(isCashEnabled(filtered!)).toBe(true);
+  });
+
+  it('offers no online option to a Stripe org that configured no online method', () => {
+    const filtered = filterMethodsForProcessor({ cash: true }, { payment_processor: 'stripe' });
+
+    expect(isOnlineEnabled(filtered!)).toBe(false);
+    expect(isCashEnabled(filtered!)).toBe(true);
+  });
+
+  it('leaves the config untouched when the processor is unknown', () => {
+    expect(filterMethodsForProcessor(ALL_ENABLED, null)).toBe(ALL_ENABLED);
   });
 
   it('passes null and undefined configs through', () => {

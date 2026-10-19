@@ -121,16 +121,15 @@ describe('buildCustomCancelTemplateProps', () => {
     });
   });
 
-  it('keeps the configured methods for a Stripe organization', () => {
+  it('offers one generic online method for a Stripe organization', () => {
     const data = {
       ...loadedData(),
       tripSettings: { payment_providers: { ideal: true, credit_card: true } },
       processorSettings: { payment_processor: 'stripe', mollie_methods: null },
     };
 
-    expect(buildCustomCancelTemplateProps(data).paymentProviders).toEqual({
-      ideal: true,
-      credit_card: true,
-    });
+    const providers = buildCustomCancelTemplateProps(data).paymentProviders;
+
+    expect(providers).toMatchObject({ online: true, ideal: false, credit_card: false });
   });
 });
