@@ -6,6 +6,7 @@ import {
   isCashEnabled,
   isCreditCardEnabled,
   isIdealEnabled,
+  isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
 
@@ -111,6 +112,7 @@ const PROVIDER_ENABLEMENT_CHECKS: Record<string, (providers: PaymentProviders) =
   ideal: isIdealEnabled,
   bancontact: isBancontactEnabled,
   creditcard: isCreditCardEnabled,
+  online: isOnlineEnabled,
   cash: isCashEnabled,
 };
 
