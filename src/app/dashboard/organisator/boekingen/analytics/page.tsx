@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 
 import { supabase } from '@/lib/supabase/client';
+import { countBookingsWithProvider } from '@/lib/utils/payment-provider-stats';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -820,6 +821,12 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
     ),
     matchKeys: ['cash', 'contant', 'deposit'],
   },
+  // Stripe orgs: one generic option, Stripe Checkout decides the methods.
+  online: {
+    label: 'Online betalen',
+    icon: <CreditCard className="h-5 w-5" />,
+    matchKeys: ['online'],
+  },
   sofort: { label: 'Sofort', icon: <Landmark className="h-5 w-5" />, matchKeys: ['sofort'] },
   giropay: { label: 'Giropay', icon: <Landmark className="h-5 w-5" />, matchKeys: ['giropay'] },
 };
@@ -1226,21 +1233,25 @@ export default function BookingAnalyticsPage() {
     const activeStats: PaymentProviderStatItem[] = [];
     const total = filteredBookings.length;
 
-    Object.keys(defaults).forEach((key) => {
-      if ((defaults as Record<string, boolean>)[key] !== true) {
-        return;
-      }
+    const enabledKeys = Object.keys(defaults).filter(
+      (key) => (defaults as Record<string, boolean>)[key] === true,
+    );
+    // Stripe orgs store the generic 'online' provider, which is not a configured key.
+    if (
+      !enabledKeys.includes('online') &&
+      countBookingsWithProvider(filteredBookings, ['online'])
+    ) {
+      enabledKeys.push('online');
+    }
 
+    enabledKeys.forEach((key) => {
       const config = PAYMENT_PROVIDER_CONFIG[key] ?? {
         label: key,
         icon: <Wallet className="h-5 w-5" />,
         matchKeys: [key],
       };
 
-      const count = filteredBookings.filter((booking) => {
-        const provider = (booking.payment_provider ?? '').toLowerCase();
-        return config.matchKeys.some((matchKey) => provider.includes(matchKey));
-      }).length;
+      const count = countBookingsWithProvider(filteredBookings, config.matchKeys);
 
       activeStats.push({
         label: config.label,
