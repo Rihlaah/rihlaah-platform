@@ -52,34 +52,12 @@ export async function startStripeCheckout(input: StripeCheckoutInput): Promise<C
   const session = await createStripeSession({
     ...input,
     stripe: getStripe(),
-    paymentMethodTypes: resolvePaymentMethodTypes(input.booking.payment_provider),
   });
   return { url: session.url, externalId: session.id, externalStatus: session.status ?? 'open' };
 }
 
-type StripePaymentMethodType = Stripe.Checkout.SessionCreateParams.PaymentMethodType;
-
-function resolvePaymentMethodTypes(paymentProvider: string | null): StripePaymentMethodType[] {
-  const providerKey = (paymentProvider || '').toLowerCase().trim();
-
-  switch (providerKey) {
-    case 'ideal':
-      return ['ideal'];
-    case 'bancontact':
-      return ['bancontact'];
-    case 'credit_card':
-    case 'credit_debit':
-    case 'creditcard':
-    case 'card':
-      return ['card'];
-    default:
-      return ['card', 'ideal', 'bancontact'];
-  }
-}
-
 interface CreateStripeSessionInput extends StripeCheckoutInput {
   stripe: Stripe;
-  paymentMethodTypes: StripePaymentMethodType[];
 }
 
 async function createStripeSession(
@@ -90,11 +68,12 @@ async function createStripeSession(
   });
 }
 
+// No payment_method_types / payment_method_configuration: the connected account's own
+// payment method configuration decides which methods Checkout shows.
 function buildStripeSessionParams(
   input: CreateStripeSessionInput,
 ): Stripe.Checkout.SessionCreateParams {
   return {
-    payment_method_types: input.paymentMethodTypes,
     payment_intent_data: {
       application_fee_amount: Math.round(input.paymentAmount * APPLICATION_FEE_PERCENTAGE),
     },
