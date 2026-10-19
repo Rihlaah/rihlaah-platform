@@ -238,6 +238,25 @@ describe('updateBookingPaymentProvider', () => {
 
   // --- Server-side provider allow-list (orchestrator review fix #1) ---
 
+  it('accepts the generic online provider for a Stripe org that offers online methods', async () => {
+    processorSettings = { payment_processor: 'stripe', mollie_methods: {} };
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'online');
+
+    expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'online' });
+  });
+
+  it('rejects a specific online method for a Stripe org', async () => {
+    processorSettings = { payment_processor: 'stripe', mollie_methods: {} };
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(updateBookingPaymentProvider('bk-1', 'ideal')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
+  });
+
   it('rejects with BookingConflictError when the org disables the chosen provider', async () => {
     orgSettings = { payment_providers_default: { ideal: true, bancontact: true, cash: false } };
     const { updateBookingPaymentProvider } = await importService();

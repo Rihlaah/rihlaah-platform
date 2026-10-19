@@ -16,6 +16,12 @@ describe('listEnabledPaymentMethodOptions', () => {
     ]);
   });
 
+  it('lists the generic online option without naming a method', () => {
+    expect(listEnabledPaymentMethodOptions({ online: true })).toEqual([
+      { value: 'online', label: 'Online betalen' },
+    ]);
+  });
+
   it('returns an empty list when nothing is enabled', () => {
     expect(listEnabledPaymentMethodOptions({})).toEqual([]);
   });
