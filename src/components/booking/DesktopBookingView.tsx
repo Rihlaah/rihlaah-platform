@@ -41,6 +41,7 @@ export interface BookingAccommodation {
 }
 
 export interface PaymentProviders {
+  online?: boolean;
   ideal?: boolean;
   IDEAL?: boolean;
   ideal_payment?: boolean;

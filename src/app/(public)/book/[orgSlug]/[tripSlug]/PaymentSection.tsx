@@ -10,6 +10,7 @@ import {
   isCashEnabled,
   isCreditCardEnabled,
   isIdealEnabled,
+  isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
@@ -187,6 +188,27 @@ interface PaymentMethodsListProps {
   buttonColor?: string | null;
 }
 
+function OnlinePaymentOption({
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  return (
+    <PaymentOption
+      value="online"
+      label="Online betalen"
+      logoSrc=""
+      logoAlt=""
+      logoWidth={0}
+      logoHeight={0}
+      isSelected={paymentProvider === 'online'}
+      onSelect={onSelect}
+      buttonColor={buttonColor}
+      extraLogos={<></>}
+    />
+  );
+}
+
 function IdealPaymentOption({
   paymentProvider,
   onSelect,
@@ -279,6 +301,13 @@ export function PaymentMethodsList({
   }
   return (
     <div className="space-y-4">
+      {isOnlineEnabled(paymentProviders) && (
+        <OnlinePaymentOption
+          paymentProvider={paymentProvider}
+          onSelect={onSelect}
+          buttonColor={buttonColor}
+        />
+      )}
       {isIdealEnabled(paymentProviders) && (
         <IdealPaymentOption
           paymentProvider={paymentProvider}

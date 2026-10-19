@@ -11,6 +11,7 @@ import {
   isCashEnabled,
   isCreditCardEnabled,
   isIdealEnabled,
+  isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
 import { formatWooPrice } from '@/components/booking/templates/DemoTravelOrderPanel';
@@ -30,6 +31,7 @@ export interface BasicCancelRetryFormProps {
 
 function listEnabledProviderValues(providers: PaymentProviders): string[] {
   const offered: Array<[string, boolean]> = [
+    ['online', isOnlineEnabled(providers)],
     ['ideal', isIdealEnabled(providers)],
     ['bancontact', isBancontactEnabled(providers)],
     ['creditcard', isCreditCardEnabled(providers)],

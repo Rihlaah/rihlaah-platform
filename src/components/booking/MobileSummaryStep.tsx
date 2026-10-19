@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
+import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
@@ -288,6 +289,12 @@ function isCashAvailable(providers: PaymentProviders): boolean {
 
 function buildPaymentMethods(providers: PaymentProviders): PaymentMethodConfig[] {
   return [
+    {
+      value: 'online',
+      label: ONLINE_PAYMENT_LABEL,
+      isAvailable: !!providers.online,
+      icon: <></>,
+    },
     {
       value: 'ideal',
       label: 'iDEAL',
