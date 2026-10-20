@@ -1,5 +1,6 @@
 import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
 import { supabase } from '@/lib/supabase/client';
+import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 
 import { roomAssignmentService } from './room-repository';
 
@@ -808,12 +809,13 @@ export const pilgrimService = {
 
   // eslint-disable-next-line max-params -- backward-compatible public API
   async createWithUser(
-    pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
+    rawPilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
     _password: string,
     authUserId: string,
     createdBy?: string,
     status?: 'active' | 'inactive',
   ): Promise<{ pilgrim: Pilgrim; user: { id: string } }> {
+    const pilgrimData = { ...rawPilgrimData, email: normalizeEmailAddress(rawPilgrimData.email) };
     const { data: existingUser } = await supabase
       .from('users')
       .select('*')

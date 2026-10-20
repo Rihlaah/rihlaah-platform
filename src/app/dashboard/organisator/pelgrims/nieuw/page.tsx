@@ -14,6 +14,7 @@ import {
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -135,7 +136,10 @@ async function createPilgrimWithAuth(
   organizationId: string,
 ): Promise<{ pilgrimId: string; authUserId: string; authUserWasNewlyCreated: boolean }> {
   const temporaryPassword = generateTemporaryPassword();
-  const { userId, wasAlreadyCreated } = await createAuthUser(formData.email, temporaryPassword);
+  const { userId, wasAlreadyCreated } = await createAuthUser(
+    normalizeEmailAddress(formData.email),
+    temporaryPassword,
+  );
   if (!userId) {
     throw new Error('Failed to get user ID from auth creation');
   }
@@ -167,7 +171,7 @@ function buildPilgrimData(
     gender: formData.gender as 'male' | 'female',
     preferred_language: formData.preferred_language,
     profile_photo_url: formData.profile_photo_url || undefined,
-    email: formData.email,
+    email: normalizeEmailAddress(formData.email),
     mobile: formData.mobile,
     country_code: formData.country_code || DEFAULT_COUNTRY_CODE,
     address: formData.address,
