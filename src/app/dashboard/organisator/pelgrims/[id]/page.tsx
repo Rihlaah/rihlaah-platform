@@ -2743,6 +2743,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       await deletePilgrimMutation.mutateAsync(pilgrim.id);
       router.push('/dashboard/organisator/pelgrims');
     } catch (err: unknown) {
+      setShowDeleteModal(false);
       setError(
         err instanceof Error
           ? err.message
@@ -3240,7 +3241,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         onCancel={() => setShowDeleteModal(false)}
         onConfirm={() => void handleDeleteConfirm()}
         title="Pelgrim verwijderen"
-        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ &apos;verwijder&apos; om te bevestigen.`}
+        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.`}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
         requireTextInput={true}

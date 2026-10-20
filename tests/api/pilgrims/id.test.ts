@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as TripAuthGuard from '@/lib/services/trip/trip-auth-guard';
 
 const PILGRIM_ID = 'pilgrim-1';
+const HTTP_CONFLICT = 409;
 
 const assertOrgMembershipMock = vi.fn();
 vi.mock('@/lib/services/trip/trip-auth-guard', async () => {
@@ -120,6 +121,21 @@ describe('DELETE /api/pilgrims/[id]', () => {
 
     expect(res.status).toBe(404);
     expect(deletePilgrimMock).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 with the Dutch refusal when the pilgrim has a booking', async () => {
+    assertOrgMembershipMock.mockResolvedValue(undefined);
+    pilgrimMaybeSingleMock.mockResolvedValue({ data: { organization_id: 'org-1' } });
+    const { PilgrimHasBookingError } =
+      await import('@/lib/services/pilgrim/pilgrim-delete-service');
+    deletePilgrimMock.mockRejectedValue(new PilgrimHasBookingError(PILGRIM_ID));
+
+    const res = await DELETE(makeDeleteRequest(), makeParams());
+
+    expect(res.status).toBe(HTTP_CONFLICT);
+    expect(await res.json()).toEqual({
+      error: 'Deze pelgrim heeft een boeking en kan niet worden verwijderd.',
+    });
   });
 
   it('deletes the pilgrim for a same-org organizer', async () => {
