@@ -5,6 +5,7 @@ import Image from 'next/image';
 
 import DOMPurify from 'dompurify';
 
+import { resolveCurrentLogoUrl } from '@/lib/helpers/branding-logo';
 import {
   normalizePersonType,
   parsePersonsConfig,
@@ -1217,6 +1218,7 @@ interface BrandingSectionProps extends SectionProps {
   uploadingHeaderImage: boolean;
   currentLogoUrl: string | null | undefined;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onLogoRemove: () => void;
 }
 
 function BrandingSection({
@@ -1231,6 +1233,7 @@ function BrandingSection({
   uploadingLogo,
   currentLogoUrl,
   onLogoUpload,
+  onLogoRemove,
 }: BrandingSectionProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
@@ -1250,6 +1253,7 @@ function BrandingSection({
           currentLogoUrl={currentLogoUrl}
           uploadingLogo={uploadingLogo}
           onLogoUpload={onLogoUpload}
+          onLogoRemove={onLogoRemove}
         />
         <BrandingColorField
           label="Header en footer"
@@ -1354,6 +1358,7 @@ interface BrandingLogoFieldProps {
   currentLogoUrl: string | null | undefined;
   uploadingLogo: boolean;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onLogoRemove: () => void;
 }
 
 function BrandingLogoField({
@@ -1362,6 +1367,7 @@ function BrandingLogoField({
   currentLogoUrl,
   uploadingLogo,
   onLogoUpload,
+  onLogoRemove,
 }: BrandingLogoFieldProps) {
   return (
     <div>
@@ -1396,6 +1402,15 @@ function BrandingLogoField({
               uploadLabel="Logo uploaden"
             />
           </div>
+          {currentLogoUrl ? (
+            <button
+              type="button"
+              onClick={onLogoRemove}
+              className="ml-2 rounded border border-red-300 bg-white px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+            >
+              Logo verwijderen
+            </button>
+          ) : null}
           {currentLogoUrl ? (
             <p className="text-xs text-gray-500">
               Klik op &quot;Logo vervangen&quot; om een nieuw logo te uploaden
@@ -1925,6 +1940,10 @@ export default function BoekingenInstellingenPage() {
     }
   };
 
+  const handleLogoRemove = () => {
+    setEditFormData((prev) => ({ ...prev, branding_logo_url: null }));
+  };
+
   const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !user?.organization_id) {
@@ -2089,7 +2108,7 @@ export default function BoekingenInstellingenPage() {
     return <LoadingSkeleton />;
   }
 
-  const currentLogoUrl = editFormData.branding_logo_url ?? settings?.branding_logo_url;
+  const currentLogoUrl = resolveCurrentLogoUrl(editFormData, settings);
   const currentHeaderImageUrl =
     editFormData.branding_header_image_url ?? settings?.branding_header_image_url;
 
@@ -2128,6 +2147,7 @@ export default function BoekingenInstellingenPage() {
               uploadingHeaderImage={uploadingHeaderImage}
               currentLogoUrl={currentLogoUrl}
               onLogoUpload={handleLogoUpload}
+              onLogoRemove={handleLogoRemove}
             />
             <ModalSection
               {...sharedSectionProps}
