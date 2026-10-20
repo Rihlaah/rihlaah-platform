@@ -17,6 +17,7 @@ import {
 } from '@/lib/utils/payment-provider-enablement';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import BookingWelcomeText from '@/components/booking/BookingWelcomeText';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -129,6 +130,7 @@ interface OrgSettings {
   branding_button_color: string | null;
   modal_config: unknown;
   longinfo_default: string | null;
+  welcome_text: string | null;
   faq_default: unknown;
   persons_config: unknown;
   deposit_enabled_default: boolean | null;
@@ -499,7 +501,7 @@ async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | n
   const { data } = await supabase
     .from('organization_booking_settings')
     .select(
-      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
+      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, welcome_text, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
     )
     .eq('organization_id', organizationId)
     .maybeSingle();
@@ -978,6 +980,10 @@ async function resolveBookingPageData(
   return { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo };
 }
 
+function resolveWelcomeText(orgSettings: OrgSettings | null): string | null {
+  return orgSettings?.welcome_text ?? null;
+}
+
 // An unresolvable organization or trip renders BookingNotFound; returning empty
 // metadata there leaves the root layout's "Rihlaah" title in place rather than
 // emitting a half-built title.
@@ -1064,19 +1070,24 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     templateOverride,
   });
 
+  const defaultPageContent = (
+    <BookingPageLayout
+      branding={branding}
+      organizationName={organizationName}
+      organizationData={organizationData}
+      bookingViewProps={bookingViewProps}
+    />
+  );
+
   return (
     <BookingPageWithAnalytics
       analyticsConfig={analyticsConfig}
       cspNonce={cspNonce}
       pageContent={
-        customCheckoutPage ?? (
-          <BookingPageLayout
-            branding={branding}
-            organizationName={organizationName}
-            organizationData={organizationData}
-            bookingViewProps={bookingViewProps}
-          />
-        )
+        <>
+          <BookingWelcomeText text={resolveWelcomeText(orgSettings)} />
+          {customCheckoutPage ?? defaultPageContent}
+        </>
       }
     />
   );

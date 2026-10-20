@@ -11,6 +11,7 @@ import {
   validatePersonType,
 } from '@/lib/types/person-type';
 import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
+import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -1824,10 +1825,15 @@ export default function BoekingenInstellingenPage() {
     if (!organizationId) {
       return;
     }
+    setSuccess(null);
+    const depositError = validateDepositPercentage(editFormData.deposit_percentage_default);
+    if (depositError) {
+      setPageError(depositError);
+      return;
+    }
     try {
       setSaving(true);
       setPageError(null);
-      setSuccess(null);
       const payload = buildPayload(editFormData);
       await updateSettingsMutation.mutateAsync(payload);
       setEditingSection(null);
