@@ -7,11 +7,6 @@ vi.mock('@/lib/services/auth/auth-user-service', () => ({
   createAuthUser: (...args: unknown[]) => createAuthUserMock(...args),
 }));
 
-const isAuthUserOutsideOrganizationMock = vi.fn();
-vi.mock('@/lib/services/auth/auth-user-organization-service', () => ({
-  isAuthUserOutsideOrganization: (...args: unknown[]) => isAuthUserOutsideOrganizationMock(...args),
-}));
-
 const assertOrganizerSessionMock = vi.fn();
 // Keep the real module (so OrgAccessError stays a real class for the route's
 // instanceof check) but swap the guard for a spy.
@@ -48,7 +43,6 @@ beforeEach(() => {
   createAuthUserMock
     .mockReset()
     .mockResolvedValue({ success: true, userId: 'auth-1', wasAlreadyCreated: false });
-  isAuthUserOutsideOrganizationMock.mockReset().mockResolvedValue(false);
   assertOrganizerSessionMock.mockReset();
   assertOrganizerSessionMock.mockResolvedValue({
     authUserId: 'auth-caller',
@@ -164,46 +158,22 @@ describe('POST /api/auth/create-user — happy path', () => {
   });
 });
 
-describe('POST /api/auth/create-user — accounts of another organization', () => {
-  const OTHER_ORG_MESSAGE = 'Dit e-mailadres is al in gebruik bij een andere organisatie.';
-  const HTTP_CONFLICT = 409;
-
-  it('refuses an existing account that belongs to another organization and hides its id', async () => {
+describe('POST /api/auth/create-user — users in several organisations', () => {
+  it('returns the existing auth user so one account can serve several organisations', async () => {
     createAuthUserMock.mockResolvedValue({
       success: true,
-      userId: 'auth-foreign',
-      wasAlreadyCreated: true,
-    });
-    isAuthUserOutsideOrganizationMock.mockResolvedValue(true);
-    const { POST } = await import('@/app/api/auth/create-user/route');
-
-    const response = await POST(makeRequest(nextScenarioIp(), { email: 'foreign@example.com' }));
-    const body = await response.json();
-
-    expect(response.status).toBe(HTTP_CONFLICT);
-    expect(body).toEqual({ error: OTHER_ORG_MESSAGE });
-    expect(isAuthUserOutsideOrganizationMock).toHaveBeenCalledWith('auth-foreign', 'org-1');
-  });
-
-  it('returns the id of an existing account of the caller organization', async () => {
-    createAuthUserMock.mockResolvedValue({
-      success: true,
-      userId: 'auth-own',
+      userId: 'auth-shared',
       wasAlreadyCreated: true,
     });
     const { POST } = await import('@/app/api/auth/create-user/route');
 
-    const response = await POST(makeRequest(nextScenarioIp(), { email: 'own@example.com' }));
+    const response = await POST(makeRequest(nextScenarioIp(), { email: 'shared@example.com' }));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ userId: 'auth-own', wasAlreadyCreated: true });
-  });
-
-  it('does not look up organizations for a freshly created account', async () => {
-    const { POST } = await import('@/app/api/auth/create-user/route');
-
-    await POST(makeRequest(nextScenarioIp(), { email: 'fresh@example.com' }));
-
-    expect(isAuthUserOutsideOrganizationMock).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({
+      success: true,
+      userId: 'auth-shared',
+      wasAlreadyCreated: true,
+    });
   });
 });
