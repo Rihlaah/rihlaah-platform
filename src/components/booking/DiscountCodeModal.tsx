@@ -80,7 +80,19 @@ function validateDateRange(formData: DiscountCodeFormData): string | null {
   return null;
 }
 
-function validateFormData(formData: DiscountCodeFormData): Record<string, string> {
+// Only a new code is held to this: an existing code may already have expired.
+function validateEndDateNotInPast(formData: DiscountCodeFormData): string | null {
+  const today = new Date().toLocaleDateString('en-CA');
+  if (formData.expires_at && formData.expires_at < today) {
+    return 'Einddatum mag niet in het verleden liggen';
+  }
+  return null;
+}
+
+function validateFormData(
+  formData: DiscountCodeFormData,
+  isEditing: boolean,
+): Record<string, string> {
   const errors: Record<string, string> = {};
 
   if (!formData.code.trim()) {
@@ -96,7 +108,8 @@ function validateFormData(formData: DiscountCodeFormData): Record<string, string
     errors.trip_ids = 'Selecteer minimaal één reis';
   }
 
-  const dateError = validateDateRange(formData);
+  const dateError =
+    validateDateRange(formData) ?? (isEditing ? null : validateEndDateNotInPast(formData));
   if (dateError) {
     errors.expires_at = dateError;
   }
@@ -688,11 +701,12 @@ interface UseDiscountCodeModalParams {
 async function submitDiscountCodeForm(params: {
   ev: React.FormEvent;
   formData: DiscountCodeFormData;
+  isEditing: boolean;
   setErrors: (errors: Record<string, string>) => void;
   onSave: (data: DiscountCodeFormData) => Promise<void>;
 }) {
   params.ev.preventDefault();
-  const newErrors = validateFormData(params.formData);
+  const newErrors = validateFormData(params.formData, params.isEditing);
   if (Object.keys(newErrors).length > 0) {
     params.setErrors(newErrors);
     return;
@@ -786,6 +800,7 @@ function buildDiscountCodeHandlers(params: {
       submitDiscountCodeForm({
         ev,
         formData: params.formData,
+        isEditing: Boolean(params.editingCode),
         setErrors: params.setErrors,
         onSave: params.onSave,
       }),
