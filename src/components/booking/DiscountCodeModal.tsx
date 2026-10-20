@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes';
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 
@@ -282,7 +283,7 @@ function TripMultiSelect({
       >
         {trips.map((trip) => (
           <option key={trip.id} value={trip.id}>
-            {trip.trip_name} ({new Date(trip.start_date).toLocaleDateString('nl-NL')})
+            {trip.trip_name} ({formatDateNumericDutch(trip.start_date)})
           </option>
         ))}
       </select>

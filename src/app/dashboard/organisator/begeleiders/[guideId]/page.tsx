@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase/client';
 import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -92,7 +93,7 @@ function formatDate(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function formatDateTime(dateString: string): string {

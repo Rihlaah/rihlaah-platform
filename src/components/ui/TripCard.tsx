@@ -1,7 +1,8 @@
 'use client';
-
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 
 interface TripCardProps {
   trip: {
@@ -32,7 +33,7 @@ interface TripCardProps {
 }
 
 function formatDate(dateString: string) {
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function isTripCurrentlyActive(trip: TripCardProps['trip']) {

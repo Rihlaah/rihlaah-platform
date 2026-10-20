@@ -1,3 +1,5 @@
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+
 import type { DiscountCodeWithTrips } from '@/lib/types';
 
 export interface DiscountStatusBadge {
@@ -38,9 +40,5 @@ export function formatDiscountCodeDate(dateString: string | null): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumericDutch(dateString);
 }
