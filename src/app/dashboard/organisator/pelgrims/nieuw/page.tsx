@@ -14,6 +14,7 @@ import {
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import { validatePilgrimIdentity } from '@/lib/validations/pilgrim-form';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -241,6 +242,12 @@ export default function NieuwePelgrimPage() {
 
     if (!user?.organization_id) {
       setError('Geen organisatie gevonden');
+      return;
+    }
+
+    const validationMessage = validatePilgrimIdentity(formData);
+    if (validationMessage) {
+      setError(validationMessage);
       return;
     }
 
