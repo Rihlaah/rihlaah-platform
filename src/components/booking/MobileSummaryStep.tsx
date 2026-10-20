@@ -7,6 +7,7 @@ import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
 import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
@@ -50,6 +51,8 @@ export interface MobileSummaryStepProps {
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   isSubmitting: boolean;
+  submitError?: string | null;
+  setSubmitError?: (value: string | null) => void;
   isFormValid: boolean;
   handleSubmit: (e: React.FormEvent) => void;
   setBookingStep: (step: 1 | 2) => void;
@@ -467,6 +470,8 @@ function TermsAndSubmit({
   validationErrors,
   setValidationErrors,
   isSubmitting,
+  submitError,
+  onDismissSubmitError,
   isFormValid,
   buttonColor,
   handleSubmit,
@@ -476,6 +481,8 @@ function TermsAndSubmit({
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   isSubmitting: boolean;
+  submitError?: string | null;
+  onDismissSubmitError: () => void;
   isFormValid: boolean;
   buttonColor: string | null;
   handleSubmit: (e: React.FormEvent) => void;
@@ -506,6 +513,14 @@ function TermsAndSubmit({
         buttonColor={buttonColor}
         onClick={handleSubmit}
       />
+      {submitError && (
+        <BookingErrorAlert
+          className="mt-4"
+          message={submitError}
+          onRetry={() => handleSubmit({ preventDefault: () => {} } as React.FormEvent)}
+          onDismiss={onDismissSubmitError}
+        />
+      )}
     </div>
   );
 }
@@ -678,6 +693,8 @@ export default function MobileSummaryStep(props: MobileSummaryStepProps) {
         validationErrors={props.validationErrors}
         setValidationErrors={props.setValidationErrors}
         isSubmitting={props.isSubmitting}
+        submitError={props.submitError}
+        onDismissSubmitError={() => props.setSubmitError?.(null)}
         isFormValid={props.isFormValid}
         buttonColor={props.buttonColor}
         handleSubmit={props.handleSubmit}
