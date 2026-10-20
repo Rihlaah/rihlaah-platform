@@ -7,7 +7,7 @@ import {
 
 import type { DiscountCodeWithTrips } from '@/lib/types';
 
-const NOW = new Date(2026, 9, 20, 12, 0, 0);
+const NOW = new Date('2026-10-20T12:00:00');
 
 function codeWith(overrides: Partial<DiscountCodeWithTrips>): DiscountCodeWithTrips {
   return {
