@@ -20,8 +20,10 @@ import {
   type PaymentStatusSource,
   type PaymentStatusTone,
 } from '@/lib/utils/payment-status-label';
+import { isUuid } from '@/lib/utils/uuid';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -30,6 +32,7 @@ import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import {
+  BookingNotFoundError,
   useBooking,
   useBookingInvoices,
   useCreateBookingPayment,
@@ -1469,9 +1472,21 @@ function ErrorScreen({ message }: ErrorScreenProps) {
   );
 }
 
+function BookingNotFound() {
+  return (
+    <RecordNotFound
+      currentPage="boekingen"
+      title="Boeking niet gevonden"
+      message="De gevraagde boeking kon niet worden gevonden."
+      backLabel="Terug naar boekingen"
+      backHref="/dashboard/organisator/boekingen/overzicht"
+    />
+  );
+}
+
 // --- Main page component ---
 
-export default function BookingDetailPage() {
+function BookingDetailContent() {
   const params = useParams();
   const router = useRouter();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -1499,6 +1514,10 @@ export default function BookingDetailPage() {
 
   if (bookingQuery.isPending) {
     return <LoadingScreen />;
+  }
+
+  if (bookingQuery.error instanceof BookingNotFoundError) {
+    return <BookingNotFound />;
   }
 
   if (pageError || !bookingDetail) {
@@ -1597,4 +1616,12 @@ export default function BookingDetailPage() {
       />
     </div>
   );
+}
+
+export default function BookingDetailPage() {
+  const params = useParams();
+  if (!isUuid(params.id as string)) {
+    return <BookingNotFound />;
+  }
+  return <BookingDetailContent />;
 }
