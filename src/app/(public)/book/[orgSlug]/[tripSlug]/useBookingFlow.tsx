@@ -105,6 +105,7 @@ function useBookingPaymentState() {
   const [paymentRegulation, setPaymentRegulation] = useState<'full' | 'deposit'>('full');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [discountCodeId, setDiscountCodeId] = useState<string | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   return {
@@ -116,6 +117,8 @@ function useBookingPaymentState() {
     setTermsAccepted,
     isBooking,
     setIsBooking,
+    bookingError,
+    setBookingError,
     discountCodeId,
     setDiscountCodeId,
     discountAmount,
@@ -251,7 +254,19 @@ export function prepareMainBooker(info: {
   };
 }
 
-// eslint-disable-next-line max-lines-per-function -- orchestration hook with many dependencies
+const HTTP_SERVER_ERROR = 500;
+const CHECKOUT_FAILED_MESSAGE = 'Het starten van de betaling is mislukt. Probeer het opnieuw.';
+const BOOKING_FAILED_MESSAGE = 'Er is een fout opgetreden bij het boeken. Probeer het opnieuw.';
+
+// A fetch that never reached the server throws a TypeError with an English
+// browser message; show Dutch copy for that instead.
+function describeSubmitError(error: unknown): string {
+  if (error instanceof Error && !(error instanceof TypeError)) {
+    return error.message;
+  }
+  return BOOKING_FAILED_MESSAGE;
+}
+
 export function useBookingHandlers(deps: {
   travelers: Record<string, number>;
   setTravelers: React.Dispatch<React.SetStateAction<Record<string, number>>>;
@@ -260,6 +275,7 @@ export function useBookingHandlers(deps: {
   selectedExtras: Record<string, number>;
   setSelectedExtras: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   setIsBooking: (value: boolean) => void;
+  setBookingError: (value: string | null) => void;
   setPostalCode: (value: string) => void;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   aanhef: string;
@@ -462,6 +478,9 @@ export function useBookingHandlers(deps: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ payment_method: deps.paymentRegulation }),
     });
+    if (resp.status >= HTTP_SERVER_ERROR) {
+      throw new Error(CHECKOUT_FAILED_MESSAGE);
+    }
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({ error: 'Unknown error' }));
       throw new Error(err.error || 'Fout bij initiëren van checkout');
@@ -477,6 +496,7 @@ export function useBookingHandlers(deps: {
     if (!validateBeforeSubmit()) {
       return;
     }
+    deps.setBookingError(null);
     deps.setIsBooking(true);
     deps.trackEvent('purchase_attempt', { method: deps.paymentProvider }).catch(() => {});
     try {
@@ -494,9 +514,7 @@ export function useBookingHandlers(deps: {
       }
       await redirectToCheckout(bookingId);
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : 'Er is een fout opgetreden bij het boeken';
-      toast.custom(() => <ErrorToast message={message} />, { duration: 4000 });
+      deps.setBookingError(describeSubmitError(error));
       deps.setIsBooking(false);
     }
   }

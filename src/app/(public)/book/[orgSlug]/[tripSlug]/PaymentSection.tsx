@@ -13,6 +13,7 @@ import {
   isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
@@ -26,6 +27,8 @@ interface PaymentSectionProps {
   setTermsAccepted: (value: boolean) => void;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
   validationErrorTerms?: string;
   buttonColor?: string | null;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
@@ -378,6 +381,8 @@ interface BookingConfirmationPanelProps {
   paymentProvider: string;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
   buttonColor?: string | null;
   validationErrorTerms?: string;
 }
@@ -388,6 +393,8 @@ function BookingConfirmationPanel({
   paymentProvider,
   isBooking,
   onBook,
+  bookingError,
+  onDismissBookingError,
   buttonColor,
   validationErrorTerms,
 }: BookingConfirmationPanelProps) {
@@ -407,6 +414,14 @@ function BookingConfirmationPanel({
         buttonColor={buttonColor}
       />
       {validationErrorTerms && <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>}
+      {bookingError && onDismissBookingError && (
+        <BookingErrorAlert
+          className="mt-4"
+          message={bookingError}
+          onRetry={onBook}
+          onDismiss={onDismissBookingError}
+        />
+      )}
     </div>
   );
 }
@@ -419,6 +434,8 @@ export default function PaymentSection({
   setTermsAccepted,
   isBooking,
   onBook,
+  bookingError,
+  onDismissBookingError,
   validationErrorTerms,
   buttonColor,
   trackEvent,
@@ -443,6 +460,8 @@ export default function PaymentSection({
           paymentProvider={paymentProvider}
           isBooking={isBooking}
           onBook={onBook}
+          bookingError={bookingError}
+          onDismissBookingError={onDismissBookingError}
           buttonColor={buttonColor}
           validationErrorTerms={validationErrorTerms}
         />
