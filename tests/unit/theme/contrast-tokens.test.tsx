@@ -33,6 +33,13 @@ describe('WCAG AA colour tokens (card #317)', () => {
     },
   );
 
+  it.each(['--color-brand-text', '--color-title'])(
+    'defines %s as the admin brand brown #a65f00',
+    (token) => {
+      expect(GLOBALS_CSS).toContain(`${token}: #a65f00;`);
+    },
+  );
+
   it('renders page titles with the accessible title token, not the raw brand yellow', () => {
     render(<PageTitle title="Dashboard" />);
 
