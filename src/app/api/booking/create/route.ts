@@ -12,7 +12,7 @@ import {
   BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
   buildBookingResultCookieValue,
 } from '@/lib/services/booking/booking-result-cookie';
-import { assertNoOpenBookingForEmail } from '@/lib/services/booking/open-booking-guard';
+import { supersedeOpenBookingsForEmail } from '@/lib/services/booking/open-booking-guard';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { main_booker: booker } = validation.data;
-    await assertNoOpenBookingForEmail({
+    await supersedeOpenBookingsForEmail({
       organizationId: validation.data.organization_id,
       tripId: validation.data.trip_id,
       email: booker.emailadres || booker.email || '',

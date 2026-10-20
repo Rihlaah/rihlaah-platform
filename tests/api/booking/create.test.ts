@@ -6,10 +6,10 @@ const LOADTEST_BYPASS_KEY = 'super-secret-loadtest-key';
 const LOADTEST_RAPID_CALL_COUNT = 25;
 
 const createBookingMock = vi.fn();
-const assertNoOpenBookingMock = vi.fn();
+const supersedeOpenBookingsMock = vi.fn();
 
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
-  assertNoOpenBookingForEmail: assertNoOpenBookingMock,
+  supersedeOpenBookingsForEmail: supersedeOpenBookingsMock,
 }));
 
 vi.mock('@/lib/services/booking/booking-create-service', () => ({
@@ -67,7 +67,7 @@ function uniqueIp(): string {
 beforeEach(() => {
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-secret');
   createBookingMock.mockReset();
-  assertNoOpenBookingMock.mockReset();
+  supersedeOpenBookingsMock.mockReset();
 });
 
 afterEach(() => {
@@ -125,7 +125,7 @@ describe('POST /api/booking/create', () => {
   // Card #400: a second open booking for the same e-mail and trip is refused.
   it('returns 409 with the Dutch message and creates nothing when a booking is already open', async () => {
     const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
-    assertNoOpenBookingMock.mockRejectedValue(
+    supersedeOpenBookingsMock.mockRejectedValue(
       new BookingConflictError('Er staat al een boeking open voor dit e-mailadres en deze reis.'),
     );
 
@@ -136,7 +136,7 @@ describe('POST /api/booking/create', () => {
       'Er staat al een boeking open voor dit e-mailadres en deze reis.',
     );
     expect(createBookingMock).not.toHaveBeenCalled();
-    expect(assertNoOpenBookingMock).toHaveBeenCalledWith({
+    expect(supersedeOpenBookingsMock).toHaveBeenCalledWith({
       organizationId: VALID_ORG_ID,
       tripId: VALID_TRIP_ID,
       email: 'fatima@example.com',

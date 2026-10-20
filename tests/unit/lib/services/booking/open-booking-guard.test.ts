@@ -90,7 +90,7 @@ describe('supersedeOpenBookingsForEmail', () => {
     });
   });
 
-  it('only looks at pending bookings of the same trip and organization', async () => {
+  it('allows earlier paid or cancelled bookings by only looking at pending ones of the same trip and organization', async () => {
     await supersedeOpenBookingsForEmail(LOOKUP);
 
     const filters = callsTo('booking_pilgrims', 'eq').map((call) => call.args);

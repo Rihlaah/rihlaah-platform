@@ -6,7 +6,7 @@ const createBookingMock = vi.fn();
 const sendAlertMock = vi.fn();
 
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
-  assertNoOpenBookingForEmail: vi.fn().mockResolvedValue(undefined),
+  supersedeOpenBookingsForEmail: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/lib/services/booking/booking-create-service', () => ({
   createBooking: createBookingMock,
