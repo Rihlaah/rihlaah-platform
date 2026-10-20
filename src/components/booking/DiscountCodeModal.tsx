@@ -74,7 +74,7 @@ function validateDateRange(formData: DiscountCodeFormData): string | null {
     return null;
   }
   if (new Date(formData.expires_at) < new Date(formData.starts_at)) {
-    return 'EndDate moet na start_date liggen';
+    return 'Einddatum moet na de startdatum liggen';
   }
   return null;
 }
