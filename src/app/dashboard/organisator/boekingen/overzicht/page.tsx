@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { isUuid } from '@/lib/utils/uuid';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -250,7 +251,7 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
   // Initialize tripId from URL on mount
   useEffect(() => {
     const tripIdFromUrl = searchParams.get('tripId');
-    if (tripIdFromUrl) {
+    if (isUuid(tripIdFromUrl)) {
       setSelectedTripId(tripIdFromUrl);
       setPage(0);
     }
