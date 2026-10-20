@@ -21,9 +21,9 @@
   /* WCAG AA text colours for the brand yellow (card #317). The brand yellow
      (#F4B201 / yellow-400) is only 1.6-1.8:1 on white and light grays, so use
      these tokens for text on light backgrounds and for text on yellow. */
-  --color-brand-text: var(--color-yellow-700); /* links, active nav: 4.8:1+ */
+  --color-brand-text: #a65f00; /* links, active nav: 5.4:1, same as admin */
   --color-on-brand: var(--color-gray-900); /* text on a yellow-400 button: 11:1 */
-  --color-title: var(--color-amber-700); /* page titles: 4.8:1 */
+  --color-title: #a65f00; /* page titles: 5.4:1, same as admin */
   --color-muted-text: var(--color-gray-600); /* small gray text: 6.9:1 */
 }
 
