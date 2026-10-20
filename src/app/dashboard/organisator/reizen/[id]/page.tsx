@@ -52,6 +52,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
+import TripCodeLabel from '@/components/organizer/TripCodeLabel';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
@@ -3540,6 +3541,8 @@ function TripDetailContent() {
                   </div>
                 )}
               </div>
+
+              <TripCodeLabel tripCode={trip.trip_code} />
 
               {/* Trip Details Grid */}
               <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
