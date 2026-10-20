@@ -8,13 +8,15 @@ import {
   UploadValidationError,
 } from '@/lib/services/upload/file-upload-service';
 
-const DOCUMENT_CONFIG = {
+import type { FileValidationConfig } from '@/lib/services/upload/file-upload-service';
+
+const DOCUMENT_CONFIG: FileValidationConfig = {
   allowedTypes: DOCUMENT_TYPES,
   maxSizeBytes: FIVE_MB,
   typeErrorMessage: 'Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan',
   sizeErrorMessage: 'Bestand is te groot',
 };
-const IMAGE_CONFIG = { ...DOCUMENT_CONFIG, allowedTypes: IMAGE_TYPES };
+const IMAGE_CONFIG: FileValidationConfig = { ...DOCUMENT_CONFIG, allowedTypes: IMAGE_TYPES };
 
 function fileFromBytes(bytes: number[], type: string, name = 'bestand'): File {
   return new File([new Uint8Array(bytes)], name, { type });
@@ -24,7 +26,10 @@ function padded(signature: number[], totalLength = 64): number[] {
   return [...signature, ...new Array(totalLength - signature.length).fill(0)];
 }
 
-async function rejectionOf(file: File, config = DOCUMENT_CONFIG): Promise<unknown> {
+async function rejectionOf(
+  file: File,
+  config: FileValidationConfig = DOCUMENT_CONFIG,
+): Promise<unknown> {
   return assertValidUploadFile(file, config).then(
     () => null,
     (error: unknown) => error,
