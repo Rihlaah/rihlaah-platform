@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -15,7 +15,9 @@ import {
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
+import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -2494,7 +2496,7 @@ function useMakeIndependentFlow(pilgrimId: string | null) {
   };
 }
 
-export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
+function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -3287,4 +3289,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       />
     </div>
   );
+}
+
+export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  if (!isUuid(id)) {
+    return (
+      <RecordNotFound
+        currentPage="pelgrims"
+        title="Pelgrim niet gevonden"
+        message="De gevraagde pelgrim kon niet worden gevonden."
+        backLabel="Terug naar pelgrims"
+        backHref="/dashboard/organisator/pelgrims"
+      />
+    );
+  }
+  return <PelgrimProfielContent params={params} />;
 }

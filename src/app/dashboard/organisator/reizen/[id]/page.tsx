@@ -36,8 +36,10 @@ import {
   withPlaceholderOption,
 } from '@/lib/utils/flight-options';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
@@ -468,7 +470,7 @@ export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomCon
 }
 
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
-export default function TripDetailPage() {
+function TripDetailContent() {
   const params = useParams();
   const router = useRouter();
   const tripId = params.id as string;
@@ -7105,4 +7107,20 @@ export default function TripDetailPage() {
       )}
     </div>
   );
+}
+
+export default function TripDetailPage() {
+  const params = useParams();
+  if (!isUuid(params.id as string)) {
+    return (
+      <RecordNotFound
+        currentPage="reizen"
+        title="Reis niet gevonden"
+        message="De gevraagde reis kon niet worden gevonden."
+        backLabel="Terug naar reizen"
+        backHref="/dashboard/organisator/reizen"
+      />
+    );
+  }
+  return <TripDetailContent />;
 }

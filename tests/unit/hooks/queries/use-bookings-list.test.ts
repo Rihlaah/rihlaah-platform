@@ -11,6 +11,7 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 
 const BASE_URL = 'http://127.0.0.1:9';
+const TRIP_ID = '22222222-2222-2222-2222-222222222222';
 const ORGANIZATION_ID = '11111111-1111-1111-1111-111111111111';
 
 function parse(url: string): URLSearchParams {
@@ -53,7 +54,7 @@ describe('buildBookingsListUrl', () => {
         baseUrl: BASE_URL,
         organizationId: ORGANIZATION_ID,
         search: '  jansen ',
-        tripId: 'trip-1',
+        tripId: TRIP_ID,
         bookingStatus: 'confirmed',
         paymentStatus: 'paid',
         page: 0,
@@ -61,7 +62,7 @@ describe('buildBookingsListUrl', () => {
       }),
     );
     expect(params.get('search')).toBe('jansen');
-    expect(params.get('trip_id')).toBe('trip-1');
+    expect(params.get('trip_id')).toBe(TRIP_ID);
     expect(params.get('booking_status')).toBe('confirmed');
     expect(params.get('payment_status')).toBe('paid');
     expect(params.get('offset')).toBe('0');
@@ -75,6 +76,23 @@ describe('buildBookingsListUrl', () => {
         organizationId: ORGANIZATION_ID,
         search: '',
         tripId: 'all',
+        page: 0,
+        pageSize: 25,
+      }),
+    );
+    expect(params.has('trip_id')).toBe(false);
+  });
+});
+
+describe('buildBookingsListUrl with a malformed trip id', () => {
+  it('omits the trip filter instead of sending a non-uuid to the backend', async () => {
+    const { buildBookingsListUrl } = await import('@/hooks/queries/useBookings');
+    const params = parse(
+      buildBookingsListUrl({
+        baseUrl: BASE_URL,
+        organizationId: ORGANIZATION_ID,
+        search: '',
+        tripId: 'not-a-uuid',
         page: 0,
         pageSize: 25,
       }),
@@ -127,5 +145,33 @@ describe('useBookings', () => {
 
     await waitFor(() => expect(result.current.data?.total).toBe(61));
     expect(parse(fetchMock.mock.calls[0][0] as string).get('offset')).toBe('25');
+  });
+});
+
+describe('useBookings error', () => {
+  it('shows a Dutch message instead of the raw status code', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 500, statusText: 'Internal Server Error' }),
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: queryClient }, children);
+    const { useBookings } = await import('@/hooks/queries/useBookings');
+
+    const { result } = renderHook(
+      () =>
+        useBookings({
+          organizationId: ORGANIZATION_ID,
+          search: '',
+          tripId: '',
+          page: 0,
+          pageSize: 25,
+        }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error?.message).toBe('Boekingen laden mislukt');
   });
 });
