@@ -1,3 +1,4 @@
+import { isBookingResultCookieValid } from '@/lib/services/booking/booking-result-cookie';
 import { getBookingStripeClient } from '@/lib/services/payments/stripe-checkout-adapter';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -9,6 +10,7 @@ export interface BookingResultProof {
   sessionId?: string;
   token?: string;
   paymentId?: string;
+  cookie?: string;
 }
 
 export interface BookingResultSubject {
@@ -22,6 +24,9 @@ export async function hasBookingResultAccess(
   booking: BookingResultSubject,
   proof: BookingResultProof,
 ): Promise<boolean> {
+  if (proof.cookie && isBookingResultCookieValid(booking.id, proof.cookie)) {
+    return true;
+  }
   if (proof.token && (await isCompletionTokenOfBooking(booking.id, proof.token))) {
     return true;
   }

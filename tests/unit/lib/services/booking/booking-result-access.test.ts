@@ -26,12 +26,15 @@ vi.mock('@/lib/services/payments/stripe-checkout-adapter', () => ({
   getBookingStripeClient: () => ({ checkout: { sessions: { retrieve: retrieveMock } } }),
 }));
 
+const { buildBookingResultCookieValue } =
+  await import('@/lib/services/booking/booking-result-cookie');
 const { hasBookingResultAccess } = await import('@/lib/services/booking/booking-result-access');
 
 describe('hasBookingResultAccess', () => {
   beforeEach(() => {
     rowsByTable = { organizations: { stripe_account_id: 'acct_1' } };
     retrieveMock.mockReset();
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-secret');
   });
 
   it('refuses a bare booking id', async () => {
@@ -77,5 +80,19 @@ describe('hasBookingResultAccess', () => {
     rowsByTable.organizations = { stripe_account_id: null };
     expect(await hasBookingResultAccess(BOOKING, { sessionId: 'cs_1' })).toBe(false);
     expect(retrieveMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts the signed cookie of the booking', async () => {
+    const cookie = buildBookingResultCookieValue(BOOKING.id);
+    expect(await hasBookingResultAccess(BOOKING, { cookie })).toBe(true);
+  });
+
+  it('refuses the signed cookie of another booking', async () => {
+    const cookie = buildBookingResultCookieValue('someone-else');
+    expect(await hasBookingResultAccess(BOOKING, { cookie })).toBe(false);
+  });
+
+  it('refuses a forged cookie', async () => {
+    expect(await hasBookingResultAccess(BOOKING, { cookie: `${BOOKING.id}.deadbeef` })).toBe(false);
   });
 });
