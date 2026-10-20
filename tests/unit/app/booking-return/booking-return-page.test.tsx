@@ -137,7 +137,9 @@ describe('BookingReturnPage', () => {
       'NEXT_REDIRECT',
     );
     expect(fetchPaymentStatusMock).toHaveBeenCalledWith({ paymentId: PAYMENT_ID });
-    expect(redirectMock).toHaveBeenCalledWith(`/booking/success?booking_id=${BOOKING_ID}`);
+    expect(redirectMock).toHaveBeenCalledWith(
+      `/booking/success?booking_id=${BOOKING_ID}&payment_id=${PAYMENT_ID}`,
+    );
   });
 
   it('redirects a failed payment to the org-scoped cancel page on the shared host', async () => {
@@ -147,7 +149,7 @@ describe('BookingReturnPage', () => {
       'NEXT_REDIRECT',
     );
     expect(redirectMock).toHaveBeenCalledWith(
-      `/umrah-travel/booking/cancel?booking_id=${BOOKING_ID}`,
+      `/umrah-travel/booking/cancel?booking_id=${BOOKING_ID}&payment_id=${PAYMENT_ID}`,
     );
   });
 
@@ -157,8 +159,14 @@ describe('BookingReturnPage', () => {
 
     expect(screen.getByText('Betaling wordt verwerkt…')).toBeInTheDocument();
     const poller = screen.getByTestId('return-poller');
-    expect(poller).toHaveAttribute('data-paid', `/booking/success?booking_id=${BOOKING_ID}`);
-    expect(poller).toHaveAttribute('data-failed', `/booking/cancel?booking_id=${BOOKING_ID}`);
+    expect(poller).toHaveAttribute(
+      'data-paid',
+      `/booking/success?booking_id=${BOOKING_ID}&payment_id=${PAYMENT_ID}`,
+    );
+    expect(poller).toHaveAttribute(
+      'data-failed',
+      `/booking/cancel?booking_id=${BOOKING_ID}&payment_id=${PAYMENT_ID}`,
+    );
     expect(poller).toHaveAttribute('data-payment', PAYMENT_ID);
     expect(redirectMock).not.toHaveBeenCalled();
   });

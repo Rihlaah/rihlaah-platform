@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import {
+  authorizeBookingResult,
+  parseBookingResultQuery,
+  serializeBookingResultQuery,
+} from '@/lib/services/booking/authorize-booking-result';
+import {
   buildTripPackageDescription,
   resolveAmountDue,
   resolvePaymentProviders,
@@ -24,6 +29,7 @@ import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enableme
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
+import ContactMethods from '@/components/booking/ContactMethods';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import {
   type CustomCancelTemplateProps,
@@ -48,6 +54,9 @@ const roboto = Roboto({
 interface PageProps {
   searchParams: Promise<{
     booking_id?: string;
+    session_id?: string;
+    token?: string;
+    payment_id?: string;
     checkout_template?: string;
   }>;
 }
@@ -237,20 +246,37 @@ async function loadBookingData(bookingId: string) {
   };
 }
 
+function resultQueryOf(params: Awaited<PageProps['searchParams']>): string {
+  return serializeBookingResultQuery({
+    sessionId: params.session_id,
+    token: params.token,
+    paymentId: params.payment_id,
+  });
+}
+
+async function loadAuthorizedBookingData(bookingId: string, serializedQuery: string) {
+  return authorizeBookingResult(
+    await loadBookingData(bookingId),
+    parseBookingResultQuery(serializedQuery),
+  );
+}
+
 // Read-only, so generateMetadata and the page body can share one lookup;
-// React's cache() keeps it to a single set of queries per request.
-const fetchBookingData = cache(loadBookingData);
+// React's cache() keeps it to a single set of queries per request. A booking
+// without proof reads like an unknown one (card #396).
+const fetchBookingData = cache(loadAuthorizedBookingData);
 
 // A missing or unknown booking renders BookingNotFound; empty metadata there
 // keeps the root layout's "Rihlaah" title instead of a half-built one.
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
-  const bookingId = (await searchParams).booking_id;
+  const params = await searchParams;
+  const bookingId = params.booking_id;
 
   if (!bookingId) {
     return {};
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
@@ -263,7 +289,7 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
 
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
@@ -407,8 +433,8 @@ export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
   const returnLink = buildReturnLink(organization, trip.slug);
-  const organizationEmail = organization.email || '[organization.mail]';
-  const organizationPhone = organization.phone || '[organization.phone]';
+  const organizationEmail = organization.email || null;
+  const organizationPhone = organization.phone || null;
 
   return (
     <div className={roboto.className}>
@@ -440,8 +466,8 @@ export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
 }
 
 interface CancelContentProps {
-  organizationEmail: string;
-  organizationPhone: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
@@ -475,19 +501,15 @@ function CancelContent({
 
       {retryForm}
 
-      <div className="mb-8 text-gray-600">
-        <p>
-          Hulp nodig? U kunt ons mailen op{' '}
-          <a href={`mailto:${organizationEmail}`} className="underline">
-            {organizationEmail}
-          </a>{' '}
-          of bellen op{' '}
-          <a href={`tel:${organizationPhone}`} className="underline">
-            {organizationPhone}
-          </a>
-          . Wij helpen u graag verder.
-        </p>
-      </div>
+      {(organizationEmail || organizationPhone) && (
+        <div className="mb-8 text-gray-600">
+          <p>
+            Hulp nodig? U kunt ons{' '}
+            <ContactMethods email={organizationEmail} phone={organizationPhone} />. Wij helpen u
+            graag verder.
+          </p>
+        </div>
+      )}
 
       <Link
         href={returnLink}

@@ -12,7 +12,7 @@ const APPLICATION_FEE_PERCENTAGE = 0;
 
 let stripeClient: Stripe | null = null;
 
-function getStripe(): Stripe {
+export function getBookingStripeClient(): Stripe {
   if (stripeClient) {
     return stripeClient;
   }
@@ -51,7 +51,7 @@ export interface StripeCheckoutInput {
 export async function startStripeCheckout(input: StripeCheckoutInput): Promise<CheckoutOutcome> {
   const session = await createStripeSession({
     ...input,
-    stripe: getStripe(),
+    stripe: getBookingStripeClient(),
   });
   return { url: session.url, externalId: session.id, externalStatus: session.status ?? 'open' };
 }
