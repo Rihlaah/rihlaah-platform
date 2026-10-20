@@ -1,5 +1,6 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
+import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
@@ -15,8 +16,8 @@ import {
   filterMethodsForProcessor,
   type ProcessorMethodSettings,
 } from '@/lib/utils/payment-provider-enablement';
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import BookingWelcomeText from '@/components/booking/BookingWelcomeText';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -24,7 +25,6 @@ import {
   type CustomCheckoutTemplateProps,
   resolveCustomTemplate,
 } from '@/components/booking/templates/TemplateRegistry';
-import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
@@ -129,6 +129,7 @@ interface OrgSettings {
   branding_button_color: string | null;
   modal_config: unknown;
   longinfo_default: string | null;
+  welcome_text: string | null;
   faq_default: unknown;
   persons_config: unknown;
   deposit_enabled_default: boolean | null;
@@ -499,7 +500,7 @@ async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | n
   const { data } = await supabase
     .from('organization_booking_settings')
     .select(
-      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
+      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, welcome_text, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
     )
     .eq('organization_id', organizationId)
     .maybeSingle();
@@ -745,22 +746,8 @@ function buildBookingViewProps(params: {
   };
 }
 
-function buildOrgContext(
-  organizationData: OrganizationData | null,
-  orgSettings: OrgSettings | null,
-) {
-  const organizationName = organizationData?.company_name ?? '';
-  const orgBranding = {
-    branding_background_color: orgSettings?.branding_background_color,
-    branding_header_background_color: orgSettings?.branding_header_background_color,
-    branding_logo_url: orgSettings?.branding_logo_url,
-    branding_button_color: orgSettings?.branding_button_color,
-  };
-  const orgInfo = {
-    company_name: organizationName,
-    website: organizationData?.website ?? null,
-  };
-  return { organizationName, orgBranding, orgInfo };
+function companyNameOf(organizationData: OrganizationData | null): string {
+  return organizationData?.company_name ?? '';
 }
 
 async function fetchBookingData(
@@ -978,7 +965,11 @@ async function resolveBookingPageData(
   return { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo };
 }
 
-// An unresolvable organization or trip renders BookingNotFound; returning empty
+function resolveWelcomeText(orgSettings: OrgSettings | null): string | null {
+  return orgSettings?.welcome_text ?? null;
+}
+
+// An unresolvable organization or trip answers with the not-found page (404); returning empty
 // metadata there leaves the root layout's "Rihlaah" title in place rather than
 // emitting a half-built title.
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -995,7 +986,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     fetchOrgFavicon(organization.id),
   ]);
 
-  // A trip whose booking URL is switched off also renders BookingNotFound, so
+  // A trip whose booking URL is switched off also answers with the not-found page, so
   // it must not advertise its name in the tab — the org-branded not-found page
   // is titled with the company alone.
   const tripSettings = trip ? await fetchTripSettings(trip.id) : null;
@@ -1006,7 +997,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     organizationData?.company_name,
   );
   // The org's own favicon applies to every page of a known org, including its
-  // org-branded BookingNotFound (unknown trip or booking switched off).
+  // not-found page (unknown trip or booking switched off).
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
 }
 
@@ -1017,7 +1008,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
 
   const organization = await findOrganizationBySlug(orgSlug);
   if (!organization) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    notFound();
   }
 
   const [organizationData, orgSettings, analyticsConfig, cspNonce] = await Promise.all([
@@ -1027,18 +1018,18 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     readCspNonce(),
   ]);
 
-  const { organizationName, orgBranding, orgInfo } = buildOrgContext(organizationData, orgSettings);
+  const organizationName = companyNameOf(organizationData);
 
   const trip = await findTripBySlug(tripSlug, organization.id);
   if (!trip) {
-    return <BookingNotFound organization={orgInfo} branding={orgBranding} />;
+    notFound();
   }
 
   const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
     await resolveBookingPageData(trip, organization, orgSettings);
 
   if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable || !bookingData) {
-    return <BookingNotFound organization={orgInfo} branding={orgBranding} />;
+    notFound();
   }
 
   const bookingViewProps = buildViewPropsFromBookingData({
@@ -1064,19 +1055,24 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     templateOverride,
   });
 
+  const defaultPageContent = (
+    <BookingPageLayout
+      branding={branding}
+      organizationName={organizationName}
+      organizationData={organizationData}
+      bookingViewProps={bookingViewProps}
+    />
+  );
+
   return (
     <BookingPageWithAnalytics
       analyticsConfig={analyticsConfig}
       cspNonce={cspNonce}
       pageContent={
-        customCheckoutPage ?? (
-          <BookingPageLayout
-            branding={branding}
-            organizationName={organizationName}
-            organizationData={organizationData}
-            bookingViewProps={bookingViewProps}
-          />
-        )
+        <>
+          <BookingWelcomeText text={resolveWelcomeText(orgSettings)} />
+          {customCheckoutPage ?? defaultPageContent}
+        </>
       }
     />
   );

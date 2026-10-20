@@ -28,7 +28,11 @@ import {
 } from 'lucide-react';
 
 import { supabase } from '@/lib/supabase/client';
-import { countBookingsWithProvider } from '@/lib/utils/payment-provider-stats';
+import { isPublicPageBooking, percentageOfViews } from '@/lib/utils/conversion-rate';
+import {
+  countBookingsWithProvider,
+  describeUnconfiguredProvider,
+} from '@/lib/utils/payment-provider-stats';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -81,6 +85,7 @@ interface BookingRecord {
   extras_selection: string | ExtraItem[] | null;
   payment_method: string | null;
   payment_provider: string | null;
+  created_by_admin_auth_user_id: string | null;
   room_selection: string | RoomSelectionItem[] | null;
 }
 
@@ -465,8 +470,7 @@ function buildFunnelSteps(
   completedBookings: number,
   views: number,
 ): FunnelStep[] {
-  const toPercent = (count: number) =>
-    views > 0 ? parseFloat(((count / views) * 100).toFixed(2)) : 0;
+  const toPercent = (count: number) => parseFloat(percentageOfViews(count, views).toFixed(2));
 
   const persons = eventCounts.interaction_persons || 0;
   const rooms = eventCounts.interaction_rooms || 0;
@@ -516,13 +520,14 @@ function computeAnalyticsData(
 
   const eventCounts = buildEventCountMap(rpcData.funnelData);
   const views = eventCounts.view_page || 0;
-  const completedBookings = filteredBookings.length;
+  // Like for like with the page views: only bookings made on the public booking page.
+  const completedBookings = filteredBookings.filter(isPublicPageBooking).length;
 
   const funnel = {
     views,
     interactions: eventCounts.interaction_persons || 0,
     checkouts: eventCounts.step2_details || 0,
-    sales: filteredBookings.length,
+    sales: completedBookings,
   };
 
   const funnelSteps = buildFunnelSteps(eventCounts, completedBookings, views);
@@ -534,7 +539,7 @@ function computeAnalyticsData(
   };
 
   const deviceDistribution = buildDeviceCountMap(rpcData.deviceData);
-  const conversionRate = views > 0 ? (completedBookings / views) * 100 : 0;
+  const conversionRate = percentageOfViews(completedBookings, views);
 
   return { funnel, deviceDistribution, conversionRate, funnelSteps, secondaryStats };
 }
@@ -972,7 +977,7 @@ export default function BookingAnalyticsPage() {
       const { data: bookings } = await supabase
         .from('bookings')
         .select(
-          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, room_selection',
+          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, created_by_admin_auth_user_id, room_selection',
         )
         .eq('organization_id', orgId)
         .in('trip_id', activeTripIds)
@@ -1246,9 +1251,8 @@ export default function BookingAnalyticsPage() {
 
     enabledKeys.forEach((key) => {
       const config = PAYMENT_PROVIDER_CONFIG[key] ?? {
-        label: key,
+        ...describeUnconfiguredProvider(key),
         icon: <Wallet className="h-5 w-5" />,
-        matchKeys: [key],
       };
 
       const count = countBookingsWithProvider(filteredBookings, config.matchKeys);

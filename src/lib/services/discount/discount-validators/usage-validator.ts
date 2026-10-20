@@ -6,7 +6,11 @@ export function validateDiscountUsage(discount: DiscountCode): ValidateDiscountR
     return null;
   }
   if (discount.used_count >= discount.max_uses) {
-    return { success: false, message: 'Het limiet van deze code is bereikt.', discountAmount: 0 };
+    return {
+      success: false,
+      message: 'Deze kortingscode is niet meer beschikbaar.',
+      discountAmount: 0,
+    };
   }
   return null;
 }

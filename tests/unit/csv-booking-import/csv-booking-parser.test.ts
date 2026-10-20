@@ -43,4 +43,29 @@ describe('parseBookingCsv', () => {
     const result = parseBookingCsv(buildCsv([VALID_ROW, '', VALID_ROW]));
     expect(result).toHaveLength(2);
   });
+
+  function parseError(buffer: Buffer): string {
+    try {
+      parseBookingCsv(buffer);
+    } catch (error) {
+      return (error as Error).message;
+    }
+    return '';
+  }
+
+  it('names the missing required columns in Dutch', () => {
+    const badHeader = 'booking_reference,trip_id';
+    expect(parseError(buildCsv([VALID_ROW], badHeader))).toBe(
+      'Ontbrekende verplichte kolommen: pilgrim_first_name, pilgrim_last_name, pilgrim_email, room_type_count_id, room_type_label, payment_method',
+    );
+  });
+
+  it('refuses an empty file', () => {
+    expect(parseError(Buffer.from(''))).toBe('Het bestand is leeg');
+    expect(parseError(Buffer.from('  \n\n'))).toBe('Het bestand is leeg');
+  });
+
+  it('refuses a file that only holds the header', () => {
+    expect(parseError(buildCsv([]))).toBe('Het bestand bevat alleen een koptekst');
+  });
 });

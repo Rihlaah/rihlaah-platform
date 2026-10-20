@@ -104,6 +104,7 @@ function buildHandlerDeps(params: {
     selectedExtras: state.selectedExtras,
     setSelectedExtras: state.setSelectedExtras,
     setIsBooking: state.setIsBooking,
+    setBookingError: state.setBookingError,
     setPostalCode: state.setPostalCode,
     setValidationErrors: state.setValidationErrors,
     aanhef: state.aanhef,
@@ -240,6 +241,8 @@ function buildPaymentProps({ props, state, handlers, trackEvent }: TabContentCon
     setTermsAccepted: state.setTermsAccepted,
     isBooking: state.isBooking,
     onBook: handlers.submitBooking,
+    bookingError: state.bookingError,
+    onDismissBookingError: () => state.setBookingError(null),
     trackEvent,
   };
 }

@@ -13,7 +13,9 @@ import {
   isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
+import TermsHint from '@/components/booking/TermsHint';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
 export type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
@@ -26,6 +28,8 @@ interface PaymentSectionProps {
   setTermsAccepted: (value: boolean) => void;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
   validationErrorTerms?: string;
   buttonColor?: string | null;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
@@ -127,7 +131,7 @@ function TermsCheckbox({
   );
 }
 
-function BookButton({
+export function BookButton({
   termsAccepted,
   paymentProvider,
   isBooking,
@@ -140,23 +144,26 @@ function BookButton({
   const isDisabled = !termsAccepted || !paymentProvider || isBooking;
 
   return (
-    <button
-      className={`mt-6 flex w-full transform items-center justify-center gap-2 rounded-xl py-4 text-xl font-bold text-white shadow-lg transition-all active:scale-[0.99] ${
-        isDisabled ? 'cursor-not-allowed opacity-50' : ''
-      }`}
-      style={{ backgroundColor: buttonColor || '#000' }}
-      disabled={isDisabled}
-      onClick={onBook}
-    >
-      {isBooking ? (
-        <>
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Verwerken...
-        </>
-      ) : (
-        'Boeken'
-      )}
-    </button>
+    <>
+      <button
+        className={`mt-6 flex w-full transform items-center justify-center gap-2 rounded-xl py-4 text-xl font-bold text-white shadow-lg transition-all active:scale-[0.99] ${
+          isDisabled ? 'cursor-not-allowed opacity-50' : ''
+        }`}
+        style={{ backgroundColor: buttonColor || '#000' }}
+        disabled={isDisabled}
+        onClick={onBook}
+      >
+        {isBooking ? (
+          <>
+            <Loader2 className="h-5 w-5 animate-spin" />
+            Verwerken...
+          </>
+        ) : (
+          'Boeken'
+        )}
+      </button>
+      <TermsHint termsAccepted={termsAccepted} />
+    </>
   );
 }
 
@@ -378,6 +385,8 @@ interface BookingConfirmationPanelProps {
   paymentProvider: string;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
   buttonColor?: string | null;
   validationErrorTerms?: string;
 }
@@ -388,6 +397,8 @@ function BookingConfirmationPanel({
   paymentProvider,
   isBooking,
   onBook,
+  bookingError,
+  onDismissBookingError,
   buttonColor,
   validationErrorTerms,
 }: BookingConfirmationPanelProps) {
@@ -407,6 +418,14 @@ function BookingConfirmationPanel({
         buttonColor={buttonColor}
       />
       {validationErrorTerms && <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>}
+      {bookingError && onDismissBookingError && (
+        <BookingErrorAlert
+          className="mt-4"
+          message={bookingError}
+          onRetry={onBook}
+          onDismiss={onDismissBookingError}
+        />
+      )}
     </div>
   );
 }
@@ -419,6 +438,8 @@ export default function PaymentSection({
   setTermsAccepted,
   isBooking,
   onBook,
+  bookingError,
+  onDismissBookingError,
   validationErrorTerms,
   buttonColor,
   trackEvent,
@@ -443,6 +464,8 @@ export default function PaymentSection({
           paymentProvider={paymentProvider}
           isBooking={isBooking}
           onBook={onBook}
+          bookingError={bookingError}
+          onDismissBookingError={onDismissBookingError}
           buttonColor={buttonColor}
           validationErrorTerms={validationErrorTerms}
         />

@@ -134,6 +134,7 @@ export default async function BookingReturnPage({ searchParams }: PageProps) {
   const decision = resolveReturnDecision({
     result,
     bookingId,
+    paymentId,
     host: (await headers()).get('host'),
     orgSlug: context.organization.slug,
   });

@@ -12,7 +12,7 @@ const APPLICATION_FEE_PERCENTAGE = 0;
 
 let stripeClient: Stripe | null = null;
 
-function getStripe(): Stripe {
+export function getBookingStripeClient(): Stripe {
   if (stripeClient) {
     return stripeClient;
   }
@@ -46,12 +46,14 @@ export interface StripeCheckoutInput {
   // /booking/... suffix is appended verbatim (see bookingReturnBaseFor).
   returnBaseUrl: string;
   paymentMethod: string | undefined;
+  // Lets /booking/cancel show the booking summary in any browser (card #396).
+  completionToken?: string | null;
 }
 
 export async function startStripeCheckout(input: StripeCheckoutInput): Promise<CheckoutOutcome> {
   const session = await createStripeSession({
     ...input,
-    stripe: getStripe(),
+    stripe: getBookingStripeClient(),
   });
   return { url: session.url, externalId: session.id, externalStatus: session.status ?? 'open' };
 }
@@ -80,10 +82,17 @@ function buildStripeSessionParams(
     line_items: [buildLineItem(input)],
     mode: 'payment',
     success_url: `${input.returnBaseUrl}/booking/success?booking_id=${input.booking.id}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${input.returnBaseUrl}/booking/cancel?booking_id=${input.booking.id}`,
+    cancel_url: buildCancelUrl(input),
     customer_email: input.customerEmail || undefined,
     metadata: buildSessionMetadata(input),
   };
+}
+
+function buildCancelUrl(input: CreateStripeSessionInput): string {
+  const base = `${input.returnBaseUrl}/booking/cancel?booking_id=${input.booking.id}`;
+  return input.completionToken
+    ? `${base}&token=${encodeURIComponent(input.completionToken)}`
+    : base;
 }
 
 function buildLineItem(

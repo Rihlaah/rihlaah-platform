@@ -13,6 +13,7 @@ import {
   isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 
 import {
@@ -31,6 +32,8 @@ export interface DemoTravelPaymentProps {
   setTermsAccepted: (value: boolean) => void;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
@@ -240,6 +243,14 @@ export default function DemoTravelPayment(props: DemoTravelPaymentProps) {
         disabled={!props.paymentProvider || props.isBooking}
         onBook={props.onBook}
       />
+      {props.bookingError && props.onDismissBookingError && (
+        <BookingErrorAlert
+          className="mt-4"
+          message={props.bookingError}
+          onRetry={props.onBook}
+          onDismiss={props.onDismissBookingError}
+        />
+      )}
     </section>
   );
 }

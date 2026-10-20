@@ -102,4 +102,19 @@ describe('resolveReturnDecision', () => {
       target: `/booking/cancel?booking_id=${BOOKING_ID}`,
     });
   });
+
+  it('carries the payment id to the result pages as proof (card #396)', () => {
+    const paymentId = '11111111-1111-4111-8111-111111111111';
+    const decision = resolveReturnDecision({
+      result: found({ normalized: 'paid' }),
+      bookingId: BOOKING_ID,
+      paymentId,
+      host: 'app.rihlaah.com',
+      orgSlug: 'umrah-travel',
+    });
+    expect(decision).toEqual({
+      kind: 'redirect',
+      target: `/booking/success?booking_id=${BOOKING_ID}&payment_id=${paymentId}`,
+    });
+  });
 });

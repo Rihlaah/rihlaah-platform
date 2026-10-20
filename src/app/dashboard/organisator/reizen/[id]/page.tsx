@@ -36,8 +36,11 @@ import {
   withPlaceholderOption,
 } from '@/lib/utils/flight-options';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
+import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
@@ -49,6 +52,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
+import TripCodeLabel from '@/components/organizer/TripCodeLabel';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
@@ -468,7 +472,7 @@ export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomCon
 }
 
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
-export default function TripDetailPage() {
+function TripDetailContent() {
   const params = useParams();
   const router = useRouter();
   const tripId = params.id as string;
@@ -832,34 +836,9 @@ export default function TripDetailPage() {
         return;
       }
 
-      // Filter out cancelled bookings for counting
-      const nonCancelledBookings = allBookings.filter(
-        (booking) =>
-          (booking.booking_status as string) !== 'cancelled' &&
-          (booking.booking_status as string) !== 'cancelled',
-      );
-
-      // Calculate statistics
-      const totalBookings = nonCancelledBookings.length;
-
-      // Count actual pilgrims from booking_pilgrims relationship
-      let totalPilgrims = 0;
-      nonCancelledBookings.forEach((booking) => {
-        if (booking.booking_pilgrims && Array.isArray(booking.booking_pilgrims)) {
-          totalPilgrims += booking.booking_pilgrims.length;
-        } else {
-          // Fallback to pilgrims_count if booking_pilgrims is not loaded
-          totalPilgrims += booking.pilgrims_count || 0;
-        }
-      });
-
-      // Calculate total revenue
-      let totalRevenue = 0;
-
-      // Add revenue from non-cancelled bookings
-      nonCancelledBookings.forEach((booking) => {
-        totalRevenue += Number(booking.total_amount) || 0;
-      });
+      // Statistics count confirmed bookings only, matching the pilgrim header.
+      const summary = summarizeConfirmedBookings(allBookings);
+      let totalRevenue = summary.totalRevenue;
 
       // Get cancellation fees from credit notes for cancelled bookings (optional)
       const cancelledBookingIds = allBookings
@@ -885,19 +864,11 @@ export default function TripDetailPage() {
         }
       }
 
-      // Sort bookings by created_at descending and take top 2
-      const recentBookings = [...allBookings]
-        .sort((bookingA, bookingB) => {
-          const dateA = new Date(bookingA.created_at).getTime();
-          const dateB = new Date(bookingB.created_at).getTime();
-          return dateB - dateA;
-        })
-        .slice(0, 2);
-
-      setBookings(recentBookings as Booking[]);
+      // The table shows the two most recent counted bookings (already newest first).
+      setBookings(summary.countedBookings.slice(0, 2) as Booking[]);
       setBookingStats({
-        totalBookings,
-        totalPilgrims,
+        totalBookings: summary.totalBookings,
+        totalPilgrims: summary.totalPilgrims,
         totalRevenue,
       });
     } catch {
@@ -3570,6 +3541,8 @@ export default function TripDetailPage() {
                   </div>
                 )}
               </div>
+
+              <TripCodeLabel tripCode={trip.trip_code} />
 
               {/* Trip Details Grid */}
               <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
@@ -7105,4 +7078,20 @@ export default function TripDetailPage() {
       )}
     </div>
   );
+}
+
+export default function TripDetailPage() {
+  const params = useParams();
+  if (!isUuid(params.id as string)) {
+    return (
+      <RecordNotFound
+        currentPage="reizen"
+        title="Reis niet gevonden"
+        message="De gevraagde reis kon niet worden gevonden."
+        backLabel="Terug naar reizen"
+        backHref="/dashboard/organisator/reizen"
+      />
+    );
+  }
+  return <TripDetailContent />;
 }

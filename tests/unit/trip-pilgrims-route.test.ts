@@ -35,16 +35,14 @@ afterEach(() => {
 });
 
 describe('POST /api/trips/[tripId]/pilgrims', () => {
-  // TC-TRIP-005: the plan's automation script expects `{ error: 'pilgrimId is
-  // required' }`, which this exercises against the real route handler.
-  it('returns 400 with "pilgrimId is required" when pilgrimId is missing', async () => {
+  it('returns 400 with the Dutch "pilgrimId is verplicht" when pilgrimId is missing', async () => {
     const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
 
     const res = await POST(makeRequest({ roomTypeBooked: '1-persoons' }), makeParams());
     const body = (await res.json()) as { error: string };
 
     expect(res.status).toBe(400);
-    expect(body.error).toBe('pilgrimId is required');
+    expect(body.error).toBe('pilgrimId is verplicht');
     expect(addPilgrimToTripMock).not.toHaveBeenCalled();
   });
 
@@ -116,6 +114,22 @@ describe('POST /api/trips/[tripId]/pilgrims', () => {
     );
 
     expect(res.status).toBe(404);
+  });
+
+  it('maps a service conflictError (already linked) to 409 with its Dutch message', async () => {
+    addPilgrimToTripMock.mockResolvedValue({
+      conflictError: 'Pelgrim is al gekoppeld aan deze reis',
+    });
+
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'Pelgrim is al gekoppeld aan deze reis' });
   });
 
   it('maps the service authError to its status', async () => {

@@ -14,9 +14,14 @@ import type { NextRequest } from 'next/server';
 
 const HTTP_INTERNAL_SERVER_ERROR = 500;
 
-function reportIfUnhandled(response: NextResponse, bookingId: string | undefined): NextResponse {
+// Awaited: on Vercel the function is frozen once the response is returned, so a
+// fire-and-forget alert never leaves the server.
+async function reportIfUnhandled(
+  response: NextResponse,
+  bookingId: string | undefined,
+): Promise<NextResponse> {
   if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
-    void sendAlert({
+    await sendAlert({
       severity: 'P1',
       eventKey: 'api.booking.checkout.unhandled',
       title: 'Unhandled error starting booking checkout',
@@ -66,6 +71,9 @@ export async function POST(
 
     return NextResponse.json(result);
   } catch (error) {
-    return reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/checkout'), bookingId);
+    return await reportIfUnhandled(
+      mapBookingErrorToResponse(error, 'booking/checkout', bookingId),
+      bookingId,
+    );
   }
 }

@@ -3,6 +3,12 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import {
+  ALL_BOOKING_STATUSES,
+  BOOKING_STATUS_FILTER_OPTIONS,
+  toBookingStatusQuery,
+} from '@/lib/utils/booking-status-filter';
+import { isUuid } from '@/lib/utils/uuid';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -244,13 +250,14 @@ function useDebouncedValue(value: string, onSettled: () => void): string {
 function useBookingsOverviewPaging(searchParams: URLSearchParams) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTripId, setSelectedTripId] = useState<string>('');
+  const [selectedStatus, setSelectedStatus] = useState<string>(ALL_BOOKING_STATUSES);
   const [page, setPage] = useState(0);
   const debouncedSearchQuery = useDebouncedValue(searchQuery, () => setPage(0));
 
   // Initialize tripId from URL on mount
   useEffect(() => {
     const tripIdFromUrl = searchParams.get('tripId');
-    if (tripIdFromUrl) {
+    if (isUuid(tripIdFromUrl)) {
       setSelectedTripId(tripIdFromUrl);
       setPage(0);
     }
@@ -261,12 +268,19 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
     setPage(0);
   };
 
+  const selectStatus = (status: string) => {
+    setSelectedStatus(status);
+    setPage(0);
+  };
+
   return {
     searchQuery,
     setSearchQuery,
     debouncedSearchQuery,
     selectedTripId,
     selectTrip,
+    selectedStatus,
+    selectStatus,
     page,
     setPage,
   };
@@ -292,6 +306,8 @@ function BoekingenOverzichtContent() {
     debouncedSearchQuery,
     selectedTripId,
     selectTrip,
+    selectedStatus,
+    selectStatus,
     page,
     setPage,
   } = useBookingsOverviewPaging(searchParams);
@@ -307,6 +323,7 @@ function BoekingenOverzichtContent() {
     organizationId: user?.organization_id,
     search: debouncedSearchQuery,
     tripId: selectedTripId,
+    bookingStatus: toBookingStatusQuery(selectedStatus),
     page,
   });
 
@@ -345,6 +362,13 @@ function BoekingenOverzichtContent() {
                 })),
               ]}
               className="min-w-[200px]"
+            />
+
+            <SelectField
+              value={selectedStatus}
+              onChange={selectStatus}
+              options={BOOKING_STATUS_FILTER_OPTIONS}
+              className="min-w-[160px]"
             />
 
             {/* Search Bar */}

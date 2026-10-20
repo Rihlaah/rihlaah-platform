@@ -59,14 +59,14 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
           <button
             type="submit"
             disabled={state.loading}
-            className="w-full rounded-md bg-yellow-400 px-4 py-3 font-bold text-white transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="text-on-brand w-full rounded-md bg-yellow-400 px-4 py-3 font-bold transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             {state.loading ? 'Inloggen...' : 'Inloggen'}
           </button>
           <div className="text-center">
             <Link
               href="/forgot-password"
-              className="text-lg-custom text-gray-500 transition-colors hover:text-gray-700"
+              className="text-lg-custom text-muted-text transition-colors hover:text-gray-900"
             >
               Wachtwoord vergeten?
             </Link>

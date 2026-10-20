@@ -15,7 +15,7 @@ import BookingDetailPage from '@/app/dashboard/organisator/boekingen/[id]/page';
 // edge function will return) and asserts the fixed line renders, instead of
 // the pilgrim being priced as a default adult.
 
-const BOOKING_ID = 'bk-1';
+const BOOKING_ID = '33333333-3333-3333-3333-333333333333';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

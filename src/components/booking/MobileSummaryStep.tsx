@@ -6,8 +6,11 @@ import Image from 'next/image';
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
+import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
+import TermsHint from '@/components/booking/TermsHint';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
@@ -50,6 +53,8 @@ export interface MobileSummaryStepProps {
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   isSubmitting: boolean;
+  submitError?: string | null;
+  setSubmitError?: (value: string | null) => void;
   isFormValid: boolean;
   handleSubmit: (e: React.FormEvent) => void;
   setBookingStep: (step: 1 | 2) => void;
@@ -461,6 +466,28 @@ function SubmitButton({
   );
 }
 
+function SubmitErrorNotice({
+  submitError,
+  onRetry,
+  onDismiss,
+}: {
+  submitError?: string | null;
+  onRetry: (e: React.FormEvent) => void;
+  onDismiss: () => void;
+}) {
+  if (!submitError) {
+    return null;
+  }
+  return (
+    <BookingErrorAlert
+      className="mx-4 mt-4"
+      message={submitError}
+      onRetry={() => onRetry({ preventDefault: () => {} } as React.FormEvent)}
+      onDismiss={onDismiss}
+    />
+  );
+}
+
 function TermsAndSubmit({
   termsAccepted,
   setTermsAccepted,
@@ -506,6 +533,7 @@ function TermsAndSubmit({
         buttonColor={buttonColor}
         onClick={handleSubmit}
       />
+      <TermsHint termsAccepted={termsAccepted} />
     </div>
   );
 }
@@ -555,13 +583,16 @@ function createInputHandler(config: InputHandlerConfig) {
 // ---------------------------------------------------------------------------
 
 function getInputClassName(hasError: boolean): string {
-  return `w-full rounded-lg border-none p-3 text-sm focus:ring-1 ${hasError ? 'ring-2 ring-red-500' : ''}`;
+  return `w-full rounded-lg border-none p-3 text-sm text-gray-900 focus:ring-1 ${hasError ? 'ring-2 ring-red-500' : ''}`;
 }
 
 function getInputStyle(headerBackgroundColor: string, buttonColor?: string | null) {
   return buttonColor
-    ? { backgroundColor: headerBackgroundColor || '#F3F1EC', outlineColor: buttonColor }
-    : { backgroundColor: headerBackgroundColor || '#F3F1EC' };
+    ? {
+        backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC'),
+        outlineColor: buttonColor,
+      }
+    : { backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC') };
 }
 
 // ---------------------------------------------------------------------------
@@ -636,7 +667,7 @@ function CountryField({
         <label className="text-sm font-bold text-gray-700">Land</label>
         <div
           className={`relative w-full rounded-lg ${validationErrors.land ? 'ring-2 ring-red-500' : ''}`}
-          style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+          style={{ backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC') }}
         >
           <SearchableSelect
             options={COUNTRIES}
@@ -681,6 +712,11 @@ export default function MobileSummaryStep(props: MobileSummaryStepProps) {
         isFormValid={props.isFormValid}
         buttonColor={props.buttonColor}
         handleSubmit={props.handleSubmit}
+      />
+      <SubmitErrorNotice
+        submitError={props.submitError}
+        onRetry={props.handleSubmit}
+        onDismiss={() => props.setSubmitError?.(null)}
       />
     </>
   );
