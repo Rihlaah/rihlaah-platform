@@ -6,6 +6,11 @@ const LOADTEST_BYPASS_KEY = 'super-secret-loadtest-key';
 const LOADTEST_RAPID_CALL_COUNT = 25;
 
 const createBookingMock = vi.fn();
+const assertNoOpenBookingMock = vi.fn();
+
+vi.mock('@/lib/services/booking/open-booking-guard', () => ({
+  assertNoOpenBookingForEmail: assertNoOpenBookingMock,
+}));
 
 vi.mock('@/lib/services/booking/booking-create-service', () => ({
   createBooking: createBookingMock,
@@ -62,6 +67,7 @@ function uniqueIp(): string {
 beforeEach(() => {
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-secret');
   createBookingMock.mockReset();
+  assertNoOpenBookingMock.mockReset();
 });
 
 afterEach(() => {
@@ -114,6 +120,27 @@ describe('POST /api/booking/create', () => {
     expect(res.cookies.get('booking_result_proof')?.value).toBe(
       buildBookingResultCookieValue('bk-1'),
     );
+  });
+
+  // Card #400: a second open booking for the same e-mail and trip is refused.
+  it('returns 409 with the Dutch message and creates nothing when a booking is already open', async () => {
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+    assertNoOpenBookingMock.mockRejectedValue(
+      new BookingConflictError('Er staat al een boeking open voor dit e-mailadres en deze reis.'),
+    );
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(
+      'Er staat al een boeking open voor dit e-mailadres en deze reis.',
+    );
+    expect(createBookingMock).not.toHaveBeenCalled();
+    expect(assertNoOpenBookingMock).toHaveBeenCalledWith({
+      organizationId: VALID_ORG_ID,
+      tripId: VALID_TRIP_ID,
+      email: 'fatima@example.com',
+    });
   });
 
   it('returns 400 without calling createBooking when room_selection is empty', async () => {
