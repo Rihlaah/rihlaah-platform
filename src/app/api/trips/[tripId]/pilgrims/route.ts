@@ -2,9 +2,14 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
-import { addPilgrimToTrip } from '@/lib/services/trip/trip-pilgrim-link-service';
+import {
+  type AddPilgrimResult,
+  addPilgrimToTrip,
+} from '@/lib/services/trip/trip-pilgrim-link-service';
 
 import type { NextRequest } from 'next/server';
+
+const HTTP_CONFLICT = 409;
 
 // Must match the trip_pilgrims.room_type_booked CHECK constraint.
 const ALLOWED_ROOM_TYPES_BOOKED = ['1-persoons', '2-persoons', '3-persoons', '4-persoons'] as const;
@@ -15,6 +20,33 @@ function isValidRoomTypeBooked(
   return (
     typeof value === 'string' && (ALLOWED_ROOM_TYPES_BOOKED as readonly string[]).includes(value)
   );
+}
+
+function linkResultResponse(result: AddPilgrimResult, tripId: string): NextResponse {
+  if (result.authError) {
+    return NextResponse.json({ error: result.authError }, { status: result.authStatus ?? 401 });
+  }
+
+  if (result.notFoundError) {
+    return NextResponse.json({ error: result.notFoundError }, { status: 404 });
+  }
+
+  if (result.conflictError) {
+    return NextResponse.json({ error: result.conflictError }, { status: HTTP_CONFLICT });
+  }
+
+  if (result.dbError) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'api.trips.pilgrims.add.unhandled',
+      title: 'Unhandled error linking a pilgrim to a trip',
+      tripId,
+      context: { reason: 'db_error' },
+    });
+    return NextResponse.json({ error: result.dbError }, { status: 500 });
+  }
+
+  return NextResponse.json({ success: true, data: result.linkData });
 }
 
 export async function POST(
@@ -28,12 +60,12 @@ export async function POST(
     const { pilgrimId, roomTypeBooked } = body;
 
     if (!pilgrimId) {
-      return NextResponse.json({ error: 'pilgrimId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'pilgrimId is verplicht' }, { status: 400 });
     }
 
     if (!isValidRoomTypeBooked(roomTypeBooked)) {
       return NextResponse.json(
-        { error: 'roomTypeBooked must be one of 1-persoons, 2-persoons, 3-persoons, 4-persoons' },
+        { error: 'roomTypeBooked moet 1-persoons, 2-persoons, 3-persoons of 4-persoons zijn' },
         { status: 400 },
       );
     }
@@ -41,26 +73,7 @@ export async function POST(
     const authHeader = request.headers.get('authorization');
     const result = await addPilgrimToTrip({ authHeader, tripId, pilgrimId, roomTypeBooked });
 
-    if (result.authError) {
-      return NextResponse.json({ error: result.authError }, { status: result.authStatus ?? 401 });
-    }
-
-    if (result.notFoundError) {
-      return NextResponse.json({ error: result.notFoundError }, { status: 404 });
-    }
-
-    if (result.dbError) {
-      void sendAlert({
-        severity: 'P3',
-        eventKey: 'api.trips.pilgrims.add.unhandled',
-        title: 'Unhandled error linking a pilgrim to a trip',
-        tripId,
-        context: { reason: 'db_error' },
-      });
-      return NextResponse.json({ error: result.dbError }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true, data: result.linkData });
+    return linkResultResponse(result, tripId);
   } catch (error) {
     void sendAlert({
       severity: 'P3',

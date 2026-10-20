@@ -10,6 +10,7 @@ export interface AddPilgrimResult {
   authError?: string;
   authStatus?: number;
   notFoundError?: string;
+  conflictError?: string;
   validationError?: string;
   dbError?: string;
 }
@@ -38,7 +39,16 @@ async function pilgrimBelongsToOrg(pilgrimId: string, organizationId: string): P
   return !error && data?.organization_id === organizationId;
 }
 
-async function insertTripPilgrimLink(tripId: string, pilgrimId: string, roomTypeBooked: string) {
+const UNIQUE_VIOLATION_CODE = '23505';
+const ALREADY_LINKED_MESSAGE = 'Pelgrim is al gekoppeld aan deze reis';
+
+type InsertLinkOutcome = { linkData: Record<string, unknown> } | { alreadyLinked: true };
+
+async function insertTripPilgrimLink(
+  tripId: string,
+  pilgrimId: string,
+  roomTypeBooked: string,
+): Promise<InsertLinkOutcome> {
   const { data, error } = await getSupabaseAdmin()
     .from('trip_pilgrims')
     .insert({
@@ -50,11 +60,15 @@ async function insertTripPilgrimLink(tripId: string, pilgrimId: string, roomType
     .select()
     .single();
 
+  if (error?.code === UNIQUE_VIOLATION_CODE) {
+    return { alreadyLinked: true };
+  }
+
   if (error) {
     throw new Error(`Database error: ${error.message}`);
   }
 
-  return data;
+  return { linkData: data as Record<string, unknown> };
 }
 
 async function fetchPilgrimAuthUserId(pilgrimId: string): Promise<string | null> {
@@ -230,7 +244,7 @@ export async function addPilgrimToTrip(params: {
 
   const tripOrganizationId = await fetchTripOrganization(tripId);
   if (!tripOrganizationId) {
-    return { notFoundError: 'Trip not found' };
+    return { notFoundError: 'Reis niet gevonden' };
   }
 
   if (
@@ -249,12 +263,15 @@ export async function addPilgrimToTrip(params: {
   // The pilgrim must belong to the trip's org too — otherwise an authorized
   // organizer could link a pilgrim from another tenant into their own trip.
   if (!(await pilgrimBelongsToOrg(pilgrimId, tripOrganizationId))) {
-    return { notFoundError: 'Pilgrim not found' };
+    return { notFoundError: 'Pelgrim niet gevonden' };
   }
 
-  const linkData = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);
+  const outcome = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);
+  if ('alreadyLinked' in outcome) {
+    return { conflictError: ALREADY_LINKED_MESSAGE };
+  }
 
   await activateAfterLink({ pilgrimId, tripId, organizationId: tripOrganizationId });
 
-  return { linkData: linkData as Record<string, unknown> };
+  return { linkData: outcome.linkData };
 }
