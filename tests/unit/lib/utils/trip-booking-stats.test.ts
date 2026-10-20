@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 
+const TWO_BOOKINGS_REVENUE = 2000;
+const THREE_PILGRIMS = 3;
+
 const pilgrims = (count: number) => Array.from({ length: count }, () => ({}));
 
 const bookings = [
@@ -16,7 +19,7 @@ describe('summarizeConfirmedBookings', () => {
     const summary = summarizeConfirmedBookings(bookings);
     expect(summary.totalBookings).toBe(2);
     expect(summary.totalPilgrims).toBe(2);
-    expect(summary.totalRevenue).toBe(2000);
+    expect(summary.totalRevenue).toBe(TWO_BOOKINGS_REVENUE);
     expect(summary.countedBookings).toHaveLength(2);
   });
 
@@ -24,7 +27,7 @@ describe('summarizeConfirmedBookings', () => {
     const summary = summarizeConfirmedBookings([
       { booking_status: 'confirmed', total_amount: 10, pilgrims_count: 3 },
     ]);
-    expect(summary.totalPilgrims).toBe(3);
+    expect(summary.totalPilgrims).toBe(THREE_PILGRIMS);
   });
 
   it('is empty for no bookings', () => {
