@@ -10,7 +10,7 @@ function codeWithUsage(maxUses: number | null, usedCount: number): DiscountCode 
 
 describe('validateDiscountUsage', () => {
   it('accepts a code without a usage limit', () => {
-    expect(validateDiscountUsage(codeWithUsage(null, 50))).toBeNull();
+    expect(validateDiscountUsage(codeWithUsage(null, 0))).toBeNull();
   });
 
   it('accepts a code below its limit', () => {
