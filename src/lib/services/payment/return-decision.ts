@@ -21,10 +21,14 @@ export interface ReturnDecisionInput {
   bookingId: string;
   host: string | null;
   orgSlug: string | null | undefined;
+  // Proof for the result pages (card #396): they show a booking only to a
+  // caller that names one of its payments.
+  paymentId?: string;
 }
 
 export function buildReturnTargets(input: Omit<ReturnDecisionInput, 'result'>): ReturnTargets {
-  const query = `?booking_id=${encodeURIComponent(input.bookingId)}`;
+  const paymentQuery = input.paymentId ? `&payment_id=${encodeURIComponent(input.paymentId)}` : '';
+  const query = `?booking_id=${encodeURIComponent(input.bookingId)}${paymentQuery}`;
   const location = { host: input.host, orgSlug: input.orgSlug };
   return {
     successUrl: `${bookingResultPathFor({ ...location, page: 'success' })}${query}`,
