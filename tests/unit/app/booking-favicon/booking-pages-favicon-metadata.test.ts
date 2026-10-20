@@ -29,6 +29,13 @@ vi.mock('@/lib/services/booking/fetch-org-favicon', () => ({
   fetchOrgFavicon: (...args: unknown[]) => fetchOrgFaviconMock(...args),
 }));
 
+// Whether the request proves ownership of the booking is covered in
+// authorize-booking-result.test.ts; here the proof is a given.
+const authorizeMock = vi.fn(async (data: unknown) => data);
+vi.mock('@/lib/services/booking/authorize-booking-result', () => ({
+  authorizeBookingResult: (data: unknown) => authorizeMock(data),
+}));
+
 // Every query of these pages ends in maybeSingle()/single() on one table, so
 // a chainable fake that answers per table is enough.
 let rowsByTable: Record<string, unknown> = {};
@@ -92,6 +99,7 @@ function cancelPageMetadata() {
 beforeEach(() => {
   rowsByTable = { ...ROWS };
   fetchOrgFaviconMock.mockReset();
+  authorizeMock.mockClear();
 });
 
 describe.each([
@@ -143,5 +151,17 @@ describe('public booking page generateMetadata for the org-branded not-found pag
 
     expect(await bookingPageMetadata()).toEqual({});
     expect(fetchOrgFaviconMock).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  ['booking success page', successPageMetadata],
+  ['booking cancel page', cancelPageMetadata],
+])('%s generateMetadata without proof of the booking (card #396)', (_page, generateMetadata) => {
+  it('leaks neither the trip name nor the org favicon', async () => {
+    authorizeMock.mockResolvedValueOnce(null);
+    fetchOrgFaviconMock.mockResolvedValue('/favicons/demo-travels.svg');
+
+    expect(await generateMetadata()).toEqual({});
   });
 });

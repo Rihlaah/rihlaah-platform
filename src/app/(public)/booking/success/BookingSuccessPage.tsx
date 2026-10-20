@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { authorizeBookingResult } from '@/lib/services/booking/authorize-booking-result';
 import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
@@ -40,6 +41,7 @@ interface PageProps {
     booking?: string;
     session_id?: string;
     token?: string;
+    payment_id?: string;
     method?: string;
     checkout_template?: string;
   }>;
@@ -196,9 +198,23 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
   };
 }
 
+async function loadAuthorizedBookingData(
+  bookingId: string,
+  sessionId: string | undefined,
+  token: string | undefined,
+  paymentId: string | undefined,
+): Promise<BookingData | null> {
+  return authorizeBookingResult(await loadBookingData(bookingId), {
+    sessionId,
+    token,
+    paymentId,
+  });
+}
+
 // Read-only, so generateMetadata and the page body can share one lookup;
-// React's cache() keeps it to a single set of queries per request.
-const fetchBookingData = cache(loadBookingData);
+// React's cache() keeps it to a single set of queries per request. A booking
+// without proof reads like an unknown one (card #396).
+const fetchBookingData = cache(loadAuthorizedBookingData);
 
 async function handleCashPaymentEmail(bookingId: string, organizationId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
@@ -432,7 +448,12 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     return {};
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(
+    bookingId,
+    params.session_id,
+    params.token,
+    params.payment_id,
+  );
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
@@ -445,7 +466,12 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(
+    bookingId,
+    params.session_id,
+    params.token,
+    params.payment_id,
+  );
 
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;

@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { authorizeBookingResult } from '@/lib/services/booking/authorize-booking-result';
 import {
   buildTripPackageDescription,
   resolveAmountDue,
@@ -48,6 +49,9 @@ const roboto = Roboto({
 interface PageProps {
   searchParams: Promise<{
     booking_id?: string;
+    session_id?: string;
+    token?: string;
+    payment_id?: string;
     checkout_template?: string;
   }>;
 }
@@ -237,20 +241,40 @@ async function loadBookingData(bookingId: string) {
   };
 }
 
+async function loadAuthorizedBookingData(
+  bookingId: string,
+  sessionId: string | undefined,
+  token: string | undefined,
+  paymentId: string | undefined,
+) {
+  return authorizeBookingResult(await loadBookingData(bookingId), {
+    sessionId,
+    token,
+    paymentId,
+  });
+}
+
 // Read-only, so generateMetadata and the page body can share one lookup;
-// React's cache() keeps it to a single set of queries per request.
-const fetchBookingData = cache(loadBookingData);
+// React's cache() keeps it to a single set of queries per request. A booking
+// without proof reads like an unknown one (card #396).
+const fetchBookingData = cache(loadAuthorizedBookingData);
 
 // A missing or unknown booking renders BookingNotFound; empty metadata there
 // keeps the root layout's "Rihlaah" title instead of a half-built one.
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
-  const bookingId = (await searchParams).booking_id;
+  const params = await searchParams;
+  const bookingId = params.booking_id;
 
   if (!bookingId) {
     return {};
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(
+    bookingId,
+    params.session_id,
+    params.token,
+    params.payment_id,
+  );
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
@@ -263,7 +287,12 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(
+    bookingId,
+    params.session_id,
+    params.token,
+    params.payment_id,
+  );
 
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
