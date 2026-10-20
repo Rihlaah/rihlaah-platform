@@ -481,6 +481,19 @@ async function createOrRetryPendingBooking(
   return pendingBooking.current.bookingId;
 }
 
+const HTTP_SERVER_ERROR = 500;
+const CHECKOUT_FAILED_MESSAGE = 'Het starten van de betaling is mislukt. Probeer het opnieuw.';
+const UNEXPECTED_ERROR_MESSAGE = 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
+
+// A fetch that never reached the server throws a TypeError with an English
+// browser message; show Dutch copy for that instead.
+function describeSubmitError(error: unknown): string {
+  if (error instanceof Error && !(error instanceof TypeError)) {
+    return error.message;
+  }
+  return UNEXPECTED_ERROR_MESSAGE;
+}
+
 async function submitBookingAndRedirect(config: {
   bookingData: ReturnType<typeof buildBookingData>;
   pendingBooking: React.MutableRefObject<PendingBooking | null>;
@@ -510,6 +523,9 @@ async function submitBookingAndRedirect(config: {
     body: JSON.stringify({ payment_method: config.paymentRegulation }),
   });
 
+  if (checkoutResponse.status >= HTTP_SERVER_ERROR) {
+    throw new Error(CHECKOUT_FAILED_MESSAGE);
+  }
   if (!checkoutResponse.ok) {
     const errorData = await checkoutResponse.json().catch(() => ({}));
     throw new Error(errorData.error || 'Fout bij initiëren van betaling');
@@ -542,6 +558,7 @@ function useFormFields() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   return {
     aanhef,
@@ -572,6 +589,8 @@ function useFormFields() {
     setValidationErrors,
     isSubmitting,
     setIsSubmitting,
+    submitError,
+    setSubmitError,
   };
 }
 
@@ -1014,6 +1033,7 @@ function useBookingSubmitHandler(config: {
 
   return async (e: React.FormEvent) => {
     e.preventDefault();
+    form.setSubmitError(null);
     form.setIsSubmitting(true);
     form.setValidationErrors({});
 
@@ -1088,7 +1108,7 @@ async function processBookingSubmission(params: {
       orgSlug: params.orgSlug,
     });
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden');
+    form.setSubmitError(describeSubmitError(error));
     form.setIsSubmitting(false);
   }
 }

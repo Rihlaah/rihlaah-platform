@@ -8,6 +8,7 @@ import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 import { COUNTRIES } from '@/lib/constants/countries';
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import TermsHint from '@/components/booking/TermsHint';
 import SearchableSelect from '@/components/forms/SearchableSelect';
@@ -52,6 +53,8 @@ export interface MobileSummaryStepProps {
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   isSubmitting: boolean;
+  submitError?: string | null;
+  setSubmitError?: (value: string | null) => void;
   isFormValid: boolean;
   handleSubmit: (e: React.FormEvent) => void;
   setBookingStep: (step: 1 | 2) => void;
@@ -463,6 +466,28 @@ function SubmitButton({
   );
 }
 
+function SubmitErrorNotice({
+  submitError,
+  onRetry,
+  onDismiss,
+}: {
+  submitError?: string | null;
+  onRetry: (e: React.FormEvent) => void;
+  onDismiss: () => void;
+}) {
+  if (!submitError) {
+    return null;
+  }
+  return (
+    <BookingErrorAlert
+      className="mx-4 mt-4"
+      message={submitError}
+      onRetry={() => onRetry({ preventDefault: () => {} } as React.FormEvent)}
+      onDismiss={onDismiss}
+    />
+  );
+}
+
 function TermsAndSubmit({
   termsAccepted,
   setTermsAccepted,
@@ -687,6 +712,11 @@ export default function MobileSummaryStep(props: MobileSummaryStepProps) {
         isFormValid={props.isFormValid}
         buttonColor={props.buttonColor}
         handleSubmit={props.handleSubmit}
+      />
+      <SubmitErrorNotice
+        submitError={props.submitError}
+        onRetry={props.handleSubmit}
+        onDismiss={() => props.setSubmitError?.(null)}
       />
     </>
   );

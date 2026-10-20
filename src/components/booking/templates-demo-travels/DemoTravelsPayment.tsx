@@ -11,6 +11,7 @@ import {
   listEnabledPaymentMethodOptions,
   ONLINE_PAYMENT_UNAVAILABLE_MESSAGE,
 } from '@/lib/utils/payment-method-options';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 
 import { DTS_COLORS, DTS_FONT_SIZES } from './DemoTravelsTheme';
 import {
@@ -33,6 +34,8 @@ export interface DemoTravelsPaymentProps {
   termsError?: string;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
@@ -75,6 +78,13 @@ function TermsAndSubmit(props: DemoTravelsPaymentProps & { hasMethods: boolean }
         {props.isBooking && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
         {props.isBooking ? 'Verwerken...' : 'Boeken'}
       </PrimaryBlockButton>
+      {props.bookingError && props.onDismissBookingError && (
+        <BookingErrorAlert
+          message={props.bookingError}
+          onRetry={props.onBook}
+          onDismiss={props.onDismissBookingError}
+        />
+      )}
     </div>
   );
 }
