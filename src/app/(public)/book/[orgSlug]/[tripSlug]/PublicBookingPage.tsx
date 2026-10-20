@@ -980,6 +980,10 @@ async function resolveBookingPageData(
   return { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo };
 }
 
+function resolveWelcomeText(orgSettings: OrgSettings | null): string | null {
+  return orgSettings?.welcome_text ?? null;
+}
+
 // An unresolvable organization or trip renders BookingNotFound; returning empty
 // metadata there leaves the root layout's "Rihlaah" title in place rather than
 // emitting a half-built title.
@@ -1066,21 +1070,23 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     templateOverride,
   });
 
+  const defaultPageContent = (
+    <BookingPageLayout
+      branding={branding}
+      organizationName={organizationName}
+      organizationData={organizationData}
+      bookingViewProps={bookingViewProps}
+    />
+  );
+
   return (
     <BookingPageWithAnalytics
       analyticsConfig={analyticsConfig}
       cspNonce={cspNonce}
       pageContent={
         <>
-          <BookingWelcomeText text={orgSettings?.welcome_text} />
-          {customCheckoutPage ?? (
-            <BookingPageLayout
-              branding={branding}
-              organizationName={organizationName}
-              organizationData={organizationData}
-              bookingViewProps={bookingViewProps}
-            />
-          )}
+          <BookingWelcomeText text={resolveWelcomeText(orgSettings)} />
+          {customCheckoutPage ?? defaultPageContent}
         </>
       }
     />
