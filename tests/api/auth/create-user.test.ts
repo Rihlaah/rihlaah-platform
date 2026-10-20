@@ -157,3 +157,23 @@ describe('POST /api/auth/create-user — happy path', () => {
     expect(createAuthUserMock).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/auth/create-user — users in several organisations', () => {
+  it('returns the existing auth user so one account can serve several organisations', async () => {
+    createAuthUserMock.mockResolvedValue({
+      success: true,
+      userId: 'auth-shared',
+      wasAlreadyCreated: true,
+    });
+    const { POST } = await import('@/app/api/auth/create-user/route');
+
+    const response = await POST(makeRequest(nextScenarioIp(), { email: 'shared@example.com' }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      success: true,
+      userId: 'auth-shared',
+      wasAlreadyCreated: true,
+    });
+  });
+});
