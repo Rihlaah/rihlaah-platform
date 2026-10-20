@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { toast } from 'sonner';
 
+import { getImportStatusLabel } from '@/lib/utils/import-status-label';
 import { useImportBookings } from '@/hooks/queries/useBookings';
 
 interface ImportedBookingResultDto {
@@ -159,7 +160,7 @@ function ReportSummary({ report }: { report: ImportReportDto }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800">
       <div>
-        Status: <strong>{report.status}</strong>
+        Status: <strong>{getImportStatusLabel(report.status)}</strong>
       </div>
       <div>
         Rijen: {report.totalRows} · Boekingen: {report.totalGroups}
@@ -342,7 +343,7 @@ function useBookingImport(onImportComplete: () => void) {
       const result = (await importMutation.mutateAsync({ file, dryRun })) as ImportOutcomeDto;
       setOutcome(result);
       if (result.report.status === 'succeeded' || result.report.status === 'partial') {
-        toast.success(`Import voltooid: ${result.report.status}`);
+        toast.success(`Import voltooid: ${getImportStatusLabel(result.report.status)}`);
         onImportComplete();
       } else if (result.report.status === 'failed') {
         toast.error('Import mislukt');
