@@ -23,9 +23,12 @@ function extractClientIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
 }
 
-function reportIfUnhandled(response: NextResponse): NextResponse {
+// Awaited: on Vercel the function is frozen once the response is returned, so a
+// fire-and-forget alert never leaves the server. sendAlert times out after 10 s
+// and logs its own failures, so awaiting it cannot break the response.
+async function reportIfUnhandled(response: NextResponse): Promise<NextResponse> {
   if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
-    void sendAlert({
+    await sendAlert({
       severity: 'P1',
       eventKey: 'api.booking.create.unhandled',
       title: 'Unhandled error creating a booking',
@@ -70,6 +73,6 @@ export async function POST(req: NextRequest) {
     const result = await createBooking(validation.data);
     return withBookingResultCookie(NextResponse.json(result), result.booking.id);
   } catch (error) {
-    return reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
+    return await reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
   }
 }
