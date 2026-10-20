@@ -18,12 +18,18 @@ const DOCUMENT_CONFIG: FileValidationConfig = {
 };
 const IMAGE_CONFIG: FileValidationConfig = { ...DOCUMENT_CONFIG, allowedTypes: IMAGE_TYPES };
 
-function fileFromBytes(bytes: number[], type: string, name = 'bestand'): File {
-  return new File([new Uint8Array(bytes)], name, { type });
+const DEFAULT_PADDED_LENGTH = 64;
+
+function fileFromBytes(bytes: Uint8Array, type: string, name = 'bestand'): File {
+  return new File([bytes], name, { type });
 }
 
-function padded(signature: number[], totalLength = 64): number[] {
-  return [...signature, ...new Array(totalLength - signature.length).fill(0)];
+/** Builds file content that starts with the given hex signature, zero padded to a length. */
+function padded(signatureHex: string, totalLength = DEFAULT_PADDED_LENGTH): Uint8Array {
+  const bytes = new Uint8Array(totalLength);
+  const signature = Buffer.from(signatureHex, 'hex');
+  bytes.set(signature);
+  return bytes;
 }
 
 async function rejectionOf(
@@ -38,14 +44,14 @@ async function rejectionOf(
 
 describe('assertValidUploadFile', () => {
   it('refuses an empty file with the empty-file message', async () => {
-    const error = await rejectionOf(fileFromBytes([], 'application/pdf'));
+    const error = await rejectionOf(fileFromBytes(new Uint8Array(0), 'application/pdf'));
 
     expect(error).toBeInstanceOf(UploadValidationError);
     expect((error as Error).message).toBe('Het bestand is leeg');
   });
 
   it('refuses a claimed PDF whose bytes are an executable', async () => {
-    const error = await rejectionOf(fileFromBytes(padded([0x4d, 0x5a]), 'application/pdf'));
+    const error = await rejectionOf(fileFromBytes(padded('4d5a'), 'application/pdf'));
 
     expect(error).toBeInstanceOf(UploadValidationError);
     expect((error as Error).message).toBe(
@@ -54,13 +60,13 @@ describe('assertValidUploadFile', () => {
   });
 
   it('refuses a wrong claimed type with the configured type message', async () => {
-    const error = await rejectionOf(fileFromBytes(padded([0x68, 0x69]), 'text/plain'));
+    const error = await rejectionOf(fileFromBytes(padded('6869'), 'text/plain'));
 
     expect((error as Error).message).toBe(DOCUMENT_CONFIG.typeErrorMessage);
   });
 
   it('refuses a claimed PNG whose bytes are a PDF', async () => {
-    const pdfBytes = padded([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    const pdfBytes = padded('255044462d');
 
     const error = await rejectionOf(fileFromBytes(pdfBytes, 'image/png'), IMAGE_CONFIG);
 
@@ -68,20 +74,16 @@ describe('assertValidUploadFile', () => {
   });
 
   it.each([
-    ['PDF', [0x25, 0x50, 0x44, 0x46, 0x2d], 'application/pdf'],
-    ['JPEG', [0xff, 0xd8, 0xff, 0xe0], 'image/jpeg'],
-    ['PNG', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'image/png'],
-    ['WebP', [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50], 'image/webp'],
+    ['PDF', '255044462d', 'application/pdf'],
+    ['JPEG', 'ffd8ffe0', 'image/jpeg'],
+    ['PNG', '89504e470d0a1a0a', 'image/png'],
+    ['WebP', '524946460000000057454250', 'image/webp'],
     [
       'docx (zip container)',
-      [0x50, 0x4b, 0x03, 0x04],
+      '504b0304',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ],
-    [
-      'legacy doc (OLE container)',
-      [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1],
-      'application/msword',
-    ],
+    ['legacy doc (OLE container)', 'd0cf11e0a1b11ae1', 'application/msword'],
   ])('accepts a real %s', async (_label, signature, type) => {
     await expect(
       assertValidUploadFile(fileFromBytes(padded(signature), type), DOCUMENT_CONFIG),
@@ -89,7 +91,7 @@ describe('assertValidUploadFile', () => {
   });
 
   it('accepts HEIC bytes when the configuration allows image/heic', async () => {
-    const heicBytes = padded([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
+    const heicBytes = padded('000000186674797068656963');
     const config = { ...DOCUMENT_CONFIG, allowedTypes: ['image/heic'] };
 
     await expect(
@@ -98,10 +100,7 @@ describe('assertValidUploadFile', () => {
   });
 
   it('refuses a file over the size limit', async () => {
-    const oversized = fileFromBytes(
-      padded([0x25, 0x50, 0x44, 0x46, 0x2d], FIVE_MB + 1),
-      'application/pdf',
-    );
+    const oversized = fileFromBytes(padded('255044462d', FIVE_MB + 1), 'application/pdf');
 
     const error = await rejectionOf(oversized);
 
