@@ -4,6 +4,11 @@ import { useState } from 'react';
 
 import { toast } from 'sonner';
 
+import {
+  buildDiscountStatusBadge,
+  type DiscountStatusBadge,
+  formatDiscountCodeDate,
+} from '@/lib/helpers/discount-code-display';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -19,47 +24,6 @@ import { useTripSummaries } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
-
-interface StatusBadge {
-  label: string;
-  color: string;
-}
-
-function normalizeToStartOfDay(date: Date): Date {
-  const normalized = new Date(date);
-  normalized.setHours(0, 0, 0, 0);
-  return normalized;
-}
-
-function buildStatusBadge(code: DiscountCodeWithTrips, now: Date): StatusBadge {
-  const startsAt = code.starts_at ? normalizeToStartOfDay(new Date(code.starts_at)) : null;
-  const expiresAt = code.expires_at ? normalizeToStartOfDay(new Date(code.expires_at)) : null;
-
-  if (code.is_active === false) {
-    return { label: 'Gedeactiveerd', color: 'bg-gray-200 text-gray-700' };
-  }
-  if (expiresAt && now > expiresAt) {
-    return { label: 'Expired', color: 'bg-gray-100 text-gray-800' };
-  }
-  if (code.max_uses !== null && code.used_count >= code.max_uses) {
-    return { label: 'Limiet bereikt', color: 'bg-red-100 text-red-800' };
-  }
-  if (startsAt && now < startsAt) {
-    return { label: 'Ingepland', color: 'bg-blue-100 text-blue-800' };
-  }
-  return { label: 'Actief', color: 'bg-green-100 text-green-800' };
-}
-
-function formatDate(dateString: string | null): string {
-  if (!dateString) {
-    return '-';
-  }
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  });
-}
 
 function formatDiscount(code: DiscountCodeWithTrips): string {
   if (code.discount_type === 'fixed') {
@@ -84,7 +48,7 @@ function calculateTotalSaved(code: DiscountCodeWithTrips): number | null {
 }
 
 function buildColumns(
-  getStatusBadge: (code: DiscountCodeWithTrips) => StatusBadge,
+  getStatusBadge: (code: DiscountCodeWithTrips) => DiscountStatusBadge,
 ): Column<DiscountCodeWithTrips>[] {
   return [
     {
@@ -155,7 +119,7 @@ function buildColumns(
         if (code.starts_at || code.expires_at) {
           return (
             <span>
-              {formatDate(code.starts_at)} - {formatDate(code.expires_at)}
+              {formatDiscountCodeDate(code.starts_at)} - {formatDiscountCodeDate(code.expires_at)}
             </span>
           );
         }
@@ -439,7 +403,7 @@ export default function KortingscodesPage() {
 
   const getStatusBadge = (code: DiscountCodeWithTrips): StatusBadge => {
     const now = normalizeToStartOfDay(new Date());
-    return buildStatusBadge(code, now);
+    return buildDiscountStatusBadge(code, now);
   };
 
   const filteredCodes = filterCodesBySearch(discountCodes, searchTerm);
