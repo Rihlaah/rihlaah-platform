@@ -4,7 +4,11 @@ import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
-import { authorizeBookingResult } from '@/lib/services/booking/authorize-booking-result';
+import {
+  authorizeBookingResult,
+  parseBookingResultQuery,
+  serializeBookingResultQuery,
+} from '@/lib/services/booking/authorize-booking-result';
 import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
@@ -199,17 +203,22 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
   };
 }
 
+function resultQueryOf(params: Awaited<PageProps['searchParams']>): string {
+  return serializeBookingResultQuery({
+    sessionId: params.session_id,
+    token: params.token,
+    paymentId: params.payment_id,
+  });
+}
+
 async function loadAuthorizedBookingData(
   bookingId: string,
-  sessionId: string | undefined,
-  token: string | undefined,
-  paymentId: string | undefined,
+  serializedQuery: string,
 ): Promise<BookingData | null> {
-  return authorizeBookingResult(await loadBookingData(bookingId), {
-    sessionId,
-    token,
-    paymentId,
-  });
+  return authorizeBookingResult(
+    await loadBookingData(bookingId),
+    parseBookingResultQuery(serializedQuery),
+  );
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -449,12 +458,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     return {};
   }
 
-  const data = await fetchBookingData(
-    bookingId,
-    params.session_id,
-    params.token,
-    params.payment_id,
-  );
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
@@ -467,12 +471,7 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const data = await fetchBookingData(
-    bookingId,
-    params.session_id,
-    params.token,
-    params.payment_id,
-  );
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
 
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;

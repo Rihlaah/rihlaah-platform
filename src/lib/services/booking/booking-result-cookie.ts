@@ -5,7 +5,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 // browser a signed cookie naming the booking it just created (card #396).
 
 export const BOOKING_RESULT_COOKIE = 'booking_result_proof';
-export const BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24;
+const SECONDS_PER_DAY = 86_400;
+export const BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS = SECONDS_PER_DAY;
 
 function signBookingId(bookingId: string): string {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;

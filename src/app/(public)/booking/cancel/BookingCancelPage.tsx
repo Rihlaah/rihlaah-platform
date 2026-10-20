@@ -4,7 +4,11 @@ import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
-import { authorizeBookingResult } from '@/lib/services/booking/authorize-booking-result';
+import {
+  authorizeBookingResult,
+  parseBookingResultQuery,
+  serializeBookingResultQuery,
+} from '@/lib/services/booking/authorize-booking-result';
 import {
   buildTripPackageDescription,
   resolveAmountDue,
@@ -242,17 +246,19 @@ async function loadBookingData(bookingId: string) {
   };
 }
 
-async function loadAuthorizedBookingData(
-  bookingId: string,
-  sessionId: string | undefined,
-  token: string | undefined,
-  paymentId: string | undefined,
-) {
-  return authorizeBookingResult(await loadBookingData(bookingId), {
-    sessionId,
-    token,
-    paymentId,
+function resultQueryOf(params: Awaited<PageProps['searchParams']>): string {
+  return serializeBookingResultQuery({
+    sessionId: params.session_id,
+    token: params.token,
+    paymentId: params.payment_id,
   });
+}
+
+async function loadAuthorizedBookingData(bookingId: string, serializedQuery: string) {
+  return authorizeBookingResult(
+    await loadBookingData(bookingId),
+    parseBookingResultQuery(serializedQuery),
+  );
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -270,12 +276,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     return {};
   }
 
-  const data = await fetchBookingData(
-    bookingId,
-    params.session_id,
-    params.token,
-    params.payment_id,
-  );
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
@@ -288,12 +289,7 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const data = await fetchBookingData(
-    bookingId,
-    params.session_id,
-    params.token,
-    params.payment_id,
-  );
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
 
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;

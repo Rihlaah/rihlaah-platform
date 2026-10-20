@@ -32,7 +32,8 @@ vi.mock('@/lib/services/booking/fetch-org-favicon', () => ({
 // Whether the request proves ownership of the booking is covered in
 // authorize-booking-result.test.ts; here the proof is a given.
 const authorizeMock = vi.fn(async (data: unknown) => data);
-vi.mock('@/lib/services/booking/authorize-booking-result', () => ({
+vi.mock('@/lib/services/booking/authorize-booking-result', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   authorizeBookingResult: (data: unknown) => authorizeMock(data),
 }));
 

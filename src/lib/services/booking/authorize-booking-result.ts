@@ -26,3 +26,13 @@ export async function authorizeBookingResult<T extends { booking: BookingResultS
   const allowed = await hasBookingResultAccess(data.booking, { ...query, cookie });
   return allowed ? data : null;
 }
+
+// React's cache() dedupes on primitive arguments only, so the pages pass the
+// proof query as one string.
+export function serializeBookingResultQuery(query: BookingResultQuery): string {
+  return JSON.stringify(query);
+}
+
+export function parseBookingResultQuery(serialized: string): BookingResultQuery {
+  return JSON.parse(serialized) as BookingResultQuery;
+}
