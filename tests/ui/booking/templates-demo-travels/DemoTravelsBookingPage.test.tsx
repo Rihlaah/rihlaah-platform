@@ -202,6 +202,35 @@ describe('DemoTravelsBookingPage', () => {
     expect(trackEvent).toHaveBeenCalledWith('purchase_attempt', { method: 'ideal' });
   });
 
+  it('shows a persistent Dutch error with a retry when the checkout fails (card #319)', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ booking: { id: 'booking-1' } }))
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: () => Promise.resolve({ error: 'Internal server error' }),
+      } as Response)
+      .mockResolvedValueOnce(jsonResponse({ url: 'https://checkout.stripe.test/s2' }));
+    render(<DemoTravelsBookingPage {...baseProps} />);
+    await completeStepOne();
+    await fillMainBooker();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Ik ga akkoord met de algemene voorwaarden.' }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Het starten van de betaling is mislukt');
+    expect(alert).not.toHaveTextContent('Internal server error');
+    expect(screen.getByRole('button', { name: 'Boeken' })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw proberen' }));
+
+    await waitFor(() => expect(window.location.href).toBe('https://checkout.stripe.test/s2'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('shows the sold-out notice and no way to continue', () => {
     render(<DemoTravelsBookingPage {...baseProps} isSoldOut />);
 
