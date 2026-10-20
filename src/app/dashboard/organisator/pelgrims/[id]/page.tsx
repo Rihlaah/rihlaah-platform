@@ -2924,10 +2924,12 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const handleTriggerDocumentUpload = () => {
     const fileInput = document.getElementById('documentFile') as HTMLInputElement;
-    if (fileInput?.files?.[0]) {
-      const event = { target: fileInput } as React.ChangeEvent<HTMLInputElement>;
-      void handleDocumentUpload(event);
+    if (!fileInput?.files?.[0]) {
+      setError('Kies eerst een bestand');
+      return;
     }
+    const event = { target: fileInput } as React.ChangeEvent<HTMLInputElement>;
+    void handleDocumentUpload(event);
   };
 
   const handleDocumentOverwrite = async (
