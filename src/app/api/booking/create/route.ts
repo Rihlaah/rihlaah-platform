@@ -7,6 +7,7 @@ import { rateLimit } from '@/lib/helpers/rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import { assertNoOpenBookingForEmail } from '@/lib/services/booking/open-booking-guard';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -44,6 +45,12 @@ export async function POST(req: NextRequest) {
       return validation.response;
     }
 
+    const { main_booker: booker } = validation.data;
+    await assertNoOpenBookingForEmail({
+      organizationId: validation.data.organization_id,
+      tripId: validation.data.trip_id,
+      email: booker.emailadres || booker.email || '',
+    });
     const result = await createBooking(validation.data);
     return NextResponse.json(result);
   } catch (error) {
