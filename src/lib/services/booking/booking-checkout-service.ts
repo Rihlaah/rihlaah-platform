@@ -58,7 +58,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   });
 
   const customerEmail = await fetchMainBookerEmail(params.bookingId);
-  await generateCompletionToken(params.bookingId);
+  const completionToken = await generateCompletionToken(params.bookingId);
 
   const checkoutInput: ProcessorCheckoutInput = {
     booking,
@@ -67,6 +67,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
     customerEmail,
     returnBaseUrl: bookingReturnBaseFor(params.bookingHost, organization.slug) ?? params.baseUrl,
     paymentMethod: params.paymentMethod,
+    completionToken,
   };
 
   return processor === 'mollie'
@@ -155,9 +156,12 @@ async function fetchMainBookerEmail(bookingId: string): Promise<string | null> {
   return data?.email || null;
 }
 
-async function generateCompletionToken(bookingId: string): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  await supabase.rpc('rpc_generate_booking_completion_token', {
+// The RPC returns a one-row table; null when it failed, so the cancel URL
+// falls back to the cookie and session proofs.
+async function generateCompletionToken(bookingId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin().rpc('rpc_generate_booking_completion_token', {
     p_booking_id: bookingId,
   });
+  const row = (Array.isArray(data) ? data[0] : data) as { token?: string } | null | undefined;
+  return row?.token ?? null;
 }

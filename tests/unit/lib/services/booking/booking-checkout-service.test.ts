@@ -270,6 +270,7 @@ describe('processCheckout Stripe snapshot (card #307)', () => {
   // Card #396: the cancel page shows the summary in any browser when the URL
   // carries the completion token.
   it('falls back to a token-less cancel_url when no token could be generated', async () => {
+    rpcMock.mockImplementation(async () => ({ data: null, error: null }));
     const { processCheckout } = await importService();
 
     await processCheckout({
