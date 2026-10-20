@@ -16,8 +16,17 @@ const HTTP_CONFLICT = 409;
 const OTHER_ORGANIZATION_MESSAGE = 'Dit e-mailadres is al in gebruik bij een andere organisatie.';
 
 // Never hand an organizer the id of an account that lives outside their organization.
-async function isForeignAccount(userId: string | undefined, organizationId: string) {
-  return userId ? isAuthUserOutsideOrganization(userId, organizationId) : false;
+async function refuseForeignAccount(
+  result: { userId?: string; wasAlreadyCreated?: boolean },
+  organizationId: string,
+): Promise<NextResponse | null> {
+  if (!result.wasAlreadyCreated || !result.userId) {
+    return null;
+  }
+  if (!(await isAuthUserOutsideOrganization(result.userId, organizationId))) {
+    return null;
+  }
+  return NextResponse.json({ error: OTHER_ORGANIZATION_MESSAGE }, { status: HTTP_CONFLICT });
 }
 
 export async function POST(request: NextRequest) {
@@ -46,11 +55,9 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (
-      result.wasAlreadyCreated &&
-      (await isForeignAccount(result.userId, caller.organizationId))
-    ) {
-      return NextResponse.json({ error: OTHER_ORGANIZATION_MESSAGE }, { status: HTTP_CONFLICT });
+    const refusal = await refuseForeignAccount(result, caller.organizationId);
+    if (refusal) {
+      return refusal;
     }
 
     return NextResponse.json({
