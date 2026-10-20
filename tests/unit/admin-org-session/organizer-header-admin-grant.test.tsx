@@ -124,6 +124,27 @@ describe('OrganizerHeader admin grant (card #281)', () => {
     expect(assign).toHaveBeenCalledWith('/select-organization');
   });
 
+  it('the banner "Act-as beëindigen" button ends the grant and navigates to the picker', async () => {
+    getUserDataMock.mockResolvedValue({ role: ['organizer'], admin_grant: ADMIN_GRANT });
+    const assign = mockLocationAssign();
+
+    render(<OrganizerHeader />);
+    await waitFor(() => expect(getUserDataMock).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole('button', { name: 'Act-as beëindigen' }));
+
+    await waitFor(() => expect(endAdminGrantMock).toHaveBeenCalled());
+    expect(clearCurrentOrganizationIdMock).toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith('/select-organization');
+  });
+
+  it('shows no "Act-as beëindigen" button without an admin grant', async () => {
+    getUserDataMock.mockResolvedValue({ role: ['organizer'] });
+
+    await openUserMenu();
+
+    expect(screen.queryByRole('button', { name: 'Act-as beëindigen' })).not.toBeInTheDocument();
+  });
+
   it('signing out with an admin grant ends the grant, clears the org id, then signs out', async () => {
     getUserDataMock.mockResolvedValue({ role: ['organizer'], admin_grant: ADMIN_GRANT });
 
