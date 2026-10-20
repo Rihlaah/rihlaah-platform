@@ -18,7 +18,11 @@ const HTTP_CONFLICT = 409;
 const HTTP_INTERNAL_SERVER_ERROR = 500;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 
-export function mapBookingErrorToResponse(error: unknown, context: string): NextResponse {
+export function mapBookingErrorToResponse(
+  error: unknown,
+  context: string,
+  bookingId?: string,
+): NextResponse {
   if (error instanceof BookingValidationError) {
     return NextResponse.json({ error: error.message }, { status: HTTP_BAD_REQUEST });
   }
@@ -40,5 +44,5 @@ export function mapBookingErrorToResponse(error: unknown, context: string): Next
   if (error instanceof BookingRpcError) {
     return NextResponse.json({ error: error.message }, { status: HTTP_INTERNAL_SERVER_ERROR });
   }
-  return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, { error, context });
+  return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, { error, context, bookingId });
 }
