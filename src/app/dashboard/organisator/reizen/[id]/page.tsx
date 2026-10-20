@@ -36,6 +36,7 @@ import {
   withPlaceholderOption,
 } from '@/lib/utils/flight-options';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
@@ -832,34 +833,9 @@ export default function TripDetailPage() {
         return;
       }
 
-      // Filter out cancelled bookings for counting
-      const nonCancelledBookings = allBookings.filter(
-        (booking) =>
-          (booking.booking_status as string) !== 'cancelled' &&
-          (booking.booking_status as string) !== 'cancelled',
-      );
-
-      // Calculate statistics
-      const totalBookings = nonCancelledBookings.length;
-
-      // Count actual pilgrims from booking_pilgrims relationship
-      let totalPilgrims = 0;
-      nonCancelledBookings.forEach((booking) => {
-        if (booking.booking_pilgrims && Array.isArray(booking.booking_pilgrims)) {
-          totalPilgrims += booking.booking_pilgrims.length;
-        } else {
-          // Fallback to pilgrims_count if booking_pilgrims is not loaded
-          totalPilgrims += booking.pilgrims_count || 0;
-        }
-      });
-
-      // Calculate total revenue
-      let totalRevenue = 0;
-
-      // Add revenue from non-cancelled bookings
-      nonCancelledBookings.forEach((booking) => {
-        totalRevenue += Number(booking.total_amount) || 0;
-      });
+      // Statistics count confirmed bookings only, matching the pilgrim header.
+      const summary = summarizeConfirmedBookings(allBookings);
+      let totalRevenue = summary.totalRevenue;
 
       // Get cancellation fees from credit notes for cancelled bookings (optional)
       const cancelledBookingIds = allBookings
@@ -885,19 +861,11 @@ export default function TripDetailPage() {
         }
       }
 
-      // Sort bookings by created_at descending and take top 2
-      const recentBookings = [...allBookings]
-        .sort((bookingA, bookingB) => {
-          const dateA = new Date(bookingA.created_at).getTime();
-          const dateB = new Date(bookingB.created_at).getTime();
-          return dateB - dateA;
-        })
-        .slice(0, 2);
-
-      setBookings(recentBookings as Booking[]);
+      // The table shows the two most recent counted bookings (already newest first).
+      setBookings(summary.countedBookings.slice(0, 2) as Booking[]);
       setBookingStats({
-        totalBookings,
-        totalPilgrims,
+        totalBookings: summary.totalBookings,
+        totalPilgrims: summary.totalPilgrims,
         totalRevenue,
       });
     } catch {
