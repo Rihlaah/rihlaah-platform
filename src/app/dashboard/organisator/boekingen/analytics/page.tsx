@@ -28,7 +28,11 @@ import {
 } from 'lucide-react';
 
 import { supabase } from '@/lib/supabase/client';
-import { countBookingsWithProvider } from '@/lib/utils/payment-provider-stats';
+import { percentageOfViews } from '@/lib/utils/conversion-rate';
+import {
+  countBookingsWithProvider,
+  describeUnconfiguredProvider,
+} from '@/lib/utils/payment-provider-stats';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -465,8 +469,7 @@ function buildFunnelSteps(
   completedBookings: number,
   views: number,
 ): FunnelStep[] {
-  const toPercent = (count: number) =>
-    views > 0 ? parseFloat(((count / views) * 100).toFixed(2)) : 0;
+  const toPercent = (count: number) => parseFloat(percentageOfViews(count, views).toFixed(2));
 
   const persons = eventCounts.interaction_persons || 0;
   const rooms = eventCounts.interaction_rooms || 0;
@@ -534,7 +537,7 @@ function computeAnalyticsData(
   };
 
   const deviceDistribution = buildDeviceCountMap(rpcData.deviceData);
-  const conversionRate = views > 0 ? (completedBookings / views) * 100 : 0;
+  const conversionRate = percentageOfViews(completedBookings, views);
 
   return { funnel, deviceDistribution, conversionRate, funnelSteps, secondaryStats };
 }
@@ -1246,9 +1249,8 @@ export default function BookingAnalyticsPage() {
 
     enabledKeys.forEach((key) => {
       const config = PAYMENT_PROVIDER_CONFIG[key] ?? {
-        label: key,
+        ...describeUnconfiguredProvider(key),
         icon: <Wallet className="h-5 w-5" />,
-        matchKeys: [key],
       };
 
       const count = countBookingsWithProvider(filteredBookings, config.matchKeys);
