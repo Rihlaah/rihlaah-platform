@@ -5,8 +5,14 @@ import {
   validateDepositPercentage,
 } from '@/lib/validations/booking-settings';
 
+const TYPICAL_DEPOSIT = 30;
+const WAY_ABOVE_RANGE = 150;
+const JUST_ABOVE_RANGE = 101;
+const VALID_PERCENTAGES = [0, TYPICAL_DEPOSIT, 100];
+const INVALID_PERCENTAGES = [WAY_ABOVE_RANGE, JUST_ABOVE_RANGE, -1];
+
 describe('validateDepositPercentage', () => {
-  it.each([0, 30, 100])('accepts %i percent', (percentage) => {
+  it.each(VALID_PERCENTAGES)('accepts %i percent', (percentage) => {
     expect(validateDepositPercentage(percentage)).toBeNull();
   });
 
@@ -14,7 +20,7 @@ describe('validateDepositPercentage', () => {
     expect(validateDepositPercentage(percentage)).toBeNull();
   });
 
-  it.each([150, 101, -1])('refuses %i percent', (percentage) => {
+  it.each(INVALID_PERCENTAGES)('refuses %i percent', (percentage) => {
     expect(validateDepositPercentage(percentage)).toBe(DEPOSIT_RANGE_MESSAGE);
   });
 
