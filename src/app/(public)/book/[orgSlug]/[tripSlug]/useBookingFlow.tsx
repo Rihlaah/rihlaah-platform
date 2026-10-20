@@ -267,6 +267,7 @@ function describeSubmitError(error: unknown): string {
   return BOOKING_FAILED_MESSAGE;
 }
 
+// eslint-disable-next-line max-lines-per-function -- orchestration hook with many dependencies
 export function useBookingHandlers(deps: {
   travelers: Record<string, number>;
   setTravelers: React.Dispatch<React.SetStateAction<Record<string, number>>>;

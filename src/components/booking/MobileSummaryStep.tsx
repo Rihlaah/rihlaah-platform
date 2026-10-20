@@ -464,14 +464,34 @@ function SubmitButton({
   );
 }
 
+function SubmitErrorNotice({
+  submitError,
+  onRetry,
+  onDismiss,
+}: {
+  submitError?: string | null;
+  onRetry: (e: React.FormEvent) => void;
+  onDismiss: () => void;
+}) {
+  if (!submitError) {
+    return null;
+  }
+  return (
+    <BookingErrorAlert
+      className="mx-4 mt-4"
+      message={submitError}
+      onRetry={() => onRetry({ preventDefault: () => {} } as React.FormEvent)}
+      onDismiss={onDismiss}
+    />
+  );
+}
+
 function TermsAndSubmit({
   termsAccepted,
   setTermsAccepted,
   validationErrors,
   setValidationErrors,
   isSubmitting,
-  submitError,
-  onDismissSubmitError,
   isFormValid,
   buttonColor,
   handleSubmit,
@@ -481,8 +501,6 @@ function TermsAndSubmit({
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   isSubmitting: boolean;
-  submitError?: string | null;
-  onDismissSubmitError: () => void;
   isFormValid: boolean;
   buttonColor: string | null;
   handleSubmit: (e: React.FormEvent) => void;
@@ -513,14 +531,6 @@ function TermsAndSubmit({
         buttonColor={buttonColor}
         onClick={handleSubmit}
       />
-      {submitError && (
-        <BookingErrorAlert
-          className="mt-4"
-          message={submitError}
-          onRetry={() => handleSubmit({ preventDefault: () => {} } as React.FormEvent)}
-          onDismiss={onDismissSubmitError}
-        />
-      )}
     </div>
   );
 }
@@ -693,11 +703,14 @@ export default function MobileSummaryStep(props: MobileSummaryStepProps) {
         validationErrors={props.validationErrors}
         setValidationErrors={props.setValidationErrors}
         isSubmitting={props.isSubmitting}
-        submitError={props.submitError}
-        onDismissSubmitError={() => props.setSubmitError?.(null)}
         isFormValid={props.isFormValid}
         buttonColor={props.buttonColor}
         handleSubmit={props.handleSubmit}
+      />
+      <SubmitErrorNotice
+        submitError={props.submitError}
+        onRetry={props.handleSubmit}
+        onDismiss={() => props.setSubmitError?.(null)}
       />
     </>
   );

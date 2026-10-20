@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 
+const INTERNAL_STATUS = 500;
+const UNAUTHORIZED_STATUS = 401;
+
 describe('apiError logging (card #319)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -12,7 +15,7 @@ describe('apiError logging (card #319)', () => {
     const stripeError = new Error('No such account: acct_123');
     stripeError.name = 'StripeInvalidRequestError';
 
-    apiError(API_ERRORS.INTERNAL, 500, {
+    apiError(API_ERRORS.INTERNAL, INTERNAL_STATUS, {
       error: stripeError,
       context: 'booking/checkout',
       bookingId: 'booking-1',
@@ -22,7 +25,7 @@ describe('apiError logging (card #319)', () => {
     const [label, details] = consoleError.mock.calls[0] as [string, Record<string, unknown>];
     expect(label).toContain('[api-error]');
     expect(details).toMatchObject({
-      status: 500,
+      status: INTERNAL_STATUS,
       context: 'booking/checkout',
       bookingId: 'booking-1',
       name: 'StripeInvalidRequestError',
@@ -33,7 +36,7 @@ describe('apiError logging (card #319)', () => {
   it('never leaks the underlying error to the client', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const response = apiError(API_ERRORS.INTERNAL, 500, {
+    const response = apiError(API_ERRORS.INTERNAL, INTERNAL_STATUS, {
       error: new Error('secret db detail'),
       context: 'booking/checkout',
     });
@@ -44,7 +47,7 @@ describe('apiError logging (card #319)', () => {
   it('logs non-Error throwables too', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    apiError(API_ERRORS.INTERNAL, 500, { error: 'boom' });
+    apiError(API_ERRORS.INTERNAL, INTERNAL_STATUS, { error: 'boom' });
 
     const details = consoleError.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(details.message).toBe('boom');
@@ -53,7 +56,7 @@ describe('apiError logging (card #319)', () => {
   it('does not log when no error is passed', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    apiError(API_ERRORS.UNAUTHORIZED, 401);
+    apiError(API_ERRORS.UNAUTHORIZED, UNAUTHORIZED_STATUS);
 
     expect(consoleError).not.toHaveBeenCalled();
   });
