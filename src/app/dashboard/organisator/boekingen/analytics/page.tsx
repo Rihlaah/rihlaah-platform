@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 
 import { supabase } from '@/lib/supabase/client';
-import { percentageOfViews } from '@/lib/utils/conversion-rate';
+import { isPublicPageBooking, percentageOfViews } from '@/lib/utils/conversion-rate';
 import {
   countBookingsWithProvider,
   describeUnconfiguredProvider,
@@ -85,6 +85,7 @@ interface BookingRecord {
   extras_selection: string | ExtraItem[] | null;
   payment_method: string | null;
   payment_provider: string | null;
+  created_by_admin_auth_user_id: string | null;
   room_selection: string | RoomSelectionItem[] | null;
 }
 
@@ -519,13 +520,14 @@ function computeAnalyticsData(
 
   const eventCounts = buildEventCountMap(rpcData.funnelData);
   const views = eventCounts.view_page || 0;
-  const completedBookings = filteredBookings.length;
+  // Like for like with the page views: only bookings made on the public booking page.
+  const completedBookings = filteredBookings.filter(isPublicPageBooking).length;
 
   const funnel = {
     views,
     interactions: eventCounts.interaction_persons || 0,
     checkouts: eventCounts.step2_details || 0,
-    sales: filteredBookings.length,
+    sales: completedBookings,
   };
 
   const funnelSteps = buildFunnelSteps(eventCounts, completedBookings, views);
@@ -975,7 +977,7 @@ export default function BookingAnalyticsPage() {
       const { data: bookings } = await supabase
         .from('bookings')
         .select(
-          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, room_selection',
+          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, created_by_admin_auth_user_id, room_selection',
         )
         .eq('organization_id', orgId)
         .in('trip_id', activeTripIds)
