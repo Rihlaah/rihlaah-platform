@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -191,5 +191,18 @@ describe('DiscountCodeModal — submitting an unchanged edit', () => {
       expires_at: code.expires_at,
       trip_ids: code.trips!.map((trip) => trip.id),
     });
+  });
+});
+
+describe('DiscountCodeModal — date range validation', () => {
+  it('refuses an end date before the start date with a Dutch message', async () => {
+    const { props, container } = renderModal({ editingCode: buildDiscountCode() });
+
+    const [, endDateInput] = getDateInputs(container);
+    fireEvent.change(endDateInput, { target: { value: '2026-05-01' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Bijwerken' }));
+
+    expect(screen.getByText('Einddatum moet na de startdatum liggen')).toBeInTheDocument();
+    expect(props.onSave).not.toHaveBeenCalled();
   });
 });
