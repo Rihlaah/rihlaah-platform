@@ -10,7 +10,7 @@ describe('booking-host 404 page', () => {
   it('explains that the page does not exist', () => {
     render(<BookIndexPage />);
 
-    expect(screen.getByRole('heading', { name: 'Pagina niet gevonden..' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pagina niet gevonden.' })).toBeInTheDocument();
   });
 
   it('offers a way out to the Rihlaah website', () => {
@@ -27,5 +27,15 @@ describe('booking-host 404 page', () => {
 
     const targets = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href'));
     expect(targets.some((href) => href?.includes('app.rihlaah.com'))).toBe(false);
+  });
+});
+
+describe('booking page not-found (card #402)', () => {
+  it('renders the same single-period copy as the host 404', async () => {
+    const { default: BookingPageNotFound } =
+      await import('@/app/(public)/book/[orgSlug]/[tripSlug]/not-found');
+    render(<BookingPageNotFound />);
+
+    expect(screen.getByRole('heading', { name: 'Pagina niet gevonden.' })).toBeInTheDocument();
   });
 });
