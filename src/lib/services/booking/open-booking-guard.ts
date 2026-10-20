@@ -8,6 +8,8 @@ export const OPEN_BOOKING_MESSAGE =
 
 // A payment in one of these states can still end up as money received, so the
 // booking behind it must not be replaced.
+const MAX_EARLIER_BOOKINGS = 50;
+
 const PAYMENT_STATUSES_THAT_BLOCK = ['processing', 'paid', 'succeeded'];
 
 interface OpenBookingLookup {
@@ -34,7 +36,7 @@ async function fetchPendingBookings(lookup: OpenBookingLookup): Promise<Replaced
     .eq('bookings.organization_id', lookup.organizationId)
     .eq('bookings.trip_id', lookup.tripId)
     .eq('bookings.booking_status', 'pending')
-    .limit(50);
+    .limit(MAX_EARLIER_BOOKINGS);
   if (error) {
     throw new Error(`open booking lookup failed: ${error.message}`);
   }
