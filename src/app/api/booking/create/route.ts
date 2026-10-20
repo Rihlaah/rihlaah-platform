@@ -7,6 +7,11 @@ import { rateLimit } from '@/lib/helpers/rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import {
+  BOOKING_RESULT_COOKIE,
+  BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
+  buildBookingResultCookieValue,
+} from '@/lib/services/booking/booking-result-cookie';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -29,6 +34,17 @@ function reportIfUnhandled(response: NextResponse): NextResponse {
   return response;
 }
 
+function withBookingResultCookie(response: NextResponse, bookingId: string): NextResponse {
+  response.cookies.set(BOOKING_RESULT_COOKIE, buildBookingResultCookieValue(bookingId), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
+  });
+  return response;
+}
+
 export async function POST(req: NextRequest) {
   try {
     if (!hasLoadTestBypass(req.headers)) {
@@ -45,7 +61,7 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await createBooking(validation.data);
-    return NextResponse.json(result);
+    return withBookingResultCookie(NextResponse.json(result), result.booking.id);
   } catch (error) {
     return reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
   }

@@ -60,6 +60,7 @@ function uniqueIp(): string {
 }
 
 beforeEach(() => {
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-secret');
   createBookingMock.mockReset();
 });
 
@@ -96,6 +97,23 @@ describe('POST /api/booking/create', () => {
     expect(body.success).toBe(true);
     expect(body.booking.booking_status).toBe('pending');
     expect(body.booking.payment_status).toBe('unpaid');
+  });
+
+  // Card #396: a cash booking has no payment session, so its success page is
+  // opened with a signed cookie issued here.
+  it('sets the signed booking result cookie for the created booking', async () => {
+    createBookingMock.mockResolvedValue({
+      success: true,
+      booking: { id: 'bk-1', booking_number: 'BK-0001' },
+    });
+    const { buildBookingResultCookieValue } =
+      await import('@/lib/services/booking/booking-result-cookie');
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.cookies.get('booking_result_proof')?.value).toBe(
+      buildBookingResultCookieValue('bk-1'),
+    );
   });
 
   it('returns 400 without calling createBooking when room_selection is empty', async () => {
