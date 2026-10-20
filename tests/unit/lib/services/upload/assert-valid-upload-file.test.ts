@@ -20,12 +20,15 @@ const IMAGE_CONFIG: FileValidationConfig = { ...DOCUMENT_CONFIG, allowedTypes: I
 
 const DEFAULT_PADDED_LENGTH = 64;
 
-function fileFromBytes(bytes: Uint8Array, type: string, name = 'bestand'): File {
+function fileFromBytes(bytes: Uint8Array<ArrayBuffer>, type: string, name = 'bestand'): File {
   return new File([bytes], name, { type });
 }
 
 /** Builds file content that starts with the given hex signature, zero padded to a length. */
-function padded(signatureHex: string, totalLength = DEFAULT_PADDED_LENGTH): Uint8Array {
+function padded(
+  signatureHex: string,
+  totalLength = DEFAULT_PADDED_LENGTH,
+): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(totalLength);
   const signature = Buffer.from(signatureHex, 'hex');
   bytes.set(signature);
