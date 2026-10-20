@@ -14,6 +14,7 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
@@ -608,9 +609,7 @@ interface PersonalFieldsProps {
 }
 
 function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalFieldsProps) {
-  const gebDatum = pilgrim.date_of_birth
-    ? new Date(pilgrim.date_of_birth).toLocaleDateString('nl-NL')
-    : '-';
+  const gebDatum = pilgrim.date_of_birth ? formatDateNumericDutch(pilgrim.date_of_birth) : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
@@ -877,7 +876,7 @@ interface ReisDocFieldsProps {
 
 function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFieldsProps) {
   const paspoortVervaldatum = pilgrim.passport_expiry_date
-    ? new Date(pilgrim.passport_expiry_date).toLocaleDateString('nl-NL')
+    ? formatDateNumericDutch(pilgrim.passport_expiry_date)
     : '-';
 
   return (
@@ -1060,7 +1059,7 @@ function formatDate(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function formatDateTime(dateString: string): string {
@@ -1792,7 +1791,7 @@ function NoteContent({
         <span>Door: {note.user_name}</span>
         <span>•</span>
         <span>
-          {new Date(note.created_at).toLocaleDateString('nl-NL')},{' '}
+          {formatDateNumericDutch(note.created_at)},{' '}
           {new Date(note.created_at).toLocaleTimeString('nl-NL', {
             hour: '2-digit',
             minute: '2-digit',
@@ -1920,12 +1919,10 @@ function KlantcontactSection({
   onEditNote,
   onDeleteNote,
 }: KlantcontactSectionProps) {
-  const registration_date = pilgrim.created_at
-    ? new Date(pilgrim.created_at).toLocaleDateString('nl-NL')
-    : '-';
+  const registration_date = pilgrim.created_at ? formatDateNumericDutch(pilgrim.created_at) : '-';
   const lastInteraction =
     notes.length > 0
-      ? `${new Date(notes[0].created_at).toLocaleDateString('nl-NL')}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
+      ? `${formatDateNumericDutch(notes[0].created_at)}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
       : 'Geen';
 
   return (

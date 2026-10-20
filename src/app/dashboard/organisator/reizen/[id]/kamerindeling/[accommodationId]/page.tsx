@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import {
   bedlessPersonTypeLabels,
   buildBedlessOccupancySuffix,
@@ -708,7 +709,7 @@ interface AccommodationHeaderProps {
 }
 
 function formatNlDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function AccommodationHeader({ accommodation }: AccommodationHeaderProps) {

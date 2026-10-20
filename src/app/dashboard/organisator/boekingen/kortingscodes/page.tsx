@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { toast } from 'sonner';
 
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -54,11 +55,7 @@ function formatDate(dateString: string | null): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  });
+  return formatDateNumericDutch(dateString);
 }
 
 function formatDiscount(code: DiscountCodeWithTrips): string {
