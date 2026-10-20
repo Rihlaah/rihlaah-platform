@@ -5,17 +5,23 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
 import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import {
+  type OrganizationEmailErrors,
+  validateOrganizationEmails,
+} from '@/lib/validations/organization-details';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
+import { SuccessToast } from '@/components/ui/SuccessToast';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
   useActiveOrganizerCount,
@@ -70,6 +76,8 @@ interface OrganizerLimit {
   current: number;
   max: number | null;
 }
+
+const SAVE_TOAST_DURATION_MS = 3000;
 
 interface CanAddApiResponse {
   canAdd: boolean;
@@ -230,6 +238,7 @@ interface EditableFieldProps {
   value: string;
   displayValue: string;
   inputType?: string;
+  error?: string;
   onInputChange: (value: string) => void;
 }
 
@@ -239,6 +248,7 @@ function EditableField({
   value,
   displayValue,
   inputType = 'text',
+  error,
   onInputChange,
 }: EditableFieldProps) {
   return (
@@ -257,6 +267,7 @@ function EditableField({
           {displayValue}
         </p>
       )}
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
     </div>
   );
 }
@@ -332,6 +343,7 @@ interface EditableSectionProps {
   onCancel: () => void;
   onSave: () => void;
   onInputChange: (field: string, value: string) => void;
+  fieldErrors: OrganizationEmailErrors;
 }
 
 function OrganizationgegevensSection({
@@ -343,6 +355,7 @@ function OrganizationgegevensSection({
   onCancel,
   onSave,
   onInputChange,
+  fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'organizationgegevens';
 
@@ -372,6 +385,7 @@ function OrganizationgegevensSection({
             value={editFormData.email || ''}
             displayValue={organization.email}
             inputType="email"
+            error={fieldErrors.email}
             onInputChange={(fieldValue) => onInputChange('email', fieldValue)}
           />
           <EditableField
@@ -428,6 +442,7 @@ function ContactpersoonSection({
   onCancel,
   onSave,
   onInputChange,
+  fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'contactpersoon';
 
@@ -474,6 +489,7 @@ function ContactpersoonSection({
             value={editFormData.contact_email || ''}
             displayValue={organization.contact_email || '-'}
             inputType="email"
+            error={fieldErrors.contact_email}
             onInputChange={(fieldValue) => onInputChange('contact_email', fieldValue)}
           />
         </div>
@@ -491,6 +507,7 @@ function FacturatiegegevensSection({
   onCancel,
   onSave,
   onInputChange,
+  fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'facturatiegegevens';
 
@@ -520,6 +537,7 @@ function FacturatiegegevensSection({
             value={editFormData.billing_email || ''}
             displayValue={organization.billing_email || '-'}
             inputType="email"
+            error={fieldErrors.billing_email}
             onInputChange={(fieldValue) => onInputChange('billing_email', fieldValue)}
           />
         </div>
@@ -1059,6 +1077,7 @@ function MijnOrganizationPageContent() {
 
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<EditFormData>({});
+  const [fieldErrors, setFieldErrors] = useState<OrganizationEmailErrors>({});
   const saving = updateOrganizationMutation.isPending;
 
   const [showAddOrganizer, setShowAddOrganizer] = useState(false);
@@ -1212,6 +1231,7 @@ function MijnOrganizationPageContent() {
   const handleCancelEdit = () => {
     setEditingSection(null);
     setEditFormData({});
+    setFieldErrors({});
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -1222,6 +1242,11 @@ function MijnOrganizationPageContent() {
     if (!organization) {
       return;
     }
+    const validationErrors = validateOrganizationEmails(editFormData);
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
     try {
       const mappedFormData = buildMappedFormData(editFormData);
       await updateOrganizationMutation.mutateAsync({
@@ -1230,6 +1255,9 @@ function MijnOrganizationPageContent() {
       });
       setEditingSection(null);
       setEditFormData({});
+      toast.custom(() => <SuccessToast message="Organisatiegegevens opgeslagen" />, {
+        duration: SAVE_TOAST_DURATION_MS,
+      });
     } catch {
       setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     }
@@ -1369,6 +1397,7 @@ function MijnOrganizationPageContent() {
               onCancel={handleCancelEdit}
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
+              fieldErrors={fieldErrors}
             />
 
             <ContactpersoonSection
@@ -1380,6 +1409,7 @@ function MijnOrganizationPageContent() {
               onCancel={handleCancelEdit}
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
+              fieldErrors={fieldErrors}
             />
 
             <FacturatiegegevensSection
@@ -1391,6 +1421,7 @@ function MijnOrganizationPageContent() {
               onCancel={handleCancelEdit}
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
+              fieldErrors={fieldErrors}
             />
 
             <SubscriptionPlanSection
