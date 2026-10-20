@@ -6,15 +6,28 @@
 const LIGHT_SURFACE_MIN_LUMINANCE = 0.6;
 const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const HEX_RADIX = 16;
-const SRGB_LINEAR_THRESHOLD = 0.03928;
+const SHORT_HEX_LENGTH = 3;
+const CHANNEL_MAX = 255;
+const LOW_CHANNEL_THRESHOLD = 0.03928;
+const LOW_CHANNEL_DIVISOR = 12.92;
+const GAMMA_OFFSET = 0.055;
+const GAMMA_DIVISOR = 1.055;
+const GAMMA_EXPONENT = 2.4;
+const RED_WEIGHT = 0.2126;
+const GREEN_WEIGHT = 0.7152;
+const BLUE_WEIGHT = 0.0722;
+const GREEN_START = 2;
+const BLUE_START = 4;
 
 function expandHex(hex: string): string {
-  return hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex;
+  return hex.length === SHORT_HEX_LENGTH ? [...hex].map((digit) => digit + digit).join('') : hex;
 }
 
 function linearChannel(channel: number): number {
-  const value = channel / 255;
-  return value <= SRGB_LINEAR_THRESHOLD ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  const value = channel / CHANNEL_MAX;
+  return value <= LOW_CHANNEL_THRESHOLD
+    ? value / LOW_CHANNEL_DIVISOR
+    : ((value + GAMMA_OFFSET) / GAMMA_DIVISOR) ** GAMMA_EXPONENT;
 }
 
 export function relativeLuminanceOfHex(color: string): number | null {
@@ -23,10 +36,13 @@ export function relativeLuminanceOfHex(color: string): number | null {
     return null;
   }
   const hex = expandHex(match[1]);
-  const [red, green, blue] = [0, 2, 4].map((start) =>
-    linearChannel(parseInt(hex.slice(start, start + 2), HEX_RADIX)),
+  const channel = (start: number) =>
+    linearChannel(parseInt(hex.slice(start, start + 2), HEX_RADIX));
+  return (
+    RED_WEIGHT * channel(0) +
+    GREEN_WEIGHT * channel(GREEN_START) +
+    BLUE_WEIGHT * channel(BLUE_START)
   );
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
 export function resolveFormSurfaceColor(
