@@ -24,6 +24,37 @@ export function formatDateDutch(date: string | Date | undefined | null): string 
   }
 }
 
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const AMSTERDAM_TIME_ZONE = 'Europe/Amsterdam';
+
+function formatTimestampNumeric(parsed: Date): string {
+  const parts = new Intl.DateTimeFormat('nl-NL', {
+    timeZone: AMSTERDAM_TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(parsed);
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
+  return `${part('day')}-${part('month')}-${part('year')}`;
+}
+
+/**
+ * The one numeric Dutch date format for organizer screens: dd-mm-yyyy,
+ * zero padded, 4-digit year. Date-only values (birth date, expiry date) keep
+ * their calendar day; timestamps use the Amsterdam calendar day.
+ */
+export function formatDateNumericDutch(date: string | Date | undefined | null): string {
+  if (!date) {
+    return '';
+  }
+  const dateOnly = typeof date === 'string' ? DATE_ONLY_PATTERN.exec(date) : null;
+  if (dateOnly) {
+    return `${dateOnly[3]}-${dateOnly[2]}-${dateOnly[1]}`;
+  }
+  const parsed = typeof date === 'string' ? new Date(date) : date;
+  return isNaN(parsed.getTime()) ? '' : formatTimestampNumeric(parsed);
+}
+
 function parseToUtcMidnight(date: string | Date): Date | null {
   const parsed = typeof date === 'string' ? new Date(date) : date;
   if (isNaN(parsed.getTime())) {
