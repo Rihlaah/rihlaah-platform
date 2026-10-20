@@ -31,7 +31,7 @@ interface BookingRpcParams {
 
 function translateRpcError(message: string): string {
   if (message.includes('DISCOUNT_LIMIT_REACHED') || message === 'DISCOUNT_LIMIT_REACHED') {
-    return 'Het limiet voor deze kortingscode is bereikt.';
+    return 'Deze kortingscode is niet meer beschikbaar.';
   }
   return message || 'Failed to create booking';
 }
