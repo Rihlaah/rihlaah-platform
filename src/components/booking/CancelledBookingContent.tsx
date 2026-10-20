@@ -1,6 +1,8 @@
+import ContactMethods from '@/components/booking/ContactMethods';
+
 interface CancelledBookingContentProps {
-  organizationEmail: string;
-  organizationPhone: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
   secondaryColor: string;
 }
 
@@ -16,16 +18,12 @@ export default function CancelledBookingContent({
         Heeft u voor deze boeking betaald? Dan neemt de reisorganisatie contact met u op over de
         terugbetaling.
       </p>
-      <p className="text-gray-600">
-        Voor vragen kunt u ons mailen op{' '}
-        <a href={`mailto:${organizationEmail}`} className="underline">
-          {organizationEmail}
-        </a>{' '}
-        of bellen op{' '}
-        <a href={`tel:${organizationPhone}`} className="underline">
-          {organizationPhone}
-        </a>
-      </p>
+      {(organizationEmail || organizationPhone) && (
+        <p className="text-gray-600">
+          Voor vragen kunt u ons{' '}
+          <ContactMethods email={organizationEmail} phone={organizationPhone} />
+        </p>
+      )}
     </div>
   );
 }

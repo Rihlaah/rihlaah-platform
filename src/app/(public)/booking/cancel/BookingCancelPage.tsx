@@ -25,6 +25,7 @@ import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enableme
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
+import ContactMethods from '@/components/booking/ContactMethods';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import {
   type CustomCancelTemplateProps,
@@ -436,8 +437,8 @@ export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
   const returnLink = buildReturnLink(organization, trip.slug);
-  const organizationEmail = organization.email || '[organization.mail]';
-  const organizationPhone = organization.phone || '[organization.phone]';
+  const organizationEmail = organization.email || null;
+  const organizationPhone = organization.phone || null;
 
   return (
     <div className={roboto.className}>
@@ -469,8 +470,8 @@ export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
 }
 
 interface CancelContentProps {
-  organizationEmail: string;
-  organizationPhone: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
@@ -504,19 +505,15 @@ function CancelContent({
 
       {retryForm}
 
-      <div className="mb-8 text-gray-600">
-        <p>
-          Hulp nodig? U kunt ons mailen op{' '}
-          <a href={`mailto:${organizationEmail}`} className="underline">
-            {organizationEmail}
-          </a>{' '}
-          of bellen op{' '}
-          <a href={`tel:${organizationPhone}`} className="underline">
-            {organizationPhone}
-          </a>
-          . Wij helpen u graag verder.
-        </p>
-      </div>
+      {(organizationEmail || organizationPhone) && (
+        <div className="mb-8 text-gray-600">
+          <p>
+            Hulp nodig? U kunt ons{' '}
+            <ContactMethods email={organizationEmail} phone={organizationPhone} />. Wij helpen u
+            graag verder.
+          </p>
+        </div>
+      )}
 
       <Link
         href={returnLink}

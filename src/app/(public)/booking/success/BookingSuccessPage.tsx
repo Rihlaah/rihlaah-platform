@@ -17,6 +17,7 @@ import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import CancelledBookingContent from '@/components/booking/CancelledBookingContent';
+import ContactMethods from '@/components/booking/ContactMethods';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
@@ -295,8 +296,8 @@ export function buildSuccessViewProps(data: BookingData, method?: string) {
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
     paidAmount,
     outstandingAmount: (booking.total_amount || 0) - paidAmount,
-    organizationEmail: organization.email || '[organization.email]',
-    organizationPhone: organization.phone || '[organization.phone]',
+    organizationEmail: organization.email || null,
+    organizationPhone: organization.phone || null,
     organization,
     analyticsConfig,
     cspNonce,
@@ -505,8 +506,8 @@ interface SuccessContentProps {
   displayPaymentMethod: string;
   paidAmount: number;
   outstandingAmount: number;
-  organizationEmail: string;
-  organizationPhone: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
@@ -557,7 +558,7 @@ function SuccessContent({
 }
 
 interface SuccessHeaderProps {
-  organizationEmail: string;
+  organizationEmail: string | null;
 }
 
 function SuccessHeader({ organizationEmail }: SuccessHeaderProps) {
@@ -571,10 +572,18 @@ function SuccessHeader({ organizationEmail }: SuccessHeaderProps) {
         een boekingsbevestiging per mail.
       </p>
       <p className="mb-8 text-xs text-gray-400">
-        Geen e-mail ontvangen? Controleer uw spamfolder of neem contact op met{' '}
-        <a href={`mailto:${organizationEmail}`} className="underline">
-          {organizationEmail}
-        </a>
+        Geen e-mail ontvangen? Controleer uw spamfolder
+        {organizationEmail ? (
+          <>
+            {' '}
+            of neem contact op met{' '}
+            <a href={`mailto:${organizationEmail}`} className="underline">
+              {organizationEmail}
+            </a>
+          </>
+        ) : (
+          '.'
+        )}
       </p>
     </div>
   );
@@ -643,22 +652,20 @@ function SuccessInstructions() {
 }
 
 interface ContactSectionProps {
-  organizationEmail: string;
-  organizationPhone: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
 }
 
 function ContactSection({ organizationEmail, organizationPhone }: ContactSectionProps) {
+  if (!organizationEmail && !organizationPhone) {
+    return null;
+  }
+
   return (
     <div className="mb-12 text-gray-600">
       <p>
-        Voor vragen kunt u ons mailen op{' '}
-        <a href={`mailto:${organizationEmail}`} className="underline">
-          {organizationEmail}
-        </a>{' '}
-        of bellen op{' '}
-        <a href={`tel:${organizationPhone}`} className="underline">
-          {organizationPhone}
-        </a>
+        Voor vragen kunt u ons{' '}
+        <ContactMethods email={organizationEmail} phone={organizationPhone} />
       </p>
     </div>
   );

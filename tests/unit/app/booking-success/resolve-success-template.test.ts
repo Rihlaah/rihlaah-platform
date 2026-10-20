@@ -148,3 +148,15 @@ describe('buildCustomSuccessTemplateProps', () => {
     );
   });
 });
+
+describe('buildSuccessViewProps contact details (card #396)', () => {
+  it('leaves a missing phone and e-mail empty instead of a placeholder', () => {
+    const data = bookingData();
+    data.organization = { ...data.organization, email: null, phone: null };
+
+    const props = buildSuccessViewProps(data);
+
+    expect(props.organizationPhone).toBeNull();
+    expect(props.organizationEmail).toBeNull();
+  });
+});
