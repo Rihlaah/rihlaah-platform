@@ -222,6 +222,11 @@ describe('processCheckout (TC-PAY-01 happy path)', () => {
 // connected-account option as they were before the refactor.
 describe('processCheckout Stripe snapshot (card #307)', () => {
   it('creates the session with exactly the pre-seam params and options', async () => {
+    rpcMock.mockImplementation(async (name: string) =>
+      name === 'rpc_generate_booking_completion_token'
+        ? { data: [{ token: 'tok-abc' }], error: null }
+        : { data: null, error: null },
+    );
     const { processCheckout } = await importService();
 
     await processCheckout({
@@ -250,7 +255,7 @@ describe('processCheckout Stripe snapshot (card #307)', () => {
       mode: 'payment',
       success_url:
         'http://localhost:3000/booking/success?booking_id=bk-1&session_id={CHECKOUT_SESSION_ID}',
-      cancel_url: 'http://localhost:3000/booking/cancel?booking_id=bk-1',
+      cancel_url: 'http://localhost:3000/booking/cancel?booking_id=bk-1&token=tok-abc',
       customer_email: 'main@example.com',
       metadata: {
         booking_id: 'bk-1',
@@ -260,6 +265,23 @@ describe('processCheckout Stripe snapshot (card #307)', () => {
       },
     });
     expect(sessionsCreateMock.mock.calls[0][1]).toStrictEqual({ stripeAccount: 'acct_123' });
+  });
+
+  // Card #396: the cancel page shows the summary in any browser when the URL
+  // carries the completion token.
+  it('falls back to a token-less cancel_url when no token could be generated', async () => {
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: null,
+    });
+
+    expect(sessionsCreateMock.mock.calls[0][0].cancel_url).toBe(
+      'http://localhost:3000/booking/cancel?booking_id=bk-1',
+    );
   });
 
   it('generates the completion token before creating the session', async () => {
