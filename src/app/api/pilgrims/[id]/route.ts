@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { sendAlert } from '@/lib/monitoring/alert';
-import { deletePilgrim, PilgrimNotFoundError } from '@/lib/services/pilgrim/pilgrim-delete-service';
+import {
+  deletePilgrim,
+  PilgrimHasBookingError,
+  PilgrimNotFoundError,
+} from '@/lib/services/pilgrim/pilgrim-delete-service';
 import { updatePilgrim } from '@/lib/services/pilgrim/pilgrim-update-service';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -24,7 +28,13 @@ async function assertPilgrimOrgAccess(id: string): Promise<void> {
   await assertOrgMembership(data.organization_id);
 }
 
+const HTTP_CONFLICT = 409;
+const HAS_BOOKING_MESSAGE = 'Deze pelgrim heeft een boeking en kan niet worden verwijderd.';
+
 function pilgrimErrorResponse(error: unknown, context: string): NextResponse {
+  if (error instanceof PilgrimHasBookingError) {
+    return NextResponse.json({ error: HAS_BOOKING_MESSAGE }, { status: HTTP_CONFLICT });
+  }
   if (error instanceof PilgrimNotFoundError) {
     return apiError(API_ERRORS.NOT_FOUND, 404, { error, context });
   }
