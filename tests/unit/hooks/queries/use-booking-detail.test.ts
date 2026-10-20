@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/client', () => ({
 const BOOKING_ID = '00000000-0000-0000-0000-000000000000';
 
 function renderBooking(bookingId: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client: queryClient }, children);
   return import('@/hooks/queries/useBookings').then(({ useBooking }) =>
