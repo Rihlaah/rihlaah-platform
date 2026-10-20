@@ -8,6 +8,7 @@ import {
   buildDiscountStatusBadge,
   type DiscountStatusBadge,
   formatDiscountCodeDate,
+  normalizeToStartOfDay,
 } from '@/lib/helpers/discount-code-display';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
@@ -401,7 +402,7 @@ export default function KortingscodesPage() {
       onSuccess: handleModalClose,
     });
 
-  const getStatusBadge = (code: DiscountCodeWithTrips): StatusBadge => {
+  const getStatusBadge = (code: DiscountCodeWithTrips): DiscountStatusBadge => {
     const now = normalizeToStartOfDay(new Date());
     return buildDiscountStatusBadge(code, now);
   };
