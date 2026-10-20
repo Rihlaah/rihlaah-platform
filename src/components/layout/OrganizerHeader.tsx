@@ -1078,7 +1078,9 @@ function HeaderContent({
         onNavigateToDashboard={onNavigateToDashboard}
       />
       <div className="flex items-center gap-4">
-        {adminGrant && <AdminGrantBadge adminGrant={adminGrant} />}
+        {adminGrant && (
+          <AdminGrantBadge adminGrant={adminGrant} onEndActAs={onSwitchOrganization} />
+        )}
         <UserProfileDropdown
           isOpen={activeDropdown === 'user'}
           hasMultipleOrganizations={hasMultipleOrganizations}
