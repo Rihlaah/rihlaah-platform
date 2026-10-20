@@ -14,6 +14,7 @@ import {
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
+import TermsHint from '@/components/booking/TermsHint';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
 export type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
@@ -127,7 +128,7 @@ function TermsCheckbox({
   );
 }
 
-function BookButton({
+export function BookButton({
   termsAccepted,
   paymentProvider,
   isBooking,
@@ -140,23 +141,26 @@ function BookButton({
   const isDisabled = !termsAccepted || !paymentProvider || isBooking;
 
   return (
-    <button
-      className={`mt-6 flex w-full transform items-center justify-center gap-2 rounded-xl py-4 text-xl font-bold text-white shadow-lg transition-all active:scale-[0.99] ${
-        isDisabled ? 'cursor-not-allowed opacity-50' : ''
-      }`}
-      style={{ backgroundColor: buttonColor || '#000' }}
-      disabled={isDisabled}
-      onClick={onBook}
-    >
-      {isBooking ? (
-        <>
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Verwerken...
-        </>
-      ) : (
-        'Boeken'
-      )}
-    </button>
+    <>
+      <button
+        className={`mt-6 flex w-full transform items-center justify-center gap-2 rounded-xl py-4 text-xl font-bold text-white shadow-lg transition-all active:scale-[0.99] ${
+          isDisabled ? 'cursor-not-allowed opacity-50' : ''
+        }`}
+        style={{ backgroundColor: buttonColor || '#000' }}
+        disabled={isDisabled}
+        onClick={onBook}
+      >
+        {isBooking ? (
+          <>
+            <Loader2 className="h-5 w-5 animate-spin" />
+            Verwerken...
+          </>
+        ) : (
+          'Boeken'
+        )}
+      </button>
+      <TermsHint termsAccepted={termsAccepted} />
+    </>
   );
 }
 

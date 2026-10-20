@@ -9,6 +9,7 @@ import { COUNTRIES } from '@/lib/constants/countries';
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
+import TermsHint from '@/components/booking/TermsHint';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
@@ -507,6 +508,7 @@ function TermsAndSubmit({
         buttonColor={buttonColor}
         onClick={handleSubmit}
       />
+      <TermsHint termsAccepted={termsAccepted} />
     </div>
   );
 }
