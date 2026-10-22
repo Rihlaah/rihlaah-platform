@@ -7,8 +7,8 @@ import { expect, test } from '@playwright/test';
 // POST /api/booking/create and POST /api/booking/[bookingId]/checkout. There
 // is no fixture-seeding pattern for this suite yet — tests/e2e runs in the
 // ci-develop.yml `e2e` job with only SUPABASE_URL/ANON_KEY/SITE_URL (no
-// SUPABASE_SERVICE_ROLE_KEY), unlike tests/security's live-provisioning
-// pattern (tests/security/admin-platform-refusal.spec.ts), so this spec cannot
+// SUPABASE_SERVICE_ROLE_KEY), unlike the cross-org security use cases'
+// live-provisioning pattern (now in rihlaah-qa), so this spec cannot
 // self-provision an org/trip/room_type_count the way that suite does.
 //
 // Skeleton for now: gated on two env vars that must point at an existing,

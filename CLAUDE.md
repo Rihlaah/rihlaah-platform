@@ -79,7 +79,6 @@ on the ambient env the workflow injects.
 | `pnpm test:coverage` / `pnpm test:ci` | Coverage + threshold gate                          |
 | `pnpm test:e2e`                       | Playwright (full)                                  |
 | `pnpm test:smoke`                     | Playwright smoke                                   |
-| `pnpm test:security`                  | Playwright security profile                        |
 | `pnpm test:perf`                      | k6 load (`tests/perf/scripts/load.js`)             |
 | `pnpm test:lhci`                      | Lighthouse CI                                      |
 
@@ -138,7 +137,8 @@ row never becomes an organizer outside the grant path.
   format-check → type-check → folder-structure → Vitest with coverage →
   Playwright E2E → build.
 - `ci-develop.yml`, `ci-main.yml`, `ci-staging.yml` extend that for branch
-  pushes (including cross-org security tests with the real Supabase dev env).
+  pushes (E2E, smoke, DAST). The cross-org security suite moved to
+  `rihlaah-qa` as use cases; run it from there, not from this repo.
 - Cron workflows: `cron-check-abandoned-bookings.yml`, `daily-system-checks.yml`,
   `trigger-reminders.yml`, `update-pilgrim-status-cronjob.yml`.
 - Deploy: Vercel.
