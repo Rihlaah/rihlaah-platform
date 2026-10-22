@@ -1,0 +1,33 @@
+# Semgrep drops its built-in ignore list once this file exists, so the
+# defaults are restated first (tests/ stays excluded, as before).
+:include .gitignore
+.git/
+node_modules/
+build/
+dist/
+vendor/
+.env/
+.venv/
+.tox/
+*.min.js
+.npm/
+.yarn/
+test/
+tests/
+*_test.go
+.semgrep
+.semgrep_logs/
+
+# Build output and generated reports
+.next/
+coverage/
+coverage-room-matcher/
+playwright-report/
+test-results/
+
+# Not application code
+docs/
+backups/
+_DELETE_ME_apps/
+pnpm-lock.yaml
+package-lock.json
