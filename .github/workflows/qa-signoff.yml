@@ -1,0 +1,55 @@
+name: QA sign-off
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-signoff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  qa-signoff:
+    name: QA sign-off
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require ticked QA checkbox + evidence
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          body="${PR_BODY:-}"
+          fail() {
+            {
+              echo "## QA sign-off missing"
+              echo ""
+              echo "$1"
+              echo ""
+              echo "Add this to the PR description (edit the description — the check re-runs on edit):"
+              echo ""
+              echo '```markdown'
+              echo '## QA sign-off'
+              echo '- [x] All QA use cases passed'
+              echo ''
+              echo '<!-- Evidence: drag a screenshot of the local run in here, OR paste the'
+              echo '     summary block printed at the end of the rihlaah-qa use-case run. -->'
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=QA sign-off::$1"
+            exit 1
+          }
+          printf '%s' "$body" | grep -qiE '^[[:space:]]*[-*][[:space:]]+\[[xX]\][[:space:]]+All QA use cases passed' \
+            || fail "The '- [x] All QA use cases passed' checkbox is not ticked."
+          has_screenshot=false
+          printf '%s' "$body" | grep -qiE '!\[[^]]*\]\(https://|<img[[:space:]]' && has_screenshot=true
+          has_summary=false
+          printf '%s' "$body" | grep -qE 'QA use-case run' \
+            && printf '%s' "$body" | grep -qE '(^|[[:space:]])failed:[[:space:]]*0([[:space:]]|$)' && has_summary=true
+          if [ "$has_screenshot" != true ] && [ "$has_summary" != true ]; then
+            fail "No evidence found: add a screenshot of the local QA run, or paste the 'QA use-case run' summary block (must show 'failed: 0')."
+          fi
+          echo "QA sign-off present (screenshot=$has_screenshot, summary=$has_summary)."
