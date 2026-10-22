@@ -114,16 +114,26 @@ jobs:
       image: semgrep/semgrep
     if: github.actor != 'dependabot[bot]'
     steps:
+      # Full history so the merge base with the PR's base branch exists.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Semgrep Scan
+        with:
+          fetch-depth: 0
+      # Diff-aware: only findings introduced by this PR fail the job. The
+      # full-repo scan still runs on every push to develop, staging and main.
+      - name: Semgrep Scan (PR diff)
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          baseline="$(git merge-base "origin/$BASE_REF" HEAD)"
+          echo "Baseline commit: $baseline"
           semgrep scan \
             --config=p/typescript \
             --config=p/react \
             --config=p/owasp-top-ten \
             --config=p/nextjs \
+            --baseline-commit "$baseline" \
             --error
         env:
+          BASE_REF: ${{ github.base_ref }}
           SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
 
   dependency-audit:
