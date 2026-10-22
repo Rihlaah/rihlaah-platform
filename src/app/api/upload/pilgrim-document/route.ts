@@ -4,6 +4,7 @@ import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { UploadValidationError } from '@/lib/services/upload/file-upload-service';
 import { uploadPilgrimDocument } from '@/lib/services/upload/upload-pilgrim-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -25,6 +26,14 @@ async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string |
     .eq('id', pilgrimId)
     .maybeSingle();
   return data?.organization_id ?? null;
+}
+
+function isExpectedUploadRejection(error: unknown): boolean {
+  return (
+    error instanceof OrgAccessError ||
+    error instanceof UploadValidationError ||
+    isDocumentTooLargeError(error)
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -72,7 +81,7 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
-    if (!(error instanceof OrgAccessError) && !isDocumentTooLargeError(error)) {
+    if (!isExpectedUploadRejection(error)) {
       reportUploadFailure(undefined, 'exception');
     }
     return uploadErrorResponse(

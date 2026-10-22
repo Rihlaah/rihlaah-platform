@@ -37,7 +37,12 @@ function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
 }
 
 function isBeheerPageActive(currentPage: string): boolean {
-  return currentPage === 'beheer' || currentPage === 'begeleiders' || currentPage === 'pelgrims';
+  return (
+    currentPage === 'beheer' ||
+    currentPage === 'begeleiders' ||
+    currentPage === 'pelgrims' ||
+    currentPage === 'visumbord'
+  );
 }
 
 function isBoekingenPageActive(currentPage: string): boolean {
@@ -53,7 +58,7 @@ function isBoekingenPageActive(currentPage: string): boolean {
 function buildNavLinkClass(isActive: boolean): string {
   const base =
     'text-base font-medium text-gray-700 hover:text-gray-900 transition-colors px-3 py-2 rounded-md';
-  return isActive ? `${base} text-yellow-600 bg-yellow-50` : base;
+  return isActive ? `${base} text-brand-text bg-yellow-50` : base;
 }
 
 function resolveNavLinkClass(page: string, currentPage: string): string {
@@ -747,7 +752,30 @@ function BeheerDropdownMenu({
         </svg>
         <span className="text-base font-medium">Pelgrims</span>
       </Link>
+      <VisumbordDropdownItem currentPage={currentPage} onClose={onClose} />
     </div>
+  );
+}
+
+function VisumbordDropdownItem({
+  currentPage,
+  onClose,
+}: {
+  currentPage: string;
+  onClose: () => void;
+}) {
+  return (
+    <Link
+      href="/dashboard/organisator/visumbord"
+      className={dropdownItemClass(currentPage === 'visumbord')}
+      onClick={onClose}
+    >
+      <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <rect x="5" y="3" width="14" height="18" rx="2" strokeWidth={2} />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 9h6M9 13h6" />
+      </svg>
+      <span className="text-base font-medium">Visumbord</span>
+    </Link>
   );
 }
 
@@ -1050,7 +1078,9 @@ function HeaderContent({
         onNavigateToDashboard={onNavigateToDashboard}
       />
       <div className="flex items-center gap-4">
-        {adminGrant && <AdminGrantBadge adminGrant={adminGrant} />}
+        {adminGrant && (
+          <AdminGrantBadge adminGrant={adminGrant} onEndActAs={onSwitchOrganization} />
+        )}
         <UserProfileDropdown
           isOpen={activeDropdown === 'user'}
           hasMultipleOrganizations={hasMultipleOrganizations}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -14,7 +14,11 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
+import { isUuid } from '@/lib/utils/uuid';
+import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -54,6 +58,8 @@ import {
   useUpdatePilgrimUserStatus,
 } from '@/hooks/queries/usePilgrims';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import PilgrimVisasSection from './PilgrimVisasSection';
 
 import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
@@ -236,7 +242,7 @@ interface UploadDocumentParams {
   documentType: string;
 }
 
-async function uploadDocumentToApi(params: UploadDocumentParams): Promise<void> {
+async function uploadDocumentToApi(params: UploadDocumentParams): Promise<string | null> {
   const formData = new FormData();
   formData.append('file', params.file);
   formData.append('pilgrimId', params.pilgrimId);
@@ -254,6 +260,14 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<void> 
     const errorData = (await response.json()) as { error?: string };
     throw new Error(errorData.error || 'Upload mislukt');
   }
+
+  const result = (await response.json()) as { document?: { id?: string } };
+  return result.document?.id ?? null;
+}
+
+/** Only a freshly uploaded visa document triggers the "record a visa" prompt. */
+function getVisaDocumentIdToPrompt(documentType: string, documentId: string | null) {
+  return documentType === VISA_DOCUMENT_TYPE ? documentId : null;
 }
 
 // No pilgrim-user hook exists (users row joined by the pilgrim's auth_user_id +
@@ -597,9 +611,7 @@ interface PersonalFieldsProps {
 }
 
 function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalFieldsProps) {
-  const gebDatum = pilgrim.date_of_birth
-    ? new Date(pilgrim.date_of_birth).toLocaleDateString('nl-NL')
-    : '-';
+  const gebDatum = pilgrim.date_of_birth ? formatDateNumericDutch(pilgrim.date_of_birth) : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
@@ -857,30 +869,6 @@ function NoodcontactSection({
   );
 }
 
-const VISUM_STATUS_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer status' },
-  { value: 'Valid', label: 'Geldig' },
-  { value: 'Expired', label: 'Verlopen' },
-  { value: 'Requested', label: 'Aangevraagd' },
-  { value: 'To request', label: 'Aan te vragen' },
-];
-
-function formatVisaStatus(status: string | undefined): string {
-  if (status === 'Valid') {
-    return 'Geldig';
-  }
-  if (status === 'Expired') {
-    return 'Verlopen';
-  }
-  if (status === 'Requested') {
-    return 'Aangevraagd';
-  }
-  if (status === 'To request') {
-    return 'Aan te vragen';
-  }
-  return '-';
-}
-
 interface ReisDocFieldsProps {
   pilgrim: Pilgrim;
   isEditing: boolean;
@@ -890,10 +878,7 @@ interface ReisDocFieldsProps {
 
 function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFieldsProps) {
   const paspoortVervaldatum = pilgrim.passport_expiry_date
-    ? new Date(pilgrim.passport_expiry_date).toLocaleDateString('nl-NL')
-    : '-';
-  const visumVervaldatum = pilgrim.visa_expiry_date
-    ? new Date(pilgrim.visa_expiry_date).toLocaleDateString('nl-NL')
+    ? formatDateNumericDutch(pilgrim.passport_expiry_date)
     : '-';
 
   return (
@@ -912,27 +897,6 @@ function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFie
         editValue={editData.passport_expiry_date || ''}
         inputType="date"
         onChange={(val) => setEditData({ ...editData, passport_expiry_date: val })}
-      />
-      <EditableSelectField
-        isEditing={isEditing}
-        label="Visum status"
-        value={formatVisaStatus(pilgrim.visa_status)}
-        editValue={editData.visa_status || ''}
-        options={VISUM_STATUS_OPTIONS}
-        onChange={(val) =>
-          setEditData({
-            ...editData,
-            visa_status: val as 'Valid' | 'Expired' | 'Requested' | 'To request',
-          })
-        }
-      />
-      <EditableTextField
-        isEditing={isEditing}
-        label="Vervaldatum visum"
-        value={visumVervaldatum}
-        editValue={editData.visa_expiry_date || ''}
-        inputType="date"
-        onChange={(val) => setEditData({ ...editData, visa_expiry_date: val })}
       />
     </div>
   );
@@ -1097,7 +1061,7 @@ function formatDate(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function formatDateTime(dateString: string): string {
@@ -1829,7 +1793,7 @@ function NoteContent({
         <span>Door: {note.user_name}</span>
         <span>•</span>
         <span>
-          {new Date(note.created_at).toLocaleDateString('nl-NL')},{' '}
+          {formatDateNumericDutch(note.created_at)},{' '}
           {new Date(note.created_at).toLocaleTimeString('nl-NL', {
             hour: '2-digit',
             minute: '2-digit',
@@ -1957,12 +1921,10 @@ function KlantcontactSection({
   onEditNote,
   onDeleteNote,
 }: KlantcontactSectionProps) {
-  const registration_date = pilgrim.created_at
-    ? new Date(pilgrim.created_at).toLocaleDateString('nl-NL')
-    : '-';
+  const registration_date = pilgrim.created_at ? formatDateNumericDutch(pilgrim.created_at) : '-';
   const lastInteraction =
     notes.length > 0
-      ? `${new Date(notes[0].created_at).toLocaleDateString('nl-NL')}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
+      ? `${formatDateNumericDutch(notes[0].created_at)}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
       : 'Geen';
 
   return (
@@ -2531,7 +2493,7 @@ function useMakeIndependentFlow(pilgrimId: string | null) {
   };
 }
 
-export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
+function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -2539,6 +2501,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [editData, setEditData] = useState<Partial<Pilgrim>>({});
   const [hasSeededEditData, setHasSeededEditData] = useState(false);
   const [pilgrimId, setPilgrimId] = useState<string | null>(null);
+  const [uploadedVisaDocumentId, setUploadedVisaDocumentId] = useState<string | null>(null);
   const [backgroundUploadStatus, setBackgroundUploadStatus] = useState<
     'idle' | 'uploading' | 'error'
   >('idle');
@@ -2780,6 +2743,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       await deletePilgrimMutation.mutateAsync(pilgrim.id);
       router.push('/dashboard/organisator/pelgrims');
     } catch (err: unknown) {
+      setShowDeleteModal(false);
       setError(
         err instanceof Error
           ? err.message
@@ -2939,12 +2903,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       // The mutation invalidates the documents query on success, so the UI
       // only shows documents that actually persisted (no optimistic append).
-      await documentUploadMutation.mutateAsync({
+      const uploadedDocumentId = await documentUploadMutation.mutateAsync({
         pilgrimId: pilgrim.id,
         file,
         documentName,
         documentType,
       });
+      setUploadedVisaDocumentId(getVisaDocumentIdToPrompt(documentType, uploadedDocumentId));
 
       resetDocumentForm();
       setShowDocumentUpload(false);
@@ -2959,10 +2924,12 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const handleTriggerDocumentUpload = () => {
     const fileInput = document.getElementById('documentFile') as HTMLInputElement;
-    if (fileInput?.files?.[0]) {
-      const event = { target: fileInput } as React.ChangeEvent<HTMLInputElement>;
-      void handleDocumentUpload(event);
+    if (!fileInput?.files?.[0]) {
+      setError('Kies eerst een bestand');
+      return;
     }
+    const event = { target: fileInput } as React.ChangeEvent<HTMLInputElement>;
+    void handleDocumentUpload(event);
   };
 
   const handleDocumentOverwrite = async (
@@ -3164,6 +3131,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             onResendPassportLink={() => void handleResendPassportUpdateLink()}
           />
 
+          {/* Visums */}
+          <PilgrimVisasSection
+            pilgrimId={pilgrim.id}
+            uploadedVisaDocumentId={uploadedVisaDocumentId}
+            onDismissUploadPrompt={() => setUploadedVisaDocumentId(null)}
+          />
+
           {/* Documenten Section */}
           <div>
             <DocumentenSection
@@ -3267,7 +3241,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         onCancel={() => setShowDeleteModal(false)}
         onConfirm={() => void handleDeleteConfirm()}
         title="Pelgrim verwijderen"
-        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ &apos;verwijder&apos; om te bevestigen.`}
+        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.`}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
         requireTextInput={true}
@@ -3313,4 +3287,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       />
     </div>
   );
+}
+
+export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  if (!isUuid(id)) {
+    return (
+      <RecordNotFound
+        currentPage="pelgrims"
+        title="Pelgrim niet gevonden"
+        message="De gevraagde pelgrim kon niet worden gevonden."
+        backLabel="Terug naar pelgrims"
+        backHref="/dashboard/organisator/pelgrims"
+      />
+    );
+  }
+  return <PelgrimProfielContent params={params} />;
 }

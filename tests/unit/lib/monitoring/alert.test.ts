@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const SUPABASE_URL = 'https://project.supabase.co';
 const ALERT_INGEST_SECRET = 'test-alert-secret';
-const ALERT_TIMEOUT_MS = 3000;
+const ALERT_TIMEOUT_MS = 10_000;
 
 async function importAlertModule() {
   return import('@/lib/monitoring/alert');

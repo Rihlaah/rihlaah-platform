@@ -29,6 +29,11 @@ interface BookingFixture {
 let booking: BookingFixture | null;
 let tripSettings: { payment_providers: Record<string, boolean> | null } | null;
 let orgSettings: { payment_providers_default: Record<string, boolean> | null } | null;
+let processorSettings: {
+  payment_processor: string;
+  mollie_profile_id?: string | null;
+  mollie_methods: Record<string, string>;
+} | null;
 
 const { updateMock, updateEqMock, updateSelectMock } = vi.hoisted(() => ({
   updateMock: vi.fn(),
@@ -88,6 +93,9 @@ function makeQueryBuilder(table: string) {
   if (table === 'organization_booking_settings') {
     return makeSettingsTable(orgSettings);
   }
+  if (table === 'organizations') {
+    return makeSettingsTable(processorSettings);
+  }
   throw new Error(`Unexpected table: ${table}`);
 }
 
@@ -116,6 +124,7 @@ beforeEach(() => {
   };
   tripSettings = null;
   orgSettings = { payment_providers_default: { ideal: true, bancontact: true, cash: true } };
+  processorSettings = null;
   updateMock.mockClear();
   updateEqMock.mockClear();
   updateSelectMock.mockReset();
@@ -229,6 +238,25 @@ describe('updateBookingPaymentProvider', () => {
 
   // --- Server-side provider allow-list (orchestrator review fix #1) ---
 
+  it('accepts the generic online provider for a Stripe org that offers online methods', async () => {
+    processorSettings = { payment_processor: 'stripe', mollie_methods: {} };
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'online');
+
+    expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'online' });
+  });
+
+  it('rejects a specific online method for a Stripe org', async () => {
+    processorSettings = { payment_processor: 'stripe', mollie_methods: {} };
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(updateBookingPaymentProvider('bk-1', 'ideal')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
+  });
+
   it('rejects with BookingConflictError when the org disables the chosen provider', async () => {
     orgSettings = { payment_providers_default: { ideal: true, bancontact: true, cash: false } };
     const { updateBookingPaymentProvider } = await importService();
@@ -325,5 +353,42 @@ describe('updateBookingPaymentProvider', () => {
 
     await expect(updateBookingPaymentProvider('bk-1', 'cash')).rejects.toThrow();
     expect(createCashBookingAlertMock).not.toHaveBeenCalled();
+  });
+});
+
+// Card #307: the PATCH guard filters Mollie methods exactly like the
+// checkout page, so a method Mollie has not activated cannot be chosen.
+describe('updateBookingPaymentProvider on a Mollie organization', () => {
+  it('rejects a method Mollie has not activated', async () => {
+    processorSettings = {
+      payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
+      mollie_methods: { ideal: 'activated', bancontact: 'pending-review' },
+    };
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(updateBookingPaymentProvider('bk-1', 'bancontact')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('still accepts an activated method and cash', async () => {
+    processorSettings = {
+      payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
+      mollie_methods: { ideal: 'activated', bancontact: 'pending-review' },
+    };
+    const { updateBookingPaymentProvider } = await importService();
+
+    await updateBookingPaymentProvider('bk-1', 'ideal');
+    await updateBookingPaymentProvider('bk-1', 'cash');
+
+    expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'ideal' });
+    expect(updateMock).toHaveBeenCalledWith({
+      payment_provider: 'cash',
+      booking_status: 'confirmed',
+    });
   });
 });

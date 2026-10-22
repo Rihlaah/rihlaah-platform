@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -191,5 +191,55 @@ describe('DiscountCodeModal — submitting an unchanged edit', () => {
       expires_at: code.expires_at,
       trip_ids: code.trips!.map((trip) => trip.id),
     });
+  });
+});
+
+describe('DiscountCodeModal — date range validation', () => {
+  it('refuses an end date before the start date with a Dutch message', async () => {
+    const { props, container } = renderModal({ editingCode: buildDiscountCode() });
+
+    const [, endDateInput] = getDateInputs(container);
+    fireEvent.change(endDateInput, { target: { value: '2026-05-01' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Bijwerken' }));
+
+    expect(screen.getByText('Einddatum moet na de startdatum liggen')).toBeInTheDocument();
+    expect(props.onSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('DiscountCodeModal — end date in the past (card #401)', () => {
+  async function fillNewCodeWithEndDate(container: HTMLElement, endDate: string) {
+    await userEvent.type(screen.getByPlaceholderText('BIJVOORBEELD2026'), 'NIEUW');
+    await userEvent.type(getSpinbuttons()[0], '10');
+    const [, endDateInput] = getDateInputs(container);
+    fireEvent.change(endDateInput, { target: { value: endDate } });
+    await userEvent.click(screen.getByRole('button', { name: /Aanmaken|Opslaan|Toevoegen/ }));
+  }
+
+  it('refuses an end date before today when creating a code', async () => {
+    const { props, container } = renderModal({ editingCode: null });
+
+    await fillNewCodeWithEndDate(container, '2020-01-01');
+
+    expect(screen.getByText('Einddatum mag niet in het verleden liggen')).toBeInTheDocument();
+    expect(props.onSave).not.toHaveBeenCalled();
+  });
+
+  it('accepts an end date of today or later when creating a code', async () => {
+    const { props, container } = renderModal({ editingCode: null });
+
+    await fillNewCodeWithEndDate(container, '2999-12-31');
+
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not block editing a code whose end date has already passed', async () => {
+    const { props } = renderModal({
+      editingCode: buildDiscountCode({ expires_at: '2020-01-01', starts_at: '2019-01-01' }),
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Bijwerken' }));
+
+    expect(props.onSave).toHaveBeenCalledTimes(1);
   });
 });

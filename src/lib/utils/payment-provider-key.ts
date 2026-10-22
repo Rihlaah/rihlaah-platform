@@ -5,7 +5,7 @@
 // selection from the booking row (card #270).
 const CREDIT_CARD_SYNONYMS = new Set(['credit_card', 'credit_debit', 'card', 'creditcard']);
 const CASH_SYNONYMS = new Set(['cash', 'contant_betaling', 'contante_betaling']);
-const CANONICAL_KEYS = new Set(['ideal', 'bancontact']);
+const CANONICAL_KEYS = new Set(['ideal', 'bancontact', 'online']);
 
 export function normalizePaymentProviderKey(raw: string | null | undefined): string {
   const key = (raw ?? '').toLowerCase().trim();

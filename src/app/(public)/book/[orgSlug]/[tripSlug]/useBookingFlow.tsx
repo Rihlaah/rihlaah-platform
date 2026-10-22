@@ -15,6 +15,7 @@ import {
   type PersonTypeConfig,
 } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
+import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
@@ -104,6 +105,7 @@ function useBookingPaymentState() {
   const [paymentRegulation, setPaymentRegulation] = useState<'full' | 'deposit'>('full');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [discountCodeId, setDiscountCodeId] = useState<string | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   return {
@@ -115,6 +117,8 @@ function useBookingPaymentState() {
     setTermsAccepted,
     isBooking,
     setIsBooking,
+    bookingError,
+    setBookingError,
     discountCodeId,
     setDiscountCodeId,
     discountAmount,
@@ -231,7 +235,7 @@ function prepareExtrasSelection(selectedExtras: Record<string, number>, extras: 
     .filter((item): item is NonNullable<typeof item> => item !== null);
 }
 
-function prepareMainBooker(info: {
+export function prepareMainBooker(info: {
   aanhef: string;
   first_name: string;
   last_name: string;
@@ -243,7 +247,24 @@ function prepareMainBooker(info: {
   phone: string;
   emailadres: string;
 }) {
-  return { ...info, gender: resolveGender(info.aanhef) };
+  return {
+    ...info,
+    postal_code: normalizePostalCode(info.postal_code),
+    gender: resolveGender(info.aanhef),
+  };
+}
+
+const HTTP_SERVER_ERROR = 500;
+const CHECKOUT_FAILED_MESSAGE = 'Het starten van de betaling is mislukt. Probeer het opnieuw.';
+const BOOKING_FAILED_MESSAGE = 'Er is een fout opgetreden bij het boeken. Probeer het opnieuw.';
+
+// A fetch that never reached the server throws a TypeError with an English
+// browser message; show Dutch copy for that instead.
+function describeSubmitError(error: unknown): string {
+  if (error instanceof Error && !(error instanceof TypeError)) {
+    return error.message;
+  }
+  return BOOKING_FAILED_MESSAGE;
 }
 
 // eslint-disable-next-line max-lines-per-function -- orchestration hook with many dependencies
@@ -255,6 +276,7 @@ export function useBookingHandlers(deps: {
   selectedExtras: Record<string, number>;
   setSelectedExtras: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   setIsBooking: (value: boolean) => void;
+  setBookingError: (value: string | null) => void;
   setPostalCode: (value: string) => void;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   aanhef: string;
@@ -285,6 +307,10 @@ export function useBookingHandlers(deps: {
   // booking hosts (see bookingResultPathFor).
   orgSlug?: string;
 }) {
+  // The booking a failed checkout left behind (G28 F-12): a retry with the
+  // same form values pays for it instead of creating another one.
+  const pendingBookingRef = useRef<PendingBooking | null>(null);
+
   function updateTraveler(name: string, delta: number) {
     const current = deps.travelers[name] || 0;
     const newValue = Math.max(0, current + delta);
@@ -424,8 +450,7 @@ export function useBookingHandlers(deps: {
     };
   }
 
-  async function createBooking() {
-    const bookingData = buildBookingPayload();
+  async function createBooking(bookingData: ReturnType<typeof buildBookingPayload>) {
     const resp = await fetch('/api/booking/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -439,12 +464,24 @@ export function useBookingHandlers(deps: {
     return booking.id as string;
   }
 
+  async function createOrRetryPendingBooking(): Promise<string> {
+    pendingBookingRef.current = await createOrReuseBooking({
+      pending: pendingBookingRef.current,
+      payload: buildBookingPayload(),
+      createBooking,
+    });
+    return pendingBookingRef.current.bookingId;
+  }
+
   async function redirectToCheckout(bookingId: string) {
     const resp = await fetch(`/api/booking/${bookingId}/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ payment_method: deps.paymentRegulation }),
     });
+    if (resp.status >= HTTP_SERVER_ERROR) {
+      throw new Error(CHECKOUT_FAILED_MESSAGE);
+    }
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({ error: 'Unknown error' }));
       throw new Error(err.error || 'Fout bij initiëren van checkout');
@@ -460,10 +497,11 @@ export function useBookingHandlers(deps: {
     if (!validateBeforeSubmit()) {
       return;
     }
+    deps.setBookingError(null);
     deps.setIsBooking(true);
     deps.trackEvent('purchase_attempt', { method: deps.paymentProvider }).catch(() => {});
     try {
-      const bookingId = await createBooking();
+      const bookingId = await createOrRetryPendingBooking();
       const isCash =
         deps.paymentProvider === 'cash' || deps.paymentProvider === 'Contant betalen op kantoor';
       if (isCash) {
@@ -477,9 +515,7 @@ export function useBookingHandlers(deps: {
       }
       await redirectToCheckout(bookingId);
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : 'Er is een fout opgetreden bij het boeken';
-      toast.custom(() => <ErrorToast message={message} />, { duration: 4000 });
+      deps.setBookingError(describeSubmitError(error));
       deps.setIsBooking(false);
     }
   }

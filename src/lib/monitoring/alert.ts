@@ -6,14 +6,16 @@ import { withFunctionRegion } from '@/lib/supabase/function-region';
  * Server-only client for the backend `alert-ingest` Edge Function
  * (card #156 — monitoring, logging & alerting).
  *
- * Fire-and-forget: `sendAlert` never throws and never blocks the caller's
- * business path. It is a silent no-op when `NEXT_PUBLIC_SUPABASE_URL` or
+ * `sendAlert` never throws, so awaiting it cannot break the caller's business
+ * path. Serverless callers must await it: the function is frozen once the
+ * response is returned, and an un-awaited alert never leaves. It is a silent no-op when `NEXT_PUBLIC_SUPABASE_URL` or
  * `ALERT_INGEST_SECRET` are absent (local dev, CI, or before the manual
  * secret setup documented in the monitoring report).
  */
 
 const ALERT_INGEST_PATH = '/functions/v1/alert-ingest';
-const ALERT_TIMEOUT_MS = 3000;
+// Covers a cold start of alert-ingest (2.7 s measured on develop, card #319).
+const ALERT_TIMEOUT_MS = 10_000;
 
 export type AlertSeverity = 'P1' | 'P2' | 'P3' | 'P4';
 

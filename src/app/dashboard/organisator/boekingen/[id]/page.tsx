@@ -9,8 +9,21 @@ import { Check, FileText, Link2, Wallet } from 'lucide-react';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
+import {
+  getBookingPaymentStatusLabel,
+  getPaymentTypeLabel,
+} from '@/lib/utils/booking-payment-labels';
+import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-label';
+import {
+  getPaymentStatusBadge,
+  getTransactionId,
+  type PaymentStatusSource,
+  type PaymentStatusTone,
+} from '@/lib/utils/payment-status-label';
+import { isUuid } from '@/lib/utils/uuid';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -19,6 +32,7 @@ import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import {
+  BookingNotFoundError,
   useBooking,
   useBookingInvoices,
   useCreateBookingPayment,
@@ -109,6 +123,10 @@ interface BookingDetail {
       currency: string;
       payment_type: string;
       payment_provider: string | null;
+      external_payment_id?: string | null;
+      external_status?: string | null;
+      external_refund_id?: string | null;
+      external_refund_status?: string | null;
       stripe_status: string | null;
       stripe_payment_intent_id: string | null;
       description: string | null;
@@ -187,58 +205,10 @@ function getPaymentStatusColor(status: string): string {
       return 'text-orange-600';
     case 'unpaid':
     case 'awaiting_payment':
+    case 'failed':
       return 'text-red-600';
     default:
       return 'text-gray-600';
-  }
-}
-
-function getPaymentStatusText(status: string): string {
-  switch (status) {
-    case 'paid':
-      return 'Betaald';
-    case 'deposit_paid':
-      return 'Aanbetaald';
-    case 'unpaid':
-    case 'awaiting_payment':
-      return 'Niet betaald';
-    default:
-      return status;
-  }
-}
-
-function getPaymentTypeText(paymentType: string): string {
-  switch (paymentType) {
-    case 'deposit':
-      return 'Aanbetaling';
-    case 'remainder':
-      return 'Restbetaling';
-    case 'full':
-      return 'Volledig';
-    default:
-      return paymentType;
-  }
-}
-
-function formatPaymentProvider(provider: string | null | undefined): string {
-  if (!provider) {
-    return '-';
-  }
-  const normalized = provider.toLowerCase().trim();
-  switch (normalized) {
-    case 'ideal':
-      return 'iDEAL';
-    case 'bancontact':
-      return 'Bancontact';
-    case 'creditcard':
-    case 'credit_card':
-    case 'card':
-      return 'Creditcard';
-    case 'cash':
-    case 'contant':
-      return 'Contant';
-    default:
-      return provider.charAt(0).toUpperCase() + provider.slice(1).toLowerCase();
   }
 }
 
@@ -492,6 +462,24 @@ function PaymentLinkCell({
   );
 }
 
+const PAYMENT_STATUS_TONE_CLASSES: Record<PaymentStatusTone, string> = {
+  green: 'bg-green-100 text-green-800',
+  amber: 'bg-amber-100 text-amber-800',
+  red: 'bg-red-100 text-red-800',
+  gray: 'bg-gray-100 text-gray-700',
+};
+
+function PaymentStatusBadgeView({ payment }: { payment: PaymentStatusSource }) {
+  const { label, tone } = getPaymentStatusBadge(payment);
+  return (
+    <span
+      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${PAYMENT_STATUS_TONE_CLASSES[tone]}`}
+    >
+      {label}
+    </span>
+  );
+}
+
 interface PaymentsCardProps {
   booking: BookingDetail['booking'];
   copiedPaymentId: string | null;
@@ -513,15 +501,20 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
     {
       header: 'Transactie ID',
       render: (payment) => (
-        <span className="text-left break-all" title={payment.stripe_payment_intent_id ?? undefined}>
-          {payment.stripe_payment_intent_id ?? '-'}
+        <span className="text-left break-all" title={getTransactionId(payment)}>
+          {getTransactionId(payment)}
         </span>
       ),
       className: 'text-left',
     },
     {
       header: 'Soort betaling',
-      render: (payment) => getPaymentTypeText(payment.payment_type),
+      render: (payment) => getPaymentTypeLabel(payment.payment_type),
+      className: 'text-left',
+    },
+    {
+      header: 'Status',
+      render: (payment) => <PaymentStatusBadgeView payment={payment} />,
       className: 'text-left',
     },
     {
@@ -978,7 +971,9 @@ function PaymentForm({
               >
                 Online (Betaallink)
               </p>
-              <p className="mt-1 text-xs text-gray-500">Klant betaalt via iDEAL/Card</p>
+              <p className="mt-1 text-xs text-gray-500">
+                Klant kiest de betaalmethode bij het afrekenen
+              </p>
             </button>
 
             <button
@@ -1376,7 +1371,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
             label="Betaalstatus"
             value={
               <span className={`${getPaymentStatusColor(booking.payment_status)} font-semibold`}>
-                {getPaymentStatusText(booking.payment_status)}
+                {getBookingPaymentStatusLabel(booking.payment_status, booking.payments ?? [])}
               </span>
             }
           />
@@ -1477,9 +1472,21 @@ function ErrorScreen({ message }: ErrorScreenProps) {
   );
 }
 
+function BookingNotFound() {
+  return (
+    <RecordNotFound
+      currentPage="boekingen"
+      title="Boeking niet gevonden"
+      message="De gevraagde boeking kon niet worden gevonden."
+      backLabel="Terug naar boekingen"
+      backHref="/dashboard/organisator/boekingen/overzicht"
+    />
+  );
+}
+
 // --- Main page component ---
 
-export default function BookingDetailPage() {
+function BookingDetailContent() {
   const params = useParams();
   const router = useRouter();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -1507,6 +1514,10 @@ export default function BookingDetailPage() {
 
   if (bookingQuery.isPending) {
     return <LoadingScreen />;
+  }
+
+  if (bookingQuery.error instanceof BookingNotFoundError) {
+    return <BookingNotFound />;
   }
 
   if (pageError || !bookingDetail) {
@@ -1605,4 +1616,12 @@ export default function BookingDetailPage() {
       />
     </div>
   );
+}
+
+export default function BookingDetailPage() {
+  const params = useParams();
+  if (!isUuid(params.id as string)) {
+    return <BookingNotFound />;
+  }
+  return <BookingDetailContent />;
 }

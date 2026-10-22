@@ -7,6 +7,7 @@ import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
+import { isUuid } from '@/lib/utils/uuid';
 
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 import type { QueryClient } from '@tanstack/react-query';
@@ -132,7 +133,7 @@ export function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: st
   if (params.search.trim()) {
     searchParams.append('search', params.search.trim());
   }
-  if (params.tripId && params.tripId !== 'all') {
+  if (isUuid(params.tripId)) {
     searchParams.append('trip_id', params.tripId);
   }
   if (params.bookingStatus) {
@@ -162,12 +163,25 @@ async function fetchBookingsList(options: BookingsListOptions): Promise<Bookings
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    throw new Error('Boekingen laden mislukt');
   }
   return normalizeBookingsPage((await response.json()) as OrganizerBookingsListResponse);
 }
 
+/** The booking id is malformed, unknown, or belongs to another organization. */
+export class BookingNotFoundError extends Error {
+  constructor() {
+    super('Boeking niet gevonden');
+    this.name = 'BookingNotFoundError';
+  }
+}
+
+const NOT_FOUND_STATUSES = new Set([400, 404]);
+
 async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
+  if (!isUuid(bookingId)) {
+    throw new BookingNotFoundError();
+  }
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
   const response = await fetch(
@@ -177,8 +191,11 @@ async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDe
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     },
   );
+  if (NOT_FOUND_STATUSES.has(response.status)) {
+    throw new BookingNotFoundError();
+  }
   if (!response.ok) {
-    throw new Error('Failed to load booking details');
+    throw new Error('Boekingsgegevens laden mislukt');
   }
   return (await response.json()) as OrganizerBookingDetailResponse;
 }
@@ -222,6 +239,7 @@ export function useBooking(bookingId: string | undefined) {
     queryKey: queryKeys.bookings.detail(bookingId ?? ''),
     queryFn: () => fetchBookingDetail(bookingId!),
     enabled: Boolean(bookingId),
+    retry: (failureCount, error) => !(error instanceof BookingNotFoundError) && failureCount < 3,
     staleTime: staleTimes.volatile,
     refetchOnMount: 'always',
   });

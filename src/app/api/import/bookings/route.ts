@@ -61,10 +61,10 @@ export async function GET(): Promise<NextResponse> {
 async function readUploadedFile(formData: FormData): Promise<Buffer> {
   const file = formData.get('file');
   if (!(file instanceof File)) {
-    throw new CsvParseError('No file uploaded');
+    throw new CsvParseError('Geen bestand geüpload');
   }
   if (file.size > MAX_FILE_BYTES) {
-    throw new CsvParseError(`File exceeds maximum size of ${MAX_FILE_BYTES} bytes`);
+    throw new CsvParseError('Het bestand is groter dan 2 MB');
   }
   return Buffer.from(await file.arrayBuffer());
 }

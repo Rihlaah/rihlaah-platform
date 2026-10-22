@@ -84,6 +84,7 @@ function bookingData(overrides: Partial<BookingData['booking']> = {}): BookingDa
       payment_method: 'full',
       payment_provider: 'ideal',
       payment_status: 'paid',
+      booking_status: 'confirmed',
       ...overrides,
     },
     trip: {
@@ -145,5 +146,17 @@ describe('buildCustomSuccessTemplateProps', () => {
     expect(buildCustomSuccessTemplateProps(viewProps).booking.paymentMethodLabel).toBe(
       'Contant betalen op kantoor',
     );
+  });
+});
+
+describe('buildSuccessViewProps contact details (card #396)', () => {
+  it('leaves a missing phone and e-mail empty instead of a placeholder', () => {
+    const data = bookingData();
+    data.organization = { ...data.organization, email: null, phone: null };
+
+    const props = buildSuccessViewProps(data);
+
+    expect(props.organizationPhone).toBeNull();
+    expect(props.organizationEmail).toBeNull();
   });
 });

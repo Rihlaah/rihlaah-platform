@@ -51,6 +51,7 @@ function loadedData(overrides: Partial<LoadedBookingData['booking']> = {}): Load
     },
     orgSettings: null,
     tripSettings: null,
+    processorSettings: null,
   };
 }
 
@@ -92,5 +93,43 @@ describe('buildCustomCancelTemplateProps', () => {
     );
 
     expect(booking.paidAmount).toBe(1000);
+  });
+
+  it('hides the methods a Mollie organization has not activated', () => {
+    const data = {
+      ...loadedData(),
+      orgSettings: {
+        branding_header_background_color: null,
+        branding_logo_url: null,
+        branding_secondary_color: null,
+        branding_background_color: null,
+        branding_button_color: null,
+        payment_providers_default: { ideal: true, credit_card: true, cash: true },
+      },
+      processorSettings: {
+        payment_processor: 'mollie',
+        mollie_profile_id: 'pfl_main',
+        mollie_methods: { ideal: 'activated', creditcard: 'pending-review' },
+      },
+    };
+
+    expect(buildCustomCancelTemplateProps(data).paymentProviders).toMatchObject({
+      ideal: true,
+      credit_card: false,
+      creditcard: false,
+      cash: true,
+    });
+  });
+
+  it('offers one generic online method for a Stripe organization', () => {
+    const data = {
+      ...loadedData(),
+      tripSettings: { payment_providers: { ideal: true, credit_card: true } },
+      processorSettings: { payment_processor: 'stripe', mollie_methods: null },
+    };
+
+    const providers = buildCustomCancelTemplateProps(data).paymentProviders;
+
+    expect(providers).toMatchObject({ online: true, ideal: false, credit_card: false });
   });
 });

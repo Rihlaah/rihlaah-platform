@@ -42,7 +42,7 @@ export default function BookingNotFound({ organization, branding }: BookingNotFo
     >
       <div className="flex flex-col items-center px-4 py-8 text-center md:py-12">
         <h1 className="mb-4 text-3xl font-bold text-gray-900 md:mb-6 md:text-5xl">
-          Pagina niet gevonden..
+          Pagina niet gevonden.
         </h1>
 
         <p className="mx-auto mb-8 max-w-xl text-lg leading-relaxed text-gray-600">

@@ -167,6 +167,17 @@ export const queryKeys = {
     active: () => ['accommodations', 'active'] as const,
   },
 
+  visaBoard: {
+    root: ['visaBoard'] as const,
+    byOrganization: (organizationId: string) => ['visaBoard', organizationId] as const,
+    byPilgrim: (pilgrimId: string) => ['visaBoard', 'pilgrim', pilgrimId] as const,
+  },
+
+  pilgrimVisas: {
+    root: ['pilgrimVisas'] as const,
+    byPilgrim: (pilgrimId: string) => ['pilgrimVisas', pilgrimId] as const,
+  },
+
   weather: {
     root: ['weather'] as const,
     byLocation: (location: string) => ['weather', location] as const,

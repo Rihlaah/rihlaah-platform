@@ -7,6 +7,12 @@ import { rateLimit } from '@/lib/helpers/rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import {
+  BOOKING_RESULT_COOKIE,
+  BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
+  buildBookingResultCookieValue,
+} from '@/lib/services/booking/booking-result-cookie';
+import { supersedeOpenBookingsForEmail } from '@/lib/services/booking/open-booking-guard';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -17,15 +23,29 @@ function extractClientIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
 }
 
-function reportIfUnhandled(response: NextResponse): NextResponse {
+// Awaited: on Vercel the function is frozen once the response is returned, so a
+// fire-and-forget alert never leaves the server. sendAlert times out after 10 s
+// and logs its own failures, so awaiting it cannot break the response.
+async function reportIfUnhandled(response: NextResponse): Promise<NextResponse> {
   if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
-    void sendAlert({
+    await sendAlert({
       severity: 'P1',
       eventKey: 'api.booking.create.unhandled',
       title: 'Unhandled error creating a booking',
       context: { status: response.status },
     });
   }
+  return response;
+}
+
+function withBookingResultCookie(response: NextResponse, bookingId: string): NextResponse {
+  response.cookies.set(BOOKING_RESULT_COOKIE, buildBookingResultCookieValue(bookingId), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
+  });
   return response;
 }
 
@@ -44,9 +64,15 @@ export async function POST(req: NextRequest) {
       return validation.response;
     }
 
+    const { main_booker: booker } = validation.data;
+    await supersedeOpenBookingsForEmail({
+      organizationId: validation.data.organization_id,
+      tripId: validation.data.trip_id,
+      email: booker.emailadres || booker.email || '',
+    });
     const result = await createBooking(validation.data);
-    return NextResponse.json(result);
+    return withBookingResultCookie(NextResponse.json(result), result.booking.id);
   } catch (error) {
-    return reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
+    return await reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
   }
 }

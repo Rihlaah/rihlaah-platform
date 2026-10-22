@@ -375,7 +375,7 @@ function MeldingenCard({
       )}
       <a
         href="/dashboard/organisator/meldingen"
-        className="mt-4 block text-center text-base font-medium text-yellow-600 hover:text-yellow-700"
+        className="text-brand-text mt-4 block text-center text-base font-medium hover:text-yellow-800"
       >
         Alle meldingen
       </a>

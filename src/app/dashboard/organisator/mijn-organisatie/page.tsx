@@ -5,16 +5,23 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
 import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import {
+  type OrganizationEmailErrors,
+  validateOrganizationEmails,
+} from '@/lib/validations/organization-details';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import MollieConnectSection from '@/components/organizer/MollieConnectSection';
+import { SuccessToast } from '@/components/ui/SuccessToast';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
   useActiveOrganizerCount,
@@ -69,6 +76,8 @@ interface OrganizerLimit {
   current: number;
   max: number | null;
 }
+
+const SAVE_TOAST_DURATION_MS = 3000;
 
 interface CanAddApiResponse {
   canAdd: boolean;
@@ -229,6 +238,7 @@ interface EditableFieldProps {
   value: string;
   displayValue: string;
   inputType?: string;
+  error?: string;
   onInputChange: (value: string) => void;
 }
 
@@ -238,6 +248,7 @@ function EditableField({
   value,
   displayValue,
   inputType = 'text',
+  error,
   onInputChange,
 }: EditableFieldProps) {
   return (
@@ -256,6 +267,7 @@ function EditableField({
           {displayValue}
         </p>
       )}
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
     </div>
   );
 }
@@ -331,6 +343,7 @@ interface EditableSectionProps {
   onCancel: () => void;
   onSave: () => void;
   onInputChange: (field: string, value: string) => void;
+  fieldErrors: OrganizationEmailErrors;
 }
 
 function OrganizationgegevensSection({
@@ -342,6 +355,7 @@ function OrganizationgegevensSection({
   onCancel,
   onSave,
   onInputChange,
+  fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'organizationgegevens';
 
@@ -371,6 +385,7 @@ function OrganizationgegevensSection({
             value={editFormData.email || ''}
             displayValue={organization.email}
             inputType="email"
+            error={fieldErrors.email}
             onInputChange={(fieldValue) => onInputChange('email', fieldValue)}
           />
           <EditableField
@@ -427,6 +442,7 @@ function ContactpersoonSection({
   onCancel,
   onSave,
   onInputChange,
+  fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'contactpersoon';
 
@@ -473,6 +489,7 @@ function ContactpersoonSection({
             value={editFormData.contact_email || ''}
             displayValue={organization.contact_email || '-'}
             inputType="email"
+            error={fieldErrors.contact_email}
             onInputChange={(fieldValue) => onInputChange('contact_email', fieldValue)}
           />
         </div>
@@ -490,6 +507,7 @@ function FacturatiegegevensSection({
   onCancel,
   onSave,
   onInputChange,
+  fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'facturatiegegevens';
 
@@ -519,6 +537,7 @@ function FacturatiegegevensSection({
             value={editFormData.billing_email || ''}
             displayValue={organization.billing_email || '-'}
             inputType="email"
+            error={fieldErrors.billing_email}
             onInputChange={(fieldValue) => onInputChange('billing_email', fieldValue)}
           />
         </div>
@@ -647,6 +666,8 @@ interface SubscriptionPlanSectionProps {
   stripeAuthorizing: boolean;
   stripeConnecting: boolean;
   onConnectStripe: () => void;
+  onMollieChanged: () => void;
+  setPageError: (message: string | null) => void;
 }
 
 function SubscriptionPlanSection({
@@ -656,6 +677,8 @@ function SubscriptionPlanSection({
   stripeAuthorizing,
   stripeConnecting,
   onConnectStripe,
+  onMollieChanged,
+  setPageError,
 }: SubscriptionPlanSectionProps) {
   const plan = subscriptionPlan ?? null;
   const subscription = organizationSubscription ?? null;
@@ -688,13 +711,27 @@ function SubscriptionPlanSection({
       {plan && <PlanDetails subscriptionPlan={plan} />}
 
       <div className="mt-8 border-t border-gray-200 pt-8">
-        <SectionTitle title="Stripe Connect" />
-        <StripeConnectSection
-          stripeAuthorizing={stripeAuthorizing}
-          stripeAccountId={organization.stripe_account_id}
-          stripeConnecting={stripeConnecting}
-          onConnectStripe={onConnectStripe}
-        />
+        {organization.payment_processor === 'mollie' ? (
+          <>
+            <SectionTitle title="Mollie" />
+            <MollieConnectSection
+              organization={organization}
+              accessTokenProvider={getSessionToken}
+              onChanged={onMollieChanged}
+              setPageError={setPageError}
+            />
+          </>
+        ) : (
+          <>
+            <SectionTitle title="Stripe Connect" />
+            <StripeConnectSection
+              stripeAuthorizing={stripeAuthorizing}
+              stripeAccountId={organization.stripe_account_id}
+              stripeConnecting={stripeConnecting}
+              onConnectStripe={onConnectStripe}
+            />
+          </>
+        )}
       </div>
 
       <div className="mt-6">
@@ -992,6 +1029,12 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
   return data.url ?? null;
 }
 
+// Only the route's own short codes are echoed on the page; anything else in
+// the query string is shown as 'onbekend'.
+function mollieErrorReason(reason: string | null): string {
+  return reason && /^[a-z_-]{1,32}$/.test(reason) ? reason : 'onbekend';
+}
+
 // --- Main content component ---
 
 function MijnOrganizationPageContent() {
@@ -1034,6 +1077,7 @@ function MijnOrganizationPageContent() {
 
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<EditFormData>({});
+  const [fieldErrors, setFieldErrors] = useState<OrganizationEmailErrors>({});
   const saving = updateOrganizationMutation.isPending;
 
   const [showAddOrganizer, setShowAddOrganizer] = useState(false);
@@ -1120,6 +1164,31 @@ function MijnOrganizationPageContent() {
     handleStripeCallback();
   }, [searchParams, organizationRecordId, router, handleStripeOAuthCode, queryClient]);
 
+  const invalidateOrganization = useCallback(async () => {
+    if (organizationRecordId) {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.organizations.detail(organizationRecordId),
+      });
+    }
+  }, [organizationRecordId, queryClient]);
+
+  // The Mollie callback route sends the organiser back with ?mollie=connected
+  // or ?mollie=error&reason=<code>; strip the query once handled.
+  useEffect(() => {
+    const mollieResult = searchParams.get('mollie');
+    if (!mollieResult) {
+      return;
+    }
+    if (mollieResult === 'connected') {
+      void invalidateOrganization();
+    } else if (mollieResult === 'error') {
+      setPageError(
+        `Koppelen met Mollie is mislukt (${mollieErrorReason(searchParams.get('reason'))})`,
+      );
+    }
+    router.replace('/dashboard/organisator/mijn-organisatie');
+  }, [searchParams, router, invalidateOrganization]);
+
   const handleConnectStripe = async () => {
     if (!user?.organization_id) {
       setPageError('Geen organisatie gevonden');
@@ -1162,6 +1231,7 @@ function MijnOrganizationPageContent() {
   const handleCancelEdit = () => {
     setEditingSection(null);
     setEditFormData({});
+    setFieldErrors({});
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -1172,6 +1242,11 @@ function MijnOrganizationPageContent() {
     if (!organization) {
       return;
     }
+    const validationErrors = validateOrganizationEmails(editFormData);
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
     try {
       const mappedFormData = buildMappedFormData(editFormData);
       await updateOrganizationMutation.mutateAsync({
@@ -1180,6 +1255,9 @@ function MijnOrganizationPageContent() {
       });
       setEditingSection(null);
       setEditFormData({});
+      toast.custom(() => <SuccessToast message="Organisatiegegevens opgeslagen" />, {
+        duration: SAVE_TOAST_DURATION_MS,
+      });
     } catch {
       setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     }
@@ -1319,6 +1397,7 @@ function MijnOrganizationPageContent() {
               onCancel={handleCancelEdit}
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
+              fieldErrors={fieldErrors}
             />
 
             <ContactpersoonSection
@@ -1330,6 +1409,7 @@ function MijnOrganizationPageContent() {
               onCancel={handleCancelEdit}
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
+              fieldErrors={fieldErrors}
             />
 
             <FacturatiegegevensSection
@@ -1341,6 +1421,7 @@ function MijnOrganizationPageContent() {
               onCancel={handleCancelEdit}
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
+              fieldErrors={fieldErrors}
             />
 
             <SubscriptionPlanSection
@@ -1350,6 +1431,8 @@ function MijnOrganizationPageContent() {
               stripeAuthorizing={stripeAuthorizing}
               stripeConnecting={stripeConnecting}
               onConnectStripe={handleConnectStripe}
+              onMollieChanged={() => void invalidateOrganization()}
+              setPageError={setPageError}
             />
 
             <OrganizersSection

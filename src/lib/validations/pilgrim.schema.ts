@@ -1,20 +1,19 @@
 import { z } from 'zod';
 
+import { dateStringSchema, emailSchema, phoneSchema, uuidSchema } from './common.schema';
 import {
-  dateStringSchema,
-  dutchNameSchema,
-  emailSchema,
-  phoneSchema,
-  uuidSchema,
-} from './common.schema';
+  pilgrimBirthDateSchema,
+  pilgrimFirstNameSchema,
+  pilgrimLastNameSchema,
+} from './pilgrim-form';
 
 const MAX_MOBILE_LENGTH = 20;
 
 export const updatePilgrimSchema = z
   .object({
-    first_name: dutchNameSchema.optional(),
-    last_name: dutchNameSchema.optional(),
-    date_of_birth: dateStringSchema.optional(),
+    first_name: pilgrimFirstNameSchema.min(1, 'Voornaam is verplicht').optional(),
+    last_name: pilgrimLastNameSchema.min(1, 'Achternaam is verplicht').optional(),
+    date_of_birth: dateStringSchema.and(pilgrimBirthDateSchema).optional(),
     nationality: z.string().optional(),
     gender: z.enum(['male', 'female']).optional(),
     preferred_language: z.string().optional(),
@@ -28,7 +27,9 @@ export const updatePilgrimSchema = z
     emergency_contact_mobile: phoneSchema,
     passport_number: z.string().optional(),
     passport_expiry_date: dateStringSchema.optional(),
+    /** @deprecated Legacy per-pilgrim visa field; replaced by pilgrim_visas + trip_pilgrims.visa_status (card #294 removes it). */
     visa_status: z.enum(['Valid', 'Expired', 'Requested', 'To request']).optional(),
+    /** @deprecated Legacy per-pilgrim visa field; replaced by pilgrim_visas + trip_pilgrims.visa_status (card #294 removes it). */
     visa_expiry_date: dateStringSchema.optional(),
     medical_conditions: z.string().optional(),
     wheelchair: z.boolean().optional(),

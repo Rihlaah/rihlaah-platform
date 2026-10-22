@@ -240,7 +240,7 @@ describe('createBooking RPC error translation (TC-BOOK-009)', () => {
 
     await expect(createBooking(baseParams())).rejects.toBeInstanceOf(BookingRpcError);
     await expect(createBooking(baseParams())).rejects.toThrow(
-      'Het limiet voor deze kortingscode is bereikt.',
+      'Deze kortingscode is niet meer beschikbaar.',
     );
   });
 

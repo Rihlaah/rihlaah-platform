@@ -29,8 +29,9 @@ const TRIP_PATH = /^\/([^/]+)\/?$/;
 // booking hosts (book.rihlaah.com/{orgSlug}/booking/success) so each
 // organization can get its own layout later. On a custom domain the
 // organization is implied by the host, so the bare /booking/... form stays
-// canonical there.
-const ORG_BOOKING_RESULT_PATH = /^\/([^/]+)\/booking\/(success|cancel)\/?$/;
+// canonical there. Card #309 adds the processor-neutral return page Mollie
+// sends the customer back to.
+const ORG_BOOKING_RESULT_PATH = /^\/([^/]+)\/booking\/(success|cancel|return)\/?$/;
 
 export type BookingHostAction =
   | { kind: 'serve' }
@@ -191,7 +192,7 @@ export function bookingReturnBaseFor(host: string | null, orgSlug: string | null
 export function bookingResultPathFor(input: {
   host: string | null;
   orgSlug: string | null | undefined;
-  page: 'success' | 'cancel';
+  page: 'success' | 'cancel' | 'return';
 }): string {
   const barePath = `/booking/${input.page}`;
 

@@ -8,6 +8,8 @@ export interface CheckerResult {
   success: boolean;
   alertsCreated: number;
   alertsSkipped?: number;
+  alertsUpdated?: number;
+  alertsResolved?: number;
   checked?: number;
   error?: string;
 }

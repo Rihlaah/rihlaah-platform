@@ -4,16 +4,24 @@ import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import {
+  authorizeBookingResult,
+  parseBookingResultQuery,
+  serializeBookingResultQuery,
+} from '@/lib/services/booking/authorize-booking-result';
 import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { getSuccessVariant } from '@/lib/utils/booking-success-variant';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import CancelledBookingContent from '@/components/booking/CancelledBookingContent';
+import ContactMethods from '@/components/booking/ContactMethods';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
@@ -38,6 +46,7 @@ interface PageProps {
     booking?: string;
     session_id?: string;
     token?: string;
+    payment_id?: string;
     method?: string;
     checkout_template?: string;
   }>;
@@ -54,6 +63,7 @@ interface BookingRecord {
   payment_method: string | null;
   payment_provider: string | null;
   payment_status: string | null;
+  booking_status: string | null;
 }
 
 interface TripRecord {
@@ -141,7 +151,7 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
   const { data: booking } = await supabase
     .from('bookings')
     .select(
-      'id, booking_number, organization_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status',
+      'id, booking_number, organization_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status, booking_status',
     )
     .eq('id', bookingId)
     .maybeSingle();
@@ -193,9 +203,28 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
   };
 }
 
+function resultQueryOf(params: Awaited<PageProps['searchParams']>): string {
+  return serializeBookingResultQuery({
+    sessionId: params.session_id,
+    token: params.token,
+    paymentId: params.payment_id,
+  });
+}
+
+async function loadAuthorizedBookingData(
+  bookingId: string,
+  serializedQuery: string,
+): Promise<BookingData | null> {
+  return authorizeBookingResult(
+    await loadBookingData(bookingId),
+    parseBookingResultQuery(serializedQuery),
+  );
+}
+
 // Read-only, so generateMetadata and the page body can share one lookup;
-// React's cache() keeps it to a single set of queries per request.
-const fetchBookingData = cache(loadBookingData);
+// React's cache() keeps it to a single set of queries per request. A booking
+// without proof reads like an unknown one (card #396).
+const fetchBookingData = cache(loadAuthorizedBookingData);
 
 async function handleCashPaymentEmail(bookingId: string, organizationId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
@@ -276,8 +305,8 @@ export function buildSuccessViewProps(data: BookingData, method?: string) {
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
     paidAmount,
     outstandingAmount: (booking.total_amount || 0) - paidAmount,
-    organizationEmail: organization.email || '[organization.email]',
-    organizationPhone: organization.phone || '[organization.phone]',
+    organizationEmail: organization.email || null,
+    organizationPhone: organization.phone || null,
     organization,
     analyticsConfig,
     cspNonce,
@@ -364,6 +393,35 @@ function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
   );
 }
 
+// A payment that arrived after cancellation: no confirmation copy, no purchase
+// tracking, and the same page for every checkout template.
+function CancelledBookingLayout({ props }: { props: SuccessViewProps }) {
+  return (
+    <div className={roboto.className}>
+      <PublicPageLayout
+        settings={{
+          branding_primary_color: props.branding.buttonColor,
+          branding_header_background_color: props.branding.headerBackgroundColor,
+          branding_background_color: props.branding.backgroundColor,
+          branding_logo_url: props.branding.logoUrl,
+        }}
+        organization={{
+          company_name: props.organization.company_name || '',
+          email: props.organization.email || null,
+          phone: props.organization.phone || null,
+        }}
+        maxWidth="max-w-2xl"
+      >
+        <CancelledBookingContent
+          organizationEmail={props.organizationEmail}
+          organizationPhone={props.organizationPhone}
+          secondaryColor={props.branding.secondaryColor}
+        />
+      </PublicPageLayout>
+    </div>
+  );
+}
+
 // Same non-visual behavior as BookingSuccessLayout (analytics + tracker) but
 // renders a custom checkout template's own full page instead of the default
 // PublicPageLayout + SuccessContent view.
@@ -400,7 +458,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     return {};
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
   const title = buildBookingPageTitle(data?.trip.trip_name, data?.organization.company_name);
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(data?.faviconUrl) };
 }
@@ -413,10 +471,14 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const data = await fetchBookingData(bookingId);
+  const data = await fetchBookingData(bookingId, resultQueryOf(params));
 
   if (!data) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  }
+
+  if (getSuccessVariant(data.booking) === 'cancelled') {
+    return <CancelledBookingLayout props={buildSuccessViewProps(data, params.method)} />;
   }
 
   if (params.method === 'cash') {
@@ -443,8 +505,8 @@ interface SuccessContentProps {
   displayPaymentMethod: string;
   paidAmount: number;
   outstandingAmount: number;
-  organizationEmail: string;
-  organizationPhone: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
@@ -495,7 +557,7 @@ function SuccessContent({
 }
 
 interface SuccessHeaderProps {
-  organizationEmail: string;
+  organizationEmail: string | null;
 }
 
 function SuccessHeader({ organizationEmail }: SuccessHeaderProps) {
@@ -509,10 +571,18 @@ function SuccessHeader({ organizationEmail }: SuccessHeaderProps) {
         een boekingsbevestiging per mail.
       </p>
       <p className="mb-8 text-xs text-gray-400">
-        Geen e-mail ontvangen? Controleer uw spamfolder of neem contact op met{' '}
-        <a href={`mailto:${organizationEmail}`} className="underline">
-          {organizationEmail}
-        </a>
+        Geen e-mail ontvangen? Controleer uw spamfolder
+        {organizationEmail ? (
+          <>
+            {' '}
+            of neem contact op met{' '}
+            <a href={`mailto:${organizationEmail}`} className="underline">
+              {organizationEmail}
+            </a>
+          </>
+        ) : (
+          '.'
+        )}
       </p>
     </div>
   );
@@ -581,22 +651,20 @@ function SuccessInstructions() {
 }
 
 interface ContactSectionProps {
-  organizationEmail: string;
-  organizationPhone: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
 }
 
 function ContactSection({ organizationEmail, organizationPhone }: ContactSectionProps) {
+  if (!organizationEmail && !organizationPhone) {
+    return null;
+  }
+
   return (
     <div className="mb-12 text-gray-600">
       <p>
-        Voor vragen kunt u ons mailen op{' '}
-        <a href={`mailto:${organizationEmail}`} className="underline">
-          {organizationEmail}
-        </a>{' '}
-        of bellen op{' '}
-        <a href={`tel:${organizationPhone}`} className="underline">
-          {organizationPhone}
-        </a>
+        Voor vragen kunt u ons{' '}
+        <ContactMethods email={organizationEmail} phone={organizationPhone} />
       </p>
     </div>
   );
