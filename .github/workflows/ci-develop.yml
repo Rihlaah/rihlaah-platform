@@ -28,6 +28,26 @@ jobs:
           head: ${{ github.sha }}
           extra_args: --only-verified
 
+  # Full-repo scan on every push: PR scans are diff-aware (ci-pr.yml), so
+  # this is where pre-existing findings and rule-pack updates surface.
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Semgrep Scan
+        run: |
+          semgrep scan \
+            --config=p/typescript \
+            --config=p/react \
+            --config=p/owasp-top-ten \
+            --config=p/nextjs \
+            --error
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+
   e2e:
     name: E2E Tests
     runs-on: ubuntu-latest
