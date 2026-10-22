@@ -2,14 +2,39 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
+const DOM_TESTS = 'tests/**/*.{test,spec}.tsx';
+const EXCLUDED_TESTS = ['node_modules', '.next', 'tests/e2e', 'tests/perf'];
+
 export default defineConfig({
   plugins: [react()],
   test: {
-    environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/setup.ts'],
-    include: ['tests/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['node_modules', '.next', 'tests/e2e', 'tests/perf'],
+    // Booting jsdom costs ~1s per test file and used to dominate the suite
+    // (environment time was ~4x the actual test time). Only component tests
+    // need a DOM, so they get their own jsdom project; everything else runs
+    // in plain node. A .ts test that renders hooks or touches window/document
+    // opts in with a `// @vitest-environment jsdom` docblock on line 1.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          include: [DOM_TESTS, 'tests/ui/**/*.{test,spec}.{ts,tsx}'],
+          exclude: EXCLUDED_TESTS,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: ['tests/**/*.{test,spec}.ts'],
+          exclude: [...EXCLUDED_TESTS, 'tests/ui/**'],
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: [
