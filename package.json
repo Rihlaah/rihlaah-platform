@@ -29,7 +29,6 @@
     "test:integration": "vitest run tests/integration",
     "test:matcher": "vitest run --config vitest.room-matcher.config.ts --coverage && node scripts/check-mcdc.mjs",
     "test:lhci": "lhci autorun",
-    "test:security": "playwright test --config playwright.security.config.ts",
     "test:perf": "k6 run tests/perf/scripts/load.js",
     "test:regression": "vitest run tests/regression",
     "test:smoke": "playwright test --config=playwright.smoke.config.ts",

@@ -63,6 +63,7 @@ export default tseslint.config(
       '**/.gitignore',
       '**/.prettierrc',
       '**/.prettierignore',
+      '**/.semgrepignore',
       '**/tsconfig.tsbuildinfo',
     ],
   },
