@@ -1,19 +1,41 @@
+import { isMollieTestMode } from '@/lib/services/payments/mollie/mollie-mode';
+
 import type { Organization } from '@/lib/types';
 
-// Whether an organization can take online payments right now. The booking
-// create flow refuses online methods with PAYMENT_PROVIDER_NOT_CONNECTED when
-// this is false; Mijn organisatie and the dashboard banner use the same
-// answer so they never disagree.
+// Card #297 (DECISIONS: one online-payment rule). isOnlinePaymentAvailable is
+// the single REFUSAL rule: booking create, checkout (validateProcessorReady)
+// and the methods the booking page offers (filterMethodsForProcessor) all ask
+// it. It is lenient on purpose: a Stripe charges flag that was never stored
+// (NULL) means "not yet known" and must not block existing organizations.
+// DISPLAYING the Stripe connection (Mijn organisatie, dashboard banner) uses
+// deriveStripeConnectionState, where NULL is 'unknown' and is refreshed first.
 
-export type OnlinePaymentOrganization = Pick<
-  Organization,
-  | 'payment_processor'
-  | 'stripe_account_id'
-  | 'stripe_charges_enabled'
-  | 'mollie_organization_id'
-  | 'mollie_profile_id'
-  | 'mollie_can_receive_payments'
->;
+export interface OnlinePaymentOrganization {
+  payment_processor?: string | null;
+  stripe_account_id?: string | null;
+  stripe_charges_enabled?: boolean | null;
+  mollie_profile_id?: string | null;
+  mollie_can_receive_payments?: boolean | null;
+  mollie_methods?: Record<string, string> | null;
+}
+
+export type OnlinePaymentProcessor = 'stripe' | 'mollie';
+
+export type OnlinePaymentProblem =
+  | 'STRIPE_NOT_CONNECTED'
+  | 'STRIPE_CHARGES_DISABLED'
+  | 'MOLLIE_NOT_CONNECTED'
+  | 'MOLLIE_CANNOT_RECEIVE_PAYMENTS'
+  | 'MOLLIE_NO_ACTIVE_METHOD';
+
+export interface OnlinePaymentOptions {
+  /** Defaults to the organization's own processor (no processor = Stripe). */
+  processor?: OnlinePaymentProcessor;
+  /** Defaults to MOLLIE_MODE; test mode only requires the Mollie connection. */
+  mollieTestMode?: boolean;
+}
+
+const MOLLIE_CHECKOUT_METHODS = ['ideal', 'bancontact', 'creditcard'];
 
 export type StripeConnectionState = 'not-connected' | 'incomplete' | 'ready' | 'unknown';
 
@@ -57,14 +79,54 @@ export function isStripeStatusStale(
   return false;
 }
 
-function isMollieReady(organization: OnlinePaymentOrganization): boolean {
-  const connected = Boolean(organization.mollie_organization_id && organization.mollie_profile_id);
-  return connected && organization.mollie_can_receive_payments === true;
+export function processorOf(organization: OnlinePaymentOrganization): OnlinePaymentProcessor {
+  return organization.payment_processor === 'mollie' ? 'mollie' : 'stripe';
 }
 
-export function isOnlinePaymentAvailable(organization: OnlinePaymentOrganization): boolean {
-  if (organization.payment_processor === 'mollie') {
-    return isMollieReady(organization);
+function findStripeProblem(organization: OnlinePaymentOrganization): OnlinePaymentProblem | null {
+  if (!organization.stripe_account_id) {
+    return 'STRIPE_NOT_CONNECTED';
   }
-  return deriveStripeConnectionState(organization) === 'ready';
+  return organization.stripe_charges_enabled === false ? 'STRIPE_CHARGES_DISABLED' : null;
+}
+
+function hasActivatedMollieCheckoutMethod(organization: OnlinePaymentOrganization): boolean {
+  return MOLLIE_CHECKOUT_METHODS.some(
+    (method) => organization.mollie_methods?.[method] === 'activated',
+  );
+}
+
+function findMollieProblem(
+  organization: OnlinePaymentOrganization,
+  testMode: boolean,
+): OnlinePaymentProblem | null {
+  if (!organization.mollie_profile_id) {
+    return 'MOLLIE_NOT_CONNECTED';
+  }
+  if (testMode) {
+    return null;
+  }
+  if (!organization.mollie_can_receive_payments) {
+    return 'MOLLIE_CANNOT_RECEIVE_PAYMENTS';
+  }
+  return hasActivatedMollieCheckoutMethod(organization) ? null : 'MOLLIE_NO_ACTIVE_METHOD';
+}
+
+/** Why the organization cannot take an online payment right now, or null when it can. */
+export function findOnlinePaymentProblem(
+  organization: OnlinePaymentOrganization,
+  options: OnlinePaymentOptions = {},
+): OnlinePaymentProblem | null {
+  const processor = options.processor ?? processorOf(organization);
+  if (processor === 'mollie') {
+    return findMollieProblem(organization, options.mollieTestMode ?? isMollieTestMode());
+  }
+  return findStripeProblem(organization);
+}
+
+export function isOnlinePaymentAvailable(
+  organization: OnlinePaymentOrganization,
+  options: OnlinePaymentOptions = {},
+): boolean {
+  return findOnlinePaymentProblem(organization, options) === null;
 }

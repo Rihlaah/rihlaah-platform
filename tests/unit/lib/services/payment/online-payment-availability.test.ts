@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   deriveStripeConnectionState,
+  findOnlinePaymentProblem,
   isOnlinePaymentAvailable,
   isStripeStatusStale,
 } from '@/lib/services/payment/online-payment-availability';
@@ -55,12 +56,22 @@ describe('isStripeStatusStale', () => {
   });
 });
 
-describe('isOnlinePaymentAvailable', () => {
+describe('isOnlinePaymentAvailable (the lenient refusal rule)', () => {
   it('is true for a Stripe organization with charges enabled', () => {
     expect(isOnlinePaymentAvailable({ payment_processor: 'stripe', ...READY_STRIPE })).toBe(true);
   });
 
-  it('is false for a Stripe organization that did not finish onboarding', () => {
+  it('does not block a Stripe organization whose charges flag is not known yet (NULL)', () => {
+    expect(
+      isOnlinePaymentAvailable({
+        payment_processor: 'stripe',
+        stripe_account_id: 'acct_1',
+        stripe_charges_enabled: null,
+      }),
+    ).toBe(true);
+  });
+
+  it('is false for a Stripe organization that Stripe reported as unable to charge', () => {
     expect(
       isOnlinePaymentAvailable({
         payment_processor: 'stripe',
@@ -74,19 +85,52 @@ describe('isOnlinePaymentAvailable', () => {
     expect(isOnlinePaymentAvailable({ payment_processor: null })).toBe(false);
   });
 
-  it('follows can-receive-payments for a connected Mollie organization', () => {
-    const mollie = {
-      payment_processor: 'mollie' as const,
-      mollie_organization_id: 'org_1',
-      mollie_profile_id: 'pfl_1',
-    };
-    expect(isOnlinePaymentAvailable({ ...mollie, mollie_can_receive_payments: true })).toBe(true);
-    expect(isOnlinePaymentAvailable({ ...mollie, mollie_can_receive_payments: false })).toBe(false);
+  it('treats an organization without a processor as Stripe', () => {
+    expect(isOnlinePaymentAvailable({ payment_processor: null, ...READY_STRIPE })).toBe(true);
+  });
+});
+
+describe('findOnlinePaymentProblem for Mollie', () => {
+  const CONNECTED = {
+    payment_processor: 'mollie',
+    mollie_profile_id: 'pfl_1',
+    mollie_can_receive_payments: true,
+    mollie_methods: { ideal: 'activated' },
+  };
+  const LIVE = { mollieTestMode: false };
+
+  it('is ready when connected, able to receive payments and one checkout method is active', () => {
+    expect(findOnlinePaymentProblem(CONNECTED, LIVE)).toBeNull();
   });
 
-  it('is false for a Mollie organization that is not connected', () => {
+  it('needs the profile id, also in test mode', () => {
+    const disconnected = { ...CONNECTED, mollie_profile_id: null };
+    expect(findOnlinePaymentProblem(disconnected, { mollieTestMode: true })).toBe(
+      'MOLLIE_NOT_CONNECTED',
+    );
+  });
+
+  it('only requires the connection in test mode', () => {
+    const notReady = { ...CONNECTED, mollie_can_receive_payments: false, mollie_methods: {} };
+    expect(findOnlinePaymentProblem(notReady, { mollieTestMode: true })).toBeNull();
+  });
+
+  it('requires can-receive-payments and an activated method in live mode', () => {
     expect(
-      isOnlinePaymentAvailable({ payment_processor: 'mollie', mollie_can_receive_payments: true }),
-    ).toBe(false);
+      findOnlinePaymentProblem({ ...CONNECTED, mollie_can_receive_payments: false }, LIVE),
+    ).toBe('MOLLIE_CANNOT_RECEIVE_PAYMENTS');
+    expect(
+      findOnlinePaymentProblem({ ...CONNECTED, mollie_methods: { ideal: 'pending-review' } }, LIVE),
+    ).toBe('MOLLIE_NO_ACTIVE_METHOD');
+  });
+
+  it('does not require mollie_organization_id (Mollie checkout does not use it)', () => {
+    expect(isOnlinePaymentAvailable(CONNECTED, LIVE)).toBe(true);
+  });
+
+  it('checks the processor passed in, not the stored one, when given', () => {
+    expect(findOnlinePaymentProblem(CONNECTED, { processor: 'stripe' })).toBe(
+      'STRIPE_NOT_CONNECTED',
+    );
   });
 });
