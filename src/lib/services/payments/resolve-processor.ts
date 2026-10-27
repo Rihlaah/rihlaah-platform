@@ -1,6 +1,6 @@
 import { BookingRefusalError } from '@/lib/services/booking/booking-errors';
 
-import { isMollieTestMode } from './mollie-checkout-adapter';
+import { isMollieTestMode } from './mollie/mollie-mode';
 import { MollieNotReadyError } from './types';
 
 import type { ProcessorName } from './types';

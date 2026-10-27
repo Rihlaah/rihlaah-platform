@@ -1,6 +1,7 @@
 import { centsToMollie } from './mollie/amount';
 import { mollieFetch } from './mollie/client';
 import { toMollieMethod } from './mollie/method-map';
+import { isMollieTestMode } from './mollie/mollie-mode';
 import { getMollieAccessToken } from './mollie/token';
 import { PaymentConfigError } from './types';
 
@@ -59,10 +60,6 @@ interface MolliePaymentResponse {
   id: string;
   status: string;
   _links?: { checkout?: { href: string } };
-}
-
-export function isMollieTestMode(): boolean {
-  return process.env.MOLLIE_MODE !== 'live';
 }
 
 export async function startMollieCheckout(
