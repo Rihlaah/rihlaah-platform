@@ -25,6 +25,9 @@ export interface Organization {
 
   logo_url?: string | null;
   stripe_account_id?: string | null;
+  /** Kept current by the account.updated webhook and the status check on Mijn organisatie. */
+  stripe_charges_enabled?: boolean | null;
+  stripe_details_submitted?: boolean | null;
 
   payment_processor?: 'stripe' | 'mollie' | null;
   mollie_profile_id?: string | null;
