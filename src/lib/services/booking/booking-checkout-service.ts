@@ -166,7 +166,7 @@ async function fetchMainBookerEmail(bookingId: string): Promise<string | null> {
 
 // The RPC returns a one-row table; null when it failed, so the cancel URL
 // falls back to the cookie and session proofs.
-async function generateCompletionToken(bookingId: string): Promise<string | null> {
+export async function generateCompletionToken(bookingId: string): Promise<string | null> {
   const { data } = await getSupabaseAdmin().rpc('rpc_generate_booking_completion_token', {
     p_booking_id: bookingId,
   });
