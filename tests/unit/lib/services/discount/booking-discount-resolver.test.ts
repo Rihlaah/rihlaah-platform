@@ -6,7 +6,6 @@ const lookupMock = vi.fn();
 const rpcMock = vi.fn(async (_procedure: string, _args: Record<string, unknown>) => rpcAnswer);
 
 vi.mock('@/lib/services/discount/discount-code-loader', () => ({
-  fetchDiscountCode: vi.fn(),
   fetchDiscountCodeById: (...args: unknown[]) => {
     lookupMock(...args);
     return Promise.resolve(storedCode);
