@@ -19,18 +19,27 @@ function buildDefaultSettings(organizationId: string) {
 }
 
 export const tripSettingsService = {
-  async getByOrganizationId(organizationId: string): Promise<TripSettings> {
+  // An organization without a settings row is normal: answer null, not a 406.
+  async findByOrganizationId(organizationId: string): Promise<TripSettings | null> {
     const { data, error } = await supabase
       .from('trip_settings')
       .select('*')
       .eq('organization_id', organizationId)
-      .single();
+      .maybeSingle();
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as TripSettings;
+    return (data as TripSettings | null) ?? null;
+  },
+
+  async getByOrganizationId(organizationId: string): Promise<TripSettings> {
+    const settings = await this.findByOrganizationId(organizationId);
+    if (!settings) {
+      throw new Error('Database error: trip settings not found');
+    }
+    return settings;
   },
 
   async createDefault(organizationId: string): Promise<TripSettings> {
@@ -49,7 +58,8 @@ export const tripSettingsService = {
 
   async getOrCreate(organizationId: string): Promise<TripSettings> {
     try {
-      return await this.getByOrganizationId(organizationId);
+      const existing = await this.findByOrganizationId(organizationId);
+      return existing ?? (await this.createDefault(organizationId));
     } catch {
       return await this.createDefault(organizationId);
     }

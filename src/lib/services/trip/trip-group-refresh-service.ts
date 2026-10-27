@@ -56,7 +56,7 @@ async function fetchMaxGroupSizeFromSettings(organizationId: string): Promise<nu
     .from('trip_settings')
     .select('max_group_size')
     .eq('organization_id', organizationId)
-    .single();
+    .maybeSingle();
 
   return data?.max_group_size ?? null;
 }

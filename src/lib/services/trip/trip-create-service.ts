@@ -53,7 +53,7 @@ async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDe
     .from('trip_settings')
     .select('*')
     .eq('organization_id', organizationId)
-    .single();
+    .maybeSingle();
 
   if (!error && settings) {
     return {
@@ -67,7 +67,7 @@ async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDe
     };
   }
 
-  if (error?.code === 'PGRST116') {
+  if (!error) {
     return createDefaultTripSettings(organizationId);
   }
 

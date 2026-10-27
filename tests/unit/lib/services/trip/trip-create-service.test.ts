@@ -67,6 +67,9 @@ function makeChain(table: string) {
     single() {
       return resolve('single');
     },
+    maybeSingle() {
+      return resolve('single');
+    },
     then(onFulfilled: (value: AdminResult) => unknown, onRejected?: (reason: unknown) => unknown) {
       return resolve('await').then(onFulfilled, onRejected);
     },
@@ -141,10 +144,10 @@ async function importService() {
 }
 
 describe('TC-TRIP-001: default trip_settings application', () => {
-  it('creates default trip_settings and applies them when none exist yet (PGRST116)', async () => {
+  it('creates default trip_settings and applies them when none exist yet (no row, no error)', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
       data: null,
-      error: { code: 'PGRST116', message: 'no rows' },
+      error: null,
     });
     responses[TRIP_SETTINGS_INSERT] = () => ({
       data: {
