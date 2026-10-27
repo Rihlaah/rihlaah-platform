@@ -8,6 +8,11 @@ import {
   type PlatformAccessDenialReason,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
+import {
+  isUnreachableError,
+  SERVER_UNREACHABLE_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+} from '@/lib/auth/session-guard';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 
@@ -115,11 +120,29 @@ function createLoginRedirect(request: NextRequest, params?: Record<string, strin
   return NextResponse.redirect(url);
 }
 
+function handleAuthServerUnreachable(request: NextRequest) {
+  const headers = { 'Retry-After': '5' };
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json(
+      { code: 'SERVER_UNREACHABLE', error: SERVER_UNREACHABLE_MESSAGE },
+      { status: 503, headers },
+    );
+  }
+  const page = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Server niet bereikbaar</title></head><body><p>${SERVER_UNREACHABLE_MESSAGE}</p><p><a href="${request.nextUrl.pathname}">Opnieuw proberen</a></p></body></html>`;
+  return new NextResponse(page, {
+    status: 503,
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
 function handleUnauthenticated(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/api/')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json(
+      { code: 'SESSION_EXPIRED', error: SESSION_EXPIRED_MESSAGE },
+      { status: 401 },
+    );
   }
-  return createLoginRedirect(request);
+  return createLoginRedirect(request, { next: request.nextUrl.pathname });
 }
 
 function normalizeRoleField(role: string | string[] | null): string[] {
@@ -311,7 +334,11 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (!user && isUnreachableError(authError)) {
+    return handleAuthServerUnreachable(request);
+  }
   if (!user) {
     return handleUnauthenticated(request);
   }
