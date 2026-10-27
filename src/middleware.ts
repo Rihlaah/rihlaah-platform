@@ -8,6 +8,7 @@ import {
   type PlatformAccessDenialReason,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
+import { isBrowserCallbackPath, POST_LOGIN_QUERY_PARAM } from '@/lib/auth/post-login-path';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 
@@ -115,7 +116,26 @@ function createLoginRedirect(request: NextRequest, params?: Record<string, strin
   return NextResponse.redirect(url);
 }
 
+// A Mollie/Stripe redirect that arrives without a session: go to the login
+// and land on Mijn organisatie afterwards, with the reason the connect failed.
+// The one-shot `code`/`state` of the provider are dropped, not forwarded.
+function createCallbackLoginRedirect(request: NextRequest) {
+  const isMollie = request.nextUrl.pathname.includes('/mollie-connect/');
+  const failure = isMollie ? 'mollie=error&reason=user' : 'stripe_error=session';
+  const url = request.nextUrl.clone();
+  url.pathname = '/login';
+  url.search = '';
+  url.searchParams.set(
+    POST_LOGIN_QUERY_PARAM,
+    `/dashboard/organisator/mijn-organisatie?${failure}`,
+  );
+  return NextResponse.redirect(url);
+}
+
 function handleUnauthenticated(request: NextRequest) {
+  if (isBrowserCallbackPath(request.nextUrl.pathname, request.method)) {
+    return createCallbackLoginRedirect(request);
+  }
   if (request.nextUrl.pathname.startsWith('/api/')) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
