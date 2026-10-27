@@ -291,7 +291,7 @@ async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_
     },
   );
   if (!response.ok) {
-    throw new Error('Fout bij het aanmaken van betaling');
+    throw new Error(await readBackendErrorMessage(response));
   }
   return (await response.json()) as { payment_link?: string };
 }
