@@ -1,3 +1,6 @@
+import { resolveCountryCode, validatePhoneNumber } from '@/lib/utils/phone';
+import { normalizePostalCode, validatePostalCodeForCountry } from '@/lib/utils/postal-code';
+
 export interface ValidationFields {
   aanhef: string;
   first_name: string;
@@ -49,38 +52,10 @@ function validateRequiredFields(fields: ValidationFields): Record<string, string
 }
 
 export function validatePostalCode(postal_code: string, land: string): string | null {
-  const landUpper = land.trim().toUpperCase();
-  const postalCodeTrimmed = postal_code.trim().toUpperCase();
-
-  if (landUpper === 'NEDERLAND' || landUpper === 'NL') {
-    const dutchPostalCodeRegex = /^\d{4}\s?[A-Z]{2}$/;
-    if (!dutchPostalCodeRegex.test(postalCodeTrimmed)) {
-      return 'Postcode moet het formaat 1234 AB hebben (Nederland)';
-    }
-    return null;
-  }
-
-  if (landUpper === 'BELGIË' || landUpper === 'BELGIE' || landUpper === 'BE') {
-    const belgianPostalCodeRegex = /^\d{4}$/;
-    if (!belgianPostalCodeRegex.test(postalCodeTrimmed)) {
-      return 'Postcode moet het formaat 1234 hebben (België)';
-    }
-    return null;
-  }
-
-  return null;
+  return validatePostalCodeForCountry(postal_code, land);
 }
 
-export function normalizePostalCode(postal_code: string): string {
-  const postalCodeTrimmed = postal_code.trim().toUpperCase();
-  const dutchPostalCodeRegex = /^\d{4}\s?[A-Z]{2}$/;
-
-  if (dutchPostalCodeRegex.test(postalCodeTrimmed)) {
-    return postalCodeTrimmed.replace(/(\d{4})([A-Z]{2})/, '$1 $2');
-  }
-
-  return postal_code;
-}
+export { normalizePostalCode };
 
 function validateEmailFormat(emailadres: string): string | null {
   if (!emailadres.trim()) {
@@ -100,6 +75,13 @@ export function validateBookingForm(fields: ValidationFields): Record<string, st
     const postalCodeError = validatePostalCode(fields.postal_code, fields.land);
     if (postalCodeError) {
       errors.postal_code = postalCodeError;
+    }
+  }
+
+  if (fields.phone.trim()) {
+    const phoneError = validatePhoneNumber(fields.phone, resolveCountryCode(fields.land));
+    if (phoneError) {
+      errors.phone = phoneError;
     }
   }
 

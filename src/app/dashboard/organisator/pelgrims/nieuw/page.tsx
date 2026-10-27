@@ -16,6 +16,7 @@ import {
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
+import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
 import { validatePilgrimIdentity } from '@/lib/validations/pilgrim-form';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -280,6 +281,18 @@ export default function NieuwePelgrimPage() {
     if (!(await sessionGuard.ensureSession())) {
       return;
     }
+    const { fields: contactFields, errors: contactErrors } = normalizePilgrimContactFields({
+      mobile: formData.mobile,
+      country_code: formData.country_code,
+      postal_code: formData.postal_code,
+      emergency_contact_mobile: formData.emergency_contact_mobile,
+    });
+    const contactError = firstContactError(contactErrors);
+    if (contactError) {
+      setError(contactError);
+      return;
+    }
+    const normalizedFormData = { ...formData, ...contactFields } as PilgrimFormData;
 
     setSaving(true);
 
@@ -287,7 +300,11 @@ export default function NieuwePelgrimPage() {
     let authUserWasNewlyCreated = false;
 
     try {
-      const created = await createPilgrimWithAuth(formData, user.id, user.organization_id);
+      const created = await createPilgrimWithAuth(
+        normalizedFormData,
+        user.id,
+        user.organization_id,
+      );
       authUserId = created.authUserId;
       authUserWasNewlyCreated = created.authUserWasNewlyCreated;
 

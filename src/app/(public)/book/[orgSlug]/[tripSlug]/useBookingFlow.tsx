@@ -16,6 +16,7 @@ import {
 } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
 import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
+import { resolveCountryCode, toE164OrOriginal } from '@/lib/utils/phone';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
@@ -250,6 +251,7 @@ export function prepareMainBooker(info: {
   return {
     ...info,
     postal_code: normalizePostalCode(info.postal_code),
+    phone: toE164OrOriginal(info.phone, resolveCountryCode(info.land)),
     gender: resolveGender(info.aanhef),
   };
 }

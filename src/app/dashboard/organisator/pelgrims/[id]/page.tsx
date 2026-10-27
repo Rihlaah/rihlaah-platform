@@ -8,15 +8,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
-import { DEFAULT_COUNTRY_CODE, formatMobileE164 } from '@/lib/constants/country-codes';
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
+import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
+import { formatPhoneForDisplay } from '@/lib/utils/phone';
+import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -351,7 +355,7 @@ function formatMobileWithDialCode(countryCode: string | null, mobile: string): s
   if (!mobile) {
     return '-';
   }
-  return formatMobileE164(countryCode, mobile) ?? mobile;
+  return formatPhoneForDisplay(mobile, countryCode);
 }
 
 function EditableMobileField({
@@ -861,7 +865,7 @@ function NoodcontactSection({
         <EditableTextField
           isEditing={isEditing}
           label="Mobiel"
-          value={pilgrim.emergency_contact_mobile || '-'}
+          value={formatPhoneForDisplay(pilgrim.emergency_contact_mobile, pilgrim.country_code)}
           editValue={editData.emergency_contact_mobile || ''}
           inputType="tel"
           onChange={(val) => setEditData({ ...editData, emergency_contact_mobile: val })}
@@ -1042,7 +1046,9 @@ function getPaymentStatusText(status: string) {
     case 'awaiting_payment':
       return <span className="text-base font-medium text-red-600">Niet betaald</span>;
     default:
-      return <span className="text-base font-medium text-gray-700">{status}</span>;
+      return (
+        <span className="text-base font-medium text-gray-700">{paymentStatusLabel(status)}</span>
+      );
   }
 }
 
@@ -1055,7 +1061,7 @@ function getBookingStatusText(status: string) {
     case 'pending':
       return <span className="text-base font-medium text-orange-600">In behandeling</span>;
     default:
-      return <span className="text-base text-gray-900">{status}</span>;
+      return <span className="text-base text-gray-900">{paymentStatusLabel(status)}</span>;
   }
 }
 
@@ -1070,13 +1076,7 @@ function formatDateTime(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function getStatusColor(status: string): string {
@@ -1089,17 +1089,7 @@ function getStatusDisplayText(status: string | undefined): string {
   if (!status) {
     return '-';
   }
-  const normalized = status.toLowerCase();
-  if (normalized === 'active') {
-    return 'Actief';
-  }
-  if (normalized === 'inactive') {
-    return 'Inactief';
-  }
-  if (normalized === 'pending') {
-    return 'Pending';
-  }
-  return status;
+  return entityStatusLabel(status);
 }
 
 function parseMedicalConditionsJson(trimmed: string): string {
@@ -2658,8 +2648,13 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     }
 
     try {
-      const updateData = { ...editData };
+      const { fields: updateData, errors } = normalizePilgrimContactFields({ ...editData });
       delete updateData.email;
+      const contactError = firstContactError(errors);
+      if (contactError) {
+        setError(contactError);
+        return;
+      }
 
       await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
       setEditingSection(null);

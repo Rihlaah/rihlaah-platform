@@ -12,6 +12,9 @@ import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { formatDateNumeric } from '@/lib/utils/date-time';
+import { entityStatusLabel, supportLevelLabel } from '@/lib/utils/payment-labels';
+import { resolvePlanId as resolvePlanIdFromIds } from '@/lib/utils/resolve-plan-id';
 import {
   type OrganizationEmailErrors,
   validateOrganizationEmails,
@@ -126,11 +129,7 @@ function resolveSubscriptionDate(
   subscriptionPlan: SubscriptionPlan | null,
 ): string {
   if (dateValue) {
-    return new Date(dateValue).toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return formatDateNumeric(dateValue) || '-';
   }
   if (subscriptionPlan) {
     return 'Niet beschikbaar';
@@ -180,7 +179,7 @@ function resolvePlanId(
   organizationSubscription: OrganizationSubscriptionWithDetails | null | undefined,
   organization: Organization | null | undefined,
 ): string | null {
-  return organizationSubscription?.plan_id ?? organization?.subscription_plan ?? null;
+  return resolvePlanIdFromIds(organizationSubscription?.plan_id, organization?.subscription_plan);
 }
 
 interface LoadingStateParams {
@@ -645,7 +644,7 @@ function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
         <div>
           <p className="mb-1 font-bold text-gray-800">E-mail support</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.email_support}
+            {supportLevelLabel(subscriptionPlan.email_support)}
           </p>
         </div>
         <div>
@@ -874,7 +873,7 @@ function OrganizersSection({
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganizerStatusClass(organizer.status)}`}
         >
-          {organizer.status}
+          {entityStatusLabel(organizer.status)}
         </span>
       ),
     },
@@ -902,6 +901,11 @@ function OrganizersSection({
           Toevoegen
         </button>
       </div>
+      {isAtOrganizerLimit && organizerLimit && organizerLimit.max !== -1 && (
+        <p className="-mt-2 mb-4 text-sm text-gray-600" data-testid="organizer-limit-reason">
+          {`Het maximum aantal organisatoren (${organizerLimit.max}) voor dit abonnement is bereikt.`}
+        </p>
+      )}
 
       {showAddOrganizer && (
         <AddOrganizerForm

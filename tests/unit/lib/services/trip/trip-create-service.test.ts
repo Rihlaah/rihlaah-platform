@@ -67,6 +67,9 @@ function makeChain(table: string) {
     single() {
       return resolve('single');
     },
+    maybeSingle() {
+      return resolve('single');
+    },
     then(onFulfilled: (value: AdminResult) => unknown, onRejected?: (reason: unknown) => unknown) {
       return resolve('await').then(onFulfilled, onRejected);
     },
@@ -141,10 +144,10 @@ async function importService() {
 }
 
 describe('TC-TRIP-001: default trip_settings application', () => {
-  it('creates default trip_settings and applies them when none exist yet (PGRST116)', async () => {
+  it('creates default trip_settings and applies them when none exist yet (no row, no error)', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
       data: null,
-      error: { code: 'PGRST116', message: 'no rows' },
+      error: null,
     });
     responses[TRIP_SETTINGS_INSERT] = () => ({
       data: {
@@ -365,5 +368,75 @@ describe('TC-TRIP-LIMIT: active-trip count excludes archived trips by date', () 
     expect(result.limitError).toEqual(
       expect.objectContaining({ code: 'TRIP_LIMIT_REACHED', maxActieveReizen: TRIP_LIMIT }),
     );
+  });
+});
+
+describe('trip creator columns (card #511)', () => {
+  const settingsRow = {
+    max_group_size: DEFAULT_MAX_GROUP_SIZE,
+    notify_on_schedule_change: true,
+    show_schedule_days_before_departure: 7,
+    send_survey_days_after_trip: 1,
+    auto_deactivate_pilgrims_days_after_trip: 14,
+  };
+
+  async function create() {
+    const { createTrip } = await importService();
+    return createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+  }
+
+  it('stores the session user and the act-as flag on the trip', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    guardOrganizerMock.mockResolvedValue({
+      user: {
+        authUserId: 'admin-auth-1',
+        dbUserId: 'admin-1',
+        role: ['organizer'],
+        organizationId: ORG_ID,
+        actingAsAdmin: true,
+      },
+      error: null,
+      status: 200,
+    });
+
+    await create();
+
+    const insert = calls.find((c) => c.table === 'trips' && c.op === 'insert');
+    expect(insert?.payload?.created_by_auth_user_id).toBe('admin-auth-1');
+    expect(insert?.payload?.created_on_behalf_by_admin).toBe(true);
+  });
+
+  it('flags a normal organizer trip as not created on behalf of an admin', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+
+    await create();
+
+    const insert = calls.find((c) => c.table === 'trips' && c.op === 'insert');
+    expect(insert?.payload?.created_by_auth_user_id).toBe('auth-1');
+    expect(insert?.payload?.created_on_behalf_by_admin).toBe(false);
+  });
+
+  it('inserts without the creator columns while the backend migration is missing', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) =>
+      'created_by_auth_user_id' in (call.payload ?? {})
+        ? {
+            data: null,
+            error: { message: "Could not find the 'created_by_auth_user_id' column of 'trips'" },
+          }
+        : { data: { id: 'trip-1', ...call.payload }, error: null };
+
+    const result = await create();
+
+    expect(result.trip?.id).toBe('trip-1');
+    const inserts = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
+    expect(inserts).toHaveLength(2);
+    expect(inserts[1]?.payload).not.toHaveProperty('created_by_auth_user_id');
   });
 });
