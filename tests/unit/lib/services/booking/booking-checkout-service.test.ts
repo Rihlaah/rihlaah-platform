@@ -307,24 +307,24 @@ describe('processCheckout Stripe snapshot (card #307)', () => {
 // TC-PAY-02: double-payment protection — already-paid booking is rejected
 // with a conflict, and no Stripe session is created.
 describe('processCheckout conflict guard (TC-PAY-02)', () => {
-  it.each(['paid', 'partially_paid'])(
-    'rejects with BookingConflictError when payment_status is %s',
-    async (paymentStatus) => {
-      booking = defaultBooking({ payment_status: paymentStatus });
-      const { processCheckout } = await importService();
-      const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+  it.each([
+    ['paid', 'PAYMENT_ALREADY_COMPLETED'],
+    ['deposit_paid', 'PAYMENT_ALREADY_COMPLETED'],
+    ['partially_paid', 'BOOKING_NOT_PENDING'],
+  ])('refuses a booking whose payment_status is %s with %s', async (paymentStatus, code) => {
+    booking = defaultBooking({ payment_status: paymentStatus });
+    const { processCheckout } = await importService();
 
-      await expect(
-        processCheckout({
-          bookingId: 'bk-1',
-          paymentMethod: 'full',
-          baseUrl: BASE_URL,
-          bookingHost: null,
-        }),
-      ).rejects.toBeInstanceOf(BookingConflictError);
-      expect(sessionsCreateMock).not.toHaveBeenCalled();
-    },
-  );
+    await expect(
+      processCheckout({
+        bookingId: 'bk-1',
+        paymentMethod: 'full',
+        baseUrl: BASE_URL,
+        bookingHost: null,
+      }),
+    ).rejects.toMatchObject({ code });
+    expect(sessionsCreateMock).not.toHaveBeenCalled();
+  });
 
   it('maps the conflict to an HTTP 409 through mapBookingErrorToResponse', async () => {
     booking = defaultBooking({ payment_status: 'paid' });
@@ -384,10 +384,9 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
     );
   });
 
-  it('rejects with BookingValidationError when deposit is requested without a deposit_amount', async () => {
+  it('refuses a deposit checkout without a deposit_amount with PAYMENT_METHOD_UNAVAILABLE', async () => {
     booking = defaultBooking({ deposit_amount: null });
     const { processCheckout } = await importService();
-    const { BookingValidationError } = await import('@/lib/services/booking/booking-errors');
 
     await expect(
       processCheckout({
@@ -396,7 +395,7 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
         baseUrl: BASE_URL,
         bookingHost: null,
       }),
-    ).rejects.toBeInstanceOf(BookingValidationError);
+    ).rejects.toMatchObject({ code: 'PAYMENT_METHOD_UNAVAILABLE' });
     expect(sessionsCreateMock).not.toHaveBeenCalled();
   });
 });

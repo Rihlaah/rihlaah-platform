@@ -6,11 +6,7 @@ import { startStripeCheckout } from '@/lib/services/payments/stripe-checkout-ada
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { bookingReturnBaseFor } from '@/lib/utils/booking-domain-utils';
 
-import {
-  BookingConflictError,
-  BookingNotFoundError,
-  BookingValidationError,
-} from './booking-errors';
+import { BookingNotFoundError, BookingRefusalError } from './booking-errors';
 import { runMollieCheckout, toBookingError } from './booking-mollie-checkout';
 
 import type { CheckoutParams, CheckoutResult } from './booking-types';
@@ -99,18 +95,22 @@ async function fetchBooking(bookingId: string): Promise<BookingRecord> {
 }
 
 function validateBookingStatus(booking: BookingRecord): void {
+  if (booking.booking_status === 'cancelled') {
+    throw new BookingRefusalError('BOOKING_CANCELLED');
+  }
   if (booking.booking_status !== 'pending') {
-    throw new BookingConflictError(
-      `Booking is not in pending status (current: ${booking.booking_status})`,
-    );
+    throw new BookingRefusalError('BOOKING_NOT_PENDING');
   }
 }
 
+const COMPLETED_PAYMENT_STATUSES = ['paid', 'deposit_paid'];
+
 function validatePaymentStatus(booking: BookingRecord): void {
+  if (COMPLETED_PAYMENT_STATUSES.includes(booking.payment_status)) {
+    throw new BookingRefusalError('PAYMENT_ALREADY_COMPLETED');
+  }
   if (booking.payment_status !== 'unpaid') {
-    throw new BookingConflictError(
-      `Payment already initiated or completed (current: ${booking.payment_status})`,
-    );
+    throw new BookingRefusalError('BOOKING_NOT_PENDING');
   }
 }
 
@@ -139,7 +139,7 @@ function resolvePaymentAmount(input: {
     return input.totalAmount;
   }
   if (!input.depositAmount) {
-    throw new BookingValidationError('Deposit payment is not available for this booking');
+    throw new BookingRefusalError('PAYMENT_METHOD_UNAVAILABLE');
   }
   return input.depositAmount;
 }

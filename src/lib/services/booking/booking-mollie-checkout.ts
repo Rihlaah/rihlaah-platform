@@ -14,7 +14,6 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
   BookingConfigError,
-  BookingConflictError,
   BookingRefusalError,
   BookingUpstreamError,
   BookingValidationError,
@@ -159,7 +158,7 @@ async function initiatePayment(bookingId: string, request: PaymentRequest): Prom
     p_method: request.method,
   });
   if (error?.message?.includes('BOOKING_NOT_PAYABLE')) {
-    throw new BookingConflictError('Payment already initiated or completed');
+    throw new BookingRefusalError('BOOKING_NOT_PENDING');
   }
   if (error || !data) {
     throw new Error(`rpc_payment_initiate failed: ${error?.message ?? 'no payment id'}`);
