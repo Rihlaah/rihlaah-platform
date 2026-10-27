@@ -11,6 +11,7 @@ import { createAuthUser } from '@/lib/auth/auth-admin';
 import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { entityStatusLabel, supportLevelLabel } from '@/lib/utils/payment-labels';
 import {
   type OrganizationEmailErrors,
   validateOrganizationEmails,
@@ -643,7 +644,7 @@ function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
         <div>
           <p className="mb-1 font-bold text-gray-800">E-mail support</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.email_support}
+            {supportLevelLabel(subscriptionPlan.email_support)}
           </p>
         </div>
         <div>
@@ -872,7 +873,7 @@ function OrganizersSection({
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganizerStatusClass(organizer.status)}`}
         >
-          {organizer.status}
+          {entityStatusLabel(organizer.status)}
         </span>
       ),
     },
@@ -900,6 +901,11 @@ function OrganizersSection({
           Toevoegen
         </button>
       </div>
+      {isAtOrganizerLimit && organizerLimit && organizerLimit.max !== -1 && (
+        <p className="-mt-2 mb-4 text-sm text-gray-600" data-testid="organizer-limit-reason">
+          {`Het maximum aantal organisatoren (${organizerLimit.max}) voor dit abonnement is bereikt.`}
+        </p>
+      )}
 
       {showAddOrganizer && (
         <AddOrganizerForm

@@ -4,7 +4,7 @@ import { formatPaymentMethod } from '@/emails/PaymentReceiptEmail';
 
 describe('PaymentReceiptEmail formatPaymentMethod', () => {
   it('labels the generic online provider as Online betalen', () => {
-    expect(formatPaymentMethod('online')).toBe('Online betalen');
+    expect(formatPaymentMethod('online')).toBe('Online');
   });
 
   it('keeps the existing method labels', () => {

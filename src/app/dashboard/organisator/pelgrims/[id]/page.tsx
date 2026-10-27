@@ -16,6 +16,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
+import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -1040,7 +1041,9 @@ function getPaymentStatusText(status: string) {
     case 'awaiting_payment':
       return <span className="text-base font-medium text-red-600">Niet betaald</span>;
     default:
-      return <span className="text-base font-medium text-gray-700">{status}</span>;
+      return (
+        <span className="text-base font-medium text-gray-700">{paymentStatusLabel(status)}</span>
+      );
   }
 }
 
@@ -1053,7 +1056,7 @@ function getBookingStatusText(status: string) {
     case 'pending':
       return <span className="text-base font-medium text-orange-600">In behandeling</span>;
     default:
-      return <span className="text-base text-gray-900">{status}</span>;
+      return <span className="text-base text-gray-900">{paymentStatusLabel(status)}</span>;
   }
 }
 
@@ -1087,17 +1090,7 @@ function getStatusDisplayText(status: string | undefined): string {
   if (!status) {
     return '-';
   }
-  const normalized = status.toLowerCase();
-  if (normalized === 'active') {
-    return 'Actief';
-  }
-  if (normalized === 'inactive') {
-    return 'Inactief';
-  }
-  if (normalized === 'pending') {
-    return 'Pending';
-  }
-  return status;
+  return entityStatusLabel(status);
 }
 
 function parseMedicalConditionsJson(trimmed: string): string {
