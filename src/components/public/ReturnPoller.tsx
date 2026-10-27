@@ -19,12 +19,15 @@ export interface ReturnPollerProps {
   paidUrl: string;
   failedUrl: string;
   fallbackUrl: string;
+  // When set, a payment still unconfirmed after the last attempt is treated as
+  // failed and the customer moves on to this URL (card #445).
+  exhaustedUrl?: string;
   fallbackLabel?: string;
   contact?: ReturnPollerContact;
 }
 
 export default function ReturnPoller(props: ReturnPollerProps) {
-  const { paymentId, bookingId, paidUrl, failedUrl } = props;
+  const { paymentId, bookingId, paidUrl, failedUrl, exhaustedUrl } = props;
   const [exhausted, setExhausted] = useState(false);
 
   useEffect(() => {
@@ -35,6 +38,8 @@ export default function ReturnPoller(props: ReturnPollerProps) {
         window.location.replace(paidUrl);
       } else if (outcome === 'failed') {
         window.location.replace(failedUrl);
+      } else if (outcome === 'exhausted' && exhaustedUrl) {
+        window.location.replace(exhaustedUrl);
       } else if (outcome === 'exhausted') {
         setExhausted(true);
       }
@@ -42,7 +47,7 @@ export default function ReturnPoller(props: ReturnPollerProps) {
     return () => {
       cancelled = true;
     };
-  }, [paymentId, bookingId, paidUrl, failedUrl]);
+  }, [paymentId, bookingId, paidUrl, failedUrl, exhaustedUrl]);
 
   if (!exhausted) {
     return <PollingIndicator />;

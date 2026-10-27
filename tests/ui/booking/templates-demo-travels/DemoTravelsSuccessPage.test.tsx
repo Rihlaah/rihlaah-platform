@@ -31,12 +31,13 @@ const booking = {
   paymentMethodLabel: 'iDEAL',
 };
 
-function renderPage(overrides: Partial<CustomTemplateOrgInfo> = {}) {
+function renderPage(overrides: Partial<CustomTemplateOrgInfo> = {}, isCashBooking = false) {
   return render(
     <DemoTravelsSuccessPage
       org={{ ...org, ...overrides }}
       returnLink="/book/demo-travels/umrah-december"
       booking={booking}
+      isCashBooking={isCashBooking}
     />,
   );
 }
@@ -129,5 +130,14 @@ describe('DemoTravelsSuccessPage', () => {
   it('renders no script elements (analytics stay with the page)', () => {
     const { container } = renderPage();
     expect(container.querySelector('script')).toBeNull();
+  });
+
+  it('tells a cash booker the booking is received, without thanking for a payment', () => {
+    renderPage({}, true);
+
+    expect(
+      screen.getByText(/Uw boeking is ontvangen\. U betaalt contant op kantoor\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/We hebben uw betaling ontvangen/)).not.toBeInTheDocument();
   });
 });

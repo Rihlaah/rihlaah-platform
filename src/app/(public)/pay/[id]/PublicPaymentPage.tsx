@@ -350,7 +350,7 @@ function PaymentViewContent({
         />
       );
     case 'success':
-      return <SuccessContent />;
+      return <SuccessContent amount={payment.amount} bookingNumber={booking.booking_number} />;
     case 'form':
       return (
         <PaymentFormContent
@@ -392,7 +392,8 @@ function BlockingContent({
   );
 }
 
-function SuccessContent() {
+// Card #445: the thank-you names what was paid and for which booking.
+function SuccessContent({ amount, bookingNumber }: { amount: number; bookingNumber: string }) {
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <div className="mb-4 text-green-600">
@@ -404,6 +405,10 @@ function SuccessContent() {
         <br />
         Nu is het aan ons om er een onvergetelijke reis van te maken. Tot snel!
       </p>
+      <div className="mt-8 space-y-6">
+        <DetailRow label="Betaald bedrag" value={formatAmount(amount)} />
+        {bookingNumber && <DetailRow label="Boekingsnummer" value={`#${bookingNumber}`} />}
+      </div>
     </div>
   );
 }
@@ -445,7 +450,11 @@ function PaymentFormContent({
         </div>
       </div>
 
-      <PaymentClient paymentId={payment.id} buttonColor={buttonColor} />
+      <PaymentClient
+        paymentId={payment.id}
+        buttonColor={buttonColor}
+        isRetry={notice === 'failed'}
+      />
     </div>
   );
 }
@@ -458,26 +467,29 @@ interface PaymentFormNoticeProps {
 
 // Shown after a processor return that did not (yet) end in a payment. While
 // it is still processing, ReturnPoller reloads the page once the payment is
-// settled; the ?return=1 reload then resolves the view again.
+// settled (the ?return=1 reload resolves the view from the stored row); a
+// failed or still unconfirmed payment after 30 s lands on ?status=failed.
 function PaymentFormNotice({ notice, payment, organization }: PaymentFormNoticeProps) {
   if (notice === 'failed') {
     return (
       <div className="mb-8 rounded-lg border border-red-200 bg-red-50 p-4" role="alert">
-        <p className="text-red-700">De betaling is niet gelukt. Probeer het opnieuw.</p>
+        <p className="text-red-700">Betaling niet gelukt. Probeer het opnieuw.</p>
       </div>
     );
   }
 
   const pageUrl = `/pay/${encodeURIComponent(payment.id)}?return=1`;
+  const failedUrl = `/pay/${encodeURIComponent(payment.id)}?status=failed`;
   return (
     <div className="mb-8 rounded-lg border border-gray-200 bg-gray-50 p-4">
-      <p className="mb-2 text-gray-700">Betaling wordt nog verwerkt…</p>
+      <p className="mb-2 text-gray-700">Betaling wordt verwerkt…</p>
       <ReturnPoller
         paymentId={payment.id}
         bookingId={payment.booking_id}
         paidUrl={pageUrl}
-        failedUrl={pageUrl}
+        failedUrl={failedUrl}
         fallbackUrl={pageUrl}
+        exhaustedUrl={failedUrl}
         fallbackLabel="Pagina vernieuwen"
         contact={{ email: organization.email, phone: organization.phone }}
       />

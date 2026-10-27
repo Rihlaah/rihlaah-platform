@@ -2,16 +2,13 @@ import {
   resolveProcessorForOrganization,
   validateProcessorReady,
 } from '@/lib/services/payments/resolve-processor';
-import { startStripeCheckout } from '@/lib/services/payments/stripe-checkout-adapter';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { bookingReturnBaseFor } from '@/lib/utils/booking-domain-utils';
 
-import {
-  BookingConflictError,
-  BookingNotFoundError,
-  BookingValidationError,
-} from './booking-errors';
+import { BookingNotFoundError, BookingValidationError } from './booking-errors';
 import { runMollieCheckout, toBookingError } from './booking-mollie-checkout';
+import { CheckoutConflictError } from './stripe-session/checkout-conflict-error';
+import { runStripeBookingCheckout } from './stripe-session/stripe-booking-checkout';
 
 import type { CheckoutParams, CheckoutResult } from './booking-types';
 import type { StripeCheckoutInput } from '@/lib/services/payments/stripe-checkout-adapter';
@@ -26,6 +23,7 @@ interface BookingRecord {
   deposit_amount: number | null;
   organization_id: string;
   payment_provider: string | null;
+  created_at: string;
 }
 
 interface OrganizationRecord {
@@ -72,12 +70,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
 
   return processor === 'mollie'
     ? runMollieCheckout(checkoutInput)
-    : runStripeCheckout(checkoutInput);
-}
-
-async function runStripeCheckout(input: ProcessorCheckoutInput): Promise<CheckoutResult> {
-  const outcome = await startStripeCheckout(input);
-  return { url: outcome.url, session_id: outcome.externalId };
+    : runStripeBookingCheckout({ ...checkoutInput, bookingCreatedAt: booking.created_at });
 }
 
 function assertProcessorReady(organization: OrganizationRecord, processor: ProcessorName): void {
@@ -98,20 +91,35 @@ async function fetchBooking(bookingId: string): Promise<BookingRecord> {
   return data as BookingRecord;
 }
 
+const SETTLED_PAYMENT_STATUSES = ['paid', 'deposit_paid'];
+
+function isPaymentSettled(booking: BookingRecord): boolean {
+  return SETTLED_PAYMENT_STATUSES.includes(booking.payment_status);
+}
+
 function validateBookingStatus(booking: BookingRecord): void {
-  if (booking.booking_status !== 'pending') {
-    throw new BookingConflictError(
-      `Booking is not in pending status (current: ${booking.booking_status})`,
-    );
+  if (booking.booking_status === 'pending') {
+    return;
   }
+  throw refusalFor(booking, 'booking is not pending');
 }
 
 function validatePaymentStatus(booking: BookingRecord): void {
-  if (booking.payment_status !== 'unpaid') {
-    throw new BookingConflictError(
-      `Payment already initiated or completed (current: ${booking.payment_status})`,
-    );
+  if (booking.payment_status === 'unpaid') {
+    return;
   }
+  throw refusalFor(booking, 'payment already started or settled');
+}
+
+function refusalFor(booking: BookingRecord, reason: string): CheckoutConflictError {
+  console.warn(`[booking/checkout] ${reason}`, {
+    bookingId: booking.id,
+    bookingStatus: booking.booking_status,
+    paymentStatus: booking.payment_status,
+  });
+  return new CheckoutConflictError(
+    isPaymentSettled(booking) ? 'PAYMENT_ALREADY_COMPLETED' : 'BOOKING_NOT_PENDING',
+  );
 }
 
 async function fetchOrganization(organizationId: string): Promise<OrganizationRecord> {
@@ -158,7 +166,7 @@ async function fetchMainBookerEmail(bookingId: string): Promise<string | null> {
 
 // The RPC returns a one-row table; null when it failed, so the cancel URL
 // falls back to the cookie and session proofs.
-async function generateCompletionToken(bookingId: string): Promise<string | null> {
+export async function generateCompletionToken(bookingId: string): Promise<string | null> {
   const { data } = await getSupabaseAdmin().rpc('rpc_generate_booking_completion_token', {
     p_booking_id: bookingId,
   });

@@ -45,6 +45,8 @@ const formatCurrency = (amount: number): string => {
   }).format(amount);
 };
 
+// The shared Dutch label map (DECISIONS §B, card #456): a payment link reads
+// "Betaallink", never a raw provider key.
 export const formatPaymentMethod = (method: string): string => paymentMethodLabel(method);
 
 // ============================================

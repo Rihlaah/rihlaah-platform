@@ -24,6 +24,20 @@ vi.mock('stripe', () => ({
   },
 }));
 
+// The Stripe session store (card #439) has its own test file; here it is an
+// empty store so every Stripe POST creates a fresh session.
+vi.mock('@/lib/services/booking/stripe-session/stored-stripe-sessions', () => ({
+  fetchInitiatedStripeSessions: vi.fn(async () => []),
+  initiateStripePayment: vi.fn(async () => 'pay-stripe-1'),
+  attachStripeSession: vi.fn(async () => undefined),
+  markStripeSessionRowExpired: vi.fn(async () => undefined),
+  discardInitiatedRow: vi.fn(async () => undefined),
+}));
+
+vi.mock('@/lib/services/booking/expire-open-checkout', () => ({
+  expireOpenStripeCheckouts: vi.fn(async () => undefined),
+}));
+
 interface BookingFixture {
   id: string;
   booking_number: string;

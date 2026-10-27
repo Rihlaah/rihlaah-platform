@@ -12,4 +12,8 @@ describe('PaymentReceiptEmail formatPaymentMethod', () => {
     expect(formatPaymentMethod('credit_card')).toBe('Creditcard');
     expect(formatPaymentMethod('cash')).toBe('Contant');
   });
+
+  it('prints a payment link as Betaallink', () => {
+    expect(formatPaymentMethod('payment_link')).toBe('Betaallink');
+  });
 });

@@ -56,6 +56,13 @@ function loadedData(overrides: Partial<LoadedBookingData['booking']> = {}): Load
 }
 
 describe('buildCustomCancelTemplateProps', () => {
+  // Card #451: the overview counts bedless children too.
+  it('uses the counted travellers when the page loaded them', () => {
+    const data = { ...loadedData(), travelersCount: 3 };
+
+    expect(buildCustomCancelTemplateProps(data).booking.travelersCount).toBe(data.travelersCount);
+  });
+
   it('keeps the existing cancel contract fields', () => {
     const props = buildCustomCancelTemplateProps(loadedData());
 
