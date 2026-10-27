@@ -27,7 +27,7 @@ function reportDeleteFailure(tripId: string | undefined): NextResponse {
 
 /**
  * Deletes a trip of the caller's organization (card #506). A trip with
- * bookings that are not cancelled answers 409 TRIP_HAS_BOOKINGS.
+ * bookings (cancelled included) answers 409 TRIP_HAS_BOOKINGS.
  */
 export async function DELETE(
   _request: NextRequest,
@@ -39,7 +39,7 @@ export async function DELETE(
     await assertTripOwnership(tripId);
     const outcome = await deleteTripWithoutBookings(tripId);
     if (!outcome.deleted) {
-      return tripHasBookingsResponse(outcome.activeBookingCount);
+      return tripHasBookingsResponse(outcome.bookingCount);
     }
     return NextResponse.json({ success: true });
   } catch (error) {

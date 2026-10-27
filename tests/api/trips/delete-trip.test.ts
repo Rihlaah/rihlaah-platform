@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as TripAuthGuard from '@/lib/services/trip/trip-auth-guard';
 
-// Card #506: a trip with bookings that are not cancelled is never deleted.
+// Card #506: a trip with any booking (cancelled included) is never deleted.
 
 const TRIP_ID = 'trip-uuid-1';
 
@@ -17,16 +17,15 @@ vi.mock('@/lib/services/trip/trip-auth-guard', async () => ({
 vi.mock('@/lib/monitoring/alert', () => ({ sendAlert: vi.fn() }));
 
 let activeBookingCount = 0;
+let tripDeleteError: { code: string; message: string } | null = null;
 const bookingFilters: Array<[string, string, unknown]> = [];
 const tripDeleteMock = vi.fn();
 
 function makeBookingsQuery() {
   const chain = {
     eq: (column: string, value: unknown) => (bookingFilters.push(['eq', column, value]), chain),
-    neq: (column: string, value: unknown) => {
-      bookingFilters.push(['neq', column, value]);
-      return Promise.resolve({ count: activeBookingCount, error: null });
-    },
+    then: (resolve: (value: unknown) => unknown) =>
+      resolve({ count: activeBookingCount, error: null }),
   };
   return chain;
 }
@@ -40,7 +39,7 @@ vi.mock('@/lib/supabase/admin', () => ({
             delete: () => ({
               eq: (column: string, value: unknown) => {
                 tripDeleteMock(column, value);
-                return Promise.resolve({ error: null });
+                return Promise.resolve({ error: tripDeleteError });
               },
             }),
           },
@@ -62,6 +61,7 @@ beforeEach(() => {
   tripDeleteMock.mockReset();
   bookingFilters.length = 0;
   activeBookingCount = 0;
+  tripDeleteError = null;
 });
 
 describe('DELETE /api/trips/[tripId]', () => {
@@ -79,11 +79,18 @@ describe('DELETE /api/trips/[tripId]', () => {
     expect(tripDeleteMock).not.toHaveBeenCalled();
   });
 
-  it('counts only bookings that are not cancelled', async () => {
+  it('counts all bookings of the trip, cancelled included', async () => {
     await callDelete();
 
-    expect(bookingFilters).toContainEqual(['eq', 'trip_id', TRIP_ID]);
-    expect(bookingFilters).toContainEqual(['neq', 'booking_status', 'cancelled']);
+    expect(bookingFilters).toEqual([['eq', 'trip_id', TRIP_ID]]);
+  });
+
+  it('maps a foreign key violation on delete to 409 TRIP_HAS_BOOKINGS', async () => {
+    tripDeleteError = { code: '23503', message: 'violates foreign key' };
+    const response = await callDelete();
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).code).toBe('TRIP_HAS_BOOKINGS');
   });
 
   it('deletes a trip without active bookings', async () => {

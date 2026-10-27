@@ -1,40 +1,46 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 /**
- * Trip deletion (card #506): a trip with bookings that are not cancelled is
- * never deleted — the organizer cancels or moves them first. The FK
- * `bookings.trip_id ON DELETE RESTRICT` (backend) is the safety net.
+ * Trip deletion (card #506): a trip with ANY booking (cancelled included) is
+ * never deleted — the FK `bookings.trip_id ON DELETE RESTRICT` (backend)
+ * would refuse it anyway. The organizer cancels or moves them first.
  */
 
-const CANCELLED_BOOKING_STATUS = 'cancelled';
+const FOREIGN_KEY_VIOLATION = '23503';
 
-export type TripDeleteOutcome = { deleted: true } | { deleted: false; activeBookingCount: number };
+export type TripDeleteOutcome = { deleted: true } | { deleted: false; bookingCount: number };
 
-export async function countActiveTripBookings(tripId: string): Promise<number> {
+export async function countTripBookings(tripId: string): Promise<number> {
   const { count, error } = await getSupabaseAdmin()
     .from('bookings')
     .select('id', { count: 'exact', head: true })
-    .eq('trip_id', tripId)
-    .neq('booking_status', CANCELLED_BOOKING_STATUS);
+    .eq('trip_id', tripId);
   if (error) {
     throw new Error(`Count Trip Bookings Error: ${error.message}`);
   }
   return count ?? 0;
 }
 
-async function deleteTripRow(tripId: string): Promise<void> {
+/** Returns false when the FK refused the delete (a booking appeared meanwhile). */
+async function deleteTripRow(tripId: string): Promise<boolean> {
   const { error } = await getSupabaseAdmin().from('trips').delete().eq('id', tripId);
+  if (error?.code === FOREIGN_KEY_VIOLATION) {
+    return false;
+  }
   if (error) {
     throw new Error(`Delete Trip Error: ${error.message}`);
   }
+  return true;
 }
 
 /** Call only after `assertTripOwnership(tripId)`. */
 export async function deleteTripWithoutBookings(tripId: string): Promise<TripDeleteOutcome> {
-  const activeBookingCount = await countActiveTripBookings(tripId);
-  if (activeBookingCount > 0) {
-    return { deleted: false, activeBookingCount };
+  const bookingCount = await countTripBookings(tripId);
+  if (bookingCount > 0) {
+    return { deleted: false, bookingCount };
   }
-  await deleteTripRow(tripId);
+  if (!(await deleteTripRow(tripId))) {
+    return { deleted: false, bookingCount: Math.max(await countTripBookings(tripId), 1) };
+  }
   return { deleted: true };
 }
