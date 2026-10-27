@@ -47,9 +47,13 @@ const loadContextSources = vi.fn();
 const assignPilgrimToRoom = vi.fn();
 const USER_CLIENT = { rpc: vi.fn() };
 
-vi.mock('@/lib/services/room-assignment/manual-assignment-context', () => ({
-  fetchTripArchiveFields: (...args: unknown[]) => fetchTripArchiveFields(...args),
-}));
+vi.mock('@/lib/services/trip/trip-archive-guard', async () => {
+  const { isTripArchived } = await import('@/lib/helpers/trip-archive');
+  return {
+    isTripArchivedById: async (...args: unknown[]) =>
+      isTripArchived(await fetchTripArchiveFields(...args)),
+  };
+});
 
 vi.mock(
   '@/lib/services/room-assignment/manual-room-assignment-service',

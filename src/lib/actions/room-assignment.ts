@@ -1,7 +1,5 @@
 'use server';
 
-import { isTripArchived } from '@/lib/helpers/trip-archive';
-import { fetchTripArchiveFields } from '@/lib/services/room-assignment/manual-assignment-context';
 import {
   assignPilgrimToRoom,
   FORBIDDEN_REFUSAL,
@@ -13,6 +11,7 @@ import {
   buildDeniedOutcome,
   performAutomaticRoomAssignment,
 } from '@/lib/services/room-assignment/room-assignment-service';
+import { isTripArchivedById } from '@/lib/services/trip/trip-archive-guard';
 import { assertAccommodationOwnership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -33,7 +32,7 @@ export async function runAutomaticRoomAssignment(
 ): Promise<RoomAssignmentOutcome> {
   try {
     const caller = await assertAccommodationOwnership(accommodationId, tripId);
-    if (isTripArchived(await fetchTripArchiveFields(tripId))) {
+    if (await isTripArchivedById(tripId)) {
       return buildArchivedOutcome();
     }
     return await performAutomaticRoomAssignment(accommodationId, tripId, caller.actorId);

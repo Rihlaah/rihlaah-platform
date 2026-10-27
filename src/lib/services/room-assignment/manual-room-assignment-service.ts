@@ -1,4 +1,5 @@
 import { reportRepositoryError } from '@/lib/observability/report-error';
+import { fetchTripArchiveFields } from '@/lib/services/trip/trip-archive-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -6,7 +7,6 @@ import {
   fetchAccommodationTripId,
   fetchAssignmentRoom,
   fetchAssignmentTripPilgrim,
-  fetchTripArchiveFields,
 } from './manual-assignment-context';
 import { evaluateManualAssignment, refusalFromRpcMessage } from './manual-assignment-rules';
 

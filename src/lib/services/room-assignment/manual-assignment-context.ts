@@ -52,15 +52,6 @@ export async function fetchAccommodationTripId(accommodationId: string): Promise
   return (data as { trip_id: string } | null)?.trip_id ?? null;
 }
 
-export async function fetchTripArchiveFields(tripId: string): Promise<ArchivableTrip | null> {
-  const { data } = await getSupabaseAdmin()
-    .from('trips')
-    .select('status, end_date')
-    .eq('id', tripId)
-    .maybeSingle();
-  return (data as ArchivableTrip | null) ?? null;
-}
-
 function toAssignmentTripPilgrim(row: TripPilgrimRow): AssignmentTripPilgrim {
   return {
     id: row.id,
