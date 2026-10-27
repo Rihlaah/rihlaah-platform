@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
-import { DEFAULT_COUNTRY_CODE, formatMobileE164 } from '@/lib/constants/country-codes';
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
@@ -18,6 +18,8 @@ import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
 import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
+import { formatPhoneForDisplay } from '@/lib/utils/phone';
+import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -351,7 +353,7 @@ function formatMobileWithDialCode(countryCode: string | null, mobile: string): s
   if (!mobile) {
     return '-';
   }
-  return formatMobileE164(countryCode, mobile) ?? mobile;
+  return formatPhoneForDisplay(mobile, countryCode);
 }
 
 function EditableMobileField({
@@ -861,7 +863,7 @@ function NoodcontactSection({
         <EditableTextField
           isEditing={isEditing}
           label="Mobiel"
-          value={pilgrim.emergency_contact_mobile || '-'}
+          value={formatPhoneForDisplay(pilgrim.emergency_contact_mobile, pilgrim.country_code)}
           editValue={editData.emergency_contact_mobile || ''}
           inputType="tel"
           onChange={(val) => setEditData({ ...editData, emergency_contact_mobile: val })}
@@ -2633,8 +2635,13 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     }
 
     try {
-      const updateData = { ...editData };
+      const { fields: updateData, errors } = normalizePilgrimContactFields({ ...editData });
       delete updateData.email;
+      const contactError = firstContactError(errors);
+      if (contactError) {
+        setError(contactError);
+        return;
+      }
 
       await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
       setEditingSection(null);
