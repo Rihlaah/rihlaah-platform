@@ -63,4 +63,11 @@ describe('ReturnPoller', () => {
     await screen.findByText('Nog geen bevestiging ontvangen');
     expect(pollPaymentStatus.mock.calls[0][0].query).toEqual({ bookingId: 'booking-1' });
   });
+
+  it('moves on to the exhausted target when one is given', async () => {
+    pollPaymentStatus.mockResolvedValue('exhausted');
+    render(<ReturnPoller {...PROPS} exhaustedUrl={PROPS.failedUrl} />);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(PROPS.failedUrl));
+  });
 });
