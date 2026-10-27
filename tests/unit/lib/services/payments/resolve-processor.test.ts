@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BookingValidationError } from '@/lib/services/booking/booking-errors';
 import {
   resolveProcessorForOrganization,
   validateProcessorReady,
@@ -40,9 +39,10 @@ describe('resolveProcessorForOrganization', () => {
 });
 
 describe('validateProcessorReady', () => {
-  it('keeps the Stripe account check', () => {
+  it('refuses a Stripe org without an account with PAYMENT_PROVIDER_NOT_CONNECTED', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(() => validateProcessorReady({ stripe_account_id: null }, 'stripe')).toThrow(
-      new BookingValidationError('Organization does not have a Stripe account configured'),
+      expect.objectContaining({ code: 'PAYMENT_PROVIDER_NOT_CONNECTED' }),
     );
     expect(() => validateProcessorReady({ stripe_account_id: 'acct_1' }, 'stripe')).not.toThrow();
   });

@@ -430,7 +430,6 @@ describe('processCheckout Stripe payment methods (dynamic)', () => {
 describe('processCheckout Mollie branch (card #307)', () => {
   const HTTP_OK = 200;
   const HTTP_CREATED = 201;
-  const HTTP_BAD_REQUEST = 400;
   const HTTP_UNAVAILABLE = 503;
   const CHECKOUT_URL = 'https://www.mollie.com/checkout/select-method/abc';
   const PAYMENT_ID = 'pay-uuid-1';
@@ -612,7 +611,7 @@ describe('processCheckout Mollie branch (card #307)', () => {
     expect(rpcNames()).toContain('rpc_payment_initiate');
   });
 
-  it('rejects a not-connected organization with HTTP 400 and the pilgrim-facing message', async () => {
+  it('rejects a not-connected organization with 409 PAYMENT_PROVIDER_NOT_CONNECTED', async () => {
     organization = { ...organization!, mollie_profile_id: null };
     const { mapBookingErrorToResponse } =
       await import('@/lib/services/booking/booking-error-mapper');
@@ -620,8 +619,9 @@ describe('processCheckout Mollie branch (card #307)', () => {
     const error = await checkout().catch((err: unknown) => err);
     const response = mapBookingErrorToResponse(error, 'test');
 
-    expect(response.status).toBe(HTTP_BAD_REQUEST);
+    expect(response.status).toBe(HTTP_CONFLICT);
     expect(await response.json()).toEqual({
+      code: 'PAYMENT_PROVIDER_NOT_CONNECTED',
       error:
         'Online betalen is op dit moment niet mogelijk. Neem contact op met de reisorganisatie.',
     });

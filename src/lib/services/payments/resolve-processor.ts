@@ -1,4 +1,4 @@
-import { BookingValidationError } from '@/lib/services/booking/booking-errors';
+import { BookingRefusalError } from '@/lib/services/booking/booking-errors';
 
 import { isMollieTestMode } from './mollie-checkout-adapter';
 import { MollieNotReadyError } from './types';
@@ -37,7 +37,8 @@ export function validateProcessorReady(
 
 function assertStripeReady(organization: ProcessorOrganization): void {
   if (!organization.stripe_account_id) {
-    throw new BookingValidationError('Organization does not have a Stripe account configured');
+    console.warn('[payments] Stripe not connected: organization has no stripe_account_id');
+    throw new BookingRefusalError('PAYMENT_PROVIDER_NOT_CONNECTED');
   }
 }
 
