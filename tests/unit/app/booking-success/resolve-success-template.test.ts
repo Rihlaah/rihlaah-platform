@@ -105,6 +105,7 @@ function bookingData(overrides: Partial<BookingData['booking']> = {}): BookingDa
     analyticsConfig: { gaMeasurementId: null, gtmContainerId: null },
     faviconUrl: null,
     cspNonce: 'nonce-1',
+    travelersCount: 3,
   };
 }
 
@@ -124,12 +125,33 @@ describe('buildCustomSuccessTemplateProps', () => {
       bookingNumber: 'DEMO-MVAGWBI9',
       tripName: 'Umrah december',
       dateRange: '20 december 2026 t/m 29 december 2026',
-      travelersCount: 2,
+      travelersCount: 3,
       totalAmount: 5190,
       paidAmount: 5190,
       outstandingAmount: 0,
       paymentMethodLabel: 'iDEAL',
     });
+  });
+
+  // Card #451: bedless children have a booking_pilgrims row but no room place.
+  it('counts every traveller, not only the room places in pilgrims_count', () => {
+    const { booking } = buildCustomSuccessTemplateProps(buildSuccessViewProps(bookingData()));
+
+    expect(booking.travelersCount).toBe(3);
+  });
+
+  // Card #445: a cash booking is received, not paid.
+  it('flags a cash booking so the template does not thank for a payment', () => {
+    const viewProps = buildSuccessViewProps(
+      bookingData({
+        payment_provider: 'cash',
+        payment_status: 'unpaid',
+        booking_status: 'pending',
+      }),
+    );
+
+    expect(viewProps.resultState).toBe('cash_received');
+    expect(buildCustomSuccessTemplateProps(viewProps).isCashBooking).toBe(true);
   });
 
   it('reports the outstanding balance after a deposit payment', () => {
