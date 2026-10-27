@@ -23,6 +23,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
+import ResendActivationButton from '@/components/organizer/ResendActivationButton';
 import StripeConnectSection from '@/components/organizer/StripeConnectSection';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -32,6 +33,7 @@ import {
   useOrganizers,
   useUpdateOrganization,
 } from '@/hooks/queries/useOrganizations';
+import { useOrganizersAwaitingActivation } from '@/hooks/queries/useOrganizersAwaitingActivation';
 import { useStripeConnectStatus } from '@/hooks/queries/useStripeConnectStatus';
 import {
   useOrganizationSubscriptionByOrg,
@@ -83,6 +85,9 @@ interface OrganizerLimit {
 }
 
 const SAVE_TOAST_DURATION_MS = 3000;
+
+const ACTIVATION_MAIL_FAILED_AFTER_ADD =
+  'De organisator is toegevoegd, maar de activatiemail kon niet worden verstuurd. Gebruik "Activatiemail opnieuw sturen" in de lijst.';
 
 interface CanAddApiResponse {
   canAdd: boolean;
@@ -794,6 +799,7 @@ interface OrganizersSectionProps {
   newOrganizerData: NewOrganizerFormData;
   addingOrganizer: boolean;
   pageError: string | null;
+  awaitingActivationIds: string[];
   onToggleAdd: () => void;
   onAddInputChange: (field: string, value: string) => void;
   onAddSubmit: () => void;
@@ -808,6 +814,7 @@ function OrganizersSection({
   newOrganizerData,
   addingOrganizer,
   pageError,
+  awaitingActivationIds,
   onToggleAdd,
   onAddInputChange,
   onAddSubmit,
@@ -830,6 +837,15 @@ function OrganizersSection({
           {organizer.status}
         </span>
       ),
+    },
+    {
+      header: 'Activatie',
+      render: (organizer) =>
+        awaitingActivationIds.includes(organizer.id) ? (
+          <ResendActivationButton email={organizer.email} firstName={organizer.first_name} />
+        ) : (
+          '-'
+        ),
     },
   ];
 
@@ -1022,6 +1038,7 @@ function MijnOrganizationPageContent() {
   const [pageError, setPageError] = useState<string | null>(null);
 
   const stripeState = useStripeConnectStatus(organization);
+  const { data: awaitingActivationIds = [] } = useOrganizersAwaitingActivation(organizationId);
   const [mollieConnectError, setMollieConnectError] = useState<string | null>(null);
   const [stripeConnecting, setStripeConnecting] = useState(false);
   const [stripeAuthorizing, setStripeAuthorizing] = useState(false);
@@ -1238,19 +1255,16 @@ function MijnOrganizationPageContent() {
     return (await response.json()) as CanAddApiResponse;
   };
 
-  const sendActivationEmail = async (email: string, first_name: string) => {
+  const sendActivationEmail = async (email: string, first_name: string): Promise<boolean> => {
     try {
       const emailResponse = await fetch('/api/auth/send-organizer-activation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, firstName: first_name || 'Beste gebruiker' }),
       });
-
-      if (!emailResponse.ok) {
-        await emailResponse.json();
-      }
+      return emailResponse.ok;
     } catch {
-      // intentionally ignored
+      return false;
     }
   };
 
@@ -1292,7 +1306,14 @@ function MijnOrganizationPageContent() {
         true,
       );
 
-      await sendActivationEmail(newOrganizerData.email, newOrganizerData.first_name);
+      const activationSent = await sendActivationEmail(
+        newOrganizerData.email,
+        newOrganizerData.first_name,
+      );
+      if (!activationSent) {
+        setPageError(ACTIVATION_MAIL_FAILED_AFTER_ADD);
+      }
+      void queryClient.invalidateQueries({ queryKey: ['organizers', 'awaiting-activation'] });
 
       await Promise.all([
         queryClient.invalidateQueries({
@@ -1403,6 +1424,7 @@ function MijnOrganizationPageContent() {
               newOrganizerData={newOrganizerData}
               addingOrganizer={addingOrganizer}
               pageError={pageError}
+              awaitingActivationIds={awaitingActivationIds}
               onToggleAdd={() => setShowAddOrganizer(!showAddOrganizer)}
               onAddInputChange={handleNewOrganizerInputChange}
               onAddSubmit={handleAddOrganizer}
