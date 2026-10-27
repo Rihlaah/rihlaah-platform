@@ -18,12 +18,21 @@ interface Fixtures {
   tripPersonsConfigOverride: unknown;
   depositEnabled: boolean | null;
   depositPercentage: number | null;
+  tripBookability: Record<string, unknown> | null;
+  paymentProvidersDefault: Record<string, boolean>;
+  organization: Record<string, unknown> | null;
+  discountCode: Record<string, unknown> | null;
 }
 
 let fixtures: Fixtures;
 let rpcResult: { data: unknown[] | null; error: { message: string } | null };
 
 const insertMock = vi.fn();
+const supersedeMock = vi.fn(async (_lookup: unknown) => undefined);
+
+vi.mock('@/lib/services/booking/open-booking-guard', () => ({
+  supersedeOpenBookingsForEmail: (lookup: unknown) => supersedeMock(lookup),
+}));
 const rpcMock = vi.fn(async (_procedure: string, _args: Record<string, unknown>) => rpcResult);
 
 function resolveSingle(table: string) {
@@ -50,7 +59,27 @@ function resolveAwait(table: string) {
 
 // fetchPersonTypesForTrip and fetchDepositSettings read the same two settings
 // tables, so the mock answers by the selected columns.
+function resolveBookabilityMaybeSingle(table: string, columns: string) {
+  if (table === 'trip_booking_settings' && columns.includes('trip_is_bookable')) {
+    return { data: fixtures.tripBookability, error: null };
+  }
+  if (table === 'organization_booking_settings' && columns.includes('payment_providers_default')) {
+    return { data: { payment_providers_default: fixtures.paymentProvidersDefault }, error: null };
+  }
+  if (table === 'organizations') {
+    return { data: fixtures.organization, error: null };
+  }
+  if (table === 'discount_codes') {
+    return { data: fixtures.discountCode, error: null };
+  }
+  return null;
+}
+
 function resolveMaybeSingle(table: string, columns: string) {
+  const bookability = resolveBookabilityMaybeSingle(table, columns);
+  if (bookability) {
+    return bookability;
+  }
   if (table === 'organization_booking_settings') {
     return columns.includes('persons_config')
       ? { data: { persons_config: fixtures.orgPersonsConfig }, error: null }
@@ -166,7 +195,17 @@ beforeEach(() => {
     tripPersonsConfigOverride: null,
     depositEnabled: null,
     depositPercentage: null,
+    tripBookability: {
+      enable_booking_url: true,
+      trip_is_bookable: true,
+      is_sold_out: false,
+      payment_providers: null,
+    },
+    paymentProvidersDefault: { ideal: true, bancontact: true, cash: true },
+    organization: { payment_processor: null, stripe_account_id: 'acct_1' },
+    discountCode: null,
   };
+  supersedeMock.mockClear();
   rpcResult = { data: [RPC_SUCCESS_ROW], error: null };
   insertMock.mockClear();
   rpcMock.mockClear();
@@ -217,7 +256,7 @@ describe('createBooking cash-payment alert (TC-BOOK-007)', () => {
     },
   );
 
-  it.each(['ideal', 'bancontact', undefined])(
+  it.each(['ideal', 'bancontact'])(
     'does not create an org_alerts row for non-cash provider %s',
     async (provider) => {
       const { createBooking } = await importService();
@@ -230,25 +269,25 @@ describe('createBooking cash-payment alert (TC-BOOK-007)', () => {
   );
 });
 
-// TC-BOOK-009: translateRpcErrorMessage, exercised black-box through the RPC
-// error path of createBooking().
+// TC-BOOK-009 / card #297: RPC RAISE codes become coded refusals (409, no
+// P1); anything else stays an internal BookingRpcError.
 describe('createBooking RPC error translation (TC-BOOK-009)', () => {
-  it('translates a DISCOUNT_LIMIT_REACHED RPC error to the Dutch message', async () => {
-    rpcResult = { data: null, error: { message: 'ERROR: DISCOUNT_LIMIT_REACHED' } };
+  it('maps a DISCOUNT_LIMIT_REACHED RPC error to DISCOUNT_EXHAUSTED', async () => {
+    rpcResult = { data: null, error: { message: 'DISCOUNT_LIMIT_REACHED' } };
+    const { createBooking } = await importService();
+
+    await expect(createBooking(baseParams())).rejects.toMatchObject({
+      code: 'DISCOUNT_EXHAUSTED',
+      extra: { new_total_cents: 150000 },
+    });
+  });
+
+  it('keeps an unrelated RPC error internal', async () => {
+    rpcResult = { data: null, error: { message: 'Trip is fully booked' } };
     const { createBooking } = await importService();
     const { BookingRpcError } = await import('@/lib/services/booking/booking-errors');
 
     await expect(createBooking(baseParams())).rejects.toBeInstanceOf(BookingRpcError);
-    await expect(createBooking(baseParams())).rejects.toThrow(
-      'Deze kortingscode is niet meer beschikbaar.',
-    );
-  });
-
-  it('passes through an unrelated RPC error message unchanged', async () => {
-    rpcResult = { data: null, error: { message: 'Trip is fully booked' } };
-    const { createBooking } = await importService();
-
-    await expect(createBooking(baseParams())).rejects.toThrow('Trip is fully booked');
   });
 });
 
@@ -260,6 +299,27 @@ const EXPECTED_TOTAL = 8125;
 const EXPECTED_DEPOSIT = 2031.25;
 const EXPECTED_PILGRIMS = 3;
 const PROMO_DISCOUNT = 500;
+const DISCOUNT_CODE_ID = '44444444-4444-4444-8444-444444444444';
+
+function fixedDiscountCode(value: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id: DISCOUNT_CODE_ID,
+    organization_id: 'org-1',
+    code: 'ZOMER',
+    value,
+    discount_type: 'fixed',
+    discount_scope: 'total',
+    applies_to_all_trips: true,
+    min_booking_amount: null,
+    max_uses: null,
+    used_count: 0,
+    is_active: true,
+    starts_at: null,
+    expires_at: null,
+    discount_code_trips: null,
+    ...overrides,
+  };
+}
 
 const CARD_240_PERSON_TYPES = [
   { name: 'Volwassen', active: true, sortOrder: 1, price_rule: { kind: 'none' }, room_places: 1 },
@@ -415,14 +475,21 @@ describe('createBooking server-side recompute (card #240 §8)', () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
-  it('leaves the promo discount to the RPC: amounts stay gross', async () => {
+  it('leaves the promo discount to the RPC: amounts stay gross, the amount is server-priced', async () => {
+    fixtures.discountCode = fixedDiscountCode(PROMO_DISCOUNT);
     const { createBooking } = await importService();
 
-    await createBooking(card240Params({ discount_amount: PROMO_DISCOUNT, discount_code_id: null }));
+    await createBooking(
+      card240Params({
+        discount_code_id: DISCOUNT_CODE_ID,
+        discount_amount: EXPECTED_TOTAL,
+      } as Partial<CreateBookingParams>),
+    );
 
     expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
     expect(lastRpcAmounts().deposit_amount).toBe(EXPECTED_DEPOSIT);
     expect(lastRpcArgs().p_discount_amount).toBe(PROMO_DISCOUNT);
+    expect(lastRpcArgs().p_discount_code_id).toBe(DISCOUNT_CODE_ID);
   });
 
   it('sends no deposit amount for a full payment', async () => {
@@ -472,5 +539,168 @@ describe('createBooking with the legacy person configuration', () => {
       total_amount: 4500,
       deposit_amount: null,
     });
+  });
+});
+
+// --- Card #297: the server decides bookability, method, discount and total ---
+
+const BASE_TOTAL_CENTS = 150000;
+const FULL_PERCENT = 100;
+const TEN_PERCENT = 10;
+const TEN_PERCENT_TOTAL_CENTS = 135000;
+const TEN_PERCENT_AMOUNT = 150;
+const FULL_ROOM_PRICE = 1500;
+
+async function refusalCodeOf(params: CreateBookingParams): Promise<unknown> {
+  const { createBooking } = await importService();
+  return createBooking(params).then(
+    () => null,
+    (error: { code?: string }) => error.code ?? error,
+  );
+}
+
+describe('createBooking refusals before any write (card #297, #448)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  it.each([
+    ['a non-EUR currency', () => baseParams({ currency: 'usd' }), 'INVALID_CURRENCY'],
+    [
+      'no travelers',
+      () => baseParams({ travelers: {}, pilgrims_count: undefined }),
+      'PILGRIMS_REQUIRED',
+    ],
+    [
+      'an unoffered payment method',
+      () => baseParams({ payment_provider: 'creditcard' }),
+      'PAYMENT_METHOD_UNAVAILABLE',
+    ],
+  ])('refuses %s with %s', async (_label, build, code) => {
+    expect(await refusalCodeOf(build())).toBe(code);
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(supersedeMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a trip that is not bookable', async () => {
+    fixtures.tripBookability = { ...fixtures.tripBookability, trip_is_bookable: false };
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+    expect(supersedeMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a sold-out trip', async () => {
+    fixtures.tripBookability = { ...fixtures.tripBookability, is_sold_out: true };
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_SOLD_OUT');
+  });
+
+  it('refuses a room type that is no longer bookable', async () => {
+    fixtures.roomTypeCounts = [{ ...fixtures.roomTypeCounts[0], is_bookable: false }];
+
+    expect(await refusalCodeOf(baseParams())).toBe('ROOM_NOT_BOOKABLE');
+  });
+
+  it('refuses an online method when the Stripe org has no account', async () => {
+    fixtures.organization = { payment_processor: 'stripe', stripe_account_id: null };
+
+    expect(await refusalCodeOf(baseParams({ payment_provider: 'online' }))).toBe(
+      'PAYMENT_PROVIDER_NOT_CONNECTED',
+    );
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('still books cash when the org has no online processor', async () => {
+    fixtures.organization = { payment_processor: 'stripe', stripe_account_id: null };
+
+    expect(await refusalCodeOf(baseParams({ payment_provider: 'cash' }))).toBeNull();
+  });
+
+  it('supersedes the earlier open booking only once every check passed', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams());
+
+    expect(supersedeMock).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      tripId: 'trip-1',
+      email: 'fatima@example.com',
+    });
+  });
+});
+
+describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
+  it('ignores a client discount amount without a code', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams({ discount_amount: 1500 } as Partial<CreateBookingParams>));
+
+    expect(lastRpcArgs().p_discount_amount).toBe(0);
+    expect(lastRpcArgs().p_discount_code_id).toBeNull();
+  });
+
+  it('prices a percentage code from the server subtotal', async () => {
+    fixtures.discountCode = fixedDiscountCode(TEN_PERCENT, { discount_type: 'percentage' });
+    const { createBooking } = await importService();
+
+    await createBooking(
+      baseParams({
+        discount_code_id: DISCOUNT_CODE_ID,
+        expected_total_cents: TEN_PERCENT_TOTAL_CENTS,
+      }),
+    );
+
+    expect(lastRpcArgs().p_discount_amount).toBe(TEN_PERCENT_AMOUNT);
+  });
+
+  it('accepts a total of zero that follows from a stored 100 % code', async () => {
+    fixtures.discountCode = fixedDiscountCode(FULL_PERCENT, { discount_type: 'percentage' });
+    const { createBooking } = await importService();
+
+    const result = await createBooking(
+      baseParams({ discount_code_id: DISCOUNT_CODE_ID, expected_total_cents: 0 }),
+    );
+
+    expect(result.success).toBe(true);
+    expect(lastRpcArgs().p_discount_amount).toBe(FULL_ROOM_PRICE);
+  });
+
+  it.each([
+    ['an expired code', { expires_at: '2020-01-01T00:00:00Z' }, 'DISCOUNT_EXPIRED'],
+    ['a used-up code', { max_uses: 1, used_count: 1 }, 'DISCOUNT_EXHAUSTED'],
+    ['an inactive code', { is_active: false }, 'DISCOUNT_INVALID'],
+  ])('refuses %s with %s and the total without the code', async (_label, overrides, code) => {
+    fixtures.discountCode = fixedDiscountCode(PROMO_DISCOUNT, overrides);
+    const { createBooking } = await importService();
+
+    await expect(
+      createBooking(baseParams({ discount_code_id: DISCOUNT_CODE_ID })),
+    ).rejects.toMatchObject({
+      code,
+      extra: { new_total_cents: BASE_TOTAL_CENTS, discount_code: 'ZOMER' },
+    });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unknown code id with DISCOUNT_INVALID', async () => {
+    expect(await refusalCodeOf(baseParams({ discount_code_id: DISCOUNT_CODE_ID }))).toBe(
+      'DISCOUNT_INVALID',
+    );
+  });
+
+  it('refuses a displayed total that differs from the server total with PRICE_CHANGED', async () => {
+    const { createBooking } = await importService();
+
+    await expect(
+      createBooking(baseParams({ expected_total_cents: BASE_TOTAL_CENTS - 100 })),
+    ).rejects.toMatchObject({
+      code: 'PRICE_CHANGED',
+      extra: { new_total_cents: BASE_TOTAL_CENTS },
+    });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('books when the displayed total matches the server total', async () => {
+    expect(await refusalCodeOf(baseParams({ expected_total_cents: BASE_TOTAL_CENTS }))).toBeNull();
   });
 });

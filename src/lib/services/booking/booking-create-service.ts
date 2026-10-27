@@ -1,7 +1,22 @@
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { BookingNotFoundError, BookingRpcError, BookingValidationError } from './booking-errors';
+import { BookingRefusalError, BookingRpcError, BookingValidationError } from './booking-errors';
+import {
+  assertCurrencyIsEuro,
+  assertRoomsBookable,
+  assertTripBookable,
+  type BookabilityContext,
+  fetchBookabilityContext,
+} from './creation/bookability-guard';
+import { refusalFromRpcMessage } from './creation/booking-rpc-refusals';
+import { assertPaymentMethodOffered } from './creation/payment-method-guard';
+import {
+  assertExpectedTotal,
+  resolveDiscountOrRefuse,
+  serverTotalCents,
+} from './creation/server-total-guard';
+import { supersedeOpenBookingsForEmail } from './open-booking-guard';
 import { calculateBookingPrice, countBookedPlaces, countRoomPersons } from './pricing';
 
 import type {
@@ -14,10 +29,16 @@ import type {
   TransformedMainBooker,
 } from './booking-types';
 import type { BookingPriceResult } from './pricing';
+import type { AppliedBookingDiscount } from '@/lib/services/discount/booking-discount-resolver';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
+// Card #297 (#437/#447/#448/#478): the server decides bookability, payment
+// method, discount and total. Every refusal happens before anything is
+// written — superseding the booker's earlier open booking included.
 export async function createBooking(params: CreateBookingParams): Promise<BookingCreateResult> {
+  assertCurrencyIsEuro(params.currency);
   const context = await loadBookingContext(params);
+  assertTripBookable(context.bookability.trip);
 
   const mainBooker = transformMainBooker(params.main_booker);
   validateMainBooker(mainBooker);
@@ -25,32 +46,38 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
   const pilgrimsCount = resolvePilgrimsCount(params, context.personTypes);
   validatePilgrimsCount(pilgrimsCount);
 
-  const { enrichedRooms, enrichedExtras } = await enrichSelections(params);
-  validateEnrichedData({ rooms: enrichedRooms, extras: enrichedExtras });
-  validateBookedPlaces({
-    travelers: params.travelers,
-    personTypes: context.personTypes,
-    rooms: enrichedRooms,
+  const selections = await enrichAndValidateSelections(params, context);
+  assertPaymentMethodOffered({
+    paymentProvider: params.payment_provider,
+    configuredProviders: context.bookability.configuredProviders,
+    organization: context.bookability.organization,
   });
 
   const priced = recomputeAmounts({
-    rooms: enrichedRooms,
-    extras: enrichedExtras,
+    rooms: selections.enrichedRooms,
+    extras: selections.enrichedExtras,
     travelers: params.travelers ?? {},
     personTypes: context.personTypes,
     deposit: context.deposit,
   });
   warnOnClientAmountDrift(params.calculated_amounts, priced);
 
+  await supersedeOpenBookingsForEmail({
+    organizationId: params.organization_id,
+    tripId: params.trip_id,
+    email: mainBooker.email,
+  });
+  const discount = await priceDiscountAndCheckTotal(params, priced);
+
   const booking = await callCreateBookingRpc({
     params,
     tripCode: context.tripCode,
     mainBooker,
-    enrichedRooms,
-    enrichedExtras,
+    ...selections,
     normalizedPaymentMethod: normalizePaymentMethod(params.payment_method),
     pilgrimsCount,
     priced,
+    discount,
   });
 
   await createCashPaymentAlertIfNeeded({
@@ -73,6 +100,7 @@ interface BookingContext {
   tripCode: string;
   personTypes: PersonTypeConfig[];
   deposit: DepositSettings;
+  bookability: BookabilityContext;
 }
 
 async function loadBookingContext(params: CreateBookingParams): Promise<BookingContext> {
@@ -80,11 +108,46 @@ async function loadBookingContext(params: CreateBookingParams): Promise<BookingC
     tripId: params.trip_id,
     organizationId: params.organization_id,
   });
-  const [personTypes, deposit] = await Promise.all([
+  const [personTypes, deposit, bookability] = await Promise.all([
     fetchPersonTypesForTrip(getSupabaseAdmin(), params.organization_id, params.trip_id),
     fetchDepositSettings(params.organization_id, params.trip_id),
+    fetchBookabilityContext({ organizationId: params.organization_id, tripId: params.trip_id }),
   ]);
-  return { tripCode, personTypes, deposit };
+  return { tripCode, personTypes, deposit, bookability };
+}
+
+async function enrichAndValidateSelections(params: CreateBookingParams, context: BookingContext) {
+  const { enrichedRooms, enrichedExtras } = await enrichSelections(params);
+  validateEnrichedData({ rooms: enrichedRooms, extras: enrichedExtras });
+  validateBookedPlaces({
+    travelers: params.travelers,
+    personTypes: context.personTypes,
+    rooms: enrichedRooms,
+  });
+  return { enrichedRooms, enrichedExtras };
+}
+
+function countAllTravelers(params: CreateBookingParams, pilgrimsFallback: number): number {
+  const travelers = Object.values(params.travelers ?? {});
+  const total = travelers.reduce((sum, count) => sum + count, 0);
+  return total > 0 ? total : pilgrimsFallback;
+}
+
+// The discount comes from the stored code only; the total the page showed
+// must match the server total, or the pilgrim confirms the new one.
+async function priceDiscountAndCheckTotal(
+  params: CreateBookingParams,
+  priced: BookingPriceResult,
+): Promise<AppliedBookingDiscount | null> {
+  const discount = await resolveDiscountOrRefuse({
+    discountCodeId: params.discount_code_id,
+    organizationId: params.organization_id,
+    tripId: params.trip_id,
+    paxCount: countAllTravelers(params, params.pilgrims_count ?? 0),
+    priced,
+  });
+  assertExpectedTotal(params.expected_total_cents, serverTotalCents(priced, discount?.amount ?? 0));
+  return discount;
 }
 
 // Same precedence the booking page uses client-side: the trip override wins
@@ -123,6 +186,7 @@ async function enrichSelections(params: CreateBookingParams) {
     fetchRoomTypeCounts(params.room_selection),
     fetchExtrasConfig({ organizationId: params.organization_id, tripId: params.trip_id }),
   ]);
+  assertRoomsBookable(roomTypeCountsMap.values());
   return {
     enrichedRooms: enrichRoomSelection({
       roomSelection: params.room_selection,
@@ -145,7 +209,8 @@ async function fetchTripCode(input: { tripId: string; organizationId: string }):
     .single();
 
   if (error || !trip) {
-    throw new BookingNotFoundError('Trip not found or does not belong to organization');
+    console.warn('[booking/create] trip not found for organization', input);
+    throw new BookingRefusalError('TRIP_NOT_BOOKABLE');
   }
   return trip.trip_code || '';
 }
@@ -200,7 +265,7 @@ function validateMainBooker(booker: TransformedMainBooker): void {
   const hasRequired = booker.first_name && booker.last_name && booker.email && booker.gender;
   if (!hasRequired) {
     throw new BookingValidationError(
-      'Missing required main booker fields (first_name, last_name, email, gender)',
+      'Vul voornaam, achternaam, e-mailadres en aanhef van de hoofdboeker in.',
     );
   }
 }
@@ -228,7 +293,7 @@ function resolvePilgrimsCount(
 
 function validatePilgrimsCount(count: number): void {
   if (!count || count <= 0) {
-    throw new BookingValidationError('Pilgrims count must be greater than 0');
+    throw new BookingRefusalError('PILGRIMS_REQUIRED');
   }
 }
 
@@ -257,7 +322,7 @@ async function fetchRoomTypeCounts(
 ): Promise<Map<string, RoomTypeCount>> {
   const ids = roomSelection.map((room) => room.room_type_count_id).filter(Boolean);
   if (ids.length === 0) {
-    throw new BookingValidationError('No valid room_type_count_id found in room_selection');
+    throw new BookingValidationError('Kies minimaal één kamer.');
   }
 
   const supabase = getSupabaseAdmin();
@@ -270,7 +335,7 @@ async function fetchRoomTypeCounts(
     throw new BookingRpcError(`Failed to fetch room type counts: ${error.message}`);
   }
   if (!data || data.length === 0) {
-    throw new BookingNotFoundError('No room type counts found for the selected rooms');
+    throw new BookingRefusalError('ROOM_NOT_BOOKABLE');
   }
 
   return buildRoomTypeCountsMap(data as RoomTypeCount[]);
@@ -386,7 +451,7 @@ function enrichRoomSelection(input: {
   return input.roomSelection.map((room) => {
     const roomTypeCount = input.roomTypeCountsMap.get(room.room_type_count_id);
     if (!roomTypeCount) {
-      throw new BookingNotFoundError(`Room type count not found: ${room.room_type_count_id}`);
+      throw new BookingRefusalError('ROOM_NOT_BOOKABLE');
     }
     return buildEnrichedRoom(room, roomTypeCount);
   });
@@ -432,6 +497,8 @@ function enrichSingleExtra(
   return buildEnrichedExtra(extra, config);
 }
 
+const UNAVAILABLE_EXTRA_MESSAGE = 'Een gekozen extra is niet meer beschikbaar. Pas uw keuze aan.';
+
 function findExtraConfig(
   extra: RawExtraSelection,
   configMap: Map<string, ExtraConfig>,
@@ -440,17 +507,19 @@ function findExtraConfig(
   const config = configMap.get(lookupKey) || (extra.name ? configMap.get(extra.name) : undefined);
 
   if (!config) {
-    const availableKeys = Array.from(configMap.keys()).join(', ');
-    throw new BookingValidationError(
-      `Extra config not found for code: ${lookupKey}. Available codes: ${availableKeys}`,
-    );
+    console.warn('[booking/create] unknown extra code', {
+      lookupKey,
+      availableCodes: Array.from(configMap.keys()),
+    });
+    throw new BookingValidationError(UNAVAILABLE_EXTRA_MESSAGE);
   }
   return config;
 }
 
 function validateExtraUnitPrice(config: ExtraConfig): void {
   if (config.unit_price === null || config.unit_price === undefined) {
-    throw new BookingValidationError(`Unit price is missing for extra: ${config.code}`);
+    console.warn('[booking/create] extra without a unit price', { code: config.code });
+    throw new BookingValidationError(UNAVAILABLE_EXTRA_MESSAGE);
   }
 }
 
@@ -490,9 +559,7 @@ function validateEnrichedData(input: {
 
 function validateEnrichedRooms(rooms: EnrichedRoomSelection[]): void {
   if (rooms.length > 0 && !Object.hasOwn(rooms[0], 'unit_price_per_person')) {
-    throw new BookingValidationError(
-      'Room selection enrichment failed: missing unit_price_per_person',
-    );
+    throw new BookingRpcError('Room selection enrichment failed: missing unit_price_per_person');
   }
 }
 
@@ -506,7 +573,7 @@ function validateEnrichedExtras(extras: EnrichedExtraSelection[] | null): void {
     Object.hasOwn(first, 'price_type') &&
     Object.hasOwn(first, 'total_price');
   if (!hasPrice) {
-    throw new BookingValidationError(
+    throw new BookingRpcError(
       'Extras selection enrichment failed: missing unit_price, price_type, or total_price',
     );
   }
@@ -624,6 +691,16 @@ interface CallCreateRpcInput {
   normalizedPaymentMethod: string;
   pilgrimsCount: number;
   priced: BookingPriceResult;
+  discount: AppliedBookingDiscount | null;
+}
+
+// Server-priced (card #297, #437); the backend RPC recomputes the amount
+// from the code as well (contract §C.3) and then ignores this value.
+function buildRpcDiscountArgs(discount: AppliedBookingDiscount | null) {
+  return {
+    p_discount_code_id: discount?.codeId ?? null,
+    p_discount_amount: discount?.amount ?? 0,
+  };
 }
 
 async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBookingResult> {
@@ -640,12 +717,11 @@ async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBooki
     p_extras_selection: input.enrichedExtras || null,
     p_payment_provider: input.params.payment_provider || null,
     p_travelers: input.params.travelers || null,
-    p_discount_code_id: input.params.discount_code_id || null,
-    p_discount_amount: input.params.discount_amount || 0,
+    ...buildRpcDiscountArgs(input.discount),
   });
 
   if (error) {
-    throw new BookingRpcError(translateRpcErrorMessage(error.message));
+    throw toCreateRpcError(error.message, input);
   }
   if (!data || data.length === 0) {
     throw new BookingRpcError('Booking creation returned no result');
@@ -653,11 +729,12 @@ async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBooki
   return data[0] as RpcBookingResult;
 }
 
-function translateRpcErrorMessage(message: string): string {
-  if (message.includes('DISCOUNT_LIMIT_REACHED')) {
-    return 'Deze kortingscode is niet meer beschikbaar.';
-  }
-  return message || 'Failed to create booking';
+function toCreateRpcError(message: string, input: CallCreateRpcInput): Error {
+  const refusal = refusalFromRpcMessage(message, {
+    undiscountedTotalCents: serverTotalCents(input.priced, 0),
+    discountCode: input.discount?.code ?? null,
+  });
+  return refusal ?? new BookingRpcError(message || 'Failed to create booking');
 }
 
 function buildCreateResult(booking: RpcBookingResult): BookingCreateResult {

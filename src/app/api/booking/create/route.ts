@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { apiErrorCode } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
 import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
@@ -11,7 +12,6 @@ import {
   BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
   buildBookingResultCookieValue,
 } from '@/lib/services/booking/booking-result-cookie';
-import { supersedeOpenBookingsForEmail } from '@/lib/services/booking/open-booking-guard';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -74,15 +74,14 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const validation = validateBody(createBookingSchema, body);
     if (!validation.success) {
-      return validation.response;
+      return apiErrorCode('VALIDATION_FAILED', {
+        error: 'invalid booking create body',
+        context: 'booking/create',
+      });
     }
 
-    const { main_booker: booker } = validation.data;
-    await supersedeOpenBookingsForEmail({
-      organizationId: validation.data.organization_id,
-      tripId: validation.data.trip_id,
-      email: booker.emailadres || booker.email || '',
-    });
+    // createBooking checks the request and supersedes the booker's earlier
+    // open booking itself, so a refused request changes nothing.
     const result = await createBooking(validation.data);
     return withBookingResultCookie(NextResponse.json(result), result.booking.id);
   } catch (error) {
