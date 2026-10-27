@@ -12,6 +12,7 @@ import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { describeMollieConnectReason } from '@/lib/utils/mollie-connect-error-copy';
+import { describeStripeConnectError } from '@/lib/utils/stripe-connect-copy';
 import {
   type OrganizationEmailErrors,
   validateOrganizationEmails,
@@ -22,6 +23,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
+import StripeConnectSection from '@/components/organizer/StripeConnectSection';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -30,6 +32,7 @@ import {
   useOrganizers,
   useUpdateOrganization,
 } from '@/hooks/queries/useOrganizations';
+import { useStripeConnectStatus } from '@/hooks/queries/useStripeConnectStatus';
 import {
   useOrganizationSubscriptionByOrg,
   usePlan,
@@ -37,6 +40,7 @@ import {
 } from '@/hooks/queries/useSubscriptions';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { StripeConnectionState } from '@/lib/services/payment/online-payment-availability';
 import type {
   Organization,
   OrganizationSubscriptionWithDetails,
@@ -563,61 +567,6 @@ function FacturatiegegevensSection({
   );
 }
 
-// --- Stripe Connect section ---
-
-interface StripeConnectSectionProps {
-  stripeAuthorizing: boolean;
-  stripeAccountId: string | null | undefined;
-  stripeConnecting: boolean;
-  onConnectStripe: () => void;
-}
-
-function StripeConnectSection({
-  stripeAuthorizing,
-  stripeAccountId,
-  stripeConnecting,
-  onConnectStripe,
-}: StripeConnectSectionProps) {
-  if (stripeAuthorizing) {
-    return (
-      <div className="flex items-center gap-3 rounded-lg bg-blue-50 p-4">
-        <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-600"></div>
-        <p className="text-blue-700">Stripe account wordt gekoppeld...</p>
-      </div>
-    );
-  }
-
-  if (stripeAccountId) {
-    return (
-      <div className="flex items-center gap-3 rounded-lg bg-green-50 p-4">
-        <svg
-          className="h-6 w-6 text-green-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-        </svg>
-        <p className="font-medium text-green-700">Stripe Gekoppeld (Klaar voor boeking)</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-4">
-      <p className="text-gray-600">Koppel uw Stripe account om betalingen te kunnen ontvangen.</p>
-      <button
-        type="button"
-        onClick={onConnectStripe}
-        disabled={stripeConnecting}
-        className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {stripeConnecting ? 'Verbinden...' : 'Koppel met Stripe'}
-      </button>
-    </div>
-  );
-}
-
 // --- Subscription plan details ---
 
 interface PlanDetailsProps {
@@ -664,6 +613,7 @@ interface SubscriptionPlanSectionProps {
   organization: Organization;
   subscriptionPlan: SubscriptionPlan | null | undefined;
   organizationSubscription: OrganizationSubscriptionWithDetails | null | undefined;
+  stripeState: StripeConnectionState;
   stripeAuthorizing: boolean;
   stripeConnecting: boolean;
   onConnectStripe: () => void;
@@ -676,6 +626,7 @@ function SubscriptionPlanSection({
   organization,
   subscriptionPlan,
   organizationSubscription,
+  stripeState,
   stripeAuthorizing,
   stripeConnecting,
   onConnectStripe,
@@ -729,8 +680,8 @@ function SubscriptionPlanSection({
           <>
             <SectionTitle title="Stripe Connect" />
             <StripeConnectSection
+              state={stripeState}
               stripeAuthorizing={stripeAuthorizing}
-              stripeAccountId={organization.stripe_account_id}
               stripeConnecting={stripeConnecting}
               onConnectStripe={onConnectStripe}
             />
@@ -1070,6 +1021,7 @@ function MijnOrganizationPageContent() {
 
   const [pageError, setPageError] = useState<string | null>(null);
 
+  const stripeState = useStripeConnectStatus(organization);
   const [mollieConnectError, setMollieConnectError] = useState<string | null>(null);
   const [stripeConnecting, setStripeConnecting] = useState(false);
   const [stripeAuthorizing, setStripeAuthorizing] = useState(false);
@@ -1137,11 +1089,19 @@ function MijnOrganizationPageContent() {
   useEffect(() => {
     const handleStripeCallback = async () => {
       const stripeConnect = searchParams.get('stripe_connect');
+      const stripeError = searchParams.get('stripe_error');
       const code = searchParams.get('code');
+
+      if (stripeError) {
+        setPageError(describeStripeConnectError(stripeError));
+        router.replace('/dashboard/organisator/mijn-organisatie');
+        return;
+      }
 
       if (stripeConnect === 'success') {
         setStripeAuthorizing(true);
         try {
+          await queryClient.invalidateQueries({ queryKey: ['stripe-connect'] });
           if (organizationRecordId) {
             await queryClient.invalidateQueries({
               queryKey: queryKeys.organizations.detail(organizationRecordId),
@@ -1426,6 +1386,7 @@ function MijnOrganizationPageContent() {
               organization={organization}
               subscriptionPlan={subscriptionPlan}
               organizationSubscription={organizationSubscription}
+              stripeState={stripeState}
               stripeAuthorizing={stripeAuthorizing}
               stripeConnecting={stripeConnecting}
               onConnectStripe={handleConnectStripe}
