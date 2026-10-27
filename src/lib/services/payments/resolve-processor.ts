@@ -1,80 +1,57 @@
 import { BookingRefusalError } from '@/lib/services/booking/booking-errors';
+import {
+  findOnlinePaymentProblem,
+  processorOf,
+} from '@/lib/services/payment/online-payment-availability';
 
-import { isMollieTestMode } from './mollie-checkout-adapter';
 import { MollieNotReadyError } from './types';
 
 import type { ProcessorName } from './types';
+import type {
+  OnlinePaymentOrganization,
+  OnlinePaymentProblem,
+} from '@/lib/services/payment/online-payment-availability';
 
 // Decides which processor an organization checks out with and whether that
-// processor can take a payment right now (plan v3 §2.3, card #307).
+// processor can take a payment right now (plan v3 §2.3, card #307). The
+// readiness rule itself is isOnlinePaymentAvailable / findOnlinePaymentProblem
+// (card #297: one rule for booking create, checkout and the booking page);
+// this module only turns a problem into the error each caller expects.
 
-export interface ProcessorOrganization {
-  payment_processor?: string | null;
-  stripe_account_id?: string | null;
-  stripe_charges_enabled?: boolean | null;
-  mollie_profile_id?: string | null;
-  mollie_can_receive_payments?: boolean | null;
-  mollie_methods?: Record<string, string> | null;
-}
+export type ProcessorOrganization = OnlinePaymentOrganization;
 
-const CHECKOUT_METHODS = ['ideal', 'bancontact', 'creditcard'];
+type MollieProblem = Extract<OnlinePaymentProblem, `MOLLIE_${string}`>;
+
+const MOLLIE_PROBLEM_MESSAGES: Record<MollieProblem, string> = {
+  MOLLIE_NOT_CONNECTED: 'Mollie is nog niet gekoppeld voor deze organisatie.',
+  MOLLIE_CANNOT_RECEIVE_PAYMENTS: 'Het Mollie-account kan nog geen betalingen ontvangen.',
+  MOLLIE_NO_ACTIVE_METHOD: 'Er is nog geen betaalmethode geactiveerd bij Mollie.',
+};
 
 export function resolveProcessorForOrganization(
   organization: ProcessorOrganization,
 ): ProcessorName {
-  return organization.payment_processor === 'mollie' ? 'mollie' : 'stripe';
+  return processorOf(organization);
+}
+
+function isMollieProblem(problem: OnlinePaymentProblem): problem is MollieProblem {
+  return problem in MOLLIE_PROBLEM_MESSAGES;
+}
+
+function toReadinessError(problem: OnlinePaymentProblem): Error {
+  if (isMollieProblem(problem)) {
+    return new MollieNotReadyError(problem, MOLLIE_PROBLEM_MESSAGES[problem]);
+  }
+  console.warn(`[payments] Stripe not connected: ${problem}`);
+  return new BookingRefusalError('PAYMENT_PROVIDER_NOT_CONNECTED');
 }
 
 export function validateProcessorReady(
   organization: ProcessorOrganization,
   processor: ProcessorName,
 ): void {
-  if (processor === 'stripe') {
-    assertStripeReady(organization);
-    return;
+  const problem = findOnlinePaymentProblem(organization, { processor });
+  if (problem) {
+    throw toReadinessError(problem);
   }
-  assertMollieReady(organization);
-}
-
-// Card #297 (#448, PLAT-212): an account Stripe reported as unable to take
-// charges is not connected either. A flag that was never stored (null) is not
-// a refusal: Stripe itself refuses the charge then. Mijn organisatie's
-// isOnlinePaymentAvailable (PB2) is stricter for its banner; see the report.
-function assertStripeReady(organization: ProcessorOrganization): void {
-  if (!organization.stripe_account_id) {
-    console.warn('[payments] Stripe not connected: organization has no stripe_account_id');
-    throw new BookingRefusalError('PAYMENT_PROVIDER_NOT_CONNECTED');
-  }
-  if (organization.stripe_charges_enabled === false) {
-    console.warn('[payments] Stripe not connected: charges are not enabled on the account');
-    throw new BookingRefusalError('PAYMENT_PROVIDER_NOT_CONNECTED');
-  }
-}
-
-function assertMollieReady(organization: ProcessorOrganization): void {
-  if (!organization.mollie_profile_id) {
-    throw new MollieNotReadyError(
-      'MOLLIE_NOT_CONNECTED',
-      'Mollie is nog niet gekoppeld voor deze organisatie.',
-    );
-  }
-  if (isMollieTestMode()) {
-    return;
-  }
-  if (!organization.mollie_can_receive_payments) {
-    throw new MollieNotReadyError(
-      'MOLLIE_CANNOT_RECEIVE_PAYMENTS',
-      'Het Mollie-account kan nog geen betalingen ontvangen.',
-    );
-  }
-  if (!hasActivatedCheckoutMethod(organization.mollie_methods)) {
-    throw new MollieNotReadyError(
-      'MOLLIE_NO_ACTIVE_METHOD',
-      'Er is nog geen betaalmethode geactiveerd bij Mollie.',
-    );
-  }
-}
-
-function hasActivatedCheckoutMethod(methods: Record<string, string> | null | undefined): boolean {
-  return CHECKOUT_METHODS.some((method) => methods?.[method] === 'activated');
 }

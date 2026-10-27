@@ -244,32 +244,39 @@ describe('createBooking (TC-BOOK-001 happy path)', () => {
 
 // TC-BOOK-007: createCashPaymentAlertIfNeeded / isCashPayment detection,
 // exercised black-box through createBooking() since the helpers are not
-// exported. Verified via whether an org_alerts row was inserted.
+// exported. Verified via whether rpc_raise_org_alert was called (card #297,
+// PLAT-225: org alerts go through the dedup RPC, never a direct insert).
 describe('createBooking cash-payment alert (TC-BOOK-007)', () => {
   it.each(['cash', 'Contant betalen op kantoor', 'CONTANT BETALEN'])(
-    'creates an org_alerts row with category financial for provider %s',
+    'raises an org alert with category financial for provider %s',
     async (provider) => {
       const { createBooking } = await importService();
 
       await createBooking(baseParams({ payment_provider: provider }));
 
-      const orgAlertCalls = insertMock.mock.calls.filter(([table]) => table === 'org_alerts');
+      const orgAlertCalls = rpcMock.mock.calls.filter(
+        ([procedure]) => procedure === 'rpc_raise_org_alert',
+      );
       expect(orgAlertCalls).toHaveLength(1);
       expect(orgAlertCalls[0][1]).toMatchObject({
-        category: 'financial',
-        booking_id: 'bk-1',
+        p_category: 'financial',
+        p_booking_id: 'bk-1',
+        p_title: 'Contante boeking verificatie',
       });
+      expect(insertMock.mock.calls.filter(([table]) => table === 'org_alerts')).toHaveLength(0);
     },
   );
 
   it.each(['ideal', 'bancontact'])(
-    'does not create an org_alerts row for non-cash provider %s',
+    'does not raise an org alert for non-cash provider %s',
     async (provider) => {
       const { createBooking } = await importService();
 
       await createBooking(baseParams({ payment_provider: provider }));
 
-      const orgAlertCalls = insertMock.mock.calls.filter(([table]) => table === 'org_alerts');
+      const orgAlertCalls = rpcMock.mock.calls.filter(
+        ([procedure]) => procedure === 'rpc_raise_org_alert',
+      );
       expect(orgAlertCalls).toHaveLength(0);
     },
   );

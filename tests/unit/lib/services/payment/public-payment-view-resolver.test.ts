@@ -196,3 +196,27 @@ describe('resolvePublicPaymentFormNotice', () => {
     ).toBeNull();
   });
 });
+
+// Card #297: webhook-stripe marks an abandoned Checkout row 'expired'
+// (checkout.session.expired) and payment-checkout resets it to 'initiated' for
+// a new session. The pay link stays payable: same as 'initiated'/'pending'.
+describe('an expired Checkout row', () => {
+  const expiredRow = { amount: 500, stripe_status: 'expired' };
+
+  it.each(['initiated', 'pending', 'expired'])('shows the pay form for a %s row', (status) => {
+    expect(
+      resolvePublicPaymentView(input({ payment: { amount: 500, stripe_status: status } })),
+    ).toBe('form');
+  });
+
+  it('shows no failed or processing notice without a processor return', () => {
+    expect(resolvePublicPaymentFormNotice(input({ payment: expiredRow }))).toBeNull();
+  });
+
+  it('never shows success for an expired row, even after a Stripe success return', () => {
+    const returned = { status: 'success' };
+    expect(resolvePublicPaymentView(input({ searchParams: returned, payment: expiredRow }))).toBe(
+      'form',
+    );
+  });
+});

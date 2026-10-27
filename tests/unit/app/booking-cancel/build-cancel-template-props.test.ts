@@ -132,11 +132,29 @@ describe('buildCustomCancelTemplateProps', () => {
     const data = {
       ...loadedData(),
       tripSettings: { payment_providers: { ideal: true, credit_card: true } },
-      processorSettings: { payment_processor: 'stripe', mollie_methods: null },
+      processorSettings: {
+        payment_processor: 'stripe',
+        stripe_account_id: 'acct_1',
+        stripe_charges_enabled: true,
+        mollie_methods: null,
+      },
     };
 
     const providers = buildCustomCancelTemplateProps(data).paymentProviders;
 
     expect(providers).toMatchObject({ online: true, ideal: false, credit_card: false });
+  });
+
+  // Card #297: the retry page offers what checkout accepts (isOnlinePaymentAvailable).
+  it('offers no online method for a Stripe organization without an account', () => {
+    const data = {
+      ...loadedData(),
+      tripSettings: { payment_providers: { ideal: true, credit_card: true, cash: true } },
+      processorSettings: { payment_processor: 'stripe', mollie_methods: null },
+    };
+
+    const providers = buildCustomCancelTemplateProps(data).paymentProviders;
+
+    expect(providers).toMatchObject({ online: false, ideal: false, cash: true });
   });
 });
