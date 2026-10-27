@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const countResult = vi.hoisted(() => ({ value: { count: 3 as number | null, error: null } }));
+const countResult = vi.hoisted(() => ({ value: { count: null as number | null, error: null } }));
+const THREE_TRAVELERS = 3;
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
@@ -14,8 +15,8 @@ const { fetchTravelerCount } = await import('@/lib/services/booking/booking-trav
 
 describe('fetchTravelerCount (card #451)', () => {
   it('counts every traveller row, bedless children included', async () => {
-    countResult.value = { count: 3, error: null };
-    await expect(fetchTravelerCount('bk-1', 1)).resolves.toBe(3);
+    countResult.value = { count: THREE_TRAVELERS, error: null };
+    await expect(fetchTravelerCount('bk-1', 1)).resolves.toBe(THREE_TRAVELERS);
   });
 
   it('falls back to pilgrims_count when the count is unavailable', async () => {
