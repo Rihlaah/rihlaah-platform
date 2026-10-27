@@ -9,7 +9,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const RAISE_ORG_ALERT_RPC = 'rpc_raise_org_alert';
 
-export type OrgAlertCategory = 'financial' | 'operational' | 'documentation' | 'system';
+export type OrgAlertCategory =
+  'financial' | 'operational' | 'documentation' | 'system' | 'payment_failed';
 export type OrgAlertUrgency = 'high' | 'medium' | 'info';
 
 export interface OrgAlertInput {
@@ -57,6 +58,13 @@ export async function raiseOrgAlert(
     return 'error';
   }
   return data ? 'created' : 'skipped';
+}
+
+/** Cron checkers count 'created' and 'skipped'; an RPC failure is 'ignored'. */
+export function checkerOutcomeFor(
+  outcome: RaiseOrgAlertOutcome,
+): 'created' | 'skipped' | 'ignored' {
+  return outcome === 'error' ? 'ignored' : outcome;
 }
 
 function countOutcome(summary: RaiseOrgAlertsSummary, outcome: RaiseOrgAlertOutcome): void {
