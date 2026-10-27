@@ -1,12 +1,7 @@
+import { API_ERROR_CODES } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
 
-import { calculateDiscountResult } from './discount-calculator';
-import { type DiscountCodeWithTrips, fetchDiscountCode } from './discount-code-loader';
-import { validateDiscountActive } from './discount-validators/active-validator';
-import { validateMinimumAmount } from './discount-validators/amount-validator';
-import { validateDiscountDate } from './discount-validators/date-validator';
-import { validateDiscountTrip } from './discount-validators/trip-validator';
-import { validateDiscountUsage } from './discount-validators/usage-validator';
+import { applyDiscountCodeRpc, type DiscountCodeDecision } from './apply-discount-code-rpc';
 
 // Card #297 (#447): the stable refusal code next to the form message, so the
 // booking create route can answer it (DISCOUNT_* in API_ERROR_CODES).
@@ -17,7 +12,6 @@ export interface ValidateDiscountResult {
   message?: string;
   discountAmount: number;
   codeId?: string;
-  codeType?: 'fixed' | 'percentage';
   refusal?: DiscountRefusalCode;
 }
 
@@ -29,18 +23,7 @@ interface ValidateDiscountInput {
   paxCount: number;
 }
 
-export interface DiscountEvaluationInput {
-  tripId: string;
-  totalAmount: number;
-  paxCount: number;
-}
-
-export const INVALID_CODE_RESULT: ValidateDiscountResult = {
-  success: false,
-  message: 'Code ongeldig.',
-  discountAmount: 0,
-  refusal: 'DISCOUNT_INVALID',
-};
+const VALIDATION_FAILED_MESSAGE = 'Er is een fout opgetreden bij het valideren van de code.';
 
 function formatDiscountMessage(amount: number): string {
   const formatted = new Intl.NumberFormat('nl-NL', {
@@ -50,62 +33,60 @@ function formatDiscountMessage(amount: number): string {
   return `Korting toegepast: -${formatted}`;
 }
 
-// The one rule set for a stored code (card #297, #447): the booking page's
-// "Toepassen" (validateDiscountCode) and the booking create route
-// (resolveBookingDiscount) both decide and price through this function.
-export function evaluateDiscountCode(
-  discount: DiscountCodeWithTrips,
-  input: DiscountEvaluationInput,
-): ValidateDiscountResult {
-  const validationError =
-    validateDiscountActive(discount) ??
-    validateDiscountDate(discount) ??
-    validateDiscountUsage(discount) ??
-    validateMinimumAmount(discount, input.totalAmount) ??
-    validateDiscountTrip(discount, input.tripId);
-  if (validationError) {
-    return validationError;
+function refusedResult(refusal: DiscountRefusalCode): ValidateDiscountResult {
+  return { success: false, message: API_ERROR_CODES[refusal].message, discountAmount: 0, refusal };
+}
+
+function toValidateResult(decision: DiscountCodeDecision): ValidateDiscountResult {
+  if (decision.status === 'refused') {
+    return refusedResult(decision.refusal);
   }
-  const discountAmount = calculateDiscountResult({
-    discount,
-    totalAmount: input.totalAmount,
-    paxCount: input.paxCount,
-  });
   return {
     success: true,
-    message: formatDiscountMessage(discountAmount),
-    discountAmount,
-    codeId: discount.id,
-    codeType: discount.discount_type,
+    message: formatDiscountMessage(decision.discount.amount),
+    discountAmount: decision.discount.amount,
+    codeId: decision.discount.codeId,
   };
 }
 
+function alertUnhandledValidation(input: ValidateDiscountInput): void {
+  void sendAlert({
+    severity: 'P2',
+    eventKey: 'actions.validate-discount-code.unhandled',
+    title: 'Unhandled error validating a discount code',
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+  });
+}
+
+async function decideTrimmedCode(
+  input: ValidateDiscountInput,
+  code: string,
+): Promise<ValidateDiscountResult> {
+  const decision = await applyDiscountCodeRpc({
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    code,
+    subtotalAmount: input.totalAmount,
+    paxCount: input.paxCount,
+  });
+  return toValidateResult(decision);
+}
+
+// The booking page's "Toepassen" decides through fn_apply_discount_code, the
+// same database function booking create runs (card #297, contract §C.3).
 export async function validateDiscountCode(
   input: ValidateDiscountInput,
 ): Promise<ValidateDiscountResult> {
+  const code = input.code.trim();
+  if (!code) {
+    return refusedResult('DISCOUNT_INVALID');
+  }
   try {
-    const normalizedCode = input.code.trim().toUpperCase();
-    if (!normalizedCode) {
-      return INVALID_CODE_RESULT;
-    }
-
-    const discount = await fetchDiscountCode(normalizedCode, input.organizationId);
-    if (!discount) {
-      return INVALID_CODE_RESULT;
-    }
-    return evaluateDiscountCode(discount, input);
-  } catch {
-    void sendAlert({
-      severity: 'P2',
-      eventKey: 'actions.validate-discount-code.unhandled',
-      title: 'Unhandled error validating a discount code',
-      organizationId: input.organizationId,
-      tripId: input.tripId,
-    });
-    return {
-      success: false,
-      message: 'Er is een fout opgetreden bij het valideren van de code.',
-      discountAmount: 0,
-    };
+    return await decideTrimmedCode(input, code);
+  } catch (error) {
+    console.error('[discount] validating a code failed', error);
+    alertUnhandledValidation(input);
+    return { success: false, message: VALIDATION_FAILED_MESSAGE, discountAmount: 0 };
   }
 }
