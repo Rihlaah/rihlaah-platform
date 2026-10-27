@@ -21,6 +21,7 @@ import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-va
 import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
 import { formatPhoneForDisplay } from '@/lib/utils/phone';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
+import { DOCUMENT_UPLOAD_HINT, pickPreparedFile } from '@/lib/utils/prepare-upload-file';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -1481,9 +1482,10 @@ function DocumentUploadForm({
           <input
             type="file"
             id="documentFile"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif"
             className="w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
           />
+          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
         </div>
       </div>
       <div className="mt-4 flex justify-end space-x-2">
@@ -1678,7 +1680,7 @@ function DocumentRow({
           <div className="relative">
             <input
               type="file"
-              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif,.xls,.xlsx"
               onChange={(e) => onDocumentOverwrite(doc.id, e)}
               disabled={overwritingDocument === doc.id}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
@@ -2891,7 +2893,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const file = await pickPreparedFile(event.target, setError);
     if (!file || !pilgrim) {
       return;
     }
@@ -2948,7 +2950,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     documentId: string,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = event.target.files?.[0];
+    const file = await pickPreparedFile(event.target, setError);
     if (!file || !pilgrim) {
       return;
     }

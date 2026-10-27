@@ -13,8 +13,10 @@ import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
+import { describeMollieConnectReason } from '@/lib/utils/mollie-connect-error-copy';
 import { entityStatusLabel, supportLevelLabel } from '@/lib/utils/payment-labels';
 import { resolvePlanId as resolvePlanIdFromIds } from '@/lib/utils/resolve-plan-id';
+import { describeStripeConnectError } from '@/lib/utils/stripe-connect-copy';
 import {
   type OrganizationEmailErrors,
   validateOrganizationEmails,
@@ -25,6 +27,8 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
+import ResendActivationButton from '@/components/organizer/ResendActivationButton';
+import StripeConnectSection from '@/components/organizer/StripeConnectSection';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -33,6 +37,8 @@ import {
   useOrganizers,
   useUpdateOrganization,
 } from '@/hooks/queries/useOrganizations';
+import { useOrganizersAwaitingActivation } from '@/hooks/queries/useOrganizersAwaitingActivation';
+import { useStripeConnectStatus } from '@/hooks/queries/useStripeConnectStatus';
 import {
   useOrganizationSubscriptionByOrg,
   usePlan,
@@ -41,6 +47,7 @@ import {
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 
+import type { StripeConnectionState } from '@/lib/services/payment/online-payment-availability';
 import type {
   Organization,
   OrganizationSubscriptionWithDetails,
@@ -83,6 +90,9 @@ interface OrganizerLimit {
 }
 
 const SAVE_TOAST_DURATION_MS = 3000;
+
+const ACTIVATION_MAIL_FAILED_AFTER_ADD =
+  'De organisator is toegevoegd, maar de activatiemail kon niet worden verstuurd. Gebruik "Activatiemail opnieuw sturen" in de lijst.';
 
 interface CanAddApiResponse {
   canAdd: boolean;
@@ -563,61 +573,6 @@ function FacturatiegegevensSection({
   );
 }
 
-// --- Stripe Connect section ---
-
-interface StripeConnectSectionProps {
-  stripeAuthorizing: boolean;
-  stripeAccountId: string | null | undefined;
-  stripeConnecting: boolean;
-  onConnectStripe: () => void;
-}
-
-function StripeConnectSection({
-  stripeAuthorizing,
-  stripeAccountId,
-  stripeConnecting,
-  onConnectStripe,
-}: StripeConnectSectionProps) {
-  if (stripeAuthorizing) {
-    return (
-      <div className="flex items-center gap-3 rounded-lg bg-blue-50 p-4">
-        <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-600"></div>
-        <p className="text-blue-700">Stripe account wordt gekoppeld...</p>
-      </div>
-    );
-  }
-
-  if (stripeAccountId) {
-    return (
-      <div className="flex items-center gap-3 rounded-lg bg-green-50 p-4">
-        <svg
-          className="h-6 w-6 text-green-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-        </svg>
-        <p className="font-medium text-green-700">Stripe Gekoppeld (Klaar voor boeking)</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-4">
-      <p className="text-gray-600">Koppel uw Stripe account om betalingen te kunnen ontvangen.</p>
-      <button
-        type="button"
-        onClick={onConnectStripe}
-        disabled={stripeConnecting}
-        className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {stripeConnecting ? 'Verbinden...' : 'Koppel met Stripe'}
-      </button>
-    </div>
-  );
-}
-
 // --- Subscription plan details ---
 
 interface PlanDetailsProps {
@@ -664,10 +619,12 @@ interface SubscriptionPlanSectionProps {
   organization: Organization;
   subscriptionPlan: SubscriptionPlan | null | undefined;
   organizationSubscription: OrganizationSubscriptionWithDetails | null | undefined;
+  stripeState: StripeConnectionState;
   stripeAuthorizing: boolean;
   stripeConnecting: boolean;
   onConnectStripe: () => void;
   onMollieChanged: () => void;
+  mollieConnectError: string | null;
   setPageError: (message: string | null) => void;
 }
 
@@ -675,10 +632,12 @@ function SubscriptionPlanSection({
   organization,
   subscriptionPlan,
   organizationSubscription,
+  stripeState,
   stripeAuthorizing,
   stripeConnecting,
   onConnectStripe,
   onMollieChanged,
+  mollieConnectError,
   setPageError,
 }: SubscriptionPlanSectionProps) {
   const plan = subscriptionPlan ?? null;
@@ -719,6 +678,7 @@ function SubscriptionPlanSection({
               organization={organization}
               accessTokenProvider={getSessionToken}
               onChanged={onMollieChanged}
+              connectError={mollieConnectError}
               setPageError={setPageError}
             />
           </>
@@ -726,8 +686,8 @@ function SubscriptionPlanSection({
           <>
             <SectionTitle title="Stripe Connect" />
             <StripeConnectSection
+              state={stripeState}
               stripeAuthorizing={stripeAuthorizing}
-              stripeAccountId={organization.stripe_account_id}
               stripeConnecting={stripeConnecting}
               onConnectStripe={onConnectStripe}
             />
@@ -840,6 +800,7 @@ interface OrganizersSectionProps {
   newOrganizerData: NewOrganizerFormData;
   addingOrganizer: boolean;
   pageError: string | null;
+  awaitingActivationIds: string[];
   onToggleAdd: () => void;
   onAddInputChange: (field: string, value: string) => void;
   onAddSubmit: () => void;
@@ -854,6 +815,7 @@ function OrganizersSection({
   newOrganizerData,
   addingOrganizer,
   pageError,
+  awaitingActivationIds,
   onToggleAdd,
   onAddInputChange,
   onAddSubmit,
@@ -876,6 +838,15 @@ function OrganizersSection({
           {entityStatusLabel(organizer.status)}
         </span>
       ),
+    },
+    {
+      header: 'Activatie',
+      render: (organizer) =>
+        awaitingActivationIds.includes(organizer.id) ? (
+          <ResendActivationButton email={organizer.email} firstName={organizer.first_name} />
+        ) : (
+          '-'
+        ),
     },
   ];
 
@@ -1035,12 +1006,6 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
   return data.url ?? null;
 }
 
-// Only the route's own short codes are echoed on the page; anything else in
-// the query string is shown as 'onbekend'.
-function mollieErrorReason(reason: string | null): string {
-  return reason && /^[a-z_-]{1,32}$/.test(reason) ? reason : 'onbekend';
-}
-
 // --- Main content component ---
 
 function MijnOrganizationPageContent() {
@@ -1078,6 +1043,9 @@ function MijnOrganizationPageContent() {
 
   const [pageError, setPageError] = useState<string | null>(null);
 
+  const stripeState = useStripeConnectStatus(organization);
+  const { data: awaitingActivationIds = [] } = useOrganizersAwaitingActivation(organizationId);
+  const [mollieConnectError, setMollieConnectError] = useState<string | null>(null);
   const [stripeConnecting, setStripeConnecting] = useState(false);
   const [stripeAuthorizing, setStripeAuthorizing] = useState(false);
 
@@ -1152,11 +1120,19 @@ function MijnOrganizationPageContent() {
   useEffect(() => {
     const handleStripeCallback = async () => {
       const stripeConnect = searchParams.get('stripe_connect');
+      const stripeError = searchParams.get('stripe_error');
       const code = searchParams.get('code');
+
+      if (stripeError) {
+        setPageError(describeStripeConnectError(stripeError));
+        router.replace('/dashboard/organisator/mijn-organisatie');
+        return;
+      }
 
       if (stripeConnect === 'success') {
         setStripeAuthorizing(true);
         try {
+          await queryClient.invalidateQueries({ queryKey: ['stripe-connect'] });
           if (organizationRecordId) {
             await queryClient.invalidateQueries({
               queryKey: queryKeys.organizations.detail(organizationRecordId),
@@ -1194,11 +1170,10 @@ function MijnOrganizationPageContent() {
       return;
     }
     if (mollieResult === 'connected') {
+      setMollieConnectError(null);
       void invalidateOrganization();
     } else if (mollieResult === 'error') {
-      setPageError(
-        `Koppelen met Mollie is mislukt (${mollieErrorReason(searchParams.get('reason'))})`,
-      );
+      setMollieConnectError(describeMollieConnectReason(searchParams.get('reason')));
     }
     router.replace('/dashboard/organisator/mijn-organisatie');
   }, [searchParams, router, invalidateOrganization]);
@@ -1301,19 +1276,16 @@ function MijnOrganizationPageContent() {
     return (await response.json()) as CanAddApiResponse;
   };
 
-  const sendActivationEmail = async (email: string, first_name: string) => {
+  const sendActivationEmail = async (email: string, first_name: string): Promise<boolean> => {
     try {
       const emailResponse = await fetch('/api/auth/send-organizer-activation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, firstName: first_name || 'Beste gebruiker' }),
       });
-
-      if (!emailResponse.ok) {
-        await emailResponse.json();
-      }
+      return emailResponse.ok;
     } catch {
-      // intentionally ignored
+      return false;
     }
   };
 
@@ -1355,7 +1327,14 @@ function MijnOrganizationPageContent() {
         true,
       );
 
-      await sendActivationEmail(newOrganizerData.email, newOrganizerData.first_name);
+      const activationSent = await sendActivationEmail(
+        newOrganizerData.email,
+        newOrganizerData.first_name,
+      );
+      if (!activationSent) {
+        setPageError(ACTIVATION_MAIL_FAILED_AFTER_ADD);
+      }
+      void queryClient.invalidateQueries({ queryKey: ['organizers', 'awaiting-activation'] });
 
       await Promise.all([
         queryClient.invalidateQueries({
@@ -1449,10 +1428,12 @@ function MijnOrganizationPageContent() {
               organization={organization}
               subscriptionPlan={subscriptionPlan}
               organizationSubscription={organizationSubscription}
+              stripeState={stripeState}
               stripeAuthorizing={stripeAuthorizing}
               stripeConnecting={stripeConnecting}
               onConnectStripe={handleConnectStripe}
               onMollieChanged={() => void invalidateOrganization()}
+              mollieConnectError={mollieConnectError}
               setPageError={setPageError}
             />
 
@@ -1464,6 +1445,7 @@ function MijnOrganizationPageContent() {
               newOrganizerData={newOrganizerData}
               addingOrganizer={addingOrganizer}
               pageError={pageError}
+              awaitingActivationIds={awaitingActivationIds}
               onToggleAdd={() => setShowAddOrganizer(!showAddOrganizer)}
               onAddInputChange={handleNewOrganizerInputChange}
               onAddSubmit={handleAddOrganizer}
