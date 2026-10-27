@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase/client';
 import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
@@ -100,13 +101,7 @@ function formatDateTime(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function buildPersonalFields(guideData: Guide, userStatus?: string) {

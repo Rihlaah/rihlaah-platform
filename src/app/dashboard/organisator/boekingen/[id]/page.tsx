@@ -15,6 +15,7 @@ import {
   getBookingPaymentStatusLabel,
   getPaymentTypeLabel,
 } from '@/lib/utils/booking-payment-labels';
+import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-label';
 import {
   getPaymentStatusBadge,
@@ -167,24 +168,14 @@ function formatDate(dateString: string | null | undefined): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 function formatDateTime(dateString: string | null | undefined): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function formatCurrency(amount: number | null | undefined): string {

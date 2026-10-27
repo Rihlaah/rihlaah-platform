@@ -1,61 +1,40 @@
+import {
+  DEFAULT_ORGANIZATION_TIME_ZONE,
+  formatDateLong,
+  formatDateNumeric,
+  parseDateOnly,
+} from './date-time';
+
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 const MS_PER_SECOND = 1000;
 const MS_PER_DAY = MS_PER_SECOND * SECONDS_PER_MINUTE * MINUTES_PER_HOUR * HOURS_PER_DAY;
 
-export function formatDateDutch(date: string | Date | undefined | null): string {
-  if (!date) {
-    return '';
-  }
-
-  try {
-    const dateObj = typeof date === 'string' ? new Date(date) : date;
-    if (isNaN(dateObj.getTime())) {
-      return '';
-    }
-    return dateObj.toLocaleDateString('nl-NL', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
-}
-
-const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-const AMSTERDAM_TIME_ZONE = 'Europe/Amsterdam';
-
-function formatTimestampNumeric(parsed: Date): string {
-  const parts = new Intl.DateTimeFormat('nl-NL', {
-    timeZone: AMSTERDAM_TIME_ZONE,
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).formatToParts(parsed);
-  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
-  return `${part('day')}-${part('month')}-${part('year')}`;
+export function formatDateDutch(
+  date: string | Date | undefined | null,
+  timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+): string {
+  return formatDateLong(date, timeZone);
 }
 
 /**
  * The one numeric Dutch date format for organizer screens: dd-mm-yyyy,
  * zero padded, 4-digit year. Date-only values (birth date, expiry date) keep
- * their calendar day; timestamps use the Amsterdam calendar day.
+ * their calendar day; timestamps use the organization's calendar day.
  */
-export function formatDateNumericDutch(date: string | Date | undefined | null): string {
-  if (!date) {
-    return '';
-  }
-  const dateOnly = typeof date === 'string' ? DATE_ONLY_PATTERN.exec(date) : null;
-  if (dateOnly) {
-    return `${dateOnly[3]}-${dateOnly[2]}-${dateOnly[1]}`;
-  }
-  const parsed = typeof date === 'string' ? new Date(date) : date;
-  return isNaN(parsed.getTime()) ? '' : formatTimestampNumeric(parsed);
+export function formatDateNumericDutch(
+  date: string | Date | undefined | null,
+  timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+): string {
+  return formatDateNumeric(date, timeZone);
 }
 
 function parseToUtcMidnight(date: string | Date): Date | null {
+  const dateOnly = parseDateOnly(date);
+  if (dateOnly) {
+    return new Date(Date.UTC(dateOnly.year, dateOnly.month - 1, dateOnly.day));
+  }
   const parsed = typeof date === 'string' ? new Date(date) : date;
   if (isNaN(parsed.getTime())) {
     return null;
@@ -111,20 +90,7 @@ export function calculateDaysAndNights(
 // "3 augustus 2026 t/m 11 augustus 2026" for the success and cancel pages'
 // booking overview. Moved verbatim out of BookingSuccessPage.tsx.
 function formatDate(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
+  return dateString ? formatDateLong(dateString) || dateString : '';
 }
 
 export function buildDateRange(startDate: string | null, endDate: string | null): string {

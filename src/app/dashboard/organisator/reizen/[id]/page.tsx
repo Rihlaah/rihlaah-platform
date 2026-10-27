@@ -28,6 +28,7 @@ import {
 } from '@/lib/types/person-type';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
+import { formatDateNumeric } from '@/lib/utils/date-time';
 import {
   airlineOptions,
   airportLabel,
@@ -1783,11 +1784,7 @@ function TripDetailContent() {
     if (!dateString) {
       return '-';
     }
-    return new Date(dateString).toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return formatDateNumeric(dateString) || '-';
   };
 
   const formatTime = (timeString: string | null | undefined) => {

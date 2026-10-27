@@ -11,6 +11,7 @@ import {
   normalizeCategory,
   VALID_CATEGORIES,
 } from '@/lib/utils/alert-category-filter';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -291,14 +292,7 @@ function MeldingenContent() {
     if (!dateString) {
       return '-';
     }
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDateTimeNumeric(dateString) || '-';
   };
 
   const categories: AlertCategory[] = [

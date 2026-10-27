@@ -11,6 +11,7 @@ import { createAuthUser } from '@/lib/auth/auth-admin';
 import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { formatDateNumeric } from '@/lib/utils/date-time';
 import { entityStatusLabel, supportLevelLabel } from '@/lib/utils/payment-labels';
 import {
   type OrganizationEmailErrors,
@@ -125,11 +126,7 @@ function resolveSubscriptionDate(
   subscriptionPlan: SubscriptionPlan | null,
 ): string {
   if (dateValue) {
-    return new Date(dateValue).toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return formatDateNumeric(dateValue) || '-';
   }
   if (subscriptionPlan) {
     return 'Niet beschikbaar';
