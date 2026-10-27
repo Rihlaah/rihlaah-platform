@@ -7,6 +7,7 @@ import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
+import { readBackendErrorMessage } from '@/lib/utils/backend-error-message';
 import { isUuid } from '@/lib/utils/uuid';
 
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
@@ -308,7 +309,7 @@ async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
     }),
   });
   if (!response.ok) {
-    throw new Error('Failed to cancel booking');
+    throw new Error(await readBackendErrorMessage(response));
   }
   return response.json();
 }

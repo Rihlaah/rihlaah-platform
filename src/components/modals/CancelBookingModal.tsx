@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 
-import { sendBookingCancellationEmail } from '@/lib/actions/booking';
 import {
   calculateRefundAmount,
   calculateTotalPaid,
@@ -464,29 +463,6 @@ function CancelFormContent({
   );
 }
 
-async function sendCancellationEmailIfNeeded(
-  responseData: {
-    success?: boolean;
-    total_refunded?: number;
-    stripe_refunded?: number;
-    cash_refunded?: number;
-    refunds_pending?: boolean;
-  },
-  bookingId: string,
-  calculatedRefundAmount: number,
-) {
-  if (!responseData.success) {
-    return;
-  }
-  const refundDetails = {
-    total: responseData.total_refunded || calculatedRefundAmount || 0,
-    stripe: responseData.stripe_refunded || 0,
-    cash: responseData.cash_refunded || 0,
-    pending: !!responseData.refunds_pending,
-  };
-  await sendBookingCancellationEmail(bookingId, refundDetails);
-}
-
 type PaymentLoaderState = {
   totalPaid: number;
   hasOnlinePayment: boolean;
@@ -625,7 +601,6 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
       amount,
       reason,
     });
-    await sendCancellationEmailIfNeeded(responseData, bookingId, amount);
     if (amount > 0) {
       setSuccessData(buildSuccessData(responseData, amount));
     } else {
@@ -683,6 +658,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
     successData: null,
   });
   const [loading, setLoading] = useState(false);
+  const submitInFlight = useRef(false);
   const cancelMutation = useCancelBooking();
 
   useEffect(() => {
@@ -695,7 +671,19 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
   const setSuccessData = (data: SuccessData | null) =>
     data && dispatch({ type: 'SET_SUCCESS', payload: data });
 
-  const handleSubmit = () =>
+  const handleSubmit = async () => {
+    if (submitInFlight.current) {
+      return;
+    }
+    submitInFlight.current = true;
+    try {
+      await runSubmit();
+    } finally {
+      submitInFlight.current = false;
+    }
+  };
+
+  const runSubmit = () =>
     executeSubmitCancellation({
       cancelBookingMutation: cancelMutation.mutateAsync,
       bookingId,
