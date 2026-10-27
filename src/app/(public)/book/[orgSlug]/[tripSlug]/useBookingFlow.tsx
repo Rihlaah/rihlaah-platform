@@ -15,6 +15,13 @@ import {
   type PersonTypeConfig,
 } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
+import {
+  expectedTotalCentsFor,
+  type PriceConfirmation,
+  priceConfirmationFor,
+  readBookingCreateRefusal,
+  toTotalCents,
+} from '@/lib/utils/booking-price-confirmation';
 import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
 import { resolveCountryCode, toE164OrOriginal } from '@/lib/utils/phone';
 import { ErrorToast } from '@/components/ui/ErrorToast';
@@ -109,6 +116,7 @@ function useBookingPaymentState() {
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [discountCodeId, setDiscountCodeId] = useState<string | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [priceConfirmation, setPriceConfirmation] = useState<PriceConfirmation | null>(null);
   return {
     paymentProvider,
     setPaymentProvider,
@@ -124,6 +132,8 @@ function useBookingPaymentState() {
     setDiscountCodeId,
     discountAmount,
     setDiscountAmount,
+    priceConfirmation,
+    setPriceConfirmation,
   };
 }
 
@@ -300,6 +310,10 @@ export function useBookingHandlers(deps: {
   depositPercentage: number | null;
   discountCodeId: string | null;
   discountAmount: number;
+  setDiscountCodeId: (id: string | null) => void;
+  setDiscountAmount: (amount: number) => void;
+  priceConfirmation: PriceConfirmation | null;
+  setPriceConfirmation: (value: PriceConfirmation | null) => void;
   roomtypes: RoomTypeItem[];
   extras: ExtraItem[];
   personTypes: PersonTypeConfig[];
@@ -423,6 +437,14 @@ export function useBookingHandlers(deps: {
     };
   }
 
+  function pageTotalsInCents() {
+    const totalAmount = buildCalculatedAmounts().total_amount;
+    return {
+      withDiscountCents: toTotalCents(totalAmount, deps.discountAmount),
+      withoutDiscountCents: toTotalCents(totalAmount, 0),
+    };
+  }
+
   function buildBookingPayload() {
     const mainBooker = prepareMainBooker({
       aanhef: deps.aanhef,
@@ -448,7 +470,10 @@ export function useBookingHandlers(deps: {
       payment_provider: deps.paymentProvider,
       pilgrims_count: countRoomPersons(deps.travelers, deps.personTypes),
       discount_code_id: deps.discountCodeId,
-      discount_amount: deps.discountAmount || 0,
+      expected_total_cents: expectedTotalCentsFor(
+        deps.priceConfirmation,
+        pageTotalsInCents().withDiscountCents,
+      ),
     };
   }
 
@@ -459,8 +484,7 @@ export function useBookingHandlers(deps: {
       body: JSON.stringify(bookingData),
     });
     if (!resp.ok) {
-      const err = await resp.json().catch(() => ({ error: 'Unknown error' }));
-      throw new Error(err.error || 'Fout bij aanmaken van boeking');
+      throw await readBookingCreateRefusal(resp);
     }
     const { booking } = await resp.json();
     return booking.id as string;
@@ -517,9 +541,21 @@ export function useBookingHandlers(deps: {
       }
       await redirectToCheckout(bookingId);
     } catch (error: unknown) {
-      deps.setBookingError(describeSubmitError(error));
+      showSubmitFailure(error);
       deps.setIsBooking(false);
     }
+  }
+
+  // DISCOUNT_* / PRICE_CHANGED (card #297): drop the refused code, show the
+  // new total and wait for the explicit "Bevestigen en betalen" click.
+  function showSubmitFailure(error: unknown) {
+    const confirmation = priceConfirmationFor(error, pageTotalsInCents());
+    deps.setPriceConfirmation(confirmation);
+    if (confirmation?.removesDiscount) {
+      deps.setDiscountCodeId(null);
+      deps.setDiscountAmount(0);
+    }
+    deps.setBookingError(confirmation?.message ?? describeSubmitError(error));
   }
 
   return {

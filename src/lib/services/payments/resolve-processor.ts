@@ -1,4 +1,4 @@
-import { BookingValidationError } from '@/lib/services/booking/booking-errors';
+import { BookingRefusalError } from '@/lib/services/booking/booking-errors';
 
 import { isMollieTestMode } from './mollie-checkout-adapter';
 import { MollieNotReadyError } from './types';
@@ -11,6 +11,7 @@ import type { ProcessorName } from './types';
 export interface ProcessorOrganization {
   payment_processor?: string | null;
   stripe_account_id?: string | null;
+  stripe_charges_enabled?: boolean | null;
   mollie_profile_id?: string | null;
   mollie_can_receive_payments?: boolean | null;
   mollie_methods?: Record<string, string> | null;
@@ -35,9 +36,18 @@ export function validateProcessorReady(
   assertMollieReady(organization);
 }
 
+// Card #297 (#448, PLAT-212): an account Stripe reported as unable to take
+// charges is not connected either. A flag that was never stored (null) is not
+// a refusal: Stripe itself refuses the charge then. Mijn organisatie's
+// isOnlinePaymentAvailable (PB2) is stricter for its banner; see the report.
 function assertStripeReady(organization: ProcessorOrganization): void {
   if (!organization.stripe_account_id) {
-    throw new BookingValidationError('Organization does not have a Stripe account configured');
+    console.warn('[payments] Stripe not connected: organization has no stripe_account_id');
+    throw new BookingRefusalError('PAYMENT_PROVIDER_NOT_CONNECTED');
+  }
+  if (organization.stripe_charges_enabled === false) {
+    console.warn('[payments] Stripe not connected: charges are not enabled on the account');
+    throw new BookingRefusalError('PAYMENT_PROVIDER_NOT_CONNECTED');
   }
 }
 

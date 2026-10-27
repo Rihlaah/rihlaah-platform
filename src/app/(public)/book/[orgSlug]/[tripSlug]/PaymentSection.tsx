@@ -4,6 +4,7 @@ import Image from 'next/image';
 
 import { Loader2 } from 'lucide-react';
 
+import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
 import { hasOfferedPaymentMethod } from '@/lib/utils/payment-method-options';
 import {
   isBancontactEnabled,
@@ -30,6 +31,8 @@ interface PaymentSectionProps {
   onBook: () => void;
   bookingError?: string | null;
   onDismissBookingError?: () => void;
+  // Card #297 (#447/#478): the server answered a new total to confirm.
+  confirmationRequired?: boolean;
   validationErrorTerms?: string;
   buttonColor?: string | null;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
@@ -131,15 +134,25 @@ function TermsCheckbox({
   );
 }
 
+function bookButtonLabel(confirmationRequired: boolean | undefined): string {
+  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
+}
+
 export function BookButton({
   termsAccepted,
   paymentProvider,
   isBooking,
   onBook,
   buttonColor,
+  confirmationRequired,
 }: Pick<
   PaymentSectionProps,
-  'termsAccepted' | 'paymentProvider' | 'isBooking' | 'onBook' | 'buttonColor'
+  | 'termsAccepted'
+  | 'paymentProvider'
+  | 'isBooking'
+  | 'onBook'
+  | 'buttonColor'
+  | 'confirmationRequired'
 >) {
   const isDisabled = !termsAccepted || !paymentProvider || isBooking;
 
@@ -159,7 +172,7 @@ export function BookButton({
             Verwerken...
           </>
         ) : (
-          'Boeken'
+          bookButtonLabel(confirmationRequired)
         )}
       </button>
       <TermsHint termsAccepted={termsAccepted} />
@@ -387,6 +400,7 @@ interface BookingConfirmationPanelProps {
   onBook: () => void;
   bookingError?: string | null;
   onDismissBookingError?: () => void;
+  confirmationRequired?: boolean;
   buttonColor?: string | null;
   validationErrorTerms?: string;
 }
@@ -399,6 +413,7 @@ function BookingConfirmationPanel({
   onBook,
   bookingError,
   onDismissBookingError,
+  confirmationRequired,
   buttonColor,
   validationErrorTerms,
 }: BookingConfirmationPanelProps) {
@@ -416,6 +431,7 @@ function BookingConfirmationPanel({
         isBooking={isBooking}
         onBook={onBook}
         buttonColor={buttonColor}
+        confirmationRequired={confirmationRequired}
       />
       {validationErrorTerms && <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>}
       {bookingError && onDismissBookingError && (
@@ -424,6 +440,7 @@ function BookingConfirmationPanel({
           message={bookingError}
           onRetry={onBook}
           onDismiss={onDismissBookingError}
+          retryLabel={confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
         />
       )}
     </div>
@@ -440,6 +457,7 @@ export default function PaymentSection({
   onBook,
   bookingError,
   onDismissBookingError,
+  confirmationRequired,
   validationErrorTerms,
   buttonColor,
   trackEvent,
@@ -466,6 +484,7 @@ export default function PaymentSection({
           onBook={onBook}
           bookingError={bookingError}
           onDismissBookingError={onDismissBookingError}
+          confirmationRequired={confirmationRequired}
           buttonColor={buttonColor}
           validationErrorTerms={validationErrorTerms}
         />

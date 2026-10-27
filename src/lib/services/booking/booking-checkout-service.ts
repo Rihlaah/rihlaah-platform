@@ -5,9 +5,8 @@ import {
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { bookingReturnBaseFor } from '@/lib/utils/booking-domain-utils';
 
-import { BookingNotFoundError, BookingValidationError } from './booking-errors';
+import { BookingNotFoundError, BookingRefusalError } from './booking-errors';
 import { runMollieCheckout, toBookingError } from './booking-mollie-checkout';
-import { CheckoutConflictError } from './stripe-session/checkout-conflict-error';
 import { runStripeBookingCheckout } from './stripe-session/stripe-booking-checkout';
 
 import type { CheckoutParams, CheckoutResult } from './booking-types';
@@ -91,35 +90,24 @@ async function fetchBooking(bookingId: string): Promise<BookingRecord> {
   return data as BookingRecord;
 }
 
-const SETTLED_PAYMENT_STATUSES = ['paid', 'deposit_paid'];
-
-function isPaymentSettled(booking: BookingRecord): boolean {
-  return SETTLED_PAYMENT_STATUSES.includes(booking.payment_status);
-}
-
 function validateBookingStatus(booking: BookingRecord): void {
-  if (booking.booking_status === 'pending') {
-    return;
+  if (booking.booking_status === 'cancelled') {
+    throw new BookingRefusalError('BOOKING_CANCELLED');
   }
-  throw refusalFor(booking, 'booking is not pending');
+  if (booking.booking_status !== 'pending') {
+    throw new BookingRefusalError('BOOKING_NOT_PENDING');
+  }
 }
+
+const COMPLETED_PAYMENT_STATUSES = ['paid', 'deposit_paid'];
 
 function validatePaymentStatus(booking: BookingRecord): void {
-  if (booking.payment_status === 'unpaid') {
-    return;
+  if (COMPLETED_PAYMENT_STATUSES.includes(booking.payment_status)) {
+    throw new BookingRefusalError('PAYMENT_ALREADY_COMPLETED');
   }
-  throw refusalFor(booking, 'payment already started or settled');
-}
-
-function refusalFor(booking: BookingRecord, reason: string): CheckoutConflictError {
-  console.warn(`[booking/checkout] ${reason}`, {
-    bookingId: booking.id,
-    bookingStatus: booking.booking_status,
-    paymentStatus: booking.payment_status,
-  });
-  return new CheckoutConflictError(
-    isPaymentSettled(booking) ? 'PAYMENT_ALREADY_COMPLETED' : 'BOOKING_NOT_PENDING',
-  );
+  if (booking.payment_status !== 'unpaid') {
+    throw new BookingRefusalError('BOOKING_NOT_PENDING');
+  }
 }
 
 async function fetchOrganization(organizationId: string): Promise<OrganizationRecord> {
@@ -127,7 +115,7 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
   const { data, error } = await supabase
     .from('organizations')
     .select(
-      'stripe_account_id, company_name, slug, payment_processor, mollie_profile_id, mollie_organization_id, mollie_can_receive_payments, mollie_methods',
+      'stripe_account_id, stripe_charges_enabled, company_name, slug, payment_processor, mollie_profile_id, mollie_organization_id, mollie_can_receive_payments, mollie_methods',
     )
     .eq('id', organizationId)
     .single();
@@ -147,7 +135,7 @@ function resolvePaymentAmount(input: {
     return input.totalAmount;
   }
   if (!input.depositAmount) {
-    throw new BookingValidationError('Deposit payment is not available for this booking');
+    throw new BookingRefusalError('PAYMENT_METHOD_UNAVAILABLE');
   }
   return input.depositAmount;
 }

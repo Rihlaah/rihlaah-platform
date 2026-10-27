@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiErrorCode } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
-import { rateLimit } from '@/lib/helpers/rate-limit';
+import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
@@ -12,7 +12,6 @@ import {
   BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
   buildBookingResultCookieValue,
 } from '@/lib/services/booking/booking-result-cookie';
-import { supersedeOpenBookingsForEmail } from '@/lib/services/booking/open-booking-guard';
 import {
   buildPendingBookingCookieValue,
   PENDING_BOOKING_COOKIE,
@@ -23,6 +22,8 @@ import { createBookingSchema } from '@/lib/validations';
 import type { NextRequest } from 'next/server';
 
 const HTTP_INTERNAL_SERVER_ERROR = 500;
+const BOOKING_CREATE_LIMIT = 20;
+const BOOKING_CREATE_WINDOW_SECONDS = 15 * 60;
 
 function extractClientIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
@@ -71,27 +72,38 @@ function withPendingBookingCookie(
   return response;
 }
 
+// Card #297 (PLAT-607): one counter shared by every instance (Postgres).
+async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | null> {
+  if (hasLoadTestBypass(req.headers)) {
+    return null;
+  }
+  const decision = await consumeSharedRateLimit({
+    bucket: 'booking-create',
+    clientIp: extractClientIp(req),
+    limit: BOOKING_CREATE_LIMIT,
+    windowSeconds: BOOKING_CREATE_WINDOW_SECONDS,
+  });
+  return decision.allowed ? null : rateLimitedResponse(decision.retryAfterSeconds);
+}
+
 export async function POST(req: NextRequest) {
   try {
-    if (!hasLoadTestBypass(req.headers)) {
-      const { success } = rateLimit(`booking-create:${extractClientIp(req)}`, 20, 15 * 60 * 1000);
-      if (!success) {
-        return apiError(API_ERRORS.RATE_LIMITED, 429);
-      }
+    const rateLimited = await refuseWhenRateLimited(req);
+    if (rateLimited) {
+      return rateLimited;
     }
 
     const body = await req.json();
     const validation = validateBody(createBookingSchema, body);
     if (!validation.success) {
-      return validation.response;
+      return apiErrorCode('VALIDATION_FAILED', {
+        error: 'invalid booking create body',
+        context: 'booking/create',
+      });
     }
 
-    const { main_booker: booker } = validation.data;
-    await supersedeOpenBookingsForEmail({
-      organizationId: validation.data.organization_id,
-      tripId: validation.data.trip_id,
-      email: booker.emailadres || booker.email || '',
-    });
+    // createBooking checks the request and supersedes the booker's earlier
+    // open booking itself, so a refused request changes nothing.
     const result = await createBooking(validation.data);
     const response = withBookingResultCookie(NextResponse.json(result), result.booking.id);
     return withPendingBookingCookie(response, {
