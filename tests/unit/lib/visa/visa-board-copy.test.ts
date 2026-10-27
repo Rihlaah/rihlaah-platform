@@ -14,7 +14,8 @@ describe('formatPilgrimCount', () => {
   it('uses singular for one and plural otherwise', () => {
     expect(formatPilgrimCount(1)).toBe('1 pelgrim');
     expect(formatPilgrimCount(0)).toBe('0 pelgrims');
-    expect(formatPilgrimCount(5)).toBe('5 pelgrims');
+    const several = 5;
+    expect(formatPilgrimCount(several)).toBe(`${several} pelgrims`);
   });
 });
 

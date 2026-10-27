@@ -61,8 +61,9 @@ describe('raiseOrgAlerts', () => {
       { data: null, error: null },
       { data: null, error: { message: 'boom' } },
     ]);
-    const summary = await raiseOrgAlerts(client as never, [ALERT, ALERT, ALERT]);
+    const alerts = [ALERT, ALERT, ALERT];
+    const summary = await raiseOrgAlerts(client as never, alerts);
     expect(summary).toEqual({ created: 1, skipped: 1, failed: 1 });
-    expect(client.rpc).toHaveBeenCalledTimes(3);
+    expect(client.rpc).toHaveBeenCalledTimes(alerts.length);
   });
 });

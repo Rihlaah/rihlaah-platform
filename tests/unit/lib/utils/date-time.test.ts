@@ -33,7 +33,8 @@ describe.each(HOST_TIME_ZONES)('with the host time zone %s', (hostTimeZone) => {
     process.env.TZ = hostTimeZone;
     expect(formatDateNumeric('2026-08-03')).toBe('03-08-2026');
     expect(formatDateLong('2026-08-03')).toBe('3 augustus 2026');
-    expect(calculateNights('2026-08-03', '2026-08-11')).toBe(8);
+    const nightsBetweenThirdAndEleventh = 8;
+    expect(calculateNights('2026-08-03', '2026-08-11')).toBe(nightsBetweenThirdAndEleventh);
   });
 });
 
