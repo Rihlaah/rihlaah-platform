@@ -501,6 +501,13 @@ function SubmitErrorNotice({
   );
 }
 
+function TermsError({ message }: { message?: string }) {
+  if (!message) {
+    return null;
+  }
+  return <p className="mt-2 px-1 text-xs font-medium text-red-500">{message}</p>;
+}
+
 function TermsAndSubmit({
   termsAccepted,
   setTermsAccepted,
@@ -537,11 +544,7 @@ function TermsAndSubmit({
         hasError={!!validationErrors.termsAccepted}
         onChange={handleTermsChange}
       />
-      {validationErrors.termsAccepted && (
-        <p className="mt-2 px-1 text-xs font-medium text-red-500">
-          {validationErrors.termsAccepted}
-        </p>
-      )}
+      <TermsError message={validationErrors.termsAccepted} />
       <SubmitButton
         isSubmitting={isSubmitting}
         isFormValid={isFormValid}

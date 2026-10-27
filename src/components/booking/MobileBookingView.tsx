@@ -577,7 +577,6 @@ function useFormFields() {
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [priceConfirmation, setPriceConfirmation] = useState<PriceConfirmation | null>(null);
 
   return {
     aanhef,
@@ -610,8 +609,6 @@ function useFormFields() {
     setIsSubmitting,
     submitError,
     setSubmitError,
-    priceConfirmation,
-    setPriceConfirmation,
   };
 }
 
@@ -622,6 +619,7 @@ function useSelectionState() {
   const [paymentRegulation, setPaymentRegulation] = useState<'full' | 'deposit'>('full');
   const [discountCodeId, setDiscountCodeId] = useState<string | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [priceConfirmation, setPriceConfirmation] = useState<PriceConfirmation | null>(null);
 
   return {
     travelers,
@@ -636,6 +634,8 @@ function useSelectionState() {
     setDiscountCodeId,
     discountAmount,
     setDiscountAmount,
+    priceConfirmation,
+    setPriceConfirmation,
   };
 }
 
@@ -1105,7 +1105,7 @@ function bookingParamsFromSubmission({
     totalTravelers: computed.totalTravelers,
     discountCodeId: selection.discountCodeId,
     discountAmount: selection.discountAmount,
-    priceConfirmation: form.priceConfirmation,
+    priceConfirmation: selection.priceConfirmation,
   };
 }
 
@@ -1117,7 +1117,7 @@ function showSubmitFailure(params: Parameters<typeof processBookingSubmission>[0
     error,
     pageTotalsInCents(bookingParamsFromSubmission(params)),
   );
-  form.setPriceConfirmation(confirmation);
+  selection.setPriceConfirmation(confirmation);
   if (confirmation?.removesDiscount) {
     selection.setDiscountCodeId(null);
     selection.setDiscountAmount(0);
@@ -1225,6 +1225,7 @@ function BookingTabContent(layoutProps: any) {
     <BookingStepTwo
       formState={{
         ...form,
+        priceConfirmation: selection.priceConfirmation,
         handlePostalCodeChange: handlers.handlePostalCodeChange,
         handleBirthdateChange: handlers.handleBirthdateChange,
         isFormValid: computed.isFormValid,
