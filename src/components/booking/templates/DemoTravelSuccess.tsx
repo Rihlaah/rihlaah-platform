@@ -8,6 +8,7 @@ import { metropolis } from './MetropolisFont';
 
 export interface DemoTravelSuccessProps {
   org: DemoTravelOrgInfo;
+  isCashBooking?: boolean;
 }
 
 // Centered brand mark above the confirmation message -- larger than the
@@ -35,7 +36,21 @@ function SuccessLogo({ org }: { org: DemoTravelOrgInfo }) {
   );
 }
 
-function SuccessMessage() {
+function CashNotice({ isCashBooking }: { isCashBooking: boolean }) {
+  if (!isCashBooking) {
+    return null;
+  }
+  return (
+    <p
+      className="mt-6 text-[16px] leading-[27px] font-medium sm:text-[18px]"
+      style={{ color: DT_COLORS.dark }}
+    >
+      Uw boeking is ontvangen. U betaalt contant op kantoor.
+    </p>
+  );
+}
+
+function SuccessMessage({ isCashBooking }: { isCashBooking: boolean }) {
   return (
     <div className="max-w-2xl">
       <h1
@@ -44,6 +59,7 @@ function SuccessMessage() {
       >
         Je boeking is verwerkt!
       </h1>
+      <CashNotice isCashBooking={isCashBooking} />
       <p
         className="mt-6 text-[16px] leading-[27px] sm:text-[18px]"
         style={{ color: DT_COLORS.muted }}
@@ -76,14 +92,14 @@ function FollowUsSection() {
 // checkout template (card #269) -- the Celebrity Hajj reference UI, reusing
 // the shared site header and Metropolis type from the custom checkout
 // template so both pages stay visually identical.
-export default function DemoTravelSuccess({ org }: DemoTravelSuccessProps) {
+export default function DemoTravelSuccess({ org, isCashBooking = false }: DemoTravelSuccessProps) {
   return (
     <div className={`min-h-screen bg-white ${metropolis.className}`}>
       <DemoTravelHeader org={org} />
       <main className="px-5 pt-16 text-center sm:pt-24">
         <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center gap-10">
           <SuccessLogo org={org} />
-          <SuccessMessage />
+          <SuccessMessage isCashBooking={isCashBooking} />
           <FollowUsSection />
         </div>
         <div className="relative z-0 mx-auto -mt-16 h-[220px] w-full max-w-[1400px] sm:-mt-20 sm:h-[340px]">
