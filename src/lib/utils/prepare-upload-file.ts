@@ -46,3 +46,31 @@ async function convertHeicToJpeg(file: File): Promise<File> {
 export async function prepareUploadFile(file: File): Promise<File> {
   return isHeicFile(file) ? convertHeicToJpeg(file) : file;
 }
+
+export type PreparedUpload = { file: File; error: null } | { file: null; error: string };
+
+/** Like prepareUploadFile, but reports a conversion failure as a Dutch message instead of throwing. */
+export async function tryPrepareUploadFile(file: File): Promise<PreparedUpload> {
+  try {
+    return { file: await prepareUploadFile(file), error: null };
+  } catch (error) {
+    const message = error instanceof HeicConversionError ? error.message : null;
+    return { file: null, error: message ?? HEIC_CONVERSION_FAILED_MESSAGE };
+  }
+}
+
+/** The first file of a file input, prepared for upload; null when nothing is picked or conversion failed. */
+export async function pickPreparedFile(
+  input: { files?: FileList | null },
+  onError: (message: string) => void,
+): Promise<File | null> {
+  const picked = input.files?.[0];
+  if (!picked) {
+    return null;
+  }
+  const prepared = await tryPrepareUploadFile(picked);
+  if (!prepared.file) {
+    onError(prepared.error);
+  }
+  return prepared.file;
+}

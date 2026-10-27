@@ -4,8 +4,10 @@ import {
   HEIC_CONVERSION_FAILED_MESSAGE,
   HeicConversionError,
   isHeicFile,
+  pickPreparedFile,
   prepareUploadFile,
   toJpegFileName,
+  tryPrepareUploadFile,
 } from '@/lib/utils/prepare-upload-file';
 
 const heicToMock = vi.fn();
@@ -69,5 +71,40 @@ describe('prepareUploadFile', () => {
 
     await expect(attempt).rejects.toBeInstanceOf(HeicConversionError);
     await expect(attempt).rejects.toThrow(HEIC_CONVERSION_FAILED_MESSAGE);
+  });
+});
+
+describe('tryPrepareUploadFile', () => {
+  it('returns the prepared file without an error', async () => {
+    const pdf = fileOf('scan.pdf', 'application/pdf');
+
+    expect(await tryPrepareUploadFile(pdf)).toEqual({ file: pdf, error: null });
+  });
+
+  it('returns the Dutch message instead of throwing when conversion fails', async () => {
+    heicToMock.mockRejectedValue(new Error('boom'));
+
+    expect(await tryPrepareUploadFile(fileOf('IMG.heic', 'image/heic'))).toEqual({
+      file: null,
+      error: HEIC_CONVERSION_FAILED_MESSAGE,
+    });
+  });
+});
+
+describe('pickPreparedFile', () => {
+  it('returns null without reporting when no file is picked', async () => {
+    const onError = vi.fn();
+
+    expect(await pickPreparedFile({ files: null }, onError)).toBeNull();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('reports the Dutch message and returns null when conversion fails', async () => {
+    heicToMock.mockRejectedValue(new Error('boom'));
+    const onError = vi.fn();
+    const files = [fileOf('IMG.heic', 'image/heic')] as unknown as FileList;
+
+    expect(await pickPreparedFile({ files }, onError)).toBeNull();
+    expect(onError).toHaveBeenCalledWith(HEIC_CONVERSION_FAILED_MESSAGE);
   });
 });
