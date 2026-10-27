@@ -44,7 +44,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.1.1",
-    "@sentry/nextjs": "^10.73.0",
+    "@sentry/nextjs": "^10.76.2",
     "@supabase/auth-helpers-nextjs": "^0.15.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.112.3",
@@ -119,8 +119,8 @@
   "pnpm": {
     "overrides": {
       "basic-ftp": ">=6.2.1",
-      "body-parser": ">=1.20.6 <2",
-      "fast-uri": ">=4.1.5 <5",
+      "body-parser": ">=1.20.9 <2",
+      "fast-uri": ">=4.2.3 <5",
       "browserslist": ">=4.28.7 <5",
       "@tiptap/core": ">=3.30.4 <4",
       "@humanfs/node": ">=0.16.8 <0.17",
@@ -132,7 +132,7 @@
       "compression": ">=1.8.2",
       "dompurify": ">=3.4.16 <4",
       "flatted": ">=3.4.2",
-      "ip-address": ">=10.7.1 <11",
+      "ip-address": ">=10.7.4 <11",
       "lodash": ">=4.18.0",
       "linkify-it": ">=5.0.1",
       "markdown-it": ">=14.2.0",
@@ -144,7 +144,7 @@
       "qs": ">=6.16.0 <7",
       "source-map-js": ">=1.2.2",
       "tmp": ">=0.2.6",
-      "undici": ">=7.29.1 <8",
+      "undici": ">=7.30.1 <8",
       "vite": ">=8.1.6 <9",
       "uuid": ">=14.0.0",
       "ws": ">=8.21.0",
@@ -154,7 +154,8 @@
       "postcss": ">=8.5.23 <9",
       "esbuild": ">=0.28.1",
       "sharp": ">=0.35.5 <0.36.0",
-      "next": ">=15.5.27 <16"
+      "zod@4": ">=4.6.6 <5",
+      "next": ">=15.5.28 <16"
     }
   },
   "lint-staged": {
