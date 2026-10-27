@@ -33,7 +33,12 @@ const supersedeMock = vi.fn(async (_lookup: unknown) => undefined);
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
   supersedeOpenBookingsForEmail: (lookup: unknown) => supersedeMock(lookup),
 }));
-const rpcMock = vi.fn(async (_procedure: string, _args: Record<string, unknown>) => rpcResult);
+// fn_apply_discount_code (card #297, contract §C.3) answers from its own
+// fixture; every other procedure is rpc_create_booking_with_pilgrims.
+let discountRpcResult: { data: unknown[] | null; error: { message: string } | null };
+const rpcMock = vi.fn(async (procedure: string, _args: Record<string, unknown>) =>
+  procedure === 'fn_apply_discount_code' ? discountRpcResult : rpcResult,
+);
 
 function resolveSingle(table: string) {
   if (table === 'trips') {
@@ -207,6 +212,7 @@ beforeEach(() => {
   };
   supersedeMock.mockClear();
   rpcResult = { data: [RPC_SUCCESS_ROW], error: null };
+  discountRpcResult = { data: [], error: null };
   insertMock.mockClear();
   rpcMock.mockClear();
   fromMock.mockClear();
@@ -382,8 +388,28 @@ function card240Params(overrides: Partial<CreateBookingParams> = {}): CreateBook
   });
 }
 
+function createRpcCalls() {
+  return rpcMock.mock.calls.filter(
+    ([procedure]) => procedure === 'rpc_create_booking_with_pilgrims',
+  );
+}
+
 function lastRpcArgs(): Record<string, unknown> {
-  return (rpcMock.mock.calls.at(-1)?.[1] ?? {}) as Record<string, unknown>;
+  return (createRpcCalls().at(-1)?.[1] ?? {}) as Record<string, unknown>;
+}
+
+function discountRpcArgs(): Record<string, unknown> {
+  const call = rpcMock.mock.calls.find(([procedure]) => procedure === 'fn_apply_discount_code');
+  return (call?.[1] ?? {}) as Record<string, unknown>;
+}
+
+function applyDiscountCents(amountCents: number): void {
+  discountRpcResult = {
+    data: [
+      { discount_code_id: DISCOUNT_CODE_ID, discount_amount_cents: amountCents, code: 'ZOMER' },
+    ],
+    error: null,
+  };
 }
 
 function lastRpcAmounts(): Record<string, number | null> {
@@ -472,11 +498,12 @@ describe('createBooking server-side recompute (card #240 §8)', () => {
     await expect(createBooking(tooFewPlaces)).rejects.toThrow(
       'Het aantal gekozen kamerplekken (2) komt niet overeen',
     );
-    expect(rpcMock).not.toHaveBeenCalled();
+    expect(createRpcCalls()).toHaveLength(0);
   });
 
-  it('leaves the promo discount to the RPC: amounts stay gross, the amount is server-priced', async () => {
+  it('leaves the promo discount to the RPC: amounts stay gross, only the stored code is sent', async () => {
     fixtures.discountCode = fixedDiscountCode(PROMO_DISCOUNT);
+    applyDiscountCents(PROMO_DISCOUNT * 100);
     const { createBooking } = await importService();
 
     await createBooking(
@@ -488,8 +515,9 @@ describe('createBooking server-side recompute (card #240 §8)', () => {
 
     expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
     expect(lastRpcAmounts().deposit_amount).toBe(EXPECTED_DEPOSIT);
-    expect(lastRpcArgs().p_discount_amount).toBe(PROMO_DISCOUNT);
-    expect(lastRpcArgs().p_discount_code_id).toBe(DISCOUNT_CODE_ID);
+    expect(lastRpcArgs().p_discount_code).toBe('ZOMER');
+    expect(lastRpcArgs()).not.toHaveProperty('p_discount_amount');
+    expect(lastRpcArgs()).not.toHaveProperty('p_discount_code_id');
   });
 
   it('sends no deposit amount for a full payment', async () => {
@@ -549,7 +577,6 @@ const FULL_PERCENT = 100;
 const TEN_PERCENT = 10;
 const TEN_PERCENT_TOTAL_CENTS = 135000;
 const TEN_PERCENT_AMOUNT = 150;
-const FULL_ROOM_PRICE = 1500;
 
 async function refusalCodeOf(params: CreateBookingParams): Promise<unknown> {
   const { createBooking } = await importService();
@@ -578,7 +605,7 @@ describe('createBooking refusals before any write (card #297, #448)', () => {
     ],
   ])('refuses %s with %s', async (_label, build, code) => {
     expect(await refusalCodeOf(build())).toBe(code);
-    expect(rpcMock).not.toHaveBeenCalled();
+    expect(createRpcCalls()).toHaveLength(0);
     expect(supersedeMock).not.toHaveBeenCalled();
   });
 
@@ -607,7 +634,7 @@ describe('createBooking refusals before any write (card #297, #448)', () => {
     expect(await refusalCodeOf(baseParams({ payment_provider: 'online' }))).toBe(
       'PAYMENT_PROVIDER_NOT_CONNECTED',
     );
-    expect(rpcMock).not.toHaveBeenCalled();
+    expect(createRpcCalls()).toHaveLength(0);
   });
 
   it('still books cash when the org has no online processor', async () => {
@@ -635,12 +662,14 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
 
     await createBooking(baseParams({ discount_amount: 1500 } as Partial<CreateBookingParams>));
 
-    expect(lastRpcArgs().p_discount_amount).toBe(0);
-    expect(lastRpcArgs().p_discount_code_id).toBeNull();
+    expect(lastRpcArgs()).not.toHaveProperty('p_discount_amount');
+    expect(lastRpcArgs().p_discount_code).toBeNull();
+    expect(discountRpcArgs()).toEqual({});
   });
 
-  it('prices a percentage code from the server subtotal', async () => {
+  it('prices a code through fn_apply_discount_code on the server subtotal', async () => {
     fixtures.discountCode = fixedDiscountCode(TEN_PERCENT, { discount_type: 'percentage' });
+    applyDiscountCents(TEN_PERCENT_AMOUNT * 100);
     const { createBooking } = await importService();
 
     await createBooking(
@@ -650,11 +679,19 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
       }),
     );
 
-    expect(lastRpcArgs().p_discount_amount).toBe(TEN_PERCENT_AMOUNT);
+    expect(discountRpcArgs()).toEqual({
+      p_organization_id: 'org-1',
+      p_trip_id: 'trip-1',
+      p_code: 'ZOMER',
+      p_subtotal_cents: BASE_TOTAL_CENTS,
+      p_pax_count: 1,
+    });
+    expect(lastRpcArgs().p_discount_code).toBe('ZOMER');
   });
 
   it('accepts a total of zero that follows from a stored 100 % code', async () => {
     fixtures.discountCode = fixedDiscountCode(FULL_PERCENT, { discount_type: 'percentage' });
+    applyDiscountCents(BASE_TOTAL_CENTS);
     const { createBooking } = await importService();
 
     const result = await createBooking(
@@ -662,15 +699,18 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
     );
 
     expect(result.success).toBe(true);
-    expect(lastRpcArgs().p_discount_amount).toBe(FULL_ROOM_PRICE);
+    expect(lastRpcArgs().p_discount_code).toBe('ZOMER');
   });
 
   it.each([
-    ['an expired code', { expires_at: '2020-01-01T00:00:00Z' }, 'DISCOUNT_EXPIRED'],
-    ['a used-up code', { max_uses: 1, used_count: 1 }, 'DISCOUNT_EXHAUSTED'],
-    ['an inactive code', { is_active: false }, 'DISCOUNT_INVALID'],
-  ])('refuses %s with %s and the total without the code', async (_label, overrides, code) => {
-    fixtures.discountCode = fixedDiscountCode(PROMO_DISCOUNT, overrides);
+    ['DISCOUNT_EXPIRED', 'DISCOUNT_EXPIRED'],
+    ['DISCOUNT_EXHAUSTED', 'DISCOUNT_EXHAUSTED'],
+    ['DISCOUNT_INVALID', 'DISCOUNT_INVALID'],
+    ['DISCOUNT_LIMIT_REACHED', 'DISCOUNT_EXHAUSTED'],
+    ['DISCOUNT_INACTIVE', 'DISCOUNT_INVALID'],
+  ])('refuses a %s decision with %s and the total without the code', async (raised, code) => {
+    fixtures.discountCode = fixedDiscountCode(PROMO_DISCOUNT);
+    discountRpcResult = { data: null, error: { message: raised } };
     const { createBooking } = await importService();
 
     await expect(
@@ -679,7 +719,7 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
       code,
       extra: { new_total_cents: BASE_TOTAL_CENTS, discount_code: 'ZOMER' },
     });
-    expect(rpcMock).not.toHaveBeenCalled();
+    expect(createRpcCalls()).toHaveLength(0);
   });
 
   it('refuses an unknown code id with DISCOUNT_INVALID', async () => {
@@ -697,7 +737,7 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
       code: 'PRICE_CHANGED',
       extra: { new_total_cents: BASE_TOTAL_CENTS },
     });
-    expect(rpcMock).not.toHaveBeenCalled();
+    expect(createRpcCalls()).toHaveLength(0);
   });
 
   it('books when the displayed total matches the server total', async () => {

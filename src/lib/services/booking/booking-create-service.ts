@@ -694,13 +694,11 @@ interface CallCreateRpcInput {
   discount: AppliedBookingDiscount | null;
 }
 
-// Server-priced (card #297, #437); the backend RPC recomputes the amount
-// from the code as well (contract §C.3) and then ignores this value.
+// Card #297 (#437, contract §C.3): the RPC gets the stored code's text (looked
+// up server-side) and prices it itself through fn_apply_discount_code; no
+// discount amount is ever passed, so p_discount_amount keeps its default.
 function buildRpcDiscountArgs(discount: AppliedBookingDiscount | null) {
-  return {
-    p_discount_code_id: discount?.codeId ?? null,
-    p_discount_amount: discount?.amount ?? 0,
-  };
+  return { p_discount_code: discount?.code ?? null };
 }
 
 async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBookingResult> {
