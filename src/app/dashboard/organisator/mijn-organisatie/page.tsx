@@ -13,6 +13,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import { entityStatusLabel, supportLevelLabel } from '@/lib/utils/payment-labels';
+import { resolvePlanId as resolvePlanIdFromIds } from '@/lib/utils/resolve-plan-id';
 import {
   type OrganizationEmailErrors,
   validateOrganizationEmails,
@@ -176,7 +177,7 @@ function resolvePlanId(
   organizationSubscription: OrganizationSubscriptionWithDetails | null | undefined,
   organization: Organization | null | undefined,
 ): string | null {
-  return organizationSubscription?.plan_id ?? organization?.subscription_plan ?? null;
+  return resolvePlanIdFromIds(organizationSubscription?.plan_id, organization?.subscription_plan);
 }
 
 interface LoadingStateParams {
