@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { Loader2 } from 'lucide-react';
 
+import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
 import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
 import {
   isBancontactEnabled,
@@ -34,6 +35,8 @@ export interface DemoTravelPaymentProps {
   onBook: () => void;
   bookingError?: string | null;
   onDismissBookingError?: () => void;
+  // Card #297 (#447/#478): the server answered a new total to confirm.
+  confirmationRequired?: boolean;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
@@ -179,14 +182,20 @@ export function PaymentMethodRow({
   );
 }
 
+function placeOrderLabel(confirmationRequired: boolean | undefined): string {
+  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeking plaatsen';
+}
+
 function PlaceOrderButton({
   isBooking,
   disabled,
   onBook,
+  confirmationRequired,
 }: {
   isBooking: boolean;
   disabled: boolean;
   onBook: () => void;
+  confirmationRequired?: boolean;
 }) {
   return (
     <button
@@ -199,7 +208,7 @@ function PlaceOrderButton({
       style={{ backgroundColor: DT_COLORS.gold }}
     >
       {isBooking && <Loader2 className="h-5 w-5 animate-spin" />}
-      {isBooking ? 'Verwerken...' : 'Boeking plaatsen'}
+      {isBooking ? 'Verwerken...' : placeOrderLabel(confirmationRequired)}
     </button>
   );
 }
@@ -242,6 +251,7 @@ export default function DemoTravelPayment(props: DemoTravelPaymentProps) {
         isBooking={props.isBooking}
         disabled={!props.paymentProvider || props.isBooking}
         onBook={props.onBook}
+        confirmationRequired={props.confirmationRequired}
       />
       {props.bookingError && props.onDismissBookingError && (
         <BookingErrorAlert
@@ -249,6 +259,7 @@ export default function DemoTravelPayment(props: DemoTravelPaymentProps) {
           message={props.bookingError}
           onRetry={props.onBook}
           onDismiss={props.onDismissBookingError}
+          retryLabel={props.confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
         />
       )}
     </section>
