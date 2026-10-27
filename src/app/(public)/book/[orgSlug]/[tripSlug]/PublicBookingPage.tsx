@@ -1,11 +1,17 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
+import { PENDING_BOOKING_COOKIE } from '@/lib/services/booking/pending-booking-cookie';
+import {
+  findPendingBookingNotice,
+  type PendingBookingNotice as PendingBookingNoticeData,
+} from '@/lib/services/booking/pending-booking-service';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -21,6 +27,7 @@ import BookingWelcomeText from '@/components/booking/BookingWelcomeText';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
+import PendingBookingNotice from '@/components/booking/PendingBookingNotice';
 import {
   type CustomCheckoutTemplateProps,
   resolveCustomTemplate,
@@ -969,6 +976,20 @@ function resolveWelcomeText(orgSettings: OrgSettings | null): string | null {
   return orgSettings?.welcome_text ?? null;
 }
 
+// Card #452: the unpaid booking this device made for the trip, if any. A
+// failure here must never take the booking page down, so it only logs.
+async function loadPendingBookingNotice(tripId: string): Promise<PendingBookingNoticeData | null> {
+  try {
+    const cookieValue = (await cookies()).get(PENDING_BOOKING_COOKIE)?.value;
+    return cookieValue ? await findPendingBookingNotice(cookieValue, tripId) : null;
+  } catch (error) {
+    console.error('[booking page] pending booking lookup failed', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
+
 // An unresolvable organization or trip answers with the not-found page (404); returning empty
 // metadata there leaves the root layout's "Rihlaah" title in place rather than
 // emitting a half-built title.
@@ -999,6 +1020,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // The org's own favicon applies to every page of a known org, including its
   // not-found page (unknown trip or booking switched off).
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
+}
+
+function renderPendingBookingNotice(
+  notice: PendingBookingNoticeData | null,
+): React.ReactElement | null {
+  return notice ? <PendingBookingNotice {...notice} /> : null;
 }
 
 // eslint-disable-next-line max-lines-per-function -- sequential page orchestration
@@ -1043,6 +1070,8 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     resolvedLongInfo,
   });
 
+  const pendingBookingNotice = await loadPendingBookingNotice(trip.id);
+
   const customCheckoutPage = await renderCustomCheckout({
     trip,
     orgSlug,
@@ -1071,6 +1100,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
       pageContent={
         <>
           <BookingWelcomeText text={resolveWelcomeText(orgSettings)} />
+          {renderPendingBookingNotice(pendingBookingNotice)}
           {customCheckoutPage ?? defaultPageContent}
         </>
       }
