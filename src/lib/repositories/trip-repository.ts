@@ -43,6 +43,17 @@ async function fetchTripArchiveFields(tripId: string): Promise<ArchivableTrip | 
   return data;
 }
 
+const TRIP_DELETE_FALLBACK_ERROR = 'Er is een fout opgetreden bij het verwijderen van de reis.';
+
+async function readRefusalMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    return typeof body.error === 'string' && body.error.length > 0 ? body.error : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function generateUniqueTripCode(): string {
   const now = new Date();
   const randomSuffix = Math.random()
@@ -408,11 +419,19 @@ export const tripService = {
     return data as Trip;
   },
 
+  /**
+   * Deletes through DELETE /api/trips/[tripId] (card #506): the server
+   * refuses a trip with bookings that are not cancelled. A refusal throws
+   * with the server's Dutch message (e.g. TRIP_HAS_BOOKINGS).
+   */
   async delete(tripId: string): Promise<boolean> {
-    const { error } = await supabase.from('trips').delete().eq('id', tripId);
+    const response = await fetch(`/api/trips/${encodeURIComponent(tripId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
 
-    if (error) {
-      throw new Error(`Database error: ${error.message}`);
+    if (!response.ok) {
+      throw new Error(await readRefusalMessage(response, TRIP_DELETE_FALLBACK_ERROR));
     }
 
     return true;
