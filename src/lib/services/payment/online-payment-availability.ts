@@ -43,14 +43,14 @@ export function deriveStripeConnectionState(
 
 /** A flag that was never stored, or a connection that is not ready, is re-read from Stripe. */
 export function isStripeStatusStale(
-  organization: StripeStatusOrganization & { stripe_status_checked_at?: string | null },
+  organization: StripeStatusOrganization & { stripe_capabilities_updated_at?: string | null },
   now: Date = new Date(),
 ): boolean {
   const state = deriveStripeConnectionState(organization);
   if (state === 'unknown' || state === 'incomplete') {
     return true;
   }
-  const checkedAt = organization.stripe_status_checked_at;
+  const checkedAt = organization.stripe_capabilities_updated_at;
   if (state === 'ready' && checkedAt) {
     return now.getTime() - new Date(checkedAt).getTime() > STRIPE_STATUS_MAX_AGE_MS;
   }

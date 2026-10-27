@@ -64,6 +64,7 @@ async function persistFlags(organizationId: string, live: StoredStripeOrganizati
     .update({
       stripe_charges_enabled: live.stripe_charges_enabled,
       stripe_details_submitted: live.stripe_details_submitted,
+      stripe_capabilities_updated_at: new Date().toISOString(),
     })
     .eq('id', organizationId);
   if (error) {

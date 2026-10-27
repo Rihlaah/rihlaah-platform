@@ -41,12 +41,12 @@ describe('isStripeStatusStale', () => {
   });
 
   it('keeps a ready connection checked within the hour', () => {
-    const fresh = { ...READY_STRIPE, stripe_status_checked_at: '2026-10-27T11:30:00Z' };
+    const fresh = { ...READY_STRIPE, stripe_capabilities_updated_at: '2026-10-27T11:30:00Z' };
     expect(isStripeStatusStale(fresh, now)).toBe(false);
   });
 
   it('refreshes a ready connection checked over an hour ago', () => {
-    const old = { ...READY_STRIPE, stripe_status_checked_at: '2026-10-27T10:30:00Z' };
+    const old = { ...READY_STRIPE, stripe_capabilities_updated_at: '2026-10-27T10:30:00Z' };
     expect(isStripeStatusStale(old, now)).toBe(true);
   });
 

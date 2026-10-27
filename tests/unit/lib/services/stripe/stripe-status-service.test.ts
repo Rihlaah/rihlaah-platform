@@ -49,6 +49,7 @@ describe('refreshStripeConnectionStatus', () => {
     expect(updateMock).toHaveBeenCalledWith({
       stripe_charges_enabled: false,
       stripe_details_submitted: true,
+      stripe_capabilities_updated_at: expect.any(String),
     });
   });
 
