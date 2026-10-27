@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
+import { replaceUnplacedReasons } from './unplaced-reasons-store';
 
 import type {
   AllocationOutcome,
@@ -221,6 +222,7 @@ export async function performAutomaticRoomAssignment(
       getRoomTypePlacesForAccommodation(accommodationId),
     ]);
     if (pilgrims.length === 0) {
+      await replaceUnplacedReasons(accommodationId, []);
       return buildEmptyOutcome();
     }
     const rooms = buildRoomDefinitions(roomRows, roomTypePlaces);
@@ -229,6 +231,7 @@ export async function performAutomaticRoomAssignment(
     attachBabiesToBookingRooms(babies, allocation, pilgrims);
     await persistAssignments(allocation.assignments, assignedBy);
     await persistRoomGenderTypes(allocation.roomGenderUpdates);
+    await replaceUnplacedReasons(accommodationId, allocation.unassigned);
     return buildSuccessOutcome(allocation, rooms);
   } catch (error) {
     void sendAlert({
