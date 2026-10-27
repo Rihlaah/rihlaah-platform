@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { deleteGuide, GuideNotFoundError } from '@/lib/services/guide/guide-manage-service';
+import {
+  deleteGuide,
+  GuideIsLeadGuideError,
+  GuideNotFoundError,
+} from '@/lib/services/guide/guide-manage-service';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
+
+const HTTP_CONFLICT = 409;
 
 async function assertGuideOrgAccess(id: string): Promise<void> {
   const { data } = await getSupabaseAdmin()
@@ -38,6 +44,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   } catch (error) {
     if (error instanceof GuideNotFoundError) {
       return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'guides-delete' });
+    }
+    if (error instanceof GuideIsLeadGuideError) {
+      return NextResponse.json(
+        { code: 'GUIDE_IS_LEAD_GUIDE', error: error.publicMessage },
+        { status: HTTP_CONFLICT },
+      );
     }
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
