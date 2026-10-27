@@ -1,4 +1,5 @@
 import { sendAlert } from '@/lib/monitoring/alert';
+import { TRIP_ARCHIVED_CODE, TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
@@ -192,6 +193,11 @@ export function buildDeniedOutcome(reason: string): RoomAssignmentOutcome {
     rooms: [],
     errors: [ACCESS_DENIED_ERROR],
   };
+}
+
+/** The outcome on an archived trip (card #467): nothing was wiped or written. */
+export function buildArchivedOutcome(): RoomAssignmentOutcome {
+  return { ...buildDeniedOutcome(TRIP_ARCHIVED_CODE), errors: [TRIP_ARCHIVED_MESSAGE] };
 }
 
 function buildSuccessOutcome(
