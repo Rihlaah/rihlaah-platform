@@ -9,6 +9,13 @@ import { toast } from 'sonner';
 import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pricing';
 import { activePersonTypes } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
+import {
+  expectedTotalCentsFor,
+  type PriceConfirmation,
+  priceConfirmationFor,
+  readBookingCreateRefusal,
+  toTotalCents,
+} from '@/lib/utils/booking-price-confirmation';
 import { getDaysArray } from '@/lib/utils/booking-transport-utils';
 import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
@@ -395,6 +402,7 @@ interface BuildBookingDataParams {
   totalTravelers: number;
   discountCodeId: string | null;
   discountAmount: number;
+  priceConfirmation: PriceConfirmation | null;
 }
 
 // The amounts the server recomputes and compares against (see
@@ -419,6 +427,14 @@ function buildCalculatedAmounts(params: BuildBookingDataParams) {
       params.depositEnabled && params.depositPercentage
         ? priced.total * (params.depositPercentage / 100)
         : null,
+  };
+}
+
+function pageTotalsInCents(params: BuildBookingDataParams) {
+  const totalAmount = buildCalculatedAmounts(params).total_amount;
+  return {
+    withDiscountCents: toTotalCents(totalAmount, params.discountAmount),
+    withoutDiscountCents: toTotalCents(totalAmount, 0),
   };
 }
 
@@ -447,7 +463,10 @@ function buildBookingData(params: BuildBookingDataParams) {
     payment_provider: params.paymentProvider,
     pilgrims_count: params.totalTravelers,
     discount_code_id: params.discountCodeId || null,
-    discount_amount: params.discountAmount || 0,
+    expected_total_cents: expectedTotalCentsFor(
+      params.priceConfirmation,
+      pageTotalsInCents(params).withDiscountCents,
+    ),
   };
 }
 
@@ -459,8 +478,7 @@ async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error(errorData.error || 'Fout bij aanmaken van boeking');
+    throw await readBookingCreateRefusal(response);
   }
 
   const { booking } = await response.json();
@@ -559,6 +577,7 @@ function useFormFields() {
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [priceConfirmation, setPriceConfirmation] = useState<PriceConfirmation | null>(null);
 
   return {
     aanhef,
@@ -591,6 +610,8 @@ function useFormFields() {
     setIsSubmitting,
     submitError,
     setSubmitError,
+    priceConfirmation,
+    setPriceConfirmation,
   };
 }
 
@@ -1052,13 +1073,13 @@ function useBookingSubmitHandler(config: {
   };
 }
 
-function bookingDataFromSubmission({
+function bookingParamsFromSubmission({
   config,
   form,
   selection,
   computed,
-}: Parameters<typeof processBookingSubmission>[0]) {
-  return buildBookingData({
+}: Parameters<typeof processBookingSubmission>[0]): BuildBookingDataParams {
+  return {
     tripId: config.tripId,
     organizationId: config.organizationId,
     aanhef: form.aanhef,
@@ -1084,7 +1105,24 @@ function bookingDataFromSubmission({
     totalTravelers: computed.totalTravelers,
     discountCodeId: selection.discountCodeId,
     discountAmount: selection.discountAmount,
-  });
+    priceConfirmation: form.priceConfirmation,
+  };
+}
+
+// DISCOUNT_* / PRICE_CHANGED (card #297): drop the refused code, show the
+// new total and wait for the explicit "Bevestigen en betalen" click.
+function showSubmitFailure(params: Parameters<typeof processBookingSubmission>[0], error: unknown) {
+  const { form, selection } = params;
+  const confirmation = priceConfirmationFor(
+    error,
+    pageTotalsInCents(bookingParamsFromSubmission(params)),
+  );
+  form.setPriceConfirmation(confirmation);
+  if (confirmation?.removesDiscount) {
+    selection.setDiscountCodeId(null);
+    selection.setDiscountAmount(0);
+  }
+  form.setSubmitError(confirmation?.message ?? describeSubmitError(error));
 }
 
 async function processBookingSubmission(params: {
@@ -1098,7 +1136,7 @@ async function processBookingSubmission(params: {
 }) {
   const { form, selection, handlersConfig } = params;
   try {
-    const bookingData = bookingDataFromSubmission(params);
+    const bookingData = buildBookingData(bookingParamsFromSubmission(params));
     await submitBookingAndRedirect({
       bookingData,
       pendingBooking: params.pendingBooking,
@@ -1108,7 +1146,7 @@ async function processBookingSubmission(params: {
       orgSlug: params.orgSlug,
     });
   } catch (error) {
-    form.setSubmitError(describeSubmitError(error));
+    showSubmitFailure(params, error);
     form.setIsSubmitting(false);
   }
 }

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
+import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
 import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
@@ -15,6 +16,7 @@ import SearchableSelect from '@/components/forms/SearchableSelect';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
 import type { EventType } from '@/hooks/useBookingAnalytics';
+import type { PriceConfirmation } from '@/lib/utils/booking-price-confirmation';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,6 +57,8 @@ export interface MobileSummaryStepProps {
   isSubmitting: boolean;
   submitError?: string | null;
   setSubmitError?: (value: string | null) => void;
+  // Card #297 (#447/#478): set when the server answered a new total to confirm.
+  priceConfirmation?: PriceConfirmation | null;
   isFormValid: boolean;
   handleSubmit: (e: React.FormEvent) => void;
   setBookingStep: (step: 1 | 2) => void;
@@ -431,16 +435,22 @@ function TermsText() {
   );
 }
 
+function submitLabel(confirmationRequired: boolean | undefined): string {
+  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
+}
+
 function SubmitButton({
   isSubmitting,
   isFormValid,
   buttonColor,
   onClick,
+  confirmationRequired,
 }: {
   isSubmitting: boolean;
   isFormValid: boolean;
   buttonColor: string | null;
   onClick: (e: React.FormEvent) => void;
+  confirmationRequired?: boolean;
 }) {
   const isDisabled = isSubmitting || !isFormValid;
 
@@ -459,7 +469,7 @@ function SubmitButton({
             Bezig met verwerken...
           </>
         ) : (
-          'Boeken'
+          submitLabel(confirmationRequired)
         )}
       </button>
     </div>
@@ -470,10 +480,12 @@ function SubmitErrorNotice({
   submitError,
   onRetry,
   onDismiss,
+  confirmationRequired,
 }: {
   submitError?: string | null;
   onRetry: (e: React.FormEvent) => void;
   onDismiss: () => void;
+  confirmationRequired?: boolean;
 }) {
   if (!submitError) {
     return null;
@@ -484,6 +496,7 @@ function SubmitErrorNotice({
       message={submitError}
       onRetry={() => onRetry({ preventDefault: () => {} } as React.FormEvent)}
       onDismiss={onDismiss}
+      retryLabel={confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
     />
   );
 }
@@ -497,6 +510,7 @@ function TermsAndSubmit({
   isFormValid,
   buttonColor,
   handleSubmit,
+  confirmationRequired,
 }: {
   termsAccepted: boolean;
   setTermsAccepted: (value: boolean) => void;
@@ -506,6 +520,7 @@ function TermsAndSubmit({
   isFormValid: boolean;
   buttonColor: string | null;
   handleSubmit: (e: React.FormEvent) => void;
+  confirmationRequired?: boolean;
 }) {
   const handleTermsChange = (checked: boolean) => {
     setTermsAccepted(checked);
@@ -532,6 +547,7 @@ function TermsAndSubmit({
         isFormValid={isFormValid}
         buttonColor={buttonColor}
         onClick={handleSubmit}
+        confirmationRequired={confirmationRequired}
       />
       <TermsHint termsAccepted={termsAccepted} />
     </div>
@@ -712,11 +728,13 @@ export default function MobileSummaryStep(props: MobileSummaryStepProps) {
         isFormValid={props.isFormValid}
         buttonColor={props.buttonColor}
         handleSubmit={props.handleSubmit}
+        confirmationRequired={Boolean(props.priceConfirmation)}
       />
       <SubmitErrorNotice
         submitError={props.submitError}
         onRetry={props.handleSubmit}
         onDismiss={() => props.setSubmitError?.(null)}
+        confirmationRequired={Boolean(props.priceConfirmation)}
       />
     </>
   );
