@@ -13,11 +13,21 @@ export function validateDiscountDate(discount: DiscountCode): ValidateDiscountRe
   const todayString = toDateString(new Date());
 
   if (discount.starts_at && todayString < toDateString(discount.starts_at)) {
-    return { success: false, message: 'Code is nog niet geldig.', discountAmount: 0 };
+    return {
+      success: false,
+      message: 'Code is nog niet geldig.',
+      discountAmount: 0,
+      refusal: 'DISCOUNT_INVALID',
+    };
   }
 
   if (discount.expires_at && todayString > toDateString(discount.expires_at)) {
-    return { success: false, message: 'Code is verlopen.', discountAmount: 0 };
+    return {
+      success: false,
+      message: 'Code is verlopen.',
+      discountAmount: 0,
+      refusal: 'DISCOUNT_EXPIRED',
+    };
   }
 
   return null;

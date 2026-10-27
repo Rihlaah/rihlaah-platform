@@ -5,6 +5,7 @@ const INACTIVE_RESULT: ValidateDiscountResult = {
   success: false,
   message: 'Deze kortingscode is niet meer actief.',
   discountAmount: 0,
+  refusal: 'DISCOUNT_INVALID',
 };
 
 export function validateDiscountActive(discount: DiscountCode): ValidateDiscountResult | null {

@@ -17,7 +17,12 @@ export function validateDiscountTrip(
   const tripIds = discount.discount_code_trips?.map((dct) => dct.trip_id) ?? [];
 
   if (!tripIds.includes(tripId)) {
-    return { success: false, message: 'Code niet geldig voor deze reis.', discountAmount: 0 };
+    return {
+      success: false,
+      message: 'Code niet geldig voor deze reis.',
+      discountAmount: 0,
+      refusal: 'DISCOUNT_INVALID',
+    };
   }
 
   return null;

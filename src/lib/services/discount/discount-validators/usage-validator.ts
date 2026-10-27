@@ -10,6 +10,7 @@ export function validateDiscountUsage(discount: DiscountCode): ValidateDiscountR
       success: false,
       message: 'Deze kortingscode is niet meer beschikbaar.',
       discountAmount: 0,
+      refusal: 'DISCOUNT_EXHAUSTED',
     };
   }
   return null;

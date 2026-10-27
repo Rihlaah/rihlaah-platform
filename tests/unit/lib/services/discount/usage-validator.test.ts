@@ -22,6 +22,7 @@ describe('validateDiscountUsage', () => {
       success: false,
       message: 'Deze kortingscode is niet meer beschikbaar.',
       discountAmount: 0,
+      refusal: 'DISCOUNT_EXHAUSTED',
     });
   });
 });

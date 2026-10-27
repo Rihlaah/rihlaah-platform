@@ -21,5 +21,6 @@ export function validateMinimumAmount(
     success: false,
     message: `Minimale besteding van ${formatted} vereist.`,
     discountAmount: 0,
+    refusal: 'DISCOUNT_INVALID',
   };
 }
