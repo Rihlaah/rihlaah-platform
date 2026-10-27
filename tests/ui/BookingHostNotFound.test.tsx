@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import BookIndexPage from '@/app/(public)/book/page';
+
+vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({}) }));
 
 // The booking hosts rewrite every unknown path onto /book, so this is the page
 // a visitor lands on at book.rihlaah.com itself. It used to be a redirect that
@@ -34,7 +36,7 @@ describe('booking page not-found (card #402)', () => {
   it('renders the same single-period copy as the host 404', async () => {
     const { default: BookingPageNotFound } =
       await import('@/app/(public)/book/[orgSlug]/[tripSlug]/not-found');
-    render(<BookingPageNotFound />);
+    render(await BookingPageNotFound());
 
     expect(screen.getByRole('heading', { name: 'Pagina niet gevonden.' })).toBeInTheDocument();
   });
