@@ -1,3 +1,4 @@
+import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export interface BookingCluster {
@@ -32,6 +33,7 @@ interface TripData {
   organization_id: string;
   max_group_size: number | null;
   status: string;
+  end_date: string | null;
 }
 
 const DEFAULT_MAX_GROUP_SIZE = 15;
@@ -40,7 +42,7 @@ const BATCH_INSERT_SIZE = 1000;
 async function fetchTripForGroupRefresh(tripId: string): Promise<TripData | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
-    .select('lead_guide_id, organization_id, max_group_size, status')
+    .select('lead_guide_id, organization_id, max_group_size, status, end_date')
     .eq('id', tripId)
     .single();
 
@@ -368,7 +370,7 @@ export async function refreshGroups(tripId: string): Promise<GroupRefreshResult 
     return null;
   }
 
-  if (tripData.status === 'archived') {
+  if (isTripArchived(tripData)) {
     throw new Error('TRIP_ARCHIVED');
   }
 

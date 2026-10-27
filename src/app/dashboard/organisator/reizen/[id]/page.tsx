@@ -14,6 +14,7 @@ import {
   roomTypeCountsService,
   tripService,
 } from '@/lib/database';
+import { isTripArchived } from '@/lib/helpers/trip-archive';
 import {
   calculateTripStatus,
   getTripStatusColor,
@@ -492,6 +493,8 @@ function TripDetailContent() {
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loading = userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
+  // Card #506: archived (status or end date passed) trips show no edit controls.
+  const tripIsArchived = isTripArchived(trip);
 
   // Scoped mutation hooks (invalidate per the README map).
   const deleteTrip = useDeleteTrip();
@@ -516,6 +519,7 @@ function TripDetailContent() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [editData, setEditData] = useState<Record<string, any>>({});
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTripError, setDeleteTripError] = useState<string | null>(null);
   const [showManualAddModal, setShowManualAddModal] = useState(false);
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -2271,15 +2275,23 @@ function TripDetailContent() {
     }
 
     try {
+      setDeleteTripError(null);
       await deleteTrip.mutateAsync(trip.id);
       router.push('/dashboard/organisator/reizen');
-    } catch {
-      setError('Er is een fout opgetreden bij het verwijderen van de reis.');
+    } catch (deleteError) {
+      // Keep the dialog open with the server's Dutch reason (e.g. TRIP_HAS_BOOKINGS).
+      setDeleteTripError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : 'Er is een fout opgetreden bij het verwijderen van de reis.',
+      );
+      setShowDeleteModal(true);
     }
   };
 
   const handleCancelDelete = () => {
     setShowDeleteModal(false);
+    setDeleteTripError(null);
   };
 
   const handleRemovePilgrimClick = (pilgrimId: string, pilgrimName: string) => {
@@ -3554,7 +3566,9 @@ function TripDetailContent() {
                 ) : (
                   <div className="flex items-center gap-3">
                     <PageTitle title={trip.trip_name} className="mb-0" />
-                    <EditButton onClick={() => handleEditClick('trip-basic')} />
+                    {!tripIsArchived && (
+                      <EditButton onClick={() => handleEditClick('trip-basic')} />
+                    )}
                   </div>
                 )}
               </div>
@@ -5101,7 +5115,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Reis online boekbaar" />
-                      {editingBookingSection !== 'bookable' && (
+                      {editingBookingSection !== 'bookable' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('bookable');
@@ -5252,7 +5266,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Reisinformatie-modal" />
-                      {editingBookingSection !== 'modal' && (
+                      {editingBookingSection !== 'modal' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('modal');
@@ -5528,7 +5542,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Personen" />
-                      {editingBookingSection !== 'personen' && (
+                      {editingBookingSection !== 'personen' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('personen');
@@ -5737,7 +5751,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Kamertypes" />
-                      {editingBookingSection !== 'kamertypes' && (
+                      {editingBookingSection !== 'kamertypes' && !tripIsArchived && (
                         <EditButton onClick={handleKamertypesEditClick} />
                       )}
                     </div>
@@ -5860,7 +5874,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Extra's" />
-                      {editingBookingSection !== 'extras' && (
+                      {editingBookingSection !== 'extras' && !tripIsArchived && (
                         <EditButton onClick={handleExtrasEditClick} />
                       )}
                     </div>
@@ -6167,7 +6181,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Betaalmethoden" />
-                      {editingBookingSection !== 'betaalmethoden' && (
+                      {editingBookingSection !== 'betaalmethoden' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('betaalmethoden');
@@ -6254,7 +6268,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Reisinformatie" />
-                      {editingBookingSection !== 'reisinformatie' && (
+                      {editingBookingSection !== 'reisinformatie' && !tripIsArchived && (
                         <EditButton onClick={initializeReisinformatieEditData} />
                       )}
                     </div>
@@ -6338,7 +6352,7 @@ function TripDetailContent() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Veelgestelde vragen" />
-                      {editingBookingSection !== 'faq' && (
+                      {editingBookingSection !== 'faq' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('faq');
@@ -6599,6 +6613,7 @@ function TripDetailContent() {
         requireTextInput={true}
         onConfirm={handleConfirmDelete}
         onCancel={handleCancelDelete}
+        errorMessage={deleteTripError}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
       />
