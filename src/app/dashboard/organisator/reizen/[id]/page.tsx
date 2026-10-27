@@ -54,6 +54,7 @@ import StandardModal from '@/components/modals/StandardModal';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCodeLabel from '@/components/organizer/TripCodeLabel';
+import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
@@ -3540,6 +3541,10 @@ function TripDetailContent() {
               </div>
 
               <TripCodeLabel tripCode={trip.trip_code} />
+              <TripCreatedByLabel
+                createdOnBehalfByAdmin={trip.created_on_behalf_by_admin}
+                organizationId={trip.organization_id}
+              />
 
               {/* Trip Details Grid */}
               <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
