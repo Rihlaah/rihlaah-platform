@@ -195,10 +195,26 @@ function MeldingenContent() {
     if (!categoryParam) {
       return;
     }
-    if (VALID_CATEGORIES.includes(categoryParam as AlertCategory)) {
-      setSelectedCategories([categoryParam as AlertCategory]);
+    const categoriesFromUrl = categoryParam
+      .split(',')
+      .filter((value): value is AlertCategory => VALID_CATEGORIES.includes(value as AlertCategory));
+    if (categoriesFromUrl.length > 0) {
+      setSelectedCategories(categoriesFromUrl);
     }
   }, [searchParams]);
+
+  // Keep the filter in `?category=a,b` so it survives reloads and can be linked.
+  const changeSelectedCategories = (nextCategories: AlertCategory[]) => {
+    setSelectedCategories(nextCategories);
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (nextCategories.length > 0) {
+      nextParams.set('category', nextCategories.join(','));
+    } else {
+      nextParams.delete('category');
+    }
+    const queryString = nextParams.toString();
+    router.replace(queryString ? `?${queryString}` : '?', { scroll: false });
+  };
 
   useEffect(() => {
     if (activeTab === 'actueel') {
@@ -432,9 +448,11 @@ function MeldingenContent() {
                   key={category}
                   onClick={() => {
                     if (isSelected) {
-                      setSelectedCategories(selectedCategories.filter((cat) => cat !== category));
+                      changeSelectedCategories(
+                        selectedCategories.filter((cat) => cat !== category),
+                      );
                     } else {
-                      setSelectedCategories([...selectedCategories, category]);
+                      changeSelectedCategories([...selectedCategories, category]);
                     }
                   }}
                   className={`rounded-lg px-4 py-2 text-base font-medium transition-colors ${
@@ -450,7 +468,7 @@ function MeldingenContent() {
             {selectedCategories.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedCategories([])}
+                onClick={() => changeSelectedCategories([])}
                 className="rounded-lg px-4 py-2 text-base font-medium text-gray-600 hover:text-gray-800"
               >
                 Wis filters
