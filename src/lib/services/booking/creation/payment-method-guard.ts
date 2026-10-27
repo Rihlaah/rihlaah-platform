@@ -1,7 +1,4 @@
-import {
-  resolveProcessorForOrganization,
-  validateProcessorReady,
-} from '@/lib/services/payments/resolve-processor';
+import { isOnlinePaymentAvailable } from '@/lib/services/payment/online-payment-availability';
 import {
   filterMethodsForProcessor,
   isBancontactEnabled,
@@ -64,15 +61,7 @@ function isConfigured(method: MethodKey, providers: PaymentProviders): boolean {
 }
 
 function isProcessorReady(organization: ProcessorOrganization | null): boolean {
-  if (!organization) {
-    return false;
-  }
-  try {
-    validateProcessorReady(organization, resolveProcessorForOrganization(organization));
-    return true;
-  } catch {
-    return false;
-  }
+  return organization !== null && isOnlinePaymentAvailable(organization);
 }
 
 export function assertPaymentMethodOffered(input: PaymentMethodGuardInput): void {
