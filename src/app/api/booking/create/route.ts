@@ -13,6 +13,11 @@ import {
   buildBookingResultCookieValue,
 } from '@/lib/services/booking/booking-result-cookie';
 import { supersedeOpenBookingsForEmail } from '@/lib/services/booking/open-booking-guard';
+import {
+  buildPendingBookingCookieValue,
+  PENDING_BOOKING_COOKIE,
+  PENDING_BOOKING_COOKIE_MAX_AGE_SECONDS,
+} from '@/lib/services/booking/pending-booking-cookie';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -49,6 +54,23 @@ function withBookingResultCookie(response: NextResponse, bookingId: string): Nex
   return response;
 }
 
+// Card #452: lets the booking page offer "Boeking afronden" when the booker
+// comes back from the payment page instead of starting a duplicate booking.
+function withPendingBookingCookie(
+  response: NextResponse,
+  booking: { bookingId: string; tripId: string },
+): NextResponse {
+  const value = buildPendingBookingCookieValue({ ...booking, createdAt: Date.now() });
+  response.cookies.set(PENDING_BOOKING_COOKIE, value, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: PENDING_BOOKING_COOKIE_MAX_AGE_SECONDS,
+  });
+  return response;
+}
+
 export async function POST(req: NextRequest) {
   try {
     if (!hasLoadTestBypass(req.headers)) {
@@ -71,7 +93,11 @@ export async function POST(req: NextRequest) {
       email: booker.emailadres || booker.email || '',
     });
     const result = await createBooking(validation.data);
-    return withBookingResultCookie(NextResponse.json(result), result.booking.id);
+    const response = withBookingResultCookie(NextResponse.json(result), result.booking.id);
+    return withPendingBookingCookie(response, {
+      bookingId: result.booking.id,
+      tripId: validation.data.trip_id,
+    });
   } catch (error) {
     return await reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
   }
