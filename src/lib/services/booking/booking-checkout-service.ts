@@ -119,7 +119,7 @@ async function fetchOrganization(organizationId: string): Promise<OrganizationRe
   const { data, error } = await supabase
     .from('organizations')
     .select(
-      'stripe_account_id, company_name, slug, payment_processor, mollie_profile_id, mollie_organization_id, mollie_can_receive_payments, mollie_methods',
+      'stripe_account_id, stripe_charges_enabled, company_name, slug, payment_processor, mollie_profile_id, mollie_organization_id, mollie_can_receive_payments, mollie_methods',
     )
     .eq('id', organizationId)
     .single();

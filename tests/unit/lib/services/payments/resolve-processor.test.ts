@@ -47,6 +47,20 @@ describe('validateProcessorReady', () => {
     expect(() => validateProcessorReady({ stripe_account_id: 'acct_1' }, 'stripe')).not.toThrow();
   });
 
+  it('refuses a Stripe account that cannot take charges, but not an unknown flag', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const account = { stripe_account_id: 'acct_1' };
+    expect(() =>
+      validateProcessorReady({ ...account, stripe_charges_enabled: false }, 'stripe'),
+    ).toThrow(expect.objectContaining({ code: 'PAYMENT_PROVIDER_NOT_CONNECTED' }));
+    expect(() =>
+      validateProcessorReady({ ...account, stripe_charges_enabled: null }, 'stripe'),
+    ).not.toThrow();
+    expect(() =>
+      validateProcessorReady({ ...account, stripe_charges_enabled: true }, 'stripe'),
+    ).not.toThrow();
+  });
+
   it('rejects a Mollie org without a profile with the Dutch message', () => {
     expect(() => validateProcessorReady({ mollie_profile_id: null }, 'mollie')).toThrow(
       'Mollie is nog niet gekoppeld voor deze organisatie.',

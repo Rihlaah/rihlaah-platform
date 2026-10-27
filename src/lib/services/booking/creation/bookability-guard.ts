@@ -26,7 +26,7 @@ export interface BookabilityContext {
 const BOOKING_CURRENCY = 'eur';
 
 const ORGANIZATION_PROCESSOR_COLUMNS =
-  'payment_processor, stripe_account_id, mollie_profile_id, mollie_can_receive_payments, mollie_methods';
+  'payment_processor, stripe_account_id, stripe_charges_enabled, mollie_profile_id, mollie_can_receive_payments, mollie_methods';
 
 export function assertCurrencyIsEuro(currency: string | null | undefined): void {
   if (currency !== undefined && currency !== null && currency.toLowerCase() !== BOOKING_CURRENCY) {
