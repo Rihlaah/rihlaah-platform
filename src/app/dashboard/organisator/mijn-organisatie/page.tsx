@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
@@ -35,6 +36,7 @@ import {
   usePlanLimitsViaApi,
 } from '@/hooks/queries/useSubscriptions';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import type {
   Organization,
@@ -1091,6 +1093,14 @@ function MijnOrganizationPageContent() {
   const [addingOrganizer, setAddingOrganizer] = useState(false);
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: { editingSection, editFormData },
+    restore: (draft) => {
+      setEditingSection(draft.editingSection);
+      setEditFormData(draft.editFormData);
+    },
+    isDirty: editingSection !== null,
+  });
 
   const handleStripeOAuthCode = useCallback(
     async (code: string) => {
@@ -1247,6 +1257,9 @@ function MijnOrganizationPageContent() {
     if (Object.keys(validationErrors).length > 0) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
     try {
       const mappedFormData = buildMappedFormData(editFormData);
       await updateOrganizationMutation.mutateAsync({
@@ -1258,7 +1271,11 @@ function MijnOrganizationPageContent() {
       toast.custom(() => <SuccessToast message="Organisatiegegevens opgeslagen" />, {
         duration: SAVE_TOAST_DURATION_MS,
       });
-    } catch {
+    } catch (err: unknown) {
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     }
   };

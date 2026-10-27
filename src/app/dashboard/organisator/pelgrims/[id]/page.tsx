@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE, formatMobileE164 } from '@/lib/constants/country-codes';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
@@ -58,6 +59,7 @@ import {
   useUpdatePilgrimUserStatus,
 } from '@/hooks/queries/usePilgrims';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import PilgrimVisasSection from './PilgrimVisasSection';
 
@@ -2611,6 +2613,14 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const isResendingPassportLink = resendPassportUpdateLinkMutation.isPending;
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: { editingSection, editData },
+    restore: (draft) => {
+      setEditingSection(draft.editingSection);
+      setEditData(draft.editData);
+    },
+    isDirty: editingSection !== null,
+  });
 
   // Seed the edit buffer once from the first successful load (does not clobber
   // in-progress edits on later background refetches).
@@ -2643,6 +2653,9 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     if (!pilgrim) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
 
     try {
       const updateData = { ...editData };
@@ -2651,6 +2664,10 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
       setEditingSection(null);
     } catch (err: unknown) {
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
     }
   };

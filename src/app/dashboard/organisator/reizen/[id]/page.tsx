@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -74,6 +75,7 @@ import {
   useTripSchedule,
 } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -689,6 +691,14 @@ function TripDetailContent() {
   };
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: { editingSection, editData },
+    restore: (draft) => {
+      setEditingSection(draft.editingSection);
+      setEditData(draft.editData);
+    },
+    isDirty: editingSection !== null,
+  });
 
   // Organization slug — no matching query hook, kept as a direct read.
   useEffect(() => {
@@ -2111,6 +2121,9 @@ function TripDetailContent() {
     if (!trip || !editingSection) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
 
     try {
       const sectionSaveHandlers: Record<string, () => Promise<void>> = {
@@ -2131,6 +2144,10 @@ function TripDetailContent() {
       setDeletedAccommodationIds([]);
       setError(null);
     } catch (err: unknown) {
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       const errorMessage =
         err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan';
       setError(errorMessage);
