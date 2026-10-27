@@ -11,6 +11,7 @@ import { createAuthUser } from '@/lib/auth/auth-admin';
 import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { describeMollieConnectReason } from '@/lib/utils/mollie-connect-error-copy';
 import {
   type OrganizationEmailErrors,
   validateOrganizationEmails,
@@ -667,6 +668,7 @@ interface SubscriptionPlanSectionProps {
   stripeConnecting: boolean;
   onConnectStripe: () => void;
   onMollieChanged: () => void;
+  mollieConnectError: string | null;
   setPageError: (message: string | null) => void;
 }
 
@@ -678,6 +680,7 @@ function SubscriptionPlanSection({
   stripeConnecting,
   onConnectStripe,
   onMollieChanged,
+  mollieConnectError,
   setPageError,
 }: SubscriptionPlanSectionProps) {
   const plan = subscriptionPlan ?? null;
@@ -718,6 +721,7 @@ function SubscriptionPlanSection({
               organization={organization}
               accessTokenProvider={getSessionToken}
               onChanged={onMollieChanged}
+              connectError={mollieConnectError}
               setPageError={setPageError}
             />
           </>
@@ -1029,12 +1033,6 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
   return data.url ?? null;
 }
 
-// Only the route's own short codes are echoed on the page; anything else in
-// the query string is shown as 'onbekend'.
-function mollieErrorReason(reason: string | null): string {
-  return reason && /^[a-z_-]{1,32}$/.test(reason) ? reason : 'onbekend';
-}
-
 // --- Main content component ---
 
 function MijnOrganizationPageContent() {
@@ -1072,6 +1070,7 @@ function MijnOrganizationPageContent() {
 
   const [pageError, setPageError] = useState<string | null>(null);
 
+  const [mollieConnectError, setMollieConnectError] = useState<string | null>(null);
   const [stripeConnecting, setStripeConnecting] = useState(false);
   const [stripeAuthorizing, setStripeAuthorizing] = useState(false);
 
@@ -1180,11 +1179,10 @@ function MijnOrganizationPageContent() {
       return;
     }
     if (mollieResult === 'connected') {
+      setMollieConnectError(null);
       void invalidateOrganization();
     } else if (mollieResult === 'error') {
-      setPageError(
-        `Koppelen met Mollie is mislukt (${mollieErrorReason(searchParams.get('reason'))})`,
-      );
+      setMollieConnectError(describeMollieConnectReason(searchParams.get('reason')));
     }
     router.replace('/dashboard/organisator/mijn-organisatie');
   }, [searchParams, router, invalidateOrganization]);
@@ -1432,6 +1430,7 @@ function MijnOrganizationPageContent() {
               stripeConnecting={stripeConnecting}
               onConnectStripe={handleConnectStripe}
               onMollieChanged={() => void invalidateOrganization()}
+              mollieConnectError={mollieConnectError}
               setPageError={setPageError}
             />
 
