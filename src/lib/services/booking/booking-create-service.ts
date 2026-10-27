@@ -1,4 +1,5 @@
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { BookingRefusalError, BookingRpcError, BookingValidationError } from './booking-errors';
@@ -763,16 +764,15 @@ async function createCashPaymentAlertIfNeeded(input: CashAlertInput): Promise<vo
   }
 
   const supabase = getSupabaseAdmin();
-  await supabase.from('org_alerts').insert({
-    organization_id: input.organizationId,
-    trip_id: input.tripId,
-    booking_id: input.bookingId,
+  await raiseOrgAlert(supabase, {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
     category: 'financial',
     urgency: 'medium',
     title: 'Contante boeking verificatie',
     message: `Nieuwe boeking #${input.bookingNumber} geplaatst met 'Contant betalen'. Verifieer betaling.`,
-    action_link: `/dashboard/organisator/boekingen/${input.bookingId}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/boekingen/${input.bookingId}`,
   });
 }
 
