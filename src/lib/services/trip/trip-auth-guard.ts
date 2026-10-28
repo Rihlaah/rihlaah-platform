@@ -24,6 +24,8 @@ export interface AuthenticatedUser {
    * org grant (card #281), whose users.id must never land on org data.
    */
   actorId: string | null;
+  /** True when an admin acts as an organizer through an org grant (card #281). */
+  actingAsAdmin?: boolean;
 }
 
 export interface AuthGuardResult {
@@ -222,7 +224,11 @@ function toAuthenticatedUser(
 }
 
 function toActingAuthenticatedUser(authUserId: string, actingUser: ActingUser): AuthenticatedUser {
-  return { ...toAuthenticatedUser(authUserId, actingUser), actorId: actingUser.actorId };
+  return {
+    ...toAuthenticatedUser(authUserId, actingUser),
+    actorId: actingUser.actorId,
+    actingAsAdmin: true,
+  };
 }
 
 /**

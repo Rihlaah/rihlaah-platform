@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
@@ -11,6 +13,7 @@ import {
   authorizeStripeConnect,
   StripeConnectError,
 } from '@/lib/services/stripe/stripe-connect-service';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import type { NextRequest } from 'next/server';
 
@@ -64,7 +67,7 @@ export async function POST(req: NextRequest) {
     }
     if (error instanceof StripeConnectError) {
       return reportIfUnhandled(
-        NextResponse.json({ error: error.message }, { status: error.statusCode }),
+        NextResponse.json({ code: error.code, error: error.message }, { status: error.statusCode }),
       );
     }
     return reportIfUnhandled(
@@ -73,5 +76,47 @@ export async function POST(req: NextRequest) {
         context: 'stripe-connect-authorize',
       }),
     );
+  }
+}
+
+// Stripe's OAuth redirect lands here as a browser navigation (GET ?code=...).
+// Every outcome is a redirect back to Mijn organisatie: a refused or made-up
+// code becomes ?stripe_error=oauth_failed, never a 500 page.
+const MIJN_ORGANISATIE_PATH = '/dashboard/organisator/mijn-organisatie';
+const HTTP_FOUND = 302;
+
+function redirectToDashboard(req: NextRequest, query: string): NextResponse {
+  const base = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
+  return NextResponse.redirect(`${base}${MIJN_ORGANISATIE_PATH}?${query}`, HTTP_FOUND);
+}
+
+async function resolveCookieOrganizationId(): Promise<string | null> {
+  const client = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  if (!user) {
+    return null;
+  }
+  const caller = await resolveOrganizerCaller(client, user.id);
+  return caller && canActAsOrganizer(caller.roles) ? caller.organizationId : null;
+}
+
+async function connectFromCallback(req: NextRequest): Promise<string> {
+  const organizationId = await resolveCookieOrganizationId();
+  if (!organizationId) {
+    return 'stripe_error=session';
+  }
+  const code = req.nextUrl.searchParams.get('code') ?? '';
+  await authorizeStripeConnect({ code, organizationId });
+  return 'stripe_connect=success';
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    return redirectToDashboard(req, await connectFromCallback(req));
+  } catch (error) {
+    console.error('[stripe-connect/authorize] callback failed', error);
+    return redirectToDashboard(req, 'stripe_error=oauth_failed');
   }
 }

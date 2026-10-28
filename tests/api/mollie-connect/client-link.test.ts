@@ -131,4 +131,29 @@ describe('POST /api/organizer/mollie-connect/client-link', () => {
 
     expect(res.status).toBe(503);
   });
+
+  it('answers 400 with a Dutch message when Mollie refuses the request, and logs the body', async () => {
+    const body = { status: 422, title: 'Unprocessable Entity', detail: 'bad name', field: 'name' };
+    stubMollieFetch({ [`POST ${CLIENT_LINKS_URL}`]: () => jsonResponse(422, body) });
+
+    const res = await callRoute();
+
+    expect(res.status).toBe(400);
+    const answer = (await res.json()) as { code: string; error: string };
+    expect(answer.error).toContain('Mollie kon het account niet aanmaken');
+    expect(JSON.stringify(answer)).not.toContain('bad name');
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('Mollie answered 422'),
+      expect.stringContaining('bad name'),
+    );
+  });
+
+  it('answers 409 with a Dutch message when Mollie rejects the partner token', async () => {
+    stubMollieFetch({ [`POST ${CLIENT_LINKS_URL}`]: () => jsonResponse(401, {}) });
+
+    const res = await callRoute();
+
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toContain('niet mogelijk');
+  });
 });

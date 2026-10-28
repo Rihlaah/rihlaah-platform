@@ -1,7 +1,11 @@
 import { sendAlert } from '@/lib/monitoring/alert';
 import { mollieFetch } from '@/lib/services/payments/mollie/client';
 import { clearMollieTokenCache, getMollieAccessToken } from '@/lib/services/payments/mollie/token';
-import { MollieDisconnectedError } from '@/lib/services/payments/types';
+import {
+  MollieAuthError,
+  MollieDisconnectedError,
+  MollieValidationError,
+} from '@/lib/services/payments/types';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -36,6 +40,12 @@ import type { MollieOnboardingStatus } from '@/lib/types';
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
+const HTTP_BAD_REQUEST = 400;
+
+export const CLIENT_LINK_REFUSED_MESSAGE =
+  'Mollie kon het account niet aanmaken met deze gegevens. Controleer de bedrijfsgegevens of koppel een bestaand Mollie-account.';
+export const CLIENT_LINK_UNAVAILABLE_MESSAGE =
+  'Een Mollie-account aanmaken is op dit moment niet mogelijk. Koppel een bestaand Mollie-account of neem contact op met Rihlaah.';
 
 export interface MollieConnectCaller {
   organizationId: string;
@@ -107,17 +117,43 @@ function buildClientLinkRequest(owner: ClientLinkOwner, organization: ConnectOrg
   };
 }
 
-async function createClientLink(partnerToken: string, body: unknown): Promise<string> {
-  const link = await mollieFetch<ClientLinkResponse>('/v2/client-links', {
-    token: partnerToken,
-    method: 'POST',
-    body,
-  });
-  const href = link._links?.clientLink?.href;
-  if (!href) {
-    throw new Error('Mollie client link response has no clientLink href');
+// Logs what Mollie answered to a refused request. Server-side only: the
+// organiser never sees Mollie's status, title or detail.
+async function loggingFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const response = await fetch(input, init);
+  if (!response.ok) {
+    const body = await response.clone().text();
+    console.error(`[mollie-connect/client-link] Mollie answered ${response.status}`, body);
   }
-  return href;
+  return response;
+}
+
+function toClientLinkConnectError(error: unknown): unknown {
+  if (error instanceof MollieValidationError) {
+    return new MollieConnectError(CLIENT_LINK_REFUSED_MESSAGE, HTTP_BAD_REQUEST);
+  }
+  if (error instanceof MollieAuthError) {
+    return new MollieConnectError(CLIENT_LINK_UNAVAILABLE_MESSAGE, HTTP_CONFLICT);
+  }
+  return error;
+}
+
+async function createClientLink(partnerToken: string, body: unknown): Promise<string> {
+  try {
+    const link = await mollieFetch<ClientLinkResponse>('/v2/client-links', {
+      token: partnerToken,
+      method: 'POST',
+      body,
+      fetchImpl: loggingFetch,
+    });
+    const href = link._links?.clientLink?.href;
+    if (!href) {
+      throw new Error('Mollie client link response has no clientLink href');
+    }
+    return href;
+  } catch (error) {
+    throw toClientLinkConnectError(error);
+  }
 }
 
 export async function startClientLinkConnect(
