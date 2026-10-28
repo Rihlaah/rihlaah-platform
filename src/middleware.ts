@@ -8,6 +8,12 @@ import {
   type PlatformAccessDenialReason,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
+import { isBrowserCallbackPath, POST_LOGIN_QUERY_PARAM } from '@/lib/auth/post-login-path';
+import {
+  isUnreachableError,
+  SERVER_UNREACHABLE_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+} from '@/lib/auth/session-guard';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 
@@ -115,11 +121,48 @@ function createLoginRedirect(request: NextRequest, params?: Record<string, strin
   return NextResponse.redirect(url);
 }
 
-function handleUnauthenticated(request: NextRequest) {
+function handleAuthServerUnreachable(request: NextRequest) {
+  const headers = { 'Retry-After': '5' };
   if (request.nextUrl.pathname.startsWith('/api/')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json(
+      { code: 'SERVER_UNREACHABLE', error: SERVER_UNREACHABLE_MESSAGE },
+      { status: 503, headers },
+    );
   }
-  return createLoginRedirect(request);
+  const page = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Server niet bereikbaar</title></head><body><p>${SERVER_UNREACHABLE_MESSAGE}</p><p><a href="${request.nextUrl.pathname}">Opnieuw proberen</a></p></body></html>`;
+  return new NextResponse(page, {
+    status: 503,
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+// A Mollie/Stripe redirect that arrives without a session: go to the login
+// and land on Mijn organisatie afterwards, with the reason the connect failed.
+// The one-shot `code`/`state` of the provider are dropped, not forwarded.
+function createCallbackLoginRedirect(request: NextRequest) {
+  const isMollie = request.nextUrl.pathname.includes('/mollie-connect/');
+  const failure = isMollie ? 'mollie=error&reason=user' : 'stripe_error=session';
+  const url = request.nextUrl.clone();
+  url.pathname = '/login';
+  url.search = '';
+  url.searchParams.set(
+    POST_LOGIN_QUERY_PARAM,
+    `/dashboard/organisator/mijn-organisatie?${failure}`,
+  );
+  return NextResponse.redirect(url);
+}
+
+function handleUnauthenticated(request: NextRequest) {
+  if (isBrowserCallbackPath(request.nextUrl.pathname, request.method)) {
+    return createCallbackLoginRedirect(request);
+  }
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json(
+      { code: 'SESSION_EXPIRED', error: SESSION_EXPIRED_MESSAGE },
+      { status: 401 },
+    );
+  }
+  return createLoginRedirect(request, { next: request.nextUrl.pathname });
 }
 
 function normalizeRoleField(role: string | string[] | null): string[] {
@@ -311,7 +354,11 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (!user && isUnreachableError(authError)) {
+    return handleAuthServerUnreachable(request);
+  }
   if (!user) {
     return handleUnauthenticated(request);
   }

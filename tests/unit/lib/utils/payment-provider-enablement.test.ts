@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   filterMethodsForProcessor,
@@ -55,6 +55,12 @@ describe('payment provider enablement', () => {
 
 // Card #307: Mollie organizations only offer methods Mollie has activated.
 describe('filterMethodsForProcessor', () => {
+  const STRIPE_ACCOUNT = { stripe_account_id: 'acct_1', stripe_charges_enabled: true };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   const ALL_ENABLED = {
     ideal: true,
     bancontact: true,
@@ -111,7 +117,8 @@ describe('filterMethodsForProcessor', () => {
     expect(isCashEnabled(filtered!)).toBe(true);
   });
 
-  it('offers no online method when Mollie reports no activated method', () => {
+  it('offers no online method in live mode when Mollie reports no activated method', () => {
+    vi.stubEnv('MOLLIE_MODE', 'live');
     const filtered = filterMethodsForProcessor(ALL_ENABLED, {
       payment_processor: 'mollie',
       mollie_profile_id: 'pfl_main',
@@ -121,6 +128,31 @@ describe('filterMethodsForProcessor', () => {
     expect(isIdealEnabled(filtered!)).toBe(false);
     expect(isBancontactEnabled(filtered!)).toBe(false);
     expect(isCreditCardEnabled(filtered!)).toBe(false);
+    expect(isCashEnabled(filtered!)).toBe(true);
+  });
+
+  // Card #297: the same rule as checkout -- in test mode only the connection counts.
+  it('keeps the configured methods in Mollie test mode without activated methods', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
+      mollie_methods: {},
+    });
+
+    expect(isIdealEnabled(filtered!)).toBe(true);
+    expect(isCreditCardEnabled(filtered!)).toBe(true);
+  });
+
+  it('offers no online method in live mode when the Mollie account cannot receive payments', () => {
+    vi.stubEnv('MOLLIE_MODE', 'live');
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'mollie',
+      mollie_profile_id: 'pfl_main',
+      mollie_can_receive_payments: false,
+      mollie_methods: { ideal: 'activated' },
+    });
+
+    expect(isIdealEnabled(filtered!)).toBe(false);
     expect(isCashEnabled(filtered!)).toBe(true);
   });
 
@@ -141,7 +173,7 @@ describe('filterMethodsForProcessor', () => {
   it('collapses a Stripe org online methods into one generic online option', () => {
     const filtered = filterMethodsForProcessor(
       { ...ALL_ENABLED, cash: true },
-      { payment_processor: 'stripe' },
+      { payment_processor: 'stripe', ...STRIPE_ACCOUNT },
     );
 
     expect(isOnlineEnabled(filtered!)).toBe(true);
@@ -152,13 +184,45 @@ describe('filterMethodsForProcessor', () => {
   });
 
   it('offers no online option to a Stripe org that configured no online method', () => {
-    const filtered = filterMethodsForProcessor({ cash: true }, { payment_processor: 'stripe' });
+    const filtered = filterMethodsForProcessor(
+      { cash: true },
+      { payment_processor: 'stripe', ...STRIPE_ACCOUNT },
+    );
 
     expect(isOnlineEnabled(filtered!)).toBe(false);
     expect(isCashEnabled(filtered!)).toBe(true);
   });
 
-  it('leaves the config untouched when the processor is unknown', () => {
+  // Card #297: the page offers exactly what booking create accepts.
+  it('offers no online option to a Stripe org without an account', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, { payment_processor: 'stripe' });
+
+    expect(isOnlineEnabled(filtered!)).toBe(false);
+    expect(isIdealEnabled(filtered!)).toBe(false);
+    expect(isCashEnabled(filtered!)).toBe(true);
+  });
+
+  it('offers no online option to a Stripe org whose charges are disabled', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'stripe',
+      stripe_account_id: 'acct_1',
+      stripe_charges_enabled: false,
+    });
+
+    expect(isOnlineEnabled(filtered!)).toBe(false);
+  });
+
+  it('keeps offering online to a Stripe org whose charges flag is not known yet', () => {
+    const filtered = filterMethodsForProcessor(ALL_ENABLED, {
+      payment_processor: 'stripe',
+      stripe_account_id: 'acct_1',
+      stripe_charges_enabled: null,
+    });
+
+    expect(isOnlineEnabled(filtered!)).toBe(true);
+  });
+
+  it('leaves the config untouched when the organization is unknown', () => {
     expect(filterMethodsForProcessor(ALL_ENABLED, null)).toBe(ALL_ENABLED);
   });
 

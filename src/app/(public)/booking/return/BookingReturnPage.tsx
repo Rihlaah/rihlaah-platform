@@ -185,6 +185,7 @@ function ProcessingView({ context, params, targets }: ProcessingViewProps) {
             paidUrl={targets.successUrl}
             failedUrl={targets.cancelUrl}
             fallbackUrl={targets.successUrl}
+            exhaustedUrl={targets.cancelUrl}
             contact={{ email: organization.email, phone: organization.phone }}
           />
         </div>

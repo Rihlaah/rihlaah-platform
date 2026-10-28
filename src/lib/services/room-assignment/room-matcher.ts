@@ -427,32 +427,19 @@ function classifyUnassignedReason(
   if (sameType.every((room) => roomHasBookingExclusivity(room))) {
     return 'BOOKING_EXCLUSIVITY_CONFLICT';
   }
-  return 'GENDER_LOCK_CONFLICT';
+  return 'NO_ROOM_FOR_GENDER';
 }
 
 function buildUnassignedReason(
   pilgrim: PilgrimForAssignment,
   rooms: RoomDefinition[],
 ): UnassignedReason {
-  const code = classifyUnassignedReason(pilgrim, rooms);
   return {
     pilgrim_id: pilgrim.id,
-    reason_code: code,
-    message: unassignedReasonMessage(code, normalizeRoomType(pilgrim.room_type_booked)),
+    reason_code: classifyUnassignedReason(pilgrim, rooms),
+    room_type: normalizeRoomType(pilgrim.room_type_booked),
+    gender: pilgrim.gender,
   };
-}
-
-function unassignedReasonMessage(code: UnassignedReasonCode, type: string): string {
-  if (code === 'NO_ROOM_OF_TYPE') {
-    return `No room of type ${type} exists in the accommodation.`;
-  }
-  if (code === 'CAPACITY_EXHAUSTED') {
-    return `All ${type} rooms are full.`;
-  }
-  if (code === 'BOOKING_EXCLUSIVITY_CONFLICT') {
-    return `All available ${type} rooms are reserved for other bookings (co-bookers).`;
-  }
-  return `No ${type} room has a compatible gender configuration.`;
 }
 
 function captureRoomGenderUpdates(rooms: RoomDefinition[]): RoomGenderUpdate[] {

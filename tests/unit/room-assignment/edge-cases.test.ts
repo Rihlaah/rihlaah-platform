@@ -132,12 +132,12 @@ describe('Edge cases', () => {
     expect(allocation.unassigned[0].reason_code).toBe('BOOKING_EXCLUSIVITY_CONFLICT');
   });
 
-  it('reports GENDER_LOCK_CONFLICT when the only available room is gender-mismatched', () => {
+  it('reports NO_ROOM_FOR_GENDER when the only available room is gender-mismatched', () => {
     const room = makeRoom({ capacity: 2, room_type: '2-persoons', gender_type: 'Female' });
     const pilgrims = makeBooking('B1', [{ gender: 'male', co_bookers_together: false }]);
     const allocation = allocateLegacy(pilgrims, [room]);
     expect(allocation.unassigned).toHaveLength(1);
-    expect(allocation.unassigned[0].reason_code).toBe('GENDER_LOCK_CONFLICT');
+    expect(allocation.unassigned[0].reason_code).toBe('NO_ROOM_FOR_GENDER');
   });
 
   it('attaches babies to their booking room without consuming a seat', () => {

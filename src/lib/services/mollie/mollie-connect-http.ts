@@ -43,7 +43,10 @@ export function mollieConnectErrorResponse(error: unknown, routeName: string): N
     return apiError(API_ERRORS.UNAUTHORIZED, HTTP_FORBIDDEN);
   }
   if (error instanceof MollieConnectError) {
-    return NextResponse.json({ error: error.message }, { status: error.statusCode });
+    return NextResponse.json(
+      { code: 'MOLLIE_CONNECT_REFUSED', error: error.message },
+      { status: error.statusCode },
+    );
   }
   if (error instanceof MollieTransientError) {
     return NextResponse.json(

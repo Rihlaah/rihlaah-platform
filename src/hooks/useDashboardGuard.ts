@@ -1,9 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { createElement, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { toast } from 'sonner';
+
 import { resolveDashboardGuardRedirect } from '@/lib/auth/dashboard-guard';
+import { SERVER_UNREACHABLE_MESSAGE } from '@/lib/auth/session-guard';
+import { ErrorToast } from '@/components/ui/ErrorToast';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
 /**
@@ -22,6 +26,14 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 export function useDashboardGuard(hasRequiredRole = true): void {
   const router = useRouter();
   const { data: user, isPending, isError } = useCurrentUser();
+
+  useEffect(() => {
+    if (isError) {
+      toast.custom(() => createElement(ErrorToast, { message: SERVER_UNREACHABLE_MESSAGE }), {
+        id: 'server-unreachable',
+      });
+    }
+  }, [isError]);
 
   useEffect(() => {
     const redirectTarget = resolveDashboardGuardRedirect({

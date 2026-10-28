@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { HeicConversionError, prepareUploadFile } from '@/lib/utils/prepare-upload-file';
+
 import StandardModal from './StandardModal';
 
 interface NoteCreateModalProps {
@@ -27,7 +29,7 @@ async function uploadFiles(files: File[]): Promise<string[]> {
   const attachmentUrls: string[] = [];
   for (const file of files) {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', await prepareUploadFile(file));
     formData.append('type', 'note-attachment');
     const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: formData });
     if (!response.ok) {
@@ -134,7 +136,7 @@ function AttachmentUploadField({
           onChange={handleChange}
           className="hidden"
           id="attachment-upload"
-          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.heic,.heif"
           multiple
         />
         <label
@@ -229,8 +231,12 @@ function useNoteCreateForm(onSave: SaveNoteCallback, onClose: () => void) {
       await buildAndSaveNote(formData, selectedFiles, onSave);
       resetForm();
       onClose();
-    } catch {
-      alert('Er is een fout opgetreden bij het opslaan van de notitie');
+    } catch (error) {
+      alert(
+        error instanceof HeicConversionError
+          ? error.message
+          : 'Er is een fout opgetreden bij het opslaan van de notitie',
+      );
     } finally {
       setSaving(false);
       setUploading(false);

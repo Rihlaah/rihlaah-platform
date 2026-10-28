@@ -1,0 +1,115 @@
+// Date and time formatting for organizer and public screens.
+//
+// Timestamps are shown in the organization's time zone. Today every
+// organization uses DEFAULT_ORGANIZATION_TIME_ZONE; every formatter takes an
+// optional `timeZone` so the zone can become an organization setting later.
+// Date-only values (YYYY-MM-DD) are calendar days, not instants: they are
+// formatted from their parts and never through `new Date('YYYY-MM-DD')`,
+// which parses as UTC midnight and shifts the day in western time zones.
+
+export const DEFAULT_ORGANIZATION_TIME_ZONE = 'Europe/Amsterdam';
+
+const DUTCH_LOCALE = 'nl-NL';
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTH_INDEX_OFFSET = 1;
+
+export type DateInput = string | Date | null | undefined;
+
+interface DateOnlyParts {
+  year: number;
+  month: number;
+  day: number;
+}
+
+export function parseDateOnly(value: DateInput): DateOnlyParts | null {
+  const match = typeof value === 'string' ? DATE_ONLY_PATTERN.exec(value) : null;
+  if (!match) {
+    return null;
+  }
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+}
+
+function toValidDate(value: DateInput): Date | null {
+  if (!value) {
+    return null;
+  }
+  const parsed = typeof value === 'string' ? new Date(value) : value;
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function dateOnlyToUtcDate(parts: DateOnlyParts): Date {
+  return new Date(Date.UTC(parts.year, parts.month - MONTH_INDEX_OFFSET, parts.day));
+}
+
+function pickPart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTypes): string {
+  return parts.find((entry) => entry.type === type)?.value ?? '';
+}
+
+// Date-only values are rendered in UTC so the stored calendar day is kept.
+function formatWithOptions(
+  value: DateInput,
+  options: Intl.DateTimeFormatOptions,
+  timeZone: string,
+): Intl.DateTimeFormatPart[] | null {
+  const dateOnly = parseDateOnly(value);
+  const instant = dateOnly ? dateOnlyToUtcDate(dateOnly) : toValidDate(value);
+  if (!instant) {
+    return null;
+  }
+  const effectiveZone = dateOnly ? 'UTC' : timeZone;
+  return new Intl.DateTimeFormat(DUTCH_LOCALE, {
+    ...options,
+    timeZone: effectiveZone,
+  }).formatToParts(instant);
+}
+
+const NUMERIC_DATE: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+};
+
+/** dd-mm-yyyy, or '' when the value is empty or invalid. */
+export function formatDateNumeric(
+  value: DateInput,
+  timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+): string {
+  const parts = formatWithOptions(value, NUMERIC_DATE, timeZone);
+  if (!parts) {
+    return '';
+  }
+  return `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
+}
+
+/** dd-mm-yyyy HH:mm in the organization's time zone, or '' when invalid. */
+export function formatDateTimeNumeric(
+  value: DateInput,
+  timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+): string {
+  const parts = formatWithOptions(
+    value,
+    { ...NUMERIC_DATE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+    timeZone,
+  );
+  if (!parts) {
+    return '';
+  }
+  const date = `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
+  return `${date} ${pickPart(parts, 'hour')}:${pickPart(parts, 'minute')}`;
+}
+
+/** "3 augustus 2026", or '' when the value is empty or invalid. */
+export function formatDateLong(
+  value: DateInput,
+  timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+): string {
+  const parts = formatWithOptions(
+    value,
+    { day: 'numeric', month: 'long', year: 'numeric' },
+    timeZone,
+  );
+  if (!parts) {
+    return '';
+  }
+  return `${pickPart(parts, 'day')} ${pickPart(parts, 'month')} ${pickPart(parts, 'year')}`;
+}

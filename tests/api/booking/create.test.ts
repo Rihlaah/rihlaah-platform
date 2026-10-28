@@ -123,23 +123,50 @@ describe('POST /api/booking/create', () => {
   });
 
   // Card #400: a second open booking for the same e-mail and trip is refused.
-  it('returns 409 with the Dutch message and creates nothing when a booking is already open', async () => {
+  // Since card #297 createBooking supersedes/refuses it itself (after its
+  // own checks); the route answers the conflict with its Dutch message.
+  it('returns 409 with the Dutch message when a booking is already open', async () => {
     const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
-    supersedeOpenBookingsMock.mockRejectedValue(
+    createBookingMock.mockRejectedValue(
       new BookingConflictError('Er staat al een boeking open voor dit e-mailadres en deze reis.'),
     );
 
     const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
 
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe(
-      'Er staat al een boeking open voor dit e-mailadres en deze reis.',
+    expect(await res.json()).toEqual({
+      code: 'CONFLICT',
+      error: 'Er staat al een boeking open voor dit e-mailadres en deze reis.',
+    });
+    expect(supersedeOpenBookingsMock).not.toHaveBeenCalled();
+  });
+
+  it('forwards expected_total_cents and currency to the service and drops a client discount amount', async () => {
+    createBookingMock.mockResolvedValue({ success: true, booking: { id: 'bk-1' } });
+
+    await callRoute(
+      { ...validBody, expected_total_cents: 250000, currency: 'eur', discount_amount: 2500 },
+      { 'x-forwarded-for': uniqueIp() },
     );
-    expect(createBookingMock).not.toHaveBeenCalled();
-    expect(supersedeOpenBookingsMock).toHaveBeenCalledWith({
-      organizationId: VALID_ORG_ID,
-      tripId: VALID_TRIP_ID,
-      email: 'fatima@example.com',
+
+    const params = createBookingMock.mock.calls[0][0];
+    expect(params).toMatchObject({ expected_total_cents: 250000, currency: 'eur' });
+    expect(params).not.toHaveProperty('discount_amount');
+  });
+
+  it('answers a refusal with its code, Dutch text and new total', async () => {
+    const { BookingRefusalError } = await import('@/lib/services/booking/booking-errors');
+    createBookingMock.mockRejectedValue(
+      new BookingRefusalError('PRICE_CHANGED', { new_total_cents: 260000 }),
+    );
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      code: 'PRICE_CHANGED',
+      error: 'De prijs van deze reis is gewijzigd. Controleer uw boeking en bevestig opnieuw.',
+      new_total_cents: 260000,
     });
   });
 
@@ -150,6 +177,7 @@ describe('POST /api/booking/create', () => {
     );
 
     expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe('VALIDATION_FAILED');
     expect(createBookingMock).not.toHaveBeenCalled();
   });
 
