@@ -14,7 +14,7 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
  * Client-side auth gate for a dashboard page.
  *
  * Every `/dashboard/**` route is already blocked server-side by
- * `src/middleware.ts`, so this is a second gate. It therefore only acts once
+ * `src/proxy.ts`, so this is a second gate. It therefore only acts once
  * `useCurrentUser` has *definitively* resolved to "no user", and it navigates
  * with `replace` — a guard decision must never become a back-stack entry, or
  * pressing Back replays it and throws a signed-in user out to /login

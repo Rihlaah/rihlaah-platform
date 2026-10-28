@@ -374,7 +374,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   return routeAuthenticatedAccount({ request, supabase, responseRef }, user.id);
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const nonce = createCspNonce();
   const contentSecurityPolicy = buildContentSecurityPolicy(nonce);
 

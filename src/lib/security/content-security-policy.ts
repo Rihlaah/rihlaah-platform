@@ -2,7 +2,7 @@
  * The Content-Security-Policy sent with every HTML response.
  *
  * This lives here rather than in `next.config.ts` because the policy carries a
- * per-request nonce, so it has to be built in `src/middleware.ts` at request
+ * per-request nonce, so it has to be built in `src/proxy.ts` at request
  * time. `next.config.ts` can only emit one fixed header value for every
  * response, which is what forced `'unsafe-inline'` before (ZAP alert 10055).
  *

@@ -6,7 +6,7 @@ American-English column/type names in the DB (`organization`, `pilgrim`,
 
 ## Tech Stack
 
-- **Next.js 15.5.18** (App Router, Turbopack) | React 19.1 | TypeScript 5
+- **Next.js 16.4.3** (App Router, Turbopack) | React 19.1 | TypeScript 5
 - **Tailwind CSS 4** | shadcn/ui (in `src/components/ui/`)
 - **Supabase** (auth, DB, storage) via `@supabase/ssr` 0.7 and
   `@supabase/auth-helpers-nextjs` 0.10
