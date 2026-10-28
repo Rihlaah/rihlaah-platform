@@ -136,6 +136,11 @@ describe('POST /api/booking/[bookingId]/checkout', () => {
 
     const eleventh = await callRoute({ payment_method: 'full' }, { 'x-forwarded-for': ip });
     expect(eleventh.status).toBe(429);
+    expect(eleventh.headers.get('Retry-After')).toBe('900');
+    expect(await eleventh.json()).toMatchObject({
+      code: 'RATE_LIMITED',
+      error: 'Te veel verzoeken. Probeer het over 900 seconden opnieuw.',
+    });
     expect(processCheckoutMock).toHaveBeenCalledTimes(REQUESTS_WITHIN_LIMIT);
   });
 });

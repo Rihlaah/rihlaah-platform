@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { HeicConversionError, prepareUploadFile } from '@/lib/utils/prepare-upload-file';
+
 import StandardModal from './StandardModal';
 
 interface NoteEditModalProps {
@@ -31,7 +33,7 @@ async function uploadFiles(files: File[]): Promise<string[]> {
   const uploadedUrls: string[] = [];
   for (const file of files) {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', await prepareUploadFile(file));
     formData.append('type', 'note-attachment');
     const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: formData });
     if (!response.ok) {
@@ -173,7 +175,7 @@ function AttachmentEditField({
           onChange={(e) => onFilesChange(e.target.files ? Array.from(e.target.files) : [])}
           className="hidden"
           id="edit-attachment-upload"
-          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.heic,.heif"
           multiple
         />
         <label
@@ -269,6 +271,19 @@ async function executeNoteSave(params: {
   params.onClose();
 }
 
+async function executeNoteSaveReportingConversion(
+  params: Parameters<typeof executeNoteSave>[0],
+): Promise<void> {
+  try {
+    await executeNoteSave(params);
+  } catch (error) {
+    if (!(error instanceof HeicConversionError)) {
+      throw error;
+    }
+    alert(error.message);
+  }
+}
+
 function useNoteEditForm(
   note: NoteEditModalProps['note'],
   onSave: NoteEditModalProps['onSave'],
@@ -290,7 +305,7 @@ function useNoteEditForm(
     setSaving(true);
     setUploading(selectedFiles.length > 0);
     try {
-      await executeNoteSave({
+      await executeNoteSaveReportingConversion({
         note,
         formData,
         selectedFiles,

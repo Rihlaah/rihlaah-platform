@@ -24,9 +24,10 @@ const CONNECTED = {
   mollie_organization_name: 'Umrah Travel BV',
 } as const;
 
-function renderSection(organization: Organization) {
+function renderSection(organization: Organization, connectError: string | null = null) {
   const props = {
     organization,
+    connectError,
     accessTokenProvider: vi.fn(async () => 'token-1'),
     onChanged: vi.fn(),
     setPageError: vi.fn(),
@@ -46,6 +47,19 @@ afterEach(() => {
 });
 
 describe('MollieConnectSection', () => {
+  it('shows the Dutch failure sentence with an Opnieuw koppelen button that restarts the flow', async () => {
+    const fetchMock = stubFetch({ url: 'https://my.mollie.com/oauth2/authorize?x=1' });
+    renderSection(buildOrganization(), 'Je hebt de koppeling in Mollie geweigerd.');
+
+    expect(screen.getByTestId('mollie-connect-error')).toHaveTextContent(
+      'Je hebt de koppeling in Mollie geweigerd.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw koppelen' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('authorize-url');
+  });
+
   it('offers both connect buttons when not connected', () => {
     renderSection(buildOrganization());
 

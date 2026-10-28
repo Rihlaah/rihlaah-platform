@@ -38,7 +38,7 @@ function pulled(normalized: NormalizedPaymentStatus, stale?: true): PaymentStatu
 
 const mollieRow = { amount: 500, stripe_status: 'initiated' };
 
-describe('resolvePublicPaymentView — Stripe (unchanged)', () => {
+describe('resolvePublicPaymentView — Stripe', () => {
   it('shows the cancelled view for a cancelled booking, whatever the URL says', () => {
     const cancelled = { booking_status: 'cancelled', payment_status: 'unpaid' };
     expect(resolvePublicPaymentView(input({ booking: cancelled }))).toBe('cancelled');
@@ -60,16 +60,30 @@ describe('resolvePublicPaymentView — Stripe (unchanged)', () => {
     expect(resolvePublicPaymentView(input({ outstandingBalance: 200 }))).toBe('overpaid');
   });
 
+  // Card #445: the URL alone never shows the thank-you page.
   it.each([{ status: 'success' }, { redirect_status: 'succeeded' }])(
-    'trusts the Stripe success hint %o',
+    'does not trust the Stripe success hint %o for an unpaid row',
     (searchParams) => {
-      expect(resolvePublicPaymentView(input({ searchParams }))).toBe('success');
-      // Right after paying the balance is 0, but the thank-you page wins.
-      expect(resolvePublicPaymentView(input({ searchParams, outstandingBalance: 0 }))).toBe(
-        'success',
-      );
+      expect(resolvePublicPaymentView(input({ searchParams }))).toBe('form');
+      expect(resolvePublicPaymentFormNotice(input({ searchParams }))).toBe('processing');
     },
   );
+
+  it('shows the thank-you after a Stripe return once the row is paid', () => {
+    const paidRow = { amount: 500, stripe_status: 'paid' };
+    const searchParams = { status: 'success' };
+    // Right after paying the balance is 0, but the thank-you page wins.
+    expect(
+      resolvePublicPaymentView(input({ payment: paidRow, searchParams, outstandingBalance: 0 })),
+    ).toBe('success');
+  });
+
+  it('shows the failed notice where the polling ends without a payment', () => {
+    expect(resolvePublicPaymentView(input({ searchParams: { status: 'failed' } }))).toBe('form');
+    expect(resolvePublicPaymentFormNotice(input({ searchParams: { status: 'failed' } }))).toBe(
+      'failed',
+    );
+  });
 
   it('shows success when the row is paid or succeeded', () => {
     for (const stripeStatus of ['paid', 'succeeded']) {
@@ -180,5 +194,29 @@ describe('resolvePublicPaymentFormNotice', () => {
         input({ searchParams: returned, pulledStatus: { kind: 'not_found' } }),
       ),
     ).toBeNull();
+  });
+});
+
+// Card #297: webhook-stripe marks an abandoned Checkout row 'expired'
+// (checkout.session.expired) and payment-checkout resets it to 'initiated' for
+// a new session. The pay link stays payable: same as 'initiated'/'pending'.
+describe('an expired Checkout row', () => {
+  const expiredRow = { amount: 500, stripe_status: 'expired' };
+
+  it.each(['initiated', 'pending', 'expired'])('shows the pay form for a %s row', (status) => {
+    expect(
+      resolvePublicPaymentView(input({ payment: { amount: 500, stripe_status: status } })),
+    ).toBe('form');
+  });
+
+  it('shows no failed or processing notice without a processor return', () => {
+    expect(resolvePublicPaymentFormNotice(input({ payment: expiredRow }))).toBeNull();
+  });
+
+  it('never shows success for an expired row, even after a Stripe success return', () => {
+    const returned = { status: 'success' };
+    expect(resolvePublicPaymentView(input({ searchParams: returned, payment: expiredRow }))).toBe(
+      'form',
+    );
   });
 });

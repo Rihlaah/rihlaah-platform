@@ -588,6 +588,26 @@ function parseRoomSelection(rawValue: string | RoomSelectionItem[] | null): Room
   }
 }
 
+// room_type_counts has no trip_id: rooms belong to an accommodation, and the
+// accommodation to a trip. Filtering on trip_id answered a 400.
+async function fetchRoomTypesForTrips(
+  tripIds: string[],
+): Promise<{ id: string; room_type: string }[]> {
+  const { data: accommodations } = await supabase
+    .from('trip_accommodations')
+    .select('id')
+    .in('trip_id', tripIds);
+  const accommodationIds = (accommodations ?? []).map((accommodation) => accommodation.id);
+  if (accommodationIds.length === 0) {
+    return [];
+  }
+  const { data } = await supabase
+    .from('room_type_counts')
+    .select('id, room_type')
+    .in('accommodation_id', accommodationIds);
+  return data ?? [];
+}
+
 function resolveRoomName(item: RoomSelectionItem, roomMapping: Record<string, string>): string {
   if (item.room_type_count_id && roomMapping[item.room_type_count_id]) {
     return roomMapping[item.room_type_count_id];
@@ -996,11 +1016,7 @@ export default function BookingAnalyticsPage() {
       let roomData: { id: string; room_type: string }[] | null = null;
 
       if (tripIdsToFetch.length > 0) {
-        const { data } = await supabase
-          .from('room_type_counts')
-          .select('id, room_type')
-          .in('trip_id', tripIdsToFetch);
-        roomData = data;
+        roomData = await fetchRoomTypesForTrips(tripIdsToFetch);
       }
 
       const { data: settingsData } = await supabase

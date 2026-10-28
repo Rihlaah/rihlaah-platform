@@ -1,5 +1,6 @@
-import { tripService } from '@/lib/database';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import { isTripArchivedById } from './trip-archive-guard';
 
 export interface UpdateActivityInput {
   date: string;
@@ -93,8 +94,7 @@ export async function updateActivity(params: {
 }): Promise<ActivityRecord> {
   const { tripId, activityId, input } = params;
 
-  const isArchived = await tripService.isArchived(tripId);
-  if (isArchived) {
+  if (await isTripArchivedById(tripId)) {
     throw new Error('TRIP_ARCHIVED');
   }
 
@@ -115,8 +115,7 @@ export async function deleteActivity(params: {
 }): Promise<void> {
   const { tripId, activityId } = params;
 
-  const isArchived = await tripService.isArchived(tripId);
-  if (isArchived) {
+  if (await isTripArchivedById(tripId)) {
     throw new Error('TRIP_ARCHIVED');
   }
 

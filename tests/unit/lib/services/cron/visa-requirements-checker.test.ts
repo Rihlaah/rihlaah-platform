@@ -17,7 +17,11 @@ let existingAlerts = new Map<string, ExistingAlertFixture>();
 let failingPilgrimIds = new Set<string>();
 let boardCalls: [string, ...unknown[]][] = [];
 
-const insertMock = vi.fn(async (_payload: Record<string, unknown>) => ({ error: null }));
+// Card #297 (PLAT-225): alerts are raised through rpc_raise_org_alert.
+const raiseAlertMock = vi.fn(async (_procedure: string, _args: Record<string, unknown>) => ({
+  data: 'alert-new',
+  error: null,
+}));
 const updateMock = vi.fn((_payload: Record<string, unknown>, _id: string) => undefined);
 
 function alertKey(tripId: string, pilgrimId: string): string {
@@ -77,12 +81,12 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table === 'org_alerts') {
         return {
           select: () => alertsSelectChain(),
-          insert: insertMock,
           update: alertsUpdateChain,
         };
       }
       throw new Error(`Unexpected table: ${table}`);
     },
+    rpc: raiseAlertMock,
   }),
 }));
 
@@ -143,7 +147,7 @@ async function runChecker() {
 }
 
 function insertedMessage(): string {
-  return (insertMock.mock.calls[0][0] as { message: string }).message;
+  return (raiseAlertMock.mock.calls[0][1] as { p_message: string }).p_message;
 }
 
 beforeEach(() => {
@@ -154,7 +158,7 @@ beforeEach(() => {
   existingAlerts = new Map();
   failingPilgrimIds = new Set();
   boardCalls = [];
-  insertMock.mockClear();
+  raiseAlertMock.mockClear();
   updateMock.mockClear();
 });
 
@@ -247,7 +251,7 @@ describe('alert message per board state', () => {
     const result = await runChecker();
 
     expect(result.alertsCreated).toBe(0);
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(raiseAlertMock).not.toHaveBeenCalled();
   });
 });
 
@@ -257,16 +261,16 @@ describe('alert insert payload', () => {
 
     await runChecker();
 
-    expect(insertMock).toHaveBeenCalledWith({
-      organization_id: 'org-42',
-      trip_id: 'trip-1',
-      pilgrim_id: 'pilgrim-1',
-      category: 'documentation',
-      urgency: 'high',
-      title: 'Visum ontbreekt of ongeldig',
-      message: `${PREFIX}Visum nog niet aangevraagd.`,
-      action_link: TRIP_ACTION_LINK,
-      is_resolved: false,
+    expect(raiseAlertMock).toHaveBeenCalledWith('rpc_raise_org_alert', {
+      p_organization_id: 'org-42',
+      p_trip_id: 'trip-1',
+      p_booking_id: null,
+      p_pilgrim_id: 'pilgrim-1',
+      p_category: 'documentation',
+      p_urgency: 'high',
+      p_title: 'Visum ontbreekt of ongeldig',
+      p_message: `${PREFIX}Visum nog niet aangevraagd.`,
+      p_action_link: TRIP_ACTION_LINK,
     });
   });
 });
@@ -280,7 +284,7 @@ describe('deduplication and refresh', () => {
     const result = await runChecker();
 
     expect(result.alertsSkipped).toBe(1);
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(raiseAlertMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
   });
 
@@ -293,7 +297,7 @@ describe('deduplication and refresh', () => {
 
     expect(result.alertsUpdated).toBe(1);
     expect(result.alertsCreated).toBe(0);
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(raiseAlertMock).not.toHaveBeenCalled();
     expect(updateMock).toHaveBeenCalledWith(
       { message: `${PREFIX}Visum afgewezen.`, action_link: TRIP_ACTION_LINK },
       'alert-pilgrim-1',
@@ -352,7 +356,7 @@ describe('auto-resolve', () => {
 
     expect(result.alertsResolved).toBe(0);
     expect(updateMock).not.toHaveBeenCalled();
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(raiseAlertMock).not.toHaveBeenCalled();
   });
 });
 
@@ -365,7 +369,7 @@ describe('resilience and counters', () => {
 
     expect(result.success).toBe(true);
     expect(result.alertsCreated).toBe(1);
-    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(raiseAlertMock).toHaveBeenCalledTimes(1);
   });
 
   it('reports counters that add up over the checked rows', async () => {

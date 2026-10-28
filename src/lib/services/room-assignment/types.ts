@@ -38,15 +38,17 @@ export interface AssignmentResult {
 }
 
 export type UnassignedReasonCode =
-  | 'NO_ROOM_OF_TYPE'
-  | 'GENDER_LOCK_CONFLICT'
-  | 'BOOKING_EXCLUSIVITY_CONFLICT'
-  | 'CAPACITY_EXHAUSTED';
+  'NO_ROOM_OF_TYPE' | 'NO_ROOM_FOR_GENDER' | 'BOOKING_EXCLUSIVITY_CONFLICT' | 'CAPACITY_EXHAUSTED';
 
+/**
+ * Why the matcher left a pilgrim unplaced: a stable code plus the parameters
+ * the Dutch sentence needs (see `unplaced-reasons.ts`). No display text here.
+ */
 export interface UnassignedReason {
   pilgrim_id: string;
   reason_code: UnassignedReasonCode;
-  message: string;
+  room_type: string;
+  gender: Gender;
 }
 
 export interface RoomGenderUpdate {

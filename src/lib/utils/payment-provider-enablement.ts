@@ -1,3 +1,7 @@
+import { isOnlinePaymentAvailable } from '@/lib/services/payment/online-payment-availability';
+
+import type { OnlinePaymentOrganization } from '@/lib/services/payment/online-payment-availability';
+
 // Which payment methods a trip/org's `payment_providers` config enables.
 // The config keys are whatever the organizer's settings UI persisted over
 // time, so every synonym is accepted here.
@@ -60,14 +64,12 @@ export function isCashEnabled(providers: PaymentProviders): boolean {
 // synonym key; methods Mollie reports nothing about stay as configured, and
 // cash never goes through a processor so it is never touched.
 //
-// G28 U-10: an organization that is not connected (no profile id, e.g. after
-// "Ontkoppelen") or has no activated method at all cannot take any online
-// payment, so every online method is switched off.
-export interface ProcessorMethodSettings {
-  payment_processor?: string | null;
-  mollie_profile_id?: string | null;
-  mollie_methods?: Record<string, string> | null;
-}
+// G28 U-10 / card #297: an organization that cannot take online payments at
+// all (isOnlinePaymentAvailable: no Stripe account or charges disabled; Mollie
+// not connected, or in live mode unable to receive payments or without an
+// activated method) offers no online method, so the page never shows what
+// booking create would refuse with PAYMENT_PROVIDER_NOT_CONNECTED.
+export type ProcessorMethodSettings = OnlinePaymentOrganization;
 
 const ONLINE_METHOD_SYNONYMS: Record<string, string[]> = {
   ideal: ['ideal', 'IDEAL', 'ideal_payment'],
@@ -81,22 +83,19 @@ const ONLINE_METHOD_SYNONYMS: Record<string, string[]> = {
   ],
 };
 
-const MOLLIE_ONLINE_METHODS = Object.keys(ONLINE_METHOD_SYNONYMS);
+const ALL_ONLINE_METHOD_KEYS = [...Object.values(ONLINE_METHOD_SYNONYMS).flat(), 'online'];
 
-function canTakeMolliePayments(organization: ProcessorMethodSettings): boolean {
-  const mollieMethods = organization.mollie_methods ?? {};
-  return (
-    Boolean(organization.mollie_profile_id) &&
-    MOLLIE_ONLINE_METHODS.some((method) => mollieMethods[method] === 'activated')
-  );
+function switchOffOnlineMethods(providers: PaymentProviders): PaymentProviders {
+  const filtered: PaymentProviders = { ...providers };
+  for (const key of ALL_ONLINE_METHOD_KEYS) {
+    filtered[key] = false;
+  }
+  return filtered;
 }
 
 function inactiveMollieMethods(organization: ProcessorMethodSettings): string[] {
-  if (!canTakeMolliePayments(organization)) {
-    return MOLLIE_ONLINE_METHODS;
-  }
   const mollieMethods = organization.mollie_methods ?? {};
-  return MOLLIE_ONLINE_METHODS.filter(
+  return Object.keys(ONLINE_METHOD_SYNONYMS).filter(
     (method) => mollieMethods[method] !== undefined && mollieMethods[method] !== 'activated',
   );
 }
@@ -134,13 +133,16 @@ export function filterMethodsForProcessor(
   providers: PaymentProviders | null | undefined,
   organization: ProcessorMethodSettings | null | undefined,
 ): PaymentProviders | null | undefined {
-  if (!providers) {
+  if (!providers || !organization) {
     return providers;
   }
-  if (organization?.payment_processor === 'mollie') {
+  if (!isOnlinePaymentAvailable(organization)) {
+    return switchOffOnlineMethods(providers);
+  }
+  if (organization.payment_processor === 'mollie') {
     return restrictToActivatedMollieMethods(providers, organization);
   }
-  if (organization?.payment_processor === 'stripe') {
+  if (organization.payment_processor === 'stripe') {
     return collapseToOnlineOption(providers);
   }
   return providers;
