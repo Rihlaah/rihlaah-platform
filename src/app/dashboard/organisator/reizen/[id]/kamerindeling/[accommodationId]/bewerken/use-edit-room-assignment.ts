@@ -718,9 +718,10 @@ function usePilgrimHandlers(
     trip: ReturnType<typeof useTripLoader>['trip'];
     user: ReturnType<typeof useAuthUser>;
     invalidateRoomCaches: () => void;
+    setError: Dispatch<SetStateAction<string | null>>;
   },
 ) {
-  const { trip, user, invalidateRoomCaches } = deps;
+  const { trip, user, invalidateRoomCaches, setError } = deps;
   const pilgrimRead = useMemo(
     () => ({
       trip,
@@ -736,7 +737,7 @@ function usePilgrimHandlers(
       setRoomAvailability: roomData.setRoomAvailability,
       setUnassignedPilgrims: roomData.setUnassignedPilgrims,
       setSelectedRoom: roomData.setSelectedRoom,
-      setError: () => {},
+      setError,
       setSaving: () => {},
       loadRoomData: roomData.loadRoomData,
       invalidateRoomCaches,
@@ -747,6 +748,7 @@ function usePilgrimHandlers(
       roomData.setSelectedRoom,
       roomData.loadRoomData,
       invalidateRoomCaches,
+      setError,
     ],
   );
   return usePilgrimAssignment(pilgrimRead, pilgrimActions);
@@ -861,7 +863,6 @@ export function useEditRoomAssignment(): {
   const [searchQuery, setSearchQuery] = useState('');
 
   const invalidateRoomCaches = useInvalidateRoomCaches(accommodationId, tripId);
-
   const user = useAuthUser();
   const { trip, accommodation, roomData, roomNameResult } = useCoreData({
     tripId,
@@ -880,11 +881,13 @@ export function useEditRoomAssignment(): {
     setError,
     invalidateRoomCaches,
   });
-  const pilgrimHandlers = usePilgrimHandlers(roomData, { trip, user, invalidateRoomCaches });
-  const navigateBack = useCallback(() => {
-    router.back();
-  }, [router]);
-
+  const pilgrimHandlers = usePilgrimHandlers(roomData, {
+    trip,
+    user,
+    invalidateRoomCaches,
+    setError,
+  });
+  const navigateBack = useCallback(() => router.back(), [router]);
   return assembleResult({
     user,
     trip,
