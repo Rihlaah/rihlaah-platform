@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 
+import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { findMainBooker } from './main-booker-resolver';
@@ -31,7 +32,6 @@ async function fetchBookingForCompletion(bookingId: string): Promise<BookingWith
     .single();
 
   if (error || !data) {
-    console.error('[completionEmail] Booking fetch error:', error);
     return null;
   }
   return data as unknown as BookingWithPilgrims;
@@ -61,42 +61,22 @@ async function createCompletionToken(bookingId: string): Promise<string | null> 
   });
 
   if (error) {
-    console.error('[completionEmail] Token creation error:', error);
     return null;
   }
   return token;
 }
 
-function getAdminSecret(): string {
-  const secret = process.env.ADMIN_SECRET;
-  if (!secret) {
-    throw new Error('ADMIN_SECRET environment variable is not configured');
-  }
-  return secret;
-}
-
-async function sendCompletionEmailViaApi(params: {
+async function sendCompletionEmailViaService(params: {
   bookingId: string;
   token: string;
   organizationId: string;
 }): Promise<boolean> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-
-  const response = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-admin-secret': getAdminSecret(),
-    },
-    body: JSON.stringify(params),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    console.error('[completionEmail] Email API error:', errorData);
+  try {
+    await sendBookingConfirmation(params);
+    return true;
+  } catch {
     return false;
   }
-  return true;
 }
 
 export async function resendBookingCompletionEmail(bookingId: string): Promise<BookingEmailResult> {
@@ -123,7 +103,7 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<B
       return { success: false, message: 'Kon geen nieuwe token aanmaken' };
     }
 
-    const sent = await sendCompletionEmailViaApi({
+    const sent = await sendCompletionEmailViaService({
       bookingId: booking.id,
       token,
       organizationId: booking.organization_id,
@@ -136,7 +116,6 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<B
     revalidatePath(`/dashboard/organisator/boekingen/${bookingId}`);
     return { success: true, message: `Boekingsbevestiging gestuurd naar ${mainBooker.email}` };
   } catch (error: unknown) {
-    console.error('[completionEmail] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, message, error: message };

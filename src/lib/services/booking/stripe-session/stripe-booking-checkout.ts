@@ -1,0 +1,168 @@
+import { expireOpenStripeCheckouts } from '@/lib/services/booking/expire-open-checkout';
+import {
+  getBookingStripeClient,
+  startStripeCheckout,
+} from '@/lib/services/payments/stripe-checkout-adapter';
+
+import { CheckoutConflictError } from './checkout-conflict-error';
+import {
+  attachStripeSession,
+  discardInitiatedRow,
+  fetchInitiatedStripeSessions,
+  initiateStripePayment,
+  markStripeSessionRowExpired,
+} from './stored-stripe-sessions';
+import { decideStoredSessionAction } from './stripe-session-decision';
+
+import type { StoredStripeSessionRow } from './stored-stripe-sessions';
+import type { StoredSessionSnapshot } from './stripe-session-decision';
+import type { CheckoutResult } from '@/lib/services/booking/booking-types';
+import type { StripeCheckoutInput } from '@/lib/services/payments/stripe-checkout-adapter';
+
+// The Stripe branch of processCheckout (card #439, PLAT-140/142/146): one
+// open Checkout session per booking. A POST reuses the stored open session
+// for the same amount; any other open session of the booking is expired
+// before a new one is created and stored.
+
+const MILLISECONDS_PER_SECOND = 1000;
+const CENTS_PER_EURO = 100;
+
+export interface StripeBookingCheckoutInput extends StripeCheckoutInput {
+  bookingCreatedAt: string;
+}
+
+interface SessionContext {
+  stripeAccount: string;
+  amountCents: number;
+  nowSeconds: number;
+}
+
+export async function runStripeBookingCheckout(
+  input: StripeBookingCheckoutInput,
+): Promise<CheckoutResult> {
+  const context = buildSessionContext(input);
+  const rows = await fetchInitiatedStripeSessions(input.booking.id);
+  const reusable = await settleStoredSessions(rows, context);
+  if (reusable) {
+    return reusable;
+  }
+  await expireUnstoredSessions(input);
+  return createStoredSession(input);
+}
+
+function buildSessionContext(input: StripeBookingCheckoutInput): SessionContext {
+  return {
+    stripeAccount: input.organization.stripe_account_id ?? '',
+    amountCents: Math.round(input.paymentAmount * CENTS_PER_EURO),
+    nowSeconds: Math.floor(Date.now() / MILLISECONDS_PER_SECOND),
+  };
+}
+
+// Newest first: the first reusable session wins, every other open one is expired.
+async function settleStoredSessions(
+  rows: StoredStripeSessionRow[],
+  context: SessionContext,
+): Promise<CheckoutResult | null> {
+  let reusable: CheckoutResult | null = null;
+  for (const row of rows) {
+    const outcome = await settleStoredSession(row, context, reusable === null);
+    reusable = reusable ?? outcome;
+  }
+  return reusable;
+}
+
+async function settleStoredSession(
+  row: StoredStripeSessionRow,
+  context: SessionContext,
+  mayReuse: boolean,
+): Promise<CheckoutResult | null> {
+  const sessionId = row.stripe_checkout_session_id;
+  const snapshot = await retrieveSessionSnapshot(sessionId, context.stripeAccount);
+  const action = decideStoredSessionAction(snapshot, context, context.nowSeconds);
+  if (action === 'completed') {
+    throw new CheckoutConflictError('PAYMENT_ALREADY_COMPLETED');
+  }
+  if (action === 'reuse' && mayReuse) {
+    return { url: snapshot?.url ?? null, session_id: sessionId };
+  }
+  if (action === 'reuse' || action === 'expire') {
+    await expireStoredSession(row, context.stripeAccount);
+  }
+  if (action === 'mark_expired') {
+    await markStripeSessionRowExpired(row.id);
+  }
+  return null;
+}
+
+async function retrieveSessionSnapshot(
+  sessionId: string,
+  stripeAccount: string,
+): Promise<StoredSessionSnapshot | null> {
+  try {
+    const session = await getBookingStripeClient().checkout.sessions.retrieve(
+      sessionId,
+      {},
+      { stripeAccount },
+    );
+    return {
+      status: session.status ?? null,
+      url: session.url ?? null,
+      expiresAt: session.expires_at ?? null,
+      amountTotalCents: session.amount_total ?? null,
+    };
+  } catch (error) {
+    logStripeWarning('could not retrieve the stored Checkout session', sessionId, error);
+    return null;
+  }
+}
+
+// An open session that cannot be expired might still be paid; refusing a new
+// one keeps the booking at one payable session (PLAT-146).
+async function expireStoredSession(
+  row: StoredStripeSessionRow,
+  stripeAccount: string,
+): Promise<void> {
+  const sessionId = row.stripe_checkout_session_id;
+  try {
+    await getBookingStripeClient().checkout.sessions.expire(sessionId, {}, { stripeAccount });
+  } catch (error) {
+    logStripeWarning('could not expire the stored Checkout session', sessionId, error);
+    throw error;
+  }
+  await markStripeSessionRowExpired(row.id);
+}
+
+// Sessions created before the session id was stored have no row; they are
+// found on the connected account through their booking_id metadata.
+async function expireUnstoredSessions(input: StripeBookingCheckoutInput): Promise<void> {
+  await expireOpenStripeCheckouts([
+    {
+      organizationId: input.booking.organization_id,
+      bookingId: input.booking.id,
+      createdAt: input.bookingCreatedAt,
+    },
+  ]);
+}
+
+async function createStoredSession(input: StripeBookingCheckoutInput): Promise<CheckoutResult> {
+  const rowId = await initiateStripePayment({
+    bookingId: input.booking.id,
+    amount: input.paymentAmount,
+    paymentType: input.paymentMethod === 'deposit' ? 'deposit' : 'full',
+  });
+  try {
+    const outcome = await startStripeCheckout(input);
+    await attachStripeSession(rowId, outcome.externalId);
+    return { url: outcome.url, session_id: outcome.externalId };
+  } catch (error) {
+    await discardInitiatedRow(rowId);
+    throw error;
+  }
+}
+
+function logStripeWarning(message: string, sessionId: string, error: unknown): void {
+  console.warn(`[booking/checkout] ${message}`, {
+    sessionId,
+    message: error instanceof Error ? error.message : String(error),
+  });
+}

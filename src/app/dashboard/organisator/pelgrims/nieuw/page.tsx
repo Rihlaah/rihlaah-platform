@@ -1,22 +1,33 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { pilgrimService, userService } from '@/lib/database';
+import { useQueryClient } from '@tanstack/react-query';
+
+import { isUnauthorizedFailure, UnauthorizedError } from '@/lib/auth/session-guard';
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { pilgrimService } from '@/lib/database';
+import { queryKeys } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
-import { supabase } from '@/lib/supabase/client';
+import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
+import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
+import { validatePilgrimIdentity } from '@/lib/validations/pilgrim-form';
+import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
-import type { Pilgrim, User } from '@/lib/types';
+import type { Pilgrim } from '@/lib/types';
 
 interface PilgrimFormData {
   first_name: string;
@@ -28,6 +39,7 @@ interface PilgrimFormData {
   profile_photo_url: string;
   email: string;
   mobile: string;
+  country_code: string;
   address: string;
   postal_code: string;
   city: string;
@@ -36,8 +48,6 @@ interface PilgrimFormData {
   emergency_contact_mobile: string;
   passport_number: string;
   passport_expiry_date: string;
-  visa_status: string;
-  visa_expiry_date: string;
   medical_conditions: string;
   wheelchair: boolean;
   preferred_contact_method: string;
@@ -46,7 +56,9 @@ interface PilgrimFormData {
   app_version: string;
 }
 
-const TEMPORARY_PASSWORD = 'TempPassword123!';
+function generateTemporaryPassword(): string {
+  return `${crypto.randomUUID().replace(/-/g, '')}A1!`;
+}
 
 const INITIAL_FORM_DATA: PilgrimFormData = {
   first_name: '',
@@ -58,6 +70,7 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   profile_photo_url: '',
   email: '',
   mobile: '',
+  country_code: DEFAULT_COUNTRY_CODE,
   address: '',
   postal_code: '',
   city: '',
@@ -66,25 +79,27 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   emergency_contact_mobile: '',
   passport_number: '',
   passport_expiry_date: '',
-  visa_status: '',
-  visa_expiry_date: '',
   medical_conditions: '',
   wheelchair: false,
   preferred_contact_method: '',
-  status: 'active',
+  status: 'inactive',
   document_verification_status: 'Incomplete',
   app_version: '1.0.1',
 };
 
 async function createAuthUser(
   email: string,
+  password: string,
 ): Promise<{ userId: string; wasAlreadyCreated: boolean }> {
   const response = await fetch('/api/auth/create-user', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password: TEMPORARY_PASSWORD }),
+    body: JSON.stringify({ email, password }),
   });
 
+  if (response.status === 401) {
+    throw new UnauthorizedError();
+  }
   if (!response.ok) {
     const errorData = (await response.json()) as { error?: string };
     throw new Error(errorData.error || 'Failed to create auth user');
@@ -112,18 +127,26 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
 
 async function rollbackAuthUser(userId: string): Promise<void> {
   try {
-    const deleteResponse = await fetch('/api/auth/delete-user', {
+    await fetch('/api/auth/delete-user', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId }),
     });
-
-    if (!deleteResponse.ok) {
-      console.error('Failed to delete auth user during rollback');
-    }
-  } catch (rollbackErr: unknown) {
-    console.error('Error during auth user rollback cleanup:', rollbackErr);
+  } catch {
+    // intentionally ignored
   }
+}
+
+async function rollbackNewAuthUser(authUserId: string | undefined, wasNew: boolean) {
+  if (wasNew && authUserId) {
+    await rollbackAuthUser(authUserId);
+  }
+}
+
+function describeCreateFailure(err: unknown): string {
+  return err instanceof Error
+    ? err.message
+    : 'Er is een fout opgetreden bij het aanmaken van de pelgrim';
 }
 
 async function createPilgrimWithAuth(
@@ -131,14 +154,18 @@ async function createPilgrimWithAuth(
   creatorUserId: string,
   organizationId: string,
 ): Promise<{ pilgrimId: string; authUserId: string; authUserWasNewlyCreated: boolean }> {
-  const { userId, wasAlreadyCreated } = await createAuthUser(formData.email);
+  const temporaryPassword = generateTemporaryPassword();
+  const { userId, wasAlreadyCreated } = await createAuthUser(
+    normalizeEmailAddress(formData.email),
+    temporaryPassword,
+  );
   if (!userId) {
     throw new Error('Failed to get user ID from auth creation');
   }
   const pilgrimData = buildPilgrimData(formData, organizationId);
   const result = await pilgrimService.createWithUser(
     pilgrimData,
-    TEMPORARY_PASSWORD,
+    temporaryPassword,
     userId,
     creatorUserId,
     formData.status,
@@ -163,8 +190,9 @@ function buildPilgrimData(
     gender: formData.gender as 'male' | 'female',
     preferred_language: formData.preferred_language,
     profile_photo_url: formData.profile_photo_url || undefined,
-    email: formData.email,
+    email: normalizeEmailAddress(formData.email),
     mobile: formData.mobile,
+    country_code: formData.country_code || DEFAULT_COUNTRY_CODE,
     address: formData.address,
     postal_code: formData.postal_code,
     city: formData.city,
@@ -173,8 +201,6 @@ function buildPilgrimData(
     emergency_contact_mobile: formData.emergency_contact_mobile,
     passport_number: formData.passport_number,
     passport_expiry_date: formData.passport_expiry_date,
-    visa_status: formData.visa_status as 'Valid' | 'Expired' | 'Requested' | 'To request',
-    visa_expiry_date: formData.visa_expiry_date || undefined,
     medical_conditions: formData.medical_conditions || undefined,
     wheelchair: formData.wheelchair,
     registration_date: new Date().toISOString().split('T')[0],
@@ -186,8 +212,8 @@ function buildPilgrimData(
 
 export default function NieuwePelgrimPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: user, isPending: loading } = useCurrentUser();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
@@ -195,34 +221,12 @@ export default function NieuwePelgrimPage() {
 
   const [formData, setFormData] = useState<PilgrimFormData>(INITIAL_FORM_DATA);
 
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getUser();
-  }, [router]);
+  useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: formData,
+    restore: setFormData,
+    isDirty: formData !== INITIAL_FORM_DATA,
+  });
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -268,10 +272,27 @@ export default function NieuwePelgrimPage() {
       return;
     }
 
-    if (!profilePhoto) {
-      setError('Profielfoto is verplicht.');
+    const validationMessage = validatePilgrimIdentity(formData);
+    if (validationMessage) {
+      setError(validationMessage);
       return;
     }
+
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
+    const { fields: contactFields, errors: contactErrors } = normalizePilgrimContactFields({
+      mobile: formData.mobile,
+      country_code: formData.country_code,
+      postal_code: formData.postal_code,
+      emergency_contact_mobile: formData.emergency_contact_mobile,
+    });
+    const contactError = firstContactError(contactErrors);
+    if (contactError) {
+      setError(contactError);
+      return;
+    }
+    const normalizedFormData = { ...formData, ...contactFields } as PilgrimFormData;
 
     setSaving(true);
 
@@ -279,31 +300,32 @@ export default function NieuwePelgrimPage() {
     let authUserWasNewlyCreated = false;
 
     try {
-      const created = await createPilgrimWithAuth(formData, user.id, user.organization_id);
+      const created = await createPilgrimWithAuth(
+        normalizedFormData,
+        user.id,
+        user.organization_id,
+      );
       authUserId = created.authUserId;
       authUserWasNewlyCreated = created.authUserWasNewlyCreated;
 
-      markPilgrimPhotoUploading(created.pilgrimId);
-      uploadProfilePhoto(created.pilgrimId, profilePhoto)
-        .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
-        .catch((uploadErr: unknown) => {
-          console.error('Background photo upload failed:', uploadErr);
-          markPilgrimPhotoFailed(created.pilgrimId);
-        });
-
-      router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
-    } catch (err: unknown) {
-      console.error('Error creating pilgrim:', err);
-
-      if (authUserWasNewlyCreated && authUserId) {
-        await rollbackAuthUser(authUserId);
+      if (profilePhoto) {
+        markPilgrimPhotoUploading(created.pilgrimId);
+        uploadProfilePhoto(created.pilgrimId, profilePhoto)
+          .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
+          .catch((_uploadErr: unknown) => {
+            markPilgrimPhotoFailed(created.pilgrimId);
+          });
       }
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het aanmaken van de pelgrim',
-      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root });
+      router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
+    } catch (err: unknown) {
+      await rollbackNewAuthUser(authUserId, authUserWasNewlyCreated);
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
+      setError(describeCreateFailure(err));
     } finally {
       setSaving(false);
     }
@@ -346,7 +368,7 @@ export default function NieuwePelgrimPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Profile Photo */}
             <div>
-              <SectionTitle title="Profielfoto *" />
+              <SectionTitle title="Profielfoto" />
               <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (
@@ -500,12 +522,12 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
-                  <input
-                    type="tel"
+                  <MobileWithCountryField
+                    countryCode={formData.country_code}
+                    phone={formData.mobile}
+                    onCountryChange={(val) => handleInputChange('country_code', val)}
+                    onPhoneChange={(val) => handleInputChange('mobile', val)}
                     required
-                    value={formData.mobile}
-                    onChange={(e) => handleInputChange('mobile', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
@@ -614,34 +636,6 @@ export default function NieuwePelgrimPage() {
                     required
                     value={formData.passport_expiry_date}
                     onChange={(e) => handleInputChange('passport_expiry_date', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Visum status *
-                  </label>
-                  <select
-                    required
-                    value={formData.visa_status}
-                    onChange={(e) => handleInputChange('visa_status', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  >
-                    <option value="">Selecteer status</option>
-                    <option value="Valid">Geldig</option>
-                    <option value="Expired">Verlopen</option>
-                    <option value="Requested">Aangevraagd</option>
-                    <option value="To request">Nog aanvragen</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Vervaldatum visum
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.visa_expiry_date}
-                    onChange={(e) => handleInputChange('visa_expiry_date', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>

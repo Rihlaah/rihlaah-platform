@@ -2,13 +2,19 @@
 
 import 'dayjs/locale/nl';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 
 import ActivityEditModal from '@/components/modals/ActivityEditModal';
+import {
+  useCreateActivity,
+  useDeleteActivity,
+  useTripSchedule,
+  useUpdateActivity,
+} from '@/hooks/queries/useTrips';
 
 dayjs.extend(isSameOrAfter);
 dayjs.locale('nl');
@@ -16,11 +22,10 @@ dayjs.locale('nl');
 interface Activity {
   id: string;
   trip_id: string;
-  datum: string;
-  tijd: string;
+  date: string;
+  time: string;
   name: string;
   description: string;
-  remarks?: string;
   is_manual?: boolean;
 }
 
@@ -39,51 +44,6 @@ interface TripScheduleProps {
   tripStatus?: string;
 }
 
-async function fetchScheduleActivities(tripId: string): Promise<Activity[]> {
-  const response = await fetch(`/api/trips/${tripId}/schedule`);
-  if (!response.ok) {
-    throw new Error('Failed to fetch activities');
-  }
-  const data = await response.json();
-  return data.activities || [];
-}
-
-async function createActivity(
-  tripId: string,
-  newActivity: Omit<Activity, 'id'>,
-): Promise<Activity> {
-  const response = await fetch(`/api/trips/${tripId}/schedule`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...newActivity, trip_id: tripId }),
-  });
-  if (!response.ok) {
-    throw new Error('Failed to create activity');
-  }
-  const data = await response.json();
-  return data.activity;
-}
-
-async function updateActivity(tripId: string, activity: Activity): Promise<void> {
-  const response = await fetch(`/api/trips/${tripId}/schedule/${activity.id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(activity),
-  });
-  if (!response.ok) {
-    throw new Error('Failed to update activity');
-  }
-}
-
-async function deleteActivity(tripId: string, activityId: string): Promise<void> {
-  const response = await fetch(`/api/trips/${tripId}/schedule/${activityId}`, {
-    method: 'DELETE',
-  });
-  if (!response.ok) {
-    throw new Error('Failed to delete activity');
-  }
-}
-
 function generateDays(startDate: string, endDate: string, activities: Activity[]): DayActivities[] {
   const days: DayActivities[] = [];
   const end = dayjs(endDate);
@@ -93,8 +53,8 @@ function generateDays(startDate: string, endDate: string, activities: Activity[]
   while (current.isSame(end, 'day') || current.isBefore(end, 'day')) {
     const dateStr = current.format('YYYY-MM-DD');
     const dayActivities = activities
-      .filter((activity) => activity.datum === dateStr)
-      .sort((activityA, activityB) => activityA.tijd.localeCompare(activityB.tijd));
+      .filter((activity) => activity.date === dateStr)
+      .sort((activityA, activityB) => activityA.time.localeCompare(activityB.time));
 
     days.push({
       date: dateStr,
@@ -171,17 +131,14 @@ function ActivityRow({
       className={`flex items-center gap-2 border-b border-gray-100 py-4 ${isEven ? 'bg-yellow-50' : 'bg-white'} transition-colors hover:bg-gray-50`}
     >
       <div className="flex w-[100px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.tijd.substring(0, 5)}
+        {activity.time.substring(0, 5)}
       </div>
       <div className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900">
         {activity.name}
       </div>
       <div className="w-[10px]"></div>
-      <div className="flex w-[500px] items-center justify-center text-center text-lg text-gray-900">
+      <div className="flex w-[975px] items-center justify-center text-center text-lg text-gray-900">
         {activity.description}
-      </div>
-      <div className="flex w-[475px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.remarks || '-'}
       </div>
       <div className="flex w-[80px] items-center justify-center">
         <button onClick={onEdit} className="text-yellow-400 hover:text-yellow-500">
@@ -228,20 +185,12 @@ function ScheduleError({ error, onRetry }: { error: string; onRetry: () => void 
   );
 }
 
-const ACTIVITY_TABLE_COLUMNS = [
-  'Tijd',
-  'Activiteit',
-  '',
-  'Omschrijving',
-  'Opmerkingen',
-  '',
-] as const;
+const ACTIVITY_TABLE_COLUMNS = ['Tijd', 'Activiteit', '', 'Omschrijving', ''] as const;
 const ACTIVITY_TABLE_WIDTHS = [
   'w-[100px]',
   'w-[200px]',
   'w-[10px]',
-  'w-[500px]',
-  'w-[475px]',
+  'w-[975px]',
   'w-[80px]',
 ] as const;
 
@@ -291,50 +240,34 @@ function DayContent({
 }
 
 function useScheduleActivities(tripId: string) {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const scheduleQuery = useTripSchedule(tripId);
+  const createActivity = useCreateActivity(tripId);
+  const updateActivity = useUpdateActivity(tripId);
+  const deleteActivity = useDeleteActivity(tripId);
 
-  const loadActivities = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const result = await fetchScheduleActivities(tripId);
-      setActivities(result);
-    } catch (err: unknown) {
-      console.error('Error fetching activities:', err);
-      setError('Er is een fout opgetreden bij het ophalen van het reisschema');
-    } finally {
-      setLoading(false);
-    }
-  }, [tripId]);
-
-  useEffect(() => {
-    loadActivities();
-  }, [loadActivities]);
+  // fetchTripSchedule returns null when there are no activities; the schedule
+  // view expects an array, so fall back to [] (matches the old `|| []`).
+  const activities: Activity[] = scheduleQuery.data ?? [];
 
   const handleSaveNewActivity = async (newActivity: Omit<Activity, 'id'>) => {
-    const created = await createActivity(tripId, newActivity);
-    setActivities((prev) => [...prev, created]);
+    await createActivity.mutateAsync(newActivity);
   };
 
   const handleSaveActivity = async (updatedActivity: Activity) => {
-    await updateActivity(tripId, updatedActivity);
-    setActivities((prev) =>
-      prev.map((item) => (item.id === updatedActivity.id ? updatedActivity : item)),
-    );
+    await updateActivity.mutateAsync(updatedActivity);
   };
 
   const handleDeleteActivity = async (activityId: string) => {
-    await deleteActivity(tripId, activityId);
-    setActivities((prev) => prev.filter((item) => item.id !== activityId));
+    await deleteActivity.mutateAsync(activityId);
   };
 
   return {
     activities,
-    loading,
-    error,
-    loadActivities,
+    loading: scheduleQuery.isPending,
+    error: scheduleQuery.error
+      ? 'Er is een fout opgetreden bij het ophalen van het reisschema'
+      : null,
+    loadActivities: scheduleQuery.refetch,
     handleSaveNewActivity,
     handleSaveActivity,
     handleDeleteActivity,
@@ -342,6 +275,7 @@ function useScheduleActivities(tripId: string) {
 }
 
 interface ScheduleModalsProps {
+  tripId: string;
   showEditModal: boolean;
   setShowEditModal: (show: boolean) => void;
   selectedActivity: Activity | null;
@@ -356,6 +290,7 @@ interface ScheduleModalsProps {
 }
 
 function ScheduleModals({
+  tripId,
   showEditModal,
   setShowEditModal,
   selectedActivity,
@@ -379,6 +314,7 @@ function ScheduleModals({
         activity={selectedActivity}
         onSave={onSave}
         onDelete={onDelete}
+        tripId={tripId}
       />
       <ActivityEditModal
         isOpen={showCreateModal}
@@ -392,6 +328,7 @@ function ScheduleModals({
         onCreate={onCreate}
         isCreateMode={true}
         selectedDate={selectedDate}
+        tripId={tripId}
       />
     </>
   );
@@ -493,6 +430,7 @@ export default function TripSchedule({
     <div className="space-y-20">
       <DayList days={days} ui={ui} tripStatus={tripStatus} />
       <ScheduleModals
+        tripId={tripId}
         showEditModal={ui.showEditModal}
         setShowEditModal={ui.setShowEditModal}
         selectedActivity={ui.selectedActivity}

@@ -1,0 +1,7 @@
+# OWASP ZAP baseline triage for the DAST jobs in .github/workflows/ci-*.yml.
+# Format: <pluginId><TAB><IGNORE|WARN|FAIL><TAB>(comment)
+# Only informational, no-action alerts are IGNOREd; see docs/security/zap-baseline.md
+# for the reasoning. Everything else keeps ZAP's default (WARN).
+10015	IGNORE	(Re-examine Cache-control Directives: informational; only public unauthenticated pages are prerendered, dynamic pages already send private no-store)
+10049	IGNORE	(Storable and Cacheable / Storable but Non-Cacheable Content: informational; hashed /_next/static assets are immutable by design)
+10050	IGNORE	(Retrieved from Cache: informational; Vercel's CDN serving hashed static assets is expected)

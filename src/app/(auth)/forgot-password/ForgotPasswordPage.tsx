@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import { supabase } from '@/lib/supabase/client';
+import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
 import Logo from '@/components/layout/Logo';
 
 function PageHeader({ subtitle }: { subtitle: string }) {
@@ -40,12 +41,13 @@ function SuccessView({ email }: { email: string }) {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white px-4 py-8 shadow sm:rounded-lg sm:px-10">
           <div className="rounded-md border border-green-200 bg-green-50 px-6 py-4 text-center text-green-600">
-            <h2 className="mb-2 font-semibold">E-mail verzonden!</h2>
+            <h2 className="mb-2 font-semibold">Verzoek ontvangen</h2>
             <p className="mb-4 text-sm">
-              We hebben een wachtwoord reset link gestuurd naar <strong>{email}</strong>
+              Als er een account bij <strong>{email}</strong> hoort, ontvang je een e-mail met een
+              link om je wachtwoord te resetten.
             </p>
             <p className="text-sm">
-              Controleer je inbox en klik op de link om je wachtwoord te resetten.
+              Controleer je inbox en je spam-map en klik op de link om je wachtwoord te resetten.
             </p>
           </div>
           <BackToLoginLink />
@@ -112,6 +114,7 @@ export default function ForgotPasswordPage() {
     try {
       const { error: invokeError } = await supabase.functions.invoke('forgot-password', {
         body: { email, platform: 'web' },
+        region: SUPABASE_FUNCTION_INVOKE_REGION,
       });
       if (invokeError) {
         throw invokeError;

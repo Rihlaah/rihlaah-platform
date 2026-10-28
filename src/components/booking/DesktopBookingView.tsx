@@ -1,5 +1,7 @@
 import Image from 'next/image';
 
+import type { PersonTypeConfig } from '@/lib/types/person-type';
+
 import TabNavigation from '@/app/(public)/book/[orgSlug]/[tripSlug]/TabNavigation';
 
 interface ModalConfig {
@@ -17,6 +19,7 @@ export interface BookingRoomType {
   room_type?: string;
   is_bookable?: boolean;
   price_per_person?: number;
+  places?: number;
   [key: string]: unknown;
 }
 
@@ -38,6 +41,7 @@ export interface BookingAccommodation {
 }
 
 export interface PaymentProviders {
+  online?: boolean;
   ideal?: boolean;
   IDEAL?: boolean;
   ideal_payment?: boolean;
@@ -95,14 +99,14 @@ export interface DesktopBookingViewProps {
   accommodations: BookingAccommodation[];
   transport: Record<string, unknown>[];
   activities: Record<string, unknown>[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  personsConfig: any;
+  personTypes: PersonTypeConfig[];
   depositEnabled: boolean;
   depositPercentage: number | null;
   paymentProviders: PaymentProviders;
   roomtypes: BookingRoomType[];
   extras: BookingExtra[];
   tripId: string;
+  tripSlug: string;
   organizationId: string;
 }
 
@@ -374,7 +378,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         accommodations={rest.accommodations}
         transport={rest.transport}
         activities={rest.activities}
-        personsConfig={rest.personsConfig}
+        personTypes={rest.personTypes}
         tripName={rest.trip.trip_name}
         durationDays={rest.durationDays}
         depositEnabled={rest.depositEnabled}
@@ -383,6 +387,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         roomtypes={rest.roomtypes}
         extras={rest.extras}
         tripId={rest.tripId}
+        tripSlug={rest.tripSlug}
         organizationId={rest.organizationId}
         isVolgeboekt={isSoldOut}
       />

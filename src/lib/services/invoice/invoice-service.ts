@@ -1,4 +1,7 @@
 import { sendBrandedInvoiceEmail, sendInvoiceEmail } from '@/lib/email';
+import { sendAlert } from '@/lib/monitoring/alert';
+import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { resolveBookingPersonTypes } from '@/lib/services/booking/booking-line-builder';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -25,9 +28,11 @@ interface BookingData {
   id: string;
   booking_number: string;
   organization_id: string;
+  trip_id: string;
   total_amount: number;
   room_selection: unknown;
   extras_selection: unknown;
+  person_types_snapshot: unknown | null;
 }
 
 interface MainPilgrim {
@@ -38,45 +43,38 @@ interface MainPilgrim {
 
 async function fetchInvoiceData(bookingId: string, invoiceId: string): Promise<InvoiceData | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('invoices')
     .select('id, invoice_number, total_amount, type, invoice_date, created_at')
     .eq('id', invoiceId)
     .eq('booking_id', bookingId)
     .single();
 
-  if (error) {
-    console.error('[invoice-service] Error fetching invoice:', error);
-  }
   return data;
 }
 
 async function fetchBookingData(bookingId: string): Promise<BookingData | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('bookings')
-    .select('id, booking_number, organization_id, total_amount, room_selection, extras_selection')
+    .select(
+      'id, booking_number, organization_id, trip_id, total_amount, room_selection, extras_selection, person_types_snapshot',
+    )
     .eq('id', bookingId)
     .single();
 
-  if (error) {
-    console.error('[invoice-service] Error fetching booking:', error);
-  }
   return data;
 }
 
 async function fetchMainPilgrim(bookingId: string): Promise<MainPilgrim | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('booking_pilgrims')
     .select('first_name, last_name, email')
     .eq('booking_id', bookingId)
     .eq('type', 'main')
     .single();
 
-  if (error) {
-    console.error('[invoice-service] Error fetching main pilgrim:', error);
-  }
   return data;
 }
 
@@ -131,16 +129,28 @@ function buildFallbackInvoiceLine(tripName: string, amount: number): InvoiceLine
   ];
 }
 
-function buildInvoiceLines({
+async function resolveInvoicePersonTypes(booking: BookingData) {
+  return resolveBookingPersonTypes(
+    {
+      organization_id: booking.organization_id,
+      trip_id: booking.trip_id,
+      person_types_snapshot: booking.person_types_snapshot,
+    },
+    (organizationId, tripId) => fetchPersonTypesForTrip(getSupabaseAdmin(), organizationId, tripId),
+  );
+}
+
+async function buildInvoiceLines({
   invoice,
   booking,
   pilgrims,
   tripName,
-}: BuildInvoiceLinesInput): InvoiceLine[] {
+}: BuildInvoiceLinesInput): Promise<InvoiceLine[]> {
   if (invoice.type === 'credit_note') {
     return buildCreditNoteLine(booking.booking_number, invoice.total_amount || 0);
   }
 
+  const personTypes = await resolveInvoicePersonTypes(booking);
   const lines = generateInvoiceLines({
     pilgrims,
     roomSelection:
@@ -149,6 +159,7 @@ function buildInvoiceLines({
         unit_price_per_person: number;
       }>) ?? [],
     extrasSelection: (booking.extras_selection as Array<Record<string, unknown>>) ?? [],
+    personTypes,
   });
 
   if (lines.length === 0) {
@@ -208,7 +219,6 @@ function isValidationError(
 }
 
 function formatEmailError(error: unknown): EmailInvoiceResult {
-  console.error('[invoice-service] Unexpected error:', error);
   const message = error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
   return { success: false, message };
 }
@@ -232,7 +242,7 @@ export async function emailInvoiceToCustomer({
       getOrganizationBranding(booking.organization_id),
     ]);
 
-    const invoiceLines = buildInvoiceLines({ invoice, booking, pilgrims, tripName });
+    const invoiceLines = await buildInvoiceLines({ invoice, booking, pilgrims, tripName });
 
     const emailResult = await sendBrandedInvoiceEmail({
       to: mainPilgrim.email,
@@ -249,7 +259,6 @@ export async function emailInvoiceToCustomer({
     });
 
     if (!emailResult.success) {
-      console.error('[invoice-service] Error sending email:', emailResult.error);
       return { success: false, message: 'Fout bij het versturen van de e-mail.' };
     }
 
@@ -260,6 +269,12 @@ export async function emailInvoiceToCustomer({
       email: mainPilgrim.email,
     };
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.email-invoice-to-customer.unhandled',
+      title: 'Unhandled error emailing an invoice to a customer',
+      bookingId,
+    });
     return formatEmailError(error);
   }
 }
@@ -323,6 +338,12 @@ export async function emailInvoiceToCustomerLegacy({
       email: mainPilgrim.email,
     };
   } catch (error: unknown) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.email-invoice-to-customer-legacy.unhandled',
+      title: 'Unhandled error emailing a legacy invoice to a customer',
+      bookingId,
+    });
     return formatEmailError(error);
   }
 }

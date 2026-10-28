@@ -1,20 +1,28 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Check } from 'lucide-react';
 
-import { checkUserRole } from '@/lib/auth-utils';
-import { supabase } from '@/lib/supabase/client';
+import {
+  CATEGORY_DB_MAP,
+  matchesSelectedCategories,
+  normalizeCategory,
+  VALID_CATEGORIES,
+} from '@/lib/utils/alert-category-filter';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import { useAlerts, useResolveAlert } from '@/hooks/queries/useAlerts';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
-import type { User } from '@supabase/supabase-js';
+import type { UserWithOrganization } from '@/lib/types';
+import type { AlertCategory } from '@/lib/utils/alert-category-filter';
 
-type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'PaymentFailed';
 type AlertUrgency = 'high' | 'medium' | 'info';
 type AlertTab = 'actueel' | 'historie';
 
@@ -34,52 +42,23 @@ interface Alert {
   created_at: string;
 }
 
-interface OrganizerUser {
-  organization_id: string;
-}
-
 interface RawAlertRow {
   resolved_by?: string | null;
   category: string;
   [key: string]: unknown;
 }
 
-interface RawUserRow {
-  auth_user_id: string;
-  first_name: string | null;
-}
+// Reuses CATEGORY_DB_MAP (already the source of truth for the Dutch filter
+// button labels) instead of introducing a second English-to-Dutch mapping.
+const CATEGORY_LABEL_BY_DB_VALUE: Record<string, string> = Object.fromEntries(
+  Object.entries(CATEGORY_DB_MAP).map(([dutchLabel, dbValue]) => [dbValue, dutchLabel]),
+);
 
-const VALID_CATEGORIES: AlertCategory[] = [
-  'Financieel',
-  'Operationeel',
-  'Documentatie',
-  'PaymentFailed',
-];
-
-const CATEGORY_DB_MAP: Record<string, string> = {
-  Financieel: 'financial',
-  Operationeel: 'operational',
-  Documentatie: 'documentation',
-  PaymentFailed: 'payment_failed',
-};
-
-function normalizeCategory(rawCategory: string): AlertCategory {
-  if (rawCategory === 'payment_failed') {
-    return 'PaymentFailed';
+function getCategoryLabel(category: AlertCategory): string {
+  if (category === 'PaymentFailed') {
+    return 'Mislukte betaling';
   }
-  const capitalized = rawCategory.charAt(0).toUpperCase() + rawCategory.slice(1).toLowerCase();
-  return capitalized as AlertCategory;
-}
-
-function matchesSelectedCategories(alert: Alert, selectedCategories: AlertCategory[]): boolean {
-  if (selectedCategories.length === 0) {
-    return true;
-  }
-  const alertDbCategory = CATEGORY_DB_MAP[alert.category] ?? alert.category.toLowerCase();
-  return selectedCategories.some((selected) => {
-    const selectedDb = CATEGORY_DB_MAP[selected] ?? selected.toLowerCase();
-    return selectedDb === alertDbCategory;
-  });
+  return CATEGORY_LABEL_BY_DB_VALUE[category.toLowerCase()] ?? category;
 }
 
 function sortByDate(
@@ -120,35 +99,6 @@ function applyClientSideSort(alerts: Alert[], options: SortOptions): Alert[] {
     return sortByUrgencyThenDate(alerts);
   }
   return alerts;
-}
-
-async function fetchResolvedByUserMap(
-  rawAlerts: RawAlertRow[],
-): Promise<Record<string, { first_name: string | null }>> {
-  const resolvedByUserIds = [
-    ...new Set(rawAlerts.filter((alert) => alert.resolved_by).map((alert) => alert.resolved_by)),
-  ] as string[];
-
-  if (resolvedByUserIds.length === 0) {
-    return {};
-  }
-
-  const { data: usersData } = await supabase
-    .from('users')
-    .select('auth_user_id, first_name')
-    .in('auth_user_id', resolvedByUserIds);
-
-  if (!usersData) {
-    return {};
-  }
-
-  return (usersData as RawUserRow[]).reduce<Record<string, { first_name: string | null }>>(
-    (accumulator, userData) => {
-      accumulator[userData.auth_user_id] = { first_name: userData.first_name };
-      return accumulator;
-    },
-    {},
-  );
 }
 
 function transformRawAlert(
@@ -211,12 +161,20 @@ function AlertsTable({
   );
 }
 
+// --- Derived-state helpers (kept outside the component to stay out of its
+// own complexity budget — see .claude/rules/clean-code.md) ---
+
+function resolveOrganizationId(
+  currentUser: UserWithOrganization | null | undefined,
+): string | null {
+  return currentUser?.organization_id ?? null;
+}
+
+function resolveIsOrganizer(currentUser: UserWithOrganization | null | undefined): boolean {
+  return currentUser?.role?.includes('organizer') ?? false;
+}
+
 function MeldingenContent() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [organizerUser, setOrganizerUser] = useState<OrganizerUser | null>(null);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [loadingAlerts, setLoadingAlerts] = useState(false);
   const [activeTab, setActiveTab] = useState<AlertTab>('actueel');
   const [selectedCategories, setSelectedCategories] = useState<AlertCategory[]>([]);
   const [sortField, setSortField] = useState<string | null>(null);
@@ -224,15 +182,39 @@ function MeldingenContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const { data: currentUser, isPending: isUserPending } = useCurrentUser();
+  const organizationId = resolveOrganizationId(currentUser);
+
+  useDashboardGuard(resolveIsOrganizer(currentUser));
+
+  const isHistorieTab = activeTab === 'historie';
+  const alertsQuery = useAlerts(organizationId, isHistorieTab);
+
   useEffect(() => {
     const categoryParam = searchParams.get('category');
     if (!categoryParam) {
       return;
     }
-    if (VALID_CATEGORIES.includes(categoryParam as AlertCategory)) {
-      setSelectedCategories([categoryParam as AlertCategory]);
+    const categoriesFromUrl = categoryParam
+      .split(',')
+      .filter((value): value is AlertCategory => VALID_CATEGORIES.includes(value as AlertCategory));
+    if (categoriesFromUrl.length > 0) {
+      setSelectedCategories(categoriesFromUrl);
     }
   }, [searchParams]);
+
+  // Keep the filter in `?category=a,b` so it survives reloads and can be linked.
+  const changeSelectedCategories = (nextCategories: AlertCategory[]) => {
+    setSelectedCategories(nextCategories);
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (nextCategories.length > 0) {
+      nextParams.set('category', nextCategories.join(','));
+    } else {
+      nextParams.delete('category');
+    }
+    const queryString = nextParams.toString();
+    router.replace(queryString ? `?${queryString}` : '?', { scroll: false });
+  };
 
   useEffect(() => {
     if (activeTab === 'actueel') {
@@ -253,150 +235,54 @@ function MeldingenContent() {
     }
   };
 
+  const alerts = useMemo(() => {
+    if (!alertsQuery.data) {
+      return [];
+    }
+    let transformedAlerts = alertsQuery.data.alerts.map((rawAlert) =>
+      transformRawAlert(rawAlert as unknown as RawAlertRow, alertsQuery.data.resolvedByUserMap),
+    );
+
+    // KNOWN GAP vs the old server-side query: useAlerts only filters on
+    // organization_id + is_resolved, so the historie tab's 30-day
+    // resolved_at window is re-applied here client-side.
+    if (isHistorieTab) {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      transformedAlerts = transformedAlerts.filter(
+        (alert) => alert.resolved_at && new Date(alert.resolved_at) >= thirtyDaysAgo,
+      );
+    }
+
+    transformedAlerts = transformedAlerts.filter((alert) =>
+      matchesSelectedCategories(alert, selectedCategories),
+    );
+
+    return applyClientSideSort(transformedAlerts, { sortField, sortDirection, activeTab });
+  }, [alertsQuery.data, isHistorieTab, selectedCategories, sortField, sortDirection, activeTab]);
+
+  const loadingAlerts = alertsQuery.isPending;
+
   const totalOpen = alerts.filter((alert) => !alert.is_resolved).length;
   const highUrgency = alerts.filter(
     (alert) => !alert.is_resolved && alert.urgency === 'high',
   ).length;
 
-  const buildBaseQuery = useCallback(
-    (organizationId: string) => {
-      let query = supabase.from('org_alerts').select('*').eq('organization_id', organizationId);
-
-      if (activeTab === 'actueel') {
-        query = query.eq('is_resolved', false);
-      } else {
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-        query = query.eq('is_resolved', true).gte('resolved_at', thirtyDaysAgo.toISOString());
-      }
-      return query;
-    },
-    [activeTab],
-  );
-
-  const applyQuerySort = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (query: any) => {
-      if (sortField) {
-        const ascending = sortDirection === 'asc';
-        if (sortField === 'created_at' || sortField === 'resolved_at') {
-          return query.order(sortField, { ascending });
-        }
-        return query;
-      }
-      if (activeTab === 'actueel') {
-        return query.order('created_at', { ascending: false });
-      }
-      return query.order('resolved_at', { ascending: false });
-    },
-    [sortField, sortDirection, activeTab],
-  );
-
-  const loadAlerts = useCallback(
-    async (organizationId: string) => {
-      setLoadingAlerts(true);
-      try {
-        const baseQuery = buildBaseQuery(organizationId);
-        const sortedQuery = applyQuerySort(baseQuery);
-        const { data, error: supabaseError } = await sortedQuery;
-
-        if (supabaseError) {
-          console.error('Error loading alerts:', supabaseError);
-          return;
-        }
-
-        const rawAlerts = (data ?? []) as RawAlertRow[];
-        const userDataMap = await fetchResolvedByUserMap(rawAlerts);
-
-        let transformedAlerts = rawAlerts.map((rawAlert) =>
-          transformRawAlert(rawAlert, userDataMap),
-        );
-
-        transformedAlerts = transformedAlerts.filter((alert) =>
-          matchesSelectedCategories(alert, selectedCategories),
-        );
-
-        transformedAlerts = applyClientSideSort(transformedAlerts, {
-          sortField,
-          sortDirection,
-          activeTab,
-        });
-
-        setAlerts(transformedAlerts);
-      } catch (err: unknown) {
-        console.error('Error loading alerts:', err);
-      } finally {
-        setLoadingAlerts(false);
-      }
-    },
-    [buildBaseQuery, applyQuerySort, selectedCategories, sortField, sortDirection, activeTab],
-  );
-
-  const initializeUser = useCallback(async () => {
-    try {
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-
-      setUser(authUser);
-      setLoading(false);
-
-      if (!authUser) {
-        router.push('/login');
-        return;
-      }
-
-      const resolvedOrganizerUser = await checkUserRole('organizer');
-
-      if (!resolvedOrganizerUser) {
-        router.push('/login');
-        return;
-      }
-
-      setOrganizerUser(resolvedOrganizerUser as OrganizerUser);
-      await loadAlerts((resolvedOrganizerUser as OrganizerUser).organization_id);
-    } catch (err: unknown) {
-      console.error('Error getting user:', err);
-      setLoading(false);
-      router.push('/login');
-    }
-  }, [router, loadAlerts]);
-
-  useEffect(() => {
-    initializeUser();
-  }, [initializeUser]);
-
-  useEffect(() => {
-    if (organizerUser) {
-      loadAlerts(organizerUser.organization_id);
-    }
-  }, [activeTab, selectedCategories, sortField, sortDirection, organizerUser, loadAlerts]);
+  const resolveAlertMutation = useResolveAlert();
 
   const toggleAlertStatus = async (alertId: string, currentStatus: boolean) => {
-    if (!user) {
+    if (!currentUser) {
       return;
     }
 
     try {
-      const updateData = currentStatus
-        ? { is_resolved: false, resolved_at: null, resolved_by: null }
-        : { is_resolved: true, resolved_at: new Date().toISOString(), resolved_by: user.id };
-
-      const { error: supabaseError } = await supabase
-        .from('org_alerts')
-        .update(updateData)
-        .eq('id', alertId);
-
-      if (supabaseError) {
-        console.error('Error toggling alert status:', supabaseError);
-        return;
-      }
-
-      if (organizerUser) {
-        await loadAlerts(organizerUser.organization_id);
-      }
-    } catch (err: unknown) {
-      console.error('Error toggling alert status:', err);
+      await resolveAlertMutation.mutateAsync({
+        alertId,
+        currentStatus,
+        userId: currentUser.auth_user_id,
+      });
+    } catch {
+      // intentionally ignored
     }
   };
 
@@ -422,14 +308,7 @@ function MeldingenContent() {
     if (!dateString) {
       return '-';
     }
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDateTimeNumeric(dateString) || '-';
   };
 
   const categories: AlertCategory[] = [
@@ -452,11 +331,7 @@ function MeldingenContent() {
           <div className="text-base font-medium break-words whitespace-normal text-gray-900">
             {alert.message}
           </div>
-          <div className="mt-1 text-base text-gray-500">
-            {alert.category === 'PaymentFailed'
-              ? 'Mislukte betaling'
-              : alert.category.charAt(0).toUpperCase() + alert.category.slice(1).toLowerCase()}
-          </div>
+          <div className="mt-1 text-base text-gray-500">{getCategoryLabel(alert.category)}</div>
         </div>
       ),
       className: 'text-left whitespace-normal',
@@ -503,7 +378,7 @@ function MeldingenContent() {
     },
   ];
 
-  if (loading) {
+  if (isUserPending) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
@@ -573,9 +448,11 @@ function MeldingenContent() {
                   key={category}
                   onClick={() => {
                     if (isSelected) {
-                      setSelectedCategories(selectedCategories.filter((cat) => cat !== category));
+                      changeSelectedCategories(
+                        selectedCategories.filter((cat) => cat !== category),
+                      );
                     } else {
-                      setSelectedCategories([...selectedCategories, category]);
+                      changeSelectedCategories([...selectedCategories, category]);
                     }
                   }}
                   className={`rounded-lg px-4 py-2 text-base font-medium transition-colors ${
@@ -591,7 +468,7 @@ function MeldingenContent() {
             {selectedCategories.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedCategories([])}
+                onClick={() => changeSelectedCategories([])}
                 className="rounded-lg px-4 py-2 text-base font-medium text-gray-600 hover:text-gray-800"
               >
                 Wis filters

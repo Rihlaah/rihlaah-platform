@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 
 import {
   ArrowDown,
@@ -29,11 +28,19 @@ import {
 } from 'lucide-react';
 
 import { supabase } from '@/lib/supabase/client';
+import { isPublicPageBooking, percentageOfViews } from '@/lib/utils/conversion-rate';
+import {
+  countBookingsWithProvider,
+  describeUnconfiguredProvider,
+} from '@/lib/utils/payment-provider-stats';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useBookingAnalytics } from '@/hooks/queries/useStats';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface Trip {
   id: string;
@@ -78,6 +85,7 @@ interface BookingRecord {
   extras_selection: string | ExtraItem[] | null;
   payment_method: string | null;
   payment_provider: string | null;
+  created_by_admin_auth_user_id: string | null;
   room_selection: string | RoomSelectionItem[] | null;
 }
 
@@ -103,11 +111,6 @@ interface RoomConfigItem {
 interface RoomStatItem {
   room_type: string;
   unique_sessions: number;
-}
-
-interface AuthUser {
-  id: string;
-  organization_id: string;
 }
 
 type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom';
@@ -467,8 +470,7 @@ function buildFunnelSteps(
   completedBookings: number,
   views: number,
 ): FunnelStep[] {
-  const toPercent = (count: number) =>
-    views > 0 ? parseFloat(((count / views) * 100).toFixed(2)) : 0;
+  const toPercent = (count: number) => parseFloat(percentageOfViews(count, views).toFixed(2));
 
   const persons = eventCounts.interaction_persons || 0;
   const rooms = eventCounts.interaction_rooms || 0;
@@ -499,6 +501,47 @@ function buildFunnelSteps(
       percentage: toPercent(completedBookings),
     },
   ];
+}
+
+interface RpcAnalyticsInput {
+  funnelData: FunnelRpcRow[] | null;
+  deviceData: DeviceRpcRow[] | null;
+}
+
+function computeAnalyticsData(
+  rpcData: RpcAnalyticsInput,
+  bookings: BookingRecord[],
+  bounds: DateBounds,
+): AnalyticsData {
+  const filteredBookings = bookings.filter((booking) => {
+    const bookingDate = new Date(booking.created_at);
+    return bookingDate >= new Date(bounds.start) && bookingDate <= new Date(bounds.end);
+  });
+
+  const eventCounts = buildEventCountMap(rpcData.funnelData);
+  const views = eventCounts.view_page || 0;
+  // Like for like with the page views: only bookings made on the public booking page.
+  const completedBookings = filteredBookings.filter(isPublicPageBooking).length;
+
+  const funnel = {
+    views,
+    interactions: eventCounts.interaction_persons || 0,
+    checkouts: eventCounts.step2_details || 0,
+    sales: completedBookings,
+  };
+
+  const funnelSteps = buildFunnelSteps(eventCounts, completedBookings, views);
+
+  const secondaryStats = {
+    extras: eventCounts.interaction_extras || 0,
+    paymentSchedule: eventCounts.interaction_payment_schedule || 0,
+    paymentMethod: eventCounts.interaction_payment_method || 0,
+  };
+
+  const deviceDistribution = buildDeviceCountMap(rpcData.deviceData);
+  const conversionRate = percentageOfViews(completedBookings, views);
+
+  return { funnel, deviceDistribution, conversionRate, funnelSteps, secondaryStats };
 }
 
 // --- Extras helpers ---
@@ -545,6 +588,26 @@ function parseRoomSelection(rawValue: string | RoomSelectionItem[] | null): Room
   }
 }
 
+// room_type_counts has no trip_id: rooms belong to an accommodation, and the
+// accommodation to a trip. Filtering on trip_id answered a 400.
+async function fetchRoomTypesForTrips(
+  tripIds: string[],
+): Promise<{ id: string; room_type: string }[]> {
+  const { data: accommodations } = await supabase
+    .from('trip_accommodations')
+    .select('id')
+    .in('trip_id', tripIds);
+  const accommodationIds = (accommodations ?? []).map((accommodation) => accommodation.id);
+  if (accommodationIds.length === 0) {
+    return [];
+  }
+  const { data } = await supabase
+    .from('room_type_counts')
+    .select('id, room_type')
+    .in('accommodation_id', accommodationIds);
+  return data ?? [];
+}
+
 function resolveRoomName(item: RoomSelectionItem, roomMapping: Record<string, string>): string {
   if (item.room_type_count_id && roomMapping[item.room_type_count_id]) {
     return roomMapping[item.room_type_count_id];
@@ -578,8 +641,8 @@ function applyDefaultRoomConfig(settings: OrgSettings | null, knownRoomsSet: Set
         }
       });
     }
-  } catch (err: unknown) {
-    console.error('Fout bij parsen default_room_config', err);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -783,6 +846,12 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
     ),
     matchKeys: ['cash', 'contant', 'deposit'],
   },
+  // Stripe orgs: one generic option, Stripe Checkout decides the methods.
+  online: {
+    label: 'Online betalen',
+    icon: <CreditCard className="h-5 w-5" />,
+    matchKeys: ['online'],
+  },
   sofort: { label: 'Sofort', icon: <Landmark className="h-5 w-5" />, matchKeys: ['sofort'] },
   giropay: { label: 'Giropay', icon: <Landmark className="h-5 w-5" />, matchKeys: ['giropay'] },
 };
@@ -829,19 +898,21 @@ interface ExtraStatItem {
 // --- Main page component ---
 
 export default function BookingAnalyticsPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: currentUser, isPending: userPending } = useCurrentUser();
+  const organizationId = useMemo(() => currentUser?.organization_id ?? null, [currentUser]);
+  const [sideDataLoading, setSideDataLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
+  const [analyticsParams, setAnalyticsParams] = useState<{
+    tripIds: string[];
+    start: string;
+    end: string;
+  } | null>(null);
   const [allBookings, setAllBookings] = useState<BookingRecord[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
   const [orgSettings, setOrgSettings] = useState<OrgSettings | null>(null);
-  const [roomStats, setRoomStats] = useState<RoomStatItem[]>([]);
   const [roomMapping, setRoomMapping] = useState<Record<string, string>>({});
   const [allKnownRooms, setAllKnownRooms] = useState<string[]>([]);
-  const [timeStats, setTimeStats] = useState<{ avg: number; count: number } | null>(null);
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
@@ -850,42 +921,50 @@ export default function BookingAnalyticsPage() {
     return computeDateBounds(dateRange, customStartDate, customEndDate);
   }, [dateRange, customStartDate, customEndDate]);
 
-  useEffect(() => {
-    const loadAuthUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
+  const bookingAnalyticsQuery = useBookingAnalytics(
+    organizationId,
+    analyticsParams ?? { tripIds: [], start: '', end: '' },
+  );
 
-        const { data: userData } = await supabase
-          .from('users')
-          .select('*, organizations(*)')
-          .eq('auth_user_id', authUser.id)
-          .single();
+  const roomStats = useMemo<RoomStatItem[]>(
+    () => (bookingAnalyticsQuery.data?.roomInterest as RoomStatItem[] | undefined) ?? [],
+    [bookingAnalyticsQuery.data],
+  );
 
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
+  const timeStats = useMemo<{ avg: number; count: number } | null>(() => {
+    const timeData = bookingAnalyticsQuery.data?.timeToConvert as
+      Array<{ avg_seconds: number; total_conversions: number }> | undefined;
+    if (timeData && Array.isArray(timeData) && timeData.length > 0) {
+      return { avg: timeData[0].avg_seconds, count: timeData[0].total_conversions };
+    }
+    return null;
+  }, [bookingAnalyticsQuery.data]);
 
-        setUser(userData as AuthUser);
-      } catch (err: unknown) {
-        console.error('Error loading user:', err);
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
-    };
+  const analyticsData = useMemo<AnalyticsData | null>(() => {
+    if (!analyticsParams) {
+      return null;
+    }
+    const funnelData = (bookingAnalyticsQuery.data?.funnel as FunnelRpcRow[] | undefined) ?? null;
+    const deviceData = (bookingAnalyticsQuery.data?.devices as DeviceRpcRow[] | undefined) ?? null;
+    return computeAnalyticsData({ funnelData, deviceData }, allBookings, {
+      start: analyticsParams.start,
+      end: analyticsParams.end,
+    });
+  }, [analyticsParams, bookingAnalyticsQuery.data, allBookings]);
 
-    loadAuthUser();
-  }, [router]);
+  const loading = useMemo(
+    () => userPending || bookingAnalyticsQuery.isPending || sideDataLoading,
+    [userPending, bookingAnalyticsQuery.isPending, sideDataLoading],
+  );
+  const combinedError = useMemo(
+    () => pageError ?? (bookingAnalyticsQuery.error ? 'Fout bij het laden van analytics' : null),
+    [pageError, bookingAnalyticsQuery.error],
+  );
+
+  useDashboardGuard();
 
   const loadTrips = useCallback(async () => {
-    if (!user?.organization_id) {
+    if (!organizationId) {
       return;
     }
 
@@ -893,11 +972,10 @@ export default function BookingAnalyticsPage() {
       const { data: tripsData, error: supabaseError } = await supabase
         .from('trips')
         .select('id, trip_name, start_date')
-        .eq('organization_id', user.organization_id)
+        .eq('organization_id', organizationId)
         .order('start_date', { ascending: false });
 
       if (supabaseError) {
-        console.error('Error loading trips:', supabaseError);
         return;
       }
 
@@ -909,136 +987,22 @@ export default function BookingAnalyticsPage() {
         });
         setTrips(sortedTrips);
       }
-    } catch (err: unknown) {
-      console.error('Error loading trips:', err);
+    } catch {
+      // intentionally ignored
     }
-  }, [user]);
-
-  const calculateAnalyticsFromRPC = useCallback(
-    (
-      funnelData: FunnelRpcRow[] | null,
-      deviceData: DeviceRpcRow[] | null,
-      bookings: BookingRecord[],
-    ) => {
-      const { start, end } = getDateRange();
-      const filteredBookings = bookings.filter((booking) => {
-        const bookingDate = new Date(booking.created_at);
-        return bookingDate >= new Date(start) && bookingDate <= new Date(end);
-      });
-
-      const eventCounts = buildEventCountMap(funnelData);
-      const views = eventCounts.view_page || 0;
-      const completedBookings = filteredBookings.length;
-
-      const funnel = {
-        views,
-        interactions: eventCounts.interaction_persons || 0,
-        checkouts: eventCounts.step2_details || 0,
-        sales: filteredBookings.length,
-      };
-
-      const funnelSteps = buildFunnelSteps(eventCounts, completedBookings, views);
-
-      const secondaryStats = {
-        extras: eventCounts.interaction_extras || 0,
-        paymentSchedule: eventCounts.interaction_payment_schedule || 0,
-        paymentMethod: eventCounts.interaction_payment_method || 0,
-      };
-
-      const deviceDistribution = buildDeviceCountMap(deviceData);
-      const conversionRate = views > 0 ? (completedBookings / views) * 100 : 0;
-
-      setAnalyticsData({
-        funnel,
-        deviceDistribution,
-        conversionRate,
-        funnelSteps,
-        secondaryStats,
-      });
-    },
-    [getDateRange],
-  );
-
-  const fetchEventData = useCallback(
-    async (
-      activeTripIds: string[],
-      bounds: DateBounds,
-    ): Promise<{ funnelData: FunnelRpcRow[] | null; deviceData: DeviceRpcRow[] | null } | null> => {
-      const { data: funnelData, error: funnelError } = await supabase.rpc('get_analytics_funnel', {
-        p_trip_ids: activeTripIds,
-        p_start_date: bounds.start,
-        p_end_date: bounds.end,
-      });
-
-      if (funnelError) {
-        console.error('Error loading funnel analytics:', funnelError);
-        setPageError('Fout bij het laden van funnel analytics');
-        return null;
-      }
-
-      const { data: deviceData, error: deviceError } = await supabase.rpc('get_analytics_devices', {
-        p_trip_ids: activeTripIds,
-        p_start_date: bounds.start,
-        p_end_date: bounds.end,
-      });
-
-      if (deviceError) {
-        console.error('Error loading device analytics:', deviceError);
-        setPageError('Fout bij het laden van device analytics');
-        return null;
-      }
-
-      return { funnelData, deviceData };
-    },
-    [],
-  );
+  }, [organizationId]);
 
   const fetchSideData = useCallback(
-    async (
-      activeTripIds: string[],
-      bounds: DateBounds,
-      organizationId: string,
-    ): Promise<BookingRecord[]> => {
-      const { data: roomInterestData, error: roomInterestError } = await supabase.rpc(
-        'get_room_interest_stats',
-        { p_trip_ids: activeTripIds, p_start_date: bounds.start, p_end_date: bounds.end },
-      );
-
-      if (roomInterestError) {
-        console.error('Error loading room interest stats:', roomInterestError);
-      }
-
-      setRoomStats((roomInterestData as RoomStatItem[]) || []);
-
-      const { data: timeData, error: timeError } = await supabase.rpc('get_time_to_convert', {
-        p_trip_ids: activeTripIds,
-        p_start_date: bounds.start,
-        p_end_date: bounds.end,
-      });
-
-      if (timeError) {
-        console.error('Error loading time to convert stats:', timeError);
-      }
-
-      if (timeData && Array.isArray(timeData) && timeData.length > 0) {
-        setTimeStats({ avg: timeData[0].avg_seconds, count: timeData[0].total_conversions });
-      } else {
-        setTimeStats(null);
-      }
-
-      const { data: bookings, error: bookingsError } = await supabase
+    async (activeTripIds: string[], orgId: string): Promise<BookingRecord[]> => {
+      const { data: bookings } = await supabase
         .from('bookings')
         .select(
-          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, room_selection',
+          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, created_by_admin_auth_user_id, room_selection',
         )
-        .eq('organization_id', organizationId)
+        .eq('organization_id', orgId)
         .in('trip_id', activeTripIds)
         .in('booking_status', ['confirmed', 'cancelled'])
         .order('created_at', { ascending: false });
-
-      if (bookingsError) {
-        console.error('Error loading bookings:', bookingsError);
-      }
 
       const safeBookings = (bookings as BookingRecord[]) || [];
       setAllBookings(safeBookings);
@@ -1048,21 +1012,17 @@ export default function BookingAnalyticsPage() {
   );
 
   const fetchRoomAndSettings = useCallback(
-    async (tripIdsToFetch: string[], organizationId: string): Promise<void> => {
+    async (tripIdsToFetch: string[], orgId: string): Promise<void> => {
       let roomData: { id: string; room_type: string }[] | null = null;
 
       if (tripIdsToFetch.length > 0) {
-        const { data } = await supabase
-          .from('room_type_counts')
-          .select('id, room_type')
-          .in('trip_id', tripIdsToFetch);
-        roomData = data;
+        roomData = await fetchRoomTypesForTrips(tripIdsToFetch);
       }
 
       const { data: settingsData } = await supabase
         .from('organization_booking_settings')
         .select('payment_providers_default, default_room_config')
-        .eq('organization_id', organizationId)
+        .eq('organization_id', orgId)
         .single();
 
       const knownRoomsSet = new Set<string>();
@@ -1087,75 +1047,59 @@ export default function BookingAnalyticsPage() {
   );
 
   const runAnalyticsPipeline = useCallback(
-    async (organizationId: string): Promise<void> => {
+    async (orgId: string): Promise<void> => {
       const { data: orgTrips } = await supabase
         .from('trips')
         .select('id')
-        .eq('organization_id', organizationId);
+        .eq('organization_id', orgId);
+
+      const bounds = getDateRange();
 
       if (!orgTrips || orgTrips.length === 0) {
         setAllBookings([]);
-        calculateAnalyticsFromRPC(null, null, []);
+        setAnalyticsParams({ tripIds: [], start: bounds.start, end: bounds.end });
         return;
       }
 
       const tripIds = orgTrips.map((trip) => trip.id);
-      const bounds = getDateRange();
       const activeTripIds = selectedTripIds.length === 0 ? tripIds : selectedTripIds;
 
-      const eventResult = await fetchEventData(activeTripIds, bounds);
-      if (!eventResult) {
-        return;
-      }
+      setAnalyticsParams({ tripIds: activeTripIds, start: bounds.start, end: bounds.end });
 
-      const safeBookings = await fetchSideData(activeTripIds, bounds, organizationId);
+      await fetchSideData(activeTripIds, orgId);
       const tripIdsToFetch = selectedTripIds.length > 0 ? selectedTripIds : tripIds;
-      await fetchRoomAndSettings(tripIdsToFetch, organizationId);
-
-      calculateAnalyticsFromRPC(
-        eventResult.funnelData || [],
-        eventResult.deviceData || [],
-        safeBookings,
-      );
+      await fetchRoomAndSettings(tripIdsToFetch, orgId);
     },
-    [
-      selectedTripIds,
-      getDateRange,
-      calculateAnalyticsFromRPC,
-      fetchEventData,
-      fetchSideData,
-      fetchRoomAndSettings,
-    ],
+    [selectedTripIds, getDateRange, fetchSideData, fetchRoomAndSettings],
   );
 
   const loadAnalytics = useCallback(async () => {
-    if (!user?.organization_id) {
+    if (!organizationId) {
       return;
     }
     try {
-      setLoading(true);
+      setSideDataLoading(true);
       setPageError(null);
-      await runAnalyticsPipeline(user.organization_id);
+      await runAnalyticsPipeline(organizationId);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Onbekende fout';
-      console.error('Error loading analytics:', err);
       setPageError(message || 'Er is een fout opgetreden bij het laden van de analytics');
     } finally {
-      setLoading(false);
+      setSideDataLoading(false);
     }
-  }, [user, runAnalyticsPipeline]);
+  }, [organizationId, runAnalyticsPipeline]);
 
   useEffect(() => {
-    if (user?.organization_id) {
+    if (organizationId) {
       void loadTrips();
     }
-  }, [user, loadTrips]);
+  }, [organizationId, loadTrips]);
 
   useEffect(() => {
-    if (user?.organization_id) {
+    if (organizationId) {
       void loadAnalytics();
     }
-  }, [user, dateRange, customStartDate, customEndDate, selectedTripIds, loadAnalytics]);
+  }, [organizationId, dateRange, customStartDate, customEndDate, selectedTripIds, loadAnalytics]);
 
   const filterBookingsByDateAndTrip = useCallback(
     (bookings: BookingRecord[]): BookingRecord[] => {
@@ -1225,8 +1169,8 @@ export default function BookingAnalyticsPage() {
         }
         try {
           countExtrasInBooking(booking, extrasCount);
-        } catch (err: unknown) {
-          console.error('Error parsing extras_selection:', err);
+        } catch {
+          // intentionally ignored
         }
       });
 
@@ -1310,21 +1254,24 @@ export default function BookingAnalyticsPage() {
     const activeStats: PaymentProviderStatItem[] = [];
     const total = filteredBookings.length;
 
-    Object.keys(defaults).forEach((key) => {
-      if ((defaults as Record<string, boolean>)[key] !== true) {
-        return;
-      }
+    const enabledKeys = Object.keys(defaults).filter(
+      (key) => (defaults as Record<string, boolean>)[key] === true,
+    );
+    // Stripe orgs store the generic 'online' provider, which is not a configured key.
+    if (
+      !enabledKeys.includes('online') &&
+      countBookingsWithProvider(filteredBookings, ['online'])
+    ) {
+      enabledKeys.push('online');
+    }
 
+    enabledKeys.forEach((key) => {
       const config = PAYMENT_PROVIDER_CONFIG[key] ?? {
-        label: key,
+        ...describeUnconfiguredProvider(key),
         icon: <Wallet className="h-5 w-5" />,
-        matchKeys: [key],
       };
 
-      const count = filteredBookings.filter((booking) => {
-        const provider = (booking.payment_provider ?? '').toLowerCase();
-        return config.matchKeys.some((matchKey) => provider.includes(matchKey));
-      }).length;
+      const count = countBookingsWithProvider(filteredBookings, config.matchKeys);
 
       activeStats.push({
         label: config.label,
@@ -1355,8 +1302,8 @@ export default function BookingAnalyticsPage() {
           const name = resolveRoomName(item, roomMapping);
           salesMap[name] = (salesMap[name] || 0) + 1;
         });
-      } catch (err: unknown) {
-        console.error('Fout bij verwerken kamer stats voor boeking:', booking.id, err);
+      } catch {
+        // intentionally ignored
       }
     });
 
@@ -1412,12 +1359,12 @@ export default function BookingAnalyticsPage() {
     );
   }
 
-  if (pageError && !analyticsData) {
+  if (combinedError && !analyticsData) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader currentPage="boekingen-analytics" />
         <PageContainer>
-          <div className="text-center text-red-600">{pageError}</div>
+          <div className="text-center text-red-600">{combinedError}</div>
         </PageContainer>
       </div>
     );
@@ -1478,9 +1425,9 @@ export default function BookingAnalyticsPage() {
           </div>
         </div>
 
-        {pageError && (
+        {combinedError && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-red-800">{pageError}</p>
+            <p className="text-red-800">{combinedError}</p>
           </div>
         )}
 

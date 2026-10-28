@@ -4,11 +4,29 @@ import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
-import { Check, Copy, FileText, Link2, Wallet } from 'lucide-react';
+import { Check, FileText, Link2, Wallet } from 'lucide-react';
 
-import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
+import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
+import { resolvePersonTypes } from '@/lib/types/person-type';
+import { GENERIC_ERROR_MESSAGE } from '@/lib/utils/backend-error-message';
+import { canRegisterPayment, computeOutstandingBalance } from '@/lib/utils/booking-balance';
+import {
+  getBookingPaymentStatusLabel,
+  getPaymentTypeLabel,
+} from '@/lib/utils/booking-payment-labels';
+import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/utils/date-time';
+import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-label';
+import {
+  getPaymentStatusBadge,
+  getTransactionId,
+  type PaymentStatusSource,
+  type PaymentStatusTone,
+} from '@/lib/utils/payment-status-label';
+import { isUuid } from '@/lib/utils/uuid';
+import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -16,8 +34,17 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
+import {
+  BookingNotFoundError,
+  useBooking,
+  useBookingInvoices,
+  useCreateBookingPayment,
+  useResendBookingCompletionEmail,
+  useSendManualPaymentReminder,
+} from '@/hooks/queries/useBookings';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
-import type { UserWithOrganization } from '@/lib/types';
+import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 
 interface RoomSelectionItem {
   room_type_label: string;
@@ -36,13 +63,24 @@ interface BookingDetail {
   booking: {
     id: string;
     booking_number: string;
+    external_reference?: string | null;
     created_at: string;
     total_amount: number;
     deposit_amount: number | null;
+    persons_amount?: number;
+    persons_discount_amount?: number;
+    // Card #242: promo/discount-code line, mirroring the invoice page.
+    // Optional until the organizer-booking-detail backend deploy lands.
+    discount_amount?: number | null;
+    discount_code_name?: string | null;
     payment_status: string;
     booking_status: string;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
+    // Card #240 P3: resolved person types from the organizer-booking-detail
+    // edge function (snapshot, or fetched trip config for a legacy
+    // booking). Optional until that backend change deploys.
+    person_types?: PersonTypeConfigInput[] | null;
     main_booker: {
       first_name: string | null;
       last_name: string | null;
@@ -88,6 +126,10 @@ interface BookingDetail {
       currency: string;
       payment_type: string;
       payment_provider: string | null;
+      external_payment_id?: string | null;
+      external_status?: string | null;
+      external_refund_id?: string | null;
+      external_refund_status?: string | null;
       stripe_status: string | null;
       stripe_payment_intent_id: string | null;
       description: string | null;
@@ -120,36 +162,20 @@ interface ProductLine {
   total: number;
 }
 
-interface PilgrimGroup {
-  count: number;
-  personTypeLabel: string;
-  roomType: string;
-}
-
 // --- Formatting helpers ---
 
 function formatDate(dateString: string | null | undefined): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 function formatDateTime(dateString: string | null | undefined): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function formatCurrency(amount: number | null | undefined): string {
@@ -172,58 +198,10 @@ function getPaymentStatusColor(status: string): string {
       return 'text-orange-600';
     case 'unpaid':
     case 'awaiting_payment':
+    case 'failed':
       return 'text-red-600';
     default:
       return 'text-gray-600';
-  }
-}
-
-function getPaymentStatusText(status: string): string {
-  switch (status) {
-    case 'paid':
-      return 'Betaald';
-    case 'deposit_paid':
-      return 'Aanbetaald';
-    case 'unpaid':
-    case 'awaiting_payment':
-      return 'Niet betaald';
-    default:
-      return status;
-  }
-}
-
-function getPaymentTypeText(paymentType: string): string {
-  switch (paymentType) {
-    case 'deposit':
-      return 'Aanbetaling';
-    case 'remainder':
-      return 'Restbetaling';
-    case 'full':
-      return 'Volledig';
-    default:
-      return paymentType;
-  }
-}
-
-function formatPaymentProvider(provider: string | null | undefined): string {
-  if (!provider) {
-    return '-';
-  }
-  const normalized = provider.toLowerCase().trim();
-  switch (normalized) {
-    case 'ideal':
-      return 'iDEAL';
-    case 'bancontact':
-      return 'Bancontact';
-    case 'creditcard':
-    case 'credit_card':
-    case 'card':
-      return 'Creditcard';
-    case 'cash':
-    case 'contant':
-      return 'Contant';
-    default:
-      return provider.charAt(0).toUpperCase() + provider.slice(1).toLowerCase();
   }
 }
 
@@ -242,85 +220,34 @@ function derivePaymentType(description: string): string {
 
 // --- Product line builders ---
 
-function singularizePersonTypeLabel(label: string): string {
-  if (label === 'Volwassenen') {
-    return 'Volwassene';
-  }
-  if (label === 'Kinderen') {
-    return 'Kind';
-  }
-  if (label.endsWith('en')) {
-    return label.slice(0, -2);
-  }
-  return label;
+function describeBookingLine(line: BookingLine): string {
+  return line.roomType ? `${line.label} - ${line.roomType}` : line.label;
 }
 
-function buildPilgrimGroups(pilgrims: BookingDetail['booking']['pilgrims']): {
-  groups: Map<string, PilgrimGroup>;
-  babyCount: number;
-} {
-  const groups = new Map<string, PilgrimGroup>();
-  let babyCount = 0;
-
-  for (const pilgrim of pilgrims) {
-    const personTypeLabel = pilgrim.person_type_label ?? 'Volwassenen';
-    const roomType = pilgrim.preferred_roomtype ?? '';
-    const isBaby =
-      !roomType &&
-      (personTypeLabel.toLowerCase().includes('baby') ||
-        personTypeLabel.toLowerCase().includes("baby's"));
-
-    if (isBaby) {
-      babyCount++;
-      continue;
-    }
-
-    if (!roomType) {
-      continue;
-    }
-
-    const key = `${personTypeLabel}|${roomType}`;
-    const existing = groups.get(key);
-    if (existing) {
-      existing.count++;
-    } else {
-      groups.set(key, { count: 1, personTypeLabel, roomType });
-    }
-  }
-
-  return { groups, babyCount };
+function toProductLine(line: BookingLine): ProductLine {
+  return {
+    label: describeBookingLine(line),
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    total: line.lineTotal,
+  };
 }
 
+// The organizer-booking-detail edge function resolves and returns the
+// booking's real person types (snapshot, or the trip's fetched config for a
+// legacy booking) as `person_types` — resolvePersonTypes() re-normalizes it
+// defensively and falls back to DEFAULT_PERSON_TYPES only while that field
+// is missing (pre-deploy, or a stale cached response).
 function buildProductLinesFromPilgrims(
   pilgrims: BookingDetail['booking']['pilgrims'],
   roomSelection: RoomSelectionItem[],
+  personTypes: PersonTypeConfigInput[] | null | undefined,
 ): ProductLine[] {
-  const { groups, babyCount } = buildPilgrimGroups(pilgrims);
-  const lines: ProductLine[] = [];
-
-  groups.forEach((group) => {
-    const roomItem = roomSelection.find((room) => room.room_type_label === group.roomType);
-    const unitPrice = roomItem?.unit_price_per_person ?? 0;
-    const displayPersonType = singularizePersonTypeLabel(group.personTypeLabel);
-
-    lines.push({
-      label: `${displayPersonType} - ${group.roomType}`,
-      quantity: group.count,
-      unitPrice,
-      total: group.count * unitPrice,
-    });
-  });
-
-  if (babyCount > 0) {
-    lines.push({
-      label: 'Baby (op kamer bij ouders)',
-      quantity: babyCount,
-      unitPrice: 0,
-      total: 0,
-    });
-  }
-
-  return lines;
+  return buildBookingLines({
+    pilgrims,
+    roomSelection,
+    personTypes: resolvePersonTypes(personTypes ?? null, null),
+  }).map(toProductLine);
 }
 
 function buildProductLinesFromRoomSelection(
@@ -338,11 +265,28 @@ function buildProductLinesFromRoomSelection(
   });
 }
 
+// Mirrors the invoice page's DiscountLine wording exactly (see
+// src/app/dashboard/organisator/boekingen/[id]/invoice/page.tsx).
+function buildDiscountCodeLine(booking: BookingDetail['booking']): ProductLine | null {
+  const discountAmount = booking.discount_amount;
+  if (!discountAmount || discountAmount <= 0) {
+    return null;
+  }
+
+  const label = booking.discount_code_name ? `Korting: ${booking.discount_code_name}` : 'Korting';
+
+  return { label, quantity: 1, unitPrice: -discountAmount, total: -discountAmount };
+}
+
 function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
   const tripName = booking.trip?.trip_name ?? null;
   const lines =
     booking.pilgrims.length > 0
-      ? buildProductLinesFromPilgrims(booking.pilgrims, booking.room_selection)
+      ? buildProductLinesFromPilgrims(
+          booking.pilgrims,
+          booking.room_selection,
+          booking.person_types,
+        )
       : buildProductLinesFromRoomSelection(booking.room_selection, tripName);
 
   for (const extra of booking.extras_selection ?? []) {
@@ -352,6 +296,11 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
       unitPrice: extra.unit_price,
       total: extra.total_price,
     });
+  }
+
+  const discountLine = buildDiscountCodeLine(booking);
+  if (discountLine) {
+    lines.push(discountLine);
   }
 
   return lines;
@@ -366,40 +315,11 @@ function sumPaidPayments(payments: BookingDetail['booking']['payments']): number
 }
 
 function computeOutstandingAmount(booking: BookingDetail['booking']): number {
-  if (booking.booking_status === 'cancelled') {
-    return 0;
-  }
-  const paidAmount = sumPaidPayments(booking.payments ?? []);
-  return (booking.total_amount ?? 0) - paidAmount;
-}
-
-// --- API helpers ---
-
-async function fetchAccessToken(): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('No session found');
-  }
-  return session.access_token;
-}
-
-function buildSupabaseBaseUrl(): string {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) {
-    throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
-  }
-  return supabaseUrl.replace(/\/$/, '');
-}
-
-async function parseErrorResponse(response: Response, fallback: string): Promise<string> {
-  try {
-    const errorData = (await response.json()) as { error?: { message?: string } };
-    return errorData.error?.message ?? fallback;
-  } catch {
-    return `HTTP ${response.status}: ${response.statusText}`;
-  }
+  return computeOutstandingBalance({
+    totalAmount: booking.total_amount ?? 0,
+    paidAmount: sumPaidPayments(booking.payments ?? []),
+    isCancelled: booking.booking_status === 'cancelled',
+  });
 }
 
 // --- Sub-components ---
@@ -475,7 +395,7 @@ interface PaymentSummaryBlockProps {
 function PaymentSummaryBlock({ booking }: PaymentSummaryBlockProps) {
   const totalAmount = booking.total_amount ?? 0;
   const paidAmount = sumPaidPayments(booking.payments ?? []);
-  const outstandingAmount = booking.booking_status === 'cancelled' ? 0 : totalAmount - paidAmount;
+  const outstandingAmount = computeOutstandingAmount(booking);
 
   return (
     <div className="mx-auto mb-8 flex w-fit items-center justify-center gap-20 rounded-lg bg-[#fcf0d3] p-8">
@@ -535,6 +455,24 @@ function PaymentLinkCell({
   );
 }
 
+const PAYMENT_STATUS_TONE_CLASSES: Record<PaymentStatusTone, string> = {
+  green: 'bg-green-100 text-green-800',
+  amber: 'bg-amber-100 text-amber-800',
+  red: 'bg-red-100 text-red-800',
+  gray: 'bg-gray-100 text-gray-700',
+};
+
+function PaymentStatusBadgeView({ payment }: { payment: PaymentStatusSource }) {
+  const { label, tone } = getPaymentStatusBadge(payment);
+  return (
+    <span
+      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${PAYMENT_STATUS_TONE_CLASSES[tone]}`}
+    >
+      {label}
+    </span>
+  );
+}
+
 interface PaymentsCardProps {
   booking: BookingDetail['booking'];
   copiedPaymentId: string | null;
@@ -556,15 +494,20 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
     {
       header: 'Transactie ID',
       render: (payment) => (
-        <span className="text-left break-all" title={payment.stripe_payment_intent_id ?? undefined}>
-          {payment.stripe_payment_intent_id ?? '-'}
+        <span className="text-left break-all" title={getTransactionId(payment)}>
+          {getTransactionId(payment)}
         </span>
       ),
       className: 'text-left',
     },
     {
       header: 'Soort betaling',
-      render: (payment) => getPaymentTypeText(payment.payment_type),
+      render: (payment) => getPaymentTypeLabel(payment.payment_type),
+      className: 'text-left',
+    },
+    {
+      header: 'Status',
+      render: (payment) => <PaymentStatusBadgeView payment={payment} />,
       className: 'text-left',
     },
     {
@@ -607,9 +550,9 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
         <button
           type="button"
           onClick={onAddPayment}
-          disabled={outstandingAmount === 0}
+          disabled={!canRegisterPayment(outstandingAmount)}
           className={`rounded px-4 py-2 font-medium transition-colors ${
-            outstandingAmount === 0
+            !canRegisterPayment(outstandingAmount)
               ? 'cursor-not-allowed bg-gray-300 text-gray-500'
               : 'bg-yellow-400 text-black hover:bg-yellow-500'
           }`}
@@ -924,7 +867,6 @@ function PaymentReminderModal({
 interface PaymentModalProps {
   isOpen: boolean;
   generatedLink: string | null;
-  linkCopied: boolean;
   error: string | null;
   paymentAmount: string;
   paymentDescription: string;
@@ -935,48 +877,15 @@ interface PaymentModalProps {
   onProviderChange: (value: 'cash' | 'online') => void;
   onSubmit: () => void;
   onClose: () => void;
-  onCopyLink: () => void;
 }
 
-function PaymentLinkView({
-  generatedLink,
-  linkCopied,
-  onCopyLink,
-}: Pick<PaymentModalProps, 'generatedLink' | 'linkCopied' | 'onCopyLink'>) {
+function PaymentLinkView() {
   return (
-    <div>
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-          <Check className="h-8 w-8 text-green-600" />
-        </div>
-        <p className="text-gray-600">
-          De betaallink is succesvol aangemaakt. Kopieer de link en deel deze met de klant.
-        </p>
+    <div className="py-4 text-center">
+      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+        <Check className="h-8 w-8 text-green-600" />
       </div>
-
-      <div className="mb-6">
-        <label className="mb-2 block text-sm font-medium text-gray-700">Betaallink</label>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            readOnly
-            value={generatedLink ?? ''}
-            className="flex-1 rounded-lg border border-gray-300 bg-gray-50 px-4 py-2 text-sm"
-          />
-          <button
-            type="button"
-            onClick={onCopyLink}
-            className="rounded-lg bg-gray-100 px-4 py-2 transition-colors hover:bg-gray-200"
-            title="Kopieer link"
-          >
-            {linkCopied ? (
-              <Check className="h-5 w-5 text-green-600" />
-            ) : (
-              <Copy className="h-5 w-5 text-gray-600" />
-            )}
-          </button>
-        </div>
-      </div>
+      <p className="font-medium text-gray-700">Betaallink aangemaakt en gestuurd naar de klant.</p>
     </div>
   );
 }
@@ -1055,7 +964,9 @@ function PaymentForm({
               >
                 Online (Betaallink)
               </p>
-              <p className="mt-1 text-xs text-gray-500">Klant betaalt via iDEAL/Card</p>
+              <p className="mt-1 text-xs text-gray-500">
+                Klant kiest de betaalmethode bij het afrekenen
+              </p>
             </button>
 
             <button
@@ -1118,54 +1029,20 @@ function PaymentModal(props: PaymentModalProps) {
       closeButtonText="Sluiten"
       maxWidth="md"
     >
-      {generatedLink ? (
-        <PaymentLinkView
-          generatedLink={generatedLink}
-          linkCopied={props.linkCopied}
-          onCopyLink={props.onCopyLink}
-        />
-      ) : (
-        <PaymentForm {...props} />
-      )}
+      {generatedLink ? <PaymentLinkView /> : <PaymentForm {...props} />}
     </StandardModal>
   );
 }
 
 // --- Custom hooks ---
 
-interface BookingLoaderState {
-  bookingDetail: BookingDetail | null;
-  loading: boolean;
-  pageError: string | null;
-  invoices: Invoice[];
-  completionToken: CompletionToken | null;
-  loadBookingDetail: () => Promise<void>;
-  loadInvoices: () => Promise<void>;
-  loadCompletionToken: () => Promise<void>;
-  setPageError: (error: string | null) => void;
-}
-
-function useBookingLoader(bookingId: string, userId: string | undefined): BookingLoaderState {
-  const [bookingDetail, setBookingDetail] = useState<BookingDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+/**
+ * No dedicated query hook wraps `booking_completion_tokens` — kept as a
+ * manual read (verbatim query), gated on `bookingId` only now that
+ * booking/invoices are hook-driven with their own `enabled` gating.
+ */
+function useCompletionToken(bookingId: string) {
   const [completionToken, setCompletionToken] = useState<CompletionToken | null>(null);
-
-  const loadInvoices = useCallback(async () => {
-    try {
-      const accessToken = await fetchAccessToken();
-      const response = await fetch(`/api/organizer/bookings/${bookingId}/invoices`, {
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      });
-      if (response.ok) {
-        const data = (await response.json()) as { invoices?: Invoice[] };
-        setInvoices(data.invoices ?? []);
-      }
-    } catch (err: unknown) {
-      console.error('Error loading invoices:', err);
-    }
-  }, [bookingId]);
 
   const loadCompletionToken = useCallback(async () => {
     try {
@@ -1175,63 +1052,23 @@ function useBookingLoader(bookingId: string, userId: string | undefined): Bookin
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
       if (!supabaseError && token) {
         setCompletionToken(token as CompletionToken);
       }
-    } catch (err: unknown) {
-      console.error('Error loading completion token:', err);
-    }
-  }, [bookingId]);
-
-  const loadBookingDetail = useCallback(async () => {
-    try {
-      setLoading(true);
-      setPageError(null);
-      const accessToken = await fetchAccessToken();
-      const cleanUrl = buildSupabaseBaseUrl();
-      const response = await fetch(
-        `${cleanUrl}/functions/v1/organizer-booking-detail/${bookingId}`,
-        {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        },
-      );
-      if (!response.ok) {
-        const errorMessage = await parseErrorResponse(response, 'Failed to load booking details');
-        throw new Error(errorMessage);
-      }
-      const data = (await response.json()) as BookingDetail;
-      setBookingDetail(data);
-    } catch (err: unknown) {
-      console.error('Error loading booking detail:', err);
-      const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
-      setPageError(message);
-    } finally {
-      setLoading(false);
+    } catch {
+      // intentionally ignored
     }
   }, [bookingId]);
 
   useEffect(() => {
-    if (!userId || !bookingId) {
+    if (!bookingId) {
       return;
     }
-    loadBookingDetail();
-    loadInvoices();
     loadCompletionToken();
-  }, [userId, bookingId, loadBookingDetail, loadInvoices, loadCompletionToken]);
+  }, [bookingId, loadCompletionToken]);
 
-  return {
-    bookingDetail,
-    loading,
-    pageError,
-    invoices,
-    completionToken,
-    loadBookingDetail,
-    loadInvoices,
-    loadCompletionToken,
-    setPageError,
-  };
+  return { completionToken, loadCompletionToken };
 }
 
 interface PaymentModalState {
@@ -1240,45 +1077,42 @@ interface PaymentModalState {
   paymentDescription: string;
   paymentProvider: 'cash' | 'online';
   generatedLink: string | null;
+  paymentError: string | null;
   isSubmittingPayment: boolean;
-  linkCopied: boolean;
   copiedPaymentId: string | null;
   openPaymentModal: () => void;
   closePaymentModal: () => void;
   handleAddPayment: () => Promise<void>;
   copyPaymentLinkToClipboard: (link: string, id: string) => Promise<void>;
-  copyLinkToClipboard: () => Promise<void>;
   setPaymentAmount: (v: string) => void;
   setPaymentDescription: (v: string) => void;
   setPaymentProvider: (v: 'cash' | 'online') => void;
 }
 
 interface UsePaymentModalParams {
-  bookingDetail: BookingDetail | null;
-  loadBookingDetail: () => Promise<void>;
-  setPageError: (error: string | null) => void;
+  bookingDetail: BookingDetail | undefined;
+  refetchBookingDetail: () => void;
 }
 
 function usePaymentModal({
   bookingDetail,
-  loadBookingDetail,
-  setPageError,
+  refetchBookingDetail,
 }: UsePaymentModalParams): PaymentModalState {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentDescription, setPaymentDescription] = useState('Restbetaling');
   const [paymentProvider, setPaymentProvider] = useState<'cash' | 'online'>('online');
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
-  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null);
+  const createPaymentMutation = useCreateBookingPayment();
 
   const resetPaymentForm = useCallback(() => {
     setPaymentAmount('');
     setPaymentDescription('Restbetaling');
     setPaymentProvider('online');
     setGeneratedLink(null);
-    setLinkCopied(false);
+    setPaymentError(null);
   }, []);
 
   const openPaymentModal = useCallback(() => {
@@ -1290,15 +1124,15 @@ function usePaymentModal({
     setPaymentDescription('Restbetaling');
     setPaymentProvider('online');
     setGeneratedLink(null);
-    setLinkCopied(false);
+    setPaymentError(null);
     setIsPaymentModalOpen(true);
   }, [bookingDetail]);
 
   const closePaymentModal = useCallback(() => {
     setIsPaymentModalOpen(false);
     resetPaymentForm();
-    loadBookingDetail();
-  }, [loadBookingDetail, resetPaymentForm]);
+    refetchBookingDetail();
+  }, [refetchBookingDetail, resetPaymentForm]);
 
   const handleAddPayment = useCallback(async () => {
     if (!bookingDetail?.booking) {
@@ -1306,48 +1140,29 @@ function usePaymentModal({
     }
     const amount = parseFloat(paymentAmount);
     if (isNaN(amount) || amount <= 0) {
-      setPageError('Voer een geldig bedrag in');
+      setPaymentError('Voer een geldig bedrag in');
       return;
     }
-    setIsSubmittingPayment(true);
-    setPageError(null);
+    setPaymentError(null);
     try {
-      const accessToken = await fetchAccessToken();
-      const cleanUrl = buildSupabaseBaseUrl();
       const paymentType = derivePaymentType(paymentDescription);
-      const response = await fetch(`${cleanUrl}/functions/v1/organizer-payment-create`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          booking_id: bookingDetail.booking.id,
-          amount,
-          description: paymentDescription,
-          provider: paymentProvider,
-          payment_type: paymentType,
-        }),
+      const data = await createPaymentMutation.mutateAsync({
+        bookingId: bookingDetail.booking.id,
+        amount,
+        description: paymentDescription,
+        provider: paymentProvider,
+        paymentType,
       });
-      if (!response.ok) {
-        const errorMessage = await parseErrorResponse(
-          response,
-          'Fout bij het aanmaken van betaling',
-        );
-        throw new Error(errorMessage);
-      }
-      const data = (await response.json()) as { payment_link?: string };
       if (paymentProvider === 'cash') {
         closePaymentModal();
       } else if (data.payment_link) {
         setGeneratedLink(data.payment_link);
-        loadBookingDetail();
       } else {
         throw new Error('Geen betaallink ontvangen');
       }
     } catch (err: unknown) {
-      console.error('Error adding payment:', err);
-      const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
-      setPageError(message);
-    } finally {
-      setIsSubmittingPayment(false);
+      const message = err instanceof Error ? err.message : GENERIC_ERROR_MESSAGE;
+      setPaymentError(message);
     }
   }, [
     bookingDetail,
@@ -1355,8 +1170,7 @@ function usePaymentModal({
     paymentDescription,
     paymentProvider,
     closePaymentModal,
-    loadBookingDetail,
-    setPageError,
+    createPaymentMutation,
   ]);
 
   const copyPaymentLinkToClipboard = useCallback(async (paymentLink: string, paymentId: string) => {
@@ -1364,24 +1178,10 @@ function usePaymentModal({
       await navigator.clipboard.writeText(paymentLink);
       setCopiedPaymentId(paymentId);
       setTimeout(() => setCopiedPaymentId(null), 2000);
-    } catch (err: unknown) {
-      console.error('Failed to copy link:', err);
+    } catch {
+      // intentionally ignored
     }
   }, []);
-
-  const copyLinkToClipboard = useCallback(async () => {
-    if (!generatedLink) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(generatedLink);
-      setLinkCopied(true);
-      setTimeout(() => setLinkCopied(false), 2000);
-    } catch (err: unknown) {
-      console.error('Failed to copy link:', err);
-      setPageError('Kon link niet kopiëren');
-    }
-  }, [generatedLink, setPageError]);
 
   return {
     isPaymentModalOpen,
@@ -1389,14 +1189,13 @@ function usePaymentModal({
     paymentDescription,
     paymentProvider,
     generatedLink,
-    isSubmittingPayment,
-    linkCopied,
+    paymentError,
+    isSubmittingPayment: createPaymentMutation.isPending,
     copiedPaymentId,
     openPaymentModal,
     closePaymentModal,
     handleAddPayment,
     copyPaymentLinkToClipboard,
-    copyLinkToClipboard,
     setPaymentAmount,
     setPaymentDescription,
     setPaymentProvider,
@@ -1422,7 +1221,7 @@ interface BookingActionsState {
 
 interface UseBookingActionsParams {
   bookingId: string;
-  bookingDetail: BookingDetail | null;
+  bookingDetail: BookingDetail | undefined;
   loadCompletionToken: () => Promise<void>;
 }
 
@@ -1431,7 +1230,6 @@ function useBookingActions({
   bookingDetail,
   loadCompletionToken,
 }: UseBookingActionsParams): BookingActionsState {
-  const [isResendingEmail, setIsResendingEmail] = useState(false);
   const [resendMessage, setResendMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -1440,13 +1238,13 @@ function useBookingActions({
   const [selectedDeadline, setSelectedDeadline] = useState<string>('48 uur');
   const [customDeadlineValue, setCustomDeadlineValue] = useState<string>('');
   const [customDeadlineUnit, setCustomDeadlineUnit] = useState<'dagen' | 'uur'>('dagen');
-  const [isSendingReminder, setIsSendingReminder] = useState(false);
+  const resendEmailMutation = useResendBookingCompletionEmail();
+  const reminderMutation = useSendManualPaymentReminder();
 
   const handleResendCompletionEmail = useCallback(async () => {
-    setIsResendingEmail(true);
     setResendMessage(null);
     try {
-      const result = await resendBookingCompletionEmail(bookingId);
+      const result = await resendEmailMutation.mutateAsync(bookingId);
       if (result.success) {
         setResendMessage({ type: 'success', text: result.message });
         loadCompletionToken();
@@ -1457,23 +1255,20 @@ function useBookingActions({
     } catch {
       setResendMessage({ type: 'error', text: 'Er is een fout opgetreden' });
       setTimeout(() => setResendMessage(null), 5000);
-    } finally {
-      setIsResendingEmail(false);
     }
-  }, [bookingId, loadCompletionToken]);
+  }, [bookingId, loadCompletionToken, resendEmailMutation]);
 
   const handleSendPaymentReminder = useCallback(async () => {
     if (!bookingDetail?.booking) {
       return;
     }
-    setIsSendingReminder(true);
     setResendMessage(null);
     try {
       const deadlineString =
         selectedDeadline === 'Anders' && customDeadlineValue && customDeadlineUnit
           ? `${customDeadlineValue} ${customDeadlineUnit}`
           : selectedDeadline;
-      const result = await sendManualPaymentReminder(bookingId, deadlineString);
+      const result = await reminderMutation.mutateAsync({ bookingId, deadline: deadlineString });
       if (result.success) {
         setResendMessage({ type: 'success', text: result.message });
         setIsPaymentReminderModalOpen(false);
@@ -1485,17 +1280,21 @@ function useBookingActions({
         setResendMessage({ type: 'error', text: result.message });
         setTimeout(() => setResendMessage(null), 5000);
       }
-    } catch (err: unknown) {
-      console.error('Error sending payment reminder:', err);
+    } catch {
       setResendMessage({
         type: 'error',
         text: 'Er is een fout opgetreden bij het versturen van de betalingsherinnering.',
       });
       setTimeout(() => setResendMessage(null), 5000);
-    } finally {
-      setIsSendingReminder(false);
     }
-  }, [bookingDetail, bookingId, selectedDeadline, customDeadlineValue, customDeadlineUnit]);
+  }, [
+    bookingDetail,
+    bookingId,
+    selectedDeadline,
+    customDeadlineValue,
+    customDeadlineUnit,
+    reminderMutation,
+  ]);
 
   const closeReminderModal = useCallback(() => {
     setIsPaymentReminderModalOpen(false);
@@ -1505,13 +1304,13 @@ function useBookingActions({
   }, []);
 
   return {
-    isResendingEmail,
+    isResendingEmail: resendEmailMutation.isPending,
     resendMessage,
     isPaymentReminderModalOpen,
     selectedDeadline,
     customDeadlineValue,
     customDeadlineUnit,
-    isSendingReminder,
+    isSendingReminder: reminderMutation.isPending,
     handleResendCompletionEmail,
     handleSendPaymentReminder,
     closeReminderModal,
@@ -1567,7 +1366,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
             label="Betaalstatus"
             value={
               <span className={`${getPaymentStatusColor(booking.payment_status)} font-semibold`}>
-                {getPaymentStatusText(booking.payment_status)}
+                {getBookingPaymentStatusLabel(booking.payment_status, booking.payments ?? [])}
               </span>
             }
           />
@@ -1668,55 +1467,50 @@ function ErrorScreen({ message }: ErrorScreenProps) {
   );
 }
 
+function BookingNotFound() {
+  return (
+    <RecordNotFound
+      currentPage="boekingen"
+      title="Boeking niet gevonden"
+      message="De gevraagde boeking kon niet worden gevonden."
+      backLabel="Terug naar boekingen"
+      backHref="/dashboard/organisator/boekingen/overzicht"
+    />
+  );
+}
+
 // --- Main page component ---
 
-export default function BookingDetailPage() {
+function BookingDetailContent() {
   const params = useParams();
   const router = useRouter();
-  const [user, setUser] = useState<UserWithOrganization | null>(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
 
   const bookingId = params.id as string;
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        const { userService } = await import('@/lib/database');
-        const userData = await userService.getById(authUser.id);
-        setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error fetching user:', err);
-        router.push('/login');
-      }
-    };
-    fetchUser();
-  }, [router]);
+  useDashboardGuard();
 
-  const {
+  const bookingQuery = useBooking(bookingId);
+  const bookingDetail = bookingQuery.data as BookingDetail | undefined;
+  const invoicesQuery = useBookingInvoices(bookingId);
+  const invoices = (invoicesQuery.data ?? []) as unknown as Invoice[];
+  const { completionToken, loadCompletionToken } = useCompletionToken(bookingId);
+
+  const pageError = bookingQuery.error?.message ?? null;
+
+  const paymentModal = usePaymentModal({
     bookingDetail,
-    loading,
-    pageError,
-    invoices,
-    completionToken,
-    loadBookingDetail,
-    loadInvoices,
-    loadCompletionToken,
-    setPageError,
-  } = useBookingLoader(bookingId, user?.organization_id);
-
-  const paymentModal = usePaymentModal({ bookingDetail, loadBookingDetail, setPageError });
+    refetchBookingDetail: bookingQuery.refetch,
+  });
 
   const bookingActions = useBookingActions({ bookingId, bookingDetail, loadCompletionToken });
 
-  if (loading) {
+  if (bookingQuery.isPending) {
     return <LoadingScreen />;
+  }
+
+  if (bookingQuery.error instanceof BookingNotFoundError) {
+    return <BookingNotFound />;
   }
 
   if (pageError || !bookingDetail) {
@@ -1732,7 +1526,10 @@ export default function BookingDetailPage() {
 
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8 flex items-center justify-between">
-          <PageTitle title={`Boeking #${booking.booking_number}`} className="mb-0" />
+          <div className="flex items-center gap-3">
+            <PageTitle title={`Boeking #${booking.booking_number}`} className="mb-0" />
+            <BookingReferenceBadge reference={booking.external_reference} />
+          </div>
         </div>
 
         <MainBookerCard booking={booking} />
@@ -1762,11 +1559,7 @@ export default function BookingDetailPage() {
           onNavigate={(path) => router.push(path)}
         />
 
-        <BookingNotesSection
-          bookingId={bookingId}
-          notes={booking.notes ?? []}
-          onNotesChange={loadBookingDetail}
-        />
+        <BookingNotesSection bookingId={bookingId} notes={booking.notes ?? []} />
 
         <BeheerCard
           booking={booking}
@@ -1785,10 +1578,6 @@ export default function BookingDetailPage() {
         onClose={() => setIsCancelModalOpen(false)}
         bookingId={bookingId}
         bookingNumber={booking.booking_number}
-        onSuccess={() => {
-          loadBookingDetail();
-          loadInvoices();
-        }}
       />
 
       <PaymentReminderModal
@@ -1807,8 +1596,7 @@ export default function BookingDetailPage() {
       <PaymentModal
         isOpen={paymentModal.isPaymentModalOpen}
         generatedLink={paymentModal.generatedLink}
-        linkCopied={paymentModal.linkCopied}
-        error={pageError}
+        error={paymentModal.paymentError}
         paymentAmount={paymentModal.paymentAmount}
         paymentDescription={paymentModal.paymentDescription}
         paymentProvider={paymentModal.paymentProvider}
@@ -1818,8 +1606,15 @@ export default function BookingDetailPage() {
         onProviderChange={paymentModal.setPaymentProvider}
         onSubmit={paymentModal.handleAddPayment}
         onClose={paymentModal.closePaymentModal}
-        onCopyLink={paymentModal.copyLinkToClipboard}
       />
     </div>
   );
+}
+
+export default function BookingDetailPage() {
+  const params = useParams();
+  if (!isUuid(params.id as string)) {
+    return <BookingNotFound />;
+  }
+  return <BookingDetailContent />;
 }

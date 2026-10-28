@@ -1,3 +1,4 @@
+import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -54,16 +55,15 @@ export async function createWheelchairAlert(
   const names = buildWheelchairNames(wheelchairPilgrims);
   const supabase = getSupabaseAdmin();
 
-  await supabase.from('org_alerts').insert({
-    organization_id: context.organizationId,
-    trip_id: context.tripId,
-    booking_id: context.bookingId,
+  await raiseOrgAlert(supabase, {
+    organizationId: context.organizationId,
+    tripId: context.tripId,
+    bookingId: context.bookingId,
     category: 'operational',
     urgency: 'medium',
     title: 'Speciale zorg: Rolstoel',
     message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
-    action_link: `/dashboard/organisator/boekingen/${context.bookingId}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/boekingen/${context.bookingId}`,
   });
 }
 
@@ -101,7 +101,6 @@ async function fetchPilgrimPassportData(
     .single();
 
   if (error) {
-    console.error('[completion-alerts] Error fetching pilgrim passport data:', error);
     return null;
   }
 
@@ -124,17 +123,16 @@ interface PassportAlertParams {
 }
 
 async function insertPassportAlert(params: PassportAlertParams): Promise<void> {
-  await params.supabase.from('org_alerts').insert({
-    organization_id: params.context.organizationId,
-    trip_id: params.context.tripId,
-    booking_id: params.context.bookingId,
-    pilgrim_id: params.pilgrimId,
+  await raiseOrgAlert(params.supabase, {
+    organizationId: params.context.organizationId,
+    tripId: params.context.tripId,
+    bookingId: params.context.bookingId,
+    pilgrimId: params.pilgrimId,
     category: 'documentation',
     urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
     message: `Pelgrim ${params.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${params.tripName}.`,
-    action_link: `/dashboard/organisator/pelgrims/${params.pilgrimId}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/pelgrims/${params.pilgrimId}`,
   });
 }
 
@@ -202,16 +200,15 @@ export async function createVisaApplicationAlert(
     return;
   }
 
-  await supabase.from('org_alerts').insert({
-    organization_id: context.organizationId,
-    trip_id: context.tripId,
-    booking_id: context.bookingId,
-    pilgrim_id: pilgrim.pilgrim_id,
+  await raiseOrgAlert(supabase, {
+    organizationId: context.organizationId,
+    tripId: context.tripId,
+    bookingId: context.bookingId,
+    pilgrimId: pilgrim.pilgrim_id,
     category: 'operational',
     urgency: 'medium',
     title: 'Visum aanvraag starten',
     message: `Gegevens compleet voor pelgrim ${fullName}. Start de visumprocedure.`,
-    action_link: `/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`,
   });
 }

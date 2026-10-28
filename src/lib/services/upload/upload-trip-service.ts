@@ -1,19 +1,21 @@
 import { extractStoragePath } from '@/lib/services/storage/storage-path-extractor';
 import {
+  assertValidUploadFile,
   cleanupOldFile,
   FIVE_MB,
-  IMAGE_WITH_SVG_TYPES,
+  IMAGE_TYPES,
   uploadFileToStorage,
-  validateUploadFile,
 } from '@/lib/services/upload/file-upload-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { UploadResult } from '@/lib/services/upload/file-upload-service';
 
+// SVG is intentionally excluded: this bucket ('organization-logos') is public,
+// and inline SVG can carry <script>/onload markup (stored XSS).
 const TRIP_IMAGE_VALIDATION = {
-  allowedTypes: IMAGE_WITH_SVG_TYPES,
+  allowedTypes: IMAGE_TYPES,
   maxSizeBytes: FIVE_MB,
-  typeErrorMessage: 'Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan',
+  typeErrorMessage: 'Alleen JPEG, PNG en WebP bestanden zijn toegestaan',
   sizeErrorMessage: 'Bestand is te groot. Maximum grootte is 5MB',
 };
 
@@ -75,10 +77,7 @@ export async function uploadTripHeaderImage(
 ): Promise<UploadResult> {
   const { tripId, file } = params;
 
-  const validationError = validateUploadFile(file, TRIP_IMAGE_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, TRIP_IMAGE_VALIDATION);
 
   await cleanupTripHeaderOldImage(tripId);
 
@@ -157,10 +156,7 @@ export async function uploadRoomTypeImage(
 ): Promise<UploadResult> {
   const { organizationId, roomTypeName, tripId, file } = params;
 
-  const validationError = validateUploadFile(file, TRIP_IMAGE_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, TRIP_IMAGE_VALIDATION);
 
   await cleanupOldRoomTypeImage({ tripId, organizationId, roomTypeName });
 
@@ -269,10 +265,7 @@ async function updateOrgExtraImageUrl(
 export async function uploadExtraImage(params: ExtraImageUploadParams): Promise<UploadResult> {
   const { organizationId, extraName, tripId, file } = params;
 
-  const validationError = validateUploadFile(file, TRIP_IMAGE_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, TRIP_IMAGE_VALIDATION);
 
   await cleanupOldExtraImage({ tripId, organizationId, extraName });
 

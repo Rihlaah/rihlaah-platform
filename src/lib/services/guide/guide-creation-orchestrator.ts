@@ -1,5 +1,6 @@
-import { hasRole } from '@/lib/helpers/role-utils';
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { createAuthUser, findAuthUserByEmail } from './auth-user-finder';
@@ -21,7 +22,7 @@ interface GuideFormData {
 
 async function verifyCallerAuthorization(
   organizationId: string,
-): Promise<{ userId: string } | CreateGuideResult> {
+): Promise<{ actorId: string | null } | CreateGuideResult> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -32,29 +33,23 @@ async function verifyCallerAuthorization(
     return { success: false, message: 'Niet geautoriseerd. Log opnieuw in.' };
   }
 
-  const admin = getSupabaseAdmin();
-  const { data: dbUser, error: dbError } = await admin
-    .from('users')
-    .select('id, role, organization_id')
-    .eq('auth_user_id', user.id)
-    .single();
-
-  if (dbError || !dbUser) {
+  const caller = await resolveOrganizerCaller(supabase, user.id);
+  if (!caller) {
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
   }
 
-  if (!hasRole(dbUser.role, 'organizer') && !hasRole(dbUser.role, 'admin')) {
+  if (!canActAsOrganizer(caller.roles)) {
     return { success: false, message: 'Alleen organisatoren kunnen begeleiders toevoegen.' };
   }
 
-  if (!hasRole(dbUser.role, 'admin') && dbUser.organization_id !== organizationId) {
+  if (caller.organizationId !== organizationId) {
     return {
       success: false,
       message: 'Je kunt alleen begeleiders toevoegen voor je eigen organisatie.',
     };
   }
 
-  return { userId: dbUser.id };
+  return { actorId: caller.actorId };
 }
 
 async function resolveAuthUserId(
@@ -89,14 +84,14 @@ export async function createGuide(
       authUserId,
       organizationId,
       formData,
-      createdByUserId: authResult.userId,
+      createdByUserId: authResult.actorId,
     });
 
     const guideId = await upsertGuideRecord({
       authUserId,
       organizationId,
       formData,
-      createdByUserId: authResult.userId,
+      createdByUserId: authResult.actorId,
     });
 
     const message = await sendGuideEmail({
@@ -108,7 +103,12 @@ export async function createGuide(
 
     return { success: true, message, guideId };
   } catch (error: unknown) {
-    console.error('[guide-creation] Unexpected error:', error);
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.create-guide.unhandled',
+      title: 'Unhandled error creating a guide',
+      organizationId,
+    });
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message };

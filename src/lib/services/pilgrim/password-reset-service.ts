@@ -1,5 +1,7 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPasswordResetEmail } from '@/lib/email';
+import { sendAlert } from '@/lib/monitoring/alert';
+import { refusePilgrimAccess } from '@/lib/services/pilgrim/pilgrim-organization-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface PasswordResetResult {
@@ -24,7 +26,6 @@ async function fetchPilgrim(pilgrimId: string): Promise<PilgrimRecord | null> {
     .single();
 
   if (error || !data) {
-    console.error('[passwordReset] Error fetching pilgrim:', error);
     return null;
   }
   return data as PilgrimRecord;
@@ -49,7 +50,6 @@ async function verifyUserRecord(pilgrim: PilgrimRecord): Promise<boolean> {
     .maybeSingle();
 
   if (error) {
-    console.error('[passwordReset] Error fetching user record:', error);
     return false;
   }
   return data !== null;
@@ -68,7 +68,6 @@ async function generateRecoveryLink(email: string): Promise<string | null> {
   });
 
   if (error || !data?.properties?.action_link) {
-    console.error('[passwordReset] Error generating recovery link:', error);
     return null;
   }
   return data.properties.action_link;
@@ -90,9 +89,6 @@ async function sendResetEmail(params: {
     organizationId: params.organizationId,
   });
 
-  if (!result.success) {
-    console.error('[passwordReset] Error sending email:', result.error);
-  }
   return result.success;
 }
 
@@ -101,6 +97,11 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<PasswordR
     const pilgrim = await fetchPilgrim(pilgrimId);
     if (!pilgrim) {
       return { success: false, message: 'Pelgrim niet gevonden.' };
+    }
+
+    const refusal = await refusePilgrimAccess(pilgrim.organization_id);
+    if (refusal) {
+      return refusal;
     }
 
     const validationError = validatePilgrimForReset(pilgrim);
@@ -131,7 +132,12 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<PasswordR
 
     return { success: true, message: `Wachtwoord reset e-mail verstuurd naar ${pilgrim.email}` };
   } catch (error: unknown) {
-    console.error('[passwordReset] Unexpected error:', error);
+    void sendAlert({
+      severity: 'P2',
+      eventKey: 'actions.reset-pilgrim-password.unhandled',
+      title: 'Unhandled error resetting a pilgrim password',
+      context: { pilgrimId },
+    });
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
     return { success: false, message };

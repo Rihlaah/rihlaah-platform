@@ -1,4 +1,8 @@
+import Image from 'next/image';
+
+import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
@@ -62,6 +66,7 @@ interface BookingRecord {
   booking_status: string;
   organization_id: string;
   room_selection: RoomSelectionItem[] | null;
+  person_types_snapshot: unknown;
   trip: {
     id: string;
     trip_name: string | null;
@@ -156,9 +161,18 @@ async function fetchBrandingForOrganization(organizationId: string | null) {
 
 function ErrorPage({ title, message }: { title: string; message: string }) {
   return (
-    <div className="flex flex-col items-center justify-center px-8 py-12 text-center">
-      <h1 className="mb-4 text-2xl font-bold text-gray-900">{title}</h1>
-      <p className="mb-6 text-gray-600">{message}</p>
+    <div className="flex flex-col items-center px-4 py-8 text-center md:py-12">
+      <h1 className="mb-4 text-3xl font-bold text-gray-900 md:mb-6 md:text-5xl">{title}</h1>
+      <p className="mx-auto mb-8 max-w-xl text-lg leading-relaxed text-gray-600">{message}</p>
+      <div className="relative h-64 w-full max-w-md md:h-80">
+        <Image
+          src="/illustrations/404-PageNotFound.png"
+          alt={title}
+          fill
+          className="object-contain"
+          priority
+        />
+      </div>
     </div>
   );
 }
@@ -182,17 +196,34 @@ async function renderErrorPage(title: string, message: string, bookingId: string
   const { settings, organization } = await fetchBrandingForOrganization(organizationId);
 
   return (
-    <PublicPageLayout settings={settings} organization={organization} maxWidth="max-w-2xl">
+    <PublicPageLayout
+      settings={settings}
+      organization={organization}
+      maxWidth="max-w-3xl"
+      useWhiteCard={true}
+    >
       <ErrorPage title={title} message={message} />
     </PublicPageLayout>
   );
 }
 
-async function validateToken(token: string): Promise<TokenRecord | null> {
+interface TokenWithBooking {
+  token: TokenRecord;
+  booking: BookingRecord;
+}
+
+async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | null> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('booking_completion_tokens')
-    .select('id, booking_id, expires_at, used_at')
+    .select(
+      `id, booking_id, expires_at, used_at,
+      bookings!inner(
+        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection, person_types_snapshot,
+        trip:trips!left(id, trip_name, start_date, end_date),
+        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
+      )`,
+    )
     .eq('token', token)
     .single();
 
@@ -200,30 +231,52 @@ async function validateToken(token: string): Promise<TokenRecord | null> {
     return null;
   }
 
-  return data as TokenRecord;
+  const booking = data.bookings as unknown as BookingRecord | null;
+  if (!booking) {
+    return null;
+  }
+
+  await attachPilgrimCountryCodes(booking);
+
+  return {
+    token: {
+      id: data.id,
+      booking_id: data.booking_id,
+      expires_at: data.expires_at,
+      used_at: data.used_at,
+    },
+    booking,
+  };
+}
+
+async function attachPilgrimCountryCodes(booking: BookingRecord): Promise<void> {
+  const pilgrimIds = (booking.booking_pilgrims ?? [])
+    .map((bp) => bp.pilgrim_id as string | null)
+    .filter((id): id is string => !!id);
+
+  if (pilgrimIds.length === 0) {
+    return;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data: pilgrimRows } = await supabase
+    .from('pilgrims')
+    .select('id, country_code')
+    .in('id', pilgrimIds);
+
+  const codeById = new Map<string, string | null>();
+  (pilgrimRows ?? []).forEach((row) => {
+    codeById.set(row.id as string, (row.country_code as string | null) ?? null);
+  });
+
+  (booking.booking_pilgrims ?? []).forEach((bp) => {
+    const pid = bp.pilgrim_id as string | null;
+    bp.country_code = pid ? (codeById.get(pid) ?? null) : null;
+  });
 }
 
 function isTokenExpired(tokenData: TokenRecord): boolean {
   return !!tokenData.expires_at && new Date(tokenData.expires_at) < new Date();
-}
-
-async function fetchBookingWithPilgrims(bookingId: string): Promise<BookingRecord | null> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('bookings')
-    .select(
-      `id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection,
-      trip:trips!left(id, trip_name, start_date, end_date),
-      booking_pilgrims(id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)`,
-    )
-    .eq('id', bookingId)
-    .single();
-
-  if (error || !data) {
-    return null;
-  }
-
-  return data as unknown as BookingRecord;
 }
 
 function applySoftReset(booking: BookingRecord): BookingRecord {
@@ -253,11 +306,12 @@ function renderMissingTokenPage() {
     <PublicPageLayout
       settings={DEFAULT_BRANDING}
       organization={DEFAULT_ORG_INFO}
-      maxWidth="max-w-md"
+      maxWidth="max-w-3xl"
+      useWhiteCard={true}
     >
       <ErrorPage
-        title="Link ongeldig"
-        message="Deze link is niet geldig. Controleer of u de volledige link heeft gebruikt."
+        title="Link niet meer geldig"
+        message="Deze link is niet meer geldig of bestaat niet."
       />
     </PublicPageLayout>
   );
@@ -283,19 +337,7 @@ async function validateTokenGuards(tokenData: TokenRecord) {
   return null;
 }
 
-async function fetchAndValidateBooking(tokenData: TokenRecord) {
-  const booking = await fetchBookingWithPilgrims(tokenData.booking_id);
-
-  if (!booking) {
-    return {
-      error: await renderErrorPage(
-        'Fout opgetreden',
-        'Er is een fout opgetreden bij het ophalen van de boeking. Probeer het later opnieuw.',
-        tokenData.booking_id,
-      ),
-    };
-  }
-
+async function validateBookingMainBooker(booking: BookingRecord) {
   const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
 
   if (!mainBooker) {
@@ -318,22 +360,22 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     return renderMissingTokenPage();
   }
 
-  const tokenData = await validateToken(token);
+  const tokenWithBooking = await fetchTokenWithBooking(token);
 
-  if (!tokenData) {
+  if (!tokenWithBooking) {
     return renderErrorPage(
       'Link niet meer geldig',
       'Deze link is niet meer geldig of bestaat niet.',
     );
   }
 
-  const tokenError = await validateTokenGuards(tokenData);
+  const tokenError = await validateTokenGuards(tokenWithBooking.token);
 
   if (tokenError) {
     return tokenError;
   }
 
-  const result = await fetchAndValidateBooking(tokenData);
+  const result = await validateBookingMainBooker(tokenWithBooking.booking);
 
   if ('error' in result) {
     return result.error;
@@ -342,6 +384,20 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
   const resetBooking = applySoftReset(result.booking);
 
   return renderProfileForm(resetBooking, token);
+}
+
+/**
+ * Prefers the booking's own `person_types_snapshot` (set at booking time) so
+ * a completed booking keeps pricing an organizer later reconfigures for new
+ * bookings; falls back to the trip's live config when no snapshot exists
+ * (legacy bookings created before this column was backfilled).
+ */
+async function resolveBookingPersonTypes(booking: BookingRecord): Promise<PersonTypeConfig[]> {
+  if (booking.person_types_snapshot) {
+    return resolvePersonTypes(booking.person_types_snapshot, null);
+  }
+  const supabase = getSupabaseAdmin();
+  return fetchPersonTypesForTrip(supabase, booking.organization_id, booking.trip?.id ?? '');
 }
 
 async function fetchOrgAndSettings(organizationId: string) {
@@ -364,7 +420,10 @@ async function fetchOrgAndSettings(organizationId: string) {
 }
 
 async function renderProfileForm(booking: BookingRecord, token: string) {
-  const [orgResult, settingsResult] = await fetchOrgAndSettings(booking.organization_id);
+  const [[orgResult, settingsResult], personTypes] = await Promise.all([
+    fetchOrgAndSettings(booking.organization_id),
+    resolveBookingPersonTypes(booking),
+  ]);
 
   if (!orgResult.data) {
     return renderErrorPage(
@@ -399,6 +458,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         token={token}
         settings={branding}
         organization={organization}
+        personTypes={personTypes}
       />
     </PublicPageLayout>
   );

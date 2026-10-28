@@ -107,6 +107,31 @@ function useDiscountRevalidation(state: InternalDiscountState): void {
   ]);
 }
 
+// Card #297 (#447): booking create can refuse the applied code; the booking
+// flow then clears discountCodeId. The applied code leaves the form with it.
+function useClearRemovedCodeEffect(
+  discountCodeId: string | null,
+  localState: ReturnType<typeof useDiscountValidationState>,
+): void {
+  const { lastValidatedCode, discountMessage } = localState;
+  const { setDiscountCode, setDiscountMessage, setLastValidatedCode } = localState;
+  useEffect(() => {
+    if (discountCodeId || !lastValidatedCode || !discountMessage) {
+      return;
+    }
+    setDiscountCode('');
+    setDiscountMessage(null);
+    setLastValidatedCode(null);
+  }, [
+    discountCodeId,
+    lastValidatedCode,
+    discountMessage,
+    setDiscountCode,
+    setDiscountMessage,
+    setLastValidatedCode,
+  ]);
+}
+
 function useDiscountValidationState() {
   const [discountCode, setDiscountCode] = useState<string>('');
   const [isValidating, setIsValidating] = useState<boolean>(false);
@@ -164,6 +189,7 @@ export function useDiscountValidation(options: DiscountValidationOptions): Disco
   const internalState = buildInternalState(options, localState);
 
   useDiscountRevalidation(internalState);
+  useClearRemovedCodeEffect(options.discountCodeId, localState);
 
   const handleApplyDiscount = async () => {
     if (!localState.discountCode.trim()) {
@@ -231,8 +257,7 @@ async function revalidateAppliedCode(params: RevalidateParams): Promise<void> {
       setDiscountError(result.message || 'Code niet meer geldig voor dit bedrag');
       setDiscountMessage(null);
     }
-  } catch (error) {
-    console.error('Error re-validating discount code:', error);
+  } catch {
     setDiscountAmount(0);
     setDiscountCodeId(null);
     setDiscountError('Korting kon niet opnieuw worden gevalideerd. Controleer de code opnieuw.');
@@ -285,8 +310,7 @@ async function applyDiscountCode(params: ApplyParams): Promise<void> {
       setDiscountMessage(null);
       setLastValidatedCode(null);
     }
-  } catch (error) {
-    console.error('Error validating discount code:', error);
+  } catch {
     setDiscountAmount(0);
     setDiscountCodeId(null);
     setDiscountError('Er is een fout opgetreden bij het valideren van de code');

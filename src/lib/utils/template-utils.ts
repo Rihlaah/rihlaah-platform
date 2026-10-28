@@ -248,12 +248,16 @@ export function resolveTripTemplate(params: ResolveTripTemplateParams): string {
   const data: TemplateData = { template, trip: tripData, accommodations, flights, extras };
   let resolved = data.template;
 
-  resolved = resolved.replace(/\{\{trip_name\}\}/g, getValue(tripData.trip_name));
-  resolved = resolved.replace(
-    /\{\{start_date\}\}/g,
-    formatDateDutch(tripData.start_date as string),
-  );
-  resolved = resolved.replace(/\{\{end_date\}\}/g, formatDateDutch(tripData.end_date as string));
+  const tripNameValue = getValue(tripData.trip_name);
+  const startDateValue = formatDateDutch(tripData.start_date as string);
+  const endDateValue = formatDateDutch(tripData.end_date as string);
+
+  resolved = resolved.replace(/\{\{reisnaam\}\}/g, tripNameValue);
+  resolved = resolved.replace(/\{\{startdatum\}\}/g, startDateValue);
+  resolved = resolved.replace(/\{\{einddatum\}\}/g, endDateValue);
+  resolved = resolved.replace(/\{\{trip_name\}\}/g, tripNameValue);
+  resolved = resolved.replace(/\{\{start_date\}\}/g, startDateValue);
+  resolved = resolved.replace(/\{\{end_date\}\}/g, endDateValue);
 
   const { dagen, nachten } = calculateDaysAndNights(
     tripData.start_date as string,

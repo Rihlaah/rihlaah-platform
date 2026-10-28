@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* Sonner ships this same CSS twice: once as this stylesheet, and once as a
+   <style> element it injects from JS at import time. The injected copy carries
+   no nonce, so the CSP in src/lib/security/content-security-policy.ts only lets
+   it through by hash. Importing the stylesheet here means the toasts stay
+   styled from this bundled file even if a sonner upgrade changes that hash. */
+@import 'sonner/dist/styles.css';
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -10,6 +17,14 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* WCAG AA text colours for the brand yellow (card #317). The brand yellow
+     (#F4B201 / yellow-400) is only 1.6-1.8:1 on white and light grays, so use
+     these tokens for text on light backgrounds and for text on yellow. */
+  --color-brand-text: #a65f00; /* links, active nav: 4.9:1, same as admin */
+  --color-on-brand: var(--color-gray-900); /* text on a yellow-400 button: 11:1 */
+  --color-title: #a65f00; /* page titles: 4.9:1, same as admin */
+  --color-muted-text: var(--color-gray-600); /* small gray text: 6.9:1 */
 }
 
 @media (prefers-color-scheme: dark) {

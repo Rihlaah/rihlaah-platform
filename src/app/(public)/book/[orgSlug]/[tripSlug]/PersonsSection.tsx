@@ -2,18 +2,14 @@
 
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
+import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+
+import { priceRuleLabel } from './bookingPriceUtils';
+
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
-interface PersonConfig {
-  name: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
-
 interface PersonsSectionProps {
-  personsConfig: PersonConfig[] | string | null | undefined;
+  personTypes: PersonTypeConfig[];
   textColor?: string | null;
   secondaryColor?: string | null;
   backgroundColor?: string | null;
@@ -24,7 +20,7 @@ interface PersonsSectionProps {
 }
 
 interface PersonRowProps {
-  person: PersonConfig;
+  person: PersonTypeConfig;
   currentValue: number;
   textColor?: string | null;
   secondaryColor?: string | null;
@@ -42,45 +38,31 @@ interface CounterButtonProps {
   dimmed: boolean;
 }
 
-const DEFAULT_PERSONS: PersonConfig[] = [
-  { name: 'Volwassenen', description: 'Vanaf 12 jaar', active: true, sortOrder: 1 },
-  { name: 'Kinderen', description: '2 t/m 11 jaar', active: true, sortOrder: 2 },
-  { name: "Baby's", description: '0 t/m 1 jaar', active: true, sortOrder: 3 },
-];
-
-function parsePersonsConfig(
-  personsConfig: PersonConfig[] | string | null | undefined,
-): PersonConfig[] {
-  if (!personsConfig) {
-    return DEFAULT_PERSONS;
-  }
-
-  if (typeof personsConfig === 'string') {
-    try {
-      const parsed: unknown = JSON.parse(personsConfig);
-      if (!Array.isArray(parsed)) {
-        return [];
-      }
-      return parsed as PersonConfig[];
-    } catch {
-      return [];
-    }
-  }
-
-  return Array.isArray(personsConfig) ? personsConfig : [];
+// Whole euros with a Dutch thousands separator, matching the price labels
+// elsewhere on the page ("Vaste prijs € 1.375").
+function formatRuleAmount(amount: number): string {
+  return new Intl.NumberFormat('nl-NL', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
 }
 
-function sortByOrder(personA: PersonConfig, personB: PersonConfig): number {
-  const orderA = personA.sortOrder ?? personA.order ?? 999;
-  const orderB = personB.sortOrder ?? personB.order ?? 999;
-  return orderA - orderB;
-}
-
-function getActivePersonsList(
-  personsConfig: PersonConfig[] | string | null | undefined,
-): PersonConfig[] {
-  const parsed = parsePersonsConfig(personsConfig);
-  return parsed.filter((person) => person.active !== false).sort(sortByOrder);
+function PriceRuleLine({
+  person,
+  textColor,
+}: {
+  person: PersonTypeConfig;
+  textColor?: string | null;
+}) {
+  const label = priceRuleLabel(person.price_rule, formatRuleAmount);
+  if (!label) {
+    return null;
+  }
+  return (
+    <div className="mt-1 text-lg font-medium opacity-80" style={{ color: textColor || '#000' }}>
+      {label}
+    </div>
+  );
 }
 
 function CounterButton({ onClick, disabled, isVolgeboekt, icon, dimmed }: CounterButtonProps) {
@@ -164,6 +146,7 @@ function PersonRow({
             {person.description}
           </div>
         )}
+        <PriceRuleLine person={person} textColor={textColor} />
       </div>
 
       <PersonCounter
@@ -180,7 +163,7 @@ function PersonRow({
 }
 
 export default function PersonsSection({
-  personsConfig,
+  personTypes,
   textColor,
   secondaryColor,
   backgroundColor,
@@ -189,7 +172,7 @@ export default function PersonsSection({
   isVolgeboekt = false,
   trackEvent,
 }: PersonsSectionProps) {
-  const personsList = getActivePersonsList(personsConfig);
+  const personsList = activePersonTypes(personTypes);
 
   function buildIncrementHandler(personName: string) {
     return () => {

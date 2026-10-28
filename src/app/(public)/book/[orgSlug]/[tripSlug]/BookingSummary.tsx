@@ -1,18 +1,15 @@
 'use client';
 
+import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
+import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
+
+import { calculateBookingPrices, type ExtraItem } from './bookingPriceUtils';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
 type DiscountValidationState = ReturnType<typeof useDiscountValidation>;
-
-interface PersonConfig {
-  name: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
-}
 
 interface RoomType {
   id: string;
@@ -20,26 +17,18 @@ interface RoomType {
   room_type_count_id?: string;
   price_per_person?: number;
   is_bookable?: boolean;
+  places?: number;
   [key: string]: unknown;
 }
 
-interface Extra {
-  code?: string;
-  id?: string;
-  name?: string;
-  price_per_person?: number;
-  unit_price?: number;
-  price_type?: string;
-  is_active?: boolean;
-  [key: string]: unknown;
-}
+type Extra = ExtraItem;
 
 interface BookingSummaryProps {
   tripName: string;
   startDate?: string | null;
   endDate?: string | null;
   durationDays: number;
-  personsConfig: PersonConfig[] | string | null;
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
@@ -52,6 +41,7 @@ interface BookingSummaryProps {
   depositEnabled: boolean;
   depositPercentage: number | null;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   bookingStep: 1 | 2;
   setBookingStep: (step: 1 | 2) => void;
@@ -80,39 +70,6 @@ interface UniqueExtra {
 }
 
 // ─── Pure helper functions ────────────────────────────────────────────────────
-
-const DEFAULT_PERSONS_LIST: PersonConfig[] = [
-  { name: 'Volwassenen', description: 'Vanaf 12 jaar' },
-  { name: 'Kinderen', description: '2 t/m 11 jaar' },
-  { name: "Baby's", description: '0 t/m 1 jaar' },
-];
-
-function parsePersonsList(personsConfig: PersonConfig[] | string | null): PersonConfig[] {
-  if (!personsConfig) {
-    return DEFAULT_PERSONS_LIST;
-  }
-
-  let parsed: unknown = personsConfig;
-  if (typeof personsConfig === 'string') {
-    try {
-      parsed = JSON.parse(personsConfig);
-    } catch {
-      return [];
-    }
-  }
-
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-
-  return parsed
-    .filter((person: PersonConfig) => person.active !== false)
-    .sort((personA: PersonConfig, personB: PersonConfig) => {
-      const orderA = personA.sortOrder ?? personA.order ?? 999;
-      const orderB = personB.sortOrder ?? personB.order ?? 999;
-      return orderA - orderB;
-    });
-}
 
 function formatDutchDate(dateString: string | null): string {
   if (!dateString) {
@@ -155,59 +112,92 @@ function deduplicateExtras(extras: Extra[]): UniqueExtra[] {
   return Array.from(seen.values());
 }
 
-function calculateRoomsSubtotal(
-  roomtypes: RoomType[],
-  selectedRooms: Record<string, number>,
-): number {
-  return Object.entries(selectedRooms).reduce((acc, [id, count]) => {
-    const room = roomtypes.find((rt) => rt.id === id);
-    return acc + count * (room?.price_per_person || 0);
-  }, 0);
-}
-
-function calculateExtrasSubtotal(extras: Extra[], selectedExtras: Record<string, number>): number {
-  return Object.entries(selectedExtras).reduce((acc, [key, count]) => {
-    const match = key.match(/^extra-(\d+)-/);
-    if (!match) {
-      return acc;
-    }
-
-    const index = parseInt(match[1]);
-    const uniqueExtras = deduplicateExtras(extras);
-    const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index);
-    const extra = found?.extra;
-
-    if (!extra) {
-      return acc;
-    }
-
-    const price = extra.price_per_person || extra.unit_price || 0;
-    const priceType = extra.price_type || 'per_person';
-
-    if (priceType === 'per_booking') {
-      return count > 0 ? acc + price : acc;
-    }
-
-    return acc + count * price;
-  }, 0);
-}
-
-function buildRoomInvoiceLines(
-  roomtypes: RoomType[],
-  selectedRooms: Record<string, number>,
+// Booked places per person type: a type with `room_places: 0` takes no bed
+// and is billed by its price rule instead of by a room line.
+function buildRemainingPlaces(
   travelers: Record<string, number>,
-): InvoiceLine[] {
-  const remainingTravelers: Record<string, number> = {};
-  let totalBabies = 0;
-
-  Object.entries(travelers).forEach(([key, count]) => {
-    if (key.toLowerCase().includes('baby')) {
-      totalBabies += count;
-    } else {
-      remainingTravelers[key] = count;
+  personTypes: PersonTypeConfig[],
+): Record<string, number> {
+  const remaining: Record<string, number> = {};
+  personTypes.forEach((personType) => {
+    const places = (travelers[personType.name] || 0) * personType.room_places;
+    if (places > 0) {
+      remaining[personType.name] = places;
     }
   });
+  return remaining;
+}
 
+// Person types that take no bed and carry no price rule: they travel on the
+// room of the persons they belong to, at no charge (a baby, historically).
+function buildRoomlessLines(
+  travelers: Record<string, number>,
+  personTypes: PersonTypeConfig[],
+): InvoiceLine[] {
+  return personTypes
+    .filter((personType) => personType.room_places === 0)
+    .filter((personType) => personType.price_rule.kind === 'none')
+    .filter((personType) => (travelers[personType.name] || 0) > 0)
+    .map((personType) => ({
+      label: `${personType.label_singular ?? personType.name} (op kamer bij ouders)`,
+      quantity: travelers[personType.name],
+      price: 0,
+      roomType: 'roomless',
+    }));
+}
+
+// Fixed charges from the person types, one invoice line per type. Person
+// discounts are NOT itemized here — they're deducted in the Korting row
+// instead (see `PersonDiscountDetails`), so the invoice table always sums
+// to the gross Subtotaal.
+function buildPersonRuleLines(
+  travelers: Record<string, number>,
+  personTypes: PersonTypeConfig[],
+): InvoiceLine[] {
+  return buildPersonTypeLines(travelers, personTypes)
+    .filter((line) => line.kind === 'fixed')
+    .map((line) => ({
+      label: line.label,
+      quantity: line.quantity,
+      price: line.unitAmount,
+      roomType: line.kind,
+    }));
+}
+
+// One muted line per discount-rule person type, rendered directly under the
+// Korting row (e.g. "Kind met bed: 1 × € 125,00").
+function buildPersonDiscountLines(
+  travelers: Record<string, number>,
+  personTypes: PersonTypeConfig[],
+): PersonTypeLine[] {
+  return buildPersonTypeLines(travelers, personTypes).filter((line) => line.kind === 'discount');
+}
+
+function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
+  if (lines.length === 0) {
+    return null;
+  }
+  return (
+    <div className="-mt-1 space-y-1">
+      {lines.map((line) => (
+        <div key={line.label} className="text-right text-sm text-gray-500">
+          {line.label}: {line.quantity} × € {formatAmount(line.unitAmount)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface InvoiceLinesInput {
+  roomtypes: RoomType[];
+  selectedRooms: Record<string, number>;
+  travelers: Record<string, number>;
+  personTypes: PersonTypeConfig[];
+}
+
+function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
+  const { roomtypes, selectedRooms, travelers, personTypes } = input;
+  const remainingTravelers = buildRemainingPlaces(travelers, personTypes);
   const invoiceLines: InvoiceLine[] = [];
 
   roomtypes.forEach((room) => {
@@ -216,31 +206,21 @@ function buildRoomInvoiceLines(
       return;
     }
 
-    const roomPricePerPerson = room.price_per_person || 0;
-    const roomTypeLabel = room.room_type || 'Kamer';
-    const occupancyMatch = roomTypeLabel.match(/(\d+)[- ]persoons?/i);
-    const occupancy = occupancyMatch ? parseInt(occupancyMatch[1]) : roomQuantity;
-
     allocatePersonsToRoom({
       roomQuantity,
-      occupancy,
-      roomTypeLabel,
-      roomPricePerPerson,
+      occupancy: room.places ?? 1,
+      roomTypeLabel: room.room_type || 'Kamer',
+      roomPricePerPerson: room.price_per_person || 0,
       remainingTravelers,
       invoiceLines,
     });
   });
 
-  if (totalBabies > 0) {
-    invoiceLines.push({
-      label: 'Baby (op kamer bij ouders)',
-      quantity: totalBabies,
-      price: 0,
-      roomType: 'baby',
-    });
-  }
-
-  return invoiceLines;
+  return [
+    ...invoiceLines,
+    ...buildRoomlessLines(travelers, personTypes),
+    ...buildPersonRuleLines(travelers, personTypes),
+  ];
 }
 
 function allocatePersonsToRoom(params: {
@@ -367,7 +347,7 @@ function TravelersSummaryStep1({
   travelers,
   textColor,
 }: {
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
   travelers: Record<string, number>;
   textColor?: string | null;
 }) {
@@ -377,7 +357,7 @@ function TravelersSummaryStep1({
         Personen
       </h4>
       <div className="space-y-2 text-lg">
-        {personsList.map((person: PersonConfig) => (
+        {personsList.map((person: PersonTypeConfig) => (
           <div key={person.name} className="flex justify-between">
             <span className="text-gray-600">{person.name}:</span>
             <span className="font-medium" style={{ color: textColor || '#000' }}>
@@ -457,11 +437,13 @@ function ExtrasSummaryStep1({
 function PricingRows({
   subTotal,
   discountAmount,
+  personDiscountLines,
   total,
   textColor,
 }: {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   textColor?: string | null;
 }) {
@@ -482,6 +464,7 @@ function PricingRows({
           - € {formatAmount(discountAmount)}
         </span>
       </div>
+      <PersonDiscountDetails lines={personDiscountLines} />
       <div className="mt-3 border-t border-gray-300 pt-3">
         <div className="flex justify-between">
           <span className="text-lg font-bold" style={{ color: textColor || '#000' }}>
@@ -831,6 +814,7 @@ function DiscountCodeSection(props: DiscountCodeSectionProps) {
 interface PricingBlockProps extends ThemeProps {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   depositEnabled: boolean;
   depositPercentage: number | null;
@@ -859,6 +843,7 @@ function PricingBlock(props: PricingBlockProps) {
   const {
     subTotal,
     discountAmount,
+    personDiscountLines,
     total,
     depositEnabled,
     depositPercentage,
@@ -879,6 +864,7 @@ function PricingBlock(props: PricingBlockProps) {
       <PricingRows
         subTotal={subTotal}
         discountAmount={discountAmount}
+        personDiscountLines={personDiscountLines}
         total={total}
         textColor={textColor}
       />
@@ -902,41 +888,68 @@ function PricingBlock(props: PricingBlockProps) {
   );
 }
 
-function ActionButton({
-  bookingStep,
-  totalTravelers,
-  totalSelectedSpots,
-  buttonColor,
-  selectedRooms,
-  selectedExtras,
-  trackEvent,
-  setBookingStep,
-}: {
+function trackStepOneCompleted(input: {
+  trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
+  totalTravelers: number;
+  totalSelectedSpots: number;
+  selectedRooms: Record<string, number>;
+  selectedExtras: Record<string, number>;
+}): void {
+  if (!input.trackEvent) {
+    return;
+  }
+  input
+    .trackEvent('step_1_completed', {
+      totalTravelers: input.totalTravelers,
+      totalSelectedSpots: input.totalSelectedSpots,
+      selectedRooms: countPositive(input.selectedRooms),
+      selectedExtras: countPositive(input.selectedExtras),
+    })
+    .catch(() => {});
+}
+
+function countPositive(counts: Record<string, number>): number {
+  return Object.values(counts).filter((count) => count > 0).length;
+}
+
+interface ActionButtonProps {
   bookingStep: 1 | 2;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   buttonColor?: string | null;
   selectedRooms: Record<string, number>;
   selectedExtras: Record<string, number>;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
   setBookingStep: (step: 1 | 2) => void;
-}) {
+}
+
+function ActionButton({
+  bookingStep,
+  totalTravelers,
+  totalBookedPlaces,
+  totalSelectedSpots,
+  buttonColor,
+  selectedRooms,
+  selectedExtras,
+  trackEvent,
+  setBookingStep,
+}: ActionButtonProps) {
   const isStep1Incomplete =
-    bookingStep === 1 && (totalTravelers === 0 || totalSelectedSpots !== totalTravelers);
+    bookingStep === 1 && (totalTravelers === 0 || totalSelectedSpots !== totalBookedPlaces);
 
   const handleClick = () => {
     if (bookingStep !== 1 || isStep1Incomplete) {
       return;
     }
 
-    if (trackEvent) {
-      trackEvent('step_1_completed', {
-        totalTravelers,
-        totalSelectedSpots,
-        selectedRooms: Object.keys(selectedRooms).filter((key) => selectedRooms[key] > 0).length,
-        selectedExtras: Object.keys(selectedExtras).filter((key) => selectedExtras[key] > 0).length,
-      }).catch(() => {});
-    }
+    trackStepOneCompleted({
+      trackEvent,
+      totalTravelers,
+      totalSelectedSpots,
+      selectedRooms,
+      selectedExtras,
+    });
 
     setBookingStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1008,7 +1021,7 @@ function TravelersOverviewStep2({
   travelers,
   textColor,
 }: {
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
   travelers: Record<string, number>;
   textColor?: string | null;
 }) {
@@ -1017,7 +1030,7 @@ function TravelersOverviewStep2({
       <div className="mb-1 text-lg font-bold" style={{ color: textColor || '#000' }}>
         Aantal reizigers
       </div>
-      {personsList.map((person: PersonConfig) => {
+      {personsList.map((person: PersonTypeConfig) => {
         const count = travelers[person.name] || 0;
         if (count === 0) {
           return null;
@@ -1114,16 +1127,18 @@ function InvoiceLinesTable({
   roomtypes,
   selectedRooms,
   travelers,
+  personTypes,
   extras,
   selectedExtras,
 }: {
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
   travelers: Record<string, number>;
+  personTypes: PersonTypeConfig[];
   extras: Extra[];
   selectedExtras: Record<string, number>;
 }) {
-  const invoiceLines = buildRoomInvoiceLines(roomtypes, selectedRooms, travelers);
+  const invoiceLines = buildRoomInvoiceLines({ roomtypes, selectedRooms, travelers, personTypes });
   const uniqueExtras = deduplicateExtras(extras);
 
   return (
@@ -1163,6 +1178,7 @@ function InvoiceLinesTable({
 interface PaymentDetailsBlockProps {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   depositEnabled: boolean;
   depositPercentage: number | null;
@@ -1173,6 +1189,7 @@ interface PaymentDetailsBlockProps {
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
   travelers: Record<string, number>;
+  personTypes: PersonTypeConfig[];
   extras: Extra[];
   selectedExtras: Record<string, number>;
 }
@@ -1208,11 +1225,13 @@ function DepositRows({
 function PaymentTotalsSection({
   subTotal,
   discountAmount,
+  personDiscountLines,
   total,
   textColor,
 }: {
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   textColor?: string | null;
 }) {
@@ -1226,6 +1245,11 @@ function PaymentTotalsSection({
         <div className="mb-2 flex justify-between">
           <span className="text-gray-700">Korting</span>
           <span className="text-green-600">- € {formatAmount(discountAmount)}</span>
+        </div>
+      )}
+      {discountAmount > 0 && (
+        <div className="mb-2">
+          <PersonDiscountDetails lines={personDiscountLines} />
         </div>
       )}
       <div className="flex justify-between">
@@ -1254,7 +1278,7 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
   return (
     <div
       className="mt-8 rounded-xl p-6"
-      style={{ backgroundColor: headerBackgroundColor || '#F9F4E8' }}
+      style={{ backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F9F4E8') }}
     >
       <h4 className="mb-4 text-xl font-bold" style={{ color: textColor || '#000' }}>
         Betaaloverzicht
@@ -1269,6 +1293,7 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
       <PaymentTotalsSection
         subTotal={props.subTotal}
         discountAmount={props.discountAmount}
+        personDiscountLines={props.personDiscountLines}
         total={props.total}
         textColor={textColor}
       />
@@ -1306,6 +1331,7 @@ interface Step1LayoutProps extends SharedLayoutProps {
   onApplyDiscount: () => void;
   bookingStep: 1 | 2;
   totalTravelers: number;
+  totalBookedPlaces: number;
   totalSelectedSpots: number;
   setBookingStep: (step: 1 | 2) => void;
 }
@@ -1373,7 +1399,8 @@ interface SharedLayoutProps extends ThemeProps {
   startDate?: string | null;
   endDate?: string | null;
   durationDays: number;
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
+  personTypes: PersonTypeConfig[];
   travelers: Record<string, number>;
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
@@ -1381,6 +1408,7 @@ interface SharedLayoutProps extends ThemeProps {
   selectedExtras: Record<string, number>;
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
   depositEnabled: boolean;
   depositPercentage: number | null;
@@ -1389,18 +1417,20 @@ interface SharedLayoutProps extends ThemeProps {
 
 function buildSharedProps(params: {
   props: BookingSummaryProps;
-  personsList: PersonConfig[];
+  personsList: PersonTypeConfig[];
   subTotal: number;
   discountAmount: number;
+  personDiscountLines: PersonTypeLine[];
   total: number;
 }): SharedLayoutProps {
-  const { props, personsList, subTotal, discountAmount, total } = params;
+  const { props, personsList, subTotal, discountAmount, personDiscountLines, total } = params;
   return {
     tripName: props.tripName,
     startDate: props.startDate,
     endDate: props.endDate,
     durationDays: props.durationDays,
     personsList,
+    personTypes: props.personTypes,
     travelers: props.travelers,
     roomtypes: props.roomtypes,
     selectedRooms: props.selectedRooms,
@@ -1408,6 +1438,7 @@ function buildSharedProps(params: {
     selectedExtras: props.selectedExtras,
     subTotal,
     discountAmount,
+    personDiscountLines,
     total,
     depositEnabled: props.depositEnabled,
     depositPercentage: props.depositPercentage,
@@ -1444,6 +1475,7 @@ function buildStep1ExtraProps(
     setDiscountError: discount.setDiscountError,
     onApplyDiscount: discount.handleApplyDiscount,
     totalTravelers: props.totalTravelers ?? 0,
+    totalBookedPlaces: props.totalBookedPlaces ?? 0,
     totalSelectedSpots: props.totalSelectedSpots ?? 0,
     setBookingStep: props.setBookingStep,
   };
@@ -1453,7 +1485,7 @@ function buildStep1ExtraProps(
 
 function computeBookingTotals(props: BookingSummaryProps) {
   const {
-    personsConfig,
+    personTypes,
     travelers,
     roomtypes,
     selectedRooms,
@@ -1465,44 +1497,81 @@ function computeBookingTotals(props: BookingSummaryProps) {
     discountAmount,
   } = props;
 
-  const personsList = parsePersonsList(personsConfig);
+  const personsList = activePersonTypes(personTypes);
   const paxCount = Object.values(travelers).reduce((acc, count) => acc + count, 0);
-  const subTotal =
-    calculateRoomsSubtotal(roomtypes, selectedRooms) +
-    calculateExtrasSubtotal(extras, selectedExtras);
-  const total = Math.max(0, subTotal - discountAmount);
+  const { subTotal, discount: personsDiscountAmount } = calculateBookingPrices({
+    selectedRooms,
+    selectedExtras,
+    roomtypes,
+    extras,
+    travelers,
+    personTypes,
+  });
+  // The promo-code validation base stays what "subTotal" meant before this
+  // card (gross minus person discounts) so minimum-amount/percentage promo
+  // math doesn't shift just because the Subtotaal/Korting split changed.
+  const discountValidationBase = subTotal - personsDiscountAmount;
+  const kortingAmount = personsDiscountAmount + discountAmount;
+  const total = Math.max(0, subTotal - kortingAmount);
   const depositAmount =
     depositEnabled && depositPercentage && paymentRegulation === 'deposit'
       ? total * (depositPercentage / 100)
       : 0;
+  const personDiscountLines = buildPersonDiscountLines(travelers, personTypes);
 
-  return { personsList, paxCount, subTotal, total, depositAmount };
+  return {
+    personsList,
+    paxCount,
+    subTotal,
+    discountValidationBase,
+    kortingAmount,
+    personDiscountLines,
+    total,
+    depositAmount,
+  };
 }
 
-export default function BookingSummary(props: BookingSummaryProps) {
+// Wires the computed totals into `useDiscountValidation` and the shared
+// layout props. Split out of `BookingSummary` so the component body itself
+// stays a thin render (max-lines-per-function).
+function useBookingSummaryState(props: BookingSummaryProps) {
+  const { tripId, organizationId, discountCodeId, setDiscountCodeId, setDiscountAmount } = props;
   const {
-    tripId,
-    organizationId,
-    discountCodeId,
-    discountAmount,
-    setDiscountCodeId,
-    setDiscountAmount,
-    bookingStep,
-    headerBackgroundColor,
-  } = props;
-  const { personsList, paxCount, subTotal, total, depositAmount } = computeBookingTotals(props);
+    personsList,
+    paxCount,
+    subTotal,
+    discountValidationBase,
+    kortingAmount,
+    personDiscountLines,
+    total,
+    depositAmount,
+  } = computeBookingTotals(props);
 
   const discount = useDiscountValidation({
     organizationId,
     tripId,
-    subTotal,
+    subTotal: discountValidationBase,
     paxCount,
     discountCodeId,
     setDiscountCodeId,
     setDiscountAmount,
   });
 
-  const shared = buildSharedProps({ props, personsList, subTotal, discountAmount, total });
+  const shared = buildSharedProps({
+    props,
+    personsList,
+    subTotal,
+    discountAmount: kortingAmount,
+    personDiscountLines,
+    total,
+  });
+
+  return { shared, discount, depositAmount };
+}
+
+export default function BookingSummary(props: BookingSummaryProps) {
+  const { bookingStep, headerBackgroundColor } = props;
+  const { shared, discount, depositAmount } = useBookingSummaryState(props);
 
   return (
     <div className={`flex w-full flex-col ${bookingStep === 1 ? '' : 'h-full min-h-0'}`}>

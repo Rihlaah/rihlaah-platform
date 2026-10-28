@@ -3,13 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { fetchAdminGrant } from '@/lib/admin-org-session/client';
+import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
   getCurrentOrganizationId,
   setCurrentOrganizationId,
 } from '@/lib/storage/organization-storage';
-import { getCurrentRole } from '@/lib/storage/role-storage';
+import { getCurrentRole, setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
@@ -18,9 +21,7 @@ import type { UserOrganization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
-  admin: '/dashboard/admin',
   organizer: '/dashboard/organisator',
-  guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 
@@ -28,16 +29,50 @@ function getDashboardPathForRole(role: string): string {
   return ROLE_DASHBOARD_PATHS[role] ?? '/login';
 }
 
+function toRoleList(dbUserRole: string | string[]): string[] {
+  return Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+}
+
+async function fetchAccountRoles(authUserId: string): Promise<string[]> {
+  const { data } = await supabase.from('users').select('role').eq('auth_user_id', authUserId);
+  const roles = new Set<string>();
+  (data ?? []).forEach((row: { role: string | string[] }) => {
+    toRoleList(row.role).forEach((role) => roles.add(role));
+  });
+  return [...roles];
+}
+
+// Admin accounts have no org rows -- route via the grant instead of the
+// usual organizations-count branching (card #281).
+async function routeAdminAccount(router: { replace: (path: string) => void }): Promise<void> {
+  const grant = await fetchAdminGrant();
+  if (!grant) {
+    router.replace(ADMIN_ORG_PICKER_PATH);
+    return;
+  }
+  setCurrentOrganizationId(grant.organizationId);
+  setCurrentRole('organizer');
+  router.replace('/dashboard/organisator');
+}
+
+// Admins are turned away by the middleware already; never dispatch one to a
+// dashboard if a stale client session slips through (card #279).
+function getPlatformDenialPath(dbUserRole: string | string[]): string | null {
+  const platformAccess = resolvePlatformAccess(toRoleList(dbUserRole));
+  return platformAccess.allowed ? null : `/login?error=${platformAccess.reason}`;
+}
+
 async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string> {
-  const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
+  const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
   const selectedRole = getCurrentRole();
   const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+  const webRoles = filterWebAccessibleRoles(roles);
 
-  if (selectedRole && roles.includes(selectedRole as (typeof roles)[number])) {
+  if (selectedRole && webRoles.includes(selectedRole)) {
     return selectedRole;
   }
 
-  return getPrimaryRole(roles) ?? 'pilgrim';
+  return getPrimaryRole(webRoles) ?? 'pilgrim';
 }
 
 export default function DashboardPage() {
@@ -54,9 +89,17 @@ export default function DashboardPage() {
       setLoading(false);
     };
 
+    // /dashboard is a pure dispatcher — it renders nothing but a spinner. Using
+    // `replace` keeps it out of the back-stack, so Back from a role dashboard
+    // goes to whatever came before instead of re-dispatching (Trello #108).
     const routeByResolvedRole = async (dbUserRole: string | string[]) => {
+      const denialPath = getPlatformDenialPath(dbUserRole);
+      if (denialPath) {
+        router.replace(denialPath);
+        return;
+      }
       const roleToUse = await resolveEffectiveRole(dbUserRole);
-      router.push(getDashboardPathForRole(roleToUse));
+      router.replace(getDashboardPathForRole(roleToUse));
     };
 
     const handleMultipleOrganizations = async (
@@ -96,13 +139,13 @@ export default function DashboardPage() {
       const dbUser = await userService.getById(authUser.id);
 
       if (!dbUser) {
-        router.push('/login');
+        router.replace('/login');
         return;
       }
 
       if (dbUser.status !== 'active') {
         await supabase.auth.signOut();
-        router.push('/login');
+        router.replace('/login');
         return;
       }
 
@@ -119,7 +162,13 @@ export default function DashboardPage() {
         setLoading(false);
 
         if (!user) {
-          router.push('/login');
+          router.replace('/login');
+          return;
+        }
+
+        const accountRoles = await fetchAccountRoles(user.id);
+        if (accountRoles.includes('admin')) {
+          await routeAdminAccount(router);
           return;
         }
 
@@ -133,23 +182,27 @@ export default function DashboardPage() {
         try {
           await handleSingleOrganization(user);
         } catch {
-          router.push('/login');
+          router.replace('/login');
         }
       } catch {
         setLoading(false);
-        router.push('/login');
+        router.replace('/login');
       }
     };
 
     getUser();
 
-    // Listen for auth changes
+    // Listen for auth changes. A null session is not a sign-out — supabase-js
+    // emits INITIAL_SESSION with session === null while restoring, and this
+    // dispatcher remounts on every back-navigation. See dashboard-guard.ts.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || !session) {
-        router.push('/login');
-      } else {
+      if (isSignedOutAuthEvent(event)) {
+        router.replace('/login');
+        return;
+      }
+      if (session) {
         setUser(session.user);
       }
     });
@@ -190,15 +243,22 @@ export default function DashboardPage() {
 
       if (dbUser.status !== 'active') {
         await supabase.auth.signOut();
-        router.push('/login');
+        router.replace('/login');
+        return;
+      }
+
+      const denialPath = getPlatformDenialPath(dbUser.role);
+      if (denialPath) {
+        router.replace(denialPath);
         return;
       }
 
       await updateLastLogin();
 
-      const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-      const primaryRole = getPrimaryRole(dbUser.role) ?? 'pilgrim';
-      router.push(getDashboardPathForRole(primaryRole));
+      const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
+      const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+      const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles)) ?? 'pilgrim';
+      router.replace(getDashboardPathForRole(primaryRole));
     } catch {
       setUserOrganizations(userOrganizations);
       setShowOrganizationModal(true);

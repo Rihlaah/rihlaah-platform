@@ -1,3 +1,6 @@
+import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
 import { callCreateBookingRpc } from './booking-rpc-caller';
 import { createCashBookingAlert } from './cash-alert-creator';
 import { enrichExtrasPricing } from './extras-pricing-enricher';
@@ -65,6 +68,15 @@ async function enrichPricingData(input: BookingCreationInput) {
   return { enrichedRooms, enrichedExtras };
 }
 
+async function resolvePilgrimsCount(input: BookingCreationInput): Promise<number> {
+  const personTypes = await fetchPersonTypesForTrip(
+    getSupabaseAdmin(),
+    input.organizationId,
+    input.tripId,
+  );
+  return calculatePilgrimsCount(input.pilgrimsCount, input.travelers ?? undefined, personTypes);
+}
+
 export async function createBooking(input: BookingCreationInput): Promise<BookingCreationResult> {
   const trip = await fetchTripForBooking(input.tripId, input.organizationId);
   if (!trip) {
@@ -81,7 +93,7 @@ export async function createBooking(input: BookingCreationInput): Promise<Bookin
   }
 
   const normalizedPayment = normalizePaymentMethod(input.paymentMethod);
-  const pilgrimsCount = calculatePilgrimsCount(input.pilgrimsCount, input.travelers ?? undefined);
+  const pilgrimsCount = await resolvePilgrimsCount(input);
   validatePilgrimsCount(pilgrimsCount);
 
   const { enrichedRooms, enrichedExtras } = await enrichPricingData(input);

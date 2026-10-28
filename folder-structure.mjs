@@ -49,13 +49,16 @@ export const folderStructureConfig = createFolderStructure({
   ],
 
   structure: [
-    // Root-level files (middleware.ts, next.config.ts, etc.)
+    // Root-level files (proxy.ts, next.config.ts, etc.)
     { name: '*' },
 
     // ── src/ ──
     {
       name: 'src',
       children: [
+        // Next.js requires proxy.ts inside src/ when app/ lives in src/app/
+        { name: 'proxy.ts' },
+
         // ── src/components/ ──
         // .tsx component files must be PascalCase
         {
@@ -119,7 +122,11 @@ export const folderStructureConfig = createFolderStructure({
         // Hook files must follow use{PascalCase} pattern
         {
           name: 'hooks',
-          children: [{ name: 'use{PascalCase}.ts' }],
+          children: [
+            { name: 'use{PascalCase}.ts' },
+            // React Query hooks: one file per entity (queries + mutations)
+            { name: 'queries', children: [{ name: 'use{PascalCase}.ts' }] },
+          ],
         },
 
         // ── src/emails/ ──

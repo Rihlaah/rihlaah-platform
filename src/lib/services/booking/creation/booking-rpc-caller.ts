@@ -19,6 +19,8 @@ interface BookingRpcParams {
   roomSelection: unknown[];
   pilgrimsCount: number;
   paymentMethod: string;
+  // Passed to the RPC untouched, including the persons_amount /
+  // persons_discount_amount keys the public booking flow adds.
   calculatedAmounts: unknown;
   extrasSelection: unknown[] | null;
   paymentProvider: string | null;
@@ -29,7 +31,7 @@ interface BookingRpcParams {
 
 function translateRpcError(message: string): string {
   if (message.includes('DISCOUNT_LIMIT_REACHED') || message === 'DISCOUNT_LIMIT_REACHED') {
-    return 'Het limiet voor deze kortingscode is bereikt.';
+    return 'Deze kortingscode is niet meer beschikbaar.';
   }
   return message || 'Failed to create booking';
 }
@@ -52,7 +54,6 @@ export async function callCreateBookingRpc(params: BookingRpcParams): Promise<Bo
   });
 
   if (error) {
-    console.error('[booking/create] RPC error:', error);
     throw new Error(translateRpcError(error.message));
   }
 

@@ -1,22 +1,37 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 
 import DOMPurify from 'dompurify';
 
-import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
+import { resolveCurrentLogoUrl } from '@/lib/helpers/branding-logo';
+import {
+  normalizePersonType,
+  parsePersonsConfig,
+  validatePersonType,
+} from '@/lib/types/person-type';
+import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
+import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
+import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import RichTextEditor from '@/components/ui/RichTextEditor';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useOrgBookingSettings,
+  useUpdateOrgBookingSettings,
+  useUploadOrgBrandingImage,
+} from '@/hooks/queries/useSettings';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
+import type { PersonTypeConfig, PersonTypeConfigInput } from '@/lib/types/person-type';
 
 // ─── Domain interfaces ────────────────────────────────────────────────────────
 
@@ -27,15 +42,6 @@ interface DefaultRoomConfigItem {
   description_2?: string | null;
   description_3?: string | null;
   image_url?: string | null;
-}
-
-interface PersonConfigItem {
-  id?: string;
-  name: string;
-  description?: string;
-  active?: boolean;
-  sortOrder?: number;
-  order?: number;
 }
 
 interface ExtraConfigItem {
@@ -77,7 +83,7 @@ interface OrganizationBookingSettings {
   branding_button_color?: string | null;
   branding_text_color?: string | null;
   welcome_text?: string | null;
-  persons_config?: PersonConfigItem[] | null;
+  persons_config?: PersonTypeConfigInput[] | null;
   roomtypes_config?: unknown;
   extras_config?: ExtraConfigItem[] | null;
   deposit_enabled_default?: boolean;
@@ -87,44 +93,13 @@ interface OrganizationBookingSettings {
   longinfo_default?: string | null;
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
+  checkout_template?: string | null;
+  favicon_url?: string | null;
   created_at?: string;
   updated_at?: string;
 }
 
-interface AuthenticatedUser {
-  id: string;
-  organization_id?: string;
-  [key: string]: unknown;
-}
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function buildEdgeFunctionUrl(path: string): string {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) {
-    throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
-  }
-  return `${supabaseUrl.replace(/\/$/, '')}${path}`;
-}
-
-async function getAccessToken(): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('No session found');
-  }
-  return session.access_token;
-}
-
-async function extractApiErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const errorData = await response.json();
-    return (errorData.error?.message as string) || fallback;
-  } catch {
-    return `HTTP ${response.status}: ${response.statusText}`;
-  }
-}
 
 function generateId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
@@ -171,7 +146,7 @@ function buildPayload(
   return payload;
 }
 
-function resolvePersonOrder(person: PersonConfigItem, fallbackIndex: number): number {
+function resolvePersonOrder(person: PersonTypeConfigInput, fallbackIndex: number): number {
   if (person.sortOrder !== undefined) {
     return person.sortOrder;
   }
@@ -181,15 +156,25 @@ function resolvePersonOrder(person: PersonConfigItem, fallbackIndex: number): nu
   return fallbackIndex;
 }
 
-function normalizePersons(persons: PersonConfigItem[]): PersonConfigItem[] {
-  return persons.map((person, index) => ({
-    id: person.id ?? generateId('person'),
-    name: person.name ?? '',
-    description: person.description ?? '',
-    active: person.active !== undefined ? person.active : true,
-    sortOrder: resolvePersonOrder(person, index),
-    order: person.order !== undefined ? person.order : index,
-  }));
+/**
+ * Normalizes a raw `persons_config` array into fully-populated rows: legacy
+ * items (no `price_rule`/`room_places`/`label_singular`) get the shared
+ * defaults from `normalizePersonType`, on top of this page's existing
+ * id/description/active/sortOrder handling.
+ */
+export function normalizePersons(persons: PersonTypeConfigInput[]): PersonTypeConfig[] {
+  const parsed = parsePersonsConfig(persons) ?? [];
+  return parsed.map((person, index) => {
+    const normalized = normalizePersonType(person);
+    return {
+      ...normalized,
+      id: person.id ?? generateId('person'),
+      description: person.description ?? '',
+      active: person.active !== undefined ? person.active : true,
+      sortOrder: resolvePersonOrder(normalized, index),
+      order: person.order !== undefined ? person.order : index,
+    };
+  });
 }
 
 function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
@@ -374,6 +359,8 @@ interface SectionHeaderProps {
   onEdit: (section: string) => void;
   onCancel: () => void;
   onSave: () => void;
+  /** Disables (and blocks) the save action, e.g. while a Personen row is invalid. */
+  saveDisabled?: boolean;
 }
 
 function SectionHeader({
@@ -384,6 +371,7 @@ function SectionHeader({
   onEdit,
   onCancel,
   onSave,
+  saveDisabled = false,
 }: SectionHeaderProps) {
   const isEditing = editingSection === sectionKey;
 
@@ -419,7 +407,10 @@ function SectionHeader({
           <button
             type="button"
             onClick={onSave}
-            disabled={saving}
+            disabled={saving || saveDisabled}
+            title={
+              saveDisabled ? 'Los eerst de ongeldige regels op voordat je opslaat.' : undefined
+            }
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
           >
             {saving ? 'Opslaan...' : 'Opslaan'}
@@ -445,13 +436,18 @@ function ToggleDisplay({ active }: { active: boolean }) {
 // ─── Personen table sub-components ────────────────────────────────────────────
 
 interface PersonsEditTableProps {
-  persons: PersonConfigItem[];
-  onChange: (updated: PersonConfigItem[]) => void;
+  persons: PersonTypeConfigInput[];
+  onChange: (updated: PersonTypeConfigInput[]) => void;
   onAdd: () => void;
 }
 
+/** True when every row passes `validatePersonType` — gates the section save. */
+export function personsAreValid(persons: PersonTypeConfigInput[]): boolean {
+  return persons.every((person) => validatePersonType(person).length === 0);
+}
+
 function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
-  function updatePerson(index: number, patch: Partial<PersonConfigItem>) {
+  function updatePerson(index: number, patch: Partial<PersonTypeConfigInput>) {
     const updated = [...persons];
     updated[index] = { ...updated[index], ...patch };
     onChange(updated);
@@ -472,6 +468,10 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
               <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Bedrag (€)</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting in kamer</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Enkelvoud</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
             </tr>
@@ -479,59 +479,18 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
           <tbody>
             {persons.length > 0 ? (
               persons.map((person, index) => (
-                <tr key={person.id ?? index} className="border-b border-gray-100">
-                  <td className="px-4 py-2">
-                    <InputField
-                      type="number"
-                      value={resolvePersonOrder(person, index)}
-                      onChange={(value: string) =>
-                        updatePerson(index, {
-                          sortOrder: parseInt(value) || index,
-                          order: parseInt(value) || index,
-                        })
-                      }
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <InputField
-                      type="text"
-                      value={person.name ?? ''}
-                      onChange={(value: string) => updatePerson(index, { name: value })}
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <InputField
-                      type="text"
-                      value={person.description ?? ''}
-                      onChange={(value: string) => updatePerson(index, { description: value })}
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <label className="relative inline-flex cursor-pointer items-center">
-                      <input
-                        type="checkbox"
-                        checked={person.active !== false}
-                        onChange={(evt) => updatePerson(index, { active: evt.target.checked })}
-                        className="peer sr-only"
-                      />
-                      <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
-                    </label>
-                  </td>
-                  <td className="px-4 py-2">
-                    <button
-                      type="button"
-                      onClick={() => removePerson(index)}
-                      className="text-red-500 transition-colors hover:text-red-700"
-                      title="Verwijderen"
-                    >
-                      <DeleteIcon />
-                    </button>
-                  </td>
-                </tr>
+                <PersonTypeEditRow
+                  key={person.id ?? index}
+                  person={person}
+                  index={index}
+                  showActiveColumn
+                  onChange={(patch) => updatePerson(index, patch)}
+                  onRemove={() => removePerson(index)}
+                />
               ))
             ) : (
               <tr>
-                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
+                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                   Geen personen geconfigureerd
                 </td>
               </tr>
@@ -552,7 +511,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
 }
 
 interface PersonsReadTableProps {
-  persons: PersonConfigItem[];
+  persons: PersonTypeConfigInput[];
 }
 
 function PersonsReadTable({ persons }: PersonsReadTableProps) {
@@ -572,24 +531,24 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
             <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
           </tr>
         </thead>
         <tbody>
           {sorted.length > 0 ? (
             sorted.map((person, index) => (
-              <tr key={person.id ?? index} className="border-b border-gray-100">
-                <td className="px-4 py-2 text-gray-600">{resolvePersonOrder(person, index + 1)}</td>
-                <td className="px-4 py-2 text-gray-600">{person.name || '-'}</td>
-                <td className="px-4 py-2 text-gray-600">{person.description || '-'}</td>
-                <td className="px-4 py-2 text-gray-600">
-                  <ToggleDisplay active={person.active !== false} />
-                </td>
-              </tr>
+              <PersonTypeReadRow
+                key={person.id ?? index}
+                person={person}
+                index={index}
+                showActiveColumn
+              />
             ))
           ) : (
             <tr>
-              <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
+              <td colSpan={6} className="px-4 py-4 text-center text-gray-500">
                 Geen personen geconfigureerd
               </td>
             </tr>
@@ -1259,6 +1218,7 @@ interface BrandingSectionProps extends SectionProps {
   uploadingHeaderImage: boolean;
   currentLogoUrl: string | null | undefined;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onLogoRemove: () => void;
 }
 
 function BrandingSection({
@@ -1273,6 +1233,7 @@ function BrandingSection({
   uploadingLogo,
   currentLogoUrl,
   onLogoUpload,
+  onLogoRemove,
 }: BrandingSectionProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
@@ -1292,6 +1253,7 @@ function BrandingSection({
           currentLogoUrl={currentLogoUrl}
           uploadingLogo={uploadingLogo}
           onLogoUpload={onLogoUpload}
+          onLogoRemove={onLogoRemove}
         />
         <BrandingColorField
           label="Header en footer"
@@ -1396,6 +1358,7 @@ interface BrandingLogoFieldProps {
   currentLogoUrl: string | null | undefined;
   uploadingLogo: boolean;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onLogoRemove: () => void;
 }
 
 function BrandingLogoField({
@@ -1404,6 +1367,7 @@ function BrandingLogoField({
   currentLogoUrl,
   uploadingLogo,
   onLogoUpload,
+  onLogoRemove,
 }: BrandingLogoFieldProps) {
   return (
     <div>
@@ -1438,6 +1402,15 @@ function BrandingLogoField({
               uploadLabel="Logo uploaden"
             />
           </div>
+          {currentLogoUrl ? (
+            <button
+              type="button"
+              onClick={onLogoRemove}
+              className="ml-2 rounded border border-red-300 bg-white px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+            >
+              Logo verwijderen
+            </button>
+          ) : null}
           {currentLogoUrl ? (
             <p className="text-xs text-gray-500">
               Klik op &quot;Logo vervangen&quot; om een nieuw logo te uploaden
@@ -1808,30 +1781,41 @@ function ReisinformatieSection({
   );
 }
 
-// ─── Upload handlers ───────────────────────────────────────────────────────────
-
-async function uploadImageToApi(apiPath: string, formData: FormData): Promise<string> {
-  const response = await fetch(apiPath, { method: 'POST', body: formData });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error((errorData.error as string) || 'Upload mislukt');
-  }
-
-  const data = await response.json();
-  return data.url as string;
-}
-
 // ─── Main page component ───────────────────────────────────────────────────────
 
+function useInstellingenSettings() {
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const organizationId = user?.organization_id ?? null;
+  const settingsQuery = useOrgBookingSettings(organizationId ?? '');
+  const updateSettingsMutation = useUpdateOrgBookingSettings(organizationId ?? '');
+  const uploadBrandingMutation = useUploadOrgBrandingImage(organizationId ?? '');
+
+  useDashboardGuard();
+
+  return {
+    user,
+    organizationId,
+    settings: (settingsQuery.data ?? null) as OrganizationBookingSettings | null,
+    settingsError: settingsQuery.error,
+    loading: userPending || (!!organizationId && settingsQuery.isPending),
+    updateSettingsMutation,
+    uploadBrandingMutation,
+  };
+}
+
 export default function BoekingenInstellingenPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<AuthenticatedUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    user,
+    organizationId,
+    settings,
+    settingsError,
+    loading,
+    updateSettingsMutation,
+    uploadBrandingMutation,
+  } = useInstellingenSettings();
   const [saving, setSaving] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [settings, setSettings] = useState<OrganizationBookingSettings | null>(null);
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<OrganizationBookingSettings>({});
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -1842,92 +1826,36 @@ export default function BoekingenInstellingenPage() {
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
 
-  const loadSettings = useCallback(async (_organizationId: string) => {
-    try {
-      setLoading(true);
-      setPageError(null);
-      const accessToken = await getAccessToken();
-      const url = buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking');
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      });
-      if (!response.ok) {
-        const errorMessage = await extractApiErrorMessage(response, 'Failed to load settings');
-        throw new Error(errorMessage);
-      }
-      const data = await response.json();
-      setSettings((data.data as OrganizationBookingSettings) || {});
-    } catch (err: unknown) {
-      console.error('Error loading settings:', err);
+  useEffect(() => {
+    if (settingsError) {
       setPageError(
-        err instanceof Error
-          ? err.message
+        settingsError instanceof Error
+          ? settingsError.message
           : 'Er is een fout opgetreden bij het laden van de instellingen',
       );
-    } finally {
-      setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-        setUser(userData as unknown as AuthenticatedUser);
-        if (userData?.organization_id) {
-          await loadSettings(userData.organization_id as string);
-        }
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getUser();
-  }, [router, loadSettings]);
+  }, [settingsError]);
 
   const handleSaveSettings = async () => {
-    if (!user?.organization_id) {
+    if (!organizationId) {
+      return;
+    }
+    setSuccess(null);
+    const depositError = validateDepositPercentage(editFormData.deposit_percentage_default);
+    if (depositError) {
+      setPageError(depositError);
       return;
     }
     try {
       setSaving(true);
       setPageError(null);
-      setSuccess(null);
-      const accessToken = await getAccessToken();
-      const url = buildEdgeFunctionUrl('/functions/v1/organizer-settings-booking');
       const payload = buildPayload(editFormData);
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) {
-        const errorMessage = await extractApiErrorMessage(response, 'Failed to save settings');
-        throw new Error(errorMessage);
-      }
-      const data = await response.json();
-      setSettings(data.data as OrganizationBookingSettings);
+      await updateSettingsMutation.mutateAsync(payload);
       setEditingSection(null);
       setEditFormData({});
       setSuccess('Instellingen succesvol opgeslagen');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
-      console.error('Error saving settings:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -1996,12 +1924,12 @@ export default function BoekingenInstellingenPage() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('organizationId', user.organization_id as string);
-      const logoUrl = await uploadImageToApi('/api/upload/organization-logo', formData);
-      setSettings((prev) => (prev ? { ...prev, branding_logo_url: logoUrl } : null));
+      const logoUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/organization-logo',
+        formData,
+      });
       setEditFormData((prev) => ({ ...prev, branding_logo_url: logoUrl }));
-      await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
-      console.error('Error uploading logo:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2010,6 +1938,10 @@ export default function BoekingenInstellingenPage() {
     } finally {
       setUploadingLogo(false);
     }
+  };
+
+  const handleLogoRemove = () => {
+    setEditFormData((prev) => ({ ...prev, branding_logo_url: null }));
   };
 
   const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -2028,12 +1960,12 @@ export default function BoekingenInstellingenPage() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('organizationId', user.organization_id as string);
-      const headerUrl = await uploadImageToApi('/api/upload/organization-header-image', formData);
-      setSettings((prev) => (prev ? { ...prev, branding_header_image_url: headerUrl } : null));
+      const headerUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/organization-header-image',
+        formData,
+      });
       setEditFormData((prev) => ({ ...prev, branding_header_image_url: headerUrl }));
-      await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
-      console.error('Error uploading header image:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2098,12 +2030,14 @@ export default function BoekingenInstellingenPage() {
       formData.append('file', file);
       formData.append('organizationId', user!.organization_id as string);
       formData.append('roomTypeName', roomName);
-      const imageUrl = await uploadImageToApi('/api/upload/room-type-image', formData);
+      const imageUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/room-type-image',
+        formData,
+      });
       const updated = [...rooms];
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('default_room_config', updated);
     } catch (err: unknown) {
-      console.error('Error uploading room type image:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2152,12 +2086,14 @@ export default function BoekingenInstellingenPage() {
       formData.append('file', file);
       formData.append('organizationId', user!.organization_id as string);
       formData.append('extraName', extraName);
-      const imageUrl = await uploadImageToApi('/api/upload/extra-image', formData);
+      const imageUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/extra-image',
+        formData,
+      });
       const updated = [...extras];
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('extras_config', updated);
     } catch (err: unknown) {
-      console.error('Error uploading extra image:', err);
       setPageError(
         err instanceof Error
           ? err.message
@@ -2172,7 +2108,7 @@ export default function BoekingenInstellingenPage() {
     return <LoadingSkeleton />;
   }
 
-  const currentLogoUrl = editFormData.branding_logo_url ?? settings?.branding_logo_url;
+  const currentLogoUrl = resolveCurrentLogoUrl(editFormData, settings);
   const currentHeaderImageUrl =
     editFormData.branding_header_image_url ?? settings?.branding_header_image_url;
 
@@ -2211,6 +2147,7 @@ export default function BoekingenInstellingenPage() {
               uploadingHeaderImage={uploadingHeaderImage}
               currentLogoUrl={currentLogoUrl}
               onLogoUpload={handleLogoUpload}
+              onLogoRemove={handleLogoRemove}
             />
             <ModalSection
               {...sharedSectionProps}
@@ -2218,6 +2155,7 @@ export default function BoekingenInstellingenPage() {
               currentHeaderImageUrl={currentHeaderImageUrl}
               onHeaderImageUpload={handleHeaderImageUpload}
             />
+            <CheckoutTemplateSection {...sharedSectionProps} />
             <PersonenSection {...sharedSectionProps} />
             <KamertekstenSection
               {...sharedSectionProps}
@@ -2246,7 +2184,7 @@ export default function BoekingenInstellingenPage() {
 
 // ─── Remaining section components ─────────────────────────────────────────────
 
-function PersonenSection({
+function CheckoutTemplateSection({
   settings,
   editFormData,
   editingSection,
@@ -2259,6 +2197,91 @@ function PersonenSection({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
+        title="Checkout-template"
+        sectionKey="checkout-template"
+        editingSection={editingSection}
+        saving={saving}
+        onEdit={onEdit}
+        onCancel={onCancel}
+        onSave={onSave}
+      />
+      <p className="mb-4 text-sm text-gray-500">
+        Bepaalt hoe de publieke boekingspagina eruitziet: de standaard checkout of een op maat
+        gemaakte template voor jouw organisatie.
+      </p>
+      {editingSection === 'checkout-template' ? (
+        <select
+          value={editFormData.checkout_template ?? 'basic'}
+          onChange={(e) => onInputChange('checkout_template', e.target.value)}
+          className="w-72 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
+        >
+          {CHECKOUT_TEMPLATE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <p className="font-bold text-gray-800">
+          {checkoutTemplateLabel(settings?.checkout_template)}
+        </p>
+      )}
+      <FaviconUrlField
+        settings={settings}
+        editFormData={editFormData}
+        isEditing={editingSection === 'checkout-template'}
+        onInputChange={onInputChange}
+      />
+    </div>
+  );
+}
+
+// Saved with the checkout template; an empty value is stored as null by the
+// edge function, which brings back the default Rihlaah icon.
+function FaviconUrlField({
+  settings,
+  editFormData,
+  isEditing,
+  onInputChange,
+}: Pick<SectionProps, 'settings' | 'editFormData' | 'onInputChange'> & { isEditing: boolean }) {
+  return (
+    <div className="mt-6">
+      <label htmlFor="favicon-url" className="mb-1 block text-sm font-medium text-gray-700">
+        Favicon-URL
+      </label>
+      <p className="mb-2 text-sm text-gray-500">
+        Pad zoals /favicons/naam.png of een https-URL (.png, .svg of .ico); leeg = standaard icoon.
+      </p>
+      {isEditing ? (
+        <input
+          id="favicon-url"
+          type="text"
+          value={editFormData.favicon_url ?? ''}
+          onChange={(evt) => onInputChange('favicon_url', evt.target.value)}
+          placeholder="/favicons/naam.png"
+          className="w-full max-w-xl rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
+        />
+      ) : (
+        <p className="font-bold text-gray-800">{settings?.favicon_url || 'Standaard icoon'}</p>
+      )}
+    </div>
+  );
+}
+
+function PersonenSection({
+  settings,
+  editFormData,
+  editingSection,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+  onInputChange,
+}: SectionProps) {
+  const currentPersons = editFormData.persons_config ?? [];
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
+      <SectionHeader
         title="Personen"
         sectionKey="personen"
         editingSection={editingSection}
@@ -2266,22 +2289,25 @@ function PersonenSection({
         onEdit={onEdit}
         onCancel={onCancel}
         onSave={onSave}
+        saveDisabled={editingSection === 'personen' && !personsAreValid(currentPersons)}
       />
       {editingSection === 'personen' ? (
         <PersonsEditTable
-          persons={editFormData.persons_config ?? []}
+          persons={currentPersons}
           onChange={(updated) => onInputChange('persons_config', updated)}
           onAdd={() => {
-            const currentConfig = editFormData.persons_config ?? [];
             onInputChange('persons_config', [
-              ...currentConfig,
+              ...currentPersons,
               {
                 id: generateId('person'),
                 name: '',
                 description: '',
                 active: true,
-                sortOrder: currentConfig.length,
-                order: currentConfig.length,
+                sortOrder: currentPersons.length,
+                order: currentPersons.length,
+                price_rule: { kind: 'none' },
+                room_places: 1,
+                label_singular: '',
               },
             ]);
           }}

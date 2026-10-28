@@ -14,6 +14,7 @@ import {
 interface CreateNoteInput {
   bookingId: string;
   authHeader: string | null;
+  organizationId?: string | null;
   noteText: string;
   attachments: string[];
 }
@@ -22,6 +23,7 @@ interface UpdateNoteInput {
   bookingId: string;
   noteId: string;
   authHeader: string | null;
+  organizationId?: string | null;
   noteText: string;
   attachments: string[];
 }
@@ -29,12 +31,14 @@ interface UpdateNoteInput {
 interface DeleteNoteInput {
   noteId: string;
   authHeader: string | null;
+  organizationId?: string | null;
 }
 
 interface NoteWithAuthor {
   [key: string]: unknown;
   author_name: string;
-  author_id: string;
+  /** The stored author: null for a note an admin wrote through an org grant. */
+  author_id: string | null;
 }
 
 // -----------------------------------------------------------
@@ -162,7 +166,15 @@ async function fetchNoteWithBookingId(noteId: string) {
   return data;
 }
 
-function extractAuthorName(noteUser: unknown): string {
+// A null author means the note was written by a Rihlaah admin acting as
+// organizer -- no automated process writes notes, so a null user_id always
+// means that. A missing join on a non-null user_id stays "Onbekende
+// gebruiker" instead.
+function extractAuthorName(noteUser: unknown, userId: string | null): string {
+  if (userId === null) {
+    return 'Administrator';
+  }
+
   const userData = Array.isArray(noteUser)
     ? (noteUser as Array<{ first_name?: string; last_name?: string }>)[0]
     : (noteUser as { first_name?: string; last_name?: string } | null);
@@ -200,7 +212,10 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { dbUserId, organizationId } = await authenticateOrganizer(input.authHeader);
+  const { actorId, organizationId } = await authenticateOrganizer(
+    input.authHeader,
+    input.organizationId,
+  );
 
   await verifyBookingBelongsToOrg({
     bookingId: input.bookingId,
@@ -211,7 +226,7 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
     .from('booking_notes')
     .insert({
       booking_id: input.bookingId,
-      user_id: dbUserId,
+      user_id: actorId,
       note_text: input.noteText,
       attachments: input.attachments,
     })
@@ -229,8 +244,8 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
 
   return {
     ...data,
-    author_name: extractAuthorName(data.user),
-    author_id: dbUserId,
+    author_name: extractAuthorName(data.user, data.user_id),
+    author_id: actorId,
   };
 }
 
@@ -239,7 +254,10 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Note ID is required');
   }
 
-  const { dbUserId, organizationId } = await authenticateOrganizer(input.authHeader);
+  const { actorId, organizationId } = await authenticateOrganizer(
+    input.authHeader,
+    input.organizationId,
+  );
 
   const currentNote = await fetchNoteWithBookingId(input.noteId);
 
@@ -267,8 +285,8 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
 
   return {
     ...updated,
-    author_name: extractAuthorName(updated.user),
-    author_id: dbUserId,
+    author_name: extractAuthorName(updated.user, updated.user_id),
+    author_id: actorId,
   };
 }
 
@@ -291,7 +309,7 @@ export async function deleteNote(input: DeleteNoteInput): Promise<void> {
     throw new OrganizerValidationError('Note ID is required');
   }
 
-  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader, input.organizationId);
   const note = await fetchNoteWithBookingId(input.noteId);
 
   await verifyBookingBelongsToOrg({

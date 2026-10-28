@@ -1,12 +1,10 @@
 export type {
-  CreateAdminInput,
   CreateUserInput,
   DeleteUserByEmailInput,
   DeleteUserByIdOrEmailInput,
   ForgotPasswordInput,
 } from './auth.schema';
 export {
-  createAdminSchema,
   createUserSchema,
   deleteUserByEmailSchema,
   deleteUserByIdOrEmailSchema,
@@ -17,6 +15,7 @@ export type {
   CreateBookingInput,
   MainBookerInput,
   SaveDraftInput,
+  UpdatePaymentMethodInput,
 } from './booking.schema';
 export {
   checkoutSchema,
@@ -25,6 +24,7 @@ export {
   mainBookerSchema,
   roomSelectionItemSchema,
   saveDraftSchema,
+  updatePaymentMethodSchema,
 } from './booking.schema';
 export {
   dateStringSchema,
@@ -34,8 +34,8 @@ export {
   phoneSchema,
   uuidSchema,
 } from './common.schema';
-export type { BookingNoteInput, UpdateUserInput } from './organization.schema';
-export { bookingNoteSchema, updateUserSchema } from './organization.schema';
+export type { BookingNoteInput } from './organization.schema';
+export { bookingNoteSchema } from './organization.schema';
 export type { UpdatePilgrimInput } from './pilgrim.schema';
 export { updatePilgrimSchema } from './pilgrim.schema';
 export type { CreateTripInput, TripFormDataInput } from './trip.schema';

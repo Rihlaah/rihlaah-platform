@@ -4,14 +4,20 @@ import { useCallback, useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
-import { toPng } from 'html-to-image';
+import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
+import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
+import { resolvePersonTypes } from '@/lib/types/person-type';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface InvoiceData {
   invoice: {
@@ -28,8 +34,10 @@ interface InvoiceData {
     id: string;
     booking_number: string;
     total_amount: number;
+    persons_amount?: number;
+    persons_discount_amount?: number;
     room_selection: RoomSelectionItem[];
-    extras_selection: ExtrasSelectionItem[];
+    extras_selection: ExtrasSelectionItem[] | null;
     discount_amount: number | null;
     discount_code_id: string | null;
     created_at: string;
@@ -39,6 +47,7 @@ interface InvoiceData {
       preferred_roomtype: string | null;
     }>;
   };
+  person_types: PersonTypeConfig[];
   customer: {
     first_name: string | null;
     last_name: string | null;
@@ -103,12 +112,6 @@ interface PilgrimEntry {
   preferred_roomtype: string | null;
 }
 
-interface PilgrimGroup {
-  count: number;
-  personTypeLabel: string;
-  roomType: string;
-}
-
 type EmailMessage = { type: 'success' | 'error'; message: string };
 
 // ─── Pure helpers ────────────────────────────────────────────────────────────
@@ -130,100 +133,45 @@ function formatNegative(val: number): string {
   return formatAmountNl(-Math.abs(val));
 }
 
-function singularizePersonType(label: string): string {
-  if (label === 'Volwassenen') {
-    return 'Volwassene';
-  }
-  if (label === 'Kinderen') {
-    return 'Kind';
-  }
-  if (label.endsWith('en')) {
-    return label.slice(0, -2);
-  }
-  return label;
+function describeBookingLine(line: BookingLine): string {
+  return line.roomType ? `${line.label} - ${line.roomType}` : line.label;
 }
 
-function isBabyPilgrim(personTypeLabel: string, roomType: string): boolean {
-  if (roomType) {
-    return false;
-  }
-  const lower = personTypeLabel.toLowerCase();
-  return lower.includes('baby');
+function toInvoiceLine(line: BookingLine): InvoiceLine {
+  return {
+    label: describeBookingLine(line),
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    total: line.lineTotal,
+  };
 }
 
-function groupPilgrims(pilgrims: PilgrimEntry[]): {
-  grouped: Map<string, PilgrimGroup>;
-  babyCount: number;
-} {
-  const grouped = new Map<string, PilgrimGroup>();
-  let babyCount = 0;
-
-  for (const pilgrim of pilgrims) {
-    const personTypeLabel = pilgrim.person_type_label ?? 'Volwassenen';
-    const roomType = pilgrim.preferred_roomtype ?? '';
-
-    if (isBabyPilgrim(personTypeLabel, roomType)) {
-      babyCount++;
-      continue;
-    }
-    if (!roomType) {
-      continue;
-    }
-
-    const key = `${personTypeLabel}|${roomType}`;
-    const existing = grouped.get(key);
-    if (existing) {
-      existing.count++;
-    } else {
-      grouped.set(key, { count: 1, personTypeLabel, roomType });
-    }
-  }
-
-  return { grouped, babyCount };
+function toBookingLineRoomSelection(roomSelection: RoomSelectionItem[]) {
+  return roomSelection.map((room) => ({
+    room_type_label: room.room_type_label ?? '',
+    unit_price_per_person: room.unit_price_per_person ?? 0,
+  }));
 }
 
-function buildLinesFromGroups(
-  grouped: Map<string, PilgrimGroup>,
-  roomSelection: RoomSelectionItem[],
-): InvoiceLine[] {
-  const lines: InvoiceLine[] = [];
-
-  grouped.forEach((group) => {
-    const roomItem = roomSelection.find((room) => room.room_type_label === group.roomType);
-    const unitPrice = roomItem?.unit_price_per_person ?? 0;
-    const displayType = singularizePersonType(group.personTypeLabel);
-    lines.push({
-      label: `${displayType} - ${group.roomType}`,
-      quantity: group.count,
-      unitPrice,
-      total: group.count * unitPrice,
-    });
-  });
-
-  return lines;
-}
-
+// The /api/organizer/bookings/[id]/invoice route resolves and returns the
+// booking's real person types (snapshot, or the trip's current config for a
+// legacy booking) as `person_types` — resolvePersonTypes() re-normalizes it
+// defensively and falls back to DEFAULT_PERSON_TYPES only if that field is
+// ever missing (e.g. a stale cached response).
 function generateInvoiceLinesFromPilgrims(
   bookingPilgrims: PilgrimEntry[] | undefined,
   roomSelection: RoomSelectionItem[] | undefined,
+  personTypes: PersonTypeConfig[] | undefined,
 ): InvoiceLine[] {
   if (!bookingPilgrims || bookingPilgrims.length === 0) {
     return [];
   }
 
-  const { grouped, babyCount } = groupPilgrims(bookingPilgrims);
-  const lines = buildLinesFromGroups(grouped, roomSelection ?? []);
-
-  if (babyCount > 0) {
-    lines.push({
-      label: 'Baby (op kamer bij ouders)',
-      quantity: babyCount,
-      unitPrice: 0,
-      total: 0,
-    });
-  }
-
-  return lines;
+  return buildBookingLines({
+    pilgrims: bookingPilgrims,
+    roomSelection: toBookingLineRoomSelection(roomSelection ?? []),
+    personTypes: resolvePersonTypes(personTypes ?? null, null),
+  }).map(toInvoiceLine);
 }
 
 function extractRgbComponents(computedColor: string): string | null {
@@ -269,9 +217,9 @@ async function generateInvoicePDF(elementId: string): Promise<jsPDF> {
     throw new Error('Factuur element niet gevonden');
   }
 
-  const dataUrl = await toPng(element, {
-    quality: 0.95,
-    pixelRatio: 2,
+  const dataUrl = await toJpeg(element, {
+    quality: 0.85,
+    pixelRatio: 1.5,
     backgroundColor: '#ffffff',
   });
 
@@ -295,7 +243,7 @@ async function generateInvoicePDF(elementId: string): Promise<jsPDF> {
   const finalHeight = imgProps.height * ratio;
   const imgX = (pdfWidth - finalWidth) / 2;
 
-  pdf.addImage(dataUrl, 'PNG', imgX, 0, finalWidth, finalHeight);
+  pdf.addImage(dataUrl, 'JPEG', imgX, 0, finalWidth, finalHeight);
 
   return pdf;
 }
@@ -411,6 +359,7 @@ function PilgrimInvoiceLines({ invoiceData, formatCurrency }: PilgrimInvoiceLine
     const lines = generateInvoiceLinesFromPilgrims(
       invoiceData.booking.booking_pilgrims,
       invoiceData.booking.room_selection,
+      invoiceData.person_types,
     );
     if (lines.length > 0) {
       return (
@@ -556,7 +505,10 @@ function InvoiceTableBody({ invoiceData, formatCurrency }: InvoiceTableBodyProps
   return (
     <>
       <PilgrimInvoiceLines invoiceData={invoiceData} formatCurrency={formatCurrency} />
-      <ExtrasLines extras={invoiceData.booking.extras_selection} formatCurrency={formatCurrency} />
+      <ExtrasLines
+        extras={invoiceData.booking.extras_selection ?? []}
+        formatCurrency={formatCurrency}
+      />
       <DiscountLine invoiceData={invoiceData} formatCurrency={formatCurrency} />
     </>
   );
@@ -770,12 +722,15 @@ export default function InvoicePage() {
         ? `/api/organizer/bookings/${bookingId}/invoice?invoice_id=${invoiceId}`
         : `/api/organizer/bookings/${bookingId}/invoice`;
 
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      const organizationId = getCurrentOrganizationId();
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      };
+      if (organizationId) {
+        headers['X-Organization-Id'] = organizationId;
+      }
+      const response = await fetch(url, { headers });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
@@ -785,7 +740,6 @@ export default function InvoicePage() {
       const data: InvoiceData = await response.json();
       setInvoiceData(data);
     } catch (err: unknown) {
-      console.error('Error loading invoice data:', err);
       const message =
         err instanceof Error
           ? err.message
@@ -796,22 +750,7 @@ export default function InvoicePage() {
     }
   }, [bookingId]);
 
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-        }
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      }
-    };
-    getUser();
-  }, [router]);
+  useDashboardGuard();
 
   useEffect(() => {
     loadInvoiceData();
@@ -820,8 +759,7 @@ export default function InvoicePage() {
   const handlePrint = useCallback(async () => {
     try {
       await printInvoicePDF();
-    } catch (err: unknown) {
-      console.error('Print error:', err);
+    } catch {
       alert('Kon afdrukvoorbeeld niet laden.');
     }
   }, []);
@@ -830,8 +768,7 @@ export default function InvoicePage() {
     const invoiceNumber = invoiceData?.invoice.invoice_number ?? 'concept';
     try {
       await downloadInvoicePDF(invoiceNumber);
-    } catch (err: unknown) {
-      console.error('Fout bij genereren PDF:', err);
+    } catch {
       alert('Het is niet gelukt de PDF te genereren. Probeer het opnieuw.');
     }
   }, [invoiceData]);
@@ -855,8 +792,7 @@ export default function InvoicePage() {
           type: result.success ? 'success' : 'error',
           message: result.message,
         });
-      } catch (err: unknown) {
-        console.error('Error sending invoice email:', err);
+      } catch {
         setEmailMessage({ type: 'error', message: 'Er is een fout opgetreden bij het versturen.' });
       }
     });

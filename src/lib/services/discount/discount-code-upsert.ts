@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 
 import { z } from 'zod';
 
+import { sendAlert } from '@/lib/monitoring/alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { canAccessOrganization, getAuthenticatedOrganizer } from './organizer-auth';
@@ -15,6 +16,21 @@ const MIN_VALUE = 0.01;
 
 const DUPLICATE_CODE_ERROR =
   'Naam van kortingscode reeds gebruikt door een actieve kortingscode. Verander de naam, of deactiveer de andere kortingscode.';
+
+const GENERIC_SAVE_ERROR = 'Kortingscode opslaan is mislukt. Probeer het opnieuw.';
+const UNEXPECTED_ERROR = 'Er is een onverwachte fout opgetreden';
+
+function getTodayAsDateString(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+}
+
+function toUserFacingDatabaseError(error: { message: string; code?: string }): string {
+  if (isDuplicateCodeError(error.message, error.code)) {
+    return DUPLICATE_CODE_ERROR;
+  }
+  console.error('[discount-code-upsert] database error', error);
+  return GENERIC_SAVE_ERROR;
+}
 
 const DiscountCodeFormSchema = z.object({
   code: z
@@ -59,7 +75,7 @@ function buildDiscountCodeData(params: {
     is_active: params.validatedData.is_active ?? true,
     min_booking_amount: params.validatedData.min_booking_amount || null,
     max_uses: params.validatedData.max_uses || null,
-    starts_at: params.validatedData.starts_at || null,
+    starts_at: params.validatedData.starts_at || getTodayAsDateString(),
     expires_at: params.validatedData.expires_at || null,
   };
 }
@@ -77,10 +93,7 @@ async function updateExistingCode(
     .single();
 
   if (error) {
-    if (isDuplicateCodeError(error.message, error.code)) {
-      return { success: false, error: DUPLICATE_CODE_ERROR };
-    }
-    return { success: false, error: `Database error: ${error.message}` };
+    return { success: false, error: toUserFacingDatabaseError(error) };
   }
 
   if (!data) {
@@ -92,14 +105,7 @@ async function updateExistingCode(
 }
 
 async function deleteOldTripRelationships(codeId: string): Promise<void> {
-  const { error } = await getSupabaseAdmin()
-    .from('discount_code_trips')
-    .delete()
-    .eq('discount_code_id', codeId);
-
-  if (error) {
-    console.error('[upsertDiscountCode] Error deleting old trip relationships:', error);
-  }
+  await getSupabaseAdmin().from('discount_code_trips').delete().eq('discount_code_id', codeId);
 }
 
 async function createNewCode(
@@ -112,10 +118,7 @@ async function createNewCode(
     .single();
 
   if (error) {
-    if (isDuplicateCodeError(error.message, error.code)) {
-      return { success: false, error: DUPLICATE_CODE_ERROR };
-    }
-    return { success: false, error: `Database error: ${error.message}` };
+    return { success: false, error: toUserFacingDatabaseError(error) };
   }
 
   if (!data) {
@@ -131,11 +134,7 @@ async function insertTripRelationships(discountCodeId: string, tripIds: string[]
     trip_id: tripId,
   }));
 
-  const { error } = await getSupabaseAdmin().from('discount_code_trips').insert(relationships);
-
-  if (error) {
-    console.error('[upsertDiscountCode] Error creating trip relationships:', error);
-  }
+  await getSupabaseAdmin().from('discount_code_trips').insert(relationships);
 }
 
 interface UpsertParams {
@@ -174,7 +173,7 @@ export async function upsertDiscountCode(params: UpsertParams): Promise<UpsertDi
   try {
     const validatedData = DiscountCodeFormSchema.parse(params.data);
 
-    const organizer = await getAuthenticatedOrganizer();
+    const organizer = await getAuthenticatedOrganizer(params.organizationId);
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }
@@ -191,9 +190,13 @@ export async function upsertDiscountCode(params: UpsertParams): Promise<UpsertDi
     if (error instanceof z.ZodError) {
       return { success: false, error: error.issues[0]?.message || 'Validatiefout' };
     }
-    console.error('[upsertDiscountCode] Unexpected error:', error);
-    const message =
-      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
-    return { success: false, error: message };
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.upsert-discount-code.unhandled',
+      title: 'Unhandled error upserting a discount code',
+      organizationId: params.organizationId,
+    });
+    console.error('[discount-code-upsert] unexpected error', error);
+    return { success: false, error: UNEXPECTED_ERROR };
   }
 }

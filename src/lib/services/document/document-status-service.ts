@@ -26,7 +26,6 @@ async function fetchPilgrimIdsForBooking(
     .not('pilgrim_id', 'is', null);
 
   if (error) {
-    console.error('[document-status] Error fetching pilgrim IDs:', error);
     return [];
   }
 
@@ -39,15 +38,11 @@ async function updateVerificationStatus(
   supabase: ReturnType<typeof getSupabaseAdmin>,
   pilgrimIds: string[],
 ): Promise<void> {
-  const { error } = await supabase
+  await supabase
     .from('pilgrims')
     .update({
       document_verification_status: 'Complete',
       updated_at: new Date().toISOString(),
     })
     .in('id', pilgrimIds);
-
-  if (error) {
-    console.error('[document-status] Error updating verification status:', error);
-  }
 }

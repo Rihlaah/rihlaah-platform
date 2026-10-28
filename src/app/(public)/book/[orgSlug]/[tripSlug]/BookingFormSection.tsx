@@ -5,6 +5,7 @@ import { type MutableRefObject } from 'react';
 import { TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
+import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
@@ -170,7 +171,7 @@ function FormTextField({
           className={`w-full rounded-lg border-0 px-4 py-3 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none ${
             error ? 'ring-2 ring-red-500' : ''
           }`}
-          style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+          style={{ backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC') }}
         />
         {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
       </div>
@@ -203,7 +204,10 @@ function LandField({
           className={`w-full rounded-lg px-4 py-3 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none ${
             validationErrors.land ? 'ring-2 ring-red-500' : ''
           }`}
-          style={{ backgroundColor: headerBackgroundColor || '#F3F1EC', border: 'none' }}
+          style={{
+            backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC'),
+            border: 'none',
+          }}
           required
         />
         {validationErrors.land && (
@@ -509,15 +513,23 @@ function LocationAndContactFields(props: BookingFormSectionProps) {
   );
 }
 
+// The bare field list, without the card, heading or passport banner, so a
+// checkout template can wrap the same fields in its own chrome.
+export function BookingFormFields(props: BookingFormSectionProps) {
+  return (
+    <div className="space-y-6">
+      <IdentityFields {...props} />
+      <LocationAndContactFields {...props} />
+    </div>
+  );
+}
+
 export default function BookingFormSection(props: BookingFormSectionProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-[32px] border border-gray-100/50 bg-white p-8 shadow-sm">
       <h2 className="mb-6 text-2xl font-bold text-gray-900">Gegevens hoofdboeker</h2>
       <PassportWarningBanner />
-      <div className="space-y-6">
-        <IdentityFields {...props} />
-        <LocationAndContactFields {...props} />
-      </div>
+      <BookingFormFields {...props} />
     </div>
   );
 }

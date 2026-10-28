@@ -1,3 +1,5 @@
+import { isTripArchived } from '@/lib/helpers/trip-archive';
+import { TripArchivedError } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 
 import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/types';
@@ -8,7 +10,8 @@ import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/type
 
 const ROOM_NUMBER_PADDING = 3;
 const ROOM_NUMBER_RADIX = 10;
-const ARCHIVED_TRIP_STATUS = 'archived';
+/** `room_type_counts.places` is NOT NULL; legacy reads still guard for null. */
+const DEFAULT_ROOM_PLACES = 1;
 
 // ============================================
 // Types
@@ -17,12 +20,14 @@ const ARCHIVED_TRIP_STATUS = 'archived';
 interface RoomTypeCountInput {
   room_type: string;
   count: number;
+  places: number;
   remarks?: string;
 }
 
 interface RoomChange {
   room_type: string;
   count: number;
+  places: number;
   remarks?: string;
 }
 
@@ -44,13 +49,13 @@ interface NewRoomRecord {
   accommodation_id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
   is_available: boolean;
 }
 
 interface BulkUpsertCountRecord {
   room_type: string;
   count: number;
+  places?: number;
   remarks: string;
 }
 
@@ -63,6 +68,17 @@ interface AccommodationWithRoomData {
   check_out_date: string;
   hasRoomData: boolean;
   roomTypeCounts: number;
+}
+
+/** A manual room assignment the server refused; `message` is Dutch copy. */
+export class RoomAssignmentRefusedError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'RoomAssignmentRefusedError';
+    this.code = code;
+  }
 }
 
 // ============================================
@@ -83,23 +99,24 @@ async function fetchTripIdForAccommodation(accommodationId: string): Promise<str
   return data.trip_id;
 }
 
-async function isTripArchived(tripId: string): Promise<boolean> {
-  const { data, error } = await supabase.from('trips').select('status').eq('id', tripId).single();
+async function fetchTripArchived(tripId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('trips')
+    .select('status, end_date')
+    .eq('id', tripId)
+    .single();
 
   if (error || !data) {
-    console.error('Error checking trip status:', error);
     return false;
   }
 
-  return data.status === ARCHIVED_TRIP_STATUS;
+  return isTripArchived(data);
 }
 
 async function checkTripArchivedViaAccommodation(accommodationId: string): Promise<void> {
   const tripId = await fetchTripIdForAccommodation(accommodationId);
-  const archived = await isTripArchived(tripId);
-
-  if (archived) {
-    throw new Error('Cannot modify room assignments: trip is archived');
+  if (await fetchTripArchived(tripId)) {
+    throw new TripArchivedError();
   }
 }
 
@@ -205,10 +222,6 @@ function calculateRoomChanges(
 // Private helpers — room creation
 // ============================================
 
-function extractRoomCapacityFromType(roomType: string): number {
-  return parseInt(roomType.split('-')[0], ROOM_NUMBER_RADIX);
-}
-
 function findNextAvailableRoomNumber(usedRoomNumbers: Set<number>, startFrom: number): number {
   let candidate = startFrom;
 
@@ -242,8 +255,6 @@ function generateNewRoomRecords(
   let currentRoomNumber = 1;
 
   for (const addition of additions) {
-    const maxOccupancy = extractRoomCapacityFromType(addition.room_type);
-
     for (let roomIndex = 0; roomIndex < addition.count; roomIndex++) {
       currentRoomNumber = findNextAvailableRoomNumber(usedRoomNumbers, currentRoomNumber);
 
@@ -251,7 +262,6 @@ function generateNewRoomRecords(
         accommodation_id: accommodationId,
         room_number: currentRoomNumber.toString().padStart(ROOM_NUMBER_PADDING, '0'),
         room_type: addition.room_type,
-        max_occupancy: maxOccupancy,
         is_available: true,
       });
 
@@ -275,7 +285,6 @@ async function bulkDeleteAssignments(assignmentIds: string[]): Promise<void> {
   const { error } = await supabase.from('room_assignments').delete().in('id', assignmentIds);
 
   if (error) {
-    console.error('Supabase error bulk deleting room assignments:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -284,7 +293,6 @@ async function bulkDeleteRooms(roomIds: string[]): Promise<void> {
   const { error } = await supabase.from('room_availability').delete().in('id', roomIds);
 
   if (error) {
-    console.error('Supabase error bulk deleting rooms:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -297,7 +305,6 @@ async function bulkInsertRooms(newRooms: NewRoomRecord[]): Promise<void> {
   const { error } = await supabase.from('room_availability').insert(newRooms).select();
 
   if (error) {
-    console.error('Supabase error bulk inserting rooms:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -347,6 +354,7 @@ function buildFinalCountsFromInput(roomTypeCounts: RoomTypeCountInput[]): Counts
   for (const input of roomTypeCounts) {
     finalCounts.set(input.room_type, {
       count: input.count,
+      places: input.places,
       remarks: input.remarks ?? null,
     });
   }
@@ -354,14 +362,21 @@ function buildFinalCountsFromInput(roomTypeCounts: RoomTypeCountInput[]): Counts
   return finalCounts;
 }
 
-type CountsMap = Map<string, { count: number; remarks: string | null }>;
+interface RoomTypeCountEntry {
+  count: number;
+  places: number;
+  remarks: string | null;
+}
+
+type CountsMap = Map<string, RoomTypeCountEntry>;
 
 function applyAdditionsToCountsMap(counts: CountsMap, additions: RoomChange[]): void {
   for (const addition of additions) {
-    const current = counts.get(addition.room_type) ?? { count: 0, remarks: null };
+    const current = counts.get(addition.room_type);
     counts.set(addition.room_type, {
-      count: current.count + addition.count,
-      remarks: addition.remarks ?? current.remarks,
+      count: (current?.count ?? 0) + addition.count,
+      places: addition.places,
+      remarks: addition.remarks ?? current?.remarks ?? null,
     });
   }
 }
@@ -373,8 +388,21 @@ function applyUpdatesToCountsMap(
 ): void {
   for (const update of updates) {
     const remarks = newCountsWithRemarks.get(update.room_type)?.remarks ?? null;
-    counts.set(update.room_type, { count: update.count, remarks });
+    counts.set(update.room_type, { count: update.count, places: update.places, remarks });
   }
+}
+
+function keepRoomTypeAfterRemoval(
+  counts: CountsMap,
+  roomType: string,
+  survivor: { count: number; remarks: string | null },
+): void {
+  const current = counts.get(roomType);
+  counts.set(roomType, {
+    count: survivor.count,
+    places: current?.places ?? DEFAULT_ROOM_PLACES,
+    remarks: survivor.remarks ?? current?.remarks ?? null,
+  });
 }
 
 function applyRemovalsToCountsMap(
@@ -383,15 +411,15 @@ function applyRemovalsToCountsMap(
   newCountsWithRemarks: Map<string, RoomTypeCountInput>,
 ): void {
   for (const removal of removals) {
-    const current = counts.get(removal.room_type) ?? { count: 0, remarks: null };
-    const updatedCount = Math.max(0, current.count - 1);
+    const updatedCount = Math.max(0, (counts.get(removal.room_type)?.count ?? 0) - 1);
 
-    if (updatedCount > 0) {
-      const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? current.remarks;
-      counts.set(removal.room_type, { count: updatedCount, remarks });
-    } else {
+    if (updatedCount === 0) {
       counts.delete(removal.room_type);
+      continue;
     }
+
+    const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? null;
+    keepRoomTypeAfterRemoval(counts, removal.room_type, { count: updatedCount, remarks });
   }
 }
 
@@ -406,6 +434,7 @@ async function buildFinalCountsFromExistingPlusChanges(
   for (const existing of existingCountsData) {
     finalCounts.set(existing.room_type, {
       count: existing.count,
+      places: existing.places ?? DEFAULT_ROOM_PLACES,
       remarks: existing.remarks ?? null,
     });
   }
@@ -421,6 +450,7 @@ function formatCountsForRpc(finalCounts: CountsMap): BulkUpsertCountRecord[] {
   return Array.from(finalCounts.entries()).map(([roomType, data]) => ({
     room_type: roomType,
     count: data.count,
+    places: data.places,
     remarks: data.remarks ?? '',
   }));
 }
@@ -435,7 +465,6 @@ async function upsertRoomTypeCountsViaRpc(
   });
 
   if (error) {
-    console.error('Supabase RPC error bulk upserting room type counts:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 }
@@ -528,6 +557,21 @@ export const roomTypeCountsService = {
     return this.getByAccommodationId(accommodationId);
   },
 
+  /**
+   * Rewrites room_type_counts to match the room counts tallied from the
+   * accommodation's actual rooms (used after ad-hoc add/remove-room edits
+   * on the kamerindeling "bewerken" page). `places` is deliberately omitted
+   * from every item: the RPC leaves an existing row's stored `places`
+   * untouched when an item omits it, so the organizer-set capacity survives
+   * a resync. The RPC still deletes any room type absent from `counts`.
+   */
+  async syncCountsFromRooms(
+    accommodationId: string,
+    counts: Array<{ room_type: string; count: number; remarks: string }>,
+  ): Promise<void> {
+    await upsertRoomTypeCountsViaRpc(accommodationId, counts);
+  },
+
   async deleteByAccommodationId(accommodationId: string): Promise<void> {
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
 
@@ -543,7 +587,6 @@ export const roomTypeCountsService = {
       .eq('accommodation_id', accommodationId);
 
     if (error) {
-      console.error('Supabase error deleting room type counts:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -606,9 +649,8 @@ export const roomAvailabilityService = {
     accommodation_id: string;
     room_number: string;
     room_type: string;
-    max_occupancy: number;
     is_available?: boolean;
-  }): Promise<RoomAvailability> {
+  }): Promise<Omit<RoomAvailability, 'places'>> {
     const { data, error } = await supabase
       .from('room_availability')
       .insert({ ...roomData, is_available: roomData.is_available ?? true })
@@ -616,11 +658,10 @@ export const roomAvailabilityService = {
       .single();
 
     if (error) {
-      console.error('Supabase error creating room availability:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as RoomAvailability;
+    return data as Omit<RoomAvailability, 'places'>;
   },
 
   async update(
@@ -628,10 +669,9 @@ export const roomAvailabilityService = {
     updates: Partial<{
       room_number: string;
       room_type: string;
-      max_occupancy: number;
       is_available: boolean;
     }>,
-  ): Promise<RoomAvailability> {
+  ): Promise<Omit<RoomAvailability, 'places'>> {
     await checkTripArchivedViaRoomAvailability(roomId);
 
     const { data, error } = await supabase
@@ -642,11 +682,10 @@ export const roomAvailabilityService = {
       .single();
 
     if (error) {
-      console.error('Supabase error updating room availability:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as RoomAvailability;
+    return data as Omit<RoomAvailability, 'places'>;
   },
 
   async delete(roomId: string): Promise<void> {
@@ -655,7 +694,6 @@ export const roomAvailabilityService = {
     const { error } = await supabase.from('room_availability').delete().eq('id', roomId);
 
     if (error) {
-      console.error('Supabase error deleting room availability:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -802,44 +840,27 @@ export const roomAssignmentService = {
       .order('assigned_at', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting room assignments:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
     return data ?? [];
   },
 
-  async assignPilgrim(assignmentData: {
-    room_availability_id: string;
-    pilgrim_id: string;
-    assigned_by?: string;
-  }) {
-    await checkTripArchivedViaRoomAvailability(assignmentData.room_availability_id);
-
-    const { data, error } = await supabase
-      .from('room_assignments')
-      .insert(assignmentData)
-      .select(
-        `
-        *,
-        pilgrim:pilgrims(
-          id,
-          first_name,
-          last_name,
-          email,
-          mobile,
-          profile_photo_url
-        )
-      `,
-      )
-      .single();
-
-    if (error) {
-      console.error('Supabase error assigning pilgrim to room:', error);
-      throw new Error(`Database error: ${error.message}`);
+  /**
+   * Places a pilgrim in a room through the server action (card #467): the
+   * server enforces archived trip, gender lock and capacity. A refusal
+   * throws `RoomAssignmentRefusedError` whose message is the Dutch copy.
+   */
+  async assignPilgrim(assignmentData: { room_availability_id: string; pilgrim_id: string }) {
+    const { assignPilgrimToRoomAction } = await import('@/lib/actions/room-assignment');
+    const result = await assignPilgrimToRoomAction(
+      assignmentData.room_availability_id,
+      assignmentData.pilgrim_id,
+    );
+    if (!result.ok) {
+      throw new RoomAssignmentRefusedError(result.code, result.error);
     }
-
-    return data;
+    return result.assignment as RoomAssignment | null;
   },
 
   async removePilgrim(assignmentId: string): Promise<void> {
@@ -858,7 +879,6 @@ export const roomAssignmentService = {
     const { error } = await supabase.from('room_assignments').delete().eq('id', assignmentId);
 
     if (error) {
-      console.error('Supabase error removing pilgrim from room:', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -879,7 +899,6 @@ export const roomAssignmentService = {
       .maybeSingle();
 
     if (fetchError) {
-      console.error('Supabase error fetching room assignment:', fetchError);
       throw new Error(`Database error: ${fetchError.message}`);
     }
 
@@ -887,7 +906,6 @@ export const roomAssignmentService = {
     // the row. Treat as success rather than surfacing "Assignment not found"
     // to the UI when the user did nothing wrong.
     if (!assignment) {
-      console.warn('[room-assignments] already removed:', { assignmentId });
       return;
     }
 
@@ -903,7 +921,6 @@ export const roomAssignmentService = {
     const { error } = await supabase.from('room_assignments').delete().eq('id', assignmentId);
 
     if (error) {
-      console.error('Supabase error removing pilgrim from room:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -950,7 +967,6 @@ export const roomAssignmentService = {
       .order('assigned_at', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting room assignments for pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -968,7 +984,6 @@ export const roomAssignmentService = {
     const { error } = await supabase.from('room_assignments').delete().in('id', assignmentIds);
 
     if (error) {
-      console.error('Supabase error removing pilgrim from all rooms:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -993,7 +1008,6 @@ export const roomAssignmentService = {
       .eq('trip_id', tripId);
 
     if (tripError) {
-      console.error('Supabase error getting trip pilgrims:', tripError);
       throw new Error(`Database error: ${tripError.message}`);
     }
 
@@ -1008,7 +1022,6 @@ export const roomAssignmentService = {
       .eq('room_availability.accommodation_id', accommodationId);
 
     if (assignmentError) {
-      console.error('Supabase error getting room assignments:', assignmentError);
       throw new Error(`Database error: ${assignmentError.message}`);
     }
 
@@ -1023,12 +1036,16 @@ export const roomAssignmentService = {
     );
   },
 
-  async performAutomaticAssignment(accommodationId: string, tripId: string, assignedBy: string) {
+  async performAutomaticAssignment(accommodationId: string, tripId: string) {
     try {
-      const { performAutomaticRoomAssignment } = await import('@/lib/automatic-room-assignment');
-      return await performAutomaticRoomAssignment(accommodationId, tripId, assignedBy);
+      // Call the server action so the underlying admin-client logic
+      // executes on the server. A dynamic import from this client-bound
+      // repository previously bundled the service into the browser,
+      // where SUPABASE_SERVICE_ROLE_KEY is undefined. The action resolves
+      // the caller (and `assigned_by`) from the session itself (card #283).
+      const { runAutomaticRoomAssignment } = await import('@/lib/actions/room-assignment');
+      return await runAutomaticRoomAssignment(accommodationId, tripId);
     } catch (error) {
-      console.error('Error in automatic room assignment:', error);
       const message = error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Automatic room assignment failed: ${message}`, { cause: error });
     }
@@ -1047,28 +1064,24 @@ export const roomCopyService = {
     fromAccommodationId: string,
     toAccommodationId: string,
   ): Promise<RoomTypeCount[]> {
-    try {
-      const sourceRoomTypeCounts =
-        await roomTypeCountsService.getByAccommodationId(fromAccommodationId);
+    const sourceRoomTypeCounts =
+      await roomTypeCountsService.getByAccommodationId(fromAccommodationId);
 
-      if (sourceRoomTypeCounts.length === 0) {
-        throw new Error('Geen kamerbeschikbaarheid gevonden in de bron-accommodatie');
-      }
-
-      await roomTypeCountsService.deleteByAccommodationId(toAccommodationId);
-
-      const roomTypeCountsToCopy = sourceRoomTypeCounts.map((rtc) => ({
-        room_type: rtc.room_type,
-        count: rtc.count,
-        remarks: rtc.remarks,
-      }));
-
-      await roomTypeCountsService.upsert(toAccommodationId, roomTypeCountsToCopy);
-      return roomTypeCountsService.getByAccommodationId(toAccommodationId);
-    } catch (error) {
-      console.error('Error copying room type counts:', error);
-      throw error;
+    if (sourceRoomTypeCounts.length === 0) {
+      throw new Error('Geen kamerbeschikbaarheid gevonden in de bron-accommodatie');
     }
+
+    await roomTypeCountsService.deleteByAccommodationId(toAccommodationId);
+
+    const roomTypeCountsToCopy = sourceRoomTypeCounts.map((rtc) => ({
+      room_type: rtc.room_type,
+      count: rtc.count,
+      places: rtc.places ?? DEFAULT_ROOM_PLACES,
+      remarks: rtc.remarks,
+    }));
+
+    await roomTypeCountsService.upsert(toAccommodationId, roomTypeCountsToCopy);
+    return roomTypeCountsService.getByAccommodationId(toAccommodationId);
   },
 
   /**
@@ -1077,49 +1090,42 @@ export const roomCopyService = {
   async copyRoomAssignments(
     fromAccommodationId: string,
     toAccommodationId: string,
-  ): Promise<RoomAvailability[]> {
-    try {
-      const sourceRoomAvailability =
-        await roomAvailabilityService.getByAccommodationId(fromAccommodationId);
+  ): Promise<Omit<RoomAvailability, 'places'>[]> {
+    const sourceRoomAvailability =
+      await roomAvailabilityService.getByAccommodationId(fromAccommodationId);
 
-      if (sourceRoomAvailability.length === 0) {
-        throw new Error('Geen kamerindeling gevonden in de bron-accommodatie');
-      }
-
-      const existingRooms = await roomAvailabilityService.getByAccommodationId(toAccommodationId);
-      for (const room of existingRooms) {
-        await roomAvailabilityService.delete(room.id);
-      }
-
-      const copiedRooms: RoomAvailability[] = [];
-
-      for (const sourceRoom of sourceRoomAvailability) {
-        const newRoom = await roomAvailabilityService.create({
-          accommodation_id: toAccommodationId,
-          room_number: sourceRoom.room_number,
-          room_type: sourceRoom.room_type,
-          max_occupancy: sourceRoom.max_occupancy,
-          is_available: sourceRoom.is_available,
-        });
-
-        if (sourceRoom.assignments && sourceRoom.assignments.length > 0) {
-          for (const assignment of sourceRoom.assignments) {
-            await roomAssignmentService.assignPilgrim({
-              room_availability_id: newRoom.id,
-              pilgrim_id: assignment.pilgrim_id,
-              assigned_by: assignment.assigned_by ?? undefined,
-            });
-          }
-        }
-
-        copiedRooms.push(newRoom);
-      }
-
-      return copiedRooms;
-    } catch (error) {
-      console.error('Error copying room assignments:', error);
-      throw error;
+    if (sourceRoomAvailability.length === 0) {
+      throw new Error('Geen kamerindeling gevonden in de bron-accommodatie');
     }
+
+    const existingRooms = await roomAvailabilityService.getByAccommodationId(toAccommodationId);
+    for (const room of existingRooms) {
+      await roomAvailabilityService.delete(room.id);
+    }
+
+    const copiedRooms: Omit<RoomAvailability, 'places'>[] = [];
+
+    for (const sourceRoom of sourceRoomAvailability) {
+      const newRoom = await roomAvailabilityService.create({
+        accommodation_id: toAccommodationId,
+        room_number: sourceRoom.room_number,
+        room_type: sourceRoom.room_type,
+        is_available: sourceRoom.is_available,
+      });
+
+      if (sourceRoom.assignments && sourceRoom.assignments.length > 0) {
+        for (const assignment of sourceRoom.assignments) {
+          await roomAssignmentService.assignPilgrim({
+            room_availability_id: newRoom.id,
+            pilgrim_id: assignment.pilgrim_id,
+          });
+        }
+      }
+
+      copiedRooms.push(newRoom);
+    }
+
+    return copiedRooms;
   },
 
   async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
@@ -1129,7 +1135,6 @@ export const roomCopyService = {
     });
 
     if (error) {
-      console.error('RPC Copy Error:', error);
       throw new Error(`Kopiëren mislukt: ${error.message}`);
     }
 
@@ -1140,39 +1145,34 @@ export const roomCopyService = {
     tripId: string,
     excludeAccommodationId?: string,
   ): Promise<AccommodationWithRoomData[]> {
-    try {
-      const { data: accommodations, error: accommodationsError } = await supabase
-        .from('trip_accommodations')
-        .select('*')
-        .eq('trip_id', tripId)
-        .order('check_in_date', { ascending: true });
+    const { data: accommodations, error: accommodationsError } = await supabase
+      .from('trip_accommodations')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('check_in_date', { ascending: true });
 
-      if (accommodationsError) {
-        throw new Error(`Database error: ${accommodationsError.message}`);
-      }
-
-      const accommodationsWithData: AccommodationWithRoomData[] = [];
-
-      for (const accommodation of accommodations ?? []) {
-        if (excludeAccommodationId && accommodation.id === excludeAccommodationId) {
-          continue;
-        }
-
-        const roomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodation.id);
-
-        if (roomTypeCounts.length > 0) {
-          accommodationsWithData.push({
-            ...accommodation,
-            hasRoomData: true,
-            roomTypeCounts: roomTypeCounts.length,
-          });
-        }
-      }
-
-      return accommodationsWithData;
-    } catch (error) {
-      console.error('Error getting accommodations with room data:', error);
-      throw error;
+    if (accommodationsError) {
+      throw new Error(`Database error: ${accommodationsError.message}`);
     }
+
+    const accommodationsWithData: AccommodationWithRoomData[] = [];
+
+    for (const accommodation of accommodations ?? []) {
+      if (excludeAccommodationId && accommodation.id === excludeAccommodationId) {
+        continue;
+      }
+
+      const roomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodation.id);
+
+      if (roomTypeCounts.length > 0) {
+        accommodationsWithData.push({
+          ...accommodation,
+          hasRoomData: true,
+          roomTypeCounts: roomTypeCounts.length,
+        });
+      }
+    }
+
+    return accommodationsWithData;
   },
 };

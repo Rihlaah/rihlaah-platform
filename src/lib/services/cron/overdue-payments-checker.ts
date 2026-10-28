@@ -1,3 +1,4 @@
+import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { buildDateWindow, calculateDaysBetween } from './cron-date-utils';
@@ -8,6 +9,8 @@ export interface CheckerResult {
   success: boolean;
   alertsCreated: number;
   alertsSkipped?: number;
+  alertsUpdated?: number;
+  alertsResolved?: number;
   checked?: number;
   error?: string;
 }
@@ -38,7 +41,11 @@ function isPaymentSuccessful(payment: BookingPayment): boolean {
   if (payment.stripe_status) {
     return payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded';
   }
-  if (payment.payment_provider === 'cash' || payment.payment_provider === 'contant') {
+  if (
+    payment.payment_provider === 'cash' ||
+    payment.payment_provider === 'contant' ||
+    payment.payment_provider === 'imported'
+  ) {
     return true;
   }
   return true;
@@ -81,26 +88,18 @@ async function hasExistingOverdueAlert(bookingId: string): Promise<boolean> {
 async function createOverduePaymentAlert(
   booking: OverdueBooking,
   daysRemaining: number,
-): Promise<boolean> {
-  const { error } = await getSupabaseAdmin()
-    .from('org_alerts')
-    .insert({
-      organization_id: booking.organization_id,
-      trip_id: booking.trip_id,
-      booking_id: booking.id,
-      category: 'financial',
-      urgency: 'high',
-      title: 'Betalingstermijn verstreken',
-      message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. Reis vertrekt over ${daysRemaining} dagen. Neem contact op met hoofdboeker.`,
-      action_link: `/dashboard/organisator/boekingen/${booking.id}`,
-      is_resolved: false,
-    });
-
-  if (error) {
-    console.error(`[OverduePayments] Error creating alert for booking ${booking.id}:`, error);
-    return false;
-  }
-  return true;
+): Promise<'created' | 'skipped' | 'ignored'> {
+  const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: booking.organization_id,
+    tripId: booking.trip_id,
+    bookingId: booking.id,
+    category: 'financial',
+    urgency: 'high',
+    title: 'Betalingstermijn verstreken',
+    message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. Reis vertrekt over ${daysRemaining} dagen. Neem contact op met hoofdboeker.`,
+    actionLink: `/dashboard/organisator/boekingen/${booking.id}`,
+  });
+  return checkerOutcomeFor(outcome);
 }
 
 async function processOverdueBooking(
@@ -122,8 +121,7 @@ async function processOverdueBooking(
   }
 
   const daysRemaining = calculateDaysBetween(booking.trip.start_date, todayString);
-  const created = await createOverduePaymentAlert(booking, daysRemaining);
-  return created ? 'created' : 'ignored';
+  return createOverduePaymentAlert(booking, daysRemaining);
 }
 
 async function fetchUnpaidConfirmedBookings(): Promise<OverdueBooking[] | null> {
@@ -138,7 +136,6 @@ async function fetchUnpaidConfirmedBookings(): Promise<OverdueBooking[] | null> 
     .neq('payment_status', 'paid');
 
   if (error) {
-    console.error('[OverduePayments] Error fetching bookings:', error);
     return null;
   }
   return (data as unknown as OverdueBooking[]) ?? [];
@@ -171,8 +168,8 @@ export async function checkOverduePayments(): Promise<CheckerResult> {
       if (outcome === 'skipped') {
         alertsSkipped++;
       }
-    } catch (error: unknown) {
-      console.error(`[OverduePayments] Error processing booking ${booking.id}:`, error);
+    } catch {
+      // intentionally ignored
     }
   }
 

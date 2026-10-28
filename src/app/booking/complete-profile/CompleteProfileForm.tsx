@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { personTypeByName, roomPlacesFor } from '@/lib/services/booking/pricing/person-type-lookup';
+import { ErrorToast } from '@/components/ui/ErrorToast';
+import { SuccessToast } from '@/components/ui/SuccessToast';
+
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
 
 import type { BookingPilgrim, PilgrimFormData, Settings } from './CompleteProfilePilgrimCard';
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface RoomSelection {
   room_type_count_id?: string;
@@ -50,31 +56,40 @@ interface CompleteProfileFormProps {
   token: string;
   settings: Settings;
   organization: Organization;
+  personTypes: PersonTypeConfig[];
 }
 
-const PILGRIM_TYPE_ORDER: Record<string, number> = {
-  Volwassene: 1,
-  Volwassenen: 1,
-  Kind: 2,
-  Kinderen: 2,
-  Baby: 3,
-  "Baby's": 3,
-};
-
-function comparePilgrims(pilgrimA: BookingPilgrim, pilgrimB: BookingPilgrim): number {
-  if (pilgrimA.type === 'main') {
-    return -1;
-  }
-  if (pilgrimB.type === 'main') {
-    return 1;
-  }
-  const orderA = PILGRIM_TYPE_ORDER[pilgrimA.person_type_label || 'Volwassene'] || 1;
-  const orderB = PILGRIM_TYPE_ORDER[pilgrimB.person_type_label || 'Volwassene'] || 1;
-  return orderA - orderB;
+/** A person type with `room_places === 0` (e.g. a baby) shares the main
+ * booker's room instead of picking one, and defaults to "same as main
+ * booker" for its contact/address/emergency-contact fields (§11 Q3). */
+function isRoomlessPilgrim(pilgrim: BookingPilgrim, personTypes: PersonTypeConfig[]): boolean {
+  return roomPlacesFor(personTypes, pilgrim.person_type_label ?? '') === 0;
 }
 
-function sortPilgrims(pilgrims: BookingPilgrim[]): BookingPilgrim[] {
-  return [...pilgrims].sort(comparePilgrims);
+function personTypeSortOrder(personTypes: PersonTypeConfig[], label: string | null): number {
+  return personTypeByName(personTypes, label ?? '')?.sortOrder ?? Number.POSITIVE_INFINITY;
+}
+
+function comparePilgrims(personTypes: PersonTypeConfig[]) {
+  return (pilgrimA: BookingPilgrim, pilgrimB: BookingPilgrim): number => {
+    if (pilgrimA.type === 'main') {
+      return -1;
+    }
+    if (pilgrimB.type === 'main') {
+      return 1;
+    }
+    return (
+      personTypeSortOrder(personTypes, pilgrimA.person_type_label) -
+      personTypeSortOrder(personTypes, pilgrimB.person_type_label)
+    );
+  };
+}
+
+function sortPilgrims(
+  pilgrims: BookingPilgrim[],
+  personTypes: PersonTypeConfig[],
+): BookingPilgrim[] {
+  return [...pilgrims].sort(comparePilgrims(personTypes));
 }
 
 function filterPlaceholderName(name: string | null | undefined): string {
@@ -131,6 +146,7 @@ function initializePilgrimPersonalData(pilgrim: BookingPilgrim) {
     nationality: pilgrim.nationality || '',
     email: pilgrim.email || '',
     phone: pilgrim.phone || '',
+    countryCode: pilgrim.country_code || DEFAULT_COUNTRY_CODE,
     address: pilgrim.address || '',
     postalCode: pilgrim.postal_code || '',
     city: pilgrim.city || '',
@@ -143,6 +159,7 @@ function initializePilgrimDocumentData(pilgrim: BookingPilgrim) {
     passportExpiry: formatDateForInput(pilgrim.passport_expiry_date),
     passportFile: null as File | null,
     passportDocumentUrl: pilgrim.passport_document_url || null,
+    passportUploading: false,
     diet: '',
     medicalCondition: parseMedicalConditions(pilgrim.medical_conditions),
     wheelchair: pilgrim.wheelchair ?? false,
@@ -153,20 +170,30 @@ function initializePilgrimDocumentData(pilgrim: BookingPilgrim) {
   };
 }
 
-function initializePilgrimFormData(pilgrim: BookingPilgrim): PilgrimFormData {
+function initializePilgrimFormData(
+  pilgrim: BookingPilgrim,
+  personTypes: PersonTypeConfig[],
+): PilgrimFormData {
+  const isRoomless = isRoomlessPilgrim(pilgrim, personTypes);
   return {
     ...initializePilgrimPersonalData(pilgrim),
     ...initializePilgrimDocumentData(pilgrim),
-    useMainBookerData: false,
-    useMainBookerAddress: false,
-    useMainBookerEmergencyContact: false,
+    // Roomless dependents (e.g. babies) never have their own email/login, so
+    // default them to the main booker's account and hide the contact section
+    // automatically. Remains editable per traveler (§11 Q3).
+    useMainBookerData: isRoomless,
+    useMainBookerAddress: isRoomless,
+    useMainBookerEmergencyContact: isRoomless,
   };
 }
 
-function buildInitialFormData(pilgrims: BookingPilgrim[]): Record<string, PilgrimFormData> {
+function buildInitialFormData(
+  pilgrims: BookingPilgrim[],
+  personTypes: PersonTypeConfig[],
+): Record<string, PilgrimFormData> {
   const initialData: Record<string, PilgrimFormData> = {};
   pilgrims.forEach((pilgrim) => {
-    initialData[pilgrim.id] = initializePilgrimFormData(pilgrim);
+    initialData[pilgrim.id] = initializePilgrimFormData(pilgrim, personTypes);
   });
   return initialData;
 }
@@ -192,44 +219,72 @@ function cleanArray(value: string[]): string[] | null {
   return value.length === 0 ? null : value;
 }
 
-function applyMainBookerAddressToSubmission(
+function copyMainBookerAddress(
   pilgrim: PilgrimFormData,
   mainBookerData: PilgrimFormData,
-) {
-  pilgrim.address = mainBookerData.address;
-  pilgrim.postalCode = mainBookerData.postalCode;
-  pilgrim.city = mainBookerData.city;
+): PilgrimFormData {
+  return {
+    ...pilgrim,
+    address: mainBookerData.address,
+    postalCode: mainBookerData.postalCode,
+    city: mainBookerData.city,
+  };
 }
 
-function applyMainBookerEmergencyToSubmission(
+function copyMainBookerEmergencyContact(
   pilgrim: PilgrimFormData,
   mainBookerData: PilgrimFormData,
-) {
-  pilgrim.emergencyContactName = mainBookerData.emergencyContactName;
-  pilgrim.emergencyContactPhone = mainBookerData.emergencyContactPhone;
-  pilgrim.emergencyContactRelation = mainBookerData.emergencyContactRelation;
+): PilgrimFormData {
+  return {
+    ...pilgrim,
+    emergencyContactName: mainBookerData.emergencyContactName,
+    emergencyContactPhone: mainBookerData.emergencyContactPhone,
+    emergencyContactRelation: mainBookerData.emergencyContactRelation,
+  };
+}
+
+function copyMainBookerContact(
+  pilgrim: PilgrimFormData,
+  mainBookerData: PilgrimFormData,
+): PilgrimFormData {
+  // Copy phone / country code only. The email is deliberately NOT copied:
+  // sharing the main booker's email makes the RPC dedupe the dependent onto
+  // the main booker's pilgrims row and overwrite it. The dependent stays
+  // email-less and inherits the main booker's auth account server-side.
+  return {
+    ...pilgrim,
+    phone: mainBookerData.phone,
+    countryCode: mainBookerData.countryCode,
+  };
 }
 
 function applyMainBookerDataToSubmission(
   submissionData: Record<string, PilgrimFormData>,
   mainBookerData: PilgrimFormData,
   mainBookerId: string,
-) {
-  Object.keys(submissionData).forEach((pilgrimId) => {
+): Record<string, PilgrimFormData> {
+  const next: Record<string, PilgrimFormData> = { ...submissionData };
+  for (const pilgrimId of Object.keys(next)) {
     if (pilgrimId === mainBookerId) {
-      return;
+      continue;
     }
-    const pilgrim = submissionData[pilgrimId];
-    if (pilgrim.useMainBookerAddress) {
-      applyMainBookerAddressToSubmission(pilgrim, mainBookerData);
+    let updated = next[pilgrimId];
+    if (updated.useMainBookerAddress) {
+      updated = copyMainBookerAddress(updated, mainBookerData);
     }
-    if (pilgrim.useMainBookerEmergencyContact) {
-      applyMainBookerEmergencyToSubmission(pilgrim, mainBookerData);
+    if (updated.useMainBookerEmergencyContact) {
+      updated = copyMainBookerEmergencyContact(updated, mainBookerData);
     }
-  });
+    if (updated.useMainBookerData) {
+      updated = copyMainBookerContact(updated, mainBookerData);
+    }
+    next[pilgrimId] = updated;
+  }
+  return next;
 }
 
 function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: PilgrimFormData) {
+  const useMainBookerData = pilgrimFormData.useMainBookerData ?? false;
   return {
     booking_pilgrim_id: bookingPilgrim.id,
     first_name: cleanString(pilgrimFormData.firstName),
@@ -237,8 +292,11 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     birthdate: cleanString(pilgrimFormData.birthdate),
     gender: cleanString(pilgrimFormData.gender),
     nationality: cleanString(pilgrimFormData.nationality),
-    email: cleanString(pilgrimFormData.email),
+    // Dependents reuse the main booker's account; they must never carry an
+    // email or the RPC dedupes them onto the main booker's pilgrims row.
+    email: useMainBookerData ? null : cleanString(pilgrimFormData.email),
     phone: cleanString(pilgrimFormData.phone),
+    country_code: pilgrimFormData.countryCode || DEFAULT_COUNTRY_CODE,
     address: cleanString(pilgrimFormData.address),
     postal_code: cleanString(pilgrimFormData.postalCode),
     city: cleanString(pilgrimFormData.city),
@@ -253,6 +311,7 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     emergency_contact_mobile: cleanString(pilgrimFormData.emergencyContactPhone),
     emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
     preferred_contact_method: null,
+    use_main_booker_data: useMainBookerData,
   };
 }
 
@@ -278,6 +337,7 @@ function cleanPilgrimForDraft(bookingPilgrim: BookingPilgrim, pilgrimFormData: P
     gender: cleanString(pilgrimFormData.gender),
     email: cleanString(pilgrimFormData.email),
     phone: cleanString(pilgrimFormData.phone),
+    country_code: pilgrimFormData.countryCode || DEFAULT_COUNTRY_CODE,
     address: cleanString(pilgrimFormData.address),
     postal_code: cleanString(pilgrimFormData.postalCode),
     city: cleanString(pilgrimFormData.city),
@@ -359,6 +419,7 @@ interface RoomAvailabilityInput {
   roomInventory: Record<string, number>;
   formData: Record<string, PilgrimFormData>;
   bookingPilgrims: BookingPilgrim[];
+  personTypes: PersonTypeConfig[];
 }
 
 function getAvailableRoomsForPilgrim({
@@ -366,20 +427,21 @@ function getAvailableRoomsForPilgrim({
   roomInventory,
   formData,
   bookingPilgrims,
+  personTypes,
 }: RoomAvailabilityInput): string[] {
   if (Object.keys(roomInventory).length === 0) {
     return [];
   }
 
-  const babyPilgrimIds = new Set(
+  const roomlessPilgrimIds = new Set(
     bookingPilgrims
-      .filter((pilgrim) => (pilgrim.person_type_label || '').toLowerCase().includes('baby'))
+      .filter((pilgrim) => isRoomlessPilgrim(pilgrim, personTypes))
       .map((pilgrim) => pilgrim.id),
   );
 
   const selectedByOthers: Record<string, number> = {};
   Object.entries(formData).forEach(([pilgrimId, data]) => {
-    if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) {
+    if (pilgrimId === currentPilgrimId || roomlessPilgrimIds.has(pilgrimId)) {
       return;
     }
     if (data.assignedRoom) {
@@ -396,7 +458,26 @@ function getAvailableRoomsForPilgrim({
     .map(([roomType]) => roomType);
 }
 
-function SuccessView() {
+interface SuccessViewProps {
+  email: string | null;
+  phone: string | null;
+}
+
+function buildContactLine(email: string | null, phone: string | null): string {
+  if (email && phone) {
+    return `via ${email} of ${phone}`;
+  }
+  if (email) {
+    return `via ${email}`;
+  }
+  if (phone) {
+    return `via ${phone}`;
+  }
+  return '';
+}
+
+function SuccessView({ email, phone }: SuccessViewProps) {
+  const contactLine = buildContactLine(email, phone);
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <div className="mb-6 flex justify-center">
@@ -405,7 +486,11 @@ function SuccessView() {
       <h1 className="mb-4 text-3xl font-bold text-gray-900">Djazaka Allahu khayran!</h1>
       <p className="text-lg leading-relaxed text-gray-600">
         Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen
-        deze verwerken. U ontvangt binnenkort een bevestiging per e-mail.
+        deze verwerken.
+      </p>
+      <p className="mt-4 text-lg leading-relaxed text-gray-600">
+        Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te nemen
+        {contactLine ? ` ${contactLine}` : ''}.
       </p>
     </div>
   );
@@ -431,12 +516,19 @@ function WelcomeCard({ customerName, tripName }: WelcomeCardProps) {
 interface FormActionsProps {
   isSubmitting: boolean;
   isSavingDraft: boolean;
+  isAnyUploading: boolean;
   buttonColor: string;
   onSaveDraft: () => void;
 }
 
-function FormActions({ isSubmitting, isSavingDraft, buttonColor, onSaveDraft }: FormActionsProps) {
-  const isDisabled = isSubmitting || isSavingDraft;
+function FormActions({
+  isSubmitting,
+  isSavingDraft,
+  isAnyUploading,
+  buttonColor,
+  onSaveDraft,
+}: FormActionsProps) {
+  const isDisabled = isSubmitting || isSavingDraft || isAnyUploading;
   return (
     <div className="mt-8 flex flex-row justify-center gap-2 sm:gap-4">
       <DraftButton
@@ -541,6 +633,7 @@ interface RoomAssignmentSectionProps {
   formData: Record<string, PilgrimFormData>;
   roomInventory: Record<string, number>;
   settings: Settings;
+  personTypes: PersonTypeConfig[];
   onUpdate: (
     pilgrimId: string,
     field: keyof PilgrimFormData,
@@ -553,6 +646,7 @@ function RoomAssignmentSection({
   formData,
   roomInventory,
   settings,
+  personTypes,
   onUpdate,
 }: RoomAssignmentSectionProps) {
   const mainBookerPilgrim =
@@ -572,6 +666,8 @@ function RoomAssignmentSection({
             roomInventory={roomInventory}
             settings={settings}
             mainBookerName={mainBookerName}
+            bookingPilgrims={sortedPilgrims}
+            personTypes={personTypes}
             onUpdate={onUpdate}
           />
         ))}
@@ -620,6 +716,7 @@ interface RoomAssignmentRowProps {
   settings: Settings;
   mainBookerName: string;
   bookingPilgrims?: BookingPilgrim[];
+  personTypes: PersonTypeConfig[];
   onUpdate: (
     pilgrimId: string,
     field: keyof PilgrimFormData,
@@ -635,22 +732,24 @@ function RoomAssignmentRow({
   settings,
   mainBookerName,
   bookingPilgrims = [],
+  personTypes,
   onUpdate,
 }: RoomAssignmentRowProps) {
   const pilgrimData = formData[pilgrim.id] || ({} as PilgrimFormData);
   const pilgrimName = resolvePilgrimDisplayName(pilgrim, index, formData);
-  const isBaby = (pilgrim.person_type_label || '').toLowerCase().includes('baby');
+  const isRoomless = isRoomlessPilgrim(pilgrim, personTypes);
   const availableRooms = getAvailableRoomsForPilgrim({
     currentPilgrimId: pilgrim.id,
     roomInventory,
     formData,
     bookingPilgrims,
+    personTypes,
   });
 
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
       <label className="text-base font-medium text-gray-700 lg:pt-3">{pilgrimName}:</label>
-      {isBaby ? (
+      {isRoomless ? (
         <div className="w-full px-4 py-2 text-gray-600">Zelfde kamer als {mainBookerName}</div>
       ) : (
         <select
@@ -682,13 +781,12 @@ function prepareSubmissionData(
   formData: Record<string, PilgrimFormData>,
   booking: Booking,
 ): Record<string, PilgrimFormData> {
-  const submissionData = { ...formData };
   const mainId = findMainBookerId(booking);
-  const mainBookerData = mainId ? submissionData[mainId] : null;
-  if (mainBookerData && mainId) {
-    applyMainBookerDataToSubmission(submissionData, mainBookerData, mainId);
+  const mainBookerData = mainId ? formData[mainId] : null;
+  if (!mainBookerData || !mainId) {
+    return { ...formData };
   }
-  return submissionData;
+  return applyMainBookerDataToSubmission(formData, mainBookerData, mainId);
 }
 
 async function postToApi(url: string, token: string, cleanedPilgrims: unknown[]) {
@@ -706,6 +804,9 @@ interface SubmitHandlerInput {
   formData: Record<string, PilgrimFormData>;
   setIsSubmitting: (value: boolean) => void;
   setIsSubmitted: (value: boolean) => void;
+  setFormData: (
+    updater: (prev: Record<string, PilgrimFormData>) => Record<string, PilgrimFormData>,
+  ) => void;
 }
 
 async function executeSubmit({
@@ -714,8 +815,17 @@ async function executeSubmit({
   formData,
   setIsSubmitting,
   setIsSubmitted,
+  setFormData,
 }: SubmitHandlerInput): Promise<void> {
-  const submissionData = prepareSubmissionData(formData, booking);
+  const uploadResults = await uploadPassportFilesForPilgrims(
+    booking.booking_pilgrims || [],
+    formData,
+    token,
+  );
+  setFormData((prev) => applyUploadedUrlsToFormData(prev, uploadResults));
+  const updatedFormData = applyUploadedUrlsToFormData({ ...formData }, uploadResults);
+
+  const submissionData = prepareSubmissionData(updatedFormData, booking);
   const pilgrims = booking.booking_pilgrims;
   if (!pilgrims?.length) {
     throw new Error('No pilgrims data to submit');
@@ -785,8 +895,10 @@ async function executeSaveDraft({
   if (!responseData.ok) {
     throw new Error(responseData.error || 'Unknown error');
   }
-  toast.success(
-    'Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.',
+  toast.custom(
+    () => (
+      <SuccessToast message="Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail." />
+    ),
     { duration: 5000 },
   );
 }
@@ -799,104 +911,6 @@ function resolveCustomerName(booking: Booking): string {
   return `${mainBooker.first_name || ''} ${mainBooker.last_name || ''}`.trim() || 'Geachte klant';
 }
 
-interface EmergencySyncDeps {
-  mainBookerId: string | undefined;
-  mainBookerEmergencyName: string | undefined;
-  mainBookerEmergencyPhone: string | undefined;
-  mainBookerEmergencyRelation: string | undefined;
-  pilgrImEmergencyCheckboxStates: string;
-  sortedPilgrims: BookingPilgrim[];
-  setFormData: React.Dispatch<React.SetStateAction<Record<string, PilgrimFormData>>>;
-}
-
-interface EmergencyContactSource {
-  naam: string;
-  mobile: string;
-  relatie: string;
-}
-
-interface EmergencyContactUpdateInput {
-  prev: Record<string, PilgrimFormData>;
-  source: EmergencyContactSource;
-  mainBookerId: string;
-  sortedPilgrims: BookingPilgrim[];
-  checkboxStates: boolean[];
-}
-
-function applyEmergencyContactToFormData({
-  prev,
-  source,
-  mainBookerId,
-  sortedPilgrims,
-  checkboxStates,
-}: EmergencyContactUpdateInput): Record<string, PilgrimFormData> {
-  let hasChanges = false;
-  const updated = { ...prev };
-  sortedPilgrims.forEach((pilgrim, index) => {
-    if (pilgrim.id === mainBookerId || !checkboxStates[index]) {
-      return;
-    }
-    const pilgrimData = prev[pilgrim.id];
-    if (!pilgrimData) {
-      return;
-    }
-    const alreadySynced =
-      pilgrimData.emergencyContactName === source.naam &&
-      pilgrimData.emergencyContactPhone === source.mobile &&
-      pilgrimData.emergencyContactRelation === source.relatie;
-    if (alreadySynced) {
-      return;
-    }
-    hasChanges = true;
-    updated[pilgrim.id] = {
-      ...pilgrimData,
-      emergencyContactName: source.naam,
-      emergencyContactPhone: source.mobile,
-      emergencyContactRelation: source.relatie,
-    };
-  });
-  return hasChanges ? updated : prev;
-}
-
-function useEmergencyContactSync({
-  mainBookerId,
-  mainBookerEmergencyName,
-  mainBookerEmergencyPhone,
-  mainBookerEmergencyRelation,
-  pilgrImEmergencyCheckboxStates,
-  sortedPilgrims,
-  setFormData,
-}: EmergencySyncDeps) {
-  useEffect(() => {
-    if (!mainBookerId) {
-      return;
-    }
-    const source: EmergencyContactSource = {
-      naam: mainBookerEmergencyName || '',
-      mobile: mainBookerEmergencyPhone || '',
-      relatie: mainBookerEmergencyRelation || '',
-    };
-    const checkboxStates = JSON.parse(pilgrImEmergencyCheckboxStates) as boolean[];
-    setFormData((prev) =>
-      applyEmergencyContactToFormData({
-        prev,
-        source,
-        mainBookerId,
-        sortedPilgrims,
-        checkboxStates,
-      }),
-    );
-  }, [
-    mainBookerId,
-    mainBookerEmergencyName,
-    mainBookerEmergencyPhone,
-    mainBookerEmergencyRelation,
-    pilgrImEmergencyCheckboxStates,
-    sortedPilgrims,
-    setFormData,
-  ]);
-}
-
 const UNEXPECTED_ERROR_MESSAGE = 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
 
 function resolveErrorMessage(error: unknown): string {
@@ -907,6 +921,7 @@ interface UseCompleteProfileFormResult {
   isSubmitted: boolean;
   isSubmitting: boolean;
   isSavingDraft: boolean;
+  isAnyUploading: boolean;
   expandedPilgrims: Set<string>;
   formData: Record<string, PilgrimFormData>;
   showTooltip: string | null;
@@ -939,119 +954,178 @@ function makeTogglePilgrim(setExpandedPilgrims: SetExpandedPilgrims) {
   };
 }
 
-function makeUpdatePilgrimData(setFormData: SetPilgrimFormData) {
+function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, token: string) {
   return (
     pilgrimId: string,
     field: keyof PilgrimFormData,
     value: PilgrimFormData[keyof PilgrimFormData],
   ) => {
-    setFormData((prev) => ({ ...prev, [pilgrimId]: { ...prev[pilgrimId], [field]: value } }));
-  };
-}
-
-interface HandleSubmitDeps {
-  booking: Booking;
-  token: string;
-  formData: Record<string, PilgrimFormData>;
-  setIsSubmitting: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsSubmitted: React.Dispatch<React.SetStateAction<boolean>>;
-}
-
-function makeHandleSubmit({
-  booking,
-  token,
-  formData,
-  setIsSubmitting,
-  setIsSubmitted,
-}: HandleSubmitDeps) {
-  return async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      await executeSubmit({ booking, token, formData, setIsSubmitting, setIsSubmitted });
-    } catch (error: unknown) {
-      toast.error(resolveErrorMessage(error), { duration: 5000 });
-      setIsSubmitting(false);
+    const isPassportFileSelection = field === 'passportFile' && value && value instanceof File;
+    setFormData((prev) => {
+      const previousPilgrim = prev[pilgrimId];
+      const nextPilgrim: PilgrimFormData = {
+        ...previousPilgrim,
+        [field]: value,
+        ...(isPassportFileSelection ? { passportUploading: true, passportDocumentUrl: null } : {}),
+      };
+      return { ...prev, [pilgrimId]: nextPilgrim };
+    });
+    if (isPassportFileSelection) {
+      void uploadPassportInBackground({
+        pilgrimId,
+        file: value as File,
+        token,
+        setFormData,
+      });
     }
   };
 }
 
-interface HandleSaveDraftDeps {
-  booking: Booking;
+function buildUploadFormData(token: string, pilgrimId: string, file: File): FormData {
+  const body = new FormData();
+  body.append('token', token);
+  body.append('booking_pilgrim_id', pilgrimId);
+  body.append('file', file);
+  return body;
+}
+
+function applyUploadResultToPilgrim(
+  setFormData: SetPilgrimFormData,
+  pilgrimId: string,
+  patch: Partial<PilgrimFormData>,
+): void {
+  setFormData((prev) => {
+    const previous = prev[pilgrimId];
+    if (!previous) {
+      return prev;
+    }
+    return { ...prev, [pilgrimId]: { ...previous, ...patch } };
+  });
+}
+
+async function uploadPassportInBackground(input: {
+  pilgrimId: string;
+  file: File;
   token: string;
-  formData: Record<string, PilgrimFormData>;
-  setIsSavingDraft: React.Dispatch<React.SetStateAction<boolean>>;
   setFormData: SetPilgrimFormData;
-}
-
-function makeHandleSaveDraft({
-  booking,
-  token,
-  formData,
-  setIsSavingDraft,
-  setFormData,
-}: HandleSaveDraftDeps) {
-  return async () => {
-    setIsSavingDraft(true);
-    try {
-      await executeSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData });
-    } catch (error: unknown) {
-      toast.error(resolveErrorMessage(error), { duration: 5000 });
-    } finally {
-      setIsSavingDraft(false);
+}): Promise<void> {
+  try {
+    const res = await fetch('/api/booking/upload-draft', {
+      method: 'POST',
+      body: buildUploadFormData(input.token, input.pilgrimId, input.file),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Upload mislukt');
     }
-  };
+    applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, {
+      passportDocumentUrl: data.url,
+      passportFile: null,
+      passportUploading: false,
+    });
+  } catch (error) {
+    applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, {
+      passportFile: null,
+      passportUploading: false,
+    });
+    toast.error(error instanceof Error ? error.message : 'Upload mislukt. Probeer het opnieuw.', {
+      duration: 5000,
+    });
+  }
 }
 
-function deriveInitialExpandedPilgrims(booking: Booking): Set<string> {
-  const sorted = sortPilgrims(booking.booking_pilgrims || []);
+function deriveInitialExpandedPilgrims(
+  booking: Booking,
+  personTypes: PersonTypeConfig[],
+): Set<string> {
+  const sorted = sortPilgrims(booking.booking_pilgrims || [], personTypes);
   return sorted.length > 0 ? new Set([sorted[0].id]) : new Set();
 }
 
-function useCompleteProfileForm(booking: Booking, token: string): UseCompleteProfileFormResult {
+function useCompleteProfileForm(
+  booking: Booking,
+  token: string,
+  personTypes: PersonTypeConfig[],
+): UseCompleteProfileFormResult {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [expandedPilgrims, setExpandedPilgrims] = useState(() =>
-    deriveInitialExpandedPilgrims(booking),
+    deriveInitialExpandedPilgrims(booking, personTypes),
   );
   const [formData, setFormData] = useState(() =>
-    buildInitialFormData(booking.booking_pilgrims || []),
+    buildInitialFormData(booking.booking_pilgrims || [], personTypes),
   );
   const [showTooltip, setShowTooltip] = useState<string | null>(null);
-  const sortedPilgrims = sortPilgrims(booking.booking_pilgrims || []);
-  const mainBookerId = sortedPilgrims.find((pilgrim) => pilgrim.type === 'main')?.id;
-  useEmergencyContactSync({
-    mainBookerId,
-    mainBookerEmergencyName: formData[mainBookerId ?? '']?.emergencyContactName,
-    mainBookerEmergencyPhone: formData[mainBookerId ?? '']?.emergencyContactPhone,
-    mainBookerEmergencyRelation: formData[mainBookerId ?? '']?.emergencyContactRelation,
-    pilgrImEmergencyCheckboxStates: JSON.stringify(
-      sortedPilgrims.map((pilgrim) => formData[pilgrim.id]?.useMainBookerEmergencyContact),
-    ),
-    sortedPilgrims,
-    setFormData,
-  });
+  const sortedPilgrims = useMemo(
+    () => sortPilgrims(booking.booking_pilgrims || [], personTypes),
+    [booking.booking_pilgrims, personTypes],
+  );
+  const isAnyUploading = useMemo(
+    () => Object.values(formData).some((pilgrim) => pilgrim.passportUploading),
+    [formData],
+  );
+  const togglePilgrim = useMemo(() => makeTogglePilgrim(setExpandedPilgrims), []);
+  const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, token), [token]);
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) =>
+      runSubmit(e, { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData }),
+    [booking, token, formData],
+  );
+  const handleSaveDraft = useCallback(
+    () => runSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData }),
+    [booking, token, formData],
+  );
   return {
     isSubmitted,
     isSubmitting,
     isSavingDraft,
+    isAnyUploading,
     expandedPilgrims,
     formData,
     showTooltip,
     sortedPilgrims,
     setShowTooltip,
-    togglePilgrim: makeTogglePilgrim(setExpandedPilgrims),
-    updatePilgrimData: makeUpdatePilgrimData(setFormData),
-    handleSubmit: makeHandleSubmit({ booking, token, formData, setIsSubmitting, setIsSubmitted }),
-    handleSaveDraft: makeHandleSaveDraft({
-      booking,
-      token,
-      formData,
-      setIsSavingDraft,
-      setFormData,
-    }),
+    togglePilgrim,
+    updatePilgrimData,
+    handleSubmit,
+    handleSaveDraft,
   };
+}
+
+function validatePassportUploads(formData: Record<string, PilgrimFormData>): boolean {
+  return Object.values(formData).every((pilgrim) => pilgrim.passportDocumentUrl !== null);
+}
+
+async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<void> {
+  e.preventDefault();
+  if (!validatePassportUploads(deps.formData)) {
+    toast.custom(
+      () => (
+        <ErrorToast message="Upload een kopie van het paspoort voor iedere pelgrim voordat u opslaat." />
+      ),
+      { duration: 5000 },
+    );
+    return;
+  }
+  deps.setIsSubmitting(true);
+  try {
+    await executeSubmit(deps);
+  } catch (error: unknown) {
+    toast.error(resolveErrorMessage(error), { duration: 5000 });
+    deps.setIsSubmitting(false);
+  }
+}
+
+async function runSaveDraft(deps: DraftHandlerInput): Promise<void> {
+  deps.setIsSavingDraft(true);
+  try {
+    await executeSaveDraft(deps);
+  } catch (error: unknown) {
+    toast.error(resolveErrorMessage(error), { duration: 5000 });
+  } finally {
+    deps.setIsSavingDraft(false);
+  }
 }
 
 interface PilgrimCardListProps {
@@ -1060,6 +1134,7 @@ interface PilgrimCardListProps {
   formData: Record<string, PilgrimFormData>;
   settings: Settings;
   showTooltip: string | null;
+  personTypes: PersonTypeConfig[];
   onToggle: (pilgrimId: string) => void;
   onUpdate: (
     pilgrimId: string,
@@ -1075,6 +1150,7 @@ function PilgrimCardList({
   formData,
   settings,
   showTooltip,
+  personTypes,
   onToggle,
   onUpdate,
   onShowTooltip,
@@ -1090,6 +1166,7 @@ function PilgrimCardList({
           pilgrimData={formData[pilgrim.id] || ({} as PilgrimFormData)}
           settings={settings}
           showTooltip={showTooltip}
+          personTypes={personTypes}
           onToggle={onToggle}
           onUpdate={onUpdate}
           onShowTooltip={onShowTooltip}
@@ -1108,7 +1185,9 @@ interface ProfileFormProps {
   showTooltip: string | null;
   isSubmitting: boolean;
   isSavingDraft: boolean;
-  roomInventory: Record<string, number>;
+  isAnyUploading: boolean;
+  roomSection: React.ReactNode;
+  personTypes: PersonTypeConfig[];
   onToggle: (pilgrimId: string) => void;
   onUpdate: (
     pilgrimId: string,
@@ -1125,6 +1204,7 @@ interface RoomSectionProps {
   sortedPilgrims: BookingPilgrim[];
   formData: Record<string, PilgrimFormData>;
   settings: Settings;
+  personTypes: PersonTypeConfig[];
   onUpdate: ProfileFormProps['onUpdate'];
 }
 
@@ -1133,6 +1213,7 @@ function renderRoomSection({
   sortedPilgrims,
   formData,
   settings,
+  personTypes,
   onUpdate,
 }: RoomSectionProps) {
   if (Object.keys(roomInventory).length === 0) {
@@ -1144,9 +1225,36 @@ function renderRoomSection({
       formData={formData}
       roomInventory={roomInventory}
       settings={settings}
+      personTypes={personTypes}
       onUpdate={onUpdate}
     />
   );
+}
+
+interface RoomSectionInput extends Omit<RoomSectionProps, 'roomInventory'> {
+  booking: Booking;
+}
+
+function useRoomSection({
+  booking,
+  sortedPilgrims,
+  formData,
+  settings,
+  personTypes,
+  onUpdate,
+}: RoomSectionInput): React.ReactNode {
+  const roomInventory = useMemo(
+    () => calculateRoomInventory(booking.room_selection),
+    [booking.room_selection],
+  );
+  return renderRoomSection({
+    roomInventory,
+    sortedPilgrims,
+    formData,
+    settings,
+    personTypes,
+    onUpdate,
+  });
 }
 
 function ProfileForm({
@@ -1158,7 +1266,9 @@ function ProfileForm({
   showTooltip,
   isSubmitting,
   isSavingDraft,
-  roomInventory,
+  isAnyUploading,
+  roomSection,
+  personTypes,
   onToggle,
   onUpdate,
   onShowTooltip,
@@ -1178,14 +1288,16 @@ function ProfileForm({
           formData={formData}
           settings={settings}
           showTooltip={showTooltip}
+          personTypes={personTypes}
           onToggle={onToggle}
           onUpdate={onUpdate}
           onShowTooltip={onShowTooltip}
         />
-        {renderRoomSection({ roomInventory, sortedPilgrims, formData, settings, onUpdate })}
+        {roomSection}
         <FormActions
           isSubmitting={isSubmitting}
           isSavingDraft={isSavingDraft}
+          isAnyUploading={isAnyUploading}
           buttonColor={settings.buttonColor}
           onSaveDraft={onSaveDraft}
         />
@@ -1198,43 +1310,41 @@ export default function CompleteProfileForm({
   booking,
   token,
   settings,
-  organization: _organization,
+  organization,
+  personTypes,
 }: CompleteProfileFormProps) {
-  const {
-    isSubmitted,
-    isSubmitting,
-    isSavingDraft,
-    expandedPilgrims,
-    formData,
-    showTooltip,
-    sortedPilgrims,
-    setShowTooltip,
-    togglePilgrim,
-    updatePilgrimData,
-    handleSubmit,
-    handleSaveDraft,
-  } = useCompleteProfileForm(booking, token);
+  const formState = useCompleteProfileForm(booking, token, personTypes);
+  const roomSection = useRoomSection({
+    booking,
+    sortedPilgrims: formState.sortedPilgrims,
+    formData: formState.formData,
+    settings,
+    personTypes,
+    onUpdate: formState.updatePilgrimData,
+  });
 
-  if (isSubmitted) {
-    return <SuccessView />;
+  if (formState.isSubmitted) {
+    return <SuccessView email={organization.email} phone={organization.phone} />;
   }
 
   return (
     <ProfileForm
       booking={booking}
       settings={settings}
-      sortedPilgrims={sortedPilgrims}
-      expandedPilgrims={expandedPilgrims}
-      formData={formData}
-      showTooltip={showTooltip}
-      isSubmitting={isSubmitting}
-      isSavingDraft={isSavingDraft}
-      roomInventory={calculateRoomInventory(booking.room_selection)}
-      onToggle={togglePilgrim}
-      onUpdate={updatePilgrimData}
-      onShowTooltip={setShowTooltip}
-      onSubmit={handleSubmit}
-      onSaveDraft={handleSaveDraft}
+      sortedPilgrims={formState.sortedPilgrims}
+      expandedPilgrims={formState.expandedPilgrims}
+      formData={formState.formData}
+      showTooltip={formState.showTooltip}
+      isSubmitting={formState.isSubmitting}
+      isSavingDraft={formState.isSavingDraft}
+      isAnyUploading={formState.isAnyUploading}
+      roomSection={roomSection}
+      personTypes={personTypes}
+      onToggle={formState.togglePilgrim}
+      onUpdate={formState.updatePilgrimData}
+      onShowTooltip={formState.setShowTooltip}
+      onSubmit={formState.handleSubmit}
+      onSaveDraft={formState.handleSaveDraft}
     />
   );
 }

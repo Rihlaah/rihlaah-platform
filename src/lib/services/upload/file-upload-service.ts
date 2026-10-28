@@ -1,8 +1,14 @@
+import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 import { extractStoragePath } from '@/lib/services/storage/storage-path-extractor';
+import {
+  headerMatchesAllowedTypes,
+  SIGNATURE_HEADER_LENGTH,
+} from '@/lib/services/upload/file-signature';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import type { SecureDocumentBucket } from '@/lib/repositories/secure-document-repository';
+
 export const IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'] as const;
-export const IMAGE_WITH_SVG_TYPES = [...IMAGE_TYPES, 'image/svg+xml'] as const;
 export const DOCUMENT_TYPES = [
   'application/pdf',
   'image/jpeg',
@@ -58,6 +64,45 @@ export function validateUploadFile(file: File, config: FileValidationConfig): st
   return null;
 }
 
+export const EMPTY_FILE_MESSAGE = 'Het bestand is leeg';
+export const INVALID_CONTENT_MESSAGE =
+  'Het bestand is geen geldig PDF-, afbeeldings- of Office-bestand';
+
+/** A rejected upload: the message is Dutch, safe to show, and maps to HTTP 400. */
+export class UploadValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UploadValidationError';
+  }
+}
+
+async function readSignatureHeader(file: File): Promise<Uint8Array> {
+  const header = await file.slice(0, SIGNATURE_HEADER_LENGTH).arrayBuffer();
+  return new Uint8Array(header);
+}
+
+/**
+ * Throws an UploadValidationError unless the file is non-empty, within the
+ * size limit, of an allowed claimed type, and its leading bytes really are
+ * one of the allowed formats.
+ */
+export async function assertValidUploadFile(
+  file: File,
+  config: FileValidationConfig,
+): Promise<void> {
+  if (file.size === 0) {
+    throw new UploadValidationError(EMPTY_FILE_MESSAGE);
+  }
+  const claimedTypeError = validateUploadFile(file, config);
+  if (claimedTypeError) {
+    throw new UploadValidationError(claimedTypeError);
+  }
+  const header = await readSignatureHeader(file);
+  if (!headerMatchesAllowedTypes(header, config.allowedTypes)) {
+    throw new UploadValidationError(INVALID_CONTENT_MESSAGE);
+  }
+}
+
 export function buildFileName(prefix: string, originalName: string): string {
   const fileExtension = originalName.split('.').pop();
   return `${prefix}_${Date.now()}.${fileExtension}`;
@@ -78,7 +123,38 @@ async function convertToBuffer(file: File): Promise<Buffer> {
   return Buffer.from(bytes);
 }
 
+/**
+ * Buckets whose objects are encrypted at rest (card #157). Their bytes may
+ * only be written through the `document-upload` Edge Function — a direct
+ * storage upload would store readable plaintext.
+ */
+const ENCRYPTED_DOCUMENT_BUCKETS: readonly SecureDocumentBucket[] = [
+  'pilgrim-documents',
+  'guide-documents',
+];
+
+function isEncryptedDocumentBucket(bucketName: string): bucketName is SecureDocumentBucket {
+  return (ENCRYPTED_DOCUMENT_BUCKETS as readonly string[]).includes(bucketName);
+}
+
+async function uploadEncryptedDocument(
+  file: File,
+  bucket: SecureDocumentBucket,
+  filePath: string,
+): Promise<UploadResult> {
+  const uploaded = await uploadDocument({ bucket, path: filePath, file });
+  return {
+    publicUrl: uploaded.publicUrl,
+    fileName: uploaded.path.split('/').pop() ?? uploaded.path,
+    filePath: uploaded.path,
+  };
+}
+
 export async function uploadFileToStorage(file: File, config: UploadConfig): Promise<UploadResult> {
+  if (isEncryptedDocumentBucket(config.bucketName)) {
+    return uploadEncryptedDocument(file, config.bucketName, config.filePath);
+  }
+
   const supabaseAdmin = getSupabaseAdmin();
   const buffer = await convertToBuffer(file);
 

@@ -1,0 +1,229 @@
+import React from 'react';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type * as UseBookingsModule from '@/hooks/queries/useBookings';
+
+import BookingDetailPage from '@/app/dashboard/organisator/boekingen/[id]/page';
+
+// Card #240 P3: an organiser looking at a booking with a fixed-price person
+// type (e.g. "Kinderen zonder bed") must see that fixed line on the booking
+// detail page. This drives the page through a mocked useBooking() response
+// that carries `person_types` (the resolved config the organizer-booking-detail
+// edge function will return) and asserts the fixed line renders, instead of
+// the pilgrim being priced as a default adult.
+
+const BOOKING_ID = '33333333-3333-3333-3333-333333333333';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => `/dashboard/organisator/boekingen/${BOOKING_ID}`,
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({ id: BOOKING_ID }),
+}));
+
+vi.mock('@/hooks/useDashboardGuard', () => ({
+  useDashboardGuard: () => undefined,
+}));
+
+vi.mock('@/components/layout/OrganizerHeader', () => ({
+  default: () => <div data-testid="organizer-header-stub" />,
+}));
+
+// useCompletionToken() reads booking_completion_tokens directly via the
+// browser Supabase client on mount; resolve it to "no token yet" so the page
+// doesn't hang or throw.
+vi.mock('@/lib/supabase/client', () => {
+  const builder = {
+    select: () => builder,
+    eq: () => builder,
+    order: () => builder,
+    limit: () => builder,
+    single: () => Promise.resolve({ data: null, error: null }),
+  };
+  return { supabase: { from: () => builder } };
+});
+
+const bookingFixture = {
+  id: BOOKING_ID,
+  booking_number: 'BK-0001',
+  created_at: '2026-01-01T00:00:00.000Z',
+  total_amount: 3300,
+  deposit_amount: null,
+  payment_status: 'unpaid',
+  booking_status: 'confirmed',
+  room_selection: [{ room_type_label: 'Standaard', quantity: 1, unit_price_per_person: 1925 }],
+  extras_selection: [],
+  main_booker: {
+    first_name: 'Ahmed',
+    last_name: 'Yilmaz',
+    email: 'ahmed@example.com',
+    phone: '0600000000',
+  },
+  trip: {
+    id: 'trip-1',
+    trip_name: 'Umrah Reis',
+    start_date: '2026-03-01',
+    end_date: '2026-03-10',
+    guide_name: null,
+  },
+  pilgrims: [
+    {
+      id: 'p-1',
+      pilgrim_id: null,
+      first_name: 'Ahmed',
+      last_name: 'Yilmaz',
+      email: 'ahmed@example.com',
+      phone: '0600000000',
+      type: 'main',
+      person_type_label: 'Volwassenen',
+      preferred_roomtype: 'Standaard',
+      pilgrim: null,
+    },
+    {
+      id: 'p-2',
+      pilgrim_id: null,
+      first_name: 'Junior',
+      last_name: 'Yilmaz',
+      email: null,
+      phone: null,
+      type: 'family',
+      person_type_label: 'Kinderen zonder bed',
+      preferred_roomtype: null,
+      pilgrim: null,
+    },
+  ],
+  notes: [],
+  payments: [],
+  // Card #240 P3: the resolved person types the edge function will return.
+  person_types: [
+    {
+      name: 'Volwassenen',
+      price_rule: { kind: 'none' },
+      room_places: 1,
+      label_singular: 'Volwassene',
+    },
+    {
+      name: 'Kinderen zonder bed',
+      price_rule: { kind: 'fixed', amount: 1375 },
+      room_places: 0,
+    },
+  ],
+};
+
+// Only useBooking (the data this test controls) and useBookingInvoices (to
+// avoid a real fetch on mount) are replaced; every other export — the write
+// mutations BookingNotesSection etc. pull in transitively — stays real,
+// which is why the render below needs a real QueryClientProvider.
+const useBookingMock = vi.fn();
+vi.mock('@/hooks/queries/useBookings', async (importOriginal) => {
+  const actual = await importOriginal<typeof UseBookingsModule>();
+  return {
+    ...actual,
+    useBooking: (...args: unknown[]) => useBookingMock(...args),
+    useBookingInvoices: () => ({ data: [], isPending: false }),
+  };
+});
+
+// Mirrors the page's own formatCurrency() exactly. The nl-NL Intl currency
+// format inserts a non-breaking space after "€", which Testing Library's
+// default whitespace normalizer collapses to a regular space before
+// comparing — normalize the same way here so the assertion string matches.
+function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('nl-NL', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+    .format(amount)
+    .replace(/\u00a0/g, ' ');
+}
+
+function renderPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  function wrapper({ children }: { children: React.ReactNode }) {
+    return React.createElement(QueryClientProvider, { client: queryClient }, children);
+  }
+  return render(<BookingDetailPage />, { wrapper });
+}
+
+beforeEach(() => {
+  useBookingMock.mockReset().mockReturnValue({
+    data: { booking: bookingFixture },
+    isPending: false,
+    error: null,
+    refetch: vi.fn(),
+  });
+});
+
+describe('Card #240 P3: booking detail page renders fixed lines from person_types', () => {
+  it('shows a fixed-price line for a roomless person type with a fixed rule', async () => {
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    // Roomed pilgrim: normal room line with the singular label from config.
+    expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
+    // Roomless, fixed-rule pilgrim: must show as a fixed line, not be
+    // dropped or priced as a default adult.
+    expect(screen.getByText('Kinderen zonder bed')).toBeInTheDocument();
+  });
+
+  it('falls back to DEFAULT_PERSON_TYPES when person_types is missing (pre-deploy backend)', async () => {
+    useBookingMock.mockReturnValue({
+      data: { booking: { ...bookingFixture, person_types: undefined } },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
+  });
+});
+
+// Card #242: the "Producten" table dropped the promo/discount-code line the
+// invoice page shows (e.g. "Korting: PROXY150 | 1 | € -160,00 | € -160,00").
+// The organizer-booking-detail edge function now returns discount_amount /
+// discount_code_name alongside the booking, and the page must render them
+// as an extra product line, matching the invoice page's wording exactly.
+describe('Card #242: booking detail page renders the discount-code product line', () => {
+  it('shows a "Korting: <code>" row with the negative amount when a discount code was applied', async () => {
+    useBookingMock.mockReturnValue({
+      data: {
+        booking: { ...bookingFixture, discount_amount: 160, discount_code_name: 'PROXY150' },
+      },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    const discountRow = screen.getByText('Korting: PROXY150').closest('tr');
+    expect(discountRow).not.toBeNull();
+    // Prijs and Subtotaal cells both show the same negative amount.
+    expect(within(discountRow as HTMLElement).getAllByText(formatCurrency(-160))).toHaveLength(2);
+  });
+
+  it('renders no "Korting" product row when there is no discount', async () => {
+    useBookingMock.mockReturnValue({
+      data: { booking: { ...bookingFixture, discount_amount: 0, discount_code_name: null } },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    expect(screen.queryByText(/Korting/)).not.toBeInTheDocument();
+  });
+});

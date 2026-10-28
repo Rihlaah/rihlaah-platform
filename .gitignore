@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/coverage-room-matcher
 /playwright-report
 /test-results
 

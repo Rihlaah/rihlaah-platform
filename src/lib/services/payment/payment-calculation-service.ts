@@ -21,10 +21,11 @@ export async function fetchSuccessfulPayments(bookingId: string): Promise<Paymen
     .from('booking_payments')
     .select('amount, stripe_status, payment_provider')
     .eq('booking_id', bookingId)
-    .or('stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant');
+    .or(
+      'stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant,payment_provider.eq.imported',
+    );
 
   if (error) {
-    console.warn('[payment] Error fetching payments:', error);
     return [];
   }
 

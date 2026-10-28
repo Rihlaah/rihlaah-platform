@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import { Column, Hr, Row, Section, Text } from '@react-email/components';
 
+import { paymentMethodLabel } from '@/lib/utils/payment-labels';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -43,19 +45,9 @@ const formatCurrency = (amount: number): string => {
   }).format(amount);
 };
 
-const formatPaymentMethod = (method: string): string => {
-  const methodMap: Record<string, string> = {
-    cash: 'Contant',
-    contant: 'Contant',
-    ideal: 'iDEAL',
-    bancontact: 'Bancontact',
-    credit_card: 'Creditcard',
-    creditcard: 'Creditcard',
-    card: 'Creditcard',
-  };
-
-  return methodMap[method.toLowerCase()] || method.charAt(0).toUpperCase() + method.slice(1);
-};
+// The shared Dutch label map (DECISIONS §B, card #456): a payment link reads
+// "Betaallink", never a raw provider key.
+export const formatPaymentMethod = (method: string): string => paymentMethodLabel(method);
 
 // ============================================
 // Sub-components

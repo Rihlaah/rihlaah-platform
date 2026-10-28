@@ -94,6 +94,9 @@ export interface CheckoutParams {
   bookingId: string;
   paymentMethod: string | undefined;
   baseUrl: string;
+  // The booking host the customer is browsing on (from bookingHostFromHeaders),
+  // or null when the booking runs on the app host — then baseUrl is used as-is.
+  bookingHost: string | null;
 }
 
 export interface CheckoutResult {
@@ -111,6 +114,11 @@ export interface PilgrimCompletionData {
   wheelchair_usage?: boolean;
   preferred_roomtype?: string;
   assignedRoom?: string;
+  // True when this pilgrim is a dependent that reuses the main booker's
+  // account (baby / child / relative without their own login). The RPC
+  // ignores this field; enrichment uses it to inherit the main booker's
+  // auth_user_id without creating an auth account or a users row.
+  use_main_booker_data?: boolean;
   [key: string]: unknown;
 }
 

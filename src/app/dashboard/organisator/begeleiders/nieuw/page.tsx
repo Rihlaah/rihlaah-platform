@@ -1,18 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { createGuide } from '@/lib/actions/guides';
-import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
+import { queryKeys } from '@/lib/query-keys';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
-
-import type { User } from '@/lib/types/user';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface GuideFormData {
   first_name: string;
@@ -98,15 +99,14 @@ async function uploadProfilePhoto(guideId: string, photo: File): Promise<void> {
   });
 
   if (!uploadResponse.ok) {
-    const errorData = (await uploadResponse.json()) as { error?: string };
-    console.error('Guide created but profile photo upload failed:', errorData.error);
+    await uploadResponse.json();
   }
 }
 
 export default function NieuweBegeleiderPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: user, isPending: loading } = useCurrentUser();
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
@@ -114,36 +114,7 @@ export default function NieuweBegeleiderPage() {
 
   const [formData, setFormData] = useState<GuideFormData>(initialFormData);
 
-  const redirectToLogin = useCallback(() => router.push('/login'), [router]);
-
-  useEffect(() => {
-    const fetchAuthenticatedUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          redirectToLogin();
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          redirectToLogin();
-          return;
-        }
-
-        setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        redirectToLogin();
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAuthenticatedUser();
-  }, [redirectToLogin]);
+  useDashboardGuard();
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -175,10 +146,6 @@ export default function NieuweBegeleiderPage() {
       setFormError('Geen organisatie gevonden');
       return false;
     }
-    if (!profilePhoto) {
-      setFormError('Profielfoto is verplicht.');
-      return false;
-    }
     return true;
   };
 
@@ -193,9 +160,9 @@ export default function NieuweBegeleiderPage() {
     setSaving(true);
     try {
       await submitGuideForm();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.guides.root });
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
-      console.error('Error creating guide:', err);
       const message =
         err instanceof Error
           ? err.message
@@ -258,7 +225,7 @@ export default function NieuweBegeleiderPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Profile Photo */}
             <div>
-              <SectionTitle title="Profielfoto *" />
+              <SectionTitle title="Profielfoto" />
               <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (

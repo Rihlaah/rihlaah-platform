@@ -1,65 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import { toast } from 'sonner';
 
 import {
-  deleteDiscountCode,
-  getDiscountCodes,
-  upsertDiscountCode,
-} from '@/lib/actions/organizer/discount-codes';
-import { tripService, userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
+  buildDiscountStatusBadge,
+  type DiscountStatusBadge,
+  formatDiscountCodeDate,
+  normalizeToStartOfDay,
+} from '@/lib/helpers/discount-code-display';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useDeleteDiscountCode,
+  useDiscountCodes,
+  useUpsertDiscountCode,
+} from '@/hooks/queries/useDiscountCodes';
+import { useTripSummaries } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
-import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip, User } from '@/lib/types';
-
-interface StatusBadge {
-  label: string;
-  color: string;
-}
-
-function normalizeToStartOfDay(date: Date): Date {
-  const normalized = new Date(date);
-  normalized.setHours(0, 0, 0, 0);
-  return normalized;
-}
-
-function buildStatusBadge(code: DiscountCodeWithTrips, now: Date): StatusBadge {
-  const startsAt = code.starts_at ? normalizeToStartOfDay(new Date(code.starts_at)) : null;
-  const expiresAt = code.expires_at ? normalizeToStartOfDay(new Date(code.expires_at)) : null;
-
-  if (code.is_active === false) {
-    return { label: 'Gedeactiveerd', color: 'bg-gray-200 text-gray-700' };
-  }
-  if (expiresAt && now > expiresAt) {
-    return { label: 'Expired', color: 'bg-gray-100 text-gray-800' };
-  }
-  if (code.max_uses !== null && code.used_count >= code.max_uses) {
-    return { label: 'Limiet bereikt', color: 'bg-red-100 text-red-800' };
-  }
-  if (startsAt && now < startsAt) {
-    return { label: 'Ingepland', color: 'bg-blue-100 text-blue-800' };
-  }
-  return { label: 'Actief', color: 'bg-green-100 text-green-800' };
-}
-
-function formatDate(dateString: string | null): string {
-  if (!dateString) {
-    return '-';
-  }
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  });
-}
+import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
 
 function formatDiscount(code: DiscountCodeWithTrips): string {
   if (code.discount_type === 'fixed') {
@@ -77,11 +42,14 @@ function calculateTotalSaved(code: DiscountCodeWithTrips): number | null {
   if (code.discount_type === 'fixed') {
     return code.used_count * code.value;
   }
+  if (code.discount_type === 'percentage') {
+    return code.total_discount_amount ?? null;
+  }
   return null;
 }
 
 function buildColumns(
-  getStatusBadge: (code: DiscountCodeWithTrips) => StatusBadge,
+  getStatusBadge: (code: DiscountCodeWithTrips) => DiscountStatusBadge,
 ): Column<DiscountCodeWithTrips>[] {
   return [
     {
@@ -152,7 +120,7 @@ function buildColumns(
         if (code.starts_at || code.expires_at) {
           return (
             <span>
-              {formatDate(code.starts_at)} - {formatDate(code.expires_at)}
+              {formatDiscountCodeDate(code.starts_at)} - {formatDiscountCodeDate(code.expires_at)}
             </span>
           );
         }
@@ -197,83 +165,206 @@ function EmptyCodesMessage({
   return null;
 }
 
+interface LoadingParams {
+  userPending: boolean;
+  organizationId: string | undefined;
+  discountCodesPending: boolean;
+  tripsPending: boolean;
+}
+
+function computeIsLoading({
+  userPending,
+  organizationId,
+  discountCodesPending,
+  tripsPending,
+}: LoadingParams): boolean {
+  if (userPending) {
+    return true;
+  }
+  return !!organizationId && (discountCodesPending || tripsPending);
+}
+
+function resolvePageError(
+  discountCodesError: string | undefined,
+  tripsError: string | undefined,
+  saveError: string | null,
+): string | null {
+  return discountCodesError ?? tripsError ?? saveError;
+}
+
+function shouldShowFullPageError(pageError: string | null, discountCodeCount: number): boolean {
+  return !!pageError && discountCodeCount === 0;
+}
+
+function ErrorBanner({ message }: { message: string | null }) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
+      <p className="text-red-800">{message}</p>
+    </div>
+  );
+}
+
+function filterCodesBySearch(
+  codes: DiscountCodeWithTrips[],
+  searchTerm: string,
+): DiscountCodeWithTrips[] {
+  const trimmed = searchTerm.trim().toLowerCase();
+  if (!trimmed) {
+    return codes;
+  }
+  return codes.filter((code) => code.code.toLowerCase().includes(trimmed));
+}
+
+interface SubmitDiscountCodeSaveParams {
+  formData: DiscountCodeFormData;
+  organizationId: string | undefined;
+  codeId: string | undefined;
+  upsertMutation: ReturnType<typeof useUpsertDiscountCode>;
+  onSuccess: () => void;
+  onError: (message: string) => void;
+}
+
+async function submitDiscountCodeSave({
+  formData,
+  organizationId,
+  codeId,
+  upsertMutation,
+  onSuccess,
+  onError,
+}: SubmitDiscountCodeSaveParams): Promise<void> {
+  if (!organizationId) {
+    return;
+  }
+  try {
+    await upsertMutation.mutateAsync({ data: formData, organizationId, codeId });
+    onSuccess();
+  } catch (err: unknown) {
+    onError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
+  }
+}
+
+interface SubmitDiscountCodeDeleteParams {
+  codeId: string;
+  organizationId: string | undefined;
+  deleteMutation: ReturnType<typeof useDeleteDiscountCode>;
+  onSuccess: () => void;
+}
+
+async function submitDiscountCodeDelete({
+  codeId,
+  organizationId,
+  deleteMutation,
+  onSuccess,
+}: SubmitDiscountCodeDeleteParams): Promise<void> {
+  if (!organizationId) {
+    return;
+  }
+  // Errors propagate to the delete confirmation dialog, which shows them inline.
+  await deleteMutation.mutateAsync({ codeId, organizationId });
+  toast.success('Kortingscode succesvol verwijderd');
+  onSuccess();
+}
+
+// --- Derived-state helpers (kept outside the component to stay out of its
+// own complexity budget — see .claude/rules/clean-code.md) ---
+
+function resolveOrganizationId(
+  user: { organization_id?: string } | null | undefined,
+): string | undefined {
+  return user?.organization_id;
+}
+
+function resolveRequiredOrganizationId(organizationId: string | undefined): string {
+  return organizationId ?? '';
+}
+
+interface QueryDerivedState {
+  discountCodesError: string | undefined;
+  tripsError: string | undefined;
+  discountCodes: DiscountCodeWithTrips[];
+  trips: Trip[];
+}
+
+function deriveQueryState(
+  discountCodesQuery: ReturnType<typeof useDiscountCodes>,
+  tripsQuery: ReturnType<typeof useTripSummaries>,
+): QueryDerivedState {
+  return {
+    discountCodesError: discountCodesQuery.error?.message,
+    tripsError: tripsQuery.error?.message,
+    discountCodes: discountCodesQuery.data ?? [],
+    trips: tripsQuery.data ?? [],
+  };
+}
+
+interface DiscountCodeModalContainerProps {
+  showModal: boolean;
+  onClose: () => void;
+  onSave: (formData: DiscountCodeFormData) => Promise<void>;
+  onDelete: (codeId: string) => Promise<void>;
+  editingCode: DiscountCodeWithTrips | null;
+  trips: Trip[];
+  saving: boolean;
+  organizationId: string | undefined;
+}
+
+function DiscountCodeModalContainer({
+  showModal,
+  onClose,
+  onSave,
+  onDelete,
+  editingCode,
+  trips,
+  saving,
+  organizationId,
+}: DiscountCodeModalContainerProps) {
+  if (!showModal) {
+    return null;
+  }
+  return (
+    <DiscountCodeModal
+      isOpen={showModal}
+      onClose={onClose}
+      onSave={onSave}
+      onDelete={onDelete}
+      editingCode={editingCode}
+      trips={trips}
+      saving={saving}
+      organizationId={organizationId}
+    />
+  );
+}
+
 export default function KortingscodesPage() {
-  const [user, setUser] = useState<User | null>(null);
-  const [discountCodes, setDiscountCodes] = useState<DiscountCodeWithTrips[]>([]);
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const organizationId = resolveOrganizationId(user);
+  const discountCodesQuery = useDiscountCodes(organizationId);
+  const tripsQuery = useTripSummaries(resolveRequiredOrganizationId(organizationId));
+  const upsertMutation = useUpsertDiscountCode();
+  const deleteMutation = useDeleteDiscountCode();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingCode, setEditingCode] = useState<DiscountCodeWithTrips | null>(null);
-  const [saving, setSaving] = useState(false);
-  const router = useRouter();
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
-    if (!user?.organization_id) {
-      return;
-    }
+  useDashboardGuard();
 
-    try {
-      setLoading(true);
-      setPageError(null);
-
-      // Perf: discount codes and the trip-summary list are independent.
-      // Fetch them concurrently and switch trips to the lightweight summary
-      // variant — the discount-code modal only needs {id, trip_name,
-      // start_date} from each trip, so the full nested select previously
-      // used was over-fetching ~70% of payload bytes.
-      const [codesResult, tripsData] = await Promise.all([
-        getDiscountCodes(user.organization_id),
-        tripService.getSummaryByOrganizationId(user.organization_id),
-      ]);
-
-      if (!codesResult.success) {
-        throw new Error(codesResult.error || 'Fout bij ophalen van kortingscodes');
-      }
-      setDiscountCodes(codesResult.data || []);
-      setTrips(tripsData || []);
-    } catch (err: unknown) {
-      console.error('Error fetching data:', err);
-      const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
-      setPageError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      }
-    };
-
-    getUser();
-  }, [router]);
-
-  useEffect(() => {
-    if (user?.organization_id) {
-      fetchData();
-    }
-  }, [user, fetchData]);
+  const { discountCodesError, tripsError, discountCodes, trips } = deriveQueryState(
+    discountCodesQuery,
+    tripsQuery,
+  );
+  const loading = computeIsLoading({
+    userPending,
+    organizationId,
+    discountCodesPending: discountCodesQuery.isPending,
+    tripsPending: tripsQuery.isPending,
+  });
+  const pageError = resolvePageError(discountCodesError, tripsError, saveError);
+  const saving = upsertMutation.isPending;
 
   const handleRowClick = (code: DiscountCodeWithTrips) => {
     setEditingCode(code);
@@ -290,66 +381,33 @@ export default function KortingscodesPage() {
     setEditingCode(null);
   };
 
-  const handleSave = async (formData: DiscountCodeFormData) => {
-    if (!user?.organization_id) {
-      return;
-    }
+  const handleSave = (formData: DiscountCodeFormData) =>
+    submitDiscountCodeSave({
+      formData,
+      organizationId,
+      codeId: editingCode?.id,
+      upsertMutation,
+      onSuccess: () => {
+        setSaveError(null);
+        handleModalClose();
+      },
+      onError: setSaveError,
+    });
 
-    try {
-      setSaving(true);
-      const result = await upsertDiscountCode(formData, user.organization_id, editingCode?.id);
+  const handleDelete = (codeId: string) =>
+    submitDiscountCodeDelete({
+      codeId,
+      organizationId,
+      deleteMutation,
+      onSuccess: handleModalClose,
+    });
 
-      if (!result.success) {
-        throw new Error(result.error || 'Fout bij opslaan van kortingscode');
-      }
-
-      await fetchData();
-      handleModalClose();
-    } catch (err: unknown) {
-      console.error('Error saving discount code:', err);
-      const message =
-        err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan';
-      setPageError(message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (codeId: string) => {
-    if (!user?.organization_id) {
-      return;
-    }
-
-    try {
-      const result = await deleteDiscountCode(codeId, user.organization_id);
-
-      if (!result.success) {
-        toast.error(result.error || 'Fout bij verwijderen van kortingscode');
-        return;
-      }
-
-      toast.success('Kortingscode succesvol verwijderd');
-      handleModalClose();
-      await fetchData();
-    } catch (err: unknown) {
-      console.error('Error deleting discount code:', err);
-      const message =
-        err instanceof Error ? err.message : 'Er is een fout opgetreden bij het verwijderen';
-      toast.error(message);
-    }
-  };
-
-  const getStatusBadge = (code: DiscountCodeWithTrips): StatusBadge => {
+  const getStatusBadge = (code: DiscountCodeWithTrips): DiscountStatusBadge => {
     const now = normalizeToStartOfDay(new Date());
-    return buildStatusBadge(code, now);
+    return buildDiscountStatusBadge(code, now);
   };
 
-  const filteredCodes = discountCodes.filter((code) => {
-    if (!searchTerm.trim()) {
-      return true;
-    }
-    return code.code.toLowerCase().includes(searchTerm.toLowerCase().trim());
-  });
+  const filteredCodes = filterCodesBySearch(discountCodes, searchTerm);
 
   const columns = buildColumns(getStatusBadge);
 
@@ -373,7 +431,7 @@ export default function KortingscodesPage() {
     );
   }
 
-  if (pageError && discountCodes.length === 0) {
+  if (shouldShowFullPageError(pageError, discountCodes.length)) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader currentPage="boekingen" />
@@ -436,11 +494,7 @@ export default function KortingscodesPage() {
           </div>
         </div>
 
-        {pageError && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-red-800">{pageError}</p>
-          </div>
-        )}
+        <ErrorBanner message={pageError} />
 
         {/* Discount Codes Table */}
         <DashboardTable
@@ -459,18 +513,16 @@ export default function KortingscodesPage() {
       </PageContainer>
 
       {/* Create/Edit Modal */}
-      {showModal && (
-        <DiscountCodeModal
-          isOpen={showModal}
-          onClose={handleModalClose}
-          onSave={handleSave}
-          onDelete={handleDelete}
-          editingCode={editingCode}
-          trips={trips}
-          saving={saving}
-          organizationId={user?.organization_id}
-        />
-      )}
+      <DiscountCodeModalContainer
+        showModal={showModal}
+        onClose={handleModalClose}
+        onSave={handleSave}
+        onDelete={handleDelete}
+        editingCode={editingCode}
+        trips={trips}
+        saving={saving}
+        organizationId={organizationId}
+      />
     </div>
   );
 }

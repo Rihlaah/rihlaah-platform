@@ -1,8 +1,65 @@
 import { Resend } from 'resend';
 
+import { shouldSuppressEmail } from '@/lib/email/loadtest-suppression';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-export const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazily construct the Resend client. Building it at module-eval time throws
+// when RESEND_API_KEY is absent (e.g. the security-test CI env), which crashes
+// SSR for every page whose module graph transitively imports this file — even
+// pages that never send email. Defer construction to first use so the key is
+// only required when an email is actually sent.
+let resendClient: Resend | null = null;
+
+function getResendClient(): Resend {
+  if (!resendClient) {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      throw new Error('RESEND_API_KEY is not set');
+    }
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}
+
+type ResendEmails = Resend['emails'];
+type SendPayload = Parameters<ResendEmails['send']>[0];
+type SendResult = Awaited<ReturnType<ResendEmails['send']>>;
+
+const SUPPRESSED_EMAIL_ID = 'suppressed-loadtest';
+
+function suppressedSendResult(): SendResult {
+  return { data: { id: SUPPRESSED_EMAIL_ID }, error: null, headers: null } as SendResult;
+}
+
+// Skips load-test recipients on non-production deployments (see loadtest-suppression.ts);
+// every other call, and every other method, passes through to the real client untouched.
+function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
+  return new Proxy(emails, {
+    get(target, property) {
+      const value = Reflect.get(target, property, target);
+      if (property !== 'send') {
+        return typeof value === 'function' ? value.bind(target) : value;
+      }
+      return (payload: SendPayload, ...rest: unknown[]) => {
+        if (shouldSuppressEmail(payload.to)) {
+          console.warn('[email] suppressed a load-test email (non-production)');
+          return Promise.resolve(suppressedSendResult());
+        }
+        return (value as (...args: unknown[]) => Promise<SendResult>).call(
+          target,
+          payload,
+          ...rest,
+        );
+      };
+    },
+  });
+}
+
+export const resend: Pick<Resend, 'emails'> = {
+  get emails() {
+    return withLoadTestSuppression(getResendClient().emails);
+  },
+};
 
 interface LogEmailToDBParams {
   bookingId?: string | null;
@@ -77,18 +134,14 @@ export async function logEmailToDB({
     }
 
     const supabaseAdmin = getSupabaseAdmin();
-    const { error: insertError } = await supabaseAdmin.from('mail_logs').insert({
+    await supabaseAdmin.from('mail_logs').insert({
       booking_id: finalBookingId,
       organization_id: finalOrganizationId,
       recipient_email: email,
       subject,
       category,
     });
-
-    if (insertError) {
-      console.error('[logEmailToDB] Failed to log email:', insertError);
-    }
-  } catch (error) {
-    console.error('[logEmailToDB] Unexpected error while logging email:', error);
+  } catch {
+    // intentionally ignored
   }
 }

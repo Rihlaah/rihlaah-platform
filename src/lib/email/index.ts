@@ -1,10 +1,14 @@
 export { sendActivationEmail, sendBrandedActivationEmail } from './account-activation';
+export { sendBrandedActivationReminder } from './activation-reminder';
 export { sendBrandedBookingCancellationEmail } from './booking-cancellation';
 export { sendBookingConfirmation, sendBrandedBookingConfirmation } from './booking-confirmation';
 export { sendBrandedGuideActivationEmail } from './guide-activation';
 export { sendBrandedGuideAddedEmail } from './guide-added';
 export { sendBrandedInvoiceEmail, sendInvoiceEmail } from './invoice';
+export { sendBrandedPassportExpiryAlert } from './passport-expiry';
 export { sendBrandedPasswordResetEmail, sendPasswordResetEmail } from './password-reset';
+export { sendBrandedPaymentFailedEmail } from './payment-failed';
+export { sendBrandedPaymentLinkEmail } from './payment-link';
 export { sendBrandedPaymentReceipt } from './payment-receipt';
 export { sendBrandedPaymentReminder } from './payment-reminder';
 export { sendBrandedProfileReminder } from './profile-reminder';

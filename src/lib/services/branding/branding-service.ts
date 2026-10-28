@@ -30,7 +30,6 @@ async function fetchOrganizationRecord(organizationId: string): Promise<Organiza
     .single();
 
   if (error || !data) {
-    console.error('[branding] Error fetching organization:', error);
     return null;
   }
   return data as OrganizationRecord;
@@ -44,7 +43,6 @@ async function fetchBrandingSettings(organizationId: string): Promise<BrandingSe
     .single();
 
   if (error) {
-    console.warn('[branding] No settings found, using defaults:', error.message);
     return null;
   }
   return data as BrandingSettings;
@@ -84,7 +82,6 @@ export async function getOrganizationBranding(
 
     return { success: true, branding };
   } catch (error: unknown) {
-    console.error('[branding] Unexpected error:', error);
     const message = error instanceof Error ? error.message : 'Er is een fout opgetreden';
     return { success: false, branding: DEFAULT_BRANDING, error: message };
   }

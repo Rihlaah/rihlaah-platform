@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { prepareUploadFile } from '@/lib/utils/prepare-upload-file';
+
 import StandardModal from './StandardModal';
 
 interface BookingNoteEditModalProps {
@@ -23,7 +25,7 @@ interface BookingNoteEditModalProps {
 
 async function uploadNoteAttachment(file: File): Promise<string> {
   const fd = new FormData();
-  fd.append('file', file);
+  fd.append('file', await prepareUploadFile(file));
   fd.append('type', 'note-attachment');
   const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: fd });
   if (!response.ok) {
@@ -105,7 +107,7 @@ function AttachmentsEditSection({
           onChange={(e) => onFilesChange(e.target.files ? Array.from(e.target.files) : [])}
           className="hidden"
           id="edit-attachment-upload"
-          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.heic,.heif"
           multiple
         />
         <label
@@ -226,7 +228,6 @@ async function executeEditSaveNote(params: SaveEditNoteParams) {
     await onSave(note.id, { note_text: noteText, attachments: updatedUrls });
     onClose();
   } catch (error: unknown) {
-    console.error('Error updating note:', error);
     const msg =
       error instanceof Error
         ? error.message

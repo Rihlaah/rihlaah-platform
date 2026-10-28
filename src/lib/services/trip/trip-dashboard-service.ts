@@ -13,8 +13,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // service-role client lets us reuse one connection, skip RLS, and
 // return a single payload to the client.
 
-const TRIP_FLIGHT_DASHBOARD_COLUMNS =
-  'id, trip_id, flight_type, leg_order, connection_type, airline, flight_number, departure_time, departure_airport, arrival_time, arrival_airport';
+// Flights are read with `*` on purpose: the flight edit form writes back the
+// departure_airport_id / arrival_airport_id / airline_id columns added by the
+// card #248 migration, and naming them here would turn a database that has
+// not received that migration yet (preview, or a platform deploy that lands
+// before the backend one) into a 500 for the whole trip dashboard. With `*`
+// the ids are simply absent until the migration lands and the page degrades
+// to the "(niet in lijst)" fallback instead.
+const TRIP_FLIGHT_DASHBOARD_COLUMNS = '*';
 
 const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS =
   'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time';
@@ -30,6 +36,11 @@ type DashboardClient = SupabaseClient;
 interface TripPilgrimRow {
   pilgrim: { id: string };
   room_type_booked?: string | null;
+}
+
+interface GroupPilgrimRow {
+  pilgrim_id: string;
+  group: { id: string; group_name: string; trip_id: string } | null;
 }
 
 async function fetchTripDetails(client: DashboardClient, tripId: string) {
@@ -96,7 +107,16 @@ async function fetchTripRelatedData(client: DashboardClient, tripId: string) {
   return { flights, accommodations, transport, tripPilgrims };
 }
 
-async function buildPilgrimsWithGroups(client: DashboardClient, tripPilgrims: TripPilgrimRow[]) {
+// A pilgrim row can be linked to several trips (complete-profile matches
+// existing pilgrims by e-mail / passport / name + birthdate) and holds one
+// group_pilgrims row per trip, so the lookup must be scoped to this trip or
+// a group from another trip shows up on a trip that has no groups at all
+// (card #243).
+async function buildPilgrimsWithGroups(
+  client: DashboardClient,
+  tripId: string,
+  tripPilgrims: TripPilgrimRow[],
+) {
   if (tripPilgrims.length === 0) {
     return [];
   }
@@ -105,7 +125,8 @@ async function buildPilgrimsWithGroups(client: DashboardClient, tripPilgrims: Tr
 
   const { data: groupPilgrims, error } = await client
     .from('group_pilgrims')
-    .select('pilgrim_id, group:groups(id, group_name)')
+    .select('pilgrim_id, group:groups(id, group_name, trip_id)')
+    .eq('trip_id', tripId)
     .in('pilgrim_id', pilgrimIds);
 
   if (error) {
@@ -113,10 +134,10 @@ async function buildPilgrimsWithGroups(client: DashboardClient, tripPilgrims: Tr
   }
 
   const pilgrimGroupMap = new Map<string, string | null>();
-  (
-    groupPilgrims as unknown as { pilgrim_id: string; group: { group_name: string } | null }[]
-  )?.forEach((gp) => {
-    pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name ?? null);
+  (groupPilgrims as unknown as GroupPilgrimRow[])?.forEach((gp) => {
+    // The joined group must belong to this trip too, whatever the link row says.
+    const group = gp.group?.trip_id === tripId ? gp.group : null;
+    pilgrimGroupMap.set(gp.pilgrim_id, group?.group_name ?? null);
   });
 
   return tripPilgrims.map((tp) => ({
@@ -138,6 +159,7 @@ export async function getTripDashboardData(tripId: string): Promise<TripWithDeta
   const { flights, accommodations, transport, tripPilgrims } = relatedData;
   const pilgrimsWithGroups = await buildPilgrimsWithGroups(
     client,
+    tripId,
     tripPilgrims as unknown as TripPilgrimRow[],
   );
 

@@ -1,5 +1,7 @@
-import { hasAnyRole, hasRole } from '@/lib/helpers/role-utils';
+import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { createBearerUserClient } from '@/lib/supabase/bearer';
 
 // --- Custom error classes ---
 
@@ -143,28 +145,22 @@ async function authenticateUser(accessToken: string): Promise<string> {
   return user.id;
 }
 
-async function fetchDbUser(authUserId: string): Promise<AuthenticatedUser> {
-  const { data, error } = await getSupabaseAdmin()
-    .from('users')
-    .select('role, organization_id')
-    .eq('auth_user_id', authUserId)
-    .single();
+async function fetchDbUser(accessToken: string, authUserId: string): Promise<AuthenticatedUser> {
+  const userClient = createBearerUserClient(accessToken);
+  const caller = await resolveOrganizerCaller(userClient, authUserId);
 
-  if (error || !data) {
+  if (!caller) {
     throw new UnauthorizedError('User not found in database');
   }
-  return data as AuthenticatedUser;
+  return { role: caller.roles, organization_id: caller.organizationId };
 }
 
 function validateOrganizerAccess(dbUser: AuthenticatedUser, organizationId: string): void {
-  if (!hasAnyRole(dbUser.role, ['organizer', 'admin'])) {
-    throw new ForbiddenError('Organizer or admin access required');
+  if (!canActAsOrganizer(dbUser.role)) {
+    throw new ForbiddenError('Organizer access required');
   }
 
-  const isOrganizerCrossOrg =
-    hasRole(dbUser.role, 'organizer') && dbUser.organization_id !== organizationId;
-
-  if (isOrganizerCrossOrg) {
+  if (dbUser.organization_id !== organizationId) {
     throw new ForbiddenError('Cannot check limits for other organizations');
   }
 }
@@ -245,7 +241,7 @@ export async function checkCanAddOrganizer(params: {
   requestedOrganizationId: string | null;
 }): Promise<CanAddResult> {
   const authUserId = await authenticateUser(params.accessToken);
-  const dbUser = await fetchDbUser(authUserId);
+  const dbUser = await fetchDbUser(params.accessToken, authUserId);
 
   const organizationId = params.requestedOrganizationId ?? dbUser.organization_id;
   if (!organizationId) {

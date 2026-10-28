@@ -1,9 +1,40 @@
 import { NextResponse } from 'next/server';
 
-import { apiError } from '@/lib/helpers/api-error';
+import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
+import { sendAlert } from '@/lib/monitoring/alert';
+import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { UploadValidationError } from '@/lib/services/upload/file-upload-service';
 import { uploadPilgrimDocument } from '@/lib/services/upload/upload-pilgrim-service';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
+
+function reportUploadFailure(pilgrimId: string | undefined, reason: string): void {
+  void sendAlert({
+    severity: 'P2',
+    eventKey: 'api.upload.pilgrim-document.unhandled',
+    title: 'Unhandled error uploading a pilgrim document',
+    context: { pilgrimId, reason },
+  });
+}
+
+async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('organization_id')
+    .eq('id', pilgrimId)
+    .maybeSingle();
+  return data?.organization_id ?? null;
+}
+
+function isExpectedUploadRejection(error: unknown): boolean {
+  return (
+    error instanceof OrgAccessError ||
+    error instanceof UploadValidationError ||
+    isDocumentTooLargeError(error)
+  );
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,12 +56,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Document naam is vereist' }, { status: 400 });
     }
 
+    const organizationId = await resolvePilgrimOrganizationId(pilgrimId);
+    if (!organizationId) {
+      return NextResponse.json({ error: 'Pelgrim niet gevonden' }, { status: 404 });
+    }
+    await assertOrgMembership(organizationId);
+
     const { result, document } = await uploadPilgrimDocument({
       pilgrimId,
       documentName,
       documentType,
       file,
     });
+
+    if (!document) {
+      reportUploadFailure(pilgrimId, 'save_failed');
+      return NextResponse.json({ error: 'Document opslaan is mislukt' }, { status: 500 });
+    }
 
     return NextResponse.json({
       success: true,
@@ -39,9 +81,13 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
-    return apiError('Er is een fout opgetreden bij het uploaden van het document', 500, {
+    if (!isExpectedUploadRejection(error)) {
+      reportUploadFailure(undefined, 'exception');
+    }
+    return uploadErrorResponse(
       error,
-      context: 'pilgrim-document',
-    });
+      'Er is een fout opgetreden bij het uploaden van het document',
+      'pilgrim-document',
+    );
   }
 }

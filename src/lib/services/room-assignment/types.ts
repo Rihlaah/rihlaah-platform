@@ -1,11 +1,16 @@
+export type Gender = 'male' | 'female';
+
+export type RoomGenderType = 'Male' | 'Female' | 'Mixed';
+
 export interface PilgrimForAssignment {
   id: string;
   booking_number: string;
   first_name: string;
   last_name: string;
-  gender: 'male' | 'female';
+  gender: Gender;
   room_type_booked: string;
   trip_id: string;
+  co_bookers_together: boolean;
 }
 
 export interface RoomDefinition {
@@ -13,16 +18,18 @@ export interface RoomDefinition {
   room_number: string;
   room_type: string;
   capacity: number;
-  gender_lock: 'male' | 'female' | 'mixed' | null;
-  is_locked: boolean;
-  occupants: string[];
+  gender_type: RoomGenderType | null;
+  occupants: PilgrimForAssignment[];
 }
 
-export interface BookingGroup {
+export type UnitGender = Gender | 'mixed';
+
+export interface CohesionUnit {
   booking_number: string;
+  co_bookers_together: boolean;
+  booked_type: string;
+  gender: UnitGender;
   pilgrims: PilgrimForAssignment[];
-  gender_composition: 'male' | 'female' | 'mixed';
-  original_size: number;
 }
 
 export interface AssignmentResult {
@@ -30,12 +37,56 @@ export interface AssignmentResult {
   room_availability_id: string;
 }
 
+export type UnassignedReasonCode =
+  'NO_ROOM_OF_TYPE' | 'NO_ROOM_FOR_GENDER' | 'BOOKING_EXCLUSIVITY_CONFLICT' | 'CAPACITY_EXHAUSTED';
+
+/**
+ * Why the matcher left a pilgrim unplaced: a stable code plus the parameters
+ * the Dutch sentence needs (see `unplaced-reasons.ts`). No display text here.
+ */
+export interface UnassignedReason {
+  pilgrim_id: string;
+  reason_code: UnassignedReasonCode;
+  room_type: string;
+  gender: Gender;
+}
+
+export interface RoomGenderUpdate {
+  room_availability_id: string;
+  gender_type: RoomGenderType | null;
+}
+
+export interface AllocationOutcome {
+  assignments: AssignmentResult[];
+  unassigned: UnassignedReason[];
+  roomGenderUpdates: RoomGenderUpdate[];
+}
+
+/**
+ * Places (beds) a bookable room type offers, keyed by room type name.
+ * Sourced from `room_type_counts.places` — never derived from the name.
+ */
+export type RoomTypePlaces = Readonly<Record<string, number>>;
+
+export interface AllocationInput {
+  pilgrims: PilgrimForAssignment[];
+  rooms: RoomDefinition[];
+  roomTypePlaces: RoomTypePlaces;
+}
+
+export interface PlacementInput {
+  units: CohesionUnit[];
+  rooms: RoomDefinition[];
+  results: AssignmentResult[];
+  roomTypePlaces: RoomTypePlaces;
+}
+
 export interface RoomAssignmentOutcome {
   success: boolean;
   message?: string;
   assignedPilgrims: number;
   unassignedPilgrims: string[];
-  unassignedPilgrimsWithReasons: string[];
+  unassignedPilgrimsWithReasons: UnassignedReason[];
   rooms: string[];
   errors: string[];
 }

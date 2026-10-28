@@ -1,5 +1,6 @@
 'use server';
 
+import { sendAlert } from '@/lib/monitoring/alert';
 import { supabase } from '@/lib/supabase/client';
 
 type AnalyticsEventType =
@@ -36,12 +37,25 @@ export async function logAnalyticsEvent(input: LogAnalyticsEventInput) {
     });
 
     if (error) {
+      void sendAlert({
+        severity: 'P3',
+        eventKey: 'actions.log-analytics-event.unhandled',
+        title: 'Unhandled error logging a booking analytics event',
+        tripId: input.tripId,
+        context: { reason: 'db_error' },
+      });
       return { success: false, error: error.message };
     }
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Unexpected error in logAnalyticsEvent:', error);
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.log-analytics-event.unhandled',
+      title: 'Unhandled error logging a booking analytics event',
+      tripId: input.tripId,
+      context: { reason: 'exception' },
+    });
     const message = error instanceof Error ? error.message : 'Unknown error';
     return { success: false, error: message };
   }

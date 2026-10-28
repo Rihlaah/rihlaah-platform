@@ -1,0 +1,353 @@
+// @vitest-environment jsdom
+import { useState } from 'react';
+
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { LoginState } from '@/app/(auth)/login/loginTypes';
+import type { UserOrganization } from '@/lib/types';
+
+import { INITIAL_LOGIN_STATE } from '@/app/(auth)/login/loginTypes';
+import { useLoginHandlers } from '@/app/(auth)/login/useLoginHandlers';
+
+// Hoisted so the vi.mock factories below can close over them without hitting
+// the temporal dead zone when the mocked modules are first imported. This
+// overrides the global next/navigation mock from tests/setup.ts (which mints
+// a fresh vi.fn() per render, making call assertions impossible) with a
+// single stable router shared across renders.
+const { router } = vi.hoisted(() => ({
+  router: { push: vi.fn(), replace: vi.fn() },
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => router,
+  usePathname: () => '/login',
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({}),
+}));
+
+let usersTableRows: { role: string | string[] }[] = [];
+
+const signInWithPasswordMock = vi.fn();
+const signOutMock = vi.fn();
+
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: {
+    auth: {
+      signInWithPassword: (...args: unknown[]) => signInWithPasswordMock(...args),
+      signOut: (...args: unknown[]) => signOutMock(...args),
+    },
+    from: (table: string) => {
+      if (table !== 'users') {
+        throw new Error(`Unexpected table: ${table}`);
+      }
+      return {
+        select: () => ({
+          eq: async () => ({ data: usersTableRows }),
+        }),
+      };
+    },
+    rpc: () => Promise.resolve({ error: null }),
+  },
+}));
+
+const getUserByAuthIdAndOrganizationMock = vi.fn();
+const getUserOrganizationsMock = vi.fn();
+const getByIdMock = vi.fn();
+
+vi.mock('@/lib/database', () => ({
+  userService: {
+    getUserByAuthIdAndOrganization: (...args: unknown[]) =>
+      getUserByAuthIdAndOrganizationMock(...args),
+    getUserOrganizations: (...args: unknown[]) => getUserOrganizationsMock(...args),
+    getById: (...args: unknown[]) => getByIdMock(...args),
+  },
+}));
+
+const updateLastLoginMock = vi.fn();
+vi.mock('@/lib/auth-utils', () => ({
+  updateLastLogin: (...args: unknown[]) => updateLastLoginMock(...args),
+}));
+
+// jsdom in this project's Vitest config does not expose window.localStorage /
+// window.sessionStorage (no --localstorage-file / opaque-origin quirk), so the
+// storage helpers are mocked at the module boundary instead of relying on the
+// real Web Storage API.
+const setCurrentOrganizationIdMock = vi.fn();
+vi.mock('@/lib/storage/organization-storage', () => ({
+  setCurrentOrganizationId: (...args: unknown[]) => setCurrentOrganizationIdMock(...args),
+}));
+
+const setCurrentRoleMock = vi.fn();
+vi.mock('@/lib/storage/role-storage', () => ({
+  setCurrentRole: (...args: unknown[]) => setCurrentRoleMock(...args),
+}));
+
+function makeOrganization(organizationId: string): UserOrganization {
+  return {
+    organization_id: organizationId,
+    role: ['organizer'],
+    status: 'active',
+    organization: { id: organizationId, company_name: 'Test Reizen' },
+  };
+}
+
+function useHarness(initial: LoginState) {
+  const [state, setState] = useState(initial);
+  const handlers = useLoginHandlers(state, setState);
+  return { state, handlers };
+}
+
+function fakeSubmitEvent(): React.FormEvent {
+  return { preventDefault: vi.fn() } as unknown as React.FormEvent;
+}
+
+function loginState(overrides: Partial<LoginState> = {}): LoginState {
+  return { ...INITIAL_LOGIN_STATE, email: 'user@test.nl', password: 'secret123', ...overrides };
+}
+
+beforeEach(() => {
+  usersTableRows = [];
+  signInWithPasswordMock.mockReset();
+  signOutMock.mockReset().mockResolvedValue({ error: null });
+  getUserByAuthIdAndOrganizationMock.mockReset();
+  getUserOrganizationsMock.mockReset();
+  getByIdMock.mockReset();
+  updateLastLoginMock.mockReset().mockResolvedValue(undefined);
+  setCurrentOrganizationIdMock.mockReset();
+  setCurrentRoleMock.mockReset();
+  router.push.mockClear();
+  router.replace.mockClear();
+});
+
+describe('TC-AUTH-002: handleLogin with an invalid password', () => {
+  it('shows the generic invalid-credentials message and does not redirect', async () => {
+    signInWithPasswordMock.mockResolvedValue({
+      data: { user: null },
+      error: { message: 'Invalid login credentials' },
+    });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.error).toBe(
+      'Ongeldig e-mailadres of wachtwoord. Probeer het opnieuw.',
+    );
+    expect(result.current.state.loading).toBe(false);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('TC-AUTH-003: handleLogin for a pilgrim-only account', () => {
+  it('signs the pilgrim out and shows the mobile-app-only message', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['pilgrim'] }];
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(signOutMock).toHaveBeenCalled();
+    expect(result.current.state.error).toBe(
+      'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.',
+    );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+// Card #281: an admin (also admin + organizer) now logs in and is routed to
+// the org picker instead of the admin-app denial (superseded card #279 flow).
+describe('handleLogin for an admin account', () => {
+  it.each([[['admin']], [['admin', 'organizer']]])(
+    'does not sign %j out and routes to the org picker',
+    async (role) => {
+      signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+      usersTableRows = [{ role }];
+
+      const { result } = renderHook(() => useHarness(loginState()));
+      await act(async () => {
+        await result.current.handlers.handleLogin(fakeSubmitEvent());
+      });
+
+      expect(signOutMock).not.toHaveBeenCalled();
+      expect(getUserOrganizationsMock).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith('/select-organization');
+    },
+  );
+
+  it('routes to the org picker for an organizer whose account also holds an admin row', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer'] }, { role: ['admin'] }];
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(router.push).toHaveBeenCalledWith('/select-organization');
+    expect(getUserOrganizationsMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleLogin for a guide-only account', () => {
+  it('signs the guide out and shows the mobile-app-only message', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['guide'] }];
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(signOutMock).toHaveBeenCalled();
+    expect(result.current.state.error).toContain('Log in via de mobiele app');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('TC-AUTH-010: handleLogin for an inactive dashboard account', () => {
+  it('signs the user out and shows the inactive-account message', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer'] }];
+    getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
+    getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'inactive', role: 'organizer' });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(signOutMock).toHaveBeenCalled();
+    expect(result.current.state.error).toBe(
+      'Uw account is niet actief. Neem contact op met de beheerder.',
+    );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('TC-AUTH-001: handleLogin for a single-organization organizer', () => {
+  it('completes login and redirects to /dashboard', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer'] }];
+    getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
+    getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'active', role: 'organizer' });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.error).toBe('');
+    expect(updateLastLoginMock).toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith('/dashboard');
+    expect(setCurrentRoleMock).toHaveBeenCalledWith('organizer');
+    expect(setCurrentOrganizationIdMock).toHaveBeenCalledWith('org-1');
+  });
+});
+
+describe('TC-AUTH-004 & TC-AUTH-005: multi-organization login', () => {
+  function primeMultiOrgModal() {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer'] }];
+    getUserOrganizationsMock.mockResolvedValue([
+      makeOrganization('org-1'),
+      makeOrganization('org-2'),
+    ]);
+  }
+
+  it('shows the organization-select modal for a multi-org user', async () => {
+    primeMultiOrgModal();
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.showOrganizationModal).toBe(true);
+    expect(result.current.state.userOrganizations).toHaveLength(2);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('completes login and redirects once an organization is selected', async () => {
+    primeMultiOrgModal();
+    getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'active', role: 'organizer' });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+    await act(async () => {
+      await result.current.handlers.handleOrganizationSelect('org-1');
+    });
+
+    expect(result.current.state.showOrganizationModal).toBe(false);
+    expect(router.push).toHaveBeenCalledWith('/dashboard');
+    expect(setCurrentOrganizationIdMock).toHaveBeenCalledWith('org-1');
+  });
+
+  it('signs the user out and stays on /login when the modal is closed without a selection', async () => {
+    primeMultiOrgModal();
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+    act(() => {
+      result.current.handlers.handleOrganizationClose();
+    });
+
+    expect(result.current.state.showOrganizationModal).toBe(false);
+    expect(signOutMock).toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('TC-AUTH-012: multi-role login', () => {
+  it('shows the role-select modal when a user has two non-admin web roles', async () => {
+    // NOTE: the plan's automation script tests checkUserRoles(['organizer', 'guide']) expecting
+    // the modal, but the real code filters PLATFORM_BLOCKED_ROLES (admin, guide) via filterWebAccessibleRoles
+    // before counting non-admin roles, so a guide role never contributes to this branch. Two
+    // *web-accessible* non-admin roles (organizer + pilgrim) are what actually trigger it.
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer', 'pilgrim'] }];
+    getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
+    getUserByAuthIdAndOrganizationMock.mockResolvedValue({
+      status: 'active',
+      role: ['organizer', 'pilgrim'],
+    });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.showRoleModal).toBe(true);
+    expect(result.current.state.userRoles).toEqual(['organizer', 'pilgrim']);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('completes login with the selected role and redirects', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['organizer', 'pilgrim'] }];
+    getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
+    getUserByAuthIdAndOrganizationMock.mockResolvedValue({
+      status: 'active',
+      role: ['organizer', 'pilgrim'],
+    });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+    await act(async () => {
+      await result.current.handlers.handleRoleSelect('organizer');
+    });
+
+    expect(result.current.state.showRoleModal).toBe(false);
+    expect(router.push).toHaveBeenCalledWith('/dashboard');
+    expect(setCurrentRoleMock).toHaveBeenCalledWith('organizer');
+  });
+});

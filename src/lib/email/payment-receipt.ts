@@ -3,6 +3,7 @@
 import { PaymentReceiptEmail } from '@/emails/PaymentReceiptEmail';
 
 import { resend } from './client';
+import { paymentReceiptSubject } from './payment-email-subjects';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -38,7 +39,7 @@ export const sendBrandedPaymentReceipt = async ({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,
-      subject: `Betaling ontvangen voor boeking ${bookingNumber}`,
+      subject: paymentReceiptSubject(bookingNumber),
       react: PaymentReceiptEmail({
         customerName,
         bookingNumber,
@@ -55,7 +56,6 @@ export const sendBrandedPaymentReceipt = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded payment receipt email:', error);
     return { success: false, error };
   }
 };

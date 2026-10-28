@@ -1,5 +1,10 @@
 import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
 import { sendBrandedBookingConfirmation } from '@/lib/email';
+import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import {
+  buildBookingLines,
+  resolveBookingPersonTypes,
+} from '@/lib/services/booking/booking-line-builder';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -8,8 +13,10 @@ import {
   InternalValidationError,
 } from './internal-service-errors';
 
-import type { BookingLine } from '@/emails/BookingConfirmationEmail';
+import type { BookingLine as ConfirmationLine } from '@/emails/BookingConfirmationEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { BookingLine } from '@/lib/services/booking/booking-line-builder';
+import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 // -----------------------------------------------------------
 // Types
@@ -80,7 +87,7 @@ async function fetchBookingWithTrip(params: { bookingId: string; organizationId:
       id, booking_number, total_amount, deposit_amount,
       discount_amount, discount_code_id, payment_status,
       payment_method, payment_provider, room_selection,
-      extras_selection,
+      extras_selection, person_types_snapshot,
       trip:trips!left(id, trip_name, start_date, end_date),
       discount_code:discount_codes!bookings_discount_code_id_fkey(code)
     `,
@@ -90,9 +97,8 @@ async function fetchBookingWithTrip(params: { bookingId: string; organizationId:
     .single();
 
   if (error || !data) {
-    throw new InternalNotFoundError(
-      `Failed to fetch booking: ${error?.message || 'Booking not found'}`,
-    );
+    console.error('[internal-booking-confirmation-service] booking lookup failed:', error);
+    throw new InternalNotFoundError('Booking not found');
   }
   return data;
 }
@@ -121,91 +127,20 @@ function findMainBooker(pilgrims: PilgrimRecord[]): PilgrimRecord {
 // Booking lines generation
 // -----------------------------------------------------------
 
-interface PilgrimGroup {
-  count: number;
-  personTypeLabel: string;
-  roomType: string;
+function describeBookingLine(line: BookingLine): string {
+  return line.roomType ? `${line.label} - ${line.roomType}` : line.label;
 }
 
-function groupPilgrimsByTypeAndRoom(pilgrims: PilgrimRecord[]): {
-  groups: Map<string, PilgrimGroup>;
-  babyCount: number;
-} {
-  const groups = new Map<string, PilgrimGroup>();
-  let babyCount = 0;
-
-  for (const pilgrim of pilgrims) {
-    const label = pilgrim.person_type_label || 'Volwassenen';
-    const room = pilgrim.preferred_roomtype || '';
-    const isBaby = !room && label.toLowerCase().includes('baby');
-
-    if (isBaby) {
-      babyCount++;
-      continue;
-    }
-    if (!room) {
-      continue;
-    }
-
-    const key = `${label}|${room}`;
-    const existing = groups.get(key);
-    if (existing) {
-      existing.count++;
-    } else {
-      groups.set(key, { count: 1, personTypeLabel: label, roomType: room });
-    }
-  }
-  return { groups, babyCount };
-}
-
-function singularizePersonType(label: string): string {
-  if (label === 'Volwassenen') {
-    return 'Volwassene';
-  }
-  if (label === 'Kinderen') {
-    return 'Kind';
-  }
-  const SUFFIX_LENGTH = 2;
-  if (label.endsWith('en')) {
-    return label.slice(0, -SUFFIX_LENGTH);
-  }
-  return label;
-}
-
-function buildRoomLines(params: {
-  groups: Map<string, PilgrimGroup>;
-  roomSelection: RoomSelectionItem[] | undefined;
-}): BookingLine[] {
-  const lines: BookingLine[] = [];
-
-  params.groups.forEach((group) => {
-    const roomItem = params.roomSelection?.find((room) => room.room_type_label === group.roomType);
-    const unitPrice = roomItem?.unit_price_per_person || 0;
-    const display = singularizePersonType(group.personTypeLabel);
-
-    lines.push({
-      description: `${display} - ${group.roomType}`,
-      quantity: group.count,
-      unitPrice,
-      total: group.count * unitPrice,
-    });
-  });
-  return lines;
-}
-
-function buildBabyLine(babyCount: number): BookingLine | null {
-  if (babyCount <= 0) {
-    return null;
-  }
+function toConfirmationLine(line: BookingLine): ConfirmationLine {
   return {
-    description: 'Baby (op kamer bij ouders)',
-    quantity: babyCount,
-    unitPrice: 0,
-    total: 0,
+    description: describeBookingLine(line),
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    total: line.lineTotal,
   };
 }
 
-function buildExtrasLines(extras: ExtraSelectionItem[] | undefined): BookingLine[] {
+function buildExtrasLines(extras: ExtraSelectionItem[] | undefined): ConfirmationLine[] {
   if (!extras || !Array.isArray(extras)) {
     return [];
   }
@@ -223,17 +158,20 @@ function generateBookingLines(params: {
   pilgrims: PilgrimRecord[];
   roomSelection: RoomSelectionItem[] | undefined;
   extrasSelection: ExtraSelectionItem[] | undefined;
-}): BookingLine[] {
+  personTypes: PersonTypeConfig[];
+}): ConfirmationLine[] {
   if (params.pilgrims.length === 0) {
     return [];
   }
 
-  const { groups, babyCount } = groupPilgrimsByTypeAndRoom(params.pilgrims);
-  const roomLines = buildRoomLines({ groups, roomSelection: params.roomSelection });
-  const babyLine = buildBabyLine(babyCount);
+  const lines = buildBookingLines({
+    pilgrims: params.pilgrims,
+    roomSelection: params.roomSelection ?? [],
+    personTypes: params.personTypes,
+  }).map(toConfirmationLine);
   const extrasLines = buildExtrasLines(params.extrasSelection);
 
-  return [...roomLines, ...(babyLine ? [babyLine] : []), ...extrasLines];
+  return [...lines, ...extrasLines];
 }
 
 // -----------------------------------------------------------
@@ -243,7 +181,7 @@ function generateBookingLines(params: {
 function buildDiscountLine(params: {
   discountAmount: number;
   discountCode: { code: string } | null;
-}): BookingLine | null {
+}): ConfirmationLine | null {
   if (params.discountAmount <= 0) {
     return null;
   }
@@ -266,7 +204,9 @@ async function fetchSuccessfulPayments(bookingId: string): Promise<PaymentRecord
     .from('booking_payments')
     .select('amount, stripe_status, payment_provider')
     .eq('booking_id', bookingId)
-    .or('stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant');
+    .or(
+      'stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant,payment_provider.eq.imported',
+    );
 
   return (data ?? []) as PaymentRecord[];
 }
@@ -391,11 +331,13 @@ function assembleBookingLines(params: {
   booking: Record<string, unknown>;
   pilgrims: PilgrimRecord[];
   tripName: string;
-}): BookingLine[] {
+  personTypes: PersonTypeConfig[];
+}): ConfirmationLine[] {
   const lines = generateBookingLines({
     pilgrims: params.pilgrims,
     roomSelection: params.booking.room_selection as RoomSelectionItem[] | undefined,
     extrasSelection: params.booking.extras_selection as ExtraSelectionItem[] | undefined,
+    personTypes: params.personTypes,
   });
 
   if (lines.length === 0) {
@@ -433,6 +375,21 @@ function resolvePaymentInfo(booking: Record<string, unknown>) {
 // Main service function
 // -----------------------------------------------------------
 
+async function resolveConfirmationPersonTypes(params: {
+  organizationId: string;
+  tripId: string;
+  personTypesSnapshot: unknown;
+}): Promise<PersonTypeConfig[]> {
+  return resolveBookingPersonTypes(
+    {
+      organization_id: params.organizationId,
+      trip_id: params.tripId,
+      person_types_snapshot: params.personTypesSnapshot,
+    },
+    (organizationId, tripId) => fetchPersonTypesForTrip(getSupabaseAdmin(), organizationId, tripId),
+  );
+}
+
 async function prepareConfirmationData(input: BookingConfirmationInput) {
   const booking = await fetchBookingWithTrip({
     bookingId: input.bookingId,
@@ -446,20 +403,27 @@ async function prepareConfirmationData(input: BookingConfirmationInput) {
     provided: input.branding,
     organizationId: input.organizationId,
   });
+  const personTypes = await resolveConfirmationPersonTypes({
+    organizationId: input.organizationId,
+    tripId: trip?.id ?? '',
+    personTypesSnapshot: (booking as unknown as Record<string, unknown>).person_types_snapshot,
+  });
 
-  return { booking, trip, pilgrims, mainBooker, branding };
+  return { booking, trip, pilgrims, mainBooker, branding, personTypes };
 }
 
 export async function sendBookingConfirmation(
   input: BookingConfirmationInput,
 ): Promise<BookingConfirmationResult> {
-  const { booking, trip, pilgrims, mainBooker, branding } = await prepareConfirmationData(input);
+  const { booking, trip, pilgrims, mainBooker, branding, personTypes } =
+    await prepareConfirmationData(input);
 
   const tripName = trip?.trip_name || 'Reis';
   const lines = assembleBookingLines({
     booking: booking as unknown as Record<string, unknown>,
     pilgrims,
     tripName,
+    personTypes,
   });
 
   const paymentInfo = resolvePaymentInfo(booking as unknown as Record<string, unknown>);

@@ -1,3 +1,9 @@
+import {
+  checkerOutcomeFor,
+  type OrgAlertInput,
+  type OrgAlertUrgency,
+  raiseOrgAlert,
+} from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { buildDateWindow, calculateDaysFromNow } from './cron-date-utils';
@@ -22,22 +28,10 @@ interface GroupRecord {
   trip_id: string;
 }
 
-interface AlertInsertPayload {
-  organization_id: string;
-  trip_id: string;
-  category: string;
-  urgency: string;
-  title: string;
-  message: string;
-  action_link: string;
-  is_resolved: boolean;
-  resource_id?: string;
-}
-
 interface AlertBuildParams {
   trip: TripRecord;
   group: GroupRecord;
-  urgency: string;
+  urgency: OrgAlertUrgency;
   message: string;
 }
 
@@ -53,7 +47,6 @@ async function fetchUpcomingTrips(
     .neq('status', 'cancelled');
 
   if (error) {
-    console.error('[MissingGuides] Error fetching trips:', error);
     return null;
   }
   return (data as TripRecord[]) ?? [];
@@ -67,7 +60,6 @@ async function fetchGroupsWithoutGuide(tripId: string): Promise<GroupRecord[]> {
     .is('guide_id', null);
 
   if (error) {
-    console.error(`[MissingGuides] Error fetching groups for trip ${tripId}:`, error);
     return [];
   }
   return (data as GroupRecord[]) ?? [];
@@ -96,41 +88,23 @@ async function hasExistingMissingGuideAlert(tripId: string, groupName: string): 
   return data !== null;
 }
 
-async function insertMissingGuideAlert(payload: AlertInsertPayload): Promise<boolean> {
-  const { error } = await getSupabaseAdmin().from('org_alerts').insert(payload);
-  return error === null;
-}
-
-function buildBaseAlertPayload({
+// org_alerts has no resource_id column, so the group is identified through the
+// message text (see hasExistingMissingGuideAlert) and the action link.
+function buildMissingGuideAlert({
   trip,
   group,
   urgency,
   message,
-}: AlertBuildParams): AlertInsertPayload {
+}: AlertBuildParams): OrgAlertInput {
   return {
-    organization_id: trip.organization_id,
-    trip_id: trip.id,
+    organizationId: trip.organization_id,
+    tripId: trip.id,
     category: 'operational',
     urgency,
     title: 'Geen begeleider toegewezen',
     message,
-    action_link: `/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`,
-    is_resolved: false,
-    resource_id: group.id,
+    actionLink: `/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`,
   };
-}
-
-async function insertMissingGuideAlertWithFallback(params: AlertBuildParams): Promise<boolean> {
-  const basePayload = buildBaseAlertPayload(params);
-
-  const success = await insertMissingGuideAlert(basePayload);
-  if (success) {
-    return true;
-  }
-
-  const fallbackPayload: AlertInsertPayload = { ...basePayload };
-  delete fallbackPayload.resource_id;
-  return insertMissingGuideAlert(fallbackPayload);
 }
 
 async function processGroupGuideCheck(
@@ -145,15 +119,8 @@ async function processGroupGuideCheck(
 
   const urgency = daysUntilStart <= HIGH_URGENCY_THRESHOLD_DAYS ? 'high' : 'medium';
   const message = buildMissingGuideMessage(group, trip, daysUntilStart);
-
-  const created = await insertMissingGuideAlertWithFallback({ trip, group, urgency, message });
-  if (!created) {
-    console.error(
-      `[MissingGuides] Failed to create alert for group ${group.id} on trip ${trip.id}`,
-    );
-    return 'ignored';
-  }
-  return 'created';
+  const alert = buildMissingGuideAlert({ trip, group, urgency, message });
+  return checkerOutcomeFor(await raiseOrgAlert(getSupabaseAdmin(), alert));
 }
 
 async function processTripGuideChecks(
@@ -177,11 +144,8 @@ async function processTripGuideChecks(
       if (outcome === 'skipped') {
         skipped++;
       }
-    } catch (error: unknown) {
-      console.error(
-        `[MissingGuides] Error processing group ${group.id} on trip ${trip.id}:`,
-        error,
-      );
+    } catch {
+      // intentionally ignored
     }
   }
 
@@ -209,8 +173,8 @@ export async function checkMissingGuides(): Promise<CheckerResult> {
       alertsCreated += created;
       alertsSkipped += skipped;
       groupsChecked += checked;
-    } catch (error: unknown) {
-      console.error(`[MissingGuides] Error processing trip ${trip.id}:`, error);
+    } catch {
+      // intentionally ignored
     }
   }
 

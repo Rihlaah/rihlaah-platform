@@ -75,7 +75,6 @@ export const sendBookingConfirmation = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send email:', error);
     return { success: false, error };
   }
 };
@@ -120,19 +119,20 @@ export const sendBrandedBookingConfirmation = async (
       }),
     });
 
-    if (data && !data.error) {
-      await logEmailToDB({
-        bookingNumber,
-        email: to,
-        subject,
-        category: 'booking_confirmation',
-        organizationId: organizationId || null,
-      });
+    if (data?.error) {
+      return { success: false, error: data.error };
     }
+
+    await logEmailToDB({
+      bookingNumber,
+      email: to,
+      subject,
+      category: 'booking_confirmation',
+      organizationId: organizationId || null,
+    });
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded booking confirmation:', error);
     return { success: false, error };
   }
 };

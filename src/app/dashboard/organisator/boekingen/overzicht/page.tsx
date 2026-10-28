@@ -1,20 +1,33 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { tripService, userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
+import {
+  ALL_BOOKING_STATUSES,
+  BOOKING_STATUS_FILTER_OPTIONS,
+  toBookingStatusQuery,
+} from '@/lib/utils/booking-status-filter';
+import { formatDateNumeric } from '@/lib/utils/date-time';
+import { isUuid } from '@/lib/utils/uuid';
+import BookingImportButton from '@/components/dashboard/BookingImportButton';
+import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SelectField from '@/components/forms/SelectField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
+import { useBookings } from '@/hooks/queries/useBookings';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useTripSummaries } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
-import type { User } from '@/lib/types';
+const PAGE_SIZE = 25;
+const SEARCH_DEBOUNCE_MS = 300;
 
 interface Booking {
   id: string;
   booking_number: string;
+  external_reference?: string | null;
   booking_status: string;
   payment_status: string;
   created_at: string;
@@ -28,21 +41,6 @@ interface Booking {
     first_name: string;
     last_name: string;
   } | null;
-}
-
-interface Trip {
-  id: string;
-  trip_name: string;
-}
-
-interface BookingsApiResponse {
-  bookings: Booking[];
-}
-
-interface ApiErrorResponse {
-  error?: {
-    message?: string;
-  };
 }
 
 export default function BoekingenOverzichtPage() {
@@ -59,34 +57,8 @@ export default function BoekingenOverzichtPage() {
   );
 }
 
-function buildApiUrl(baseUrl: string, searchQuery: string, selectedTripId: string): string {
-  const params = new URLSearchParams();
-  if (searchQuery.trim()) {
-    params.append('search', searchQuery.trim());
-  }
-  if (selectedTripId && selectedTripId !== 'all') {
-    params.append('trip_id', selectedTripId);
-  }
-  const cleanUrl = baseUrl.replace(/\/$/, '');
-  return `${cleanUrl}/functions/v1/organizer-bookings-list?${params.toString()}`;
-}
-
-async function resolveErrorMessage(response: Response): Promise<string> {
-  const fallback = `HTTP ${response.status}: ${response.statusText}`;
-  try {
-    const errorData: ApiErrorResponse = await response.json();
-    return errorData.error?.message ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 function getPaymentStatusBadge(status: string): React.ReactElement {
@@ -123,11 +95,117 @@ function getMainBookerName(booking: Booking): string {
   return 'Onbekend';
 }
 
+function paginationButtonClass(disabled: boolean): string {
+  return `rounded-lg px-4 py-2 font-medium transition-colors ${
+    disabled
+      ? 'cursor-not-allowed bg-gray-200 text-gray-400'
+      : 'bg-yellow-400 text-white hover:bg-yellow-500'
+  }`;
+}
+
+interface BookingsPagerProps {
+  page: number;
+  totalCount: number;
+  onPageChange: (page: number) => void;
+}
+
+function BookingsPager({ page, totalCount, onPageChange }: BookingsPagerProps) {
+  if (totalCount <= PAGE_SIZE) {
+    return null;
+  }
+  const isFirstPage = page === 0;
+  const isLastPage = (page + 1) * PAGE_SIZE >= totalCount;
+  return (
+    <div className="mt-6 flex items-center justify-center gap-4">
+      <button
+        type="button"
+        onClick={() => onPageChange(page - 1)}
+        disabled={isFirstPage}
+        className={paginationButtonClass(isFirstPage)}
+      >
+        Vorige
+      </button>
+      <span className="font-medium text-gray-700">
+        Pagina {page + 1} van {Math.ceil(totalCount / PAGE_SIZE)}
+      </span>
+      <button
+        type="button"
+        onClick={() => onPageChange(page + 1)}
+        disabled={isLastPage}
+        className={paginationButtonClass(isLastPage)}
+      >
+        Volgende
+      </button>
+    </div>
+  );
+}
+
+function buildTripFilterUrl(searchParams: URLSearchParams, tripId: string): string {
+  const params = new URLSearchParams(searchParams.toString());
+  if (tripId && tripId !== 'all') {
+    params.set('tripId', tripId);
+  } else {
+    params.delete('tripId');
+  }
+  return params.toString()
+    ? `/dashboard/organisator/boekingen/overzicht?${params.toString()}`
+    : '/dashboard/organisator/boekingen/overzicht';
+}
+
+interface BookingsResultsSectionProps {
+  pageError: string | null;
+  bookings: Booking[];
+  columns: Column<Booking>[];
+  loading: boolean;
+  onRowClick: (booking: Booking) => void;
+  onRetry: () => void;
+}
+
+function BookingsResultsSection({
+  pageError,
+  bookings,
+  columns,
+  loading,
+  onRowClick,
+  onRetry,
+}: BookingsResultsSectionProps) {
+  if (pageError) {
+    return (
+      <div className="rounded-lg bg-white p-8 text-center shadow">
+        <p className="text-red-600">{pageError}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
+        >
+          Opnieuw proberen
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <DashboardTable data={bookings} columns={columns} onRowClick={onRowClick} loading={loading} />
+      {bookings.length === 0 && !loading && (
+        <div className="py-12 text-center">
+          <p className="text-lg text-gray-500">Geen boekingen gevonden</p>
+        </div>
+      )}
+    </>
+  );
+}
+
 function buildBookingColumns(): Column<Booking>[] {
   return [
     {
       header: 'Boekingsnummer',
-      render: (booking) => <span className="font-medium">{booking.booking_number}</span>,
+      render: (booking) => (
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-medium">{booking.booking_number}</span>
+          <BookingReferenceBadge reference={booking.external_reference} />
+        </div>
+      ),
     },
     {
       header: 'Hoofdboeker',
@@ -148,145 +226,111 @@ function buildBookingColumns(): Column<Booking>[] {
   ];
 }
 
-function BoekingenOverzichtContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [user, setUser] = useState<User | null>(null);
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
+/** Debounces `value`; `onSettled` fires when the debounced value updates (e.g. to reset paging). */
+function useDebouncedValue(value: string, onSettled: () => void): string {
+  const [debounced, setDebounced] = useState(value);
+  const onSettledRef = useRef(onSettled);
+  useEffect(() => {
+    onSettledRef.current = onSettled;
+  });
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebounced(value);
+      onSettledRef.current();
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(handler);
+  }, [value]);
+  return debounced;
+}
+
+/** Search text, trip filter and page index; any filter change returns to page 1. */
+function useBookingsOverviewPaging(searchParams: URLSearchParams) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTripId, setSelectedTripId] = useState<string>('');
-
-  const loadBookings = useCallback(async () => {
-    if (!user?.organization_id) {
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setPageError(null);
-
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('No session found');
-      }
-
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      if (!supabaseUrl) {
-        throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
-      }
-
-      const url = buildApiUrl(supabaseUrl, searchQuery, selectedTripId);
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        const errorMessage = await resolveErrorMessage(response);
-        throw new Error(errorMessage);
-      }
-
-      const data: BookingsApiResponse = await response.json();
-      setBookings(data.bookings || []);
-    } catch (err: unknown) {
-      console.error('Error loading bookings:', err);
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het laden van de boekingen';
-      setPageError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [user, searchQuery, selectedTripId]);
-
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      }
-    };
-
-    getUser();
-  }, [router]);
-
-  // Load trips when user is available
-  useEffect(() => {
-    const loadTrips = async () => {
-      if (!user?.organization_id) {
-        return;
-      }
-
-      try {
-        const allTrips = await tripService.getByOrganizationId(user.organization_id);
-        setTrips(allTrips);
-      } catch (err: unknown) {
-        console.error('Error loading trips:', err);
-      }
-    };
-
-    if (user) {
-      loadTrips();
-    }
-  }, [user]);
+  const [selectedStatus, setSelectedStatus] = useState<string>(ALL_BOOKING_STATUSES);
+  const [page, setPage] = useState(0);
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, () => setPage(0));
 
   // Initialize tripId from URL on mount
   useEffect(() => {
     const tripIdFromUrl = searchParams.get('tripId');
-    if (tripIdFromUrl) {
+    if (isUuid(tripIdFromUrl)) {
       setSelectedTripId(tripIdFromUrl);
+      setPage(0);
     }
   }, [searchParams]);
 
-  useEffect(() => {
-    if (user) {
-      loadBookings();
-    }
-  }, [user, loadBookings]);
+  const selectTrip = (tripId: string) => {
+    setSelectedTripId(tripId);
+    setPage(0);
+  };
+
+  const selectStatus = (status: string) => {
+    setSelectedStatus(status);
+    setPage(0);
+  };
+
+  return {
+    searchQuery,
+    setSearchQuery,
+    debouncedSearchQuery,
+    selectedTripId,
+    selectTrip,
+    selectedStatus,
+    selectStatus,
+    page,
+    setPage,
+  };
+}
+
+function useBookingsPage(options: Omit<Parameters<typeof useBookings>[0], 'pageSize'>) {
+  const bookingsQuery = useBookings({ ...options, pageSize: PAGE_SIZE });
+  return {
+    bookingsQuery,
+    bookings: bookingsQuery.data?.bookings ?? [],
+    totalCount: bookingsQuery.data?.total ?? 0,
+    loading: bookingsQuery.isPending,
+    pageError: bookingsQuery.error ? bookingsQuery.error.message : null,
+  };
+}
+
+function BoekingenOverzichtContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const {
+    searchQuery,
+    setSearchQuery,
+    debouncedSearchQuery,
+    selectedTripId,
+    selectTrip,
+    selectedStatus,
+    selectStatus,
+    page,
+    setPage,
+  } = useBookingsOverviewPaging(searchParams);
+
+  const { data: user } = useCurrentUser();
+
+  useDashboardGuard();
+
+  const tripsQuery = useTripSummaries(user?.organization_id ?? '');
+  const trips = tripsQuery.data ?? [];
+
+  const { bookingsQuery, bookings, totalCount, loading, pageError } = useBookingsPage({
+    organizationId: user?.organization_id,
+    search: debouncedSearchQuery,
+    tripId: selectedTripId,
+    bookingStatus: toBookingStatusQuery(selectedStatus),
+    page,
+  });
 
   const handleBookingClick = (booking: Booking) => {
     router.push(`/dashboard/organisator/boekingen/${booking.id}`);
   };
 
   const handleTripFilterChange = (tripId: string) => {
-    setSelectedTripId(tripId);
-
-    const params = new URLSearchParams(searchParams.toString());
-    if (tripId && tripId !== 'all') {
-      params.set('tripId', tripId);
-    } else {
-      params.delete('tripId');
-    }
-
-    const newUrl = params.toString()
-      ? `/dashboard/organisator/boekingen/overzicht?${params.toString()}`
-      : '/dashboard/organisator/boekingen/overzicht';
-    router.push(newUrl, { scroll: false });
+    selectTrip(tripId);
+    router.push(buildTripFilterUrl(searchParams, tripId), { scroll: false });
   };
 
   const columns = buildBookingColumns();
@@ -300,8 +344,9 @@ function BoekingenOverzichtContent() {
         <div className="mb-8 flex items-center justify-between">
           <PageTitle title="Boekingen" />
 
-          {/* Filters: Trip Select + Search Bar */}
+          {/* Filters: Trip Select + Search Bar + Dev Import */}
           <div className="flex items-center gap-3">
+            <BookingImportButton onImportComplete={() => bookingsQuery.refetch()} />
             {/* Trip Filter Dropdown */}
             <SelectField
               value={selectedTripId || 'all'}
@@ -314,6 +359,13 @@ function BoekingenOverzichtContent() {
                 })),
               ]}
               className="min-w-[200px]"
+            />
+
+            <SelectField
+              value={selectedStatus}
+              onChange={selectStatus}
+              options={BOOKING_STATUS_FILTER_OPTIONS}
+              className="min-w-[160px]"
             />
 
             {/* Search Bar */}
@@ -343,32 +395,15 @@ function BoekingenOverzichtContent() {
         </div>
 
         {/* Bookings Table */}
-        {pageError ? (
-          <div className="rounded-lg bg-white p-8 text-center shadow">
-            <p className="text-red-600">{pageError}</p>
-            <button
-              type="button"
-              onClick={loadBookings}
-              className="mt-4 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
-            >
-              Opnieuw proberen
-            </button>
-          </div>
-        ) : (
-          <>
-            <DashboardTable
-              data={bookings}
-              columns={columns}
-              onRowClick={handleBookingClick}
-              loading={loading}
-            />
-            {bookings.length === 0 && !loading && (
-              <div className="py-12 text-center">
-                <p className="text-lg text-gray-500">Geen boekingen gevonden</p>
-              </div>
-            )}
-          </>
-        )}
+        <BookingsResultsSection
+          pageError={pageError}
+          bookings={bookings}
+          columns={columns}
+          loading={loading}
+          onRowClick={handleBookingClick}
+          onRetry={() => bookingsQuery.refetch()}
+        />
+        {!pageError && <BookingsPager page={page} totalCount={totalCount} onPageChange={setPage} />}
       </div>
     </div>
   );

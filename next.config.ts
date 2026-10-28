@@ -1,24 +1,70 @@
+import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
+import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
+
 import type { NextConfig } from 'next';
 
-const isDev = process.env.NODE_ENV === 'development';
+const SUPABASE_PUBLIC_STORAGE_PATH = '/storage/v1/object/public/**';
+
+/**
+ * Hosts `next/image` may load Supabase storage objects from.
+ *
+ * Card #260 put production on a custom domain (`api.rihlaah.com`), which the
+ * `*.supabase.co` wildcard does not match — and an unlisted host makes
+ * `next/image` answer 400, so every stored image disappears at once. The
+ * configured host is derived from the same env var the clients use, so the
+ * next domain change needs no edit here.
+ *
+ * The wildcard stays: dev and staging remain on the Supabase-provided host,
+ * and image URLs already written to the database still point there.
+ */
+function supabaseImagePatterns() {
+  const supabaseProvidedHost = {
+    protocol: 'https' as const,
+    hostname: '*.supabase.co',
+    pathname: SUPABASE_PUBLIC_STORAGE_PATH,
+  };
+
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!configuredUrl) {
+    return [supabaseProvidedHost];
+  }
+
+  try {
+    const { hostname } = new URL(configuredUrl);
+    if (hostname.endsWith('.supabase.co')) {
+      return [supabaseProvidedHost];
+    }
+    return [
+      supabaseProvidedHost,
+      { protocol: 'https' as const, hostname, pathname: SUPABASE_PUBLIC_STORAGE_PATH },
+    ];
+  } catch {
+    return [supabaseProvidedHost];
+  }
+}
 
 const nextConfig: NextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // Issue #676: ZAP flags `X-Powered-By: Next.js` as information leakage.
+  poweredByHeader: false,
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.supabase.co',
-        pathname: '/storage/v1/object/public/**',
-      },
-    ],
+    remotePatterns: supabaseImagePatterns(),
   },
   experimental: {
     serverActions: {
       bodySizeLimit: '4mb',
+      // Card #190: the booking flow answers on book.rihlaah.com and on the
+      // organizations' own domains, so a Server Action's `origin` is one of
+      // those while the forwarded host is this deployment's. Without the
+      // booking hosts listed here Next.js reads that as CSRF and returns 500
+      // — which is what broke applying a discount code through the proxy.
+      // Read at build time, like the rest of this file; adding a custom domain
+      // already requires a redeploy (docs/features/CUSTOM_BOOKING_DOMAINS.md).
+      allowedOrigins: bookingServerActionOrigins(),
     },
+  },
+  async redirects() {
+    // Card #279: the admin area lives in rihlaah-admin now.
+    return adminAreaRedirects(process.env.NEXT_PUBLIC_ADMIN_URL);
   },
   async headers() {
     return [
@@ -37,25 +83,33 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
           },
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https://*.supabase.co",
-              "font-src 'self' data:",
-              `connect-src 'self' https://*.supabase.co wss://*.supabase.co${
-                isDev
-                  ? ' http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321'
-                  : ''
-              }`,
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
-          },
+          // Content-Security-Policy is NOT set here: it carries a per-request
+          // nonce and is built in src/proxy.ts. headers() can only emit one
+          // fixed value for every response, which is what forced 'unsafe-inline'
+          // (ZAP alert 10055). Static assets under /_next/static are outside the
+          // middleware matcher and get no CSP, which is correct — a policy on a
+          // subresource governs nothing, and ZAP only inspects HTML responses.
+          // ZAP baseline rule 90004: opt every document into cross-origin
+          // isolation. `same-origin` COOP is safe here because the only
+          // `window.open` callers open same-origin blob: URLs, which stay in
+          // the same browsing-context group. COEP `credentialless` (accepted by
+          // ZAP next to `require-corp`) is deliberate: Supabase storage images
+          // and the GA/GTM scripts carry no Cross-Origin-Resource-Policy, so
+          // `require-corp` would block them while `credentialless` merely
+          // strips credentials from those no-cors loads.
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
         ],
+      },
+      {
+        // ZAP baseline rule 10098: Vercel serves prerendered pages and
+        // /_next/static output with `Access-Control-Allow-Origin: *`. Nothing
+        // reads this app cross-origin (the partner proxies forward /_next on
+        // their own host), and `headers()` can only set a header, not remove
+        // it, so pin it to the requesting host instead of the wildcard.
+        source: '/:path*',
+        has: [{ type: 'host', value: '(?<host>.*)' }],
+        headers: [{ key: 'Access-Control-Allow-Origin', value: 'https://:host' }],
       },
     ];
   },

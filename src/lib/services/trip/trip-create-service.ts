@@ -1,7 +1,8 @@
+import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -52,7 +53,7 @@ async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDe
     .from('trip_settings')
     .select('*')
     .eq('organization_id', organizationId)
-    .single();
+    .maybeSingle();
 
   if (!error && settings) {
     return {
@@ -66,7 +67,7 @@ async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDe
     };
   }
 
-  if (error?.code === 'PGRST116') {
+  if (!error) {
     return createDefaultTripSettings(organizationId);
   }
 
@@ -107,20 +108,19 @@ async function createDefaultTripSettings(organizationId: string): Promise<TripDe
 async function checkTripLimitForOrganization(
   organizationId: string,
 ): Promise<TripLimitError | null> {
-  const { count, error: countError } = await getSupabaseAdmin()
+  const { data: organizationTrips, error: countError } = await getSupabaseAdmin()
     .from('trips')
-    .select('id', { count: 'exact', head: true })
-    .eq('organization_id', organizationId)
-    .in('status', ['on_trip', 'planned']);
+    .select('start_date, end_date')
+    .eq('organization_id', organizationId);
 
   if (countError) {
     return null;
   }
 
-  const activeTripsCount = count ?? 0;
+  const activeTripsCount = countNonArchivedTrips(organizationTrips ?? []);
 
   try {
-    const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
+    const limits = await subscriptionPlanService.getLimitsForOrganizationAdmin(organizationId);
 
     if (!limits) {
       return {
@@ -187,6 +187,32 @@ async function insertTripWithRetry(
   throw new Error('Failed to create trip after multiple attempts');
 }
 
+const CREATOR_COLUMN_NAMES = ['created_by_auth_user_id', 'created_on_behalf_by_admin'];
+
+// Postgres 42703 / PostgREST PGRST204: the creator columns are not deployed yet.
+function isMissingCreatorColumnError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : '';
+  return CREATOR_COLUMN_NAMES.some((column) => message.includes(column));
+}
+
+// The creator columns land with a backend migration. Until it is deployed the
+// insert falls back to the old shape so trip creation keeps working.
+async function insertTripWithCreator(
+  tripData: Record<string, unknown>,
+  creatorColumns: Record<string, unknown>,
+  initialTripCode: string,
+): Promise<Trip> {
+  try {
+    return await insertTripWithRetry({ ...tripData, ...creatorColumns }, initialTripCode);
+  } catch (error: unknown) {
+    if (!isMissingCreatorColumnError(error)) {
+      throw error;
+    }
+    console.error('[trip-create] creator columns missing, inserting without them');
+    return insertTripWithRetry(tripData, initialTripCode);
+  }
+}
+
 export async function createTrip(params: {
   authHeader: string | null;
   organizationId: string;
@@ -194,7 +220,7 @@ export async function createTrip(params: {
 }): Promise<CreateTripResult> {
   const { authHeader, organizationId, formData } = params;
 
-  const authResult = await guardOrganizerOrAdmin(authHeader);
+  const authResult = await guardOrganizer(authHeader);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }
@@ -234,6 +260,10 @@ export async function createTrip(params: {
     updated_at: new Date().toISOString(),
   };
 
-  const trip = await insertTripWithRetry(tripData, formData.trip_code);
+  const creatorColumns = {
+    created_by_auth_user_id: authResult.user.authUserId,
+    created_on_behalf_by_admin: authResult.user.actingAsAdmin === true,
+  };
+  const trip = await insertTripWithCreator(tripData, creatorColumns, formData.trip_code);
   return { trip };
 }

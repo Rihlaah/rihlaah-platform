@@ -1,4 +1,5 @@
 import {
+  assertValidUploadFile,
   buildDocumentFileName,
   buildFileName,
   cleanupOldFile,
@@ -7,7 +8,6 @@ import {
   IMAGE_TYPES,
   TEN_MB,
   uploadFileToStorage,
-  validateUploadFile,
 } from '@/lib/services/upload/file-upload-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -74,10 +74,7 @@ async function cleanupStorageOnError(bucketName: string, filePath: string): Prom
 export async function uploadPilgrimPhoto(params: PilgrimPhotoUploadParams): Promise<UploadResult> {
   const { pilgrimId, file, skipCleanup } = params;
 
-  const validationError = validateUploadFile(file, PILGRIM_PHOTO_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, PILGRIM_PHOTO_VALIDATION);
 
   if (!skipCleanup) {
     const existingPhotoUrl = await fetchPilgrimPhotoUrl(pilgrimId);
@@ -128,6 +125,10 @@ async function insertPilgrimDocumentRecord(params: InsertPilgrimDocumentParams) 
     throw new Error(error.message);
   }
 
+  if (!data) {
+    throw new Error('Failed to persist pilgrim document record');
+  }
+
   return data;
 }
 
@@ -136,10 +137,7 @@ export async function uploadPilgrimDocument(
 ): Promise<{ result: UploadResult; document: unknown }> {
   const { pilgrimId, documentName, documentType, file } = params;
 
-  const validationError = validateUploadFile(file, PILGRIM_DOCUMENT_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, PILGRIM_DOCUMENT_VALIDATION);
 
   const fileName = buildDocumentFileName(pilgrimId, documentName, file.name);
   const result = await uploadFileToStorage(file, {
@@ -206,10 +204,7 @@ export async function overwritePilgrimDocument(
 ): Promise<{ result: UploadResult; document: unknown }> {
   const { documentId, file } = params;
 
-  const validationError = validateUploadFile(file, PILGRIM_DOCUMENT_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, PILGRIM_DOCUMENT_VALIDATION);
 
   const existingDocument = await fetchPilgrimDocumentById(documentId);
   const fileName = buildDocumentFileName(

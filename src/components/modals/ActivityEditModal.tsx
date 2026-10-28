@@ -14,11 +14,10 @@ dayjs.locale('nl');
 interface Activity {
   id: string;
   trip_id: string;
-  datum: string;
-  tijd: string;
+  date: string;
+  time: string;
   name: string;
   description: string;
-  remarks?: string;
   is_manual?: boolean;
   activity_type?: string;
   deadline_time?: string | null;
@@ -37,6 +36,7 @@ interface ActivityEditModalProps {
   onCreate?: (newActivity: Omit<Activity, 'id'>) => void;
   isCreateMode?: boolean;
   selectedDate?: string;
+  tripId?: string;
 }
 
 const ACTIVITY_TYPES = [
@@ -49,17 +49,61 @@ const ACTIVITY_TYPES = [
 
 const REACTIE_TYPES = [
   { value: 'no_response', label: 'Geen reactie vereist' },
+  { value: 'mark_read', label: 'Markeren als gelezen' },
   { value: 'mark_done', label: 'Markeren als gedaan' },
-  { value: 'photo_upload', label: 'Foto uploaden' },
+  { value: 'confirm_presence', label: 'Aanwezigheid bevestigen' },
+  { value: 'participation_choice', label: 'Deelnamekeuze' },
 ];
 
-const DOELGROEP_OPTIONS = [
-  { value: 'all', label: 'All pilgrims' },
-  { value: 'group_1', label: 'Groep 1' },
-  { value: 'group_2', label: 'Groep 2' },
+interface DoelgroepOption {
+  value: string;
+  label: string;
+}
+
+const BASE_DOELGROEP_OPTIONS: DoelgroepOption[] = [
+  { value: 'all', label: 'Alle pelgrims' },
   { value: 'men', label: 'Mannen' },
   { value: 'women', label: 'Vrouwen' },
+  { value: 'extra_care', label: 'Extra begeleiding' },
 ];
+
+function buildDoelgroepOptions(groups: { id: string; group_name: string }[]): DoelgroepOption[] {
+  const options = [...BASE_DOELGROEP_OPTIONS];
+  for (const group of groups) {
+    options.push(
+      { value: `group:${group.id}`, label: group.group_name },
+      { value: `men_group:${group.id}`, label: `Mannen ${group.group_name}` },
+      { value: `women_group:${group.id}`, label: `Vrouwen ${group.group_name}` },
+    );
+  }
+  return options;
+}
+
+function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
+  const [options, setOptions] = useState<DoelgroepOption[]>(BASE_DOELGROEP_OPTIONS);
+
+  useEffect(() => {
+    if (!tripId) {
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/trips/${tripId}/groups`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { groups?: { id: string; group_name: string }[] } | null) => {
+        if (!cancelled && data) {
+          setOptions(buildDoelgroepOptions(data.groups ?? []));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId]);
+
+  return options;
+}
 
 const DEFAULT_FORM_DATA = {
   activiteitstype: 'Actie',
@@ -67,7 +111,6 @@ const DEFAULT_FORM_DATA = {
   starttijd: '',
   titel: '',
   description: '',
-  remarks: '',
   deadline: '',
   verzendNotificatie: false,
   toonInSchema: true,
@@ -89,11 +132,10 @@ const CHECKBOX_CLASS =
 function buildFormDataFromActivity(activity: Activity): FormData {
   return {
     activiteitstype: activity.activity_type || 'Actie',
-    datum: activity.datum,
-    starttijd: activity.tijd.substring(0, 5),
+    datum: activity.date,
+    starttijd: activity.time.substring(0, 5),
     titel: activity.name,
     description: activity.description,
-    remarks: activity.remarks || '',
     deadline: activity.deadline_time || '',
     verzendNotificatie: activity.send_notification || false,
     toonInSchema: activity.show_in_schedule !== false,
@@ -108,11 +150,10 @@ function buildCreateActivityPayload(
 ): Omit<Activity, 'id'> {
   return {
     trip_id: existingActivity?.trip_id || '',
-    datum: formData.datum,
-    tijd: formData.starttijd,
+    date: formData.datum,
+    time: formData.starttijd,
     name: formData.titel,
     description: formData.description,
-    remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
@@ -126,11 +167,10 @@ function buildCreateActivityPayload(
 function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Activity {
   return {
     ...activity,
-    datum: formData.datum,
-    tijd: formData.starttijd,
+    date: formData.datum,
+    time: formData.starttijd,
     name: formData.titel,
     description: formData.description,
-    remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
@@ -178,8 +218,8 @@ function useActivitySaveHandlers({
     try {
       await performSave({ formData, activity, isCreateMode, onSave, onCreate });
       onClose();
-    } catch (error) {
-      console.error('Error saving activity:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setIsLoading(false);
     }
@@ -193,8 +233,8 @@ function useActivitySaveHandlers({
     try {
       await onDelete(activity.id);
       onClose();
-    } catch (error) {
-      console.error('Error deleting activity:', error);
+    } catch {
+      // intentionally ignored
     } finally {
       setIsDeleting(false);
     }
@@ -244,6 +284,7 @@ interface ActivityModalLayoutProps {
   formData: FormData;
   isLoading: boolean;
   isDeleting: boolean;
+  doelgroepOptions: DoelgroepOption[];
   onInputChange: FieldChangeHandler;
   onSave: () => void;
   onDelete: () => void;
@@ -257,6 +298,7 @@ function ActivityModalLayout({
   formData,
   isLoading,
   isDeleting,
+  doelgroepOptions,
   onInputChange,
   onSave,
   onDelete,
@@ -273,7 +315,11 @@ function ActivityModalLayout({
       titleAlign="left"
     >
       <p className="-mt-6 mb-6 text-left text-gray-600">{formatDateInDutch(displayDate)}</p>
-      <ActivityFormFields formData={formData} onInputChange={onInputChange} />
+      <ActivityFormFields
+        formData={formData}
+        doelgroepOptions={doelgroepOptions}
+        onInputChange={onInputChange}
+      />
       <ActivityFormActions
         isCreateMode={isCreateMode}
         isLoading={isLoading}
@@ -433,12 +479,14 @@ function ActivitySendMethodRow({
 interface ReactieAndDoelgroepRowProps {
   typeReactie: string;
   target_group: string;
+  doelgroepOptions: DoelgroepOption[];
   onInputChange: FieldChangeHandler;
 }
 
 function ActivityReactieAndDoelgroepRow({
   typeReactie,
   target_group,
+  doelgroepOptions,
   onInputChange,
 }: ReactieAndDoelgroepRowProps) {
   return (
@@ -466,7 +514,7 @@ function ActivityReactieAndDoelgroepRow({
           className={INPUT_CLASS}
           title="Doelgroep"
         >
-          {DOELGROEP_OPTIONS.map((option) => (
+          {doelgroepOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -479,43 +527,35 @@ function ActivityReactieAndDoelgroepRow({
 
 interface DescriptionRowProps {
   description: string;
-  remarks: string;
   onInputChange: FieldChangeHandler;
 }
 
-function ActivityDescriptionRow({ description, remarks, onInputChange }: DescriptionRowProps) {
+function ActivityDescriptionRow({ description, onInputChange }: DescriptionRowProps) {
   return (
-    <div className="grid grid-cols-2 items-start gap-6">
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
-        <textarea
-          value={description}
-          onChange={(e) => onInputChange('description', e.target.value)}
-          rows={4}
-          className={TEXTAREA_CLASS}
-          title="Omschrijving"
-        />
-      </div>
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Opmerkingen</label>
-        <textarea
-          value={remarks}
-          onChange={(e) => onInputChange('remarks', e.target.value)}
-          rows={4}
-          placeholder="Extra informatie / remarks voor de pelgrims"
-          className={TEXTAREA_CLASS}
-        />
-      </div>
+    <div>
+      <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
+      <textarea
+        value={description}
+        onChange={(e) => onInputChange('description', e.target.value)}
+        rows={4}
+        className={TEXTAREA_CLASS}
+        title="Omschrijving"
+      />
     </div>
   );
 }
 
 interface ActivityFormFieldsProps {
   formData: FormData;
+  doelgroepOptions: DoelgroepOption[];
   onInputChange: FieldChangeHandler;
 }
 
-function ActivityFormFields({ formData, onInputChange }: ActivityFormFieldsProps) {
+function ActivityFormFields({
+  formData,
+  doelgroepOptions,
+  onInputChange,
+}: ActivityFormFieldsProps) {
   return (
     <div className="space-y-6">
       <ActivityCategoryAndTitleRow
@@ -537,13 +577,10 @@ function ActivityFormFields({ formData, onInputChange }: ActivityFormFieldsProps
       <ActivityReactieAndDoelgroepRow
         typeReactie={formData.typeReactie}
         target_group={formData.target_group}
+        doelgroepOptions={doelgroepOptions}
         onInputChange={onInputChange}
       />
-      <ActivityDescriptionRow
-        description={formData.description}
-        remarks={formData.remarks}
-        onInputChange={onInputChange}
-      />
+      <ActivityDescriptionRow description={formData.description} onInputChange={onInputChange} />
     </div>
   );
 }
@@ -610,8 +647,11 @@ export default function ActivityEditModal({
   onCreate,
   isCreateMode = false,
   selectedDate,
+  tripId,
 }: ActivityEditModalProps) {
   const { formData, setFormData, handleInputChange } = useActivityFormState();
+  const resolvedTripId = tripId ?? activity?.trip_id;
+  const doelgroepOptions = useDoelgroepOptions(resolvedTripId);
 
   useEffect(() => {
     if (isCreateMode) {
@@ -635,7 +675,7 @@ export default function ActivityEditModal({
     return null;
   }
 
-  const displayDate = resolveDisplayDate(isCreateMode, selectedDate, activity?.datum);
+  const displayDate = resolveDisplayDate(isCreateMode, selectedDate, activity?.date);
 
   return (
     <ActivityModalLayout
@@ -645,6 +685,7 @@ export default function ActivityEditModal({
       formData={formData}
       isLoading={isLoading}
       isDeleting={isDeleting}
+      doelgroepOptions={doelgroepOptions}
       onInputChange={handleInputChange}
       onSave={handleSave}
       onDelete={handleDelete}

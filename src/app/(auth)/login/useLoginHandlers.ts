@@ -2,8 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { resolveSafeNextPath } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
+import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
@@ -30,11 +33,28 @@ function extractUserRoles(userRows: { role: string | string[] }[] | null): Set<s
   return rolesSet;
 }
 
-async function validateWebAccess(userId: string): Promise<{ allowed: boolean; error?: string }> {
+interface WebAccessResult {
+  allowed: boolean;
+  error?: string;
+  /** An admin has no org rows -- route it to the org picker, not the modals. */
+  isAdmin?: boolean;
+}
+
+async function validateWebAccess(userId: string): Promise<WebAccessResult> {
   const { data: userRows } = await supabase.from('users').select('role').eq('auth_user_id', userId);
   const roles = extractUserRoles(userRows);
 
-  if (!roles.has('admin') && !roles.has('organizer')) {
+  const platformAccess = resolvePlatformAccess([...roles]);
+  if (!platformAccess.allowed) {
+    await supabase.auth.signOut();
+    return { allowed: false };
+  }
+
+  if (roles.has('admin')) {
+    return { allowed: true, isAdmin: true };
+  }
+
+  if (!roles.has('organizer')) {
     await supabase.auth.signOut();
     return {
       allowed: false,
@@ -48,15 +68,9 @@ async function validateWebAccess(userId: string): Promise<{ allowed: boolean; er
 
 function setRlsOrganization(): void {
   Promise.race([
-    supabase.rpc('set_current_organization').then(({ error: rpcError }) => {
-      if (rpcError) {
-        console.error('Error setting current organization:', rpcError);
-      }
-    }),
+    supabase.rpc('set_current_organization').then(({ error: _rpcError }) => {}),
     new Promise((resolve) => setTimeout(resolve, 2000)),
-  ]).catch((rpcException) => {
-    console.error('RPC execution failed or timed out:', rpcException);
-  });
+  ]).catch((_rpcException) => {});
 }
 
 async function fetchUserForOrganization(
@@ -79,15 +93,14 @@ async function fetchUserForOrganization(
 function checkUserRoles(dbUserRole: string | string[]): {
   shouldShowRoleModal: boolean;
   roleToUse: string | undefined;
-  nonAdminRoles: string[];
+  webRoles: string[];
 } {
   const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
-  const nonAdminRoles = roles.filter((role) => role !== 'admin');
-  if (nonAdminRoles.length > 1) {
-    return { shouldShowRoleModal: true, roleToUse: undefined, nonAdminRoles };
+  const webRoles = filterWebAccessibleRoles(roles);
+  if (webRoles.length > 1) {
+    return { shouldShowRoleModal: true, roleToUse: undefined, webRoles };
   }
-  const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0];
-  return { shouldShowRoleModal: false, roleToUse, nonAdminRoles };
+  return { shouldShowRoleModal: false, roleToUse: webRoles[0], webRoles };
 }
 
 interface ResolveOrganizationOptions {
@@ -118,7 +131,7 @@ async function resolveUserForOrganization({
       ...prev,
       authUserId: userId,
       selectedOrganizationId: organizationId,
-      userRoles: roleCheck.nonAdminRoles,
+      userRoles: roleCheck.webRoles,
       showRoleModal: true,
       loading: false,
     }));
@@ -199,7 +212,7 @@ async function applyOrganizationSelection(options: ResolveOrganizationOptions) {
     setState((prev) => ({
       ...prev,
       selectedOrganizationId: organizationId,
-      userRoles: roleCheck.nonAdminRoles,
+      userRoles: roleCheck.webRoles,
       showRoleModal: true,
       loading: false,
     }));
@@ -217,6 +230,10 @@ export interface LoginHandlers {
   handleRoleClose: () => void;
 }
 
+function readPostLoginPath(): string {
+  return resolveSafeNextPath(new URLSearchParams(window.location.search).get('next'));
+}
+
 function useCompleteLogin(): CompleteLoginFn {
   const router = useRouter();
   return async (roleToUse?: string) => {
@@ -224,7 +241,7 @@ function useCompleteLogin(): CompleteLoginFn {
       setCurrentRole(roleToUse);
     }
     await updateLastLogin();
-    router.push('/dashboard');
+    router.push(readPostLoginPath());
   };
 }
 
@@ -245,7 +262,7 @@ function useModalHandlers(
         setState,
         completeLogin,
       });
-    } catch (_error) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR, showOrganizationModal: true }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
@@ -259,7 +276,7 @@ function useModalHandlers(
     setState((prev) => ({ ...prev, showRoleModal: false, loading: true }));
     try {
       await completeLogin(role);
-    } catch (_error) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR, showRoleModal: true }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
@@ -284,6 +301,7 @@ function useModalHandlers(
 
 export function useLoginHandlers(state: LoginState, setState: StateUpdater): LoginHandlers {
   const completeLogin = useCompleteLogin();
+  const router = useRouter();
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -305,9 +323,13 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
         setState((prev) => ({ ...prev, error: accessResult.error || '' }));
         return;
       }
+      if (accessResult.isAdmin) {
+        router.push(ADMIN_ORG_PICKER_PATH);
+        return;
+      }
       setRlsOrganization();
       await processUserOrganizations(data.user.id, setState, completeLogin);
-    } catch (_err) {
+    } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));

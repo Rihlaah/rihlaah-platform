@@ -73,7 +73,6 @@ async function fetchBookingsForCode(params: {
     .order('created_at', { ascending: false });
 
   if (error) {
-    console.error('[getBookingsByDiscountCode] Error fetching bookings:', error);
     return { success: false, error: `Database error: ${error.message}` };
   }
 
@@ -85,7 +84,7 @@ export async function getBookingsByDiscountCode(
   organizationId: string,
 ): Promise<GetBookingsByDiscountCodeResult> {
   try {
-    const organizer = await getAuthenticatedOrganizer();
+    const organizer = await getAuthenticatedOrganizer(organizationId);
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }
@@ -104,7 +103,6 @@ export async function getBookingsByDiscountCode(
 
     return fetchBookingsForCode({ discountCodeId, organizationId });
   } catch (error: unknown) {
-    console.error('[getBookingsByDiscountCode] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, error: message };

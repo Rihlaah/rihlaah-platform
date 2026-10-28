@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import { Column, Link, Row, Section, Text } from '@react-email/components';
 
+import { calculateTimeUntilTrip } from '@/lib/email/time-until-trip';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -16,6 +18,7 @@ interface PaymentReminderEmailProps {
   bookingNumber: string;
   tripName: string;
   startDate: string;
+  startDateIso?: string;
 
   // Financial
   outstandingBalance: string; // Already formatted as currency string
@@ -29,46 +32,6 @@ interface PaymentReminderEmailProps {
   // Branding
   branding: EmailBranding;
 }
-
-// ============================================
-// Helper Functions
-// ============================================
-
-const calculateDaysDifference = (startDateString: string): number => {
-  const tripDate = new Date(startDateString);
-  const today = new Date();
-
-  today.setHours(0, 0, 0, 0);
-  tripDate.setHours(0, 0, 0, 0);
-
-  const diffTime = tripDate.getTime() - today.getTime();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-};
-
-const formatDaysAsTimeLabel = (diffDays: number): string => {
-  if (diffDays < 0) {
-    return 'binnenkort';
-  }
-  if (diffDays === 1) {
-    return '1 dag';
-  }
-  if (diffDays < 14) {
-    return `${diffDays} dagen`;
-  }
-
-  const weeks = Math.round(diffDays / 7);
-  return weeks === 1 ? '1 week' : `${weeks} weken`;
-};
-
-const calculateTimeUntilTrip = (startDateString: string): string => {
-  try {
-    const diffDays = calculateDaysDifference(startDateString);
-    return formatDaysAsTimeLabel(diffDays);
-  } catch (error) {
-    console.error('Error calculating time until trip:', error);
-    return 'binnenkort';
-  }
-};
 
 // ============================================
 // Sub-components
@@ -104,11 +67,7 @@ const PaymentInstructions = ({
       Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
     </Text>
     {paymentLink ? (
-      <Text style={styles.paragraph}>
-        Je hebt eerder een betaallink per mail ontvangen, gebruik deze link om te betalen. Mocht je
-        de betaallink kwijt zijn of liever contant willen betalen, neem dan contact met ons op om de
-        de betaling in orde te maken.
-      </Text>
+      <Text style={styles.paragraph}>Klik op de knop hieronder om direct te betalen.</Text>
     ) : (
       <Text style={styles.paragraph}>Neem contact met ons op om de betaling in orde te maken.</Text>
     )}
@@ -146,16 +105,22 @@ export const PaymentReminderEmail = ({
   bookingNumber,
   tripName,
   startDate,
+  startDateIso,
   outstandingBalance,
   paymentLink,
   deadline = '48 uur',
   branding,
 }: PaymentReminderEmailProps) => {
-  const timeUntilTrip = calculateTimeUntilTrip(startDate);
+  const timeUntilTrip = calculateTimeUntilTrip(startDateIso ?? startDate);
   const previewText = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
 
   return (
-    <EmailLayout previewText={previewText} headerTitle="Betalingsherinnering" branding={branding}>
+    <EmailLayout
+      previewText={previewText}
+      headerTitle="Betalingsherinnering"
+      branding={branding}
+      cta={paymentLink ? { text: 'Betaal nu', link: paymentLink } : undefined}
+    >
       <Section style={styles.section}>
         <Text style={styles.greeting}>Beste {customerName},</Text>
         <Text style={styles.paragraph}>

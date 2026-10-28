@@ -21,6 +21,7 @@ const structureConfig = [
       '.github/**',
       '.husky/**',
       '.lhci/**',
+      '.zap/**',
       '.vscode/**',
       'supabase/**',
       '**/*.keep',

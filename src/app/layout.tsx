@@ -1,38 +1,60 @@
 import './globals.css';
 
 import { Geist, Geist_Mono } from 'next/font/google';
+import { connection } from 'next/server';
 
 import { Toaster } from 'sonner';
+
+import Providers from './providers';
 
 import type { Metadata } from 'next';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
   subsets: ['latin'],
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+  preload: false,
 });
+
+// Vercel sets VERCEL_ENV=production only for the promoted app.rihlaah.com
+// deployment. Develop and staging land as preview deployments, so they — and
+// local dev — get the TESTING mark, which makes the environment obvious from
+// the browser tab alone.
+const brandIcon =
+  process.env.VERCEL_ENV === 'production'
+    ? '/logos/rihlaah-icon.png'
+    : '/logos/rihlaah-icon-testing.png';
 
 export const metadata: Metadata = {
   title: 'Rihlaah',
   description: 'Your Rihlah, Guided with Sakinah',
   icons: {
-    icon: '/logos/r-logo.png?v=2',
+    icon: brandIcon,
+    shortcut: brandIcon,
+    apple: brandIcon,
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Opts every route into dynamic rendering, which the nonce-based CSP in
+  // src/proxy.ts requires. A prerendered page is built without a request,
+  // so its inline scripts would carry no nonce and the per-request policy would
+  // block them — a blank page instead of a hydrated one.
+  await connection();
+
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        {children}
+        <Providers>{children}</Providers>
         <Toaster
           position="bottom-center"
           visibleToasts={1}

@@ -56,14 +56,13 @@ async function resolveAndApplySingleRole(userId: string): Promise<boolean> {
     return false;
   }
 
-  const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
   const nonAdminRoles = extractNonAdminRoles(userData);
 
   if (nonAdminRoles.length > 1) {
     return false;
   }
 
-  const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0];
+  const roleToUse = nonAdminRoles[0];
   if (roleToUse) {
     setCurrentRole(roleToUse);
   }
@@ -158,8 +157,8 @@ function useInitialUserData(setters: UserDataSetters): void {
           return;
         }
         await loadUserRoles(user.id, setters);
-      } catch (error) {
-        console.error('Error fetching user organizations/roles:', error);
+      } catch {
+        // intentionally ignored
       }
     };
     fetchUserData();
@@ -180,7 +179,7 @@ interface RoleSelectionContext {
 
 async function signOutAndRedirectToLogin(router: ReturnType<typeof useRouter>): Promise<void> {
   await supabase.auth.signOut();
-  router.push('/login');
+  router.replace('/login');
 }
 
 async function applyRoleSelection(context: RoleSelectionContext): Promise<void> {
@@ -267,8 +266,8 @@ function createPilgrimOrganizationHandler(params: {
         setUserRoles: params.setUserRoles,
         setShowRoleModal: params.setShowRoleModal,
       });
-    } catch (error) {
-      console.error('Error switching organization:', error);
+    } catch {
+      // intentionally ignored
     }
   };
 }
@@ -284,8 +283,8 @@ function createPilgrimRoleHandler(
     }
     try {
       await applyRoleSelection({ role, setShowRoleModal, router });
-    } catch (error) {
-      console.error('Error switching role:', error);
+    } catch {
+      // intentionally ignored
     }
   };
 }

@@ -5,8 +5,37 @@ import {
   deleteGuideDocument,
   DocumentNotFoundError,
 } from '@/lib/services/guide/guide-document-service';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { NextRequest } from 'next/server';
+
+async function resolveDocumentGuideId(documentId: string): Promise<string> {
+  const { data } = await getSupabaseAdmin()
+    .from('guide_documents')
+    .select('guide_id')
+    .eq('id', documentId)
+    .maybeSingle();
+
+  if (!data) {
+    throw new DocumentNotFoundError(documentId);
+  }
+  return data.guide_id;
+}
+
+async function assertDocumentOrgAccess(documentId: string): Promise<void> {
+  const guideId = await resolveDocumentGuideId(documentId);
+  const { data: guide } = await getSupabaseAdmin()
+    .from('guides')
+    .select('organization_id')
+    .eq('id', guideId)
+    .maybeSingle();
+
+  if (!guide || !guide.organization_id) {
+    throw new DocumentNotFoundError(documentId);
+  }
+  await assertOrgMembership(guide.organization_id);
+}
 
 export async function DELETE(
   req: NextRequest,
@@ -19,6 +48,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Document ID is required' }, { status: 400 });
     }
 
+    await assertDocumentOrgAccess(documentId);
     await deleteGuideDocument(documentId);
 
     return NextResponse.json({ success: true });
@@ -28,6 +58,9 @@ export async function DELETE(
         error: error,
         context: 'guides-documents-delete',
       });
+    }
+    if (error instanceof OrgAccessError) {
+      return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'guides-documents-delete' });
   }

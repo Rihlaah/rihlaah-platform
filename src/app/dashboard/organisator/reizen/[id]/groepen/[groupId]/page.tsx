@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { groupService, guideService, tripService, userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
+import { guideService } from '@/lib/database';
+import { hasRole } from '@/lib/helpers/role-utils';
+import { reportRepositoryError } from '@/lib/observability/report-error';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -14,8 +15,19 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import EditButton from '@/components/ui/EditButton';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useAssignPilgrimToGroup,
+  useDeleteGroup,
+  useGroupsByTrip,
+  useMovePilgrimToGroup,
+  useRemovePilgrimFromGroup,
+  useUpdateGroup,
+} from '@/hooks/queries/useGroups';
+import { useTrip, useTripDetails } from '@/hooks/queries/useTrips';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
-import type { Group, Guide, Pilgrim, Trip, User } from '@/lib/types';
+import type { Group, Guide, Pilgrim, Trip } from '@/lib/types';
 
 // ---------------------------------------------------------------------------
 // Early-return page states
@@ -606,10 +618,8 @@ export default function GroupDetailPage() {
   const tripId = params.id as string;
   const groupId = params.groupId as string;
 
-  const [user, setUser] = useState<User | null>(null);
-  const [group, setGroup] = useState<Group | null>(null);
-  const [pilgrims, setPilgrims] = useState<Pilgrim[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: user, isPending: userPending } = useCurrentUser();
+
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<'first_name' | 'last_name'>('first_name');
@@ -619,15 +629,12 @@ export default function GroupDetailPage() {
   const [editGroupName, setEditGroupName] = useState('');
   const [editGuideId, setEditGuideId] = useState<string | null>(null);
   const [availableGuides, setAvailableGuides] = useState<Guide[]>([]);
-  const [availableGroups, setAvailableGroups] = useState<Group[]>([]);
-  const [trip, setTrip] = useState<Trip | null>(null);
 
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null);
   const [movingPilgrim, setMovingPilgrim] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [showAddPilgrimModal, setShowAddPilgrimModal] = useState(false);
-  const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null);
   const [showRemoveConfirmModal, setShowRemoveConfirmModal] = useState(false);
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null);
@@ -635,92 +642,92 @@ export default function GroupDetailPage() {
   const [deletingGroup, setDeletingGroup] = useState(false);
 
   // ---------------------------------------------------------------------------
+  // Data (queries enabled once the user is authenticated)
+  // ---------------------------------------------------------------------------
+
+  // getByTripId and getById share GROUP_PILGRIM_DETAIL_QUERY, so the trip's
+  // groups carry full pilgrim/guide data. One query backs both the current group
+  // and the available-groups dropdown; every pilgrim assign/remove/move
+  // invalidates groups.byTrip, so the group and its pilgrims stay fresh (the
+  // groups.detail key that useGroup would use is *not* invalidated by those).
+  const authedTripId = user ? tripId : '';
+  const groupsQuery = useGroupsByTrip(authedTripId);
+  const tripQuery = useTrip(authedTripId);
+  const tripDetailsQuery = useTripDetails(authedTripId);
+
+  const availableGroups = useMemo(() => groupsQuery.data ?? [], [groupsQuery.data]);
+  const group = useMemo(
+    () => availableGroups.find((candidate) => candidate.id === groupId) ?? null,
+    [availableGroups, groupId],
+  );
+  const pilgrims = useMemo(() => group?.pilgrims ?? [], [group]);
+  const trip = tripQuery.data ?? null;
+
+  const loading = userPending || groupsQuery.isPending;
+  const pageError = useMemo(() => {
+    if (error) {
+      return error;
+    }
+    if (groupsQuery.error) {
+      return 'Er is een fout opgetreden bij het laden van de groep';
+    }
+    return null;
+  }, [error, groupsQuery.error]);
+
+  // Pelgrims not yet assigned to any group in this trip. Derived from the trip
+  // detail (all pilgrims) minus the trip's group members; both queries invalidate
+  // on assign/remove/move, so this list refreshes without a manual reload.
+  const availablePilgrims = useMemo(() => {
+    const assignedPilgrimIds = new Set<string>();
+    availableGroups.forEach((grp) => {
+      grp.pilgrims?.forEach((pilgrim: Pilgrim) => assignedPilgrimIds.add(pilgrim.id));
+    });
+    return (tripDetailsQuery.data?.pilgrims ?? []).filter(
+      (pilgrim: Pilgrim) => !assignedPilgrimIds.has(pilgrim.id),
+    );
+  }, [availableGroups, tripDetailsQuery.data]);
+
+  const updateGroup = useUpdateGroup(tripId);
+  const deleteGroup = useDeleteGroup(tripId);
+  const assignPilgrim = useAssignPilgrimToGroup(tripId);
+  const removePilgrim = useRemovePilgrimFromGroup(tripId);
+  const movePilgrim = useMovePilgrimToGroup(tripId);
+
+  // ---------------------------------------------------------------------------
   // Auth
   // ---------------------------------------------------------------------------
 
+  useDashboardGuard(hasRole(user?.role, 'organizer'));
+
+  // Guide dropdown options: no matching query hook (useGuides returns an
+  // enriched, differently-shaped projection), so keep the plain read.
+  const organizationId = user?.organization_id;
   useEffect(() => {
-    const authenticateUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
+    if (!organizationId) {
+      return;
+    }
+    let active = true;
+    guideService
+      .getByOrganizationId(organizationId)
+      .then((guides) => {
+        if (active) {
+          setAvailableGuides(guides);
         }
-        const userData = await userService.getById(authUser.id);
-        const { hasRole } = await import('@/lib/helpers/role-utils');
-        if (!userData || !hasRole(userData.role, 'organizer')) {
-          router.push('/login');
-          return;
-        }
-        setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
     };
-    authenticateUser();
-  }, [router]);
+  }, [organizationId]);
 
-  // ---------------------------------------------------------------------------
-  // Data loading
-  // ---------------------------------------------------------------------------
-
-  const loadGroup = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const groupData = await groupService.getById(groupId);
-      setGroup(groupData);
-      setPilgrims(groupData.pilgrims || []);
-      setEditGroupName(groupData.group_name);
-      setEditGuideId(groupData.guide_id || null);
-    } catch (err: unknown) {
-      console.error('Error loading group:', err);
-      setError('Er is een fout opgetreden bij het laden van de groep');
-    } finally {
-      setLoading(false);
-    }
-  }, [groupId]);
-
-  const loadAvailablePilgrims = useCallback(async () => {
-    try {
-      const tripData = await tripService.getWithDetails(tripId);
-      const allPilgrims = tripData.pilgrims || [];
-      const groups = await groupService.getByTripId(tripId);
-      const assignedPilgrimIds = new Set<string>();
-      groups.forEach((grp) => {
-        grp.pilgrims?.forEach((pilgrim: Pilgrim) => assignedPilgrimIds.add(pilgrim.id));
-      });
-      setAvailablePilgrims(allPilgrims.filter((pilgrim) => !assignedPilgrimIds.has(pilgrim.id)));
-    } catch (err: unknown) {
-      console.error('Error loading available pilgrims:', err);
-    }
-  }, [tripId]);
-
-  const loadTripData = useCallback(async () => {
-    try {
-      const tripData = await tripService.getById(tripId);
-      setTrip(tripData);
-      if (user?.organization_id) {
-        const guides = await guideService.getByOrganizationId(user.organization_id);
-        setAvailableGuides(guides);
-      }
-      const groups = await groupService.getByTripId(tripId);
-      setAvailableGroups(groups);
-      await loadAvailablePilgrims();
-    } catch (err: unknown) {
-      console.error('Error loading trip data:', err);
-    }
-  }, [tripId, user?.organization_id, loadAvailablePilgrims]);
-
+  // Seed the editable fields from the loaded group while not editing, so opening
+  // the editor shows current values (mirrors the old loadGroup seeding).
   useEffect(() => {
-    if (user && groupId) {
-      loadGroup();
-      loadTripData();
+    if (group && !isEditing) {
+      setEditGroupName(group.group_name);
+      setEditGuideId(group.guide_id || null);
     }
-  }, [user, groupId, loadGroup, loadTripData]);
+  }, [group, isEditing]);
 
   // ---------------------------------------------------------------------------
   // Filtering and sorting
@@ -761,16 +768,18 @@ export default function GroupDetailPage() {
     }
     try {
       setSaving(true);
-      await groupService.update(groupId, { group_name: editGroupName, guide_id: editGuideId });
-      await loadGroup();
+      await updateGroup.mutateAsync([
+        groupId,
+        { group_name: editGroupName, guide_id: editGuideId },
+      ]);
       setIsEditing(false);
-    } catch (err: unknown) {
-      console.error('Error saving group:', err);
+    } catch (err) {
+      reportRepositoryError('groepen.handleSaveChanges', err);
       setError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     } finally {
       setSaving(false);
     }
-  }, [group, trip, groupId, editGroupName, editGuideId, loadGroup]);
+  }, [group, trip, groupId, editGroupName, editGuideId, updateGroup]);
 
   const handleCancelEdit = useCallback(() => {
     setIsEditing(false);
@@ -793,17 +802,16 @@ export default function GroupDetailPage() {
     }
     try {
       setRemovingPilgrim(pilgrimToRemove.id);
-      await groupService.removePilgrim(groupId, pilgrimToRemove.id);
-      await loadGroup();
+      await removePilgrim.mutateAsync([groupId, pilgrimToRemove.id]);
       setShowRemoveConfirmModal(false);
       setPilgrimToRemove(null);
-    } catch (err: unknown) {
-      console.error('Error removing pilgrim:', err);
+    } catch (err) {
+      reportRepositoryError('groepen.handleConfirmRemovePilgrim', err);
       setError('Er is een fout opgetreden bij het verwijderen van de pelgrim');
     } finally {
       setRemovingPilgrim(null);
     }
-  }, [pilgrimToRemove, groupId, loadGroup]);
+  }, [pilgrimToRemove, groupId, removePilgrim]);
 
   const handleMovePilgrim = useCallback(
     async (pilgrimId: string, targetGroupId: string) => {
@@ -822,27 +830,26 @@ export default function GroupDetailPage() {
           );
           return;
         }
-        await groupService.movePilgrimToGroup(pilgrimId, groupId, targetGroupId);
-        await loadGroup();
-        await loadTripData();
-      } catch (err: unknown) {
-        console.error('Error moving pilgrim:', err);
+        await movePilgrim.mutateAsync([
+          { pilgrimId, fromGroupId: groupId, toGroupId: targetGroupId, tripId },
+        ]);
+      } catch (err) {
+        reportRepositoryError('groepen.handleMovePilgrim', err);
         setError('Er is een fout opgetreden bij het verplaatsen van de pelgrim');
       } finally {
         setMovingPilgrim(null);
       }
     },
-    [availableGroups, trip, groupId, loadGroup, loadTripData],
+    [availableGroups, trip, groupId, movePilgrim, tripId],
   );
 
-  const handleAddPilgrimClick = useCallback(async () => {
+  const handleAddPilgrimClick = useCallback(() => {
     if (isTripArchived(trip)) {
       setError('Pelgrims kunnen niet worden toegevoegd aan groepen van gearchiveerde reizen');
       return;
     }
-    await loadAvailablePilgrims();
     setShowAddPilgrimModal(true);
-  }, [trip, loadAvailablePilgrims]);
+  }, [trip]);
 
   const handleAddPilgrimToGroup = useCallback(
     async (pilgrimId: string) => {
@@ -853,17 +860,15 @@ export default function GroupDetailPage() {
           setError(capacityError);
           return;
         }
-        await groupService.assignPilgrim(groupId, pilgrimId);
-        await loadGroup();
-        await loadAvailablePilgrims();
-      } catch (err: unknown) {
-        console.error('Error adding pilgrim to group:', err);
+        await assignPilgrim.mutateAsync([{ groupId, pilgrimId, tripId }]);
+      } catch (err) {
+        reportRepositoryError('groepen.handleAddPilgrimToGroup', err);
         setError('Er is een fout opgetreden bij het toevoegen van de pelgrim');
       } finally {
         setAddingPilgrim(null);
       }
     },
-    [pilgrims.length, trip, groupId, loadGroup, loadAvailablePilgrims],
+    [pilgrims.length, trip, groupId, assignPilgrim, tripId],
   );
 
   // ---------------------------------------------------------------------------
@@ -877,18 +882,18 @@ export default function GroupDetailPage() {
     try {
       setDeletingGroup(true);
       for (const pilgrim of pilgrims) {
-        await groupService.removePilgrim(groupId, pilgrim.id);
+        await removePilgrim.mutateAsync([groupId, pilgrim.id]);
       }
-      await groupService.delete(groupId);
+      await deleteGroup.mutateAsync(groupId);
       router.push(`/dashboard/organisator/reizen/${tripId}`);
-    } catch (err: unknown) {
-      console.error('Error deleting group:', err);
+    } catch (err) {
+      reportRepositoryError('groepen.handleConfirmDeleteGroup', err);
       setError('Er is een fout opgetreden bij het verwijderen van de groep');
     } finally {
       setDeletingGroup(false);
       setShowDeleteGroupModal(false);
     }
-  }, [group, pilgrims, groupId, router, tripId]);
+  }, [group, pilgrims, groupId, removePilgrim, deleteGroup, router, tripId]);
 
   const handlePilgrimRowClick = useCallback(
     (pilgrim: Pilgrim) => {
@@ -912,7 +917,7 @@ export default function GroupDetailPage() {
   // Early returns
   // ---------------------------------------------------------------------------
 
-  const pageState = renderPageState(loading, error, group);
+  const pageState = renderPageState(loading, pageError, group);
   if (pageState) {
     return pageState;
   }
@@ -1000,10 +1005,7 @@ export default function GroupDetailPage() {
         availablePilgrims={availablePilgrims}
         addingPilgrim={addingPilgrim}
         onAddPilgrim={handleAddPilgrimToGroup}
-        onClose={() => {
-          setShowAddPilgrimModal(false);
-          setAvailablePilgrims([]);
-        }}
+        onClose={() => setShowAddPilgrimModal(false)}
       />
 
       <ConfirmationModal

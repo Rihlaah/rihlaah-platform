@@ -91,8 +91,27 @@ async function cleanupNoteAttachments(urls: string[]): Promise<void> {
   }
 }
 
+const NOTE_UPDATABLE_FIELDS = [
+  'note_text',
+  'contact_method',
+  'contact_reason',
+  'attachment_url',
+  'attachment_urls',
+] as const;
+
+function pickAllowedNoteFields(body: NoteUpdateBody): Record<string, unknown> {
+  const allowed: Record<string, unknown> = {};
+  for (const field of NOTE_UPDATABLE_FIELDS) {
+    if (field in body) {
+      allowed[field] = body[field];
+    }
+  }
+  return allowed;
+}
+
 function normalizeAttachmentUrls(body: NoteUpdateBody): Record<string, unknown> {
-  const updateData: Record<string, unknown> = { ...body };
+  const updateData = pickAllowedNoteFields(body);
+  updateData.updated_at = new Date().toISOString();
 
   if (updateData.attachment_urls === null) {
     updateData.attachment_urls = [];
@@ -131,7 +150,15 @@ async function fetchUpdatedNote(noteId: string): Promise<UpdatedNoteResult> {
   return { ...data, attachment_urls: attachmentUrls, user_name: userName };
 }
 
+// A null author means the note was written by a Rihlaah admin acting as
+// organizer -- no automated process writes notes, so a null user_id always
+// means that. A missing join on a non-null user_id stays "Onbekende
+// gebruiker" instead.
 function resolveUserName(note: Record<string, unknown>): string {
+  if (note.user_id === null) {
+    return 'Administrator';
+  }
+
   const defaultName = 'Onbekende gebruiker';
   const user = Array.isArray(note.user) ? note.user[0] : note.user;
 

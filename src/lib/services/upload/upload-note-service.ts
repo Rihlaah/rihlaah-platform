@@ -1,9 +1,9 @@
 import {
+  assertValidUploadFile,
   buildFileName,
   NOTE_ATTACHMENT_TYPES,
   TEN_MB,
   uploadFileToStorage,
-  validateUploadFile,
 } from '@/lib/services/upload/file-upload-service';
 
 import type { UploadResult } from '@/lib/services/upload/file-upload-service';
@@ -16,10 +16,7 @@ const NOTE_ATTACHMENT_VALIDATION = {
 };
 
 export async function uploadNoteAttachment(file: File): Promise<UploadResult> {
-  const validationError = validateUploadFile(file, NOTE_ATTACHMENT_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, NOTE_ATTACHMENT_VALIDATION);
 
   const fileName = buildFileName('note-attachment', file.name);
 

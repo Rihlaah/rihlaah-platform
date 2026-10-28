@@ -1,3 +1,4 @@
+import { reportRepositoryError } from '@/lib/observability/report-error';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
@@ -24,6 +25,25 @@ interface UpdateGroupParams {
   group_name?: string;
   guide_id?: string | null;
   max_pilgrims?: number;
+}
+
+interface AssignPilgrimParams {
+  groupId: string;
+  pilgrimId: string;
+  tripId: string;
+}
+
+interface BatchAssignPilgrimsParams {
+  groupId: string;
+  pilgrimIds: string[];
+  tripId: string;
+}
+
+interface MovePilgrimToGroupParams {
+  pilgrimId: string;
+  fromGroupId: string;
+  toGroupId: string;
+  tripId: string;
 }
 
 interface GroupWithSpace {
@@ -93,6 +113,7 @@ interface TryEntireGroupParams {
   maxPilgrims: number;
   bookingNumber: string;
   processedBookings: Set<string>;
+  tripId: string;
   useAdmin: boolean;
 }
 
@@ -103,6 +124,7 @@ interface TryCombineParams {
   processedBookings: Set<string>;
   groupsWithSpace: GroupWithSpace[];
   maxPilgrims: number;
+  tripId: string;
   useAdmin: boolean;
 }
 
@@ -308,7 +330,6 @@ async function fetchTripPilgrimsWithBookingData(
     .in('pilgrim_id', pilgrimIds);
 
   if (error) {
-    console.error('Error fetching pilgrims with booking data:', error);
     return [];
   }
 
@@ -348,8 +369,7 @@ async function fillExistingGroupsWithPilgrims(params: FillGroupsParams): Promise
     if (suitableGroup && suitableGroup.availableSpace > 0) {
       const pilgrimsToAssign = mutablePilgrims.splice(0, suitableGroup.availableSpace);
       const batchResult = await groupService.batchAssignPilgrims(
-        suitableGroup.id,
-        pilgrimsToAssign,
+        { groupId: suitableGroup.id, pilgrimIds: pilgrimsToAssign, tripId },
         useAdmin,
       );
       assignments.push(...batchResult);
@@ -381,8 +401,15 @@ async function tryAssignEntireBookingGroup(params: TryEntireGroupParams): Promis
   assignments: GroupPilgrim[];
   remainingPilgrims: string[];
 }> {
-  const { pilgrimIds, groupsWithSpace, maxPilgrims, bookingNumber, processedBookings, useAdmin } =
-    params;
+  const {
+    pilgrimIds,
+    groupsWithSpace,
+    maxPilgrims,
+    bookingNumber,
+    processedBookings,
+    tripId,
+    useAdmin,
+  } = params;
   const suitableGroup = groupsWithSpace.find((grp) => grp.availableSpace >= pilgrimIds.length);
 
   if (!suitableGroup || suitableGroup.currentSize + pilgrimIds.length > maxPilgrims) {
@@ -390,8 +417,7 @@ async function tryAssignEntireBookingGroup(params: TryEntireGroupParams): Promis
   }
 
   const batchAssignments = await groupService.batchAssignPilgrims(
-    suitableGroup.id,
-    pilgrimIds,
+    { groupId: suitableGroup.id, pilgrimIds, tripId },
     useAdmin,
   );
   suitableGroup.availableSpace -= pilgrimIds.length;
@@ -412,6 +438,7 @@ async function tryCombineWithOtherBookingGroup(params: TryCombineParams): Promis
     processedBookings,
     groupsWithSpace,
     maxPilgrims,
+    tripId,
     useAdmin,
   } = params;
 
@@ -432,8 +459,7 @@ async function tryCombineWithOtherBookingGroup(params: TryCombineParams): Promis
 
     const allPilgrimsToAssign = [...remainingPilgrims, ...otherPilgrimIds];
     const batchAssignments = await groupService.batchAssignPilgrims(
-      suitableGroup.id,
-      allPilgrimsToAssign,
+      { groupId: suitableGroup.id, pilgrimIds: allPilgrimsToAssign, tripId },
       useAdmin,
     );
     suitableGroup.availableSpace -= combinedSize;
@@ -447,6 +473,7 @@ async function tryCombineWithOtherBookingGroup(params: TryCombineParams): Promis
   return { assignments: [], remainingPilgrims };
 }
 
+// eslint-disable-next-line max-lines-per-function -- will be split in phase 5E
 async function processBookingGroupAssignment(
   params: AssignBookingGroupParams,
 ): Promise<GroupPilgrim[]> {
@@ -473,6 +500,7 @@ async function processBookingGroupAssignment(
     maxPilgrims,
     bookingNumber,
     processedBookings,
+    tripId,
     useAdmin,
   });
   assignments.push(...entireGroupResult.assignments);
@@ -485,6 +513,7 @@ async function processBookingGroupAssignment(
       processedBookings,
       groupsWithSpace,
       maxPilgrims,
+      tripId,
       useAdmin,
     });
     assignments.push(...combineResult.assignments);
@@ -734,7 +763,6 @@ export const groupService = {
       .order('group_name', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting groups:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -754,7 +782,6 @@ export const groupService = {
       .order('group_name', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting group summaries:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -771,7 +798,6 @@ export const groupService = {
       .single();
 
     if (error) {
-      console.error('Supabase error getting group:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -788,7 +814,7 @@ export const groupService = {
       .single();
 
     if (error) {
-      console.error('Supabase error creating group:', error);
+      reportRepositoryError('group-repository.create', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -810,7 +836,7 @@ export const groupService = {
       .single();
 
     if (error) {
-      console.error('Supabase error updating group:', error);
+      reportRepositoryError('group-repository.update', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -821,16 +847,16 @@ export const groupService = {
     const { error } = await supabase.from('groups').delete().eq('id', groupId);
 
     if (error) {
-      console.error('Supabase error deleting group:', error);
+      reportRepositoryError('group-repository.delete', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
 
   async batchAssignPilgrims(
-    groupId: string,
-    pilgrimIds: string[],
+    params: BatchAssignPilgrimsParams,
     useAdmin: boolean = false,
   ): Promise<GroupPilgrim[]> {
+    const { groupId, pilgrimIds, tripId } = params;
     if (pilgrimIds.length === 0) {
       return [];
     }
@@ -839,12 +865,13 @@ export const groupService = {
     const assignments = pilgrimIds.map((pilgrimId) => ({
       group_id: groupId,
       pilgrim_id: pilgrimId,
+      trip_id: tripId,
     }));
 
     const { data, error } = await client.from('group_pilgrims').insert(assignments).select();
 
     if (error) {
-      console.error('Error batch assigning pilgrims:', error);
+      reportRepositoryError('group-repository.batchAssignPilgrims', error);
       throw error;
     }
 
@@ -852,20 +879,20 @@ export const groupService = {
   },
 
   async assignPilgrim(
-    groupId: string,
-    pilgrimId: string,
+    params: AssignPilgrimParams,
     useAdmin: boolean = false,
   ): Promise<GroupPilgrim> {
+    const { groupId, pilgrimId, tripId } = params;
     const client = selectClient(useAdmin);
 
     const { data, error } = await client
       .from('group_pilgrims')
-      .insert({ group_id: groupId, pilgrim_id: pilgrimId })
+      .insert({ group_id: groupId, pilgrim_id: pilgrimId, trip_id: tripId })
       .select()
       .single();
 
     if (error) {
-      console.error('Supabase error assigning pilgrim:', error);
+      reportRepositoryError('group-repository.assignPilgrim', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -880,7 +907,7 @@ export const groupService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (error) {
-      console.error('Supabase error removing pilgrim:', error);
+      reportRepositoryError('group-repository.removePilgrim', error);
       throw new Error(`Database error: ${error.message}`);
     }
   },
@@ -889,13 +916,10 @@ export const groupService = {
     return this.removePilgrim(groupId, pilgrimId);
   },
 
-  async movePilgrimToGroup(
-    pilgrimId: string,
-    fromGroupId: string,
-    toGroupId: string,
-  ): Promise<void> {
+  async movePilgrimToGroup(params: MovePilgrimToGroupParams): Promise<void> {
+    const { pilgrimId, fromGroupId, toGroupId, tripId } = params;
     await this.removePilgrim(fromGroupId, pilgrimId);
-    await this.assignPilgrim(toGroupId, pilgrimId);
+    await this.assignPilgrim({ groupId: toGroupId, pilgrimId, tripId });
   },
 
   async getNextAvailableGroup(
@@ -941,7 +965,10 @@ export const groupService = {
       }
 
       const group = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin);
-      const assignment = await this.assignPilgrim(group.id, pilgrimId, useAdmin);
+      const assignment = await this.assignPilgrim(
+        { groupId: group.id, pilgrimId, tripId },
+        useAdmin,
+      );
       assignments.push(assignment);
     }
 

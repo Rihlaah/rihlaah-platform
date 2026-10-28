@@ -12,6 +12,8 @@ export interface Trip {
   start_date: string;
   end_date: string;
   description?: string;
+  /** Set when the trip was created by an admin acting as this organization (card #511). */
+  created_on_behalf_by_admin?: boolean | null;
   group_count: number;
   pilgrim_count: number;
   guides_info?: string;
@@ -51,14 +53,45 @@ export interface TripFlight {
   flight_type: 'heen' | 'terug';
   leg_order: number;
   connection_type: 'direct' | 'met_overstap';
+  /** Derived by a database trigger from `airline_id`; read-only for the app. */
   airline: string;
   flight_number: string;
   departure_time: string;
+  /** Derived by a database trigger from `departure_airport_id`; read-only. */
   departure_airport: string;
+  /** Derived by a database trigger from `arrival_airport_id`; read-only. */
   arrival_airport: string;
   arrival_time: string;
   created_at: string;
   updated_at: string;
+  /**
+   * Reference-data FKs. Optional because rows whose backfill found no exact
+   * text match keep their legacy text and a NULL id.
+   */
+  departure_airport_id?: string | null;
+  arrival_airport_id?: string | null;
+  airline_id?: string | null;
+}
+
+/**
+ * Columns the app is allowed to write on `trip_flights`.
+ *
+ * The airport/airline text columns are deliberately absent: a database trigger
+ * derives them from the FK ids, so writing text would fight the trigger and
+ * would overwrite the value a NULL-id row still relies on for display. An id
+ * field is omitted entirely (rather than sent as null) when the flight has no
+ * matched reference row, which preserves that stored text.
+ */
+export interface TripFlightWritePayload {
+  flight_type: 'heen' | 'terug';
+  leg_order: number;
+  connection_type: 'direct' | 'met_overstap';
+  flight_number: string;
+  departure_time: string;
+  arrival_time: string;
+  departure_airport_id?: string;
+  arrival_airport_id?: string;
+  airline_id?: string;
 }
 
 export interface TripAccommodation {
@@ -90,6 +123,8 @@ export interface RoomTypeCount {
   accommodation_id: string;
   room_type: string;
   count: number;
+  /** Room-type capacity (card #240): seats one booked room of this type holds. */
+  places?: number | null;
   remarks?: string;
   created_at: string;
   updated_at: string;
@@ -100,7 +135,12 @@ export interface RoomAvailability {
   accommodation_id: string;
   room_number: string;
   room_type: string;
-  max_occupancy: number;
+  /**
+   * Room capacity, derived from `room_type_counts.places` for the row
+   * matching this room's `(accommodation_id, room_type)`. This is not a
+   * column on `room_availability` itself.
+   */
+  places: number;
   is_available: boolean;
   gender_type?: 'Male' | 'Female' | 'Mixed';
   created_at: string;

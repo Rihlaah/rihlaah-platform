@@ -1,5 +1,11 @@
 'use client';
 
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import {
+  bedlessPersonTypeLabels,
+  buildBedlessOccupancySuffix,
+  countBedOccupants,
+} from '@/lib/utils/room-occupancy-label';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
@@ -11,11 +17,14 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import EditButton from '@/components/ui/EditButton';
 
+import { useOccupancyPersonTypes } from './use-occupancy-person-types';
 import {
   type AccommodationOption,
+  MINIMUM_ROOM_PLACES,
   type RoomManagementHandlers,
   type RoomManagementState,
   type RoomTypeEntry,
+  type RoomTypeField,
   type UnassignedPilgrimWithReason,
   useRoomManagement,
 } from './use-room-management';
@@ -28,23 +37,6 @@ const ROOM_TYPE_OPTIONS = [
   { value: '3-persoons', label: '3-persoons' },
   { value: '4-persoons', label: '4-persoons' },
 ];
-
-function buildOccupancyDisplay(
-  assignments: Array<{ pilgrim?: { room_type_booked?: string | null } }>,
-  maxOccupancy: number,
-): { bedUsers: number; babies: number; maxOccupancy: number } {
-  const bedUsers = assignments.filter(
-    (assignment) =>
-      assignment.pilgrim?.room_type_booked !== null &&
-      assignment.pilgrim?.room_type_booked !== undefined,
-  ).length;
-  const babies = assignments.filter(
-    (assignment) =>
-      assignment.pilgrim?.room_type_booked === null ||
-      assignment.pilgrim?.room_type_booked === undefined,
-  ).length;
-  return { bedUsers, babies, maxOccupancy };
-}
 
 function matchesRoomSearch(room: RoomAvailability, searchTerm: string): boolean {
   if (room.room_number.toLowerCase().includes(searchTerm)) {
@@ -125,7 +117,7 @@ interface RoomAvailabilityEditFormProps {
   onAdd: () => void;
   onCancel: () => void;
   onSave: () => void;
-  onTypeChange: (index: number, field: 'type' | 'quantity' | 'remarks', value: string) => void;
+  onTypeChange: (index: number, field: RoomTypeField, value: string) => void;
 }
 
 function RoomAvailabilityEditForm({
@@ -139,14 +131,15 @@ function RoomAvailabilityEditForm({
 }: RoomAvailabilityEditFormProps) {
   return (
     <div className="space-y-4">
-      <div className="mb-4 grid grid-cols-3 gap-4">
+      <div className="mb-4 grid grid-cols-4 gap-4">
         <div className="font-semibold text-gray-800">Kamertype</div>
         <div className="font-semibold text-gray-800">Aantal kamers</div>
+        <div className="font-semibold text-gray-800">Capaciteit</div>
         <div className="font-semibold text-gray-800">Opmerkingen</div>
       </div>
 
       {roomTypes.map((roomType, index) => (
-        <div key={index} className="grid grid-cols-3 gap-4">
+        <div key={index} className="grid grid-cols-4 gap-4">
           <SelectField
             value={roomType.type}
             onChange={(value) => onTypeChange(index, 'type', value)}
@@ -159,6 +152,14 @@ function RoomAvailabilityEditForm({
             value={roomType.quantity}
             onChange={(value) => onTypeChange(index, 'quantity', value)}
             placeholder="Voer aantal in"
+          />
+          <InputField
+            type="number"
+            min={MINIMUM_ROOM_PLACES}
+            required
+            value={roomType.places}
+            onChange={(value) => onTypeChange(index, 'places', value)}
+            placeholder="Capaciteit per kamer"
           />
           <InputField
             type="text"
@@ -262,18 +263,20 @@ function RoomTypeSummary({
   return (
     <div className="mx-8 space-y-4">
       <div className="mb-4 grid grid-cols-12 gap-4">
-        <div className="col-span-4 text-center font-semibold text-gray-800">Kamertype</div>
+        <div className="col-span-3 text-center font-semibold text-gray-800">Kamertype</div>
         <div className="col-span-3 text-center font-semibold text-gray-800">Aantal kamers</div>
-        <div className="col-span-5 text-center font-semibold text-gray-800">Opmerkingen</div>
+        <div className="col-span-2 text-center font-semibold text-gray-800">Capaciteit</div>
+        <div className="col-span-4 text-center font-semibold text-gray-800">Opmerkingen</div>
       </div>
       {roomTypeCounts.map((roomTypeCount) => (
         <div
           key={roomTypeCount.id}
           className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2"
         >
-          <div className="col-span-4 text-center text-gray-800">{roomTypeCount.room_type}</div>
+          <div className="col-span-3 text-center text-gray-800">{roomTypeCount.room_type}</div>
           <div className="col-span-3 text-center text-gray-800">{roomTypeCount.count}</div>
-          <div className="col-span-5 text-center text-gray-600">{roomTypeCount.remarks || '-'}</div>
+          <div className="col-span-2 text-center text-gray-800">{roomTypeCount.places ?? '-'}</div>
+          <div className="col-span-4 text-center text-gray-600">{roomTypeCount.remarks || '-'}</div>
         </div>
       ))}
     </div>
@@ -329,6 +332,8 @@ interface RoomListProps {
 }
 
 function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
+  const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
+
   if (filteredRoomAvailability.length === 0) {
     return (
       <div className="col-span-12 py-8 text-center">
@@ -344,7 +349,11 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
   return (
     <>
       {filteredRoomAvailability.map((room) => {
-        const occupancy = buildOccupancyDisplay(room.assignments || [], room.max_occupancy);
+        const assignments = room.assignments ?? [];
+        const bedlessSuffix = buildBedlessOccupancySuffix(
+          bedlessPersonTypeLabels(assignments, personTypeLabelByPilgrimId),
+          personTypes,
+        );
         return (
           <div key={room.id} className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2">
             <div className="col-span-2 text-center text-gray-800">{room.room_number}</div>
@@ -358,12 +367,8 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
               ))}
             </div>
             <div className="col-span-2 text-center text-gray-800">
-              {occupancy.bedUsers}/{occupancy.maxOccupancy}
-              {occupancy.babies > 0 && (
-                <span className="ml-1 text-gray-500">
-                  + {occupancy.babies} {occupancy.babies === 1 ? 'baby' : "baby's"}
-                </span>
-              )}
+              {countBedOccupants(assignments)}/{room.places}
+              {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
             </div>
           </div>
         );
@@ -704,7 +709,7 @@ interface AccommodationHeaderProps {
 }
 
 function formatNlDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function AccommodationHeader({ accommodation }: AccommodationHeaderProps) {

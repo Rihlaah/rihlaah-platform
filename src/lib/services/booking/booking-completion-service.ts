@@ -1,5 +1,15 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
-import { sendBrandedActivationEmail } from '@/lib/email';
+import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
+import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
+import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
+import {
+  checkUserIsActive,
+  ensurePublicUser,
+  findOrCreateAuthUser,
+  findPilgrimUserRecord,
+  sendActivationEmail,
+  updatePilgrimStatus,
+} from '@/lib/services/pilgrim/pilgrim-account-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -15,6 +25,8 @@ import type {
   ProcessCompletionParams,
   ProcessCompletionResult,
 } from './booking-types';
+import type { EmailBranding } from '@/emails/EmailLayout';
+import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
 // --- Main entry point ---
 
@@ -24,6 +36,7 @@ export async function processCompletion(
   validateCompletionInput(params);
 
   const context = await fetchTokenContext(params.token);
+
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
     organizationId: context.organizationId,
@@ -122,20 +135,128 @@ function extractTokenContext(data: RawTokenData): TokenContext {
 
 // --- Pilgrim enrichment (auth user creation) ---
 
-async function enrichPilgrimsWithAuth(input: {
+export async function enrichPilgrimsWithAuth(input: {
   pilgrims: PilgrimCompletionData[];
   organizationId: string;
 }): Promise<PilgrimCompletionData[]> {
-  return Promise.all(
+  const emails = collectDistinctEmails(input.pilgrims);
+  const authIdByEmail = await batchFindAuthUserIds(emails);
+  const mainBookerBookingPilgrimId = await findMainBookerBookingPilgrimId(input.pilgrims);
+
+  // Pass 1: create/find auth users and public users for every pilgrim that
+  // has an email. Email-less pilgrims come back with auth_user_id = null and
+  // no auth account / users row of their own.
+  const enrichedPilgrims = await Promise.all(
     input.pilgrims.map((pilgrim) =>
-      enrichSinglePilgrim({ pilgrim, organizationId: input.organizationId }),
+      enrichSinglePilgrim({
+        pilgrim,
+        organizationId: input.organizationId,
+        authIdByEmail,
+      }),
     ),
   );
+
+  // Pass 2: dependents (use_main_booker_data + no email) inherit the main
+  // booker's auth_user_id so they resolve to the same login without an
+  // account or users row of their own.
+  const mainBookerAuthId = resolveMainBookerAuthId(enrichedPilgrims, mainBookerBookingPilgrimId);
+  return enrichedPilgrims.map((pilgrim) => applyDependentAuthId(pilgrim, mainBookerAuthId));
+}
+
+// Identify the main booker by locating the booking_pilgrims row of type 'main'
+// among the submitted pilgrims. Returns null when it cannot be determined.
+async function findMainBookerBookingPilgrimId(
+  pilgrims: PilgrimCompletionData[],
+): Promise<string | null> {
+  const bookingPilgrimIds = pilgrims
+    .map((pilgrim) => pilgrim.booking_pilgrim_id)
+    .filter((id): id is string => Boolean(id));
+  if (!bookingPilgrimIds.length) {
+    return null;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('id')
+    .in('id', bookingPilgrimIds)
+    .eq('type', 'main')
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+  return (data.id as string) || null;
+}
+
+function resolveMainBookerAuthId(
+  pilgrims: PilgrimCompletionData[],
+  mainBookerBookingPilgrimId: string | null,
+): string | null {
+  if (!mainBookerBookingPilgrimId) {
+    return null;
+  }
+  const mainBooker = pilgrims.find(
+    (pilgrim) => pilgrim.booking_pilgrim_id === mainBookerBookingPilgrimId,
+  );
+  return mainBooker?.auth_user_id ?? null;
+}
+
+function isDependentWithoutEmail(pilgrim: PilgrimCompletionData): boolean {
+  return Boolean(pilgrim.use_main_booker_data) && !pilgrim.email;
+}
+
+function applyDependentAuthId(
+  pilgrim: PilgrimCompletionData,
+  mainBookerAuthId: string | null,
+): PilgrimCompletionData {
+  if (!isDependentWithoutEmail(pilgrim)) {
+    return pilgrim;
+  }
+  return { ...pilgrim, auth_user_id: mainBookerAuthId };
+}
+
+function collectDistinctEmails(pilgrims: PilgrimCompletionData[]): string[] {
+  const set = new Set<string>();
+  for (const pilgrim of pilgrims) {
+    const email = pilgrim.email?.trim();
+    if (email) {
+      set.add(email.toLowerCase());
+    }
+  }
+  return Array.from(set);
+}
+
+async function batchFindAuthUserIds(emails: string[]): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  if (!emails.length) {
+    return result;
+  }
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('users')
+    .select('email, auth_user_id')
+    .in('email', emails)
+    .not('auth_user_id', 'is', null);
+
+  if (error || !data) {
+    return result;
+  }
+  for (const row of data) {
+    const email = (row.email as string | null)?.toLowerCase();
+    const authId = row.auth_user_id as string | null;
+    if (email && authId && !result.has(email)) {
+      result.set(email, authId);
+    }
+  }
+  return result;
 }
 
 async function enrichSinglePilgrim(input: {
   pilgrim: PilgrimCompletionData;
   organizationId: string;
+  authIdByEmail: Map<string, string>;
 }): Promise<PilgrimCompletionData> {
   const enriched = { ...input.pilgrim };
   const email = input.pilgrim.email?.trim() || null;
@@ -145,6 +266,7 @@ async function enrichSinglePilgrim(input: {
       enriched,
       email,
       organizationId: input.organizationId,
+      prefetchedAuthId: input.authIdByEmail.get(email.toLowerCase()) || null,
     });
   } else {
     enriched.auth_user_id = null;
@@ -156,24 +278,23 @@ async function enrichSinglePilgrim(input: {
   return enriched;
 }
 
-function normalizeMedicalConditions(
-  conditions: string[] | string | null | undefined,
-): string[] | string | null {
+function normalizeMedicalConditions(conditions: string[] | string | null | undefined): string[] {
   if (Array.isArray(conditions)) {
     return conditions;
   }
-  if (conditions) {
-    return conditions;
+  if (typeof conditions === 'string' && conditions.trim()) {
+    return [conditions.trim()];
   }
-  return null;
+  return [];
 }
 
 async function enrichPilgrimWithAuthUser(input: {
   enriched: PilgrimCompletionData;
   email: string;
   organizationId: string;
+  prefetchedAuthId: string | null;
 }): Promise<void> {
-  const authUserId = await findOrCreateAuthUser(input.email);
+  const authUserId = await findOrCreateAuthUser(input.email, input.prefetchedAuthId);
   input.enriched.auth_user_id = authUserId;
   await ensurePublicUser({
     authUserId,
@@ -182,217 +303,6 @@ async function enrichPilgrimWithAuthUser(input: {
     firstName: input.enriched.first_name,
     lastName: input.enriched.last_name,
   });
-}
-
-// --- Auth user management ---
-
-async function findOrCreateAuthUser(email: string): Promise<string> {
-  const existingId = await findAuthUserByEmail(email);
-  if (existingId) {
-    return existingId;
-  }
-  return createAuthUser(email);
-}
-
-async function findAuthUserByEmail(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  let page = 0;
-  const perPage = 1000;
-
-  while (true) {
-    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
-    if (error) {
-      break;
-    }
-
-    const found = data.users.find((user) => user.email === email);
-    if (found) {
-      return found.id;
-    }
-    if (data.users.length < perPage) {
-      break;
-    }
-    page++;
-  }
-  return null;
-}
-
-async function createAuthUser(email: string): Promise<string> {
-  const supabase = getSupabaseAdmin();
-  const RADIX_BASE_36 = 36;
-  const PASSWORD_SUFFIX_LENGTH = -12;
-  const password = `Temp${Math.random().toString(RADIX_BASE_36).slice(PASSWORD_SUFFIX_LENGTH)}!`;
-
-  const { data, error } = await supabase.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-
-  if (error) {
-    return handleAuthUserCreationError(error, email);
-  }
-  if (!data.user?.id) {
-    throw new BookingRpcError('No user ID returned from auth user creation');
-  }
-  return data.user.id;
-}
-
-async function handleAuthUserCreationError(
-  error: { message: string },
-  email: string,
-): Promise<string> {
-  const isAlreadyExists =
-    error.message.includes('already exists') ||
-    error.message.includes('already registered') ||
-    error.message.includes('User already registered');
-
-  if (isAlreadyExists) {
-    const retryId = await findAuthUserByEmail(email);
-    if (retryId) {
-      return retryId;
-    }
-  }
-  throw new BookingRpcError(`Failed to create auth user: ${error.message}`);
-}
-
-// --- Public user management ---
-
-interface EnsurePublicUserInput {
-  authUserId: string;
-  email: string;
-  organizationId: string;
-  firstName: string;
-  lastName: string;
-}
-
-async function ensurePublicUser(input: EnsurePublicUserInput): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const existing = await findExistingPublicUser({
-    organizationId: input.organizationId,
-    email: input.email,
-  });
-
-  if (existing) {
-    await updateAuthUserIdIfNeeded({
-      existingUserId: existing.id,
-      existingAuthId: existing.auth_user_id,
-      newAuthId: input.authUserId,
-    });
-    return;
-  }
-
-  await createPublicUserIfPossible({ ...input, supabase });
-}
-
-interface ExistingUser {
-  id: string;
-  auth_user_id: string | null;
-}
-
-async function findExistingPublicUser(input: {
-  organizationId: string;
-  email: string;
-}): Promise<ExistingUser | null> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('id, auth_user_id')
-    .eq('organization_id', input.organizationId)
-    .eq('email', input.email)
-    .maybeSingle();
-
-  if (error && error.code !== 'PGRST116') {
-    throw new BookingRpcError(`Failed to check existing user: ${error.message}`);
-  }
-  return data as ExistingUser | null;
-}
-
-async function updateAuthUserIdIfNeeded(input: {
-  existingUserId: string;
-  existingAuthId: string | null;
-  newAuthId: string;
-}): Promise<void> {
-  if (input.existingAuthId === input.newAuthId) {
-    return;
-  }
-
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase
-    .from('users')
-    .update({ auth_user_id: input.newAuthId })
-    .eq('id', input.existingUserId);
-
-  if (error) {
-    throw new BookingRpcError(`Failed to update auth_user_id: ${error.message}`);
-  }
-}
-
-async function createPublicUserIfPossible(
-  input: EnsurePublicUserInput & { supabase: ReturnType<typeof getSupabaseAdmin> },
-): Promise<void> {
-  const isAuthIdTaken = await checkAuthUserIdTaken(input.authUserId);
-  if (isAuthIdTaken) {
-    return;
-  }
-
-  await insertPublicUser(input);
-}
-
-async function checkAuthUserIdTaken(authUserId: string): Promise<boolean> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('id')
-    .eq('auth_user_id', authUserId)
-    .maybeSingle();
-
-  if (error && error.code !== 'PGRST116') {
-    return false;
-  }
-  return Boolean(data);
-}
-
-async function insertPublicUser(input: EnsurePublicUserInput): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase
-    .from('users')
-    .insert({
-      auth_user_id: input.authUserId,
-      organization_id: input.organizationId,
-      email: input.email,
-      first_name: input.firstName?.trim() || null,
-      last_name: input.lastName?.trim() || null,
-      role: ['pilgrim'],
-      status: 'active',
-    })
-    .select()
-    .single();
-
-  if (error) {
-    await handlePublicUserInsertError(error, input);
-  }
-}
-
-async function handlePublicUserInsertError(
-  error: { code: string; message: string },
-  input: EnsurePublicUserInput,
-): Promise<void> {
-  const isDuplicate =
-    error.code === '23505' ||
-    error.message.includes('unique_user_email_per_org') ||
-    error.message.includes('duplicate key');
-
-  if (isDuplicate) {
-    const found = await findExistingPublicUser({
-      organizationId: input.organizationId,
-      email: input.email,
-    });
-    if (found) {
-      return;
-    }
-  }
-  throw new BookingRpcError(`Failed to create public user: ${error.message}`);
 }
 
 // --- RPC call ---
@@ -454,11 +364,79 @@ interface PostCompletionInput {
   bookingId: string;
 }
 
+interface PostCompletionContext {
+  input: PostCompletionInput;
+  bookingPilgrims: BookingPilgrimRecord[];
+  tripName: string;
+  tripId: string | null;
+  tripStartDate: string | null;
+  tripEndDate: string | null;
+  branding: EmailBranding;
+}
+
 async function runPostCompletionTasks(input: PostCompletionInput): Promise<void> {
-  await createWheelchairAlertIfNeeded(input);
-  await migrateDraftDocuments(input.bookingId);
-  await activatePilgrims(input);
-  await updateDocumentVerificationStatus(input.bookingId);
+  const context = await buildPostCompletionContext(input);
+  await Promise.all([
+    timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
+    timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
+    timeTask('activatePilgrims', async () => {
+      await activatePilgrims(context);
+    }),
+    timeTask('updateDocVerificationStatus', () => updateDocumentVerificationStatus(context)),
+  ]);
+}
+
+async function buildPostCompletionContext(
+  input: PostCompletionInput,
+): Promise<PostCompletionContext> {
+  const supabase = getSupabaseAdmin();
+  const [bookingData, brandingResult] = await Promise.all([
+    fetchBookingWithPilgrims(supabase, input.bookingId),
+    getOrganizationBranding(input.organizationId),
+  ]);
+  return assemblePostCompletionContext({ input, bookingData, brandingResult });
+}
+
+interface BrandingResult {
+  branding: EmailBranding;
+}
+
+interface TripInfo {
+  name: string;
+  id: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo {
+  const trip = bookingData?.trip as Record<string, unknown> | null | undefined;
+  return {
+    name: (trip?.trip_name as string) || 'uw reis',
+    id: (trip?.id as string) || null,
+    startDate: (trip?.start_date as string) || null,
+    endDate: (trip?.end_date as string) || null,
+  };
+}
+
+function assemblePostCompletionContext(args: {
+  input: PostCompletionInput;
+  bookingData: Record<string, unknown> | null;
+  brandingResult: BrandingResult;
+}): PostCompletionContext {
+  const tripInfo = extractTripInfo(args.bookingData);
+  return {
+    input: args.input,
+    bookingPilgrims: (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
+    tripName: tripInfo.name,
+    tripId: tripInfo.id,
+    tripStartDate: tripInfo.startDate,
+    tripEndDate: tripInfo.endDate,
+    branding: args.brandingResult.branding,
+  };
+}
+
+async function timeTask(label: string, fn: () => Promise<void>): Promise<void> {
+  await fn();
 }
 
 // --- Wheelchair alert ---
@@ -474,31 +452,28 @@ async function createWheelchairAlertIfNeeded(input: PostCompletionInput): Promis
     .join(', ');
 
   const supabase = getSupabaseAdmin();
-  await supabase.from('org_alerts').insert({
-    organization_id: input.organizationId,
-    trip_id: input.tripId,
-    booking_id: input.bookingId,
+  await raiseOrgAlert(supabase, {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
     category: 'operational',
     urgency: 'medium',
     title: 'Speciale zorg: Rolstoel',
     message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
-    action_link: `/dashboard/organisator/boekingen/${input.bookingId}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/boekingen/${input.bookingId}`,
   });
 }
 
 // --- Draft document migration ---
 
-async function migrateDraftDocuments(bookingId: string): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const pilgrims = await fetchPilgrimsWithDraftDocuments(supabase, bookingId);
-  if (!pilgrims.length) {
+async function migrateDraftDocuments(context: PostCompletionContext): Promise<void> {
+  const candidates = collectPilgrimsWithDraftDocuments(context.bookingPilgrims);
+  if (!candidates.length) {
     return;
   }
 
-  for (const pilgrim of pilgrims) {
-    await migrateSingleDraftDocument(supabase, pilgrim);
-  }
+  const supabase = getSupabaseAdmin();
+  await Promise.all(candidates.map((pilgrim) => migrateSingleDraftDocument(supabase, pilgrim)));
 }
 
 interface PilgrimWithDraftDoc {
@@ -507,22 +482,24 @@ interface PilgrimWithDraftDoc {
   passport_document_url: string;
 }
 
-async function fetchPilgrimsWithDraftDocuments(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  bookingId: string,
-): Promise<PilgrimWithDraftDoc[]> {
-  const { data, error } = await supabase
-    .from('booking_pilgrims')
-    .select('id, pilgrim_id, passport_document_url')
-    .eq('booking_id', bookingId)
-    .not('passport_document_url', 'is', null);
-
-  if (error) {
-    return [];
+function collectPilgrimsWithDraftDocuments(
+  bookingPilgrims: BookingPilgrimRecord[],
+): PilgrimWithDraftDoc[] {
+  const result: PilgrimWithDraftDoc[] = [];
+  for (const bp of bookingPilgrims) {
+    if (!bp.passport_document_url) {
+      continue;
+    }
+    if (!bp.pilgrim_id) {
+      continue;
+    }
+    result.push({
+      id: bp.id,
+      pilgrim_id: bp.pilgrim_id,
+      passport_document_url: bp.passport_document_url,
+    });
   }
-  return (data || []).filter((bp): bp is PilgrimWithDraftDoc =>
-    Boolean(bp.passport_document_url && bp.pilgrim_id),
-  );
+  return result;
 }
 
 async function migrateSingleDraftDocument(
@@ -534,36 +511,44 @@ async function migrateSingleDraftDocument(
     return;
   }
 
-  const fileData = await downloadDraftFile(supabase, draftPath);
-  if (!fileData) {
-    return;
-  }
-
   const finalPath = buildFinalDocumentPath({
     pilgrimId: pilgrim.pilgrim_id,
     draftPath,
   });
 
-  const uploaded = await uploadFinalDocument({
-    supabase,
-    finalPath,
-    fileData,
-  });
-  if (!uploaded) {
+  const moved = await moveDraftToFinal({ supabase, draftPath, finalPath });
+  if (!moved) {
     return;
   }
 
   const finalUrl = getFinalDocumentUrl(supabase, finalPath);
 
-  await createPilgrimDocumentRecord({
+  const recordCreated = await createPilgrimDocumentRecord({
     supabase,
     pilgrimId: pilgrim.pilgrim_id,
     fileName: draftPath.split('/').pop() || `passport_${Date.now()}.pdf`,
     documentUrl: finalUrl,
   });
+  if (!recordCreated) {
+    return;
+  }
 
-  await cleanupDraftFile(supabase, draftPath);
   await clearPilgrimDraftUrl(supabase, pilgrim.id);
+}
+
+async function moveDraftToFinal(input: {
+  supabase: ReturnType<typeof getSupabaseAdmin>;
+  draftPath: string;
+  finalPath: string;
+}): Promise<boolean> {
+  const { error } = await input.supabase.storage
+    .from('pilgrim-documents')
+    .move(input.draftPath, input.finalPath);
+
+  if (error) {
+    return false;
+  }
+  return true;
 }
 
 function extractDraftPath(url: string): string | null {
@@ -575,38 +560,9 @@ function extractDraftPath(url: string): string | null {
   return path.startsWith('drafts/') ? path : null;
 }
 
-async function downloadDraftFile(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  draftPath: string,
-): Promise<Blob | null> {
-  const { data, error } = await supabase.storage.from('pilgrim-documents').download(draftPath);
-  if (error || !data) {
-    return null;
-  }
-  return data;
-}
-
 function buildFinalDocumentPath(input: { pilgrimId: string; draftPath: string }): string {
   const fileName = input.draftPath.split('/').pop() || `passport_${Date.now()}.pdf`;
   return `${input.pilgrimId}_${Date.now()}_${fileName}`;
-}
-
-async function uploadFinalDocument(input: {
-  supabase: ReturnType<typeof getSupabaseAdmin>;
-  finalPath: string;
-  fileData: Blob;
-}): Promise<boolean> {
-  const arrayBuffer = await input.fileData.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const { error } = await input.supabase.storage
-    .from('pilgrim-documents')
-    .upload(input.finalPath, buffer, {
-      contentType: input.fileData.type || 'application/pdf',
-      upsert: false,
-    });
-
-  return !error;
 }
 
 function getFinalDocumentUrl(
@@ -622,7 +578,7 @@ async function createPilgrimDocumentRecord(input: {
   pilgrimId: string;
   fileName: string;
   documentUrl: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const { error } = await input.supabase
     .from('pilgrim_documents')
     .insert({
@@ -639,14 +595,9 @@ async function createPilgrimDocumentRecord(input: {
     await input.supabase.storage
       .from('pilgrim-documents')
       .remove([input.documentUrl.split('/pilgrim-documents/').pop() || '']);
+    return false;
   }
-}
-
-async function cleanupDraftFile(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  draftPath: string,
-): Promise<void> {
-  await supabase.storage.from('pilgrim-documents').remove([draftPath]);
+  return true;
 }
 
 async function clearPilgrimDraftUrl(
@@ -661,28 +612,43 @@ async function clearPilgrimDraftUrl(
 
 // --- Pilgrim activation ---
 
-async function activatePilgrims(input: PostCompletionInput): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const bookingData = await fetchBookingWithPilgrims(supabase, input.bookingId);
-  if (!bookingData) {
-    return;
+async function activatePilgrims(
+  context: PostCompletionContext,
+): Promise<Array<'activated' | 'skipped'>> {
+  if (!context.bookingPilgrims.length) {
+    return [];
   }
 
-  const orgData = await fetchOrganizationData(supabase, input.organizationId);
-  const tripName =
-    ((bookingData.trip as Record<string, unknown>)?.trip_name as string) || 'uw reis';
-  const allPilgrims = (bookingData.booking_pilgrims as BookingPilgrimRecord[]) || [];
+  return Promise.all(
+    context.bookingPilgrims.map((pilgrim) =>
+      processSinglePilgrimActivation({
+        pilgrim,
+        organizationId: context.input.organizationId,
+        bookingId: context.input.bookingId,
+        tripName: context.tripName,
+        tripStartDate: context.tripStartDate,
+        tripEndDate: context.tripEndDate,
+        tripId: context.tripId,
+        branding: context.branding,
+      }),
+    ),
+  );
+}
 
-  for (const pilgrim of allPilgrims) {
-    await processSinglePilgrimActivation({
-      pilgrim,
-      organizationId: input.organizationId,
-      bookingId: input.bookingId,
-      tripName,
-      bookingData,
-      orgData,
-    });
-  }
+// Standalone entry point for triggering activation emails for an entire
+// booking outside the self-service completion flow (admin manual-booking
+// wizard, Card #282). Reuses the same context-building and per-pilgrim
+// activation logic as the completion flow above.
+export async function activatePilgrimsForBooking(input: {
+  bookingId: string;
+  organizationId: string;
+}): Promise<{ activated: number; skipped: number }> {
+  const context = await buildPostCompletionContext({ ...input, enrichedPilgrims: [], tripId: '' });
+  const statuses = await activatePilgrims(context);
+  return {
+    activated: statuses.filter((status) => status === 'activated').length,
+    skipped: statuses.filter((status) => status === 'skipped').length,
+  };
 }
 
 interface BookingPilgrimRecord {
@@ -692,6 +658,7 @@ interface BookingPilgrimRecord {
   last_name: string;
   email: string | null;
   pilgrim_id: string | null;
+  passport_document_url: string | null;
   pilgrims: { email: string | null; passport_expiry_date: string | null } | null;
 }
 
@@ -706,7 +673,7 @@ async function fetchBookingWithPilgrims(
       id, trip_id,
       trip:trips!left(id, trip_name, start_date, end_date),
       booking_pilgrims!inner(
-        id, type, first_name, last_name, email, pilgrim_id,
+        id, type, first_name, last_name, email, pilgrim_id, passport_document_url,
         pilgrims!left(email, passport_expiry_date)
       )
     `,
@@ -720,42 +687,27 @@ async function fetchBookingWithPilgrims(
   return data as Record<string, unknown>;
 }
 
-interface OrganizationData {
-  company_name: string;
-  email: string;
-  phone: string;
-}
-
-async function fetchOrganizationData(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  organizationId: string,
-): Promise<OrganizationData | null> {
-  const { data } = await supabase
-    .from('organizations')
-    .select('company_name, email, phone')
-    .eq('id', organizationId)
-    .single();
-
-  return data as OrganizationData | null;
-}
-
 interface PilgrimActivationInput {
   pilgrim: BookingPilgrimRecord;
   organizationId: string;
   bookingId: string;
   tripName: string;
-  bookingData: Record<string, unknown>;
-  orgData: OrganizationData | null;
+  tripStartDate: string | null;
+  tripEndDate: string | null;
+  tripId: string | null;
+  branding: EmailBranding;
 }
 
-async function processSinglePilgrimActivation(input: PilgrimActivationInput): Promise<void> {
+async function processSinglePilgrimActivation(
+  input: PilgrimActivationInput,
+): Promise<'activated' | 'skipped'> {
   if (!input.pilgrim.pilgrim_id) {
-    return;
+    return 'skipped';
   }
 
   const email = resolvePilgrimEmail(input.pilgrim);
   if (!email) {
-    return;
+    return 'skipped';
   }
 
   const userRecord = await findPilgrimUserRecord({
@@ -763,37 +715,144 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
     organizationId: input.organizationId,
   });
   if (!userRecord) {
-    return;
+    return 'skipped';
   }
 
   await updatePilgrimStatus(userRecord.id, input.organizationId);
   const isActive = await checkUserIsActive(userRecord.id);
 
-  if (isActive) {
-    await sendActivationEmail({
-      email,
-      firstName: input.pilgrim.first_name,
-      tripName: input.tripName,
-      organizationId: input.organizationId,
-    });
-  }
+  const emailTask = isActive
+    ? sendActivationEmail({
+        email,
+        firstName: input.pilgrim.first_name,
+        tripName: input.tripName,
+        tripStartDate: input.tripStartDate,
+        tripEndDate: input.tripEndDate,
+        organizationId: input.organizationId,
+        branding: input.branding,
+      })
+    : Promise.resolve();
 
-  await checkPassportExpiry({
-    pilgrimId: input.pilgrim.pilgrim_id,
-    pilgrimFirstName: input.pilgrim.first_name,
-    pilgrimLastName: input.pilgrim.last_name,
-    bookingData: input.bookingData,
+  const passportTask = maybeCreatePassportExpiryAlert(input);
+  const visaTask = createVisaAlertForPilgrim(input);
+
+  await Promise.all([emailTask, passportTask, visaTask]);
+  return isActive ? 'activated' : 'skipped';
+}
+
+async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Promise<void> {
+  if (!input.tripEndDate || !input.pilgrim.pilgrim_id) {
+    return;
+  }
+  const expiryDate = input.pilgrim.pilgrims?.passport_expiry_date;
+  if (!expiryDate) {
+    return;
+  }
+  if (!isPassportExpiringSoon({ expiryDate, tripEndDate: input.tripEndDate })) {
+    return;
+  }
+  const pilgrimName = `${input.pilgrim.first_name || ''} ${input.pilgrim.last_name || ''}`.trim();
+  if (!pilgrimName) {
+    return;
+  }
+  const supabase = getSupabaseAdmin();
+  await createPassportExpiryAlert({
+    supabase,
     organizationId: input.organizationId,
+    tripId: input.tripId || '',
     bookingId: input.bookingId,
+    pilgrimId: input.pilgrim.pilgrim_id,
+    pilgrimName,
+    tripName: input.tripName,
   });
 
-  await createVisaApplicationAlert({
-    pilgrimId: input.pilgrim.pilgrim_id,
-    pilgrimFirstName: input.pilgrim.first_name,
-    pilgrimLastName: input.pilgrim.last_name,
-    bookingData: input.bookingData,
-    organizationId: input.organizationId,
+  await deliverPassportExpiryNotice({ input, pilgrimName, expiryDate });
+}
+
+async function trySendPassportUpdateLink(
+  input: PilgrimActivationInput,
+): Promise<SendPassportUpdateLinkOutcome | null> {
+  if (!input.pilgrim.pilgrim_id) {
+    return null;
+  }
+  try {
+    return await sendPassportUpdateLink({
+      pilgrimId: input.pilgrim.pilgrim_id,
+      tripId: input.tripId || null,
+    });
+  } catch (error) {
+    console.error('[booking-completion] passport update link failed:', error);
+    return null;
+  }
+}
+
+// The self-service link replaces the plain alert email. When no link could be
+// sent (no recipient, no failing trip, unknown pilgrim, or an unexpected
+// failure) the pilgrim still gets the alert email they got before.
+async function deliverPassportExpiryNotice(params: {
+  input: PilgrimActivationInput;
+  pilgrimName: string;
+  expiryDate: string;
+}): Promise<void> {
+  const outcome = await trySendPassportUpdateLink(params.input);
+  if (outcome && (outcome.sent || outcome.reason === 'active_token_exists')) {
+    return;
+  }
+  await sendPassportExpiryEmail(params);
+}
+
+function formatDateNL(iso: string): string {
+  return new Intl.DateTimeFormat('nl-NL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
+
+async function sendPassportExpiryEmail(params: {
+  input: PilgrimActivationInput;
+  pilgrimName: string;
+  expiryDate: string;
+}): Promise<void> {
+  const { input, pilgrimName, expiryDate } = params;
+  const email = resolvePilgrimEmail(input.pilgrim);
+  if (!email || !input.tripEndDate) {
+    return;
+  }
+  const PASSPORT_VALIDITY_MONTHS = 6;
+  const requiredDate = new Date(input.tripEndDate);
+  requiredDate.setMonth(requiredDate.getMonth() + PASSPORT_VALIDITY_MONTHS);
+  await sendBrandedPassportExpiryAlert({
+    to: email,
+    pilgrimName,
+    tripName: input.tripName,
+    passportExpiryDate: formatDateNL(expiryDate),
+    requiredExpiryDate: formatDateNL(requiredDate.toISOString()),
+    branding: input.branding,
     bookingId: input.bookingId,
+    organizationId: input.organizationId,
+  });
+}
+
+async function createVisaAlertForPilgrim(input: PilgrimActivationInput): Promise<void> {
+  if (!input.pilgrim.pilgrim_id) {
+    return;
+  }
+  const fullName = `${input.pilgrim.first_name || ''} ${input.pilgrim.last_name || ''}`.trim();
+  if (!fullName) {
+    return;
+  }
+  const supabase = getSupabaseAdmin();
+  await raiseOrgAlert(supabase, {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+    pilgrimId: input.pilgrim.pilgrim_id,
+    category: 'operational',
+    urgency: 'medium',
+    title: 'Visum aanvraag starten',
+    message: `Gegevens compleet voor pelgrim ${fullName}. Start de visumprocedure.`,
+    actionLink: `/dashboard/organisator/pelgrims/${input.pilgrim.pilgrim_id}`,
   });
 }
 
@@ -802,149 +861,7 @@ function resolvePilgrimEmail(pilgrim: BookingPilgrimRecord): string | null {
   return raw?.trim() || null;
 }
 
-interface UserRecord {
-  id: string;
-  status: string;
-}
-
-async function findPilgrimUserRecord(input: {
-  pilgrimId: string;
-  organizationId: string;
-}): Promise<UserRecord | null> {
-  const supabase = getSupabaseAdmin();
-  const { data: pilgrimRecord } = await supabase
-    .from('pilgrims')
-    .select('auth_user_id')
-    .eq('id', input.pilgrimId)
-    .single();
-
-  if (!pilgrimRecord?.auth_user_id) {
-    return null;
-  }
-
-  const { data: userRecord } = await supabase
-    .from('users')
-    .select('id, status')
-    .eq('auth_user_id', pilgrimRecord.auth_user_id)
-    .eq('organization_id', input.organizationId)
-    .single();
-
-  return userRecord as UserRecord | null;
-}
-
-async function updatePilgrimStatus(userId: string, organizationId: string): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  await supabase.rpc('update_pilgrim_status_for_user', {
-    p_user_id: userId,
-    p_organization_id: organizationId,
-  });
-}
-
-async function checkUserIsActive(userId: string): Promise<boolean> {
-  const supabase = getSupabaseAdmin();
-  const { data } = await supabase.from('users').select('status').eq('id', userId).single();
-  return data?.status === 'active';
-}
-
-// --- Activation email ---
-
-async function sendActivationEmail(input: {
-  email: string;
-  firstName: string;
-  tripName: string;
-  organizationId: string;
-}): Promise<void> {
-  const activationLink = await generateActivationLink(input.email);
-  if (!activationLink) {
-    return;
-  }
-
-  const { branding } = await getOrganizationBranding(input.organizationId);
-
-  await sendBrandedActivationEmail({
-    to: input.email,
-    firstName: input.firstName || 'Beste klant',
-    tripName: input.tripName,
-    activationLink,
-    branding,
-    ccOrganization: true,
-    organizationId: input.organizationId,
-  });
-}
-
-async function generateActivationLink(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') ||
-    'https://rihlaah.com';
-
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo: `${siteUrl}/reset-password` },
-  });
-
-  if (error || !data?.properties?.action_link) {
-    return null;
-  }
-  return data.properties.action_link;
-}
-
 // --- Passport expiry check ---
-
-interface PassportCheckInput {
-  pilgrimId: string;
-  pilgrimFirstName: string;
-  pilgrimLastName: string;
-  bookingData: Record<string, unknown>;
-  organizationId: string;
-  bookingId: string;
-}
-
-async function checkPassportExpiry(input: PassportCheckInput): Promise<void> {
-  const trip = input.bookingData.trip as Record<string, unknown> | null;
-  if (!trip?.end_date) {
-    return;
-  }
-
-  const supabase = getSupabaseAdmin();
-  const { data } = await supabase
-    .from('pilgrims')
-    .select('passport_expiry_date, first_name, last_name')
-    .eq('id', input.pilgrimId)
-    .single();
-
-  if (!data?.passport_expiry_date) {
-    return;
-  }
-
-  const isExpiringSoon = isPassportExpiringSoon({
-    expiryDate: data.passport_expiry_date as string,
-    tripEndDate: trip.end_date as string,
-  });
-
-  if (!isExpiringSoon) {
-    return;
-  }
-
-  const pilgrimName = buildPilgrimName({
-    dbFirst: data.first_name as string,
-    dbLast: data.last_name as string,
-    fallbackFirst: input.pilgrimFirstName,
-    fallbackLast: input.pilgrimLastName,
-  });
-
-  await createPassportExpiryAlert({
-    supabase,
-    organizationId: input.organizationId,
-    tripId: trip.id as string,
-    bookingId: input.bookingId,
-    pilgrimId: input.pilgrimId,
-    pilgrimName,
-    tripName: (trip.trip_name as string) || 'uw reis',
-  });
-}
 
 function isPassportExpiringSoon(input: { expiryDate: string; tripEndDate: string }): boolean {
   const tripEnd = new Date(input.tripEndDate);
@@ -958,17 +875,6 @@ function isPassportExpiringSoon(input: { expiryDate: string; tripEndDate: string
   return expiry <= required;
 }
 
-function buildPilgrimName(input: {
-  dbFirst: string;
-  dbLast: string;
-  fallbackFirst: string;
-  fallbackLast: string;
-}): string {
-  const first = input.dbFirst || input.fallbackFirst || '';
-  const last = input.dbLast || input.fallbackLast || '';
-  return `${first} ${last}`.trim();
-}
-
 async function createPassportExpiryAlert(input: {
   supabase: ReturnType<typeof getSupabaseAdmin>;
   organizationId: string;
@@ -978,85 +884,30 @@ async function createPassportExpiryAlert(input: {
   pilgrimName: string;
   tripName: string;
 }): Promise<void> {
-  await input.supabase.from('org_alerts').insert({
-    organization_id: input.organizationId,
-    trip_id: input.tripId,
-    booking_id: input.bookingId,
-    pilgrim_id: input.pilgrimId,
+  await raiseOrgAlert(input.supabase, {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+    pilgrimId: input.pilgrimId,
     category: 'documentation',
     urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
     message: `Pelgrim ${input.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${input.tripName}.`,
-    action_link: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
   });
-}
-
-// --- Visa application alert ---
-
-interface VisaAlertInput {
-  pilgrimId: string;
-  pilgrimFirstName: string;
-  pilgrimLastName: string;
-  bookingData: Record<string, unknown>;
-  organizationId: string;
-  bookingId: string;
-}
-
-async function createVisaApplicationAlert(input: VisaAlertInput): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const trip = input.bookingData.trip as Record<string, unknown> | null;
-
-  const fullName = await resolvePilgrimFullName({
-    pilgrimId: input.pilgrimId,
-    fallbackFirst: input.pilgrimFirstName,
-    fallbackLast: input.pilgrimLastName,
-  });
-  if (!fullName) {
-    return;
-  }
-
-  await supabase.from('org_alerts').insert({
-    organization_id: input.organizationId,
-    trip_id: (trip?.id as string) || null,
-    booking_id: input.bookingId,
-    pilgrim_id: input.pilgrimId,
-    category: 'operational',
-    urgency: 'medium',
-    title: 'Visum aanvraag starten',
-    message: `Gegevens compleet voor pelgrim ${fullName}. Start de visumprocedure.`,
-    action_link: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
-    is_resolved: false,
-  });
-}
-
-async function resolvePilgrimFullName(input: {
-  pilgrimId: string;
-  fallbackFirst: string;
-  fallbackLast: string;
-}): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const { data } = await supabase
-    .from('pilgrims')
-    .select('first_name, last_name')
-    .eq('id', input.pilgrimId)
-    .single();
-
-  const first = data?.first_name || input.fallbackFirst || '';
-  const last = data?.last_name || input.fallbackLast || '';
-  const full = `${first} ${last}`.trim();
-  return full || null;
 }
 
 // --- Document verification status ---
 
-async function updateDocumentVerificationStatus(bookingId: string): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const pilgrimIds = await fetchBookingPilgrimIds(supabase, bookingId);
+async function updateDocumentVerificationStatus(context: PostCompletionContext): Promise<void> {
+  const pilgrimIds = context.bookingPilgrims
+    .map((bp) => bp.pilgrim_id)
+    .filter((id): id is string => Boolean(id));
   if (!pilgrimIds.length) {
     return;
   }
 
+  const supabase = getSupabaseAdmin();
   await supabase
     .from('pilgrims')
     .update({
@@ -1064,22 +915,6 @@ async function updateDocumentVerificationStatus(bookingId: string): Promise<void
       updated_at: new Date().toISOString(),
     })
     .in('id', pilgrimIds);
-}
-
-async function fetchBookingPilgrimIds(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  bookingId: string,
-): Promise<string[]> {
-  const { data } = await supabase
-    .from('booking_pilgrims')
-    .select('pilgrim_id')
-    .eq('booking_id', bookingId)
-    .not('pilgrim_id', 'is', null);
-
-  if (!data) {
-    return [];
-  }
-  return data.map((bp) => bp.pilgrim_id).filter(Boolean) as string[];
 }
 
 // --- Result builder ---

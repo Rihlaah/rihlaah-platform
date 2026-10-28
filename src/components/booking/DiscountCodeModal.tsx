@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes';
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 
@@ -74,12 +75,24 @@ function validateDateRange(formData: DiscountCodeFormData): string | null {
     return null;
   }
   if (new Date(formData.expires_at) < new Date(formData.starts_at)) {
-    return 'EndDate moet na start_date liggen';
+    return 'Einddatum moet na de startdatum liggen';
   }
   return null;
 }
 
-function validateFormData(formData: DiscountCodeFormData): Record<string, string> {
+// Only a new code is held to this: an existing code may already have expired.
+function validateEndDateNotInPast(formData: DiscountCodeFormData): string | null {
+  const today = new Date().toLocaleDateString('en-CA');
+  if (formData.expires_at && formData.expires_at < today) {
+    return 'Einddatum mag niet in het verleden liggen';
+  }
+  return null;
+}
+
+function validateFormData(
+  formData: DiscountCodeFormData,
+  isEditing: boolean,
+): Record<string, string> {
   const errors: Record<string, string> = {};
 
   if (!formData.code.trim()) {
@@ -95,7 +108,8 @@ function validateFormData(formData: DiscountCodeFormData): Record<string, string
     errors.trip_ids = 'Selecteer minimaal één reis';
   }
 
-  const dateError = validateDateRange(formData);
+  const dateError =
+    validateDateRange(formData) ?? (isEditing ? null : validateEndDateNotInPast(formData));
   if (dateError) {
     errors.expires_at = dateError;
   }
@@ -282,7 +296,7 @@ function TripMultiSelect({
       >
         {trips.map((trip) => (
           <option key={trip.id} value={trip.id}>
-            {trip.trip_name} ({new Date(trip.start_date).toLocaleDateString('nl-NL')})
+            {trip.trip_name} ({formatDateNumericDutch(trip.start_date)})
           </option>
         ))}
       </select>
@@ -470,7 +484,9 @@ function ValidityPeriodFields({
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <label className="mb-2 block text-base font-medium text-gray-700">Startdatum</label>
+        <label className="mb-2 block text-base font-medium text-gray-700">
+          Startdatum (leeg = vandaag)
+        </label>
         <input
           type="date"
           value={formatDateForInput(formData.starts_at)}
@@ -657,7 +673,6 @@ function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organizationI
       }
       setBookings(result.data || []);
     } catch (fetchError: unknown) {
-      console.error('Error loading bookings:', fetchError);
       const message =
         fetchError instanceof Error ? fetchError.message : 'Er is een fout opgetreden';
       setBookingsError(message);
@@ -686,11 +701,12 @@ interface UseDiscountCodeModalParams {
 async function submitDiscountCodeForm(params: {
   ev: React.FormEvent;
   formData: DiscountCodeFormData;
+  isEditing: boolean;
   setErrors: (errors: Record<string, string>) => void;
   onSave: (data: DiscountCodeFormData) => Promise<void>;
 }) {
   params.ev.preventDefault();
-  const newErrors = validateFormData(params.formData);
+  const newErrors = validateFormData(params.formData, params.isEditing);
   if (Object.keys(newErrors).length > 0) {
     params.setErrors(newErrors);
     return;
@@ -704,16 +720,20 @@ async function executeDiscountCodeDeletion(params: {
   onDelete: ((codeId: string) => Promise<void>) | undefined;
   setDeleting: (d: boolean) => void;
   setShowDeleteConfirmation: (s: boolean) => void;
+  setDeleteError: (message: string | null) => void;
 }) {
   if (!params.editingCode?.id || !params.onDelete) {
     return;
   }
   try {
     params.setDeleting(true);
+    params.setDeleteError(null);
     await params.onDelete(params.editingCode.id);
     params.setShowDeleteConfirmation(false);
-  } catch {
-    /* Error handled in parent */
+  } catch (err: unknown) {
+    params.setDeleteError(
+      err instanceof Error ? err.message : 'Er is een fout opgetreden bij het verwijderen',
+    );
   } finally {
     params.setDeleting(false);
   }
@@ -724,7 +744,12 @@ function useDiscountCodeFormReset(
   isOpen: boolean,
   resetBookings: () => void,
 ) {
-  const [formData, setFormData] = useState<DiscountCodeFormData>(EMPTY_FORM_DATA);
+  // Lazy-initialize from editingCode: the parent fully unmounts this modal on
+  // close, so every edit-open is a fresh mount where prevKey below already
+  // matches the initial props — the reset effect never fires on mount.
+  const [formData, setFormData] = useState<DiscountCodeFormData>(() =>
+    editingCode ? buildFormDataFromCode(editingCode) : EMPTY_FORM_DATA,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<'instellingen' | 'boekingen'>('instellingen');
   const [prevKey, setPrevKey] = useState({ id: editingCode?.id, isOpen });
@@ -764,6 +789,7 @@ function buildDiscountCodeHandlers(params: {
   onDelete: UseDiscountCodeModalParams['onDelete'];
   setDeleting: React.Dispatch<React.SetStateAction<boolean>>;
   setShowDeleteConfirmation: React.Dispatch<React.SetStateAction<boolean>>;
+  setDeleteError: React.Dispatch<React.SetStateAction<string | null>>;
 }) {
   return {
     handleBookingClick: (bookingId: string) => {
@@ -774,6 +800,7 @@ function buildDiscountCodeHandlers(params: {
       submitDiscountCodeForm({
         ev,
         formData: params.formData,
+        isEditing: Boolean(params.editingCode),
         setErrors: params.setErrors,
         onSave: params.onSave,
       }),
@@ -783,14 +810,27 @@ function buildDiscountCodeHandlers(params: {
         onDelete: params.onDelete,
         setDeleting: params.setDeleting,
         setShowDeleteConfirmation: params.setShowDeleteConfirmation,
+        setDeleteError: params.setDeleteError,
       }),
+    handleDeleteCancel: () => {
+      params.setShowDeleteConfirmation(false);
+      params.setDeleteError(null);
+    },
   };
 }
 
 function useDeleteConfirmationState() {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  return { showDeleteConfirmation, setShowDeleteConfirmation, deleting, setDeleting };
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  return {
+    showDeleteConfirmation,
+    setShowDeleteConfirmation,
+    deleting,
+    setDeleting,
+    deleteError,
+    setDeleteError,
+  };
 }
 
 function useDiscountCodeModal({
@@ -830,6 +870,7 @@ function useDiscountCodeModal({
     onDelete,
     setDeleting: deleteState.setDeleting,
     setShowDeleteConfirmation: deleteState.setShowDeleteConfirmation,
+    setDeleteError: deleteState.setDeleteError,
   });
 
   return {
@@ -851,11 +892,13 @@ function DeleteConfirmation({
   onConfirm,
   onCancel,
   isLoading,
+  errorMessage,
 }: {
   isOpen: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   isLoading: boolean;
+  errorMessage: string | null;
 }) {
   return (
     <ConfirmationModal
@@ -868,6 +911,7 @@ function DeleteConfirmation({
       onCancel={onCancel}
       isLoading={isLoading}
       destructive={true}
+      errorMessage={errorMessage}
     />
   );
 }
@@ -972,8 +1016,9 @@ function DiscountCodeModalBody({
         <DeleteConfirmation
           isOpen={modal.showDeleteConfirmation}
           onConfirm={modal.handleDelete}
-          onCancel={() => modal.setShowDeleteConfirmation(false)}
+          onCancel={modal.handleDeleteCancel}
           isLoading={modal.deleting}
+          errorMessage={modal.deleteError}
         />
       )}
     </>

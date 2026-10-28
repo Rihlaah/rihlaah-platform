@@ -1,29 +1,74 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
-import { pilgrimService, userService } from '@/lib/database';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { computeWindowStatus } from '@/lib/actions/pilgrims';
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
+import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
+import { formatPhoneForDisplay } from '@/lib/utils/phone';
+import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
+import { DOCUMENT_UPLOAD_HINT, pickPreparedFile } from '@/lib/utils/prepare-upload-file';
+import { isUuid } from '@/lib/utils/uuid';
+import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
+import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
+import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import MakeIndependentModal from '@/components/modals/MakeIndependentModal';
 import NoteCreateModal from '@/components/modals/NoteCreateModal';
 import NoteEditModal from '@/components/modals/NoteEditModal';
 import StandardModal from '@/components/modals/StandardModal';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import EditButton from '@/components/ui/EditButton';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import {
+  useCreatePilgrimNote,
+  useDeletePilgrim,
+  useDeletePilgrimDocument,
+  useDeletePilgrimNote,
+  useMakePilgrimIndependent,
+  useOverwritePilgrimDocument,
+  usePilgrim,
+  usePilgrimBookings,
+  usePilgrimDependentInfo,
+  usePilgrimDocuments,
+  usePilgrimNotes,
+  usePilgrimRelationships,
+  usePilgrimTrips,
+  useReinvitePilgrim,
+  useResendPassportUpdateLink,
+  useResetPilgrimPassword,
+  useUpdatePilgrim,
+  useUpdatePilgrimNote,
+  useUpdatePilgrimRelationship,
+  useUpdatePilgrimUserStatus,
+} from '@/hooks/queries/usePilgrims';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
+import PilgrimVisasSection from './PilgrimVisasSection';
+
+import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
 
 interface PilgrimUser {
@@ -39,6 +84,20 @@ interface TravelRecord {
   start_date: string;
   end_date: string;
   status: string;
+}
+
+/** Whether the pilgrim's passport falls short for any non-cancelled future trip. */
+function hasInsufficientPassportForFutureTrips(
+  travels: TravelRecord[],
+  passportExpiryDate: string | null,
+): boolean {
+  const activeTravels = travels.filter((travel) => travel.status !== 'cancelled');
+  return (
+    findFutureTripsWithInsufficientPassport({
+      trips: activeTravels,
+      passportExpiryDate,
+    }).length > 0
+  );
 }
 
 interface BookingRecord {
@@ -88,6 +147,22 @@ interface CreateNoteData {
 
 type TravelStatus = 'on_trip' | 'planned' | 'archived';
 
+function DependentPilgrimNotice({ dependentInfo }: { dependentInfo: PilgrimDependentInfo | null }) {
+  if (!dependentInfo) {
+    return null;
+  }
+
+  const mainBookerName = dependentInfo.mainBooker
+    ? `${dependentInfo.mainBooker.first_name} ${dependentInfo.mainBooker.last_name}`
+    : 'de hoofdboeker';
+
+  return (
+    <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
+      <p className="text-blue-800">Deze pelgrim reist als afhankelijke van {mainBookerName}.</p>
+    </div>
+  );
+}
+
 function BackgroundUploadErrorBanner({ show, onRetry }: { show: boolean; onRetry: () => void }) {
   if (!show) {
     return null;
@@ -108,46 +183,15 @@ function BackgroundUploadErrorBanner({ show, onRetry }: { show: boolean; onRetry
   );
 }
 
-interface LazyDocumentsLoadParams {
-  pilgrimId: string | null;
-  documentsLoaded: boolean;
-  documentsSectionRef: React.RefObject<HTMLDivElement | null>;
-  loadDocuments: (id: string) => Promise<void>;
-}
-
-function useLazyDocumentsLoad(params: LazyDocumentsLoadParams) {
-  const { pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments } = params;
-  useEffect(() => {
-    if (!pilgrimId || documentsLoaded) {
-      return;
-    }
-    const node = documentsSectionRef.current;
-    if (!node) {
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          void loadDocuments(pilgrimId);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments]);
-}
-
 interface BackgroundUploadPollingParams {
   pilgrimId: string | null;
   pilgrimPhotoUrl: string | null | undefined;
-  loadPilgrim: () => Promise<void>;
+  refetchPilgrim: () => void;
   setBackgroundUploadStatus: (status: 'idle' | 'uploading' | 'error') => void;
 }
 
 function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
-  const { pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus } = params;
+  const { pilgrimId, pilgrimPhotoUrl, refetchPilgrim, setBackgroundUploadStatus } = params;
   useEffect(() => {
     if (!pilgrimId) {
       return;
@@ -167,7 +211,7 @@ function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
       return;
     }
     const intervalId = window.setInterval(() => {
-      void loadPilgrim();
+      refetchPilgrim();
     }, 2000);
     const timeoutId = window.setTimeout(() => {
       window.clearInterval(intervalId);
@@ -176,7 +220,7 @@ function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
       window.clearInterval(intervalId);
       window.clearTimeout(timeoutId);
     };
-  }, [pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus]);
+  }, [pilgrimId, pilgrimPhotoUrl, refetchPilgrim, setBackgroundUploadStatus]);
 }
 
 function getTravelStatusClass(status: string): string {
@@ -205,7 +249,7 @@ interface UploadDocumentParams {
   documentType: string;
 }
 
-async function uploadDocumentToApi(params: UploadDocumentParams): Promise<DocumentRecord> {
+async function uploadDocumentToApi(params: UploadDocumentParams): Promise<string | null> {
   const formData = new FormData();
   formData.append('file', params.file);
   formData.append('pilgrimId', params.pilgrimId);
@@ -224,8 +268,51 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<Docume
     throw new Error(errorData.error || 'Upload mislukt');
   }
 
-  const { document: newDocument } = (await response.json()) as { document: DocumentRecord };
-  return newDocument;
+  const result = (await response.json()) as { document?: { id?: string } };
+  return result.document?.id ?? null;
+}
+
+/** Only a freshly uploaded visa document triggers the "record a visa" prompt. */
+function getVisaDocumentIdToPrompt(documentType: string, documentId: string | null) {
+  return documentType === VISA_DOCUMENT_TYPE ? documentId : null;
+}
+
+// No pilgrim-user hook exists (users row joined by the pilgrim's auth_user_id +
+// org). Wrapped in an inline useQuery in the page; errors are non-critical and
+// resolve to null, matching the original "intentionally ignored" behavior.
+async function fetchPilgrimUser(pilgrimData: Pilgrim): Promise<PilgrimUser | null> {
+  if (!pilgrimData.auth_user_id || !pilgrimData.organization_id) {
+    return null;
+  }
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('auth_user_id', pilgrimData.auth_user_id)
+    .eq('organization_id', pilgrimData.organization_id)
+    .maybeSingle();
+  if (error) {
+    return null;
+  }
+  return data as PilgrimUser | null;
+}
+
+async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', vars.file);
+  formData.append('pilgrimId', vars.pilgrimId);
+
+  const response = await fetch('/api/upload/pilgrim-photo', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errorData = (await response.json()) as { error?: string };
+    throw new Error(errorData.error || 'Upload mislukt');
+  }
+
+  const { url } = (await response.json()) as { url: string };
+  return url;
 }
 
 function resetDocumentForm(): void {
@@ -263,6 +350,49 @@ interface SectionEditProps {
 interface SelectOption {
   value: string;
   label: string;
+}
+
+function formatMobileWithDialCode(countryCode: string | null, mobile: string): string {
+  if (!mobile) {
+    return '-';
+  }
+  return formatPhoneForDisplay(mobile, countryCode);
+}
+
+function EditableMobileField({
+  isEditing,
+  pilgrim,
+  editData,
+  setEditData,
+}: {
+  isEditing: boolean;
+  pilgrim: Pilgrim;
+  editData: Partial<Pilgrim>;
+  setEditData: (data: Partial<Pilgrim>) => void;
+}) {
+  const storedMobile = pilgrim.mobile ?? '';
+  const storedCountryCode = pilgrim.country_code ?? DEFAULT_COUNTRY_CODE;
+
+  if (!isEditing) {
+    return (
+      <DataField label="Mobiel" value={formatMobileWithDialCode(storedCountryCode, storedMobile)} />
+    );
+  }
+
+  const editingMobile = editData.mobile ?? storedMobile;
+  const editingCountryCode = editData.country_code ?? storedCountryCode;
+
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
+      <MobileWithCountryField
+        countryCode={editingCountryCode}
+        phone={editingMobile}
+        onCountryChange={(code) => setEditData({ ...editData, country_code: code })}
+        onPhoneChange={(value) => setEditData({ ...editData, mobile: value })}
+      />
+    </div>
+  );
 }
 
 function EditableTextField({
@@ -488,9 +618,7 @@ interface PersonalFieldsProps {
 }
 
 function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalFieldsProps) {
-  const gebDatum = pilgrim.date_of_birth
-    ? new Date(pilgrim.date_of_birth).toLocaleDateString('nl-NL')
-    : '-';
+  const gebDatum = pilgrim.date_of_birth ? formatDateNumericDutch(pilgrim.date_of_birth) : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
@@ -644,13 +772,11 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
         />
       </div>
       <div className="space-y-4">
-        <EditableTextField
+        <EditableMobileField
           isEditing={isEditing}
-          label="Mobiel"
-          value={pilgrim.mobile || '-'}
-          editValue={editData.mobile || ''}
-          inputType="tel"
-          onChange={(val) => setEditData({ ...editData, mobile: val })}
+          pilgrim={pilgrim}
+          editData={editData}
+          setEditData={setEditData}
         />
         <EditableTextField
           isEditing={isEditing}
@@ -740,7 +866,7 @@ function NoodcontactSection({
         <EditableTextField
           isEditing={isEditing}
           label="Mobiel"
-          value={pilgrim.emergency_contact_mobile || '-'}
+          value={formatPhoneForDisplay(pilgrim.emergency_contact_mobile, pilgrim.country_code)}
           editValue={editData.emergency_contact_mobile || ''}
           inputType="tel"
           onChange={(val) => setEditData({ ...editData, emergency_contact_mobile: val })}
@@ -748,30 +874,6 @@ function NoodcontactSection({
       </div>
     </div>
   );
-}
-
-const VISUM_STATUS_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer status' },
-  { value: 'Valid', label: 'Geldig' },
-  { value: 'Expired', label: 'Verlopen' },
-  { value: 'Requested', label: 'Aangevraagd' },
-  { value: 'To request', label: 'Aan te vragen' },
-];
-
-function formatVisaStatus(status: string | undefined): string {
-  if (status === 'Valid') {
-    return 'Geldig';
-  }
-  if (status === 'Expired') {
-    return 'Verlopen';
-  }
-  if (status === 'Requested') {
-    return 'Aangevraagd';
-  }
-  if (status === 'To request') {
-    return 'Aan te vragen';
-  }
-  return '-';
 }
 
 interface ReisDocFieldsProps {
@@ -783,10 +885,7 @@ interface ReisDocFieldsProps {
 
 function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFieldsProps) {
   const paspoortVervaldatum = pilgrim.passport_expiry_date
-    ? new Date(pilgrim.passport_expiry_date).toLocaleDateString('nl-NL')
-    : '-';
-  const visumVervaldatum = pilgrim.visa_expiry_date
-    ? new Date(pilgrim.visa_expiry_date).toLocaleDateString('nl-NL')
+    ? formatDateNumericDutch(pilgrim.passport_expiry_date)
     : '-';
 
   return (
@@ -806,29 +905,37 @@ function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFie
         inputType="date"
         onChange={(val) => setEditData({ ...editData, passport_expiry_date: val })}
       />
-      <EditableSelectField
-        isEditing={isEditing}
-        label="Visum status"
-        value={formatVisaStatus(pilgrim.visa_status)}
-        editValue={editData.visa_status || ''}
-        options={VISUM_STATUS_OPTIONS}
-        onChange={(val) =>
-          setEditData({
-            ...editData,
-            visa_status: val as 'Valid' | 'Expired' | 'Requested' | 'To request',
-          })
-        }
-      />
-      <EditableTextField
-        isEditing={isEditing}
-        label="Vervaldatum visum"
-        value={visumVervaldatum}
-        editValue={editData.visa_expiry_date || ''}
-        inputType="date"
-        onChange={(val) => setEditData({ ...editData, visa_expiry_date: val })}
-      />
     </div>
   );
+}
+
+interface ResendPassportLinkButtonProps {
+  isSending: boolean;
+  onResend: () => void;
+}
+
+function ResendPassportLinkButton({ isSending, onResend }: ResendPassportLinkButtonProps) {
+  return (
+    <span className="group relative inline-block">
+      <button
+        type="button"
+        onClick={onResend}
+        disabled={isSending}
+        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isSending ? 'Bezig...' : 'Opnieuw versturen'}
+      </button>
+      <TooltipText>Stuurt de pelgrim een nieuwe link om het paspoort bij te werken</TooltipText>
+    </span>
+  );
+}
+
+interface ReisdocumentenSectionProps extends SectionEditProps {
+  pilgrim: Pilgrim;
+  showResendPassportLink: boolean;
+  isResendingPassportLink: boolean;
+  passportUpdateMessage: StatusMessage | null;
+  onResendPassportLink: () => void;
 }
 
 function ReisdocumentenSection({
@@ -839,7 +946,11 @@ function ReisdocumentenSection({
   onEdit,
   onSave,
   onCancel,
-}: SectionEditProps & { pilgrim: Pilgrim }) {
+  showResendPassportLink,
+  isResendingPassportLink,
+  passportUpdateMessage,
+  onResendPassportLink,
+}: ReisdocumentenSectionProps) {
   const isEditing = editingSection === 'documenten';
 
   return (
@@ -848,9 +959,16 @@ function ReisdocumentenSection({
         <div className="flex items-center space-x-3">
           <SectionTitle title="Reis- en documentinformatie" />
           {!isEditing && <EditButton onClick={() => onEdit('documenten')} />}
+          {!isEditing && showResendPassportLink && (
+            <ResendPassportLinkButton
+              isSending={isResendingPassportLink}
+              onResend={onResendPassportLink}
+            />
+          )}
         </div>
         {isEditing && <SectionSaveControls onSave={onSave} onCancel={onCancel} />}
       </div>
+      <ActionMessageBanner message={passportUpdateMessage} />
       <ReisDocFields
         pilgrim={pilgrim}
         isEditing={isEditing}
@@ -929,7 +1047,9 @@ function getPaymentStatusText(status: string) {
     case 'awaiting_payment':
       return <span className="text-base font-medium text-red-600">Niet betaald</span>;
     default:
-      return <span className="text-base font-medium text-gray-700">{status}</span>;
+      return (
+        <span className="text-base font-medium text-gray-700">{paymentStatusLabel(status)}</span>
+      );
   }
 }
 
@@ -942,7 +1062,7 @@ function getBookingStatusText(status: string) {
     case 'pending':
       return <span className="text-base font-medium text-orange-600">In behandeling</span>;
     default:
-      return <span className="text-base text-gray-900">{status}</span>;
+      return <span className="text-base text-gray-900">{paymentStatusLabel(status)}</span>;
   }
 }
 
@@ -950,20 +1070,14 @@ function formatDate(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function formatDateTime(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function getStatusColor(status: string): string {
@@ -976,17 +1090,7 @@ function getStatusDisplayText(status: string | undefined): string {
   if (!status) {
     return '-';
   }
-  const normalized = status.toLowerCase();
-  if (normalized === 'active') {
-    return 'Actief';
-  }
-  if (normalized === 'inactive') {
-    return 'Inactief';
-  }
-  if (normalized === 'pending') {
-    return 'Pending';
-  }
-  return status;
+  return entityStatusLabel(status);
 }
 
 function parseMedicalConditionsJson(trimmed: string): string {
@@ -1378,9 +1482,10 @@ function DocumentUploadForm({
           <input
             type="file"
             id="documentFile"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif"
             className="w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
           />
+          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
         </div>
       </div>
       <div className="mt-4 flex justify-end space-x-2">
@@ -1546,9 +1651,9 @@ function DocumentRow({
       </td>
       <td className="px-6 py-4 font-medium whitespace-nowrap">
         <div className="flex items-center justify-end space-x-4" style={{ marginRight: '50px' }}>
-          <button
-            type="button"
-            onClick={() => window.open(doc.document_url, '_blank')}
+          <SecureDocumentViewButton
+            source="pilgrim_documents"
+            documentId={doc.id}
             className="text-yellow-400 transition-colors hover:text-yellow-500"
             title="Document bekijken"
           >
@@ -1571,11 +1676,11 @@ function DocumentRow({
                 d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
               />
             </svg>
-          </button>
+          </SecureDocumentViewButton>
           <div className="relative">
             <input
               type="file"
-              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif,.xls,.xlsx"
               onChange={(e) => onDocumentOverwrite(doc.id, e)}
               disabled={overwritingDocument === doc.id}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
@@ -1682,7 +1787,7 @@ function NoteContent({
         <span>Door: {note.user_name}</span>
         <span>•</span>
         <span>
-          {new Date(note.created_at).toLocaleDateString('nl-NL')},{' '}
+          {formatDateNumericDutch(note.created_at)},{' '}
           {new Date(note.created_at).toLocaleTimeString('nl-NL', {
             hour: '2-digit',
             minute: '2-digit',
@@ -1810,12 +1915,10 @@ function KlantcontactSection({
   onEditNote,
   onDeleteNote,
 }: KlantcontactSectionProps) {
-  const registration_date = pilgrim.created_at
-    ? new Date(pilgrim.created_at).toLocaleDateString('nl-NL')
-    : '-';
+  const registration_date = pilgrim.created_at ? formatDateNumericDutch(pilgrim.created_at) : '-';
   const lastInteraction =
     notes.length > 0
-      ? `${new Date(notes[0].created_at).toLocaleDateString('nl-NL')}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
+      ? `${formatDateNumericDutch(notes[0].created_at)}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
       : 'Geen';
 
   return (
@@ -2020,9 +2123,131 @@ interface BeheerSectionProps {
   saving: boolean;
   isResettingPassword: boolean;
   resetPasswordMessage: { type: 'success' | 'error'; message: string } | null;
+  isReinviting: boolean;
+  reinviteMessage: { type: 'success' | 'error'; message: string } | null;
+  reinviteAvailableFrom: string | null;
+  isWindowOpen: boolean;
+  dependentInfo: PilgrimDependentInfo | null;
+  makeIndependentMessage: { type: 'success' | 'error'; message: string } | null;
   onResetPassword: () => void;
+  onReinvite: () => void;
   onStatusToggle: () => void;
   onDeleteClick: () => void;
+  onMakeIndependent: () => void;
+}
+
+type StatusMessage = { type: 'success' | 'error'; message: string };
+
+function ActionMessageBanner({ message }: { message: StatusMessage | null }) {
+  if (!message) {
+    return null;
+  }
+  const colorClasses =
+    message.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+  return <div className={`mb-4 rounded-lg p-3 ${colorClasses}`}>{message.message}</div>;
+}
+
+function getReinviteTooltipText(args: {
+  hasAuthAccount: boolean;
+  availableFrom: string | null;
+}): string {
+  if (!args.hasAuthAccount) {
+    return 'Pelgrim heeft geen gekoppeld account';
+  }
+  if (args.availableFrom) {
+    return `Beschikbaar vanaf ${args.availableFrom}`;
+  }
+  return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
+}
+
+function getActivationWindowTooltipText(availableFrom: string | null): string {
+  if (availableFrom) {
+    return `Beschikbaar vanaf ${availableFrom}`;
+  }
+  return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
+}
+
+function TooltipText({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
+      {children}
+    </span>
+  );
+}
+
+interface ReinviteButtonProps {
+  pilgrim: Pilgrim;
+  isReinviting: boolean;
+  isWindowOpen: boolean;
+  reinviteAvailableFrom: string | null;
+  onReinvite: () => void;
+}
+
+function ReinviteButton({
+  pilgrim,
+  isReinviting,
+  isWindowOpen,
+  reinviteAvailableFrom,
+  onReinvite,
+}: ReinviteButtonProps) {
+  const hasAuthAccount = Boolean(pilgrim?.auth_user_id);
+  const hasEmail = Boolean(pilgrim?.email);
+  const disabled = isReinviting || !hasEmail || !hasAuthAccount || !isWindowOpen;
+  const showTooltip = !hasAuthAccount || !isWindowOpen;
+
+  return (
+    <span className="group relative inline-block">
+      <button
+        type="button"
+        onClick={onReinvite}
+        disabled={disabled}
+        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
+      </button>
+      {showTooltip && (
+        <TooltipText>
+          {getReinviteTooltipText({ hasAuthAccount, availableFrom: reinviteAvailableFrom })}
+        </TooltipText>
+      )}
+    </span>
+  );
+}
+
+interface StatusToggleButtonProps {
+  pilgrimUser: PilgrimUser | null;
+  saving: boolean;
+  isWindowOpen: boolean;
+  reinviteAvailableFrom: string | null;
+  onStatusToggle: () => void;
+}
+
+function StatusToggleButton({
+  pilgrimUser,
+  saving,
+  isWindowOpen,
+  reinviteAvailableFrom,
+  onStatusToggle,
+}: StatusToggleButtonProps) {
+  const isInactive = Boolean(pilgrimUser && pilgrimUser.status !== 'active');
+  const disabled = saving || !pilgrimUser || (isInactive && !isWindowOpen);
+  const showTooltip = isInactive && !isWindowOpen;
+
+  return (
+    <span className="group relative inline-block">
+      <button
+        type="button"
+        onClick={onStatusToggle}
+        disabled={disabled}
+        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {getActivateDeactivateLabel(pilgrimUser, saving)}
+      </button>
+      {showTooltip && (
+        <TooltipText>{getActivationWindowTooltipText(reinviteAvailableFrom)}</TooltipText>
+      )}
+    </span>
+  );
 }
 
 function BeheerSection({
@@ -2031,50 +2256,60 @@ function BeheerSection({
   saving,
   isResettingPassword,
   resetPasswordMessage,
+  isReinviting,
+  reinviteMessage,
+  reinviteAvailableFrom,
+  isWindowOpen,
+  dependentInfo,
+  makeIndependentMessage,
   onResetPassword,
+  onReinvite,
   onStatusToggle,
   onDeleteClick,
+  onMakeIndependent,
 }: BeheerSectionProps) {
+  const resetDisabled = isResettingPassword || !pilgrim?.email || !pilgrim?.auth_user_id;
+
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title="Beheer" className="mb-4" />
-      {resetPasswordMessage && (
-        <div
-          className={`mb-4 rounded-lg p-3 ${resetPasswordMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
-        >
-          {resetPasswordMessage.message}
-        </div>
-      )}
+      <ActionMessageBanner message={resetPasswordMessage} />
+      <ActionMessageBanner message={reinviteMessage} />
+      <ActionMessageBanner message={makeIndependentMessage} />
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
           onClick={onResetPassword}
-          disabled={isResettingPassword || !pilgrim?.email || !pilgrim?.auth_user_id}
+          disabled={resetDisabled}
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           title={getPasswordResetButtonTitle(pilgrim)}
         >
           {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
         </button>
-        <button
-          type="button"
-          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
-        >
-          Opnieuw uitnodigen
-        </button>
-        <button
-          type="button"
-          onClick={onStatusToggle}
-          disabled={saving || !pilgrimUser}
-          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {getActivateDeactivateLabel(pilgrimUser, saving)}
-        </button>
-        <button
-          type="button"
-          className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
-        >
-          AVG anonimiseren
-        </button>
+        <ReinviteButton
+          pilgrim={pilgrim}
+          isReinviting={isReinviting}
+          isWindowOpen={isWindowOpen}
+          reinviteAvailableFrom={reinviteAvailableFrom}
+          onReinvite={onReinvite}
+        />
+        <StatusToggleButton
+          pilgrimUser={pilgrimUser}
+          saving={saving}
+          isWindowOpen={isWindowOpen}
+          reinviteAvailableFrom={reinviteAvailableFrom}
+          onStatusToggle={onStatusToggle}
+        />
+        {dependentInfo && (
+          <button
+            type="button"
+            onClick={onMakeIndependent}
+            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+            title="Geef deze pelgrim een eigen account, e-mailadres en mobiel nummer"
+          >
+            Gebruikersaccount aanmaken
+          </button>
+        )}
         <button
           type="button"
           onClick={onDeleteClick}
@@ -2134,32 +2369,138 @@ function AttachmentModalContent({ note }: { note: NoteRecord | null }) {
   );
 }
 
-export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
+function MailLogSectionGuard({ pilgrim, user }: { pilgrim: Pilgrim; user: User | null }) {
+  if (!pilgrim.email || !user?.organization_id) {
+    return null;
+  }
+  return <MailLogSection email={pilgrim.email} organizationId={user.organization_id} />;
+}
+
+function toRecordArray<T>(data: unknown): T[] {
+  return (data as T[] | undefined) ?? [];
+}
+
+function hasPilgrimUserLink(pilgrim: Pilgrim | null): boolean {
+  return Boolean(pilgrim?.auth_user_id) && Boolean(pilgrim?.organization_id);
+}
+
+interface ReinviteWindowState {
+  isWindowOpen: boolean;
+  availableFrom: string | null;
+}
+
+function deriveReinviteWindow(data: ReinviteWindowState | undefined): ReinviteWindowState {
+  if (!data || data.isWindowOpen) {
+    return { isWindowOpen: Boolean(data?.isWindowOpen), availableFrom: null };
+  }
+  return { isWindowOpen: false, availableFrom: data.availableFrom };
+}
+
+/** Main booker's full name for the dependent being made independent, or null when unknown. */
+function buildMainBookerName(dependentInfo: PilgrimDependentInfo | null): string | null {
+  if (!dependentInfo?.mainBooker) {
+    return null;
+  }
+  return `${dependentInfo.mainBooker.first_name} ${dependentInfo.mainBooker.last_name}`;
+}
+
+/**
+ * Caches every read the pilgrim detail page needs (via the shared usePilgrims
+ * hooks plus two inline queries for reads with no dedicated hook). Keeps the
+ * page component itself small; redirect/mutation logic stays in the page.
+ */
+function usePilgrimDetailData(pilgrimId: string | null) {
+  const pilgrimIdParam = pilgrimId ?? undefined;
+
+  const pilgrimQuery = usePilgrim(pilgrimIdParam);
+  const pilgrim = pilgrimQuery.data ?? null;
+
+  const pilgrimUserQuery = useQuery({
+    queryKey: [...queryKeys.pilgrims.detail(pilgrimIdParam ?? ''), 'user'] as const,
+    queryFn: () => fetchPilgrimUser(pilgrim as Pilgrim),
+    enabled: hasPilgrimUserLink(pilgrim),
+    staleTime: staleTimes.standard,
+  });
+
+  const bookingsQuery = usePilgrimBookings(pilgrimIdParam);
+  const travelsQuery = usePilgrimTrips(pilgrimIdParam);
+  const relationshipsQuery = usePilgrimRelationships(pilgrimIdParam);
+  const notesQuery = usePilgrimNotes(pilgrimIdParam);
+  const documentsQuery = usePilgrimDocuments(pilgrimIdParam);
+  const dependentInfoQuery = usePilgrimDependentInfo(pilgrimIdParam);
+
+  const reinviteWindowQuery = useQuery({
+    queryKey: [...queryKeys.pilgrims.detail(pilgrimIdParam ?? ''), 'reinvite-window'] as const,
+    queryFn: () => computeWindowStatus(pilgrimId as string),
+    enabled: Boolean(pilgrimId),
+    staleTime: staleTimes.standard,
+  });
+
+  return {
+    pilgrim,
+    pilgrimUser: (pilgrimUserQuery.data as PilgrimUser | null) ?? null,
+    bookings: toRecordArray<BookingRecord>(bookingsQuery.data),
+    travels: toRecordArray<TravelRecord>(travelsQuery.data),
+    relatedPilgrims: toRecordArray<RelatedPilgrimRecord>(relationshipsQuery.data),
+    notes: toRecordArray<NoteRecord>(notesQuery.data),
+    documents: toRecordArray<DocumentRecord>(documentsQuery.data),
+    dependentInfo: (dependentInfoQuery.data as PilgrimDependentInfo | null) ?? null,
+    reinviteWindow: deriveReinviteWindow(reinviteWindowQuery.data),
+    isPilgrimPending: pilgrimQuery.isPending,
+    isDocumentsPending: documentsQuery.isPending,
+  };
+}
+
+type MakeIndependentSaveInput = { email: string; mobile: string; countryCode: string };
+
+/**
+ * Owns the "Gebruikersaccount aanmaken" modal's open state, success banner and save
+ * call so the page component's wiring for this one flow stays out of the
+ * main function body.
+ */
+function useMakeIndependentFlow(pilgrimId: string | null) {
+  const makeIndependentMutation = useMakePilgrimIndependent();
+  const [isOpen, setIsOpen] = useState(false);
+  const [message, setMessage] = useState<StatusMessage | null>(null);
+
+  const onSave = async (input: MakeIndependentSaveInput) => {
+    if (!pilgrimId) {
+      return { success: false, message: 'Er is een fout opgetreden.' };
+    }
+    try {
+      const result = await makeIndependentMutation.mutateAsync({ pilgrimId, ...input });
+      if (result.success) {
+        setMessage({ type: 'success', message: result.message });
+      }
+      return result;
+    } catch {
+      return { success: false, message: 'Er is een fout opgetreden.' };
+    }
+  };
+
+  return {
+    isOpen,
+    message,
+    onOpen: () => setIsOpen(true),
+    onClose: () => setIsOpen(false),
+    onSave,
+  };
+}
+
+function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [pilgrim, setPilgrim] = useState<Pilgrim | null>(null);
-  const [pilgrimUser, setPilgrimUser] = useState<PilgrimUser | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editData, setEditData] = useState<Partial<Pilgrim>>({});
+  const [hasSeededEditData, setHasSeededEditData] = useState(false);
   const [pilgrimId, setPilgrimId] = useState<string | null>(null);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadedVisaDocumentId, setUploadedVisaDocumentId] = useState<string | null>(null);
   const [backgroundUploadStatus, setBackgroundUploadStatus] = useState<
     'idle' | 'uploading' | 'error'
   >('idle');
-  const [travels, setTravels] = useState<TravelRecord[]>([]);
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
-  const [documents, setDocuments] = useState<DocumentRecord[]>([]);
-  const [documentsLoaded, setDocumentsLoaded] = useState(false);
-  const [documentsLoading, setDocumentsLoading] = useState(false);
-  const documentsSectionRef = useRef<HTMLDivElement | null>(null);
-  const [relatedPilgrims, setRelatedPilgrims] = useState<RelatedPilgrimRecord[]>([]);
   const [editingRelationship, setEditingRelationship] = useState<string | null>(null);
   const [relationshipValue, setRelationshipValue] = useState<string>('');
-  const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [showNoteCreateModal, setShowNoteCreateModal] = useState(false);
   const [showNoteEditModal, setShowNoteEditModal] = useState(false);
   const [editingNote, setEditingNote] = useState<NoteRecord | null>(null);
@@ -2167,8 +2508,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [showNoteDeleteModal, setShowNoteDeleteModal] = useState(false);
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
   const [showAttachmentModal, setShowAttachmentModal] = useState(false);
-  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [resetPasswordMessage, setResetPasswordMessage] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [reinviteMessage, setReinviteMessage] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [passportUpdateMessage, setPassportUpdateMessage] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
@@ -2185,7 +2533,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
   const [showDocumentUpload, setShowDocumentUpload] = useState(false);
-  const [uploadingDocument, setUploadingDocument] = useState(false);
   const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
   const [deletingDocument, setDeletingDocument] = useState<string | null>(null);
 
@@ -2197,145 +2544,95 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     unwrapParams();
   }, [params]);
 
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
+  const queryClient = useQueryClient();
 
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
+  const { data: currentUser, isPending: isCurrentUserPending } = useCurrentUser();
+  const user = (currentUser as User | null) ?? null;
 
-        setUser(userData as User);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      }
-    };
+  const {
+    pilgrim,
+    pilgrimUser,
+    bookings,
+    travels,
+    relatedPilgrims,
+    notes,
+    documents,
+    dependentInfo,
+    reinviteWindow,
+    isPilgrimPending,
+    isDocumentsPending,
+  } = usePilgrimDetailData(pilgrimId);
 
-    getUser();
-  }, [router]);
+  const isWindowOpen = reinviteWindow.isWindowOpen;
+  const reinviteAvailableFrom = reinviteWindow.availableFrom;
+  const showResendPassportLink = hasInsufficientPassportForFutureTrips(
+    travels,
+    pilgrim?.passport_expiry_date ?? null,
+  );
 
-  const loadPilgrimUserData = useCallback(async (pilgrimData: Pilgrim) => {
-    if (!pilgrimData.auth_user_id || !pilgrimData.organization_id) {
-      return;
-    }
+  const updatePilgrimMutation = useUpdatePilgrim();
+  const deletePilgrimMutation = useDeletePilgrim();
+  const updateRelationshipMutation = useUpdatePilgrimRelationship();
+  const createNoteMutation = useCreatePilgrimNote();
+  const updateNoteMutation = useUpdatePilgrimNote();
+  const deleteNoteMutation = useDeletePilgrimNote();
+  const updateUserStatusMutation = useUpdatePilgrimUserStatus();
+  const reinviteMutation = useReinvitePilgrim();
+  const resendPassportUpdateLinkMutation = useResendPassportUpdateLink();
+  const resetPasswordMutation = useResetPilgrimPassword();
+  const overwriteDocumentMutation = useOverwritePilgrimDocument();
+  const deleteDocumentMutation = useDeletePilgrimDocument();
+  const makeIndependentFlow = useMakeIndependentFlow(pilgrimId);
 
-    try {
-      const { data: pilgrimUserData, error: supabaseError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('auth_user_id', pilgrimData.auth_user_id)
-        .eq('organization_id', pilgrimData.organization_id)
-        .maybeSingle();
-
-      if (supabaseError) {
-        console.error('Error loading pilgrim user data:', supabaseError);
-      } else {
-        setPilgrimUser(pilgrimUserData as PilgrimUser | null);
-      }
-    } catch (err: unknown) {
-      console.error('Error loading pilgrim user data:', err);
-    }
-  }, []);
-
-  const loadPilgrimRelatedData = useCallback(async (resolvedPilgrimId: string) => {
-    // Perf: the four related-data fetches are independent (they only share
-    // the pilgrim id). Documents are deferred to a separate lazy load
-    // (see the IntersectionObserver effect lower in this component) so a
-    // pilgrim with many documents does not block first paint.
-    const results = await Promise.allSettled([
-      pilgrimService.getBookingsByPilgrimId(resolvedPilgrimId),
-      pilgrimService.getTripsByPilgrimId(resolvedPilgrimId),
-      pilgrimService.getRelatedPilgrims(resolvedPilgrimId),
-      pilgrimService.getNotesByPilgrimId(resolvedPilgrimId),
-    ]);
-
-    const [bookingsResult, tripsResult, relatedPilgrimsResult, notesResult] = results;
-
-    if (bookingsResult.status === 'fulfilled') {
-      setBookings(bookingsResult.value as BookingRecord[]);
-    } else {
-      console.error('Error loading bookings:', bookingsResult.reason);
-    }
-
-    if (tripsResult.status === 'fulfilled') {
-      setTravels(tripsResult.value as unknown as TravelRecord[]);
-    } else {
-      console.error('Error loading trips:', tripsResult.reason);
-    }
-
-    if (relatedPilgrimsResult.status === 'fulfilled') {
-      setRelatedPilgrims(relatedPilgrimsResult.value as RelatedPilgrimRecord[]);
-    } else {
-      console.error('Error loading related pilgrims:', relatedPilgrimsResult.reason);
-    }
-
-    if (notesResult.status === 'fulfilled') {
-      setNotes(notesResult.value as NoteRecord[]);
-    } else {
-      console.error('Error loading notes:', notesResult.reason);
-    }
-  }, []);
-
-  const loadDocuments = useCallback(async (resolvedPilgrimId: string) => {
-    setDocumentsLoading(true);
-    try {
-      const data = await pilgrimService.getDocumentsByPilgrimId(resolvedPilgrimId);
-      setDocuments(data as unknown as DocumentRecord[]);
-      setDocumentsLoaded(true);
-    } catch (err: unknown) {
-      console.error('Error loading documents:', err);
-    } finally {
-      setDocumentsLoading(false);
-    }
-  }, []);
-
-  const loadPilgrim = useCallback(async () => {
-    if (!pilgrimId) {
-      return;
-    }
-
-    try {
-      const pilgrimData = await pilgrimService.getById(pilgrimId);
-      setPilgrim(pilgrimData);
-      setEditData(pilgrimData);
-
-      await loadPilgrimUserData(pilgrimData);
-      await loadPilgrimRelatedData(pilgrimId);
-    } catch (err: unknown) {
-      console.error('Error loading pilgrim:', err);
-      setError('Er is een fout opgetreden bij het laden van de pelgrim');
-    } finally {
-      setLoading(false);
-    }
-  }, [pilgrimId, loadPilgrimUserData, loadPilgrimRelatedData]);
-
-  useEffect(() => {
-    if (user && pilgrimId) {
-      void loadPilgrim();
-    }
-  }, [user, pilgrimId, loadPilgrim]);
-
-  useLazyDocumentsLoad({
-    pilgrimId,
-    documentsLoaded,
-    documentsSectionRef,
-    loadDocuments,
+  const photoUploadMutation = useMutation({
+    mutationFn: (vars: { pilgrimId: string; file: File }) => uploadPilgrimPhoto(vars),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
   });
+  const documentUploadMutation = useMutation({
+    mutationFn: (uploadParams: UploadDocumentParams) => uploadDocumentToApi(uploadParams),
+    onSuccess: (_data, uploadParams) =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.pilgrims.documents(uploadParams.pilgrimId),
+      }),
+  });
+
+  const loading = isCurrentUserPending || isPilgrimPending;
+  const saving = updateUserStatusMutation.isPending;
+  const uploadingPhoto = photoUploadMutation.isPending;
+  const uploadingDocument = documentUploadMutation.isPending;
+  const isResettingPassword = resetPasswordMutation.isPending;
+  const isReinviting = reinviteMutation.isPending;
+  const isResendingPassportLink = resendPassportUpdateLinkMutation.isPending;
+
+  useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: { editingSection, editData },
+    restore: (draft) => {
+      setEditingSection(draft.editingSection);
+      setEditData(draft.editData);
+    },
+    isDirty: editingSection !== null,
+  });
+
+  // Seed the edit buffer once from the first successful load (does not clobber
+  // in-progress edits on later background refetches).
+  useEffect(() => {
+    if (pilgrim && !hasSeededEditData) {
+      setEditData(pilgrim);
+      setHasSeededEditData(true);
+    }
+  }, [pilgrim, hasSeededEditData]);
+
+  const refetchPilgrim = useCallback(() => {
+    if (pilgrimId) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.detail(pilgrimId) });
+    }
+  }, [queryClient, pilgrimId]);
 
   useBackgroundUploadPolling({
     pilgrimId,
     pilgrimPhotoUrl: pilgrim?.profile_photo_url,
-    loadPilgrim,
+    refetchPilgrim,
     setBackgroundUploadStatus,
   });
 
@@ -2348,16 +2645,26 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     if (!pilgrim) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
 
     try {
-      const updateData = { ...editData };
+      const { fields: updateData, errors } = normalizePilgrimContactFields({ ...editData });
       delete updateData.email;
+      const contactError = firstContactError(errors);
+      if (contactError) {
+        setError(contactError);
+        return;
+      }
 
-      await pilgrimService.update(pilgrim.id, updateData);
-      await loadPilgrim();
+      await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
       setEditingSection(null);
     } catch (err: unknown) {
-      console.error('Error updating pilgrim:', err);
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
     }
   };
@@ -2378,25 +2685,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      await pilgrimService.updatePilgrimRelationship(
+      await updateRelationshipMutation.mutateAsync({
         pilgrimId,
-        relatedPilgrim.id,
-        relatedPilgrim.trip_id,
-        relationshipValue,
-      );
-
-      setRelatedPilgrims((prev) =>
-        prev.map((pilgrimEntry) =>
-          pilgrimEntry.id === relatedPilgrim.id && pilgrimEntry.trip_id === relatedPilgrim.trip_id
-            ? { ...pilgrimEntry, relatie: relationshipValue }
-            : pilgrimEntry,
-        ),
-      );
+        relatedPilgrimId: relatedPilgrim.id,
+        tripId: relatedPilgrim.trip_id,
+        relationshipType: relationshipValue,
+      });
 
       setEditingRelationship(null);
       setRelationshipValue('');
-    } catch (err: unknown) {
-      console.error('Error updating relationship:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het bijwerken van de relatie');
     }
   };
@@ -2412,58 +2710,29 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      await pilgrimService.createNote(pilgrimId, user.id, noteData);
-
-      const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId);
-      setNotes(notesData as NoteRecord[]);
-
+      await createNoteMutation.mutateAsync({ pilgrimId, userId: user.id, noteData });
       setShowNoteCreateModal(false);
-    } catch (err: unknown) {
-      console.error('Error creating note:', err);
+    } catch {
       setError('Er is een fout opgetreden bij het aanmaken van de notitie');
     }
   };
 
   const handleSaveNoteEdit = useCallback(
     async (noteId: string, data: unknown) => {
-      const response = await fetch(`/api/pilgrims/notes/${noteId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Fout bij het bijwerken van de notitie');
+      if (!pilgrimId) {
+        return;
       }
-
-      if (pilgrimId) {
-        const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId);
-        setNotes(notesData as NoteRecord[]);
-      }
+      await updateNoteMutation.mutateAsync({ pilgrimId, noteId, data });
       setShowNoteEditModal(false);
     },
-    [pilgrimId],
+    [pilgrimId, updateNoteMutation],
   );
 
   const handleDeleteNoteConfirm = useCallback(async () => {
-    if (noteToDelete) {
+    if (noteToDelete && pilgrimId) {
       try {
-        const response = await fetch(`/api/pilgrims/notes/${noteToDelete}`, {
-          method: 'DELETE',
-        });
-
-        if (!response.ok) {
-          const errorData = (await response.json()) as { error?: string };
-          throw new Error(errorData.error || 'Fout bij het verwijderen van de notitie');
-        }
-
-        if (pilgrimId) {
-          const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId);
-          setNotes(notesData as NoteRecord[]);
-        }
+        await deleteNoteMutation.mutateAsync({ pilgrimId, noteId: noteToDelete });
       } catch (err: unknown) {
-        console.error('Error deleting note:', err);
         setError(
           err instanceof Error
             ? err.message
@@ -2473,7 +2742,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
     setShowNoteDeleteModal(false);
     setNoteToDelete(null);
-  }, [noteToDelete, pilgrimId]);
+  }, [noteToDelete, pilgrimId, deleteNoteMutation]);
 
   const handleDeleteClick = () => {
     setShowDeleteModal(true);
@@ -2485,26 +2754,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      const response = await fetch(`/api/pilgrims/${pilgrim.id}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as {
-          details?: string;
-          error?: string;
-          stack?: string;
-        };
-        throw new Error(
-          errorData.details ||
-            errorData.error ||
-            'Er is een fout opgetreden bij het verwijderen van de pelgrim',
-        );
-      }
-
+      await deletePilgrimMutation.mutateAsync(pilgrim.id);
       router.push('/dashboard/organisator/pelgrims');
     } catch (err: unknown) {
-      console.error('Error deleting pilgrim:', err);
+      setShowDeleteModal(false);
       setError(
         err instanceof Error
           ? err.message
@@ -2519,23 +2772,25 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      setSaving(true);
       setError(null);
 
       const currentStatus = pilgrimUser.status || 'active';
       const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
 
-      const updatedUser = await userService.updateStatus(pilgrimUser.id, newStatus);
-      setPilgrimUser(updatedUser as PilgrimUser);
+      const result = await updateUserStatusMutation.mutateAsync({
+        userId: pilgrimUser.id,
+        status: newStatus,
+      });
+
+      if (!result.success) {
+        setError(result.message);
+      }
     } catch (err: unknown) {
-      console.error('Error updating pilgrim status:', err);
       setError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het bijwerken van de status',
       );
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -2552,22 +2807,58 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       return;
     }
 
-    setIsResettingPassword(true);
     setResetPasswordMessage(null);
 
     try {
-      const result = await resetPilgrimPassword(pilgrimId);
+      const result = await resetPasswordMutation.mutateAsync(pilgrimId);
 
       if (result.success) {
         setResetPasswordMessage({ type: 'success', message: result.message });
       } else {
         setResetPasswordMessage({ type: 'error', message: result.message });
       }
-    } catch (err: unknown) {
-      console.error('Error resetting password:', err);
+    } catch {
       setResetPasswordMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
-    } finally {
-      setIsResettingPassword(false);
+    }
+  };
+
+  const handleReinvite = async () => {
+    if (!pilgrimId) {
+      return;
+    }
+
+    setReinviteMessage(null);
+
+    try {
+      const result = await reinviteMutation.mutateAsync(pilgrimId);
+
+      if (result.success) {
+        setReinviteMessage({ type: 'success', message: result.message });
+      } else {
+        setReinviteMessage({ type: 'error', message: result.message });
+      }
+    } catch {
+      setReinviteMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
+    }
+  };
+
+  const handleResendPassportUpdateLink = async () => {
+    if (!pilgrimId) {
+      return;
+    }
+
+    setPassportUpdateMessage(null);
+
+    try {
+      const result = await resendPassportUpdateLinkMutation.mutateAsync(pilgrimId);
+
+      if (result.success) {
+        setPassportUpdateMessage({ type: 'success', message: result.message });
+      } else {
+        setPassportUpdateMessage({ type: 'error', message: result.message });
+      }
+    } catch {
+      setPassportUpdateMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
     }
   };
 
@@ -2588,43 +2879,21 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      setUploadingPhoto(true);
       setError(null);
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('pilgrimId', pilgrim.id);
-
-      const response = await fetch('/api/upload/pilgrim-photo', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Upload mislukt');
-      }
-
-      const { url: photoUrl } = (await response.json()) as { url: string };
-
-      setPilgrim((prev) => (prev ? { ...prev, profile_photo_url: photoUrl } : null));
+      const photoUrl = await photoUploadMutation.mutateAsync({ pilgrimId: pilgrim.id, file });
       setEditData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
-
-      await loadPilgrim();
     } catch (err: unknown) {
-      console.error('Error uploading photo:', err);
       setError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het uploaden van de foto',
       );
-    } finally {
-      setUploadingPhoto(false);
     }
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const file = await pickPreparedFile(event.target, setError);
     if (!file || !pilgrim) {
       return;
     }
@@ -2644,45 +2913,45 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
 
     try {
-      setUploadingDocument(true);
       setError(null);
 
-      const newDocument = await uploadDocumentToApi({
+      // The mutation invalidates the documents query on success, so the UI
+      // only shows documents that actually persisted (no optimistic append).
+      const uploadedDocumentId = await documentUploadMutation.mutateAsync({
         pilgrimId: pilgrim.id,
         file,
         documentName,
         documentType,
       });
+      setUploadedVisaDocumentId(getVisaDocumentIdToPrompt(documentType, uploadedDocumentId));
 
-      setDocuments((prev) => [newDocument, ...prev]);
       resetDocumentForm();
       setShowDocumentUpload(false);
     } catch (err: unknown) {
-      console.error('Error uploading document:', err);
       setError(
         err instanceof Error
           ? err.message
           : 'Er is een fout opgetreden bij het uploaden van het document',
       );
-    } finally {
-      setUploadingDocument(false);
     }
   };
 
   const handleTriggerDocumentUpload = () => {
     const fileInput = document.getElementById('documentFile') as HTMLInputElement;
-    if (fileInput?.files?.[0]) {
-      const event = { target: fileInput } as React.ChangeEvent<HTMLInputElement>;
-      void handleDocumentUpload(event);
+    if (!fileInput?.files?.[0]) {
+      setError('Kies eerst een bestand');
+      return;
     }
+    const event = { target: fileInput } as React.ChangeEvent<HTMLInputElement>;
+    void handleDocumentUpload(event);
   };
 
   const handleDocumentOverwrite = async (
     documentId: string,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = event.target.files?.[0];
-    if (!file) {
+    const file = await pickPreparedFile(event.target, setError);
+    if (!file || !pilgrim) {
       return;
     }
 
@@ -2696,27 +2965,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setOverwritingDocument(documentId);
       setError(null);
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('documentId', documentId);
-
-      const response = await fetch('/api/upload/pilgrim-document-overwrite', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Upload mislukt');
-      }
-
-      const { document: updatedDocument } = (await response.json()) as {
-        document: DocumentRecord;
-      };
-
-      setDocuments((prev) => prev.map((doc) => (doc.id === documentId ? updatedDocument : doc)));
+      await overwriteDocumentMutation.mutateAsync({ pilgrimId: pilgrim.id, documentId, file });
     } catch (err: unknown) {
-      console.error('Error overwriting document:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -2736,22 +2986,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       return;
     }
 
+    if (!pilgrim) {
+      return;
+    }
+
     try {
       setDeletingDocument(documentId);
       setError(null);
 
-      const response = await fetch(`/api/pilgrims/documents/${documentId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error || 'Fout bij het verwijderen van het document');
-      }
-
-      setDocuments((prev) => prev.filter((doc) => doc.id !== documentId));
+      await deleteDocumentMutation.mutateAsync({ pilgrimId: pilgrim.id, documentId });
     } catch (err: unknown) {
-      console.error('Error deleting document:', err);
       setError(
         err instanceof Error
           ? err.message
@@ -2817,6 +3061,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     );
   }
 
+  const pilgrimName = `${pilgrim.first_name} ${pilgrim.last_name}`;
+  const mainBookerName = buildMainBookerName(dependentInfo);
+
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="pelgrims" />
@@ -2826,6 +3073,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         <div className="mb-8">
           <PageTitle title={`${pilgrim.first_name} ${pilgrim.last_name}`} />
         </div>
+
+        <DependentPilgrimNotice dependentInfo={dependentInfo} />
 
         {error && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
@@ -2890,13 +3139,24 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             onEdit={handleEditSection}
             onSave={handleSaveSection}
             onCancel={handleCancelEdit}
+            showResendPassportLink={showResendPassportLink}
+            isResendingPassportLink={isResendingPassportLink}
+            passportUpdateMessage={passportUpdateMessage}
+            onResendPassportLink={() => void handleResendPassportUpdateLink()}
+          />
+
+          {/* Visums */}
+          <PilgrimVisasSection
+            pilgrimId={pilgrim.id}
+            uploadedVisaDocumentId={uploadedVisaDocumentId}
+            onDismissUploadPrompt={() => setUploadedVisaDocumentId(null)}
           />
 
           {/* Documenten Section */}
-          <div ref={documentsSectionRef}>
+          <div>
             <DocumentenSection
               documents={documents}
-              documentsLoading={documentsLoading && !documentsLoaded}
+              documentsLoading={isDocumentsPending}
               showDocumentUpload={showDocumentUpload}
               uploadingDocument={uploadingDocument}
               overwritingDocument={overwritingDocument}
@@ -2962,9 +3222,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           />
 
           {/* Mail Log Section */}
-          {pilgrim?.email && user?.organization_id && (
-            <MailLogSection email={pilgrim.email} organizationId={user.organization_id} />
-          )}
+          <MailLogSectionGuard pilgrim={pilgrim} user={user} />
 
           {/* Account Information */}
           <AccountSection pilgrim={pilgrim} pilgrimUser={pilgrimUser} />
@@ -2976,9 +3234,17 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             saving={saving}
             isResettingPassword={isResettingPassword}
             resetPasswordMessage={resetPasswordMessage}
+            isReinviting={isReinviting}
+            reinviteMessage={reinviteMessage}
+            reinviteAvailableFrom={reinviteAvailableFrom}
+            isWindowOpen={isWindowOpen}
+            dependentInfo={dependentInfo}
+            makeIndependentMessage={makeIndependentFlow.message}
             onResetPassword={() => void handleResetPassword()}
+            onReinvite={() => void handleReinvite()}
             onStatusToggle={() => void handleStatusToggle()}
             onDeleteClick={handleDeleteClick}
+            onMakeIndependent={makeIndependentFlow.onOpen}
           />
         </div>
       </PageContainer>
@@ -2989,7 +3255,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         onCancel={() => setShowDeleteModal(false)}
         onConfirm={() => void handleDeleteConfirm()}
         title="Pelgrim verwijderen"
-        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ &apos;verwijder&apos; om te bevestigen.`}
+        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.`}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
         requireTextInput={true}
@@ -3007,6 +3273,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         onClose={() => setShowNoteEditModal(false)}
         onSave={handleSaveNoteEdit}
         note={editingNote}
+      />
+      <MakeIndependentModal
+        isOpen={makeIndependentFlow.isOpen}
+        onClose={makeIndependentFlow.onClose}
+        pilgrimName={pilgrimName}
+        mainBookerName={mainBookerName}
+        onSave={makeIndependentFlow.onSave}
       />
       <StandardModal
         isOpen={showAttachmentModal}
@@ -3028,4 +3301,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       />
     </div>
   );
+}
+
+export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  if (!isUuid(id)) {
+    return (
+      <RecordNotFound
+        currentPage="pelgrims"
+        title="Pelgrim niet gevonden"
+        message="De gevraagde pelgrim kon niet worden gevonden."
+        backLabel="Terug naar pelgrims"
+        backHref="/dashboard/organisator/pelgrims"
+      />
+    );
+  }
+  return <PelgrimProfielContent params={params} />;
 }

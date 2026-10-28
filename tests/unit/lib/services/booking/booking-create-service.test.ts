@@ -1,0 +1,753 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { CreateBookingParams, RoomTypeCount } from '@/lib/services/booking/booking-types';
+
+// --- Supabase mock harness --------------------------------------------------
+//
+// createBooking() touches trips, room_type_counts, trip_booking_settings,
+// organization_booking_settings, the rpc_create_booking_with_pilgrims RPC,
+// and (conditionally) org_alerts. A single table-aware query builder keeps
+// every test focused on the data it actually cares about.
+
+interface Fixtures {
+  trip: { trip_code: string } | null;
+  roomTypeCounts: RoomTypeCount[];
+  tripExtrasOverride: { extras_config_override: unknown } | null;
+  orgExtrasConfig: { extras_config: unknown } | null;
+  orgPersonsConfig: unknown;
+  tripPersonsConfigOverride: unknown;
+  depositEnabled: boolean | null;
+  depositPercentage: number | null;
+  tripBookability: Record<string, unknown> | null;
+  paymentProvidersDefault: Record<string, boolean>;
+  organization: Record<string, unknown> | null;
+  discountCode: Record<string, unknown> | null;
+}
+
+let fixtures: Fixtures;
+let rpcResult: { data: unknown[] | null; error: { message: string } | null };
+
+const insertMock = vi.fn();
+const supersedeMock = vi.fn(async (_lookup: unknown) => undefined);
+
+vi.mock('@/lib/services/booking/open-booking-guard', () => ({
+  supersedeOpenBookingsForEmail: (lookup: unknown) => supersedeMock(lookup),
+}));
+// fn_apply_discount_code (card #297, contract §C.3) answers from its own
+// fixture; every other procedure is rpc_create_booking_with_pilgrims.
+let discountRpcResult: { data: unknown[] | null; error: { message: string } | null };
+const rpcMock = vi.fn(async (procedure: string, _args: Record<string, unknown>) =>
+  procedure === 'fn_apply_discount_code' ? discountRpcResult : rpcResult,
+);
+
+function resolveSingle(table: string) {
+  if (table === 'trips') {
+    return fixtures.trip
+      ? { data: fixtures.trip, error: null }
+      : { data: null, error: { message: 'not found' } };
+  }
+  if (table === 'trip_booking_settings') {
+    return { data: fixtures.tripExtrasOverride, error: null };
+  }
+  if (table === 'organization_booking_settings') {
+    return { data: fixtures.orgExtrasConfig, error: null };
+  }
+  return { data: null, error: null };
+}
+
+function resolveAwait(table: string) {
+  if (table === 'room_type_counts') {
+    return { data: fixtures.roomTypeCounts, error: null };
+  }
+  return { data: null, error: null };
+}
+
+// fetchPersonTypesForTrip and fetchDepositSettings read the same two settings
+// tables, so the mock answers by the selected columns.
+function resolveBookabilityMaybeSingle(table: string, columns: string) {
+  if (table === 'trip_booking_settings' && columns.includes('trip_is_bookable')) {
+    return { data: fixtures.tripBookability, error: null };
+  }
+  if (table === 'organization_booking_settings' && columns.includes('payment_providers_default')) {
+    return { data: { payment_providers_default: fixtures.paymentProvidersDefault }, error: null };
+  }
+  if (table === 'organizations') {
+    return { data: fixtures.organization, error: null };
+  }
+  if (table === 'discount_codes') {
+    return { data: fixtures.discountCode, error: null };
+  }
+  return null;
+}
+
+function resolveMaybeSingle(table: string, columns: string) {
+  const bookability = resolveBookabilityMaybeSingle(table, columns);
+  if (bookability) {
+    return bookability;
+  }
+  if (table === 'organization_booking_settings') {
+    return columns.includes('persons_config')
+      ? { data: { persons_config: fixtures.orgPersonsConfig }, error: null }
+      : {
+          data: {
+            deposit_enabled_default: fixtures.depositEnabled,
+            deposit_percentage_default: fixtures.depositPercentage,
+          },
+          error: null,
+        };
+  }
+  if (table === 'trip_booking_settings') {
+    return columns.includes('persons_config_override')
+      ? { data: { persons_config_override: fixtures.tripPersonsConfigOverride }, error: null }
+      : { data: { deposit_enabled: null, deposit_percentage: null }, error: null };
+  }
+  return { data: null, error: null };
+}
+
+function makeQueryBuilder(table: string) {
+  let columns = '';
+  const builder = {
+    select: (selected: string) => {
+      columns = selected ?? '';
+      return builder;
+    },
+    eq: () => builder,
+    in: () => builder,
+    single: () => Promise.resolve(resolveSingle(table)),
+    maybeSingle: () => Promise.resolve(resolveMaybeSingle(table, columns)),
+    insert: (row: unknown) => {
+      insertMock(table, row);
+      return Promise.resolve({ data: null, error: null });
+    },
+    then: (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+      Promise.resolve(resolveAwait(table)).then(onFulfilled, onRejected),
+  };
+  return builder;
+}
+
+const fromMock = vi.fn((table: string) => makeQueryBuilder(table));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({ from: fromMock, rpc: rpcMock }),
+}));
+
+// --- Fixtures ----------------------------------------------------------------
+
+function baseParams(overrides: Partial<CreateBookingParams> = {}): CreateBookingParams {
+  return {
+    trip_id: 'trip-1',
+    organization_id: 'org-1',
+    main_booker: {
+      first_name: 'Fatima',
+      last_name: 'Al-Zahra',
+      emailadres: 'fatima@example.com',
+      phone: '0612345678',
+      address: 'Teststraat 1',
+      postal_code: '1234 AB',
+      city: 'Amsterdam',
+      land: 'Nederland',
+      date_of_birth: '1990-01-01',
+      aanhef: 'mevrouw',
+    },
+    travelers: { Volwassenen: 1 },
+    room_selection: [
+      {
+        room_type_count_id: 'rtc-1',
+        room_type_label: 'Tweepersoonskamer',
+        quantity: 1,
+        occupancy: 1,
+      },
+    ],
+    extras_selection: [],
+    calculated_amounts: {
+      total_amount: 1500,
+      rooms_amount: 1500,
+      extras_amount: 0,
+      deposit_amount: null,
+    },
+    payment_method: 'full',
+    payment_provider: 'ideal',
+    pilgrims_count: 1,
+    ...overrides,
+  } as CreateBookingParams;
+}
+
+const RPC_SUCCESS_ROW = {
+  booking_id: 'bk-1',
+  booking_number: 'BK-0001',
+  created_at: '2026-01-01T00:00:00.000Z',
+  payment_status: 'unpaid',
+  booking_status: 'pending',
+  version: 1,
+};
+
+beforeEach(() => {
+  fixtures = {
+    trip: { trip_code: 'TRIP01' },
+    roomTypeCounts: [
+      {
+        id: 'rtc-1',
+        room_type: 'tweepersoonskamer',
+        price_per_person: 1500,
+        is_bookable: true,
+        count: 5,
+        price_label: '',
+      },
+    ],
+    tripExtrasOverride: null,
+    orgExtrasConfig: { extras_config: [] },
+    orgPersonsConfig: null,
+    tripPersonsConfigOverride: null,
+    depositEnabled: null,
+    depositPercentage: null,
+    tripBookability: {
+      enable_booking_url: true,
+      trip_is_bookable: true,
+      is_sold_out: false,
+      payment_providers: null,
+    },
+    paymentProvidersDefault: { ideal: true, bancontact: true, cash: true },
+    organization: { payment_processor: null, stripe_account_id: 'acct_1' },
+    discountCode: null,
+  };
+  supersedeMock.mockClear();
+  rpcResult = { data: [RPC_SUCCESS_ROW], error: null };
+  discountRpcResult = { data: [], error: null };
+  insertMock.mockClear();
+  rpcMock.mockClear();
+  fromMock.mockClear();
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+function importService() {
+  return import('@/lib/services/booking/booking-create-service');
+}
+
+// TC-BOOK-001: full happy path through fetchTripCode ->
+// rpc_create_booking_with_pilgrims -> cash-alert check.
+describe('createBooking (TC-BOOK-001 happy path)', () => {
+  it('creates a booking and returns booking_number with pending/unpaid status', async () => {
+    const { createBooking } = await importService();
+
+    const result = await createBooking(baseParams());
+
+    expect(result.success).toBe(true);
+    expect(result.booking.id).toBe('bk-1');
+    expect(result.booking.booking_number).toBe('BK-0001');
+    expect(result.booking.booking_status).toBe('pending');
+    expect(result.booking.payment_status).toBe('unpaid');
+  });
+});
+
+// TC-BOOK-007: createCashPaymentAlertIfNeeded / isCashPayment detection,
+// exercised black-box through createBooking() since the helpers are not
+// exported. Verified via whether rpc_raise_org_alert was called (card #297,
+// PLAT-225: org alerts go through the dedup RPC, never a direct insert).
+describe('createBooking cash-payment alert (TC-BOOK-007)', () => {
+  it.each(['cash', 'Contant betalen op kantoor', 'CONTANT BETALEN'])(
+    'raises an org alert with category financial for provider %s',
+    async (provider) => {
+      const { createBooking } = await importService();
+
+      await createBooking(baseParams({ payment_provider: provider }));
+
+      const orgAlertCalls = rpcMock.mock.calls.filter(
+        ([procedure]) => procedure === 'rpc_raise_org_alert',
+      );
+      expect(orgAlertCalls).toHaveLength(1);
+      expect(orgAlertCalls[0][1]).toMatchObject({
+        p_category: 'financial',
+        p_booking_id: 'bk-1',
+        p_title: 'Contante boeking verificatie',
+      });
+      expect(insertMock.mock.calls.filter(([table]) => table === 'org_alerts')).toHaveLength(0);
+    },
+  );
+
+  it.each(['ideal', 'bancontact'])(
+    'does not raise an org alert for non-cash provider %s',
+    async (provider) => {
+      const { createBooking } = await importService();
+
+      await createBooking(baseParams({ payment_provider: provider }));
+
+      const orgAlertCalls = rpcMock.mock.calls.filter(
+        ([procedure]) => procedure === 'rpc_raise_org_alert',
+      );
+      expect(orgAlertCalls).toHaveLength(0);
+    },
+  );
+});
+
+// TC-BOOK-009 / card #297: RPC RAISE codes become coded refusals (409, no
+// P1); anything else stays an internal BookingRpcError.
+describe('createBooking RPC error translation (TC-BOOK-009)', () => {
+  it('maps a DISCOUNT_LIMIT_REACHED RPC error to DISCOUNT_EXHAUSTED', async () => {
+    rpcResult = { data: null, error: { message: 'DISCOUNT_LIMIT_REACHED' } };
+    const { createBooking } = await importService();
+
+    await expect(createBooking(baseParams())).rejects.toMatchObject({
+      code: 'DISCOUNT_EXHAUSTED',
+      extra: { new_total_cents: 150000 },
+    });
+  });
+
+  it('keeps an unrelated RPC error internal', async () => {
+    rpcResult = { data: null, error: { message: 'Trip is fully booked' } };
+    const { createBooking } = await importService();
+    const { BookingRpcError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(createBooking(baseParams())).rejects.toBeInstanceOf(BookingRpcError);
+  });
+});
+
+// --- Card #240: server-side recompute ---------------------------------------
+
+// The §8 worked example: 2 adults + 1 child with a bed + 1 child without a
+// bed + 1 baby, in a 2-persoons (x2 places) and a 1-persoons (x1 place).
+const EXPECTED_TOTAL = 8125;
+const EXPECTED_DEPOSIT = 2031.25;
+const EXPECTED_PILGRIMS = 3;
+const PROMO_DISCOUNT = 500;
+const DISCOUNT_CODE_ID = '44444444-4444-4444-8444-444444444444';
+
+function fixedDiscountCode(value: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id: DISCOUNT_CODE_ID,
+    organization_id: 'org-1',
+    code: 'ZOMER',
+    value,
+    discount_type: 'fixed',
+    discount_scope: 'total',
+    applies_to_all_trips: true,
+    min_booking_amount: null,
+    max_uses: null,
+    used_count: 0,
+    is_active: true,
+    starts_at: null,
+    expires_at: null,
+    discount_code_trips: null,
+    ...overrides,
+  };
+}
+
+const CARD_240_PERSON_TYPES = [
+  { name: 'Volwassen', active: true, sortOrder: 1, price_rule: { kind: 'none' }, room_places: 1 },
+  {
+    name: 'Kinderen zonder bed',
+    active: true,
+    sortOrder: 2,
+    price_rule: { kind: 'fixed', amount: 1375 },
+    room_places: 0,
+  },
+  {
+    name: 'Kind met bed',
+    active: true,
+    sortOrder: 3,
+    price_rule: { kind: 'discount', amount: 125 },
+    room_places: 1,
+  },
+  {
+    name: 'Baby',
+    active: true,
+    sortOrder: 4,
+    price_rule: { kind: 'fixed', amount: 350 },
+    room_places: 0,
+  },
+];
+
+const CARD_240_ROOM_TYPE_COUNTS: RoomTypeCount[] = [
+  {
+    id: 'rtc-single',
+    room_type: '1-persoons',
+    price_per_person: 2675,
+    is_bookable: true,
+    count: 5,
+    price_label: '',
+  },
+  {
+    id: 'rtc-double',
+    room_type: '2-persoons',
+    price_per_person: 1925,
+    is_bookable: true,
+    count: 5,
+    price_label: '',
+  },
+];
+
+function card240Params(overrides: Partial<CreateBookingParams> = {}): CreateBookingParams {
+  return baseParams({
+    travelers: {
+      Volwassen: 2,
+      'Kind met bed': 1,
+      'Kinderen zonder bed': 1,
+      Baby: 1,
+    },
+    room_selection: [
+      { room_type_count_id: 'rtc-double', room_type_label: '2-persoons', quantity: 2 },
+      { room_type_count_id: 'rtc-single', room_type_label: '1-persoons', quantity: 1 },
+    ],
+    payment_method: 'deposit',
+    ...overrides,
+  });
+}
+
+function createRpcCalls() {
+  return rpcMock.mock.calls.filter(
+    ([procedure]) => procedure === 'rpc_create_booking_with_pilgrims',
+  );
+}
+
+function lastRpcArgs(): Record<string, unknown> {
+  return (createRpcCalls().at(-1)?.[1] ?? {}) as Record<string, unknown>;
+}
+
+function discountRpcArgs(): Record<string, unknown> {
+  const call = rpcMock.mock.calls.find(([procedure]) => procedure === 'fn_apply_discount_code');
+  return (call?.[1] ?? {}) as Record<string, unknown>;
+}
+
+function applyDiscountCents(amountCents: number): void {
+  discountRpcResult = {
+    data: [
+      { discount_code_id: DISCOUNT_CODE_ID, discount_amount_cents: amountCents, code: 'ZOMER' },
+    ],
+    error: null,
+  };
+}
+
+function lastRpcAmounts(): Record<string, number | null> {
+  return lastRpcArgs().p_calculated_amounts as Record<string, number | null>;
+}
+
+describe('createBooking server-side recompute (card #240 §8)', () => {
+  beforeEach(() => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgPersonsConfig = CARD_240_PERSON_TYPES;
+    fixtures.depositEnabled = true;
+    fixtures.depositPercentage = 25;
+  });
+
+  it('stores the §8 amounts and pilgrims count from the configured price rules', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params());
+
+    expect(lastRpcAmounts()).toEqual({
+      rooms_amount: 6525,
+      persons_amount: 1725,
+      persons_discount_amount: 125,
+      extras_amount: 0,
+      total_amount: 8125,
+      deposit_amount: 2031.25,
+    });
+    expect(lastRpcArgs().p_pilgrims_count).toBe(EXPECTED_PILGRIMS);
+  });
+
+  it('overrides a tampered client total with the server amounts and warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({
+        calculated_amounts: {
+          total_amount: 1,
+          rooms_amount: 1,
+          extras_amount: 0,
+          deposit_amount: 0,
+        },
+      }),
+    );
+
+    expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
+    expect(warn).toHaveBeenCalledWith(
+      '[booking/create] client amounts differ from the server recompute',
+      expect.objectContaining({ mismatched: expect.arrayContaining(['total_amount']) }),
+    );
+    warn.mockRestore();
+  });
+
+  it('does not warn when the client priced the booking the same way', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({
+        calculated_amounts: {
+          total_amount: 8125,
+          rooms_amount: 6525,
+          extras_amount: 0,
+          persons_amount: 1725,
+          persons_discount_amount: 125,
+          deposit_amount: 2031.25,
+        },
+      }),
+    );
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('rejects a room selection that does not cover the booked places', async () => {
+    const { createBooking } = await importService();
+    const { BookingValidationError } = await import('@/lib/services/booking/booking-errors');
+
+    const tooFewPlaces = card240Params({
+      room_selection: [
+        { room_type_count_id: 'rtc-double', room_type_label: '2-persoons', quantity: 2 },
+      ],
+    });
+
+    await expect(createBooking(tooFewPlaces)).rejects.toBeInstanceOf(BookingValidationError);
+    await expect(createBooking(tooFewPlaces)).rejects.toThrow(
+      'Het aantal gekozen kamerplekken (2) komt niet overeen',
+    );
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('leaves the promo discount to the RPC: amounts stay gross, only the stored code is sent', async () => {
+    fixtures.discountCode = fixedDiscountCode(PROMO_DISCOUNT);
+    applyDiscountCents(PROMO_DISCOUNT * 100);
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({
+        discount_code_id: DISCOUNT_CODE_ID,
+        discount_amount: EXPECTED_TOTAL,
+      } as Partial<CreateBookingParams>),
+    );
+
+    expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
+    expect(lastRpcAmounts().deposit_amount).toBe(EXPECTED_DEPOSIT);
+    expect(lastRpcArgs().p_discount_code).toBe('ZOMER');
+    expect(lastRpcArgs()).not.toHaveProperty('p_discount_amount');
+    expect(lastRpcArgs()).not.toHaveProperty('p_discount_code_id');
+  });
+
+  it('sends no deposit amount for a full payment', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params({ payment_method: 'full' }));
+
+    expect(lastRpcAmounts().deposit_amount).toBeNull();
+  });
+});
+
+// The backfilled legacy configuration (Volwassenen / Kinderen / Baby's, all
+// priced by their room place) must price exactly like it did before this card.
+describe('createBooking with the legacy person configuration', () => {
+  beforeEach(() => {
+    fixtures.roomTypeCounts = [
+      {
+        id: 'rtc-1',
+        room_type: '2-persoons',
+        price_per_person: 1500,
+        is_bookable: true,
+        count: 5,
+        price_label: '',
+      },
+    ];
+  });
+
+  it('counts the baby out of pilgrims_count and charges nothing for it', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(
+      baseParams({
+        travelers: { Volwassenen: 2, Kinderen: 1, "Baby's": 1 },
+        room_selection: [
+          { room_type_count_id: 'rtc-1', room_type_label: '2-persoons', quantity: 3 },
+        ],
+        pilgrims_count: 3,
+      }),
+    );
+
+    expect(lastRpcArgs().p_pilgrims_count).toBe(EXPECTED_PILGRIMS);
+    expect(lastRpcAmounts()).toEqual({
+      rooms_amount: 4500,
+      persons_amount: 0,
+      persons_discount_amount: 0,
+      extras_amount: 0,
+      total_amount: 4500,
+      deposit_amount: null,
+    });
+  });
+});
+
+// --- Card #297: the server decides bookability, method, discount and total ---
+
+const BASE_TOTAL_CENTS = 150000;
+const FULL_PERCENT = 100;
+const TEN_PERCENT = 10;
+const TEN_PERCENT_TOTAL_CENTS = 135000;
+const TEN_PERCENT_AMOUNT = 150;
+
+async function refusalCodeOf(params: CreateBookingParams): Promise<unknown> {
+  const { createBooking } = await importService();
+  return createBooking(params).then(
+    () => null,
+    (error: { code?: string }) => error.code ?? error,
+  );
+}
+
+describe('createBooking refusals before any write (card #297, #448)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  it.each([
+    ['a non-EUR currency', () => baseParams({ currency: 'usd' }), 'INVALID_CURRENCY'],
+    [
+      'no travelers',
+      () => baseParams({ travelers: {}, pilgrims_count: undefined }),
+      'PILGRIMS_REQUIRED',
+    ],
+    [
+      'an unoffered payment method',
+      () => baseParams({ payment_provider: 'creditcard' }),
+      'PAYMENT_METHOD_UNAVAILABLE',
+    ],
+  ])('refuses %s with %s', async (_label, build, code) => {
+    expect(await refusalCodeOf(build())).toBe(code);
+    expect(createRpcCalls()).toHaveLength(0);
+    expect(supersedeMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a trip that is not bookable', async () => {
+    fixtures.tripBookability = { ...fixtures.tripBookability, trip_is_bookable: false };
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+    expect(supersedeMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a sold-out trip', async () => {
+    fixtures.tripBookability = { ...fixtures.tripBookability, is_sold_out: true };
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_SOLD_OUT');
+  });
+
+  it('refuses a room type that is no longer bookable', async () => {
+    fixtures.roomTypeCounts = [{ ...fixtures.roomTypeCounts[0], is_bookable: false }];
+
+    expect(await refusalCodeOf(baseParams())).toBe('ROOM_NOT_BOOKABLE');
+  });
+
+  it('refuses an online method when the Stripe org has no account', async () => {
+    fixtures.organization = { payment_processor: 'stripe', stripe_account_id: null };
+
+    expect(await refusalCodeOf(baseParams({ payment_provider: 'online' }))).toBe(
+      'PAYMENT_PROVIDER_NOT_CONNECTED',
+    );
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('still books cash when the org has no online processor', async () => {
+    fixtures.organization = { payment_processor: 'stripe', stripe_account_id: null };
+
+    expect(await refusalCodeOf(baseParams({ payment_provider: 'cash' }))).toBeNull();
+  });
+
+  it('supersedes the earlier open booking only once every check passed', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams());
+
+    expect(supersedeMock).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      tripId: 'trip-1',
+      email: 'fatima@example.com',
+    });
+  });
+});
+
+describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
+  it('ignores a client discount amount without a code', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams({ discount_amount: 1500 } as Partial<CreateBookingParams>));
+
+    expect(lastRpcArgs()).not.toHaveProperty('p_discount_amount');
+    expect(lastRpcArgs().p_discount_code).toBeNull();
+    expect(discountRpcArgs()).toEqual({});
+  });
+
+  it('prices a code through fn_apply_discount_code on the server subtotal', async () => {
+    fixtures.discountCode = fixedDiscountCode(TEN_PERCENT, { discount_type: 'percentage' });
+    applyDiscountCents(TEN_PERCENT_AMOUNT * 100);
+    const { createBooking } = await importService();
+
+    await createBooking(
+      baseParams({
+        discount_code_id: DISCOUNT_CODE_ID,
+        expected_total_cents: TEN_PERCENT_TOTAL_CENTS,
+      }),
+    );
+
+    expect(discountRpcArgs()).toEqual({
+      p_organization_id: 'org-1',
+      p_trip_id: 'trip-1',
+      p_code: 'ZOMER',
+      p_subtotal_cents: BASE_TOTAL_CENTS,
+      p_pax_count: 1,
+    });
+    expect(lastRpcArgs().p_discount_code).toBe('ZOMER');
+  });
+
+  it('accepts a total of zero that follows from a stored 100 % code', async () => {
+    fixtures.discountCode = fixedDiscountCode(FULL_PERCENT, { discount_type: 'percentage' });
+    applyDiscountCents(BASE_TOTAL_CENTS);
+    const { createBooking } = await importService();
+
+    const result = await createBooking(
+      baseParams({ discount_code_id: DISCOUNT_CODE_ID, expected_total_cents: 0 }),
+    );
+
+    expect(result.success).toBe(true);
+    expect(lastRpcArgs().p_discount_code).toBe('ZOMER');
+  });
+
+  it.each([
+    ['DISCOUNT_EXPIRED', 'DISCOUNT_EXPIRED'],
+    ['DISCOUNT_EXHAUSTED', 'DISCOUNT_EXHAUSTED'],
+    ['DISCOUNT_INVALID', 'DISCOUNT_INVALID'],
+    ['DISCOUNT_LIMIT_REACHED', 'DISCOUNT_EXHAUSTED'],
+    ['DISCOUNT_INACTIVE', 'DISCOUNT_INVALID'],
+  ])('refuses a %s decision with %s and the total without the code', async (raised, code) => {
+    fixtures.discountCode = fixedDiscountCode(PROMO_DISCOUNT);
+    discountRpcResult = { data: null, error: { message: raised } };
+    const { createBooking } = await importService();
+
+    await expect(
+      createBooking(baseParams({ discount_code_id: DISCOUNT_CODE_ID })),
+    ).rejects.toMatchObject({
+      code,
+      extra: { new_total_cents: BASE_TOTAL_CENTS, discount_code: 'ZOMER' },
+    });
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('refuses an unknown code id with DISCOUNT_INVALID', async () => {
+    expect(await refusalCodeOf(baseParams({ discount_code_id: DISCOUNT_CODE_ID }))).toBe(
+      'DISCOUNT_INVALID',
+    );
+  });
+
+  it('refuses a displayed total that differs from the server total with PRICE_CHANGED', async () => {
+    const { createBooking } = await importService();
+
+    await expect(
+      createBooking(baseParams({ expected_total_cents: BASE_TOTAL_CENTS - 100 })),
+    ).rejects.toMatchObject({
+      code: 'PRICE_CHANGED',
+      extra: { new_total_cents: BASE_TOTAL_CENTS },
+    });
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('books when the displayed total matches the server total', async () => {
+    expect(await refusalCodeOf(baseParams({ expected_total_cents: BASE_TOTAL_CENTS }))).toBeNull();
+  });
+});

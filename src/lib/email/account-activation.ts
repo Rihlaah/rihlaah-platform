@@ -10,20 +10,26 @@ interface SendBrandedActivationEmailParams {
   to: string;
   firstName: string;
   tripName?: string;
+  tripStartDate?: string;
+  tripEndDate?: string;
   activationLink: string;
   branding: EmailBranding;
   ccOrganization?: boolean;
   organizationId?: string | null;
+  isOrganizer?: boolean;
 }
 
 export const sendBrandedActivationEmail = async ({
   to,
   firstName,
   tripName,
+  tripStartDate,
+  tripEndDate,
   activationLink,
   branding,
   ccOrganization: _ccOrganization = true,
   organizationId,
+  isOrganizer,
 }: SendBrandedActivationEmailParams) => {
   try {
     const subject = tripName
@@ -38,23 +44,27 @@ export const sendBrandedActivationEmail = async ({
       react: AccountActivationEmail({
         firstName,
         tripName,
+        tripStartDate,
+        tripEndDate,
         activationLink,
         branding,
+        isOrganizer,
       }),
     });
 
-    if (data && !data.error) {
-      await logEmailToDB({
-        email: to,
-        subject,
-        category: 'account_activation',
-        organizationId: organizationId || null,
-      });
+    if (data?.error) {
+      return { success: false, error: data.error };
     }
+
+    await logEmailToDB({
+      email: to,
+      subject,
+      category: 'account_activation',
+      organizationId: organizationId || null,
+    });
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send branded activation email:', error);
     return { success: false, error };
   }
 };
@@ -104,7 +114,6 @@ export const sendActivationEmail = async ({
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send activation email:', error);
     return { success: false, error };
   }
 };

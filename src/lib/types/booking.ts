@@ -30,6 +30,7 @@ export interface DiscountCodeTrip {
 
 export interface DiscountCodeWithTrips extends DiscountCode {
   trips?: Trip[];
+  total_discount_amount?: number;
 }
 
 export interface DiscountCodeFormData {
@@ -56,6 +57,8 @@ export interface Booking {
   total_amount: number;
   rooms_amount: number;
   extras_amount: number;
+  persons_amount: number;
+  persons_discount_amount: number;
   discount_code_id?: string | null;
   discount_amount?: number | null;
   room_selection: unknown;
@@ -66,6 +69,7 @@ export interface Booking {
   deposit_amount?: number | null;
   payment_provider?: string | null;
   travelers_selection?: unknown | null;
+  person_types_snapshot: unknown | null;
   payment_reminder_sent: boolean;
   version: number;
   created_at: string;

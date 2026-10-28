@@ -1,12 +1,42 @@
+import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
+import { cookies } from 'next/headers';
+import { notFound } from 'next/navigation';
 
+import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { readCspNonce } from '@/lib/security/csp-nonce';
+import { rememberOrganizationForNotFound } from '@/lib/services/booking/booking-not-found-context';
+import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
+import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
+import { PENDING_BOOKING_COOKIE } from '@/lib/services/booking/pending-booking-cookie';
+import {
+  findPendingBookingNotice,
+  type PendingBookingNotice as PendingBookingNoticeData,
+} from '@/lib/services/booking/pending-booking-service';
+import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
+import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
+import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
+import {
+  filterMethodsForProcessor,
+  type ProcessorMethodSettings,
+} from '@/lib/utils/payment-provider-enablement';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import BookingWelcomeText from '@/components/booking/BookingWelcomeText';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
-import BookingNotFound from '@/components/public/BookingNotFound';
+import OrgAnalytics from '@/components/booking/OrgAnalytics';
+import PendingBookingNotice from '@/components/booking/PendingBookingNotice';
+import {
+  type CustomCheckoutTemplateProps,
+  resolveCustomTemplate,
+} from '@/components/booking/templates/TemplateRegistry';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
+
+import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
+import type { Metadata } from 'next';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -18,6 +48,9 @@ interface PageProps {
   params: Promise<{
     orgSlug: string;
     tripSlug: string;
+  }>;
+  searchParams?: Promise<{
+    checkout_template?: string;
   }>;
 }
 
@@ -61,6 +94,10 @@ interface RoomTypeRecord {
   price_per_person: number;
   is_bookable: boolean;
   accommodation_id: string;
+  places?: number | null;
+  description_1?: string | null;
+  description_2?: string | null;
+  description_3?: string | null;
 }
 
 interface GroupedRoomType {
@@ -68,6 +105,7 @@ interface GroupedRoomType {
   room_type: string;
   price_per_person: number;
   is_bookable: boolean;
+  places: number;
   description_1: string | null;
   description_2: string | null;
   description_3: string | null;
@@ -99,6 +137,7 @@ interface OrgSettings {
   branding_button_color: string | null;
   modal_config: unknown;
   longinfo_default: string | null;
+  welcome_text: string | null;
   faq_default: unknown;
   persons_config: unknown;
   deposit_enabled_default: boolean | null;
@@ -156,7 +195,7 @@ interface BookingConfigValues {
   modalConfig: ModalConfig;
   longInfo: string | null;
   faq: unknown;
-  personsConfig: unknown;
+  personTypes: PersonTypeConfig[];
   depositEnabled: boolean;
   depositPercentage: number | null;
   paymentProviders: PaymentProviders;
@@ -165,7 +204,7 @@ interface BookingConfigValues {
 
 const TRIP_SELECT_FIELDS = 'id, trip_name, trip_code, start_date, end_date, description';
 
-async function findOrganizationBySlug(orgSlug: string): Promise<OrganizationRecord | null> {
+async function loadOrganizationBySlug(orgSlug: string): Promise<OrganizationRecord | null> {
   const supabase = getSupabaseAdmin();
 
   const { data: orgBySlug, error: slugError } = await supabase
@@ -189,7 +228,12 @@ async function findOrganizationBySlug(orgSlug: string): Promise<OrganizationReco
   return orgByName && !nameError ? orgByName : null;
 }
 
-async function findTripBySlug(
+// generateMetadata and the page body resolve the same organization and trip.
+// React's cache() dedupes those lookups within one request, so the dynamic
+// page title costs no extra database round-trips.
+const findOrganizationBySlug = cache(loadOrganizationBySlug);
+
+async function loadTripBySlug(
   tripSlug: string,
   organizationId: string,
 ): Promise<TripRecord | null> {
@@ -226,6 +270,8 @@ async function findTripBySlug(
 
   return tripByName && !nameError ? (tripByName as TripRecord) : null;
 }
+
+const findTripBySlug = cache(loadTripBySlug);
 
 function formatDutchDate(dateString: string | null): string {
   if (!dateString) {
@@ -265,15 +311,15 @@ function resolvePricePerPerson(roomTypes: RoomTypeRecord[]): number {
   return roomTypeWithPrice?.price_per_person ?? roomTypes[0].price_per_person ?? 0;
 }
 
-function resolveDescription(
-  primaryField: string | null | undefined,
-  fallbackField: string | null | undefined,
-): string | null {
-  return primaryField ?? fallbackField ?? null;
-}
-
 function resolveImageUrl(config: RoomTypeConfig | undefined): string | null {
   return config?.image_url ?? null;
+}
+
+// Capacity of one physical room of this type (`room_type_counts.places`).
+// Rows written before the column existed fall back to a single place.
+function resolvePlaces(roomTypes: RoomTypeRecord[]): number {
+  const roomTypeWithPlaces = roomTypes.find((roomType) => roomType.places != null);
+  return roomTypeWithPlaces?.places ?? 1;
 }
 
 function buildGroupedRoomType(
@@ -286,9 +332,8 @@ function buildGroupedRoomType(
     room_type: roomTypeName,
     price_per_person: resolvePricePerPerson(roomTypes),
     is_bookable: true,
-    description_1: resolveDescription(config?.text_field_1, config?.description_1),
-    description_2: resolveDescription(config?.text_field_2, config?.description_2),
-    description_3: resolveDescription(config?.text_field_3, config?.description_3),
+    places: resolvePlaces(roomTypes),
+    ...resolveRoomTypeDescriptions(roomTypes, config),
     image_url: resolveImageUrl(config),
   };
 }
@@ -357,14 +402,105 @@ function formatMinPrice(roomtypes: GroupedRoomType[]): string {
   }).format(minPrice);
 }
 
-async function fetchOrganizationData(organizationId: string): Promise<OrganizationData | null> {
+async function loadOrganizationData(organizationId: string): Promise<OrganizationData | null> {
   const supabase = getSupabaseAdmin();
+  // Note: organizations has no website column; selecting one errors the whole
+  // query and silently dropped the org name/phone/email on this page.
   const { data } = await supabase
     .from('organizations')
-    .select('company_name, website, email, phone')
+    .select('company_name, email, phone')
     .eq('id', organizationId)
     .single();
-  return data as OrganizationData | null;
+  return data ? ({ ...data, website: null } as OrganizationData) : null;
+}
+
+const fetchOrganizationData = cache(loadOrganizationData);
+
+interface SiblingTripRecord {
+  id: string;
+  trip_name: string;
+  slug: string | null;
+  start_date: string;
+  end_date: string;
+}
+
+async function fetchBookableSiblingTrips(
+  organizationId: string,
+  currentTripId: string,
+): Promise<SiblingTripRecord[]> {
+  const supabase = getSupabaseAdmin();
+  const today = new Date().toISOString().split('T')[0];
+  const { data } = await supabase
+    .from('trips')
+    .select(
+      'id, trip_name, slug, start_date, end_date, trip_booking_settings!inner(enable_booking_url, trip_is_bookable)',
+    )
+    .eq('organization_id', organizationId)
+    .neq('id', currentTripId)
+    .eq('trip_booking_settings.enable_booking_url', true)
+    .eq('trip_booking_settings.trip_is_bookable', true)
+    .gte('start_date', today)
+    .order('start_date', { ascending: true })
+    .limit(4);
+  return (data as SiblingTripRecord[] | null) ?? [];
+}
+
+async function fetchMinPricePerTrip(tripIds: string[]): Promise<Map<string, number>> {
+  const minPrices = new Map<string, number>();
+  if (tripIds.length === 0) {
+    return minPrices;
+  }
+  const supabase = getSupabaseAdmin();
+  const { data: accommodations } = await supabase
+    .from('trip_accommodations')
+    .select('id, trip_id')
+    .in('trip_id', tripIds);
+  const accommodationList = (accommodations as { id: string; trip_id: string }[] | null) ?? [];
+  if (accommodationList.length === 0) {
+    return minPrices;
+  }
+  const { data: rooms } = await supabase
+    .from('room_type_counts')
+    .select('accommodation_id, price_per_person')
+    .in(
+      'accommodation_id',
+      accommodationList.map((accommodation) => accommodation.id),
+    )
+    .gt('price_per_person', 0)
+    .eq('is_bookable', true);
+  const accommodationToTrip = new Map(
+    accommodationList.map((accommodation) => [accommodation.id, accommodation.trip_id]),
+  );
+  for (const room of (rooms as { accommodation_id: string; price_per_person: number }[] | null) ??
+    []) {
+    const tripId = accommodationToTrip.get(room.accommodation_id);
+    if (!tripId) {
+      continue;
+    }
+    const current = minPrices.get(tripId);
+    if (current === undefined || room.price_per_person < current) {
+      minPrices.set(tripId, room.price_per_person);
+    }
+  }
+  return minPrices;
+}
+
+async function fetchSiblingTrips(
+  organizationId: string,
+  currentTripId: string,
+): Promise<CustomCheckoutTemplateProps['siblingTrips']> {
+  const siblings = (await fetchBookableSiblingTrips(organizationId, currentTripId)).filter(
+    (sibling) => !!sibling.slug,
+  );
+  const minPrices = await fetchMinPricePerTrip(siblings.map((sibling) => sibling.id));
+  return siblings.map((sibling) => ({
+    slug: sibling.slug as string,
+    tripName: sibling.trip_name,
+    startDate: sibling.start_date,
+    endDate: sibling.end_date,
+    durationDays: calculateDurationDays(sibling.start_date, sibling.end_date),
+    minPrice: minPrices.get(sibling.id) ?? null,
+  }));
 }
 
 async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | null> {
@@ -372,14 +508,14 @@ async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | n
   const { data } = await supabase
     .from('organization_booking_settings')
     .select(
-      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
+      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, welcome_text, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
     )
     .eq('organization_id', organizationId)
     .maybeSingle();
   return data as OrgSettings | null;
 }
 
-async function fetchTripSettings(tripId: string): Promise<TripSettings | null> {
+async function loadTripSettings(tripId: string): Promise<TripSettings | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('trip_booking_settings')
@@ -390,6 +526,8 @@ async function fetchTripSettings(tripId: string): Promise<TripSettings | null> {
     .maybeSingle();
   return data as TripSettings | null;
 }
+
+const fetchTripSettings = cache(loadTripSettings);
 
 async function fetchAccommodations(tripId: string): Promise<AccommodationRecord[]> {
   const supabase = getSupabaseAdmin();
@@ -480,28 +618,43 @@ function resolveBookingContentConfig(
   orgSettings: OrgSettings | null,
 ) {
   return {
-    modalConfig: resolveTripOrOrgValue<ModalConfig | null>(
+    modalConfig: resolveTripOrOrgValue<ModalConfig>(
       tripSettings?.modal_config_override as ModalConfig | null,
       orgSettings?.modal_config as ModalConfig | null,
-      null,
-    ) as ModalConfig,
+      {},
+    ),
     longInfo: resolveTripOrOrgValue(
       tripSettings?.longinfo_override,
       orgSettings?.longinfo_default,
       null,
     ),
     faq: resolveTripOrOrgValue(tripSettings?.faq, orgSettings?.faq_default, null),
-    personsConfig: resolveTripOrOrgValue(
+    personTypes: resolvePersonTypes(
       tripSettings?.persons_config_override,
       orgSettings?.persons_config,
-      null,
     ),
   };
+}
+
+// Card #307: an organization on Mollie only offers the methods Mollie has
+// activated; filterMethodsForProcessor switches the others off.
+function resolveOfferedPaymentProviders(
+  tripSettings: TripSettings | null,
+  orgSettings: OrgSettings | null,
+  processorSettings: ProcessorMethodSettings | null,
+): PaymentProviders {
+  const configured = resolveTripOrOrgValue<PaymentProviders>(
+    tripSettings?.payment_providers as PaymentProviders,
+    orgSettings?.payment_providers_default as PaymentProviders,
+    {} as PaymentProviders,
+  );
+  return filterMethodsForProcessor(configured, processorSettings) ?? configured;
 }
 
 function resolveBookingPaymentConfig(
   tripSettings: TripSettings | null,
   orgSettings: OrgSettings | null,
+  processorSettings: ProcessorMethodSettings | null,
 ) {
   return {
     depositEnabled: resolveTripOrOrgValue(
@@ -514,11 +667,7 @@ function resolveBookingPaymentConfig(
       orgSettings?.deposit_percentage_default,
       null,
     ),
-    paymentProviders: resolveTripOrOrgValue<PaymentProviders>(
-      tripSettings?.payment_providers as PaymentProviders,
-      orgSettings?.payment_providers_default as PaymentProviders,
-      {} as PaymentProviders,
-    ),
+    paymentProviders: resolveOfferedPaymentProviders(tripSettings, orgSettings, processorSettings),
     isSoldOut: tripSettings?.is_sold_out ?? false,
   };
 }
@@ -526,10 +675,11 @@ function resolveBookingPaymentConfig(
 function resolveBookingConfigValues(
   tripSettings: TripSettings | null,
   orgSettings: OrgSettings | null,
+  processorSettings: ProcessorMethodSettings | null,
 ): BookingConfigValues {
   return {
     ...resolveBookingContentConfig(tripSettings, orgSettings),
-    ...resolveBookingPaymentConfig(tripSettings, orgSettings),
+    ...resolveBookingPaymentConfig(tripSettings, orgSettings, processorSettings),
   };
 }
 
@@ -561,6 +711,7 @@ function computePriceInfo(roomtypes: GroupedRoomType[]) {
 function buildBookingViewProps(params: {
   trip: TripRecord;
   organization: OrganizationRecord;
+  tripSlug: string;
   branding: BrandingValues;
   bookingConfig: BookingConfigValues;
   roomtypes: GroupedRoomType[];
@@ -590,34 +741,21 @@ function buildBookingViewProps(params: {
     accommodations: params.accommodations,
     transport: params.transport,
     activities: params.activities,
-    personsConfig: bookingConfig.personsConfig,
+    personTypes: bookingConfig.personTypes,
     depositEnabled: bookingConfig.depositEnabled,
     depositPercentage: bookingConfig.depositPercentage,
     paymentProviders: bookingConfig.paymentProviders,
     roomtypes,
     extras: extrasConfig,
     tripId: trip.id,
+    tripSlug: params.tripSlug,
     organizationId: organization.id,
     isSoldOut: bookingConfig.isSoldOut,
   };
 }
 
-function buildOrgContext(
-  organizationData: OrganizationData | null,
-  orgSettings: OrgSettings | null,
-) {
-  const organizationName = organizationData?.company_name ?? '';
-  const orgBranding = {
-    branding_background_color: orgSettings?.branding_background_color,
-    branding_header_background_color: orgSettings?.branding_header_background_color,
-    branding_logo_url: orgSettings?.branding_logo_url,
-    branding_button_color: orgSettings?.branding_button_color,
-  };
-  const orgInfo = {
-    company_name: organizationName,
-    website: organizationData?.website ?? null,
-  };
-  return { organizationName, orgBranding, orgInfo };
+function companyNameOf(organizationData: OrganizationData | null): string {
+  return organizationData?.company_name ?? '';
 }
 
 async function fetchBookingData(
@@ -659,6 +797,24 @@ function resolveLongInfo(params: {
   });
 }
 
+function BookingPageWithAnalytics({
+  analyticsConfig,
+  cspNonce,
+  pageContent,
+}: {
+  analyticsConfig: OrgAnalyticsConfig;
+  cspNonce: string | undefined;
+  pageContent: React.ReactElement;
+}) {
+  return (
+    <>
+      {/* Must stay first: its loader effect has to run before the booking tree's view_item effect. */}
+      <OrgAnalytics {...analyticsConfig} nonce={cspNonce} />
+      {pageContent}
+    </>
+  );
+}
+
 function BookingPageLayout({
   branding,
   organizationName,
@@ -698,15 +854,115 @@ function BookingPageLayout({
   );
 }
 
+function buildCustomTemplateProps(params: {
+  trip: TripRecord;
+  orgSlug: string;
+  organization: OrganizationRecord;
+  organizationData: OrganizationData | null;
+  branding: BrandingValues;
+  bookingConfig: BookingConfigValues;
+  bookingViewProps: ReturnType<typeof buildBookingViewProps>;
+  resolvedLongInfo: string | null;
+  siblingTrips: CustomCheckoutTemplateProps['siblingTrips'];
+}): CustomCheckoutTemplateProps {
+  const { trip, bookingViewProps, bookingConfig } = params;
+  return {
+    trip,
+    durationDays: bookingViewProps.durationDays,
+    formattedPrice: bookingViewProps.formattedPrice,
+    modalConfig: bookingViewProps.modalConfig,
+    longInfo: params.resolvedLongInfo,
+    faq: (bookingConfig.faq as CustomCheckoutTemplateProps['faq']) ?? null,
+    flights: bookingViewProps.flights as CustomCheckoutTemplateProps['flights'],
+    personTypes: bookingConfig.personTypes,
+    depositEnabled: bookingConfig.depositEnabled,
+    depositPercentage: bookingConfig.depositPercentage,
+    paymentProviders: bookingConfig.paymentProviders,
+    roomtypes: bookingViewProps.roomtypes,
+    extras: bookingViewProps.extras as CustomCheckoutTemplateProps['extras'],
+    tripId: trip.id,
+    organizationId: params.organization.id,
+    isSoldOut: bookingConfig.isSoldOut,
+    headerImageUrl: params.branding.headerImageUrl,
+    org: {
+      companyName: params.organizationData?.company_name ?? '',
+      phone: params.organizationData?.phone ?? null,
+      email: params.organizationData?.email ?? null,
+      website: params.organizationData?.website ?? null,
+      logoUrl: params.branding.logoUrl,
+    },
+    siblingTrips: params.siblingTrips,
+    orgSlug: params.orgSlug,
+    tripSlug: bookingViewProps.tripSlug,
+  };
+}
+
+function buildViewPropsFromBookingData(params: {
+  trip: TripRecord;
+  organization: OrganizationRecord;
+  tripSlug: string;
+  branding: BrandingValues;
+  bookingConfig: BookingConfigValues;
+  bookingData: NonNullable<Awaited<ReturnType<typeof fetchBookingData>>>;
+  extrasConfig: ExtraConfig[];
+  resolvedLongInfo: string | null;
+}) {
+  const { bookingData } = params;
+  return buildBookingViewProps({
+    trip: params.trip,
+    organization: params.organization,
+    tripSlug: params.tripSlug,
+    branding: params.branding,
+    bookingConfig: params.bookingConfig,
+    roomtypes: bookingData.roomtypes,
+    extrasConfig: params.extrasConfig,
+    accommodations: bookingData.accommodations,
+    flights: bookingData.flights,
+    transport: bookingData.transport,
+    activities: bookingData.activities,
+    resolvedLongInfo: params.resolvedLongInfo,
+  });
+}
+
+async function renderCustomCheckout(params: {
+  trip: TripRecord;
+  orgSlug: string;
+  organization: OrganizationRecord;
+  organizationData: OrganizationData | null;
+  branding: BrandingValues;
+  bookingConfig: BookingConfigValues;
+  bookingViewProps: ReturnType<typeof buildBookingViewProps>;
+  resolvedLongInfo: string | null;
+  templateOverride?: string;
+}): Promise<React.ReactElement | null> {
+  // The ?checkout_template= query parameter previews a registered template
+  // without changing the organization's stored setting (styling only — the
+  // rendered data and booking flow are identical).
+  const CustomTemplate = resolveCustomTemplate(
+    params.templateOverride ?? (await fetchCheckoutTemplate(params.organization.id)),
+  );
+  if (!CustomTemplate) {
+    return null;
+  }
+  const siblingTrips = await fetchSiblingTrips(params.organization.id, params.trip.id);
+  const templateProps = buildCustomTemplateProps({ ...params, siblingTrips });
+  // createElement instead of JSX: the component reference comes from a module-level
+  // registry, which the react-hooks/static-components heuristic cannot see.
+  return createElement(CustomTemplate, templateProps);
+}
+
 async function resolveBookingPageData(
   trip: NonNullable<Awaited<ReturnType<typeof findTripBySlug>>>,
   organization: NonNullable<Awaited<ReturnType<typeof findOrganizationBySlug>>>,
   orgSettings: Awaited<ReturnType<typeof fetchOrgSettings>>,
 ) {
-  const tripSettings = await fetchTripSettings(trip.id);
+  const [tripSettings, processorSettings] = await Promise.all([
+    fetchTripSettings(trip.id),
+    fetchProcessorMethodSettings(organization.id),
+  ]);
   const bookingData = tripSettings ? await fetchBookingData(trip, tripSettings, orgSettings) : null;
   const branding = resolveBrandingValues(orgSettings);
-  const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings);
+  const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings, processorSettings);
   const extrasConfig = resolveExtrasConfig(tripSettings, orgSettings);
   const resolvedLongInfo = resolveLongInfo({
     longInfo: bookingConfig.longInfo,
@@ -717,53 +973,140 @@ async function resolveBookingPageData(
   return { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo };
 }
 
-export default async function PublicBookingPage({ params }: PageProps) {
+function resolveWelcomeText(orgSettings: OrgSettings | null): string | null {
+  return orgSettings?.welcome_text ?? null;
+}
+
+// Card #452: the unpaid booking this device made for the trip, if any. A
+// failure here must never take the booking page down, so it only logs.
+async function loadPendingBookingNotice(tripId: string): Promise<PendingBookingNoticeData | null> {
+  try {
+    const cookieValue = (await cookies()).get(PENDING_BOOKING_COOKIE)?.value;
+    return cookieValue ? await findPendingBookingNotice(cookieValue, tripId) : null;
+  } catch (error) {
+    console.error('[booking page] pending booking lookup failed', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
+
+// An unresolvable organization or trip answers with the not-found page (404); returning empty
+// metadata there leaves the root layout's "Rihlaah" title in place rather than
+// emitting a half-built title.
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { orgSlug, tripSlug } = await params;
 
   const organization = await findOrganizationBySlug(orgSlug);
   if (!organization) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    return {};
   }
 
-  const [organizationData, orgSettings] = await Promise.all([
+  const [organizationData, trip, faviconUrl] = await Promise.all([
     fetchOrganizationData(organization.id),
-    fetchOrgSettings(organization.id),
+    findTripBySlug(tripSlug, organization.id),
+    fetchOrgFavicon(organization.id),
   ]);
 
-  const { organizationName, orgBranding, orgInfo } = buildOrgContext(organizationData, orgSettings);
+  // A trip whose booking URL is switched off also answers with the not-found page, so
+  // it must not advertise its name in the tab — the org-branded not-found page
+  // is titled with the company alone.
+  const tripSettings = trip ? await fetchTripSettings(trip.id) : null;
+  const isBookable = Boolean(tripSettings?.enable_booking_url && tripSettings?.trip_is_bookable);
+
+  const title = buildBookingPageTitle(
+    isBookable ? trip?.trip_name : null,
+    organizationData?.company_name,
+  );
+  // The org's own favicon applies to every page of a known org, including its
+  // not-found page (unknown trip or booking switched off).
+  return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
+}
+
+function renderPendingBookingNotice(
+  notice: PendingBookingNoticeData | null,
+): React.ReactElement | null {
+  return notice ? <PendingBookingNotice {...notice} /> : null;
+}
+
+// eslint-disable-next-line max-lines-per-function -- sequential page orchestration
+export default async function PublicBookingPage({ params, searchParams }: PageProps) {
+  const { orgSlug, tripSlug } = await params;
+  const templateOverride = (await searchParams)?.checkout_template;
+
+  const organization = await findOrganizationBySlug(orgSlug);
+  if (!organization) {
+    notFound();
+  }
+
+  const [organizationData, orgSettings, analyticsConfig, cspNonce] = await Promise.all([
+    fetchOrganizationData(organization.id),
+    fetchOrgSettings(organization.id),
+    fetchOrgAnalyticsConfig(organization.id),
+    readCspNonce(),
+  ]);
+
+  const organizationName = companyNameOf(organizationData);
 
   const trip = await findTripBySlug(tripSlug, organization.id);
   if (!trip) {
-    return <BookingNotFound organization={orgInfo} branding={orgBranding} />;
+    rememberOrganizationForNotFound(organization.id);
+    notFound();
   }
 
   const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
     await resolveBookingPageData(trip, organization, orgSettings);
 
   if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable || !bookingData) {
-    return <BookingNotFound organization={orgInfo} branding={orgBranding} />;
+    rememberOrganizationForNotFound(organization.id);
+    notFound();
   }
 
-  const bookingViewProps = buildBookingViewProps({
+  const bookingViewProps = buildViewPropsFromBookingData({
     trip,
     organization,
+    tripSlug,
     branding,
     bookingConfig,
-    roomtypes: bookingData.roomtypes,
+    bookingData,
     extrasConfig,
-    accommodations: bookingData.accommodations,
-    flights: bookingData.flights,
-    transport: bookingData.transport,
-    activities: bookingData.activities,
     resolvedLongInfo,
   });
 
-  return (
+  const pendingBookingNotice = await loadPendingBookingNotice(trip.id);
+
+  const customCheckoutPage = await renderCustomCheckout({
+    trip,
+    orgSlug,
+    organization,
+    organizationData,
+    branding,
+    bookingConfig,
+    bookingViewProps,
+    resolvedLongInfo,
+    templateOverride,
+  });
+
+  const defaultPageContent = (
     <BookingPageLayout
       branding={branding}
       organizationName={organizationName}
       organizationData={organizationData}
       bookingViewProps={bookingViewProps}
+    />
+  );
+
+  return (
+    <BookingPageWithAnalytics
+      analyticsConfig={analyticsConfig}
+      cspNonce={cspNonce}
+      pageContent={
+        <>
+          <BookingWelcomeText text={resolveWelcomeText(orgSettings)} />
+          {renderPendingBookingNotice(pendingBookingNotice)}
+          {customCheckoutPage ?? defaultPageContent}
+        </>
+      }
     />
   );
 }

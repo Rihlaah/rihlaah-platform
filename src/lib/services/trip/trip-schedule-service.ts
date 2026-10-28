@@ -207,6 +207,18 @@ function findTransportsOnDate(
   );
 }
 
+function findTransportsNotOnDates(
+  transports: TransportRecord[],
+  targetDates: string[],
+): TransportRecord[] {
+  return transports.filter(
+    (transport) =>
+      !targetDates.some((targetDate) =>
+        dayjs(transport.transport_date).isSame(dayjs(targetDate), 'day'),
+      ),
+  );
+}
+
 function generateFirstAccommodationActivities(
   tripId: string,
   accommodation: AccommodationRecord,
@@ -290,13 +302,26 @@ function generateSecondAccommodationActivities(params: TwoAccommodationParams): 
   return activities;
 }
 
+function buildConsumedTransportDates(sortedAccommodations: AccommodationRecord[]): string[] {
+  const firstAccommodation = sortedAccommodations[0];
+  const consumedDates = [firstAccommodation.check_in_date];
+
+  if (sortedAccommodations.length > 1) {
+    consumedDates.push(firstAccommodation.check_out_date, sortedAccommodations[1].check_out_date);
+  } else {
+    consumedDates.push(firstAccommodation.check_out_date);
+  }
+
+  return consumedDates;
+}
+
 function generateAccommodationActivities(
   tripId: string,
   sortedAccommodations: AccommodationRecord[],
   sortedTransport: TransportRecord[],
 ): ActivityData[] {
   if (sortedAccommodations.length === 0) {
-    return [];
+    return generateTransportActivities(tripId, sortedTransport);
   }
 
   const firstAccommodation = sortedAccommodations[0];
@@ -329,6 +354,10 @@ function generateAccommodationActivities(
     );
   }
 
+  const consumedDates = buildConsumedTransportDates(sortedAccommodations);
+  const unmatchedTransports = findTransportsNotOnDates(sortedTransport, consumedDates);
+  activities.push(...generateTransportActivities(tripId, unmatchedTransports));
+
   return activities;
 }
 
@@ -355,7 +384,7 @@ function sortTripData(trip: TripWithDetails): {
   return { sortedAccommodations, heenvluchtSegments, terugvluchtSegments, sortedTransport };
 }
 
-function generateActivitiesFromTripData(trip: TripWithDetails): ActivityData[] {
+export function generateActivitiesFromTripData(trip: TripWithDetails): ActivityData[] {
   const { sortedAccommodations, heenvluchtSegments, terugvluchtSegments, sortedTransport } =
     sortTripData(trip);
 
@@ -628,6 +657,30 @@ export async function generateBulkActivities(
   }
 
   return insertActivities(activitiesWithOpmerkingen);
+}
+
+async function fetchGuideId(authUserId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('guides')
+    .select('id')
+    .eq('auth_user_id', authUserId)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
+export async function insertActivityNotification(
+  tripId: string,
+  authUserId: string,
+  targetGroup: string,
+): Promise<void> {
+  const guideId = await fetchGuideId(authUserId);
+  await getSupabaseAdmin().from('app_notifications').insert({
+    trip_id: tripId,
+    sender_id: guideId,
+    title: 'Nieuwe activiteit op reisplanner',
+    body: 'Bekijk de reisplanner voor meer informatie.',
+    target_group: targetGroup,
+  });
 }
 
 export async function fetchTripActivities(tripId: string): Promise<ActivityData[]> {

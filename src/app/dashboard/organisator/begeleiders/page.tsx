@@ -1,14 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
-import { type UserWithOrganization } from '@/lib/types/user';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
+import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useGuides } from '@/hooks/queries/useGuides';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface Guide {
   id: string;
@@ -24,86 +24,9 @@ interface Guide {
   } | null;
 }
 
-interface TripRecord {
-  trip_name: string;
-  status: string;
-}
-
-interface GroupRecord {
-  group_name: string;
-  trip_id: string;
-  trip: TripRecord | TripRecord[] | null;
-}
-
 interface SortOptions {
   field: string;
   direction: 'asc' | 'desc';
-}
-
-function resolveTrip(trip: TripRecord | TripRecord[] | null): TripRecord | null {
-  if (!trip) {
-    return null;
-  }
-  if (Array.isArray(trip)) {
-    return trip[0] ?? null;
-  }
-  return trip;
-}
-
-function isActiveTrip(trip: TripRecord | null): boolean {
-  return trip !== null && (trip.status === 'on_trip' || trip.status === 'planned');
-}
-
-async function fetchGroupsForGuide(guideId: string): Promise<GroupRecord[] | null> {
-  const { data: groups, error: supabaseError } = await supabase
-    .from('groups')
-    .select(
-      `
-      group_name,
-      trip_id,
-      trip:trips(
-        trip_name,
-        status
-      )
-    `,
-    )
-    .eq('guide_id', guideId);
-
-  if (supabaseError) {
-    console.error('Error fetching groups for guide:', guideId, supabaseError);
-    return null;
-  }
-
-  return groups as GroupRecord[];
-}
-
-function extractActiveGroupInfo(
-  groups: GroupRecord[] | null,
-): { trip_name: string; group_name: string } | null {
-  if (!groups || groups.length === 0) {
-    return null;
-  }
-
-  const activeGroup = groups.find((group) => {
-    const trip = resolveTrip(group.trip);
-    return isActiveTrip(trip);
-  });
-
-  if (!activeGroup) {
-    return null;
-  }
-
-  const trip = resolveTrip(activeGroup.trip);
-  if (!trip) {
-    return null;
-  }
-
-  return { trip_name: trip.trip_name, group_name: activeGroup.group_name };
-}
-
-async function enrichGuideWithGroupInfo(guide: Guide): Promise<Guide> {
-  const groups = await fetchGroupsForGuide(guide.id);
-  return { ...guide, activeGroupInfo: extractActiveGroupInfo(groups) };
 }
 
 function getGuideSortValue(guide: Guide, field: string): string | null {
@@ -277,87 +200,58 @@ function ErrorView({ message }: { message: string }): React.ReactNode {
   );
 }
 
+interface BegeleidersEmptyStateProps {
+  sortedGuides: Guide[];
+  loading: boolean;
+  searchTerm: string;
+  guides: Guide[];
+}
+
+// Mirrors ReizenPage's TripsEmptyState: isolating the branching here keeps it
+// out of BegeleidersPage's own complexity count.
+function BegeleidersEmptyState({
+  sortedGuides,
+  loading,
+  searchTerm,
+  guides,
+}: BegeleidersEmptyStateProps): React.ReactNode {
+  return (
+    <>
+      {sortedGuides.length === 0 && !loading && (
+        <div className="py-12 text-center">
+          {searchTerm.trim() && (
+            <p className="text-base text-gray-500">
+              Geen begeleiders gevonden die beginnen met &quot;{searchTerm}&quot;
+            </p>
+          )}
+          {!searchTerm.trim() && guides.length === 0 && (
+            <p className="text-base text-gray-500">Geen begeleiders gevonden</p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function BegeleidersPage() {
-  const [user, setUser] = useState<UserWithOrganization | null>(null);
-  const [guides, setGuides] = useState<Guide[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-  const router = useRouter();
 
-  useEffect(() => {
-    const resolveAuthUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
+  const { data: user, isPending: userPending } = useCurrentUser();
+  const {
+    data: guidesData,
+    isPending: guidesPending,
+    error: guidesError,
+  } = useGuides(user?.organization_id);
+  const guides = (guidesData ?? []) as Guide[];
+  const loading = userPending || guidesPending;
+  const pageError = guidesError
+    ? 'Er is een fout opgetreden bij het ophalen van de begeleiders.'
+    : null;
 
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-
-        setUser(userData);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        router.push('/login');
-      }
-    };
-
-    resolveAuthUser();
-  }, [router]);
-
-  const fetchGuides = useCallback(async () => {
-    if (!user) {
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const { data, error: supabaseError } = await supabase
-        .from('guides')
-        .select(
-          `
-          id,
-          first_name,
-          last_name,
-          email,
-          mobile,
-          profile_photo_url,
-          group_id
-        `,
-        )
-        .eq('organization_id', user.organization_id);
-
-      if (supabaseError) {
-        throw supabaseError;
-      }
-
-      const guidesWithGroupInfo = await Promise.all(
-        (data || []).map((guide) => enrichGuideWithGroupInfo(guide as Guide)),
-      );
-
-      setGuides(guidesWithGroupInfo);
-    } catch (err: unknown) {
-      console.error('Error fetching guides:', err);
-      setPageError('Er is een fout opgetreden bij het ophalen van de begeleiders.');
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (user) {
-      fetchGuides();
-    }
-  }, [user, fetchGuides]);
+  useDashboardGuard();
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -444,18 +338,12 @@ export default function BegeleidersPage() {
           loading={false}
         />
 
-        {sortedGuides.length === 0 && !loading && (
-          <div className="py-12 text-center">
-            {searchTerm.trim() && (
-              <p className="text-base text-gray-500">
-                Geen begeleiders gevonden die beginnen met &quot;{searchTerm}&quot;
-              </p>
-            )}
-            {!searchTerm.trim() && guides.length === 0 && (
-              <p className="text-base text-gray-500">Geen begeleiders gevonden</p>
-            )}
-          </div>
-        )}
+        <BegeleidersEmptyState
+          sortedGuides={sortedGuides}
+          loading={loading}
+          searchTerm={searchTerm}
+          guides={guides}
+        />
       </div>
     </div>
   );

@@ -16,7 +16,6 @@ export async function fetchTripForBooking(
     .single();
 
   if (error || !data) {
-    console.error('[booking/create] Trip not found:', error);
     return null;
   }
   return data as TripInfo;

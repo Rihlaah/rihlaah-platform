@@ -29,8 +29,10 @@ function mapServiceError(error: unknown, context: string): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   if (error instanceof OrganizerDatabaseError) {
+    console.error(`[${context}] database error:`, error);
     return apiError(API_ERRORS.INTERNAL, 500, { error, context });
   }
+  console.error(`[${context}] unexpected error:`, error);
   return apiError(API_ERRORS.INTERNAL, 500, { error, context });
 }
 
@@ -45,6 +47,7 @@ export async function GET(
     const result = await getInvoiceData({
       bookingId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
       invoiceId: searchParams.get('invoice_id'),
     });
 
@@ -65,6 +68,7 @@ export async function PATCH(
     const invoice = await updateInvoiceNumber({
       bookingId,
       authHeader: req.headers.get('authorization'),
+      organizationId: req.headers.get('x-organization-id'),
       invoiceNumber: body.invoice_number,
     });
 

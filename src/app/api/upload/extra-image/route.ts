@@ -1,9 +1,26 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import {
+  assertOrgMembership,
+  assertTripOwnership,
+  OrgAccessError,
+  TripNotFoundOrForbidden,
+} from '@/lib/services/trip/trip-auth-guard';
 import { uploadExtraImage } from '@/lib/services/upload/upload-trip-service';
 
 import type { NextRequest } from 'next/server';
+
+async function assertExtraImageOwnership(
+  organizationId: string,
+  tripId: string | null,
+): Promise<void> {
+  if (tripId) {
+    await assertTripOwnership(tripId);
+    return;
+  }
+  await assertOrgMembership(organizationId);
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,10 +42,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Extra naam is vereist' }, { status: 400 });
     }
 
+    await assertExtraImageOwnership(organizationId, tripId);
+
     const result = await uploadExtraImage({ organizationId, extraName, tripId, file });
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {
+    if (error instanceof TripNotFoundOrForbidden) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+    if (error instanceof OrgAccessError) {
+      return NextResponse.json({ error: error.publicMessage }, { status: error.status });
+    }
     return apiError('Er is een fout opgetreden bij het uploaden', 500, {
       error: error,
       context: 'extra-image',

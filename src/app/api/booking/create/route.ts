@@ -1,34 +1,116 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiErrorCode } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
-import { rateLimit } from '@/lib/helpers/rate-limit';
+import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
+import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
+import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import {
+  BOOKING_RESULT_COOKIE,
+  BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
+  buildBookingResultCookieValue,
+} from '@/lib/services/booking/booking-result-cookie';
+import {
+  buildPendingBookingCookieValue,
+  PENDING_BOOKING_COOKIE,
+  PENDING_BOOKING_COOKIE_MAX_AGE_SECONDS,
+} from '@/lib/services/booking/pending-booking-cookie';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
+
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+const BOOKING_CREATE_LIMIT = 20;
+const BOOKING_CREATE_WINDOW_SECONDS = 15 * 60;
 
 function extractClientIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
 }
 
+// Awaited: on Vercel the function is frozen once the response is returned, so a
+// fire-and-forget alert never leaves the server. sendAlert times out after 10 s
+// and logs its own failures, so awaiting it cannot break the response.
+async function reportIfUnhandled(response: NextResponse): Promise<NextResponse> {
+  if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
+    await sendAlert({
+      severity: 'P1',
+      eventKey: 'api.booking.create.unhandled',
+      title: 'Unhandled error creating a booking',
+      context: { status: response.status },
+    });
+  }
+  return response;
+}
+
+function withBookingResultCookie(response: NextResponse, bookingId: string): NextResponse {
+  response.cookies.set(BOOKING_RESULT_COOKIE, buildBookingResultCookieValue(bookingId), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
+  });
+  return response;
+}
+
+// Card #452: lets the booking page offer "Boeking afronden" when the booker
+// comes back from the payment page instead of starting a duplicate booking.
+function withPendingBookingCookie(
+  response: NextResponse,
+  booking: { bookingId: string; tripId: string },
+): NextResponse {
+  const value = buildPendingBookingCookieValue({ ...booking, createdAt: Date.now() });
+  response.cookies.set(PENDING_BOOKING_COOKIE, value, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: PENDING_BOOKING_COOKIE_MAX_AGE_SECONDS,
+  });
+  return response;
+}
+
+// Card #297 (PLAT-607): one counter shared by every instance (Postgres).
+async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | null> {
+  if (hasLoadTestBypass(req.headers)) {
+    return null;
+  }
+  const decision = await consumeSharedRateLimit({
+    bucket: 'booking-create',
+    clientIp: extractClientIp(req),
+    limit: BOOKING_CREATE_LIMIT,
+    windowSeconds: BOOKING_CREATE_WINDOW_SECONDS,
+  });
+  return decision.allowed ? null : rateLimitedResponse(decision.retryAfterSeconds);
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const { success } = rateLimit(`booking-create:${extractClientIp(req)}`, 20, 15 * 60 * 1000);
-    if (!success) {
-      return apiError(API_ERRORS.RATE_LIMITED, 429);
+    const rateLimited = await refuseWhenRateLimited(req);
+    if (rateLimited) {
+      return rateLimited;
     }
 
     const body = await req.json();
     const validation = validateBody(createBookingSchema, body);
     if (!validation.success) {
-      return validation.response;
+      return apiErrorCode('VALIDATION_FAILED', {
+        error: 'invalid booking create body',
+        context: 'booking/create',
+      });
     }
 
+    // createBooking checks the request and supersedes the booker's earlier
+    // open booking itself, so a refused request changes nothing.
     const result = await createBooking(validation.data);
-    return NextResponse.json(result);
+    const response = withBookingResultCookie(NextResponse.json(result), result.booking.id);
+    return withPendingBookingCookie(response, {
+      bookingId: result.booking.id,
+      tripId: validation.data.trip_id,
+    });
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'booking/create');
+    return await reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
   }
 }

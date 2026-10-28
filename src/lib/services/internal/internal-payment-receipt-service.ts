@@ -1,4 +1,6 @@
 import { sendBrandedPaymentReceipt } from '@/lib/email';
+import { logEmailToDB } from '@/lib/email/client';
+import { paymentReceiptSubject } from '@/lib/email/payment-email-subjects';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -34,7 +36,7 @@ interface BookerRecord {
 // Data fetching
 // -----------------------------------------------------------
 
-async function fetchBookingWithTrip(bookingId: string) {
+async function fetchBookingWithTrip(params: { bookingId: string; organizationId: string }) {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
@@ -43,11 +45,13 @@ async function fetchBookingWithTrip(bookingId: string) {
       trip:trips!left(id, trip_name)
     `,
     )
-    .eq('id', bookingId)
+    .eq('id', params.bookingId)
+    .eq('organization_id', params.organizationId)
     .single();
 
   if (error || !data) {
-    throw new InternalNotFoundError(`Booking not found: ${error?.message || 'Unknown'}`);
+    console.error('[internal-payment-receipt-service] booking lookup failed:', error);
+    throw new InternalNotFoundError('Booking not found');
   }
   return data;
 }
@@ -105,14 +109,19 @@ async function fetchPaymentLink(bookingId: string): Promise<string> {
   return `${siteUrl}/pay/${bookingId}`;
 }
 
+// The log carries the subject the booker really received and the booking's
+// organization, so the organizer's mail log lists it (card #456).
 async function logEmailToDatabase(params: {
   bookingId: string;
+  bookingNumber: string;
+  organizationId: string;
   recipientEmail: string;
 }): Promise<void> {
-  await getSupabaseAdmin().from('mail_logs').insert({
-    booking_id: params.bookingId,
-    recipient_email: params.recipientEmail,
-    subject: 'Betaling ontvangen',
+  await logEmailToDB({
+    bookingId: params.bookingId,
+    organizationId: params.organizationId,
+    email: params.recipientEmail,
+    subject: paymentReceiptSubject(params.bookingNumber),
     category: 'payment_receipt',
   });
 }
@@ -134,7 +143,10 @@ function validatePaymentReceiptInput(input: PaymentReceiptInput): void {
 // -----------------------------------------------------------
 
 async function prepareReceiptData(input: PaymentReceiptInput) {
-  const booking = await fetchBookingWithTrip(input.bookingId);
+  const booking = await fetchBookingWithTrip({
+    bookingId: input.bookingId,
+    organizationId: input.organizationId,
+  });
   const trip = booking.trip as unknown as { id: string; trip_name: string } | null;
 
   const paidAmount = await fetchSuccessfulPayments(input.bookingId);
@@ -187,14 +199,13 @@ export async function sendPaymentReceipt(
     throw new InternalEmailError('Failed to send email', emailResult.error);
   }
 
-  try {
-    await logEmailToDatabase({
-      bookingId: input.bookingId,
-      recipientEmail: data.mainBooker.email!,
-    });
-  } catch {
-    // Email was sent, logging failure is non-critical
-  }
+  // Never throws: the email was sent, a logging failure is non-critical.
+  await logEmailToDatabase({
+    bookingId: input.bookingId,
+    bookingNumber: data.booking.booking_number,
+    organizationId: input.organizationId,
+    recipientEmail: data.mainBooker.email!,
+  });
 
   return { success: true, message: 'Payment receipt email sent successfully' };
 }

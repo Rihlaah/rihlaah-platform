@@ -1,52 +1,49 @@
+import { sendAlert } from '@/lib/monitoring/alert';
+import { TRIP_ARCHIVED_CODE, TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { assignBabies, groupPilgrimsByRoomType, processRoomType } from './room-matcher';
+import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
+import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
+import { replaceUnplacedReasons } from './unplaced-reasons-store';
 
 import type {
+  AllocationOutcome,
   AssignmentResult,
   PilgrimForAssignment,
   RoomAssignmentOutcome,
   RoomDefinition,
+  RoomGenderType,
+  RoomGenderUpdate,
+  RoomTypePlaces,
 } from './types';
 
 interface RoomRow {
   id: string;
   room_number: string;
   room_type: string;
-  capacity?: number;
+  gender_type: RoomGenderType | null;
+  accommodation_id: string;
 }
 
 interface TripPilgrimRow {
   pilgrim_id: string;
   booking_number: string;
-  room_type_booked: string;
+  room_type_booked: string | null;
+  co_bookers_together: boolean | null;
   pilgrims: { id: string; first_name: string; last_name: string; gender: string };
-}
-
-interface ExistingAssignmentRow {
-  pilgrim_id: string;
-  room_availability_id: string;
-}
-
-function parseCapacity(roomType: string): number {
-  if (!roomType) {
-    return 0;
-  }
-  const match = roomType.match(/(\d+)/);
-  return match ? parseInt(match[1]) : 0;
 }
 
 async function fetchRooms(accommodationId: string): Promise<RoomRow[]> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('room_availability')
-    .select('id, room_number, room_type')
+    .select('id, room_number, room_type, gender_type, accommodation_id')
     .eq('accommodation_id', accommodationId);
 
   if (error) {
     throw new Error(`Fetch Rooms Error: ${error.message}`);
   }
-  return data || [];
+  return (data as RoomRow[] | null) || [];
 }
 
 async function fetchPilgrims(tripId: string): Promise<PilgrimForAssignment[]> {
@@ -54,7 +51,7 @@ async function fetchPilgrims(tripId: string): Promise<PilgrimForAssignment[]> {
   const { data, error } = await supabase
     .from('trip_pilgrims')
     .select(
-      `pilgrim_id, booking_number, room_type_booked,
+      `pilgrim_id, booking_number, room_type_booked, co_bookers_together,
        pilgrims!inner (id, first_name, last_name, gender)`,
     )
     .eq('trip_id', tripId);
@@ -62,110 +59,115 @@ async function fetchPilgrims(tripId: string): Promise<PilgrimForAssignment[]> {
   if (error) {
     throw new Error(`Fetch Pilgrims Error: ${error.message}`);
   }
-  return mapToPilgrimAssignments((data || []) as unknown as TripPilgrimRow[], tripId);
+  return mapTripPilgrimsToAssignmentInput((data || []) as unknown as TripPilgrimRow[], tripId);
 }
 
-function mapToPilgrimAssignments(rows: TripPilgrimRow[], tripId: string): PilgrimForAssignment[] {
-  return rows.map((tp) => ({
-    id: tp.pilgrim_id,
-    booking_number: tp.booking_number,
-    first_name: tp.pilgrims.first_name,
-    last_name: tp.pilgrims.last_name,
-    gender: (tp.pilgrims.gender || 'male').toLowerCase() as 'male' | 'female',
-    room_type_booked: tp.room_type_booked,
+function mapTripPilgrimsToAssignmentInput(
+  rows: TripPilgrimRow[],
+  tripId: string,
+): PilgrimForAssignment[] {
+  return rows.map((row) => ({
+    id: row.pilgrim_id,
+    booking_number: row.booking_number,
+    first_name: row.pilgrims.first_name,
+    last_name: row.pilgrims.last_name,
+    gender: normalizeGender(row.pilgrims.gender),
+    room_type_booked: row.room_type_booked ?? '',
     trip_id: tripId,
+    co_bookers_together: row.co_bookers_together ?? true,
   }));
 }
 
-async function fetchExistingAssignments(accommodationId: string): Promise<ExistingAssignmentRow[]> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('room_assignments')
-    .select('pilgrim_id, room_availability_id, room_availability!inner(accommodation_id)')
-    .eq('room_availability.accommodation_id', accommodationId);
-
-  if (error) {
-    throw new Error(`Fetch Assignments Error: ${error.message}`);
-  }
-  return data || [];
+function normalizeGender(value: string | null | undefined): 'male' | 'female' {
+  const lowered = (value || 'male').toLowerCase();
+  return lowered === 'female' ? 'female' : 'male';
 }
 
-async function saveAssignments(assignments: AssignmentResult[], assignedBy: string): Promise<void> {
+async function wipeExistingAssignmentsForAccommodation(accommodationId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { data: roomRows, error: fetchError } = await supabase
+    .from('room_availability')
+    .select('id')
+    .eq('accommodation_id', accommodationId);
+  if (fetchError) {
+    throw new Error(`Fetch Room IDs Error: ${fetchError.message}`);
+  }
+  const roomIds = (roomRows || []).map((row) => row.id);
+  if (roomIds.length === 0) {
+    return;
+  }
+  const { error: deleteError } = await supabase
+    .from('room_assignments')
+    .delete()
+    .in('room_availability_id', roomIds);
+  if (deleteError) {
+    throw new Error(`Wipe Assignments Error: ${deleteError.message}`);
+  }
+}
+
+async function persistAssignments(
+  assignments: AssignmentResult[],
+  assignedBy: string | null,
+): Promise<void> {
   if (assignments.length === 0) {
     return;
   }
-
   const supabase = getSupabaseAdmin();
   const inserts = assignments.map((assignment) => ({
     room_availability_id: assignment.room_availability_id,
     pilgrim_id: assignment.pilgrim_id,
     assigned_by: assignedBy,
   }));
-
   const { error } = await supabase.from('room_assignments').insert(inserts);
   if (error) {
     throw new Error(`Save Assignments Error: ${error.message}`);
   }
 }
 
-function determineRoomGenderLock(
-  occupantIds: string[],
-  pilgrimMap: Map<string, PilgrimForAssignment>,
-): { genderLock: 'male' | 'female' | 'mixed' | null; isLocked: boolean } {
-  if (occupantIds.length === 0) {
-    return { genderLock: null, isLocked: false };
+async function persistRoomGenderTypes(updates: RoomGenderUpdate[]): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  for (const update of updates) {
+    const { error } = await supabase
+      .from('room_availability')
+      .update({ gender_type: update.gender_type })
+      .eq('id', update.room_availability_id);
+    if (error) {
+      throw new Error(`Update Room Gender Error: ${error.message}`);
+    }
   }
-
-  const genders = occupantIds.map((id) => pilgrimMap.get(id)?.gender).filter(Boolean);
-  const hasMan = genders.includes('male');
-  const hasWoman = genders.includes('female');
-
-  if (hasMan && hasWoman) {
-    return { genderLock: 'mixed', isLocked: true };
-  }
-  return { genderLock: hasWoman ? 'female' : 'male', isLocked: false };
 }
 
-function buildRoomState(
-  roomsData: RoomRow[],
-  existingAssignments: ExistingAssignmentRow[],
-  allPilgrims: PilgrimForAssignment[],
-): RoomDefinition[] {
-  const pilgrimMap = new Map(allPilgrims.map((pilgrim) => [pilgrim.id, pilgrim]));
-
-  return roomsData.map((room) => {
-    const occupants = existingAssignments
-      .filter((assignment) => assignment.room_availability_id === room.id)
-      .map((assignment) => assignment.pilgrim_id);
-    const { genderLock, isLocked } = determineRoomGenderLock(occupants, pilgrimMap);
-
-    return {
-      id: room.id,
-      room_number: room.room_number,
-      room_type: room.room_type,
-      capacity: room.capacity || parseCapacity(room.room_type),
-      gender_lock: genderLock,
-      is_locked: isLocked,
-      occupants,
-    };
-  });
+function buildRoomDefinitions(rows: RoomRow[], placesByType: RoomTypePlaces): RoomDefinition[] {
+  return rows.map((row) => ({
+    id: row.id,
+    room_number: row.room_number,
+    room_type: row.room_type,
+    capacity: placesByType[row.room_type] ?? 1,
+    gender_type: null,
+    occupants: [],
+  }));
 }
 
-function filterUnassignedPilgrims(
-  pilgrims: PilgrimForAssignment[],
-  assignedIds: Set<string>,
-): { standard: PilgrimForAssignment[]; babies: PilgrimForAssignment[] } {
-  const unassigned = pilgrims.filter((pilgrim) => !assignedIds.has(pilgrim.id));
-  return {
-    standard: unassigned.filter((pilgrim) => pilgrim.room_type_booked != null),
-    babies: unassigned.filter((pilgrim) => pilgrim.room_type_booked == null),
-  };
+function partitionPilgrims(pilgrims: PilgrimForAssignment[]): {
+  adults: PilgrimForAssignment[];
+  babies: PilgrimForAssignment[];
+} {
+  const adults: PilgrimForAssignment[] = [];
+  const babies: PilgrimForAssignment[] = [];
+  for (const pilgrim of pilgrims) {
+    if (pilgrim.room_type_booked && pilgrim.room_type_booked.trim().length > 0) {
+      adults.push({ ...pilgrim, room_type_booked: normalizeRoomType(pilgrim.room_type_booked) });
+    } else {
+      babies.push(pilgrim);
+    }
+  }
+  return { adults, babies };
 }
 
 function buildEmptyOutcome(): RoomAssignmentOutcome {
   return {
     success: true,
-    message: 'Geen nieuwe pelgrims om in te delen.',
+    message: 'Geen pelgrims om in te delen.',
     assignedPilgrims: 0,
     unassignedPilgrims: [],
     unassignedPilgrimsWithReasons: [],
@@ -174,56 +176,77 @@ function buildEmptyOutcome(): RoomAssignmentOutcome {
   };
 }
 
+const ACCESS_DENIED_ERROR = 'Je hebt geen toegang tot de kamerindeling van deze accommodatie.';
+
+/**
+ * The outcome for a caller who may not run the assignment (card #283):
+ * nothing was wiped or written. `message` carries the guard's public reason
+ * ('Unauthorized' / 'Forbidden'); `errors` the user-facing text.
+ */
+export function buildDeniedOutcome(reason: string): RoomAssignmentOutcome {
+  return {
+    success: false,
+    message: reason,
+    assignedPilgrims: 0,
+    unassignedPilgrims: [],
+    unassignedPilgrimsWithReasons: [],
+    rooms: [],
+    errors: [ACCESS_DENIED_ERROR],
+  };
+}
+
+/** The outcome on an archived trip (card #467): nothing was wiped or written. */
+export function buildArchivedOutcome(): RoomAssignmentOutcome {
+  return { ...buildDeniedOutcome(TRIP_ARCHIVED_CODE), errors: [TRIP_ARCHIVED_MESSAGE] };
+}
+
+function buildSuccessOutcome(
+  allocation: AllocationOutcome,
+  rooms: RoomDefinition[],
+): RoomAssignmentOutcome {
+  return {
+    success: true,
+    assignedPilgrims: allocation.assignments.length,
+    unassignedPilgrims: allocation.unassigned.map((reason) => reason.pilgrim_id),
+    unassignedPilgrimsWithReasons: allocation.unassigned,
+    rooms: rooms.map((room) => room.id),
+    errors: [],
+  };
+}
+
 export async function performAutomaticRoomAssignment(
   accommodationId: string,
   tripId: string,
-  assignedBy: string,
+  /** Stored as `assigned_by`; null when an admin acts through an org grant. */
+  assignedBy: string | null,
 ): Promise<RoomAssignmentOutcome> {
   try {
-    const [rooms, pilgrims, existingAssignments] = await Promise.all([
+    await wipeExistingAssignmentsForAccommodation(accommodationId);
+    const [roomRows, pilgrims, roomTypePlaces] = await Promise.all([
       fetchRooms(accommodationId),
       fetchPilgrims(tripId),
-      fetchExistingAssignments(accommodationId),
+      getRoomTypePlacesForAccommodation(accommodationId),
     ]);
-
-    const assignedIds = new Set(existingAssignments.map((assignment) => assignment.pilgrim_id));
-    const { standard, babies } = filterUnassignedPilgrims(pilgrims, assignedIds);
-
-    if (standard.length === 0 && babies.length === 0) {
+    if (pilgrims.length === 0) {
+      await replaceUnplacedReasons(accommodationId, []);
       return buildEmptyOutcome();
     }
-
-    const roomState = buildRoomState(rooms, existingAssignments, pilgrims);
-    const newAssignments: AssignmentResult[] = [];
-
-    const pilgrimsByType = groupPilgrimsByRoomType(standard);
-    for (const [roomType, typePilgrims] of Object.entries(pilgrimsByType)) {
-      processRoomType({ roomType, pilgrims: typePilgrims, roomState, results: newAssignments });
-    }
-
-    if (babies.length > 0) {
-      assignBabies({
-        babyPilgrims: babies,
-        newAssignments,
-        existingAssignments,
-        allPilgrims: pilgrims,
-      });
-    }
-
-    if (newAssignments.length > 0) {
-      await saveAssignments(newAssignments, assignedBy);
-    }
-
-    return {
-      success: true,
-      assignedPilgrims: newAssignments.length,
-      unassignedPilgrims: [],
-      unassignedPilgrimsWithReasons: [],
-      rooms: [],
-      errors: [],
-    };
-  } catch (error: unknown) {
-    console.error('Error in AutomaticRoomAssignmentService:', error);
+    const rooms = buildRoomDefinitions(roomRows, roomTypePlaces);
+    const { adults, babies } = partitionPilgrims(pilgrims);
+    const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
+    attachBabiesToBookingRooms(babies, allocation, pilgrims);
+    await persistAssignments(allocation.assignments, assignedBy);
+    await persistRoomGenderTypes(allocation.roomGenderUpdates);
+    await replaceUnplacedReasons(accommodationId, allocation.unassigned);
+    return buildSuccessOutcome(allocation, rooms);
+  } catch (error) {
+    void sendAlert({
+      severity: 'P3',
+      eventKey: 'actions.run-automatic-room-assignment.unhandled',
+      title: 'Unhandled error running automatic room assignment',
+      tripId,
+      context: { accommodationId },
+    });
     throw error;
   }
 }

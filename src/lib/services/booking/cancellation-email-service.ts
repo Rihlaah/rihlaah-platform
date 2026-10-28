@@ -27,7 +27,6 @@ async function fetchBookingForCancellation(
     .single();
 
   if (error || !data) {
-    console.error('[cancellationEmail] Booking fetch error:', error);
     return null;
   }
   return data as unknown as BookingForCancellation;
@@ -38,10 +37,32 @@ interface SendCancellationParams {
   refundDetails: RefundDetails;
 }
 
+/**
+ * Server actions receive untrusted input, so the optional `pending` flag is
+ * only forwarded when it is a real boolean. Returns null for any other value.
+ */
+export function normalizeRefundDetails(refundDetails: RefundDetails): RefundDetails | null {
+  const { pending } = refundDetails;
+  if (pending !== undefined && typeof pending !== 'boolean') {
+    return null;
+  }
+  return {
+    total: refundDetails.total,
+    stripe: refundDetails.stripe,
+    cash: refundDetails.cash,
+    pending: pending === true,
+  };
+}
+
 export async function sendBookingCancellationEmail(
   params: SendCancellationParams,
 ): Promise<BookingEmailResult> {
   try {
+    const refundDetails = normalizeRefundDetails(params.refundDetails);
+    if (!refundDetails) {
+      return { success: false, message: 'Ongeldige terugbetalingsgegevens' };
+    }
+
     const booking = await fetchBookingForCancellation(params.bookingId);
     if (!booking) {
       return { success: false, message: 'Boeking niet gevonden' };
@@ -58,19 +79,17 @@ export async function sendBookingCancellationEmail(
       to: mainBooker.email,
       customerName: formatCustomerName(mainBooker),
       bookingNumber: booking.booking_number,
-      refundDetails: params.refundDetails,
+      refundDetails,
       branding,
       organizationId: booking.organization_id,
     });
 
     if (!emailResult.success) {
-      console.error('[cancellationEmail] Email send error:', emailResult.error);
       return { success: false, message: 'Kon de email niet versturen' };
     }
 
     return { success: true, message: `Annuleringsbevestiging gestuurd naar ${mainBooker.email}` };
   } catch (error: unknown) {
-    console.error('[cancellationEmail] Unexpected error:', error);
     const message =
       error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
     return { success: false, message, error: message };

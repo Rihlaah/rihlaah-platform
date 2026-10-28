@@ -1,15 +1,17 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
+import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Star, StarHalf } from 'lucide-react';
 
-import { userService } from '@/lib/database';
+import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
+import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 interface AnswerRow {
   rating_value: number | null;
@@ -97,6 +99,48 @@ function AnswerCard({ row, index, currentId }: AnswerCardProps) {
   );
 }
 
+interface AnswerListProps {
+  answers: AnswerRow[];
+  currentId: string;
+}
+
+function AnswerList({ answers, currentId }: AnswerListProps) {
+  if (answers.length === 0) {
+    return (
+      <p className="py-8 text-center text-gray-500">
+        Geen antwoorden beschikbaar voor deze inzending.
+      </p>
+    );
+  }
+  return (
+    <>
+      {answers.map((row, index) => (
+        <AnswerCard key={`${currentId}-${index}`} row={row} index={index} currentId={currentId} />
+      ))}
+    </>
+  );
+}
+
+interface HeaderCrumbProps {
+  id: string | null;
+  label: string;
+  hrefBase: string;
+}
+
+function HeaderCrumb({ id, label, hrefBase }: HeaderCrumbProps) {
+  if (!id) {
+    return <span>{label}</span>;
+  }
+  return (
+    <Link
+      href={`${hrefBase}/${id}`}
+      className="transition-colors hover:text-[#F4B201] hover:underline"
+    >
+      {label}
+    </Link>
+  );
+}
+
 interface PilgrimRecord {
   id: string;
   first_name: string | null;
@@ -135,7 +179,6 @@ async function fetchAnswersBySubmission(submissionId: string): Promise<{
     .eq('submission_id', submissionId);
 
   if (supabaseError) {
-    console.error('Feedback detail fetch error:', supabaseError.message);
     return { answers: [], tripName: 'Onbekende reis', tripId: null, userId: null };
   }
 
@@ -152,6 +195,47 @@ function extractSubmissionMeta(firstAnswer: AnswerRow | undefined) {
   };
 }
 
+/** Resolve the feedback-detail query result to page-friendly fields with defaults. */
+function resolveFeedbackDetail(
+  data: Awaited<ReturnType<typeof fetchAnswersBySubmission>> | undefined,
+) {
+  return {
+    answers: data?.answers ?? [],
+    tripName: data?.tripName ?? 'Onbekende reis',
+    tripId: data?.tripId ?? null,
+    userId: data?.userId ?? null,
+  };
+}
+
+/** Resolve the pilgrim-lookup query result to page-friendly fields with defaults. */
+function resolvePilgrimDisplay(data: Awaited<ReturnType<typeof fetchPilgrimByUserId>> | undefined) {
+  return {
+    pilgrimName: data?.name ?? 'Onbekend',
+    pilgrimId: data?.id ?? null,
+  };
+}
+
+/** Prev/next navigation state derived from the `list` query-param ids. */
+function resolveNavigationState(listIds: string[], currentId: string) {
+  const currentIndex = listIds.indexOf(currentId);
+  const canPrev = currentIndex > 0;
+  const canNext = currentIndex >= 0 && currentIndex < listIds.length - 1;
+  return {
+    canPrev,
+    canNext,
+    prevId: canPrev ? listIds[currentIndex - 1] : null,
+    nextId: canNext ? listIds[currentIndex + 1] : null,
+  };
+}
+
+function sortAnswersByQuestionOrder(answers: AnswerRow[]): AnswerRow[] {
+  return [...answers].sort((answerA, answerB) => {
+    const orderA = answerA.question?.sort_order ?? 999;
+    const orderB = answerB.question?.sort_order ?? 999;
+    return orderA - orderB;
+  });
+}
+
 function FeedbackDetailContent() {
   const params = useParams();
   const router = useRouter();
@@ -163,88 +247,29 @@ function FeedbackDetailContent() {
     [listParam],
   );
 
-  const [answers, setAnswers] = useState<AnswerRow[]>([]);
-  const [pilgrimName, setPilgrimName] = useState<string>('Onbekend');
-  const [tripName, setTripName] = useState<string>('Onbekende reis');
-  const [pilgrimId, setPilgrimId] = useState<string | null>(null);
-  const [tripId, setTripId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { canPrev, canNext, prevId, nextId } = resolveNavigationState(listIds, currentId);
 
-  const currentIndex = listIds.indexOf(currentId);
-  const canPrev = currentIndex > 0;
-  const canNext = currentIndex >= 0 && currentIndex < listIds.length - 1;
-  const prevId = canPrev ? listIds[currentIndex - 1] : null;
-  const nextId = canNext ? listIds[currentIndex + 1] : null;
+  useDashboardGuard();
 
-  useEffect(() => {
-    const init = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        const userData = await userService.getById(authUser.id);
-        if (!userData) {
-          router.push('/login');
-          return;
-        }
-      } catch (err: unknown) {
-        console.error(err);
-        router.push('/login');
-      }
-    };
-    init();
-  }, [router]);
+  const detailQuery = useQuery({
+    queryKey: queryKeys.feedback.detail(currentId),
+    queryFn: () => fetchAnswersBySubmission(currentId),
+    enabled: !!currentId,
+    staleTime: staleTimes.volatile,
+    refetchOnMount: 'always',
+  });
+  const { answers, tripName, tripId, userId } = resolveFeedbackDetail(detailQuery.data);
+  const loading = detailQuery.isPending;
 
-  useEffect(() => {
-    if (!currentId) {
-      return;
-    }
-    const fetchDetail = async () => {
-      setLoading(true);
-      setPilgrimId(null);
-      setTripId(null);
-      try {
-        const {
-          answers: fetchedAnswers,
-          tripName: fetchedTripName,
-          tripId: fetchedTripId,
-          userId,
-        } = await fetchAnswersBySubmission(currentId);
+  const pilgrimQuery = useQuery({
+    queryKey: [...queryKeys.feedback.detail(currentId), 'pilgrim'] as const,
+    queryFn: () => fetchPilgrimByUserId(userId as string),
+    enabled: !!userId,
+    staleTime: staleTimes.standard,
+  });
+  const { pilgrimName, pilgrimId } = resolvePilgrimDisplay(pilgrimQuery.data);
 
-        setAnswers(fetchedAnswers);
-        setTripName(fetchedTripName);
-        if (fetchedTripId) {
-          setTripId(fetchedTripId);
-        }
-
-        if (userId) {
-          const pilgrim = await fetchPilgrimByUserId(userId);
-          if (pilgrim) {
-            setPilgrimName(pilgrim.name);
-            setPilgrimId(pilgrim.id);
-          }
-        }
-      } catch (err: unknown) {
-        console.error(err);
-        setAnswers([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDetail();
-  }, [currentId]);
-
-  const sortedAnswers = useMemo(() => {
-    return [...answers].sort((answerA, answerB) => {
-      const orderA = answerA.question?.sort_order ?? 999;
-      const orderB = answerB.question?.sort_order ?? 999;
-      return orderA - orderB;
-    });
-  }, [answers]);
+  const sortedAnswers = useMemo(() => sortAnswersByQuestionOrder(answers), [answers]);
 
   const handlePrev = () => {
     if (prevId) {
@@ -287,27 +312,13 @@ function FeedbackDetailContent() {
             <ChevronLeft className="h-6 w-6" />
           </button>
           <div className="mx-4 flex flex-1 flex-wrap items-center justify-center gap-1 truncate text-center text-lg font-semibold text-gray-800">
-            {pilgrimId ? (
-              <Link
-                href={`/dashboard/organisator/pelgrims/${pilgrimId}`}
-                className="transition-colors hover:text-[#F4B201] hover:underline"
-              >
-                {pilgrimName}
-              </Link>
-            ) : (
-              <span>{pilgrimName}</span>
-            )}
+            <HeaderCrumb
+              id={pilgrimId}
+              label={pilgrimName}
+              hrefBase="/dashboard/organisator/pelgrims"
+            />
             <span className="mx-2 text-gray-400">—</span>
-            {tripId ? (
-              <Link
-                href={`/dashboard/organisator/reizen/${tripId}`}
-                className="transition-colors hover:text-[#F4B201] hover:underline"
-              >
-                {tripName}
-              </Link>
-            ) : (
-              <span>{tripName}</span>
-            )}
+            <HeaderCrumb id={tripId} label={tripName} hrefBase="/dashboard/organisator/reizen" />
           </div>
           <button
             type="button"
@@ -323,20 +334,7 @@ function FeedbackDetailContent() {
         {/* Questions card */}
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
           <div className="space-y-6 p-6">
-            {sortedAnswers.length === 0 ? (
-              <p className="py-8 text-center text-gray-500">
-                Geen antwoorden beschikbaar voor deze inzending.
-              </p>
-            ) : (
-              sortedAnswers.map((row, index) => (
-                <AnswerCard
-                  key={`${currentId}-${index}`}
-                  row={row}
-                  index={index}
-                  currentId={currentId}
-                />
-              ))
-            )}
+            <AnswerList answers={sortedAnswers} currentId={currentId} />
           </div>
         </div>
       </PageContainer>

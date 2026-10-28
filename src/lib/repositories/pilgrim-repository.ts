@@ -1,4 +1,6 @@
+import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
 import { supabase } from '@/lib/supabase/client';
+import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 
 import { roomAssignmentService } from './room-repository';
 
@@ -18,7 +20,9 @@ interface PilgrimDocument {
 interface PilgrimNote {
   id: string;
   pilgrim_id: string;
-  user_id: string;
+  // null means the note was written by a Rihlaah admin acting as organizer,
+  // not a missing join -- no automated process writes notes.
+  user_id: string | null;
   note_text: string;
   contact_method: string;
   contact_reason?: string | null;
@@ -34,6 +38,45 @@ interface PilgrimNote {
 
 interface BookingPilgrimRecord {
   booking_id: string;
+}
+
+interface OwnBookingPilgrimRow {
+  booking_id: string;
+  type: string;
+  person_type_label: string | null;
+}
+
+interface DependentListRow {
+  pilgrim_id: string;
+  booking_id: string;
+  type: string;
+  person_type_label: string | null;
+}
+
+interface MainBookingPilgrimRow {
+  pilgrim_id: string | null;
+  first_name: string;
+  last_name: string;
+}
+
+interface MainPilgrimIdByBookingRow {
+  booking_id: string;
+  pilgrim_id: string | null;
+}
+
+interface PilgrimAuthRow {
+  id: string;
+  auth_user_id: string | null;
+}
+
+export interface PilgrimMainBooker {
+  first_name: string;
+  last_name: string;
+}
+
+export interface PilgrimDependentInfo {
+  personTypeLabel: string | null;
+  mainBooker: PilgrimMainBooker | null;
 }
 
 interface RelatedPilgrimBookingRecord {
@@ -129,7 +172,14 @@ function normalizeAttachmentUrls(note: PilgrimNote): string[] {
   return [];
 }
 
+// A null author means the note was written by a Rihlaah admin acting as
+// organizer -- no automated process writes notes, so a null user_id always
+// means that. A missing join on a non-null user_id stays "Onbekende
+// gebruiker" instead.
 function formatNoteName(note: PilgrimNote): string {
+  if (note.user_id === null) {
+    return 'Administrator';
+  }
   return note.user ? `${note.user.first_name} ${note.user.last_name}` : 'Onbekende gebruiker';
 }
 
@@ -155,7 +205,7 @@ async function createUserRecord(
       last_name: pilgrimData.last_name,
       role: ['pilgrim'],
       organization_id: pilgrimData.organization_id,
-      status: params.status ?? 'active',
+      status: params.status ?? 'inactive',
       created_by: params.createdBy ?? null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -164,7 +214,6 @@ async function createUserRecord(
     .single();
 
   if (userError) {
-    console.error('Error creating user record:', userError);
     throwDuplicatePilgrimEmailErrorIfApplicable(userError);
     throw new Error(`Failed to create user record: ${userError.message}`);
   }
@@ -192,13 +241,9 @@ function throwDuplicatePilgrimEmailErrorIfApplicable(error: {
 
 async function rollbackUserCreation(userId: string): Promise<void> {
   try {
-    const { error: deleteUserError } = await supabase.from('users').delete().eq('id', userId);
-
-    if (deleteUserError) {
-      console.error('Error deleting user from public.users during rollback:', deleteUserError);
-    }
-  } catch (rollbackError) {
-    console.error('Error during rollback cleanup:', rollbackError);
+    await supabase.from('users').delete().eq('id', userId);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -219,8 +264,6 @@ async function createPilgrimRecord(
     .single();
 
   if (pilgrimError) {
-    console.error('Error creating pilgrim record:', pilgrimError);
-
     if (rollbackUserId) {
       await rollbackUserCreation(rollbackUserId);
     }
@@ -241,11 +284,10 @@ async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Error deleting auth user:', errorData);
+      await response.json();
     }
-  } catch (fetchError) {
-    console.error('Error calling delete-user API:', fetchError);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -255,8 +297,8 @@ async function removePilgrimFromRoomsBeforeDeletion(pilgrimId: string): Promise<
     if (removedAssignments.length > 0) {
       // Room assignments removed silently — no logging needed
     }
-  } catch (removalError) {
-    console.error('Error removing pilgrim from room assignments before deletion:', removalError);
+  } catch {
+    // intentionally ignored
   }
 }
 
@@ -275,7 +317,6 @@ async function fetchStoredRelationships(
     .in('trip_id', tripIds);
 
   if (relationshipsError) {
-    console.error('Error fetching stored relationships:', relationshipsError);
     return [];
   }
 
@@ -376,6 +417,169 @@ function stripNonUpdatablePilgrimFields(
   return sanitized as Partial<PilgrimCreateInput>;
 }
 
+// A pilgrim only ever CANDIDATES as "dependent" when their most recent
+// booking_pilgrims row has a type other than 'main' (booking_pilgrims.type
+// is the source of truth for this — pilgrims has no type/person_type_label
+// column of its own). No booking link, or a 'main' row, means "not
+// dependent" outright. person_type_label is a PRICING category, not a
+// dependent marker (e.g. adult co-travelers are type='additional' with
+// label 'Volwassenen' but have their own account) — see
+// isSharedAuthOrUnclaimedChild for the actual dependent test.
+async function fetchOwnBookingPilgrimRow(pilgrimId: string): Promise<OwnBookingPilgrimRow | null> {
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('booking_id, type, person_type_label')
+    .eq('pilgrim_id', pilgrimId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[pilgrimService.getDependentInfo] failed to load booking_pilgrims row:', error);
+    return null;
+  }
+  return data as OwnBookingPilgrimRow | null;
+}
+
+async function fetchMainBookingPilgrimRow(
+  bookingId: string,
+): Promise<MainBookingPilgrimRow | null> {
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('pilgrim_id, first_name, last_name')
+    .eq('booking_id', bookingId)
+    .eq('type', 'main')
+    .maybeSingle();
+
+  if (error) {
+    console.error('[pilgrimService.getDependentInfo] failed to load main booker:', error);
+    return null;
+  }
+  return data as MainBookingPilgrimRow | null;
+}
+
+async function fetchPilgrimAuthUserId(pilgrimId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('pilgrims')
+    .select('auth_user_id')
+    .eq('id', pilgrimId)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[pilgrimService] failed to load pilgrim auth_user_id:', error);
+    return null;
+  }
+  return (data as { auth_user_id: string | null } | null)?.auth_user_id ?? null;
+}
+
+async function fetchAuthUserIdsByPilgrimIds(
+  pilgrimIds: string[],
+): Promise<Map<string, string | null>> {
+  if (pilgrimIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await supabase
+    .from('pilgrims')
+    .select('id, auth_user_id')
+    .in('id', pilgrimIds);
+
+  if (error) {
+    console.error('[pilgrimService] failed to load pilgrim auth_user_ids:', error);
+    return new Map();
+  }
+  return new Map(((data ?? []) as PilgrimAuthRow[]).map((row) => [row.id, row.auth_user_id]));
+}
+
+async function fetchMainPilgrimIdsByBookingIds(
+  bookingIds: string[],
+): Promise<Map<string, string | null>> {
+  if (bookingIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await supabase
+    .from('booking_pilgrims')
+    .select('booking_id, pilgrim_id')
+    .in('booking_id', bookingIds)
+    .eq('type', 'main');
+
+  if (error) {
+    console.error('[pilgrimService] failed to load main booking_pilgrims rows:', error);
+    return new Map();
+  }
+  return new Map(
+    ((data ?? []) as MainPilgrimIdByBookingRow[]).map((row) => [row.booking_id, row.pilgrim_id]),
+  );
+}
+
+interface DependentTestParams {
+  ownAuthUserId: string | null;
+  mainAuthUserId: string | null;
+  personTypeLabel: string | null;
+}
+
+// The actual dependent test (see the block comment above
+// fetchOwnBookingPilgrimRow for why type!=='main' alone isn't enough):
+// - shares the main booker's (non-null) auth_user_id, OR
+// - has no auth account yet and is explicitly a baby/child by label.
+// An adult co-traveler with their own auth_user_id, or an unclaimed adult
+// (null auth, label 'Volwassenen'), is indeterminate/not-dependent by this
+// rule — no badge (safe default).
+function isSharedAuthOrUnclaimedChild(params: DependentTestParams): boolean {
+  const { ownAuthUserId, mainAuthUserId, personTypeLabel } = params;
+
+  if (ownAuthUserId && mainAuthUserId) {
+    return ownAuthUserId === mainAuthUserId;
+  }
+  if (!ownAuthUserId) {
+    const normalized = (personTypeLabel ?? '').toLowerCase();
+    return normalized.includes('baby') || normalized.includes('kind');
+  }
+  return false;
+}
+
+// Keeps only the most recent booking_pilgrims row per pilgrim_id (rows must
+// already be ordered newest-first), then drops main-booker rows.
+function selectLatestNonMainRows(rows: DependentListRow[]): DependentListRow[] {
+  const latestRowByPilgrimId = new Map<string, DependentListRow>();
+  for (const row of rows) {
+    if (!latestRowByPilgrimId.has(row.pilgrim_id)) {
+      latestRowByPilgrimId.set(row.pilgrim_id, row);
+    }
+  }
+  return [...latestRowByPilgrimId.values()].filter((row) => row.type !== 'main');
+}
+
+async function resolveDependentLabels(
+  candidates: DependentListRow[],
+): Promise<Map<string, string | null>> {
+  const bookingIds = [...new Set(candidates.map((row) => row.booking_id))];
+  const mainPilgrimIdByBookingId = await fetchMainPilgrimIdsByBookingIds(bookingIds);
+
+  const mainPilgrimIds = [...mainPilgrimIdByBookingId.values()].filter((id): id is string =>
+    Boolean(id),
+  );
+  const ownPilgrimIds = candidates.map((row) => row.pilgrim_id);
+  const authUserIdByPilgrimId = await fetchAuthUserIdsByPilgrimIds([
+    ...new Set([...ownPilgrimIds, ...mainPilgrimIds]),
+  ]);
+
+  const labelMap = new Map<string, string | null>();
+  for (const row of candidates) {
+    const mainPilgrimId = mainPilgrimIdByBookingId.get(row.booking_id) ?? null;
+    const isDependent = isSharedAuthOrUnclaimedChild({
+      ownAuthUserId: authUserIdByPilgrimId.get(row.pilgrim_id) ?? null,
+      mainAuthUserId: mainPilgrimId ? (authUserIdByPilgrimId.get(mainPilgrimId) ?? null) : null,
+      personTypeLabel: row.person_type_label,
+    });
+    if (isDependent) {
+      labelMap.set(row.pilgrim_id, row.person_type_label);
+    }
+  }
+  return labelMap;
+}
+
 export const pilgrimService = {
   async getAll(): Promise<Pilgrim[]> {
     const { data, error } = await supabase
@@ -384,7 +588,6 @@ export const pilgrimService = {
       .order('last_name', { ascending: true });
 
     if (error) {
-      console.error('Error fetching all pilgrims:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -410,7 +613,6 @@ export const pilgrimService = {
       .order('last_name', { ascending: true });
 
     if (error) {
-      console.error('Error fetching pilgrims:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -425,7 +627,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error fetching pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -439,7 +640,6 @@ export const pilgrimService = {
       const { data, error } = await query.eq('organization_id', organizationId).single();
 
       if (error) {
-        console.error('Error fetching pilgrim:', error);
         throw new Error(`Database error: ${error.message}`);
       }
 
@@ -450,16 +650,76 @@ export const pilgrimService = {
 
     if (error) {
       if (error.code === 'PGRST116' || error.message?.includes('multiple')) {
-        console.error(
-          'Error: Multiple pilgrim records found for auth_user_id. Please provide organization_id.',
-        );
         throw new Error('Multiple pilgrim records found. Please provide organization_id.');
       }
-      console.error('Error fetching pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
     return data as Pilgrim | null;
+  },
+
+  /**
+   * Dependent-pilgrim info for the profile page notice + type label. Returns
+   * null when the pilgrim has no booking link, is the main booker, or fails
+   * the shared-auth/unclaimed-child test (see isSharedAuthOrUnclaimedChild)
+   * — the caller renders no badge/notice in that case (unchanged UI).
+   */
+  async getDependentInfo(pilgrimId: string): Promise<PilgrimDependentInfo | null> {
+    const ownRow = await fetchOwnBookingPilgrimRow(pilgrimId);
+    if (!ownRow || ownRow.type === 'main') {
+      return null;
+    }
+
+    const [ownAuthUserId, mainRow] = await Promise.all([
+      fetchPilgrimAuthUserId(pilgrimId),
+      fetchMainBookingPilgrimRow(ownRow.booking_id),
+    ]);
+    // Only needed for the shared-auth branch of isSharedAuthOrUnclaimedChild
+    // — skip the extra round trip when own has no auth account yet.
+    const mainAuthUserId =
+      ownAuthUserId && mainRow?.pilgrim_id
+        ? await fetchPilgrimAuthUserId(mainRow.pilgrim_id)
+        : null;
+
+    const isDependent = isSharedAuthOrUnclaimedChild({
+      ownAuthUserId,
+      mainAuthUserId,
+      personTypeLabel: ownRow.person_type_label,
+    });
+    if (!isDependent) {
+      return null;
+    }
+
+    const mainBooker = mainRow
+      ? { first_name: mainRow.first_name, last_name: mainRow.last_name }
+      : null;
+    return { personTypeLabel: ownRow.person_type_label, mainBooker };
+  },
+
+  /**
+   * Batched dependent-status lookup for the pelgrims overview list. Returns
+   * pilgrim_id -> person_type_label for every dependent pilgrim in the
+   * given list (see isSharedAuthOrUnclaimedChild); pilgrims absent from the
+   * map are not dependents.
+   */
+  async getDependentLabelsByPilgrimIds(pilgrimIds: string[]): Promise<Map<string, string | null>> {
+    if (pilgrimIds.length === 0) {
+      return new Map();
+    }
+
+    const { data, error } = await supabase
+      .from('booking_pilgrims')
+      .select('pilgrim_id, booking_id, type, person_type_label, created_at')
+      .in('pilgrim_id', pilgrimIds)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[pilgrimService.getDependentLabelsByPilgrimIds] failed to load rows:', error);
+      return new Map();
+    }
+
+    const candidates = selectLatestNonMainRows((data ?? []) as DependentListRow[]);
+    return resolveDependentLabels(candidates);
   },
 
   async getAvailableForTrip(tripId: string, organizationId: string): Promise<Pilgrim[]> {
@@ -469,7 +729,6 @@ export const pilgrimService = {
       .eq('organization_id', organizationId);
 
     if (pilgrimsError) {
-      console.error('Error fetching pilgrims:', pilgrimsError);
       throw new Error(`Database error: ${pilgrimsError.message}`);
     }
 
@@ -492,7 +751,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error creating pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -509,7 +767,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error updating pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -517,14 +774,9 @@ export const pilgrimService = {
   },
 
   async updateStatus(pilgrimId: string, _status: 'Actief' | 'Inactief'): Promise<Pilgrim> {
-    console.warn(
-      'pilgrimRepository.updateStatus() is deprecated. Use userService.updateStatus() instead.',
-    );
-
     const { data, error } = await supabase.from('pilgrims').select().eq('id', pilgrimId).single();
 
     if (error) {
-      console.error('Error fetching pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -539,7 +791,6 @@ export const pilgrimService = {
       .single();
 
     if (fetchError) {
-      console.error('Error fetching pilgrim:', fetchError);
       throw new Error(`Failed to find pilgrim: ${fetchError.message}`);
     }
 
@@ -548,7 +799,6 @@ export const pilgrimService = {
     const { error: deleteError } = await supabase.from('pilgrims').delete().eq('id', pilgrimId);
 
     if (deleteError) {
-      console.error('Error deleting pilgrim:', deleteError);
       throw new Error(`Database error: ${deleteError.message}`);
     }
 
@@ -559,12 +809,13 @@ export const pilgrimService = {
 
   // eslint-disable-next-line max-params -- backward-compatible public API
   async createWithUser(
-    pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
+    rawPilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
     _password: string,
     authUserId: string,
     createdBy?: string,
     status?: 'active' | 'inactive',
   ): Promise<{ pilgrim: Pilgrim; user: { id: string } }> {
+    const pilgrimData = { ...rawPilgrimData, email: normalizeEmailAddress(rawPilgrimData.email) };
     const { data: existingUser } = await supabase
       .from('users')
       .select('*')
@@ -616,7 +867,6 @@ export const pilgrimService = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching pilgrim trips:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -627,28 +877,19 @@ export const pilgrimService = {
   },
 
   async getDocumentsByPilgrimId(pilgrimId: string): Promise<PilgrimDocument[]> {
-    // Perf: list view renders name, type, upload date, and the url that
-    // opens the document. SELECT * was pulling every column (including
-    // any future-added wide fields) — trim to what the UI actually uses.
-    const { data, error } = await supabase
-      .from('pilgrim_documents')
-      .select('id, pilgrim_id, document_name, document_type, document_url, upload_date')
-      .eq('pilgrim_id', pilgrimId)
-      .order('upload_date', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching pilgrim documents:', error);
-      throw new Error(`Database error: ${error.message}`);
-    }
-
-    return (data ?? []) as PilgrimDocument[];
+    // Read via a server action with the service-role client so the result
+    // does not depend on the caller's RLS evaluation. The write path
+    // (uploadPilgrimDocument) already uses the admin client, so reads must
+    // match — otherwise rows inserted by an organizer can become invisible
+    // after refresh when RLS scoping fails to resolve through joins.
+    const rows = await getPilgrimDocuments(pilgrimId);
+    return rows as PilgrimDocument[];
   },
 
   async deleteDocument(documentId: string): Promise<true> {
     const { error } = await supabase.from('pilgrim_documents').delete().eq('id', documentId);
 
     if (error) {
-      console.error('Error deleting pilgrim document:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -662,7 +903,6 @@ export const pilgrimService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (bookingsError) {
-      console.error('Error fetching pilgrim booking records:', bookingsError);
       throw new Error(`Database error: ${bookingsError.message}`);
     }
 
@@ -702,7 +942,6 @@ export const pilgrimService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (bookingPilgrimsError) {
-      console.error('Error fetching pilgrim bookings:', bookingPilgrimsError);
       throw new Error(`Database error: ${bookingPilgrimsError.message}`);
     }
 
@@ -745,7 +984,6 @@ export const pilgrimService = {
       .single();
 
     if (checkError && checkError.code !== 'PGRST116') {
-      console.error('Error checking existing relationship:', checkError);
       throw new Error(`Database error: ${checkError.message}`);
     }
 
@@ -774,7 +1012,6 @@ export const pilgrimService = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching pilgrim notes:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -808,7 +1045,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error creating note:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -832,7 +1068,6 @@ export const pilgrimService = {
       .single();
 
     if (error) {
-      console.error('Error updating note:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -843,7 +1078,6 @@ export const pilgrimService = {
     const { error } = await supabase.from('pilgrim_notes').delete().eq('id', noteId);
 
     if (error) {
-      console.error('Error deleting note:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -851,53 +1085,74 @@ export const pilgrimService = {
   },
 };
 
+async function fetchOverlappingTripIds(params: {
+  tripId: string;
+  organizationId: string;
+  targetStart: string;
+  targetEnd: string;
+}): Promise<string[]> {
+  // Strict overlap: same-day boundary (A.end == B.start) is NOT an overlap
+  const { data, error } = await supabase
+    .from('trips')
+    .select('id')
+    .eq('organization_id', params.organizationId)
+    .neq('id', params.tripId)
+    .lt('start_date', params.targetEnd)
+    .gt('end_date', params.targetStart);
+
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+
+  return (data ?? []).map((trip: { id: string }) => trip.id);
+}
+
+async function fetchPilgrimIdsOnTrips(tripIds: string[]): Promise<string[]> {
+  if (tripIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from('trip_pilgrims')
+    .select('pilgrim_id')
+    .in('trip_id', tripIds);
+
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+
+  return (data ?? []).map((tp: { pilgrim_id: string }) => tp.pilgrim_id);
+}
+
 async function filterAvailablePilgrims(
   allPilgrims: Pilgrim[],
   tripId: string,
   organizationId: string,
 ): Promise<Pilgrim[]> {
-  const { data: activeTrips, error: tripsError } = await supabase
+  const { data: targetTrip, error: targetTripError } = await supabase
     .from('trips')
-    .select('id, status')
-    .eq('organization_id', organizationId)
-    .in('status', ['on_trip', 'planned']);
+    .select('start_date, end_date')
+    .eq('id', tripId)
+    .single();
 
-  if (tripsError) {
-    console.error('Error fetching active trips:', tripsError);
-    throw new Error(`Database error: ${tripsError.message}`);
+  if (targetTripError || !targetTrip) {
+    throw new Error('Target trip not found');
   }
 
-  if (!activeTrips || activeTrips.length === 0) {
-    return allPilgrims;
-  }
-
-  return fetchPilgrimsNotLinkedToActiveTrips(
-    allPilgrims,
-    activeTrips.map((trip) => trip.id),
+  const overlappingTripIds = await fetchOverlappingTripIds({
     tripId,
-  );
-}
+    organizationId,
+    targetStart: targetTrip.start_date,
+    targetEnd: targetTrip.end_date,
+  });
 
-async function fetchPilgrimsNotLinkedToActiveTrips(
-  allPilgrims: Pilgrim[],
-  activeTripIds: string[],
-  _tripId: string,
-): Promise<Pilgrim[]> {
-  const { data: linkedPilgrims, error: linkedError } = await supabase
-    .from('trip_pilgrims')
-    .select('pilgrim_id, trip_id')
-    .in('trip_id', activeTripIds);
+  const [pilgrimsOnTarget, pilgrimsOnOverlapping] = await Promise.all([
+    fetchPilgrimIdsOnTrips([tripId]),
+    fetchPilgrimIdsOnTrips(overlappingTripIds),
+  ]);
 
-  if (linkedError) {
-    console.error('Error fetching linked pilgrims:', linkedError);
-    throw new Error(`Database error: ${linkedError.message}`);
-  }
-
-  const linkedPilgrimIds = new Set(
-    (linkedPilgrims ?? []).map((tp: { pilgrim_id: string }) => tp.pilgrim_id),
-  );
-
-  return allPilgrims.filter((pilgrim) => !linkedPilgrimIds.has(pilgrim.id));
+  const excludedIds = new Set<string>([...pilgrimsOnTarget, ...pilgrimsOnOverlapping]);
+  return allPilgrims.filter((pilgrim) => !excludedIds.has(pilgrim.id));
 }
 
 // eslint-disable-next-line max-lines-per-function -- will be split in phase 5E
@@ -936,7 +1191,6 @@ async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[
     .neq('pilgrim_id', pilgrimId);
 
   if (relatedError) {
-    console.error('Error fetching related pilgrims:', relatedError);
     throw new Error(`Database error: ${relatedError.message}`);
   }
 
@@ -973,7 +1227,6 @@ async function updateExistingRelationship(
     .eq('id', relationshipId);
 
   if (updateError) {
-    console.error('Error updating relationship:', updateError);
     throw new Error(`Database error: ${updateError.message}`);
   }
 }
@@ -989,7 +1242,6 @@ async function createNewRelationship(params: PilgrimRelationshipParams): Promise
   });
 
   if (insertError) {
-    console.error('Error creating relationship:', insertError);
     throw new Error(`Database error: ${insertError.message}`);
   }
 }
