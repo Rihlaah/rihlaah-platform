@@ -61,15 +61,18 @@ describe('POST /api/trips/[tripId]/refresh-groups', () => {
     expect(refreshGroupsMock).not.toHaveBeenCalled();
   });
 
-  it('TC-ROOM-07: returns 403 with a fixed message when the trip is archived', async () => {
+  it('TC-ROOM-07: returns 409 TRIP_ARCHIVED with the Dutch message when the trip is archived', async () => {
     mockAuthenticatedOwner();
     refreshGroupsMock.mockRejectedValue(new Error('TRIP_ARCHIVED'));
 
     const response = await POST(buildRequest(), buildContext());
     const body = (await response.json()) as { error?: string };
 
-    expect(response.status).toBe(403);
-    expect(body).toEqual({ error: 'Cannot refresh groups for archived trips' });
+    expect(response.status).toBe(409);
+    expect(body).toEqual({
+      code: 'TRIP_ARCHIVED',
+      error: 'Deze reis is gearchiveerd en kan niet meer worden gewijzigd.',
+    });
   });
 
   it('returns 404 when the trip cannot be found for group refresh', async () => {

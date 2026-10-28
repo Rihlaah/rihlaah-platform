@@ -214,6 +214,7 @@ function StepTwoColumn({ props, state, handlers, trackEvent }: CheckoutContext) 
         onBook={handlers.submitBooking}
         bookingError={state.bookingError}
         onDismissBookingError={() => state.setBookingError(null)}
+        confirmationRequired={state.priceConfirmation !== null}
         trackEvent={trackEvent}
       />
     </>

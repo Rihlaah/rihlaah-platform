@@ -17,9 +17,10 @@ interface BookingFixture {
 
 let bookingsFixture: BookingFixture[] = [];
 let existingAlertBookingIds = new Set<string>();
-const insertMock = vi.fn(async (payload: { booking_id: string }) => {
-  existingAlertBookingIds.add(payload.booking_id);
-  return { error: null };
+// Card #297 (PLAT-225): alerts are raised through rpc_raise_org_alert.
+const raiseAlertMock = vi.fn(async (_procedure: string, args: { p_booking_id: string }) => {
+  existingAlertBookingIds.add(args.p_booking_id);
+  return { data: `alert-${args.p_booking_id}`, error: null };
 });
 
 function bookingsChain() {
@@ -59,11 +60,11 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table === 'org_alerts') {
         return {
           select: () => orgAlertsSelectChain(),
-          insert: insertMock,
         };
       }
       throw new Error(`Unexpected table: ${table}`);
     },
+    rpc: raiseAlertMock,
   }),
 }));
 
@@ -96,7 +97,7 @@ beforeEach(() => {
   vi.setSystemTime(FIXED_NOW);
   bookingsFixture = [];
   existingAlertBookingIds = new Set();
-  insertMock.mockClear();
+  raiseAlertMock.mockClear();
 });
 
 afterEach(() => {
@@ -117,12 +118,12 @@ describe('TC-EDGE-07: overdue payment alert deduplication', () => {
 
     const firstRun = await checkOverduePayments();
     expect(firstRun.alertsCreated).toBe(1);
-    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(raiseAlertMock).toHaveBeenCalledTimes(1);
 
     const secondRun = await checkOverduePayments();
     expect(secondRun.alertsCreated).toBe(0);
     expect(secondRun.alertsSkipped).toBe(1);
-    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(raiseAlertMock).toHaveBeenCalledTimes(1);
   });
 
   it('does not create an alert when the booking has no outstanding balance', async () => {
@@ -141,7 +142,7 @@ describe('TC-EDGE-07: overdue payment alert deduplication', () => {
     const result = await checkOverduePayments();
 
     expect(result.alertsCreated).toBe(0);
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(raiseAlertMock).not.toHaveBeenCalled();
   });
 });
 
@@ -166,9 +167,27 @@ describe('TC-EDGE-11: overdue checker only considers trips within the 7-day wind
 
     expect(result.alertsCreated).toBe(1);
     expect(result.checked).toBe(1);
-    expect(insertMock).toHaveBeenCalledTimes(1);
-    expect(insertMock).toHaveBeenCalledWith(
-      expect.objectContaining({ booking_id: 'booking-within-window' }),
+    expect(raiseAlertMock).toHaveBeenCalledTimes(1);
+    expect(raiseAlertMock).toHaveBeenCalledWith(
+      'rpc_raise_org_alert',
+      expect.objectContaining({
+        p_booking_id: 'booking-within-window',
+        p_category: 'financial',
+        p_title: 'Betalingstermijn verstreken',
+      }),
     );
+  });
+});
+
+describe('PLAT-225: an open duplicate raised by a concurrent run', () => {
+  it('counts a NULL rpc_raise_org_alert result as skipped, not created', async () => {
+    bookingsFixture = [makeBooking({ id: 'booking-race' })];
+    raiseAlertMock.mockResolvedValueOnce({ data: null as unknown as string, error: null });
+
+    const { checkOverduePayments } = await import('@/lib/services/cron/overdue-payments-checker');
+    const result = await checkOverduePayments();
+
+    expect(result.alertsCreated).toBe(0);
+    expect(result.alertsSkipped).toBe(1);
   });
 });

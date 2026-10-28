@@ -5,7 +5,7 @@
 # When a patched release ships, bump the dependency and delete the entry
 # instead of extending the date.
 #
-# Last reviewed: 2026-10-11
+# Last reviewed: 2026-10-27
 
 [[IgnoredVulns]]
 id = "GHSA-jmr9-qjv8-65gv"
@@ -18,11 +18,6 @@ ignoreUntil = 2026-11-01
 reason = "extract-zip 2.0.1, second path-handling advisory, no fixed release published (same package and same reach as GHSA-jmr9-qjv8-65gv above: @lhci/cli -> lighthouse -> puppeteer-core -> @puppeteer/browsers, devDependencies, CI Lighthouse runs only). Not part of the production bundle. Bump the lighthouse/puppeteer chain and remove this entry once a patched extract-zip ships."
 
 [[IgnoredVulns]]
-id = "GHSA-vfj7-8cjw-p6xm"
-ignoreUntil = 2026-11-01
-reason = "braces 3.0.3 stack-exhaustion DoS via deeply nested patterns in the recursive AST walker. No fixed release published (3.0.3 is latest). Reached only via eslint-plugin-project-structure and @next/eslint-plugin-next -> fast-glob -> micromatch (devDependencies); glob patterns come from our own repo config, not attacker input. Not part of the production bundle. Remove once a patched braces ships."
-
-[[IgnoredVulns]]
-id = "GHSA-hp3w-g68c-fv3c"
-ignoreUntil = 2026-11-01
-reason = "sprintf-js DoS via unbounded precision specifiers crashing toFixed/toExponential/toPrecision; advisory covers through 1.1.3, so no fixed release exists. Reached only via @lhci/cli -> js-yaml@3 -> argparse@1 (devDependencies), parsing our own trusted Lighthouse CI config. Not part of the production bundle. Remove once a patched sprintf-js ships or argparse drops the js-yaml@3 chain."
+id = "GHSA-mrhx-c7xc-m3w5"
+ignoreUntil = 2026-11-27
+reason = "Zod can exhaust memory while validating oversized constrained collections (vulnerable range < 4.6.6). The direct dependency and the transitive zod 4 copy are already on 4.6.7; the remaining hit is the zod 3.25.76 copy pulled in transitively, and the 3.x line has no patched release (3.25.76 is latest). Inputs reaching zod 3 schemas are size-bounded by the API body limits, so oversized collections cannot be submitted. Remove this entry once the transitive zod 3 consumers move to zod 4."

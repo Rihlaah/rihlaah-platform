@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
 import { lookupFlightAction } from '@/lib/actions/flight-lookup';
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { guideService, tripService } from '@/lib/database';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import {
@@ -29,6 +30,7 @@ import {
 } from '@/hooks/queries/useReferenceData';
 import { useCreateTrip } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import { resolveSubmitError } from './submit-error';
 
@@ -995,6 +997,10 @@ function isPageLoading(
   return userPending || (!!organizationId && !guidesLoaded);
 }
 
+function isTripDraftDirty(formData: TripCreationData): boolean {
+  return Boolean(formData.trip_name || formData.start_date || formData.end_date);
+}
+
 export default function NieuweReisPage() {
   const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
@@ -1077,6 +1083,11 @@ export default function NieuweReisPage() {
   });
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: formData,
+    restore: setFormData,
+    isDirty: isTripDraftDirty(formData),
+  });
 
   // Airport/airline reference data. A failed fetch degrades to an empty list:
   // the selects then only carry the placeholder plus the current value.
@@ -1614,6 +1625,9 @@ export default function NieuweReisPage() {
     if (!isTripDataComplete()) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -1632,6 +1646,10 @@ export default function NieuweReisPage() {
 
       router.push(`/dashboard/organisator/reizen/${newTrip.id}`);
     } catch (err: unknown) {
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       const message = err instanceof Error ? err.message : '';
       setError(resolveSubmitError(message));
     } finally {

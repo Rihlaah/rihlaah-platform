@@ -102,8 +102,10 @@ const fromMock = vi.fn((table: string) => {
   throw new Error(`Unexpected table in test: ${table}`);
 });
 
+const rpcMock = vi.fn((_name: string, _args: unknown) => Promise.resolve({ error: null }));
+
 vi.mock('@/lib/supabase/admin', () => ({
-  getSupabaseAdmin: () => ({ from: fromMock }),
+  getSupabaseAdmin: () => ({ from: fromMock, rpc: rpcMock }),
 }));
 
 const { performAutomaticRoomAssignment } =
@@ -115,6 +117,7 @@ beforeEach(() => {
   updateGenderTypeMock.mockClear();
   roomTypeCountsSelectMock.mockClear();
   fromMock.mockClear();
+  rpcMock.mockClear();
 });
 
 afterEach(() => {
@@ -168,5 +171,16 @@ describe('performAutomaticRoomAssignment', () => {
     await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
 
     expect(roomTypeCountsSelectMock).toHaveBeenCalledWith('room_type, places');
+  });
+
+  it('replaces the stored unplaced reasons of the accommodation after the run', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    expect(rpcMock).toHaveBeenCalledWith('rpc_replace_unassigned_pilgrim_reasons', {
+      p_accommodation_id: ACCOMMODATION_ID,
+      p_reasons: [],
+    });
+    const insertOrder = insertAssignmentsMock.mock.invocationCallOrder[0];
+    expect(rpcMock.mock.invocationCallOrder[0]).toBeGreaterThan(insertOrder);
   });
 });

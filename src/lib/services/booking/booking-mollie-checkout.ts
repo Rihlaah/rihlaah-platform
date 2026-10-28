@@ -11,11 +11,10 @@ import {
   PaymentConfigError,
 } from '@/lib/services/payments/types';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { ONLINE_PAYMENT_UNAVAILABLE_MESSAGE } from '@/lib/utils/payment-method-options';
 
 import {
   BookingConfigError,
-  BookingConflictError,
+  BookingRefusalError,
   BookingUpstreamError,
   BookingValidationError,
 } from './booking-errors';
@@ -63,9 +62,9 @@ export async function runMollieCheckout(
 
 // The organiser-facing reason ("Mollie is nog niet gekoppeld…") stays in the
 // log; the pilgrim gets a sentence they can act on.
-function pilgrimFacingNotReadyError(code: string, detail: string): BookingValidationError {
+function pilgrimFacingNotReadyError(code: string, detail: string): BookingRefusalError {
   console.warn(`[booking/checkout] Mollie not ready (${code}): ${detail}`);
-  return new BookingValidationError(ONLINE_PAYMENT_UNAVAILABLE_MESSAGE);
+  return new BookingRefusalError('PAYMENT_PROVIDER_NOT_CONNECTED');
 }
 
 export function toBookingError(error: unknown): unknown {
@@ -159,7 +158,7 @@ async function initiatePayment(bookingId: string, request: PaymentRequest): Prom
     p_method: request.method,
   });
   if (error?.message?.includes('BOOKING_NOT_PAYABLE')) {
-    throw new BookingConflictError('Payment already initiated or completed');
+    throw new BookingRefusalError('BOOKING_NOT_PENDING');
   }
   if (error || !data) {
     throw new Error(`rpc_payment_initiate failed: ${error?.message ?? 'no payment id'}`);

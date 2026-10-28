@@ -31,6 +31,8 @@ let tripSettings: { payment_providers: Record<string, boolean> | null } | null;
 let orgSettings: { payment_providers_default: Record<string, boolean> | null } | null;
 let processorSettings: {
   payment_processor: string;
+  stripe_account_id?: string | null;
+  stripe_charges_enabled?: boolean | null;
   mollie_profile_id?: string | null;
   mollie_methods: Record<string, string>;
 } | null;
@@ -239,12 +241,28 @@ describe('updateBookingPaymentProvider', () => {
   // --- Server-side provider allow-list (orchestrator review fix #1) ---
 
   it('accepts the generic online provider for a Stripe org that offers online methods', async () => {
-    processorSettings = { payment_processor: 'stripe', mollie_methods: {} };
+    processorSettings = {
+      payment_processor: 'stripe',
+      stripe_account_id: 'acct_1',
+      stripe_charges_enabled: true,
+      mollie_methods: {},
+    };
     const { updateBookingPaymentProvider } = await importService();
 
     await updateBookingPaymentProvider('bk-1', 'online');
 
     expect(updateMock).toHaveBeenCalledWith({ payment_provider: 'online' });
+  });
+
+  // Card #297: the same readiness rule as booking create and checkout.
+  it('rejects online for a Stripe org without a connected account', async () => {
+    processorSettings = { payment_processor: 'stripe', mollie_methods: {} };
+    const { updateBookingPaymentProvider } = await importService();
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+
+    await expect(updateBookingPaymentProvider('bk-1', 'online')).rejects.toBeInstanceOf(
+      BookingConflictError,
+    );
   });
 
   it('rejects a specific online method for a Stripe org', async () => {

@@ -1,8 +1,10 @@
 import { sendAlert } from '@/lib/monitoring/alert';
+import { TRIP_ARCHIVED_CODE, TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
+import { replaceUnplacedReasons } from './unplaced-reasons-store';
 
 import type {
   AllocationOutcome,
@@ -193,6 +195,11 @@ export function buildDeniedOutcome(reason: string): RoomAssignmentOutcome {
   };
 }
 
+/** The outcome on an archived trip (card #467): nothing was wiped or written. */
+export function buildArchivedOutcome(): RoomAssignmentOutcome {
+  return { ...buildDeniedOutcome(TRIP_ARCHIVED_CODE), errors: [TRIP_ARCHIVED_MESSAGE] };
+}
+
 function buildSuccessOutcome(
   allocation: AllocationOutcome,
   rooms: RoomDefinition[],
@@ -221,6 +228,7 @@ export async function performAutomaticRoomAssignment(
       getRoomTypePlacesForAccommodation(accommodationId),
     ]);
     if (pilgrims.length === 0) {
+      await replaceUnplacedReasons(accommodationId, []);
       return buildEmptyOutcome();
     }
     const rooms = buildRoomDefinitions(roomRows, roomTypePlaces);
@@ -229,6 +237,7 @@ export async function performAutomaticRoomAssignment(
     attachBabiesToBookingRooms(babies, allocation, pilgrims);
     await persistAssignments(allocation.assignments, assignedBy);
     await persistRoomGenderTypes(allocation.roomGenderUpdates);
+    await replaceUnplacedReasons(accommodationId, allocation.unassigned);
     return buildSuccessOutcome(allocation, rooms);
   } catch (error) {
     void sendAlert({

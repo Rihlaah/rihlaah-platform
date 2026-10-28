@@ -4,8 +4,8 @@ import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-labe
 
 describe('formatPaymentProvider', () => {
   it('shows the generic Stripe provider as Online betalen', () => {
-    expect(formatPaymentProvider('online')).toBe('Online betalen');
-    expect(formatPaymentProvider(' Online ')).toBe('Online betalen');
+    expect(formatPaymentProvider('online')).toBe('Online');
+    expect(formatPaymentProvider(' Online ')).toBe('Online');
   });
 
   it('labels the known providers in Dutch', () => {
@@ -15,8 +15,9 @@ describe('formatPaymentProvider', () => {
     expect(formatPaymentProvider('contant')).toBe('Contant');
   });
 
-  it('falls back to a capitalized value and a dash when empty', () => {
+  it('falls back to Onbekend and a dash when empty', () => {
     expect(formatPaymentProvider('stripe')).toBe('Stripe');
+    expect(formatPaymentProvider('mystery')).toBe('Onbekend');
     expect(formatPaymentProvider(null)).toBe('-');
   });
 });

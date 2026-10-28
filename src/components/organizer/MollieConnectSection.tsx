@@ -37,6 +37,8 @@ export interface MollieConnectSectionProps {
   accessTokenProvider: () => Promise<string | null>;
   onChanged: () => void;
   setPageError: (message: string | null) => void;
+  /** Dutch sentence for a failed connect attempt (from the OAuth callback redirect). */
+  connectError?: string | null;
 }
 
 async function callMollieConnect<T>(
@@ -93,6 +95,26 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
           Ga naar het Mollie-dashboard
         </a>
       )}
+    </div>
+  );
+}
+
+function MollieConnectFailure(props: { message: string; busy: boolean; onRetry: () => void }) {
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-4 text-red-700"
+      role="alert"
+      data-testid="mollie-connect-error"
+    >
+      <p className="font-medium">{props.message}</p>
+      <button
+        type="button"
+        className={SECONDARY_BUTTON}
+        disabled={props.busy}
+        onClick={props.onRetry}
+      >
+        Opnieuw koppelen
+      </button>
     </div>
   );
 }
@@ -254,6 +276,13 @@ export default function MollieConnectSection(props: MollieConnectSectionProps) {
   const view = freshView ?? mollieViewFromOrganization(props.organization);
   return (
     <div className="space-y-4">
+      {props.connectError && !view.connected && (
+        <MollieConnectFailure
+          message={props.connectError}
+          busy={busy !== null}
+          onRetry={() => void run('authorize')}
+        />
+      )}
       <MollieStatusBanner view={view} />
       {view.connected ? (
         <>

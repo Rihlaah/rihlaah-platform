@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { tripService } from '@/lib/database';
+import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { isTripArchivedById } from '@/lib/services/trip/trip-archive-guard';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import {
   createSingleActivity,
@@ -87,12 +88,8 @@ export async function POST(
 
     const user = await assertTripOwnership(tripId);
 
-    const isArchived = await tripService.isArchived(tripId);
-    if (isArchived) {
-      return NextResponse.json(
-        { error: 'Cannot modify activities: trip is archived' },
-        { status: 403 },
-      );
+    if (await isTripArchivedById(tripId)) {
+      return tripArchivedResponse();
     }
 
     const body = await request.json();

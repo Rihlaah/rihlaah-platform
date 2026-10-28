@@ -7,6 +7,8 @@ import { withFunctionRegion } from '@/lib/supabase/function-region';
 interface PaymentClientProps {
   paymentId: string;
   buttonColor: string;
+  // After a payment that did not go through (card #453).
+  isRetry?: boolean;
 }
 
 async function initiateCheckout(paymentId: string): Promise<string> {
@@ -36,13 +38,21 @@ async function initiateCheckout(paymentId: string): Promise<string> {
   return url;
 }
 
+function payButtonLabel(isRetry: boolean): string {
+  return isRetry ? 'Opnieuw betalen' : 'Betalen';
+}
+
 function extractErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
     : 'Er is een fout opgetreden bij het starten van de betaling';
 }
 
-export default function PaymentClient({ paymentId, buttonColor }: PaymentClientProps) {
+export default function PaymentClient({
+  paymentId,
+  buttonColor,
+  isRetry = false,
+}: PaymentClientProps) {
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,7 +83,7 @@ export default function PaymentClient({ paymentId, buttonColor }: PaymentClientP
         className="w-full rounded-xl px-6 py-4 text-lg font-bold text-white transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
         style={{ backgroundColor: buttonColor }}
       >
-        {processing ? 'Bezig...' : 'Betalen'}
+        {processing ? 'Bezig...' : payButtonLabel(isRetry)}
       </button>
     </>
   );
