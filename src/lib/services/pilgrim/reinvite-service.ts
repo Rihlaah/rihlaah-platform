@@ -1,6 +1,7 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { refusePilgrimAccess } from '@/lib/services/pilgrim/pilgrim-organization-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
 
@@ -286,6 +287,11 @@ export async function reinvitePilgrim(pilgrimId: string): Promise<ReinviteResult
     const pilgrim = await fetchPilgrim(pilgrimId);
     if (!pilgrim) {
       return { success: false, message: 'Pelgrim niet gevonden.' };
+    }
+
+    const refusal = await refusePilgrimAccess(pilgrim.organization_id);
+    if (refusal) {
+      return refusal;
     }
 
     const validationError = validatePilgrim(pilgrim);

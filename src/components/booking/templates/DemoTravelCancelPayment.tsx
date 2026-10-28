@@ -74,7 +74,7 @@ function RetryButton({
       style={{ backgroundColor: DT_COLORS.gold }}
     >
       {isSubmitting && <Loader2 className="h-5 w-5 animate-spin" />}
-      {isSubmitting ? 'Verwerken...' : 'Betaal voor bestelling'}
+      {isSubmitting ? 'Verwerken...' : 'Opnieuw betalen'}
     </button>
   );
 }
@@ -98,7 +98,7 @@ function UnavailableRetryPanel({ returnLink }: { returnLink: string }) {
 }
 
 // Right white card of the booking-failed page (card #270): the payment
-// method radio list, privacy notice and "Betaal voor bestelling" button.
+// method radio list, privacy notice and "Opnieuw betalen" button.
 // Falls back to a plain return link when the booking is no longer retryable
 // (already paid elsewhere, cancelled, or marked failed by the Stripe
 // webhook) — mirrors DemoTravelPayment.tsx's method list and row styling so

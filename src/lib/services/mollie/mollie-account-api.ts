@@ -1,5 +1,5 @@
 import { mollieFetch } from '@/lib/services/payments/mollie/client';
-import { isMollieTestMode } from '@/lib/services/payments/mollie-checkout-adapter';
+import { isMollieTestMode } from '@/lib/services/payments/mollie/mollie-mode';
 import { MollieValidationError } from '@/lib/services/payments/types';
 
 import type { MollieProfile } from './mollie-profile-selection';

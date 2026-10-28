@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ManualRoomAssignmentServiceModule from '@/lib/services/room-assignment/manual-room-assignment-service';
 import type * as RoomAssignmentServiceModule from '@/lib/services/room-assignment/room-assignment-service';
 import type * as TripAuthGuardModule from '@/lib/services/trip/trip-auth-guard';
 import type { AuthenticatedUser } from '@/lib/services/trip/trip-auth-guard';
@@ -41,10 +42,42 @@ vi.mock('@/lib/services/room-assignment/room-assignment-service', async (importO
   performAutomaticRoomAssignment: (...args: unknown[]) => performAutomaticRoomAssignment(...args),
 }));
 
+const fetchTripArchiveFields = vi.fn();
+const loadContextSources = vi.fn();
+const assignPilgrimToRoom = vi.fn();
+const USER_CLIENT = { rpc: vi.fn() };
+
+vi.mock('@/lib/services/trip/trip-archive-guard', async () => {
+  const { isTripArchived } = await import('@/lib/helpers/trip-archive');
+  return {
+    isTripArchivedById: async (...args: unknown[]) =>
+      isTripArchived(await fetchTripArchiveFields(...args)),
+  };
+});
+
+vi.mock(
+  '@/lib/services/room-assignment/manual-room-assignment-service',
+  async (importOriginal) => ({
+    ...(await importOriginal<typeof ManualRoomAssignmentServiceModule>()),
+    loadContextSources: (...args: unknown[]) => loadContextSources(...args),
+    assignPilgrimToRoom: (...args: unknown[]) => assignPilgrimToRoom(...args),
+  }),
+);
+
+vi.mock('@/lib/supabase/server', () => ({
+  createSupabaseServerClient: () => Promise.resolve(USER_CLIENT),
+}));
+
 const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-const { runAutomaticRoomAssignment } = await import('@/lib/actions/room-assignment');
+const { assignPilgrimToRoomAction, runAutomaticRoomAssignment } =
+  await import('@/lib/actions/room-assignment');
+
+const RUNNING_TRIP = { status: 'planned', end_date: '2099-12-31' };
 
 beforeEach(() => {
+  fetchTripArchiveFields.mockReset().mockResolvedValue(RUNNING_TRIP);
+  loadContextSources.mockReset();
+  assignPilgrimToRoom.mockReset();
   assertAccommodationOwnership.mockReset();
   performAutomaticRoomAssignment.mockReset();
   performAutomaticRoomAssignment.mockResolvedValue(SUCCESS_OUTCOME);
@@ -104,5 +137,72 @@ describe('runAutomaticRoomAssignment', () => {
 
     await expect(runAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID)).rejects.toThrow('db down');
     expect(performAutomaticRoomAssignment).not.toHaveBeenCalled();
+  });
+
+  it('refuses an archived trip without wiping or writing', async () => {
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+    fetchTripArchiveFields.mockResolvedValue({ status: 'planned', end_date: '2000-01-01' });
+
+    const outcome = await runAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID);
+
+    expect(performAutomaticRoomAssignment).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({
+      success: false,
+      message: 'TRIP_ARCHIVED',
+      errors: ['Deze reis is gearchiveerd en kan niet meer worden gewijzigd.'],
+    });
+  });
+});
+
+describe('assignPilgrimToRoomAction', () => {
+  const SOURCES = {
+    trip: RUNNING_TRIP,
+    tripId: TRIP_ID,
+    room: {
+      id: 'room-1',
+      room_type: '2-persoons',
+      gender_type: null,
+      accommodation_id: ACCOMMODATION_ID,
+    },
+    tripPilgrim: { id: 'tp-1', room_type_booked: '2-persoons', gender: 'female' },
+  };
+
+  it('refuses with FORBIDDEN when the room or pilgrim is not part of a trip', async () => {
+    loadContextSources.mockResolvedValue(null);
+
+    const result = await assignPilgrimToRoomAction('room-1', 'p1');
+
+    expect(result).toEqual({ ok: false, code: 'FORBIDDEN', error: 'Geen toegang.' });
+    expect(assignPilgrimToRoom).not.toHaveBeenCalled();
+  });
+
+  it('refuses with FORBIDDEN when the caller does not own the accommodation', async () => {
+    loadContextSources.mockResolvedValue(SOURCES);
+    assertAccommodationOwnership.mockRejectedValue(new OrgAccessError('Forbidden', HTTP_FORBIDDEN));
+
+    const result = await assignPilgrimToRoomAction('room-1', 'p1');
+
+    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(assignPilgrimToRoom).not.toHaveBeenCalled();
+  });
+
+  it('assigns through the server path as the resolved caller', async () => {
+    loadContextSources.mockResolvedValue(SOURCES);
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+    assignPilgrimToRoom.mockResolvedValue({ ok: true, assignment: null });
+
+    const result = await assignPilgrimToRoomAction('room-1', 'p1');
+
+    expect(assertAccommodationOwnership).toHaveBeenCalledWith(ACCOMMODATION_ID, TRIP_ID);
+    expect(assignPilgrimToRoom).toHaveBeenCalledWith(
+      {
+        roomAvailabilityId: 'room-1',
+        pilgrimId: 'p1',
+        userClient: USER_CLIENT,
+        assignedBy: 'user-1',
+      },
+      SOURCES,
+    );
+    expect(result).toEqual({ ok: true, assignment: null });
   });
 });

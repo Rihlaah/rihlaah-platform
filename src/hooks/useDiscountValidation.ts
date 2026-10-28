@@ -107,6 +107,31 @@ function useDiscountRevalidation(state: InternalDiscountState): void {
   ]);
 }
 
+// Card #297 (#447): booking create can refuse the applied code; the booking
+// flow then clears discountCodeId. The applied code leaves the form with it.
+function useClearRemovedCodeEffect(
+  discountCodeId: string | null,
+  localState: ReturnType<typeof useDiscountValidationState>,
+): void {
+  const { lastValidatedCode, discountMessage } = localState;
+  const { setDiscountCode, setDiscountMessage, setLastValidatedCode } = localState;
+  useEffect(() => {
+    if (discountCodeId || !lastValidatedCode || !discountMessage) {
+      return;
+    }
+    setDiscountCode('');
+    setDiscountMessage(null);
+    setLastValidatedCode(null);
+  }, [
+    discountCodeId,
+    lastValidatedCode,
+    discountMessage,
+    setDiscountCode,
+    setDiscountMessage,
+    setLastValidatedCode,
+  ]);
+}
+
 function useDiscountValidationState() {
   const [discountCode, setDiscountCode] = useState<string>('');
   const [isValidating, setIsValidating] = useState<boolean>(false);
@@ -164,6 +189,7 @@ export function useDiscountValidation(options: DiscountValidationOptions): Disco
   const internalState = buildInternalState(options, localState);
 
   useDiscountRevalidation(internalState);
+  useClearRemovedCodeEffect(options.discountCodeId, localState);
 
   const handleApplyDiscount = async () => {
     if (!localState.discountCode.trim()) {

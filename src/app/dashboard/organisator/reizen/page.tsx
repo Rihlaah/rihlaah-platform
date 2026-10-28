@@ -10,6 +10,7 @@ import {
   getTripStatusText,
 } from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
+import { formatDateNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -152,11 +153,7 @@ function filterTripsBySearch(trips: Trip[], searchTerm: string): Trip[] {
 }
 
 function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 type TripLimitCheckResult =

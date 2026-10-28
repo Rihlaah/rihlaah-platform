@@ -130,6 +130,6 @@ describe('findFutureTripsWithInsufficientPassport', () => {
 
 describe('formatDutchDate', () => {
   it('formats a date using long Dutch month names', () => {
-    expect(formatDutchDate(new Date('2026-01-15T00:00:00'))).toBe('15 januari 2026');
+    expect(formatDutchDate(new Date('2026-01-15T12:00:00Z'))).toBe('15 januari 2026');
   });
 });

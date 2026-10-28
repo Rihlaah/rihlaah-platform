@@ -26,7 +26,7 @@ export default function BookingImportButton({ onImportComplete }: BookingImportB
         className="inline-flex items-center gap-2 rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500"
       >
         <Upload className="h-4 w-4" />
-        CSV import (dev)
+        CSV import
       </button>
       <BookingImportModal
         isOpen={isModalOpen}

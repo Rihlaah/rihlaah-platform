@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
+import { resolveLoginNotice } from '@/lib/auth/session-guard';
 import Logo from '@/components/layout/Logo';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
@@ -80,6 +81,14 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
 export default function LoginPage() {
   const [state, setState] = useState(INITIAL_LOGIN_STATE);
   const handlers = useLoginHandlers(state, setState);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error');
+    const notice = resolveLoginNotice(code);
+    if (notice) {
+      setState((prev) => ({ ...prev, error: notice }));
+    }
+  }, []);
 
   return (
     <>

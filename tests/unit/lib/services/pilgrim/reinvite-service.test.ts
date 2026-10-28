@@ -38,6 +38,10 @@ const generateLinkMock = vi.fn(async () => ({
   error: null,
 }));
 
+vi.mock('@/lib/services/pilgrim/pilgrim-organization-guard', () => ({
+  refusePilgrimAccess: vi.fn(async () => null),
+}));
+
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
     from: fromMock,
