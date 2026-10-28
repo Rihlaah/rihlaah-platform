@@ -17,7 +17,8 @@ export interface PollPaymentStatusOptions {
   isCancelled?: () => boolean;
 }
 
-export const POLL_ATTEMPTS = 5;
+// Every 2 s for up to 30 s (card #445).
+export const POLL_ATTEMPTS = 15;
 export const POLL_INTERVAL_MS = 2000;
 
 function waitFor(ms: number): Promise<void> {

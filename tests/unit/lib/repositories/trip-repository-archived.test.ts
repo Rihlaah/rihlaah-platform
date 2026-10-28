@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Card #506: an archived trip (status 'archived' OR end date passed in
+// Amsterdam) is read-only, and pages see it as archived.
+
+const TRIP_ID = 'trip-1';
+const PAST_END_DATE = '2000-01-01';
+
+let storedTrip: Record<string, unknown> = {
+  id: TRIP_ID,
+  status: 'planned',
+  end_date: '2099-12-31',
+};
+const tripUpdateMock = vi.fn();
+
+function makeChain(onSingle: () => unknown) {
+  const chain = {
+    eq: () => chain,
+    select: () => chain,
+    single: () => Promise.resolve({ data: onSingle(), error: null }),
+  };
+  return chain;
+}
+
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: {
+    from: () => ({
+      select: () => makeChain(() => storedTrip),
+      update: (payload: unknown) => {
+        tripUpdateMock(payload);
+        return makeChain(() => ({ ...storedTrip, ...(payload as object) }));
+      },
+    }),
+  },
+}));
+
+const { tripService } = await import('@/lib/repositories/trip-repository');
+
+beforeEach(() => {
+  tripUpdateMock.mockReset();
+  storedTrip = { id: TRIP_ID, status: 'planned', end_date: '2099-12-31' };
+});
+
+describe('tripService archived rule', () => {
+  it('reports a trip past its end date as archived', async () => {
+    storedTrip = { ...storedTrip, end_date: PAST_END_DATE };
+
+    expect(await tripService.isArchived(TRIP_ID)).toBe(true);
+    expect((await tripService.getById(TRIP_ID)).status).toBe('archived');
+  });
+
+  it('refuses any update of an archived trip with the Dutch message', async () => {
+    storedTrip = { ...storedTrip, end_date: PAST_END_DATE };
+
+    await expect(tripService.update(TRIP_ID, { end_date: '2099-01-01' })).rejects.toThrow(
+      'Deze reis is gearchiveerd en kan niet meer worden gewijzigd.',
+    );
+    expect(tripUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('updates a running trip', async () => {
+    await tripService.update(TRIP_ID, { trip_name: 'Umrah' });
+
+    expect(tripUpdateMock).toHaveBeenCalled();
+  });
+});

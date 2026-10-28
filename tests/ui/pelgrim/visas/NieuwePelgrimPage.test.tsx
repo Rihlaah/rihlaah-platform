@@ -13,6 +13,12 @@ vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),
 }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
+vi.mock('@/hooks/useSessionGuard', () => ({
+  useSessionGuard: () => ({
+    ensureSession: async () => true,
+    handleSessionExpired: () => undefined,
+  }),
+}));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => <div /> }));
 
 function renderPage() {

@@ -67,7 +67,10 @@ describe('GET /api/organizer/mollie-connect/authorize-url', () => {
     const res = await callRoute();
 
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: 'Mollie is niet actief voor deze organisatie' });
+    expect(await res.json()).toEqual({
+      code: 'MOLLIE_CONNECT_REFUSED',
+      error: 'Mollie is niet actief voor deze organisatie',
+    });
     expect(fakeAdmin.opsOn('mollie_oauth_states', 'insert')).toHaveLength(0);
   });
 

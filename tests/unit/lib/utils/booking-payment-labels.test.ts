@@ -11,7 +11,7 @@ describe('getPaymentTypeLabel', () => {
     ['remainder', 'Restbetaling'],
     ['full', 'Volledig'],
     ['refund', 'Terugbetaling'],
-    ['other', 'other'],
+    ['other', 'Onbekend'],
   ])('maps %s to %s', (paymentType, expected) => {
     expect(getPaymentTypeLabel(paymentType)).toBe(expected);
   });
@@ -26,7 +26,7 @@ describe('getBookingPaymentStatusLabel', () => {
     ['failed', 'Mislukt'],
     ['partially_refunded', 'Deels terugbetaald'],
     ['refunded', 'Terugbetaald'],
-    ['mystery', 'mystery'],
+    ['mystery', 'Onbekend'],
   ])('maps %s to %s without payment rows', (status, expected) => {
     expect(getBookingPaymentStatusLabel(status, [])).toBe(expected);
   });

@@ -36,6 +36,9 @@ export interface CustomTemplateBookingSummary {
 export interface CustomSuccessTemplateProps {
   org: CustomTemplateOrgInfo;
   returnLink: string;
+  // Cash bookings are received, not paid (card #445): the template must not
+  // thank for a payment.
+  isCashBooking: boolean;
   booking: CustomTemplateBookingSummary;
 }
 // Card #270: the booking-failed (/booking/cancel) page's custom template

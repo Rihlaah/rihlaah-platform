@@ -1,3 +1,4 @@
+import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getVisaAlertIssueText, pilgrimFullName } from '@/lib/visa/visa-board-logic';
 import {
@@ -76,20 +77,21 @@ function buildAlertContent(row: VisaBoardRow, issue: string): AlertContent {
   };
 }
 
-async function insertVisaAlert(row: VisaBoardRow, content: AlertContent): Promise<boolean> {
-  const { error } = await getSupabaseAdmin().from('org_alerts').insert({
-    organization_id: row.organization_id,
-    trip_id: row.trip_id,
-    pilgrim_id: row.pilgrim_id,
+async function insertVisaAlert(
+  row: VisaBoardRow,
+  content: AlertContent,
+): Promise<'created' | 'skipped' | 'ignored'> {
+  const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: row.organization_id,
+    tripId: row.trip_id,
+    pilgrimId: row.pilgrim_id,
     category: VISA_ALERT_CATEGORY,
     urgency: 'high',
     title: VISA_ALERT_TITLE,
     message: content.message,
-    action_link: content.actionLink,
-    is_resolved: false,
+    actionLink: content.actionLink,
   });
-
-  return !error;
+  return checkerOutcomeFor(outcome);
 }
 
 async function refreshVisaAlert(alertId: string, content: AlertContent): Promise<boolean> {
@@ -125,7 +127,7 @@ async function handlePilgrimWithIssue(
   const content = buildAlertContent(row, issue);
 
   if (!existing) {
-    return (await insertVisaAlert(row, content)) ? 'created' : 'ignored';
+    return insertVisaAlert(row, content);
   }
   const isUnchanged =
     existing.message === content.message && existing.action_link === content.actionLink;

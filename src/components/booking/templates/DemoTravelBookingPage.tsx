@@ -126,6 +126,10 @@ function buildHandlerDeps(params: {
     depositPercentage: props.depositPercentage,
     discountCodeId: state.discountCodeId,
     discountAmount: state.discountAmount,
+    setDiscountCodeId: state.setDiscountCodeId,
+    setDiscountAmount: state.setDiscountAmount,
+    priceConfirmation: state.priceConfirmation,
+    setPriceConfirmation: state.setPriceConfirmation,
     roomtypes: props.roomtypes,
     extras: props.extras,
     personTypes: props.personTypes,
@@ -243,6 +247,7 @@ function buildPaymentProps({ props, state, handlers, trackEvent }: TabContentCon
     onBook: handlers.submitBooking,
     bookingError: state.bookingError,
     onDismissBookingError: () => state.setBookingError(null),
+    confirmationRequired: state.priceConfirmation !== null,
     trackEvent,
   };
 }

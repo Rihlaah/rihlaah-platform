@@ -469,6 +469,7 @@ describe('admin acting as organizer through an org grant', () => {
       role: ['organizer'],
       organizationId: ORG_A,
       actorId: null,
+      actingAsAdmin: true,
     });
     expect(actingOrgRpc).toHaveBeenCalledWith('current_acting_org_id');
   });

@@ -44,7 +44,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.1.1",
-    "@sentry/nextjs": "^10.73.0",
+    "@sentry/nextjs": "^10.76.2",
     "@supabase/auth-helpers-nextjs": "^0.15.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.112.3",
@@ -63,6 +63,7 @@
     "dompurify": "^3.4.17",
     "dotenv": "^18.0.8",
     "exceljs": "^4.4.0",
+    "heic-to": "^1.6.6",
     "html-to-image": "^1.11.13",
     "html2pdf.js": "^0.14.0",
     "import-in-the-middle": "^3.3.3",
@@ -95,8 +96,8 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.1.2",
-    "@vitest/coverage-v8": "4.1.12",
-    "@vitest/ui": "4.1.12",
+    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/ui": "5.0.5",
     "eslint": "^9.39.3",
     "eslint-config-next": "^16.3.8",
     "eslint-import-resolver-typescript": "^4.4.5",
@@ -114,13 +115,13 @@
     "typescript": "^5",
     "typescript-eslint": "^8.70.0",
     "vite": "8.3.4",
-    "vitest": "5.0.2"
+    "vitest": "5.0.5"
   },
   "pnpm": {
     "overrides": {
       "basic-ftp": ">=6.2.1",
-      "body-parser": ">=1.20.6 <2",
-      "fast-uri": ">=4.1.5 <5",
+      "body-parser": ">=1.20.9 <2",
+      "fast-uri": ">=4.2.3 <5",
       "browserslist": ">=4.28.7 <5",
       "@tiptap/core": ">=3.30.4 <4",
       "@humanfs/node": ">=0.16.8 <0.17",
@@ -132,7 +133,7 @@
       "compression": ">=1.8.2",
       "dompurify": ">=3.4.16 <4",
       "flatted": ">=3.4.2",
-      "ip-address": ">=10.7.1 <11",
+      "ip-address": ">=10.7.4 <11",
       "lodash": ">=4.18.0",
       "linkify-it": ">=5.0.1",
       "markdown-it": ">=14.2.0",
@@ -141,10 +142,10 @@
       "picomatch@>=4": "^4.0.4",
       "prosemirror-view": ">=1.42.3",
       "proxy-addr": ">=2.0.8",
-      "qs": ">=6.16.0 <7",
+      "qs": ">=6.16.1 <7",
       "source-map-js": ">=1.2.2",
       "tmp": ">=0.2.6",
-      "undici": ">=7.29.1 <8",
+      "undici": ">=7.30.1 <8",
       "vite": ">=8.1.6 <9",
       "uuid": ">=14.0.0",
       "ws": ">=8.21.0",
@@ -154,7 +155,9 @@
       "postcss": ">=8.5.23 <9",
       "esbuild": ">=0.28.1",
       "sharp": ">=0.35.5 <0.36.0",
-      "next": ">=15.5.27 <16"
+      "zod@4": ">=4.6.6 <5",
+      "next": ">=15.5.28 <16",
+      "html-to-text": ">=10.0.1 <11"
     }
   },
   "lint-staged": {

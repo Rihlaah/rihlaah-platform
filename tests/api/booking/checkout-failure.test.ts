@@ -39,7 +39,10 @@ describe('POST /api/booking/[bookingId]/checkout failure handling (card #319)', 
     const res = await callRoute();
 
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: 'Internal server error' });
+    expect(await res.json()).toEqual({
+      code: 'INTERNAL',
+      error: 'Er is een fout opgetreden. Probeer het later opnieuw.',
+    });
     expect(consoleError).toHaveBeenCalledWith(
       '[api-error]',
       expect.objectContaining({

@@ -93,7 +93,7 @@ describe('DemoTravelsCancelPage', () => {
       .mockResolvedValueOnce(jsonResponse({ url: 'https://checkout.stripe.test/s1' }));
     render(<DemoTravelsCancelPage {...baseProps} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw proberen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw betalen' }));
 
     await waitFor(() => expect(window.location.href).toBe('https://checkout.stripe.test/s1'));
     expect(fetchMock).toHaveBeenNthCalledWith(
@@ -120,7 +120,7 @@ describe('DemoTravelsCancelPage', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: 'Contant betalen op kantoor' }));
     expect(overviewValue('Betaalmethode')).toBe('Contant betalen op kantoor');
-    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw proberen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw betalen' }));
 
     await waitFor(() =>
       expect(window.location.href).toBe('/booking/success?booking_id=booking-1&method=cash'),
@@ -140,7 +140,7 @@ describe('DemoTravelsCancelPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Deze boeking kan niet opnieuw betaald worden. Neem contact met ons op.',
     );
-    expect(screen.queryByRole('button', { name: 'Opnieuw proberen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Opnieuw betalen' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Terug naar reisinformatie' })).toHaveAttribute(
       'href',
       '/book/demo-travels/umrah-december',
