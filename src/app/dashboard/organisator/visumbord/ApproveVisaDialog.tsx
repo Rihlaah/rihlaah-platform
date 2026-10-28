@@ -50,12 +50,18 @@ function ModeRadio(props: {
 
 function DialogActions(props: {
   canSubmit: boolean;
+  blockedReason: string | null;
   isSubmitting: boolean;
   onSubmit: () => void;
   onCancel: () => void;
 }) {
   return (
-    <div className="flex justify-end gap-3">
+    <div className="flex flex-wrap items-center justify-end gap-3">
+      {props.blockedReason && (
+        <p id="approve-blocked-reason" className="mr-auto text-sm text-gray-600">
+          {props.blockedReason}
+        </p>
+      )}
       <button
         type="button"
         onClick={props.onCancel}
@@ -67,6 +73,7 @@ function DialogActions(props: {
         type="button"
         onClick={props.onSubmit}
         disabled={!props.canSubmit || props.isSubmitting}
+        aria-describedby={props.blockedReason ? 'approve-blocked-reason' : undefined}
         className="rounded-lg bg-yellow-400 px-5 py-2 text-sm font-semibold text-gray-900 hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {props.isSubmitting ? 'Bezig…' : 'Goedkeuren'}
@@ -127,6 +134,7 @@ function ApproveVisaFormBody({ row, onSubmit, onCancel }: ApproveVisaDialogProps
       )}
       <DialogActions
         canSubmit={form.isValid}
+        blockedReason={form.blockedReason}
         isSubmitting={isSubmitting}
         onSubmit={() => void submit()}
         onCancel={onCancel}

@@ -1,3 +1,4 @@
+import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { CheckerResult } from './overdue-payments-checker';
@@ -70,24 +71,20 @@ async function hasExistingUnpricedRoomAlert(tripId: string, roomType: string): P
   return (data ?? []).some((alert) => alert.message?.includes(`'${roomType}'`));
 }
 
-async function createUnpricedRoomAlert(room: UnpricedRoomRecord, trip: TripInfo): Promise<boolean> {
-  const { error } = await getSupabaseAdmin()
-    .from('org_alerts')
-    .insert({
-      organization_id: trip.organization_id,
-      trip_id: trip.id,
-      category: 'financial',
-      urgency: 'medium',
-      title: 'Kamertype mist prijs',
-      message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.trip_name}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
-      action_link: `/dashboard/organisator/reizen/${trip.id}`,
-      is_resolved: false,
-    });
-
-  if (error) {
-    return false;
-  }
-  return true;
+async function createUnpricedRoomAlert(
+  room: UnpricedRoomRecord,
+  trip: TripInfo,
+): Promise<'created' | 'skipped' | 'ignored'> {
+  const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: trip.organization_id,
+    tripId: trip.id,
+    category: 'financial',
+    urgency: 'medium',
+    title: 'Kamertype mist prijs',
+    message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.trip_name}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
+    actionLink: `/dashboard/organisator/reizen/${trip.id}`,
+  });
+  return checkerOutcomeFor(outcome);
 }
 
 async function processUnpricedRoom(
@@ -103,8 +100,7 @@ async function processUnpricedRoom(
     return 'skipped';
   }
 
-  const created = await createUnpricedRoomAlert(room, trip);
-  return created ? 'created' : 'ignored';
+  return createUnpricedRoomAlert(room, trip);
 }
 
 export async function checkUnpricedRooms(): Promise<UnpricedRoomCheckerResult> {

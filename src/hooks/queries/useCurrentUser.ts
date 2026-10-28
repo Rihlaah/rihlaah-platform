@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { isUnreachableError, SERVER_UNREACHABLE_MESSAGE } from '@/lib/auth/session-guard';
 import { userService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
@@ -12,7 +13,11 @@ type CurrentUser = Awaited<ReturnType<typeof userService.getById>>;
 async function fetchCurrentUser(organizationId: string | null): Promise<CurrentUser> {
   const {
     data: { user: authUser },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (isUnreachableError(authError)) {
+    throw new Error(SERVER_UNREACHABLE_MESSAGE);
+  }
   if (!authUser) {
     return null;
   }

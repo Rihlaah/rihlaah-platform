@@ -88,4 +88,15 @@ describe('POST /api/booking/create failure handling (card #430)', () => {
 
     expect(alertDelivered).toBe(true);
   });
+
+  it('answers a discount refusal with 409 and sends no P1 alert', async () => {
+    const { BookingRefusalError } = await import('@/lib/services/booking/booking-errors');
+    createBookingMock.mockRejectedValue(new BookingRefusalError('DISCOUNT_EXHAUSTED'));
+
+    const res = await callRoute();
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe('DISCOUNT_EXHAUSTED');
+    expect(sendAlertMock).not.toHaveBeenCalled();
+  });
 });

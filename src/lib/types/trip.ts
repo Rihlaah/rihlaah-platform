@@ -12,6 +12,8 @@ export interface Trip {
   start_date: string;
   end_date: string;
   description?: string;
+  /** Set when the trip was created by an admin acting as this organization (card #511). */
+  created_on_behalf_by_admin?: boolean | null;
   groups_count: number;
   pilgrim_count: number;
   guides_info?: string;

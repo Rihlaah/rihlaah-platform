@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react';
 
+import { formatPilgrimCount } from '@/lib/visa/visa-board-copy';
 import {
   daysUntil,
   formatDateNl,
@@ -25,7 +26,8 @@ function UrgencyBanner({ trip }: { trip: VisaBoardTrip }) {
   return (
     <p className="flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
       <TriangleAlert aria-hidden className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-      Vertrekt binnen {URGENCY_WINDOW_DAYS} dagen — {openCount} pelgrims nog niet goedgekeurd
+      Vertrekt binnen {URGENCY_WINDOW_DAYS} dagen — {formatPilgrimCount(openCount)} nog niet
+      goedgekeurd
     </p>
   );
 }

@@ -8,6 +8,7 @@ import {
   BOOKING_STATUS_FILTER_OPTIONS,
   toBookingStatusQuery,
 } from '@/lib/utils/booking-status-filter';
+import { formatDateNumeric } from '@/lib/utils/date-time';
 import { isUuid } from '@/lib/utils/uuid';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
@@ -57,11 +58,7 @@ export default function BoekingenOverzichtPage() {
 }
 
 function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 function getPaymentStatusBadge(status: string): React.ReactElement {

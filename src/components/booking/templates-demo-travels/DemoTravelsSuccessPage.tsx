@@ -38,13 +38,19 @@ function buildSuccessRows(booking: CustomTemplateBookingSummary): OverviewRow[] 
   ];
 }
 
-function SuccessIntro({ email }: { email: string | null }) {
+const PAID_INTRO =
+  'We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.';
+const CASH_INTRO =
+  'Uw boeking is ontvangen. U betaalt contant op kantoor. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.';
+
+function SuccessIntro({ email, isCashBooking }: { email: string | null; isCashBooking: boolean }) {
   return (
     <>
-      <DemoTravelsHeading>Bedankt! Uw boeking is succesvol afgerond.</DemoTravelsHeading>
+      <DemoTravelsHeading>
+        {isCashBooking ? 'Bedankt voor uw boeking!' : 'Bedankt! Uw boeking is succesvol afgerond.'}
+      </DemoTravelsHeading>
       <p className="mt-0 mb-[13.2px]" style={{ fontSize: DTS_FONT_SIZES.body }}>
-        We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten
-        een boekingsbevestiging per mail.
+        {isCashBooking ? CASH_INTRO : PAID_INTRO}
       </p>
       <MutedText>
         Geen e-mail ontvangen? Controleer uw spamfolder
@@ -85,10 +91,11 @@ export default function DemoTravelsSuccessPage({
   org,
   returnLink,
   booking,
+  isCashBooking,
 }: CustomSuccessTemplateProps) {
   return (
     <DemoTravelsShell org={org}>
-      <SuccessIntro email={org.email} />
+      <SuccessIntro email={org.email} isCashBooking={isCashBooking} />
       <BookingOverviewCard rows={buildSuccessRows(booking)} />
       <NextSteps />
       <ContactLine org={org} />

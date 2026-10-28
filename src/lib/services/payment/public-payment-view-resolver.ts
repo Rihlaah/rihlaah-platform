@@ -1,10 +1,12 @@
 import type { PaymentStatusResult } from './payment-status-client';
 
-// Which view the public pay-link page (/pay/[id]) shows (card #309). Stripe
-// still returns with ?status=success / ?redirect_status=succeeded and keeps
-// today's semantics. Mollie returns with ?return=1 for every outcome, so there
-// the URL proves nothing and the pulled payment-status decides instead. A row
-// the DB already records as paid always wins over any URL hint.
+// Which view the public pay-link page (/pay/[id]) shows (cards #309, #445).
+// A return URL proves nothing: Stripe's ?status=success /
+// ?redirect_status=succeeded and Mollie's ?return=1 only say "the customer
+// came back". The stored row (or the payment-status pull, which reads the DB
+// and asks Mollie) decides; while it is not paid the page shows "Betaling
+// wordt verwerkt…" and polls. ?status=failed is where that polling ends when
+// no payment arrived: the form with the failed notice.
 
 export type PublicPaymentView = 'cancelled' | 'already_paid' | 'overpaid' | 'success' | 'form';
 export type PublicPaymentFormNotice = 'failed' | 'processing' | null;
@@ -25,8 +27,16 @@ export interface PublicPaymentViewInput {
 
 const PAID_ROW_STATUSES = ['paid', 'succeeded'];
 
+function isStripeReturn(searchParams: PublicPaymentSearchParams): boolean {
+  return searchParams.status === 'success' || searchParams.redirect_status === 'succeeded';
+}
+
 export function isProcessorReturn(searchParams: PublicPaymentSearchParams): boolean {
-  return searchParams.return === '1';
+  return searchParams.return === '1' || isStripeReturn(searchParams);
+}
+
+function isFailedReturn(searchParams: PublicPaymentSearchParams): boolean {
+  return searchParams.status === 'failed';
 }
 
 function isRowPaid(input: PublicPaymentViewInput): boolean {
@@ -37,15 +47,13 @@ function isPulledPaid(pulledStatus: PaymentStatusResult | null): boolean {
   return pulledStatus?.kind === 'found' && pulledStatus.status.normalized === 'paid';
 }
 
-// "The customer just came back from a successful payment": the URL hint for
-// Stripe; for a processor return the DB row (webhook already landed) or the
-// pulled status.
+// "The customer just came back from a payment that is recorded as paid": the
+// DB row (webhook already landed) or the pulled status, never the URL alone.
 function hasJustPaid(input: PublicPaymentViewInput): boolean {
-  const { searchParams } = input;
-  if (isProcessorReturn(searchParams)) {
-    return isRowPaid(input) || isPulledPaid(input.pulledStatus);
+  if (!isProcessorReturn(input.searchParams)) {
+    return false;
   }
-  return searchParams.redirect_status === 'succeeded' || searchParams.status === 'success';
+  return isRowPaid(input) || isPulledPaid(input.pulledStatus);
 }
 
 function isAlreadyPaid(input: PublicPaymentViewInput, justPaid: boolean): boolean {
@@ -79,12 +87,15 @@ export function resolvePublicPaymentView(input: PublicPaymentViewInput): PublicP
 export function resolvePublicPaymentFormNotice(
   input: PublicPaymentViewInput,
 ): PublicPaymentFormNotice {
+  if (isFailedReturn(input.searchParams)) {
+    return 'failed';
+  }
   if (!isProcessorReturn(input.searchParams)) {
     return null;
   }
   const pulled = input.pulledStatus;
   if (!pulled) {
-    return input.payment.stripe_status === 'failed' ? 'failed' : null;
+    return noticeFromRow(input);
   }
   if (pulled.kind === 'not_found') {
     return null;
@@ -93,4 +104,13 @@ export function resolvePublicPaymentFormNotice(
     return 'failed';
   }
   return 'processing';
+}
+
+// No pull (Stripe rows, or a Mollie row that already left `initiated`): the
+// stored row decides; Mollie's ?return=1 keeps its old "no notice" answer.
+function noticeFromRow(input: PublicPaymentViewInput): PublicPaymentFormNotice {
+  if (input.payment.stripe_status === 'failed') {
+    return 'failed';
+  }
+  return isStripeReturn(input.searchParams) ? 'processing' : null;
 }

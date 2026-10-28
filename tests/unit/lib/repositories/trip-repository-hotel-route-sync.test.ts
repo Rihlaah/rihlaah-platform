@@ -160,7 +160,7 @@ describe('tripService.updateAccommodation transport route sync', () => {
 
     await expect(
       tripService.updateAccommodation(ACCOMMODATION_ID, { hotel_name: NEW_HOTEL }),
-    ).rejects.toThrow('archived');
+    ).rejects.toThrow('gearchiveerd');
 
     expect(accommodationUpdateMock).not.toHaveBeenCalled();
     expect(transportUpdateMock).not.toHaveBeenCalled();
