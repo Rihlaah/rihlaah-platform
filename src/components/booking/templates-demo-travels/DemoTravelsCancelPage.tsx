@@ -116,7 +116,7 @@ function RetryPaymentCard(cardProps: RetryPaymentCardProps) {
       <div>
         <PrimaryPillButton disabled={!selectedProvider || isSubmitting} onClick={handleRetry}>
           {isSubmitting && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-          {isSubmitting ? 'Bezig met verwerken...' : 'Opnieuw proberen'}
+          {isSubmitting ? 'Bezig met verwerken...' : 'Opnieuw betalen'}
         </PrimaryPillButton>
       </div>
     </DemoTravelsCard>

@@ -1,3 +1,4 @@
+import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { buildDateWindow, calculateDaysBetween } from './cron-date-utils';
@@ -87,25 +88,18 @@ async function hasExistingOverdueAlert(bookingId: string): Promise<boolean> {
 async function createOverduePaymentAlert(
   booking: OverdueBooking,
   daysRemaining: number,
-): Promise<boolean> {
-  const { error } = await getSupabaseAdmin()
-    .from('org_alerts')
-    .insert({
-      organization_id: booking.organization_id,
-      trip_id: booking.trip_id,
-      booking_id: booking.id,
-      category: 'financial',
-      urgency: 'high',
-      title: 'Betalingstermijn verstreken',
-      message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. Reis vertrekt over ${daysRemaining} dagen. Neem contact op met hoofdboeker.`,
-      action_link: `/dashboard/organisator/boekingen/${booking.id}`,
-      is_resolved: false,
-    });
-
-  if (error) {
-    return false;
-  }
-  return true;
+): Promise<'created' | 'skipped' | 'ignored'> {
+  const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: booking.organization_id,
+    tripId: booking.trip_id,
+    bookingId: booking.id,
+    category: 'financial',
+    urgency: 'high',
+    title: 'Betalingstermijn verstreken',
+    message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. Reis vertrekt over ${daysRemaining} dagen. Neem contact op met hoofdboeker.`,
+    actionLink: `/dashboard/organisator/boekingen/${booking.id}`,
+  });
+  return checkerOutcomeFor(outcome);
 }
 
 async function processOverdueBooking(
@@ -127,8 +121,7 @@ async function processOverdueBooking(
   }
 
   const daysRemaining = calculateDaysBetween(booking.trip.start_date, todayString);
-  const created = await createOverduePaymentAlert(booking, daysRemaining);
-  return created ? 'created' : 'ignored';
+  return createOverduePaymentAlert(booking, daysRemaining);
 }
 
 async function fetchUnpaidConfirmedBookings(): Promise<OverdueBooking[] | null> {

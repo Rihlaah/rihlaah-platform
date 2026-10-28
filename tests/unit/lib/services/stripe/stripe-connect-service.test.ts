@@ -295,6 +295,22 @@ describe('TC-ONBOARD-007: authorizeStripeConnect', () => {
     expect(updateCalls).toHaveLength(0);
   });
 
+  it('turns a code Stripe refuses into a Dutch 400 and stores nothing', async () => {
+    oauthTokenMock.mockRejectedValue(new Error('Invalid authorization code'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { authorizeStripeConnect } = await importService();
+
+    await expect(
+      authorizeStripeConnect({ code: 'bogus', organizationId: ORG_ID }),
+    ).rejects.toMatchObject({
+      statusCode: HTTP_BAD_REQUEST,
+      code: 'STRIPE_CONNECT_FAILED',
+      message: 'Koppelen met Stripe is mislukt. Probeer het opnieuw.',
+    });
+    expect(updateCalls).toHaveLength(0);
+  });
+
   it('throws 404 when the organization does not exist', async () => {
     oauthTokenMock.mockResolvedValue({ stripe_user_id: 'acct_connected' });
     adminResponses.organizations = { data: null, error: { message: 'not found' } };

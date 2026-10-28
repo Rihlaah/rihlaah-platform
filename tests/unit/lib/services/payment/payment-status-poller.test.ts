@@ -61,7 +61,7 @@ describe('pollPaymentStatus', () => {
     );
   });
 
-  it('gives up after five attempts, waiting two seconds before each', async () => {
+  it('gives up after 30 seconds of attempts, waiting two seconds before each', async () => {
     const fetchStatus = sequence();
     const wait = vi.fn(async () => undefined);
     await expect(pollPaymentStatus({ query: QUERY, fetchStatus, wait })).resolves.toBe('exhausted');

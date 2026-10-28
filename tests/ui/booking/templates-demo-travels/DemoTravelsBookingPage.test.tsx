@@ -21,8 +21,9 @@ const useBookingAnalyticsMock = vi.fn((..._args: unknown[]) => ({
 vi.mock('@/hooks/useBookingAnalytics', () => ({
   useBookingAnalytics: (...args: unknown[]) => useBookingAnalyticsMock(...args),
 }));
+const validateDiscountCodeMock = vi.fn();
 vi.mock('@/lib/actions/validate-discount', () => ({
-  validateDiscountCode: vi.fn(),
+  validateDiscountCode: (...args: unknown[]) => validateDiscountCodeMock(...args),
 }));
 
 const { default: DemoTravelsBookingPage } =
@@ -229,6 +230,93 @@ describe('DemoTravelsBookingPage', () => {
 
     await waitFor(() => expect(window.location.href).toBe('https://checkout.stripe.test/s2'));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('asks to confirm a changed total before booking again (card #297, PRICE_CHANGED)', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 409,
+        json: () => Promise.resolve({ code: 'PRICE_CHANGED', error: 'x', new_total_cents: 250000 }),
+      } as Response)
+      .mockResolvedValueOnce(jsonResponse({ booking: { id: 'booking-1' } }))
+      .mockResolvedValueOnce(jsonResponse({ url: 'https://checkout.stripe.test/s3' }));
+    render(<DemoTravelsBookingPage {...baseProps} />);
+    await completeStepOne();
+    await fillMainBooker();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Ik ga akkoord met de algemene voorwaarden.' }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'De prijs van deze reis is gewijzigd. Het nieuwe totaal is € 2.500,00. ' +
+        'Controleer uw boeking en bevestig opnieuw.',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).expected_total_cents).toBe(239500);
+
+    const [confirmButton] = screen.getAllByRole('button', { name: 'Bevestigen en betalen' });
+    await userEvent.click(confirmButton);
+
+    await waitFor(() => expect(window.location.href).toBe('https://checkout.stripe.test/s3'));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).expected_total_cents).toBe(250000);
+  });
+
+  it('drops a refused code and books the new total after confirmation (card #297)', async () => {
+    validateDiscountCodeMock.mockResolvedValue({
+      success: true,
+      discountAmount: 100,
+      codeId: 'dc-1',
+      message: 'Korting toegepast: -€ 100,00',
+    });
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 409,
+        json: () =>
+          Promise.resolve({
+            code: 'DISCOUNT_EXHAUSTED',
+            error: 'Deze kortingscode is niet meer beschikbaar.',
+            new_total_cents: 239500,
+            discount_code: 'ZOMER',
+          }),
+      } as Response)
+      .mockResolvedValueOnce(jsonResponse({ booking: { id: 'booking-1' } }))
+      .mockResolvedValueOnce(jsonResponse({ url: 'https://checkout.stripe.test/s4' }));
+    render(<DemoTravelsBookingPage {...baseProps} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Meer Volwassenen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Meer 2 Persoonskamer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Heb je een kortingscode?' }));
+    fireEvent.change(screen.getByLabelText('Kortingscode'), { target: { value: 'ZOMER' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Pas toe' }));
+    await screen.findByText('Korting toegepast: -€ 100,00');
+    await userEvent.click(continueButton());
+    await fillMainBooker();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Ik ga akkoord met de algemene voorwaarden.' }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Kortingscode ZOMER is niet meer geldig. Het nieuwe totaal is € 2.395,00.',
+    );
+    const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(firstBody).toMatchObject({ discount_code_id: 'dc-1', expected_total_cents: 229500 });
+    expect(firstBody).not.toHaveProperty('discount_amount');
+
+    const [confirmButton] = screen.getAllByRole('button', { name: 'Bevestigen en betalen' });
+    await userEvent.click(confirmButton);
+
+    await waitFor(() => expect(window.location.href).toBe('https://checkout.stripe.test/s4'));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+      discount_code_id: null,
+      expected_total_cents: 239500,
+    });
   });
 
   it('shows the sold-out notice and no way to continue', () => {

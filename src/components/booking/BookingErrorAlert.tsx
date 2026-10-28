@@ -3,6 +3,8 @@ interface BookingErrorAlertProps {
   onRetry: () => void;
   onDismiss: () => void;
   className?: string;
+  // Card #297: "Bevestigen en betalen" when the pilgrim must confirm a new total.
+  retryLabel?: string;
 }
 
 // Persistent error shown under the "Boeken" button when starting the booking
@@ -13,6 +15,7 @@ export default function BookingErrorAlert({
   onRetry,
   onDismiss,
   className = '',
+  retryLabel = 'Opnieuw proberen',
 }: BookingErrorAlertProps) {
   return (
     <div
@@ -26,7 +29,7 @@ export default function BookingErrorAlert({
           onClick={onRetry}
           className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
         >
-          Opnieuw proberen
+          {retryLabel}
         </button>
         <button
           type="button"

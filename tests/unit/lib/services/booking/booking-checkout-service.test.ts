@@ -24,6 +24,20 @@ vi.mock('stripe', () => ({
   },
 }));
 
+// The Stripe session store (card #439) has its own test file; here it is an
+// empty store so every Stripe POST creates a fresh session.
+vi.mock('@/lib/services/booking/stripe-session/stored-stripe-sessions', () => ({
+  fetchInitiatedStripeSessions: vi.fn(async () => []),
+  initiateStripePayment: vi.fn(async () => 'pay-stripe-1'),
+  attachStripeSession: vi.fn(async () => undefined),
+  markStripeSessionRowExpired: vi.fn(async () => undefined),
+  discardInitiatedRow: vi.fn(async () => undefined),
+}));
+
+vi.mock('@/lib/services/booking/expire-open-checkout', () => ({
+  expireOpenStripeCheckouts: vi.fn(async () => undefined),
+}));
+
 interface BookingFixture {
   id: string;
   booking_number: string;
@@ -307,24 +321,24 @@ describe('processCheckout Stripe snapshot (card #307)', () => {
 // TC-PAY-02: double-payment protection — already-paid booking is rejected
 // with a conflict, and no Stripe session is created.
 describe('processCheckout conflict guard (TC-PAY-02)', () => {
-  it.each(['paid', 'partially_paid'])(
-    'rejects with BookingConflictError when payment_status is %s',
-    async (paymentStatus) => {
-      booking = defaultBooking({ payment_status: paymentStatus });
-      const { processCheckout } = await importService();
-      const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+  it.each([
+    ['paid', 'PAYMENT_ALREADY_COMPLETED'],
+    ['deposit_paid', 'PAYMENT_ALREADY_COMPLETED'],
+    ['partially_paid', 'BOOKING_NOT_PENDING'],
+  ])('refuses a booking whose payment_status is %s with %s', async (paymentStatus, code) => {
+    booking = defaultBooking({ payment_status: paymentStatus });
+    const { processCheckout } = await importService();
 
-      await expect(
-        processCheckout({
-          bookingId: 'bk-1',
-          paymentMethod: 'full',
-          baseUrl: BASE_URL,
-          bookingHost: null,
-        }),
-      ).rejects.toBeInstanceOf(BookingConflictError);
-      expect(sessionsCreateMock).not.toHaveBeenCalled();
-    },
-  );
+    await expect(
+      processCheckout({
+        bookingId: 'bk-1',
+        paymentMethod: 'full',
+        baseUrl: BASE_URL,
+        bookingHost: null,
+      }),
+    ).rejects.toMatchObject({ code });
+    expect(sessionsCreateMock).not.toHaveBeenCalled();
+  });
 
   it('maps the conflict to an HTTP 409 through mapBookingErrorToResponse', async () => {
     booking = defaultBooking({ payment_status: 'paid' });
@@ -384,10 +398,9 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
     );
   });
 
-  it('rejects with BookingValidationError when deposit is requested without a deposit_amount', async () => {
+  it('refuses a deposit checkout without a deposit_amount with PAYMENT_METHOD_UNAVAILABLE', async () => {
     booking = defaultBooking({ deposit_amount: null });
     const { processCheckout } = await importService();
-    const { BookingValidationError } = await import('@/lib/services/booking/booking-errors');
 
     await expect(
       processCheckout({
@@ -396,7 +409,7 @@ describe('processCheckout deposit amount resolution (TC-PAY-04 / TC-BOOK-010)', 
         baseUrl: BASE_URL,
         bookingHost: null,
       }),
-    ).rejects.toBeInstanceOf(BookingValidationError);
+    ).rejects.toMatchObject({ code: 'PAYMENT_METHOD_UNAVAILABLE' });
     expect(sessionsCreateMock).not.toHaveBeenCalled();
   });
 });
@@ -430,7 +443,6 @@ describe('processCheckout Stripe payment methods (dynamic)', () => {
 describe('processCheckout Mollie branch (card #307)', () => {
   const HTTP_OK = 200;
   const HTTP_CREATED = 201;
-  const HTTP_BAD_REQUEST = 400;
   const HTTP_UNAVAILABLE = 503;
   const CHECKOUT_URL = 'https://www.mollie.com/checkout/select-method/abc';
   const PAYMENT_ID = 'pay-uuid-1';
@@ -612,7 +624,7 @@ describe('processCheckout Mollie branch (card #307)', () => {
     expect(rpcNames()).toContain('rpc_payment_initiate');
   });
 
-  it('rejects a not-connected organization with HTTP 400 and the pilgrim-facing message', async () => {
+  it('rejects a not-connected organization with 409 PAYMENT_PROVIDER_NOT_CONNECTED', async () => {
     organization = { ...organization!, mollie_profile_id: null };
     const { mapBookingErrorToResponse } =
       await import('@/lib/services/booking/booking-error-mapper');
@@ -620,8 +632,9 @@ describe('processCheckout Mollie branch (card #307)', () => {
     const error = await checkout().catch((err: unknown) => err);
     const response = mapBookingErrorToResponse(error, 'test');
 
-    expect(response.status).toBe(HTTP_BAD_REQUEST);
+    expect(response.status).toBe(HTTP_CONFLICT);
     expect(await response.json()).toEqual({
+      code: 'PAYMENT_PROVIDER_NOT_CONNECTED',
       error:
         'Online betalen is op dit moment niet mogelijk. Neem contact op met de reisorganisatie.',
     });
