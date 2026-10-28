@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  bookingRowPaymentStatusLabel,
+  bookingStatusLabel,
   entityStatusLabel,
   paymentMethodLabel,
   paymentStatusLabel,
@@ -37,5 +39,32 @@ describe('entityStatusLabel and supportLevelLabel', () => {
     expect(entityStatusLabel('trial')).toBe('Proefperiode');
     expect(supportLevelLabel('email_support')).toBe('E-mail');
     expect(supportLevelLabel('none')).toBe('Geen');
+  });
+});
+
+describe('booking list status labels', () => {
+  it.each([
+    ['unpaid', 'Niet betaald'],
+    ['awaiting_payment', 'Niet betaald'],
+    ['deposit_paid', 'Aanbetaald'],
+    ['paid', 'Betaald'],
+    ['failed', 'Mislukt'],
+    ['partially_refunded', 'Deels terugbetaald'],
+    ['refunded', 'Terugbetaald'],
+  ])('maps payment status %s to %s', (value, label) => {
+    expect(bookingRowPaymentStatusLabel(value)).toBe(label);
+  });
+
+  it.each([
+    ['pending', 'In behandeling'],
+    ['confirmed', 'Bevestigd'],
+    ['cancelled', 'Geannuleerd'],
+  ])('maps booking status %s to %s', (value, label) => {
+    expect(bookingStatusLabel(value)).toBe(label);
+  });
+
+  it('never leaks an unknown raw value', () => {
+    expect(bookingRowPaymentStatusLabel('mystery')).toBe('Onbekend');
+    expect(bookingStatusLabel('mystery')).toBe('Onbekend');
   });
 });

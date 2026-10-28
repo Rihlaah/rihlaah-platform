@@ -9,6 +9,7 @@ import {
   toBookingStatusQuery,
 } from '@/lib/utils/booking-status-filter';
 import { formatDateNumeric } from '@/lib/utils/date-time';
+import { bookingRowPaymentStatusLabel, bookingStatusLabel } from '@/lib/utils/payment-labels';
 import { isUuid } from '@/lib/utils/uuid';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
@@ -62,30 +63,23 @@ function formatDate(dateString: string): string {
 }
 
 function getPaymentStatusBadge(status: string): React.ReactElement {
+  const label = bookingRowPaymentStatusLabel(status);
   switch (status) {
     case 'paid':
-      return <span className="text-base font-medium text-gray-900">Betaald</span>;
+      return <span className="text-base font-medium text-gray-900">{label}</span>;
     case 'deposit_paid':
-      return <span className="text-base font-medium text-orange-600">Aanbetaald</span>;
+      return <span className="text-base font-medium text-orange-600">{label}</span>;
     case 'unpaid':
     case 'awaiting_payment':
-      return <span className="text-base font-medium text-red-600">Niet betaald</span>;
+      return <span className="text-base font-medium text-red-600">{label}</span>;
     default:
-      return <span className="text-base font-medium text-gray-700">{status}</span>;
+      return <span className="text-base font-medium text-gray-700">{label}</span>;
   }
 }
 
 function getBookingStatusText(status: string): React.ReactElement {
-  switch (status) {
-    case 'confirmed':
-      return <span className="text-base text-gray-900">Bevestigd</span>;
-    case 'cancelled':
-      return <span className="text-base text-gray-900">Geannuleerd</span>;
-    case 'pending':
-      return <span className="text-base font-medium text-orange-600">In behandeling</span>;
-    default:
-      return <span className="text-base text-gray-900">{status}</span>;
-  }
+  const tone = status === 'pending' ? 'font-medium text-orange-600' : 'text-gray-900';
+  return <span className={`text-base ${tone}`}>{bookingStatusLabel(status)}</span>;
 }
 
 function getMainBookerName(booking: Booking): string {

@@ -5,7 +5,6 @@ import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
-import { rememberOrganizationForNotFound } from '@/lib/services/booking/booking-not-found-context';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { PENDING_BOOKING_COOKIE } from '@/lib/services/booking/pending-booking-cookie';
@@ -1050,7 +1049,6 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
 
   const trip = await findTripBySlug(tripSlug, organization.id);
   if (!trip) {
-    rememberOrganizationForNotFound(organization.id);
     notFound();
   }
 
@@ -1058,7 +1056,6 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     await resolveBookingPageData(trip, organization, orgSettings);
 
   if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable || !bookingData) {
-    rememberOrganizationForNotFound(organization.id);
     notFound();
   }
 

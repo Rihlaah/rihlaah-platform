@@ -146,6 +146,9 @@ export function buildContentSecurityPolicy(nonce: string): string {
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com`,
     // GTM's Preview / Tag Assistant debug badge is an iframe from this host.
     `frame-src 'self'${vercelToolbarHost} https://www.googletagmanager.com`,
+    // The HEIC-to-JPEG converter (heic2any) runs in a blob: Web Worker.
+    // Without this, worker-src falls back to script-src, which has no blob:.
+    "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

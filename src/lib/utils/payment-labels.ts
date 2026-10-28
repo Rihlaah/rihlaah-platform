@@ -146,3 +146,18 @@ export function getBookingPaymentStatusLabel(
   }
   return BOOKING_PAYMENT_STATUS_LABELS[status] ?? paymentStatusLabel(status);
 }
+
+const BOOKING_STATUS_LABELS: Record<string, string> = {
+  pending: 'In behandeling',
+  confirmed: 'Bevestigd',
+  cancelled: 'Geannuleerd',
+};
+
+export function bookingStatusLabel(value: string | null | undefined): string {
+  return lookupLabel(BOOKING_STATUS_LABELS, value);
+}
+
+/** Payment status of a booking row (no payment rows at hand, e.g. list views). */
+export function bookingRowPaymentStatusLabel(value: string | null | undefined): string {
+  return lookupLabel(BOOKING_PAYMENT_STATUS_LABELS, value);
+}
