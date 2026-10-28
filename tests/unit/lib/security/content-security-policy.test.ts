@@ -71,6 +71,11 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).not.toContain("'strict-dynamic'");
   });
 
+  it('allows blob workers for the HEIC converter without widening script-src', () => {
+    expect(directive(policy, 'worker-src')).toBe("worker-src 'self' blob:");
+    expect(directive(policy, 'script-src')).not.toContain('blob:');
+  });
+
   it('allows sonner to inject its stylesheet by hash', () => {
     // sonner has no nonce support, so the injected <style> is hash-allowed.
     expect(directive(policy, 'style-src')).toContain("'sha256-");
