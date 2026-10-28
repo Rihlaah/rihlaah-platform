@@ -1,9 +1,16 @@
-/** Share of page views. Not capped: the numerator is chosen to match the views, see isPublicPageBooking. */
+const MAX_PERCENTAGE = 100;
+
+/**
+ * Share of page views, capped at 100%. The numerator is already narrowed to
+ * public-page bookings (see isPublicPageBooking), but a booking can still lack
+ * a tracked view (analytics blocked, booking placed through the API, session
+ * viewed before the window), and a share of views above 100% is meaningless.
+ */
 export function percentageOfViews(count: number, views: number): number {
   if (views <= 0) {
     return 0;
   }
-  return (count / views) * 100;
+  return Math.min((count / views) * MAX_PERCENTAGE, MAX_PERCENTAGE);
 }
 
 export interface BookingOrigin {
