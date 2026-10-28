@@ -1,18 +1,15 @@
-import { cache } from 'react';
-
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 
-// not-found.tsx receives no route params. The booking page records the active
-// organization it resolved before calling notFound(); React's cache() shares
-// that record with the not-found render of the same request, so an unknown trip
-// slug is answered inside the organization's own branding (card #431).
-const readNotFoundOrganizationRecord = cache((): { organizationId: string | null } => ({
-  organizationId: null,
-}));
-
-export function rememberOrganizationForNotFound(organizationId: string): void {
-  readNotFoundOrganizationRecord().organizationId = organizationId;
+async function findActiveOrganizationId(organizationSlug: string): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from('organizations')
+    .select('id')
+    .eq('slug', organizationSlug)
+    .eq('status', 'active')
+    .maybeSingle();
+  return data?.id ?? null;
 }
 
 export interface BookingNotFoundBranding {
@@ -51,14 +48,16 @@ function dropNullValues(settings: Record<string, string | null> | null): Record<
   return Object.fromEntries(entries) as Record<string, string>;
 }
 
-/** Organization branding for the 404 of this request; neutral Rihlaah when no active org was resolved. */
-export async function resolveBookingNotFoundBranding(): Promise<BookingNotFoundBranding> {
-  const { organizationId } = readNotFoundOrganizationRecord();
-  if (!organizationId) {
+/** Organization branding for the 404 of this request; neutral Rihlaah when no active org matches the slug. */
+export async function resolveBookingNotFoundBranding(
+  organizationSlug: string | null,
+): Promise<BookingNotFoundBranding> {
+  if (!organizationSlug) {
     return NEUTRAL_NOT_FOUND;
   }
   try {
-    return await loadBrandedNotFound(organizationId);
+    const organizationId = await findActiveOrganizationId(organizationSlug);
+    return organizationId ? await loadBrandedNotFound(organizationId) : NEUTRAL_NOT_FOUND;
   } catch {
     return NEUTRAL_NOT_FOUND;
   }

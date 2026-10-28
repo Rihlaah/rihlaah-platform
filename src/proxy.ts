@@ -15,6 +15,10 @@ import {
   SESSION_EXPIRED_MESSAGE,
 } from '@/lib/auth/session-guard';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
+import {
+  BOOKING_ORG_SLUG_HEADER,
+  bookingOrgSlugFromPath,
+} from '@/lib/services/booking/booking-org-slug-header';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -66,10 +70,22 @@ function urlOnHost(request: NextRequest, host: string, pathname: string) {
   return url;
 }
 
+// not-found.tsx gets no route params, so the organization slug of the booking
+// path travels as a request header (card #431).
+function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
+  const organizationSlug = bookingOrgSlugFromPath(pathname);
+  if (organizationSlug) {
+    request.headers.set(BOOKING_ORG_SLUG_HEADER, organizationSlug);
+  } else {
+    request.headers.delete(BOOKING_ORG_SLUG_HEADER);
+  }
+}
+
 function bookingRewrite(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
-  return NextResponse.rewrite(url);
+  forwardBookingOrgSlug(request, pathname);
+  return NextResponse.rewrite(url, { request: { headers: request.headers } });
 }
 
 function isApiRoute(pathname: string): boolean {
@@ -381,6 +397,7 @@ export async function proxy(request: NextRequest) {
   // Set before routing: every NextResponse.next({ request }) below forwards
   // these headers, and Next.js reads the nonce off the request while server
   // rendering to stamp it onto the inline scripts it emits.
+  forwardBookingOrgSlug(request, request.nextUrl.pathname);
   request.headers.set('x-nonce', nonce);
   request.headers.set('Content-Security-Policy', contentSecurityPolicy);
 
