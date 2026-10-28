@@ -46,7 +46,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Opts every route into dynamic rendering, which the nonce-based CSP in
-  // src/middleware.ts requires. A prerendered page is built without a request,
+  // src/proxy.ts requires. A prerendered page is built without a request,
   // so its inline scripts would carry no nonce and the per-request policy would
   // block them — a blank page instead of a hydrated one.
   await connection();

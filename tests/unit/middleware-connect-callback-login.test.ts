@@ -14,7 +14,7 @@ vi.mock('@supabase/ssr', () => ({
   }),
 }));
 
-const { middleware } = await import('@/middleware');
+const { proxy: middleware } = await import('@/proxy');
 
 function requestFor(path: string, method = 'GET'): NextRequest {
   return new NextRequest(`https://app.rihlaah.com${path}`, {
