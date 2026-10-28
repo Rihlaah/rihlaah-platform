@@ -98,12 +98,14 @@ function RoomCardDescriptions({
 }
 
 function RoomCounterButtons({
+  roomType,
   textColor,
   isVolgeboekt,
   isDecrementDisabled,
   onIncrement,
   onDecrement,
 }: {
+  roomType: string;
   textColor?: string | null;
   isVolgeboekt: boolean;
   isDecrementDisabled: boolean;
@@ -115,6 +117,7 @@ function RoomCounterButtons({
   return (
     <div className="flex flex-col gap-1">
       <button
+        aria-label={`Aantal ${roomType} verhogen`}
         onClick={onIncrement}
         className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
         type="button"
@@ -123,6 +126,7 @@ function RoomCounterButtons({
         <ChevronUp className="h-5 w-5" style={iconStyle} />
       </button>
       <button
+        aria-label={`Aantal ${roomType} verlagen`}
         onClick={onDecrement}
         className="transition-opacity hover:opacity-60"
         disabled={isDecrementDisabled}
@@ -165,6 +169,7 @@ function RoomCardCounter({
         {currentCount}
       </span>
       <RoomCounterButtons
+        roomType={roomType ?? 'kamer'}
         textColor={textColor}
         isVolgeboekt={isVolgeboekt}
         isDecrementDisabled={isDecrementDisabled}

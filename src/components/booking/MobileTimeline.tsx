@@ -615,7 +615,12 @@ function TimelineCanvas({
     minWidth: '100%',
   };
   return (
-    <div className="no-scrollbar w-full overflow-x-auto">
+    <div
+      className="no-scrollbar w-full overflow-x-auto"
+      tabIndex={0}
+      role="region"
+      aria-label="Reisschema"
+    >
       <div
         className="relative rounded-xl border border-gray-100/50 bg-yellow-50/20"
         style={gridStyle}
