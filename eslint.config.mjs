@@ -27,6 +27,7 @@ export default tseslint.config(
   {
     ignores: [
       '.next/',
+      '.pnpmfile.cjs',
       'node_modules/',
       'coverage/',
       'backups/',
