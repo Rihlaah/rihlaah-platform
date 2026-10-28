@@ -861,7 +861,6 @@ export function useEditRoomAssignment(): {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-
   const invalidateRoomCaches = useInvalidateRoomCaches(accommodationId, tripId);
   const user = useAuthUser();
   const { trip, accommodation, roomData, roomNameResult } = useCoreData({
@@ -881,12 +880,8 @@ export function useEditRoomAssignment(): {
     setError,
     invalidateRoomCaches,
   });
-  const pilgrimHandlers = usePilgrimHandlers(roomData, {
-    trip,
-    user,
-    invalidateRoomCaches,
-    setError,
-  });
+  const pilgrimDeps = { trip, user, invalidateRoomCaches, setError };
+  const pilgrimHandlers = usePilgrimHandlers(roomData, pilgrimDeps);
   const navigateBack = useCallback(() => router.back(), [router]);
   return assembleResult({
     user,
