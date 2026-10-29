@@ -39,6 +39,8 @@ export const extrasSelectionItemSchema = z.object({
   quantity: z.number().int().min(0),
 });
 
+const MAX_CURRENCY_LENGTH = 10;
+
 export const createBookingSchema = z.object({
   trip_id: uuidSchema,
   organization_id: uuidSchema,
@@ -51,7 +53,13 @@ export const createBookingSchema = z.object({
   payment_provider: z.string().optional(),
   pilgrims_count: z.number().int().positive().optional(),
   discount_code_id: uuidSchema.nullable().optional(),
-  discount_amount: z.number().min(0).optional(),
+  // Card #297 (#478): the total the page displayed, in cents; the server
+  // refuses with PRICE_CHANGED when its own total differs.
+  expected_total_cents: z.number().int().min(0).nullable().optional(),
+  // Card #297 (PLAT-220): the server always books in EUR; anything else is
+  // refused with INVALID_CURRENCY. A client discount amount or total is not
+  // part of the schema (zod strips it): the server prices the discount.
+  currency: z.string().max(MAX_CURRENCY_LENGTH).nullable().optional(),
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
@@ -72,7 +80,7 @@ export type CheckoutInput = z.infer<typeof checkoutSchema>;
 // Card #270: the booking-failed retry page's payment-method picker. Values
 // match the canonical radio keys DemoTravelPayment.tsx's PAYMENT_METHODS use.
 export const updatePaymentMethodSchema = z.object({
-  payment_provider: z.enum(['ideal', 'bancontact', 'creditcard', 'cash']),
+  payment_provider: z.enum(['ideal', 'bancontact', 'creditcard', 'online', 'cash']),
 });
 
 export type UpdatePaymentMethodInput = z.infer<typeof updatePaymentMethodSchema>;

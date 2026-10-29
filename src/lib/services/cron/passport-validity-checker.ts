@@ -1,3 +1,4 @@
+import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -122,27 +123,22 @@ async function hasExistingPassportAlert(tripId: string, pilgrimId: string): Prom
   return data !== null;
 }
 
-async function createPassportAlert(trip: TripRecord, pilgrim: PilgrimRecord): Promise<boolean> {
+async function createPassportAlert(
+  trip: TripRecord,
+  pilgrim: PilgrimRecord,
+): Promise<'created' | 'skipped' | 'ignored'> {
   const pilgrimName = `${pilgrim.first_name} ${pilgrim.last_name}`.trim();
-
-  const { error } = await getSupabaseAdmin()
-    .from('org_alerts')
-    .insert({
-      organization_id: trip.organization_id,
-      trip_id: trip.id,
-      pilgrim_id: pilgrim.id,
-      category: 'documentation',
-      urgency: 'high',
-      title: 'Paspoort probleem',
-      message: `Voor pelgrim ${pilgrimName} verloopt het paspoort binnen 6 maanden na reis of het document ontbreekt.`,
-      action_link: `/dashboard/organisator/pelgrims/${pilgrim.id}`,
-      is_resolved: false,
-    });
-
-  if (error) {
-    return false;
-  }
-  return true;
+  const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: trip.organization_id,
+    tripId: trip.id,
+    pilgrimId: pilgrim.id,
+    category: 'documentation',
+    urgency: 'high',
+    title: 'Paspoort probleem',
+    message: `Voor pelgrim ${pilgrimName} verloopt het paspoort binnen 6 maanden na reis of het document ontbreekt.`,
+    actionLink: `/dashboard/organisator/pelgrims/${pilgrim.id}`,
+  });
+  return checkerOutcomeFor(outcome);
 }
 
 interface LinkOutcome {
@@ -180,8 +176,7 @@ async function resolvePassportAlert(
     return 'skipped';
   }
 
-  const created = await createPassportAlert(trip, pilgrim);
-  return created ? 'created' : 'ignored';
+  return createPassportAlert(trip, pilgrim);
 }
 
 async function processPilgrimPassportCheck(

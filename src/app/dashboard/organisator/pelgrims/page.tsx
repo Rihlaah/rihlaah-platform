@@ -36,7 +36,7 @@ function paginationButtonClass(disabled: boolean): string {
   return `rounded-lg px-4 py-2 font-medium transition-colors ${
     disabled
       ? 'cursor-not-allowed bg-gray-200 text-gray-400'
-      : 'bg-yellow-400 text-white hover:bg-yellow-500'
+      : 'bg-yellow-400 text-on-brand hover:bg-yellow-500'
   }`;
 }
 
@@ -78,6 +78,9 @@ function DependentBadge({ personTypeLabel }: { personTypeLabel: string | null | 
     </span>
   );
 }
+
+// Long names wrap inside their cell instead of stretching the table.
+const LONG_TEXT_COLUMN_CLASS = 'max-w-xs whitespace-normal break-words';
 
 function PilgrimEmailCell({ pilgrim }: { pilgrim: PilgrimWithTrips }) {
   const isDependent = pilgrim.dependent_person_type_label !== undefined;
@@ -159,12 +162,14 @@ export default function PelgrimsPage() {
     {
       header: 'Voornaam',
       render: (pilgrim) => <span className="font-medium">{pilgrim.first_name}</span>,
+      className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'first_name',
     },
     {
       header: 'Achternaam',
       render: (pilgrim) => pilgrim.last_name,
+      className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'last_name',
     },
@@ -230,12 +235,12 @@ export default function PelgrimsPage() {
       <OrganizerHeader currentPage="pelgrims" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <PageTitle title="Pelgrims" subtitle={`${totalCount} pelgrims`} />
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                 <svg
@@ -257,14 +262,14 @@ export default function PelgrimsPage() {
                 placeholder="Zoeken"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-64 rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                className="block w-full rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400 sm:w-64"
               />
             </div>
 
             <button
               type="button"
               onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
-              className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
+              className="text-on-brand rounded-lg bg-yellow-400 px-6 py-2 font-medium transition-colors hover:bg-yellow-500"
             >
               Nieuwe pelgrim toevoegen
             </button>

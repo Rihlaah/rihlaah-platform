@@ -7,7 +7,12 @@ import { useEffect, useMemo } from 'react';
 
 import { Loader2 } from 'lucide-react';
 
-import { listEnabledPaymentMethodOptions } from '@/lib/utils/payment-method-options';
+import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
+import {
+  listEnabledPaymentMethodOptions,
+  ONLINE_PAYMENT_UNAVAILABLE_MESSAGE,
+} from '@/lib/utils/payment-method-options';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 
 import { DTS_COLORS, DTS_FONT_SIZES } from './DemoTravelsTheme';
 import {
@@ -30,6 +35,10 @@ export interface DemoTravelsPaymentProps {
   termsError?: string;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
+  // Card #297 (#447/#478): the server answered a new total to confirm.
+  confirmationRequired?: boolean;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
@@ -44,7 +53,11 @@ function usePreselectedProvider(props: DemoTravelsPaymentProps, firstProvider: s
   }, [paymentProvider, firstProvider, setPaymentProvider]);
 }
 
-function TermsAndSubmit(props: DemoTravelsPaymentProps) {
+function submitLabel(confirmationRequired: boolean | undefined): string {
+  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
+}
+
+function TermsAndSubmit(props: DemoTravelsPaymentProps & { hasMethods: boolean }) {
   return (
     <div
       className="flex flex-col gap-2.5 pt-4"
@@ -68,10 +81,18 @@ function TermsAndSubmit(props: DemoTravelsPaymentProps) {
         Ik ga akkoord met de algemene voorwaarden.
       </label>
       <FieldError message={props.termsError} />
-      <PrimaryBlockButton disabled={props.isBooking} onClick={props.onBook}>
+      <PrimaryBlockButton disabled={props.isBooking || !props.hasMethods} onClick={props.onBook}>
         {props.isBooking && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-        {props.isBooking ? 'Verwerken...' : 'Boeken'}
+        {props.isBooking ? 'Verwerken...' : submitLabel(props.confirmationRequired)}
       </PrimaryBlockButton>
+      {props.bookingError && props.onDismissBookingError && (
+        <BookingErrorAlert
+          message={props.bookingError}
+          onRetry={props.onBook}
+          onDismiss={props.onDismissBookingError}
+          retryLabel={props.confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
+        />
+      )}
     </div>
   );
 }
@@ -104,8 +125,8 @@ export default function DemoTravelsPayment(props: DemoTravelsPaymentProps) {
           />
         ))}
       </div>
-      {options.length === 0 && <FieldError message="Er zijn geen betaalmethoden beschikbaar." />}
-      <TermsAndSubmit {...props} />
+      {options.length === 0 && <FieldError message={ONLINE_PAYMENT_UNAVAILABLE_MESSAGE} />}
+      <TermsAndSubmit {...props} hasMethods={options.length > 0} />
     </DemoTravelsCard>
   );
 }

@@ -11,6 +11,7 @@ interface PilgrimRecord {
 
 export async function deletePilgrim(pilgrimId: string): Promise<PilgrimRecord> {
   const pilgrim = await fetchPilgrimForDeletion(pilgrimId);
+  await assertPilgrimHasNoBooking(pilgrimId);
 
   if (pilgrim.auth_user_id) {
     await cleanupPilgrimStorage(pilgrim);
@@ -39,6 +40,35 @@ async function fetchPilgrimForDeletion(pilgrimId: string): Promise<PilgrimRecord
   }
 
   return data;
+}
+
+async function hasRowsFor(
+  table: 'booking_pilgrims' | 'bookings',
+  column: 'pilgrim_id' | 'main_pilgrim_id',
+  pilgrimId: string,
+): Promise<boolean> {
+  const { data, error } = await getSupabaseAdmin()
+    .from(table)
+    .select('id')
+    .eq(column, pilgrimId)
+    .limit(1);
+
+  if (error) {
+    throw error;
+  }
+  return (data?.length ?? 0) > 0;
+}
+
+// Bookings (and their payments) hang off the pilgrim; deleting the pilgrim
+// would orphan them, so a pilgrim with any booking is never deleted.
+async function assertPilgrimHasNoBooking(pilgrimId: string): Promise<void> {
+  const [isMainBooker, isOnBooking] = await Promise.all([
+    hasRowsFor('bookings', 'main_pilgrim_id', pilgrimId),
+    hasRowsFor('booking_pilgrims', 'pilgrim_id', pilgrimId),
+  ]);
+  if (isMainBooker || isOnBooking) {
+    throw new PilgrimHasBookingError(pilgrimId);
+  }
 }
 
 async function cleanupPilgrimStorage(pilgrim: PilgrimRecord): Promise<void> {
@@ -143,5 +173,12 @@ export class PilgrimNotFoundError extends Error {
   constructor(pilgrimId: string) {
     super(`Pilgrim not found: ${pilgrimId}`);
     this.name = 'PilgrimNotFoundError';
+  }
+}
+
+export class PilgrimHasBookingError extends Error {
+  constructor(pilgrimId: string) {
+    super(`Pilgrim has a booking: ${pilgrimId}`);
+    this.name = 'PilgrimHasBookingError';
   }
 }

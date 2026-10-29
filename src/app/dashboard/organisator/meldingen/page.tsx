@@ -11,6 +11,7 @@ import {
   normalizeCategory,
   VALID_CATEGORIES,
 } from '@/lib/utils/alert-category-filter';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -194,10 +195,26 @@ function MeldingenContent() {
     if (!categoryParam) {
       return;
     }
-    if (VALID_CATEGORIES.includes(categoryParam as AlertCategory)) {
-      setSelectedCategories([categoryParam as AlertCategory]);
+    const categoriesFromUrl = categoryParam
+      .split(',')
+      .filter((value): value is AlertCategory => VALID_CATEGORIES.includes(value as AlertCategory));
+    if (categoriesFromUrl.length > 0) {
+      setSelectedCategories(categoriesFromUrl);
     }
   }, [searchParams]);
+
+  // Keep the filter in `?category=a,b` so it survives reloads and can be linked.
+  const changeSelectedCategories = (nextCategories: AlertCategory[]) => {
+    setSelectedCategories(nextCategories);
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (nextCategories.length > 0) {
+      nextParams.set('category', nextCategories.join(','));
+    } else {
+      nextParams.delete('category');
+    }
+    const queryString = nextParams.toString();
+    router.replace(queryString ? `?${queryString}` : '?', { scroll: false });
+  };
 
   useEffect(() => {
     if (activeTab === 'actueel') {
@@ -291,14 +308,7 @@ function MeldingenContent() {
     if (!dateString) {
       return '-';
     }
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDateTimeNumeric(dateString) || '-';
   };
 
   const categories: AlertCategory[] = [
@@ -406,7 +416,7 @@ function MeldingenContent() {
                 onClick={() => setActiveTab('actueel')}
                 className={`border-b-2 px-1 py-4 text-base font-medium ${
                   activeTab === 'actueel'
-                    ? 'border-yellow-500 text-yellow-600'
+                    ? 'text-brand-text border-yellow-500'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                 }`}
               >
@@ -417,7 +427,7 @@ function MeldingenContent() {
                 onClick={() => setActiveTab('historie')}
                 className={`border-b-2 px-1 py-4 text-base font-medium ${
                   activeTab === 'historie'
-                    ? 'border-yellow-500 text-yellow-600'
+                    ? 'text-brand-text border-yellow-500'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                 }`}
               >
@@ -438,14 +448,16 @@ function MeldingenContent() {
                   key={category}
                   onClick={() => {
                     if (isSelected) {
-                      setSelectedCategories(selectedCategories.filter((cat) => cat !== category));
+                      changeSelectedCategories(
+                        selectedCategories.filter((cat) => cat !== category),
+                      );
                     } else {
-                      setSelectedCategories([...selectedCategories, category]);
+                      changeSelectedCategories([...selectedCategories, category]);
                     }
                   }}
                   className={`rounded-lg px-4 py-2 text-base font-medium transition-colors ${
                     isSelected
-                      ? 'bg-yellow-500 text-white'
+                      ? 'text-on-brand bg-yellow-500'
                       : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                   }`}
                 >
@@ -456,7 +468,7 @@ function MeldingenContent() {
             {selectedCategories.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedCategories([])}
+                onClick={() => changeSelectedCategories([])}
                 className="rounded-lg px-4 py-2 text-base font-medium text-gray-600 hover:text-gray-800"
               >
                 Wis filters

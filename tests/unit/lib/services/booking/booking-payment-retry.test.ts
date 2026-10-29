@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   cashSuccessUrl,
   patchPaymentProvider,
   retryPayment,
-  startStripeCheckout,
+  startCheckout,
 } from '@/lib/services/booking/booking-payment-retry';
 
 function jsonResponse(body: unknown, ok = true): Response {
@@ -54,11 +55,11 @@ describe('patchPaymentProvider', () => {
   });
 });
 
-describe('startStripeCheckout', () => {
+describe('startCheckout', () => {
   it('returns the checkout url from the POST response', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ url: 'https://checkout.stripe.test/s1' }));
 
-    await expect(startStripeCheckout('booking-1', 'deposit')).resolves.toBe(
+    await expect(startCheckout('booking-1', 'deposit')).resolves.toBe(
       'https://checkout.stripe.test/s1',
     );
     expect(fetchMock).toHaveBeenCalledWith('/api/booking/booking-1/checkout', {
@@ -71,9 +72,7 @@ describe('startStripeCheckout', () => {
   it('throws when the response carries no url', async () => {
     fetchMock.mockResolvedValue(jsonResponse({}));
 
-    await expect(startStripeCheckout('booking-1', 'full')).rejects.toThrow(
-      'Geen checkout URL ontvangen',
-    );
+    await expect(startCheckout('booking-1', 'full')).rejects.toThrow('Geen checkout URL ontvangen');
   });
 });
 

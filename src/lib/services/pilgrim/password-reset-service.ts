@@ -1,6 +1,7 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPasswordResetEmail } from '@/lib/email';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { refusePilgrimAccess } from '@/lib/services/pilgrim/pilgrim-organization-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface PasswordResetResult {
@@ -96,6 +97,11 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<PasswordR
     const pilgrim = await fetchPilgrim(pilgrimId);
     if (!pilgrim) {
       return { success: false, message: 'Pelgrim niet gevonden.' };
+    }
+
+    const refusal = await refusePilgrimAccess(pilgrim.organization_id);
+    if (refusal) {
+      return refusal;
     }
 
     const validationError = validatePilgrimForReset(pilgrim);

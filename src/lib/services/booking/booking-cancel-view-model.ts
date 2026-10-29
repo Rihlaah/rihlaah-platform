@@ -3,6 +3,8 @@
 // the trip/room/amount composition is unit-testable without rendering the
 // page; BookingCancelPage.tsx owns the data fetching and wires these in.
 
+import { parseDateOnly } from '@/lib/utils/date-time';
+
 export interface AmountDueInput {
   payment_method: string;
   total_amount: number;
@@ -50,6 +52,10 @@ const DUTCH_MONTHS = [
 // name already carries it, e.g. "Umrah Zomer 2025") — unlike the lowercase,
 // year-bearing nl-NL Intl formatting the rest of the app uses.
 function formatCapitalizedDutchDate(dateString: string): string {
+  const dateOnly = parseDateOnly(dateString);
+  if (dateOnly) {
+    return `${dateOnly.day} ${DUTCH_MONTHS[dateOnly.month - 1]}`;
+  }
   const date = new Date(dateString);
   return `${date.getDate()} ${DUTCH_MONTHS[date.getMonth()]}`;
 }

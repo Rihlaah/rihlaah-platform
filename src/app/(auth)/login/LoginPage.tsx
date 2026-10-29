@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
+import { resolveLoginNotice } from '@/lib/auth/session-guard';
 import Logo from '@/components/layout/Logo';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
@@ -59,14 +60,14 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
           <button
             type="submit"
             disabled={state.loading}
-            className="w-full rounded-md bg-yellow-400 px-4 py-3 font-bold text-white transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="text-on-brand w-full rounded-md bg-yellow-400 px-4 py-3 font-bold transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             {state.loading ? 'Inloggen...' : 'Inloggen'}
           </button>
           <div className="text-center">
             <Link
               href="/forgot-password"
-              className="text-lg-custom text-gray-500 transition-colors hover:text-gray-700"
+              className="text-lg-custom text-muted-text transition-colors hover:text-gray-900"
             >
               Wachtwoord vergeten?
             </Link>
@@ -80,6 +81,14 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
 export default function LoginPage() {
   const [state, setState] = useState(INITIAL_LOGIN_STATE);
   const handlers = useLoginHandlers(state, setState);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error');
+    const notice = resolveLoginNotice(code);
+    if (notice) {
+      setState((prev) => ({ ...prev, error: notice }));
+    }
+  }, []);
 
   return (
     <>

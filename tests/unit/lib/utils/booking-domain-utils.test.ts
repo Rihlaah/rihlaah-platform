@@ -188,6 +188,18 @@ describe('bookingResultPathFor', () => {
     ).toBe('/umrah-travel/booking/success');
   });
 
+  it('scopes the return page by organization on the shared booking hosts', () => {
+    expect(
+      bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'umrah-travel', page: 'return' }),
+    ).toBe('/umrah-travel/booking/return');
+  });
+
+  it('keeps the bare return path on the app host', () => {
+    expect(
+      bookingResultPathFor({ host: 'app.rihlaah.com', orgSlug: 'umrah-travel', page: 'return' }),
+    ).toBe('/booking/return');
+  });
+
   it('encodes the organization slug', () => {
     expect(
       bookingResultPathFor({ host: 'book.rihlaah.com', orgSlug: 'a b/c', page: 'success' }),
@@ -358,6 +370,17 @@ describe('bookingHostAction — org-scoped booking result (apex)', () => {
     });
   });
 
+  it('rewrites the org-scoped return path onto /booking/return', () => {
+    expect(bookingHostAction('/umrah-travel/booking/return')).toEqual({
+      kind: 'rewrite',
+      path: '/booking/return',
+    });
+  });
+
+  it('serves the bare return path as-is', () => {
+    expect(bookingHostAction('/booking/return')).toEqual({ kind: 'serve' });
+  });
+
   it('tolerates a trailing slash', () => {
     expect(bookingHostAction('/umrah-travel/booking/success/')).toEqual({
       kind: 'rewrite',
@@ -507,6 +530,19 @@ describe('custom booking domains', () => {
       });
     });
 
+    it('redirects the org-scoped return path onto the bare /booking/return form when the org matches', () => {
+      expect(bookingHostAction('/umrah-travel/booking/return', host)).toEqual({
+        kind: 'redirect',
+        path: '/booking/return',
+      });
+    });
+
+    it('404s the org-scoped return path when the org does not match this domain', () => {
+      expect(bookingHostAction('/celebrityhajj/booking/return', host)).toEqual({
+        kind: 'not-found',
+      });
+    });
+
     it('404s the org-scoped result path when the org does not match this domain', () => {
       expect(bookingHostAction('/celebrityhajj/booking/success', host)).toEqual({
         kind: 'not-found',
@@ -565,6 +601,13 @@ describe('custom booking domains', () => {
           page: 'success',
         }),
       ).toBe('/booking/success');
+      expect(
+        bookingResultPathFor({
+          host: 'product.demotravel.nl',
+          orgSlug: 'umrah-travel',
+          page: 'return',
+        }),
+      ).toBe('/booking/return');
     });
   });
 });

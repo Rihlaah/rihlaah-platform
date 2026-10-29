@@ -27,13 +27,13 @@ function assertGroupConsistency(group: BookingGroup): void {
   for (const { rowNumber, row } of group.rows) {
     if (row.trip_id !== first.trip_id) {
       throw new GroupConsistencyError(
-        `Row ${rowNumber} has a different trip_id than the first row of group "${group.reference}"`,
+        `Rij ${rowNumber} heeft een andere trip_id dan de eerste rij van boeking "${group.reference}"`,
         group.reference,
       );
     }
     if (row.payment_method !== first.payment_method) {
       throw new GroupConsistencyError(
-        `Row ${rowNumber} has a different payment_method than the first row of group "${group.reference}"`,
+        `Rij ${rowNumber} heeft een andere payment_method dan de eerste rij van boeking "${group.reference}"`,
         group.reference,
       );
     }

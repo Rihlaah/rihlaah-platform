@@ -58,7 +58,7 @@ function isBoekingenPageActive(currentPage: string): boolean {
 function buildNavLinkClass(isActive: boolean): string {
   const base =
     'text-base font-medium text-gray-700 hover:text-gray-900 transition-colors px-3 py-2 rounded-md';
-  return isActive ? `${base} text-yellow-600 bg-yellow-50` : base;
+  return isActive ? `${base} text-brand-text bg-yellow-50` : base;
 }
 
 function resolveNavLinkClass(page: string, currentPage: string): string {
@@ -1078,7 +1078,9 @@ function HeaderContent({
         onNavigateToDashboard={onNavigateToDashboard}
       />
       <div className="flex items-center gap-4">
-        {adminGrant && <AdminGrantBadge adminGrant={adminGrant} />}
+        {adminGrant && (
+          <AdminGrantBadge adminGrant={adminGrant} onEndActAs={onSwitchOrganization} />
+        )}
         <UserProfileDropdown
           isOpen={activeDropdown === 'user'}
           hasMultipleOrganizations={hasMultipleOrganizations}

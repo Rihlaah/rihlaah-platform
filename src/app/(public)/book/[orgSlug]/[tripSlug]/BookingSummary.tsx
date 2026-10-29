@@ -2,6 +2,7 @@
 
 import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
 
 import { calculateBookingPrices, type ExtraItem } from './bookingPriceUtils';
@@ -1277,7 +1278,7 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
   return (
     <div
       className="mt-8 rounded-xl p-6"
-      style={{ backgroundColor: headerBackgroundColor || '#F9F4E8' }}
+      style={{ backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F9F4E8') }}
     >
       <h4 className="mb-4 text-xl font-bold" style={{ color: textColor || '#000' }}>
         Betaaloverzicht

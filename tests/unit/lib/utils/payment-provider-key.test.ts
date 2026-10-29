@@ -16,6 +16,10 @@ describe('normalizePaymentProviderKey', () => {
     expect(normalizePaymentProviderKey('cash')).toBe('cash');
   });
 
+  it('keeps the generic online key', () => {
+    expect(normalizePaymentProviderKey('online')).toBe('online');
+  });
+
   it('maps credit card synonyms to "creditcard"', () => {
     expect(normalizePaymentProviderKey('credit_card')).toBe('creditcard');
     expect(normalizePaymentProviderKey('credit_debit')).toBe('creditcard');

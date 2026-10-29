@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
+import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
   checkUserIsActive,
@@ -451,16 +452,15 @@ async function createWheelchairAlertIfNeeded(input: PostCompletionInput): Promis
     .join(', ');
 
   const supabase = getSupabaseAdmin();
-  await supabase.from('org_alerts').insert({
-    organization_id: input.organizationId,
-    trip_id: input.tripId,
-    booking_id: input.bookingId,
+  await raiseOrgAlert(supabase, {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
     category: 'operational',
     urgency: 'medium',
     title: 'Speciale zorg: Rolstoel',
     message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
-    action_link: `/dashboard/organisator/boekingen/${input.bookingId}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/boekingen/${input.bookingId}`,
   });
 }
 
@@ -843,17 +843,16 @@ async function createVisaAlertForPilgrim(input: PilgrimActivationInput): Promise
     return;
   }
   const supabase = getSupabaseAdmin();
-  await supabase.from('org_alerts').insert({
-    organization_id: input.organizationId,
-    trip_id: input.tripId,
-    booking_id: input.bookingId,
-    pilgrim_id: input.pilgrim.pilgrim_id,
+  await raiseOrgAlert(supabase, {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+    pilgrimId: input.pilgrim.pilgrim_id,
     category: 'operational',
     urgency: 'medium',
     title: 'Visum aanvraag starten',
     message: `Gegevens compleet voor pelgrim ${fullName}. Start de visumprocedure.`,
-    action_link: `/dashboard/organisator/pelgrims/${input.pilgrim.pilgrim_id}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/pelgrims/${input.pilgrim.pilgrim_id}`,
   });
 }
 
@@ -885,17 +884,16 @@ async function createPassportExpiryAlert(input: {
   pilgrimName: string;
   tripName: string;
 }): Promise<void> {
-  await input.supabase.from('org_alerts').insert({
-    organization_id: input.organizationId,
-    trip_id: input.tripId,
-    booking_id: input.bookingId,
-    pilgrim_id: input.pilgrimId,
+  await raiseOrgAlert(input.supabase, {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+    pilgrimId: input.pilgrimId,
     category: 'documentation',
     urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
     message: `Pelgrim ${input.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${input.tripName}.`,
-    action_link: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
-    is_resolved: false,
+    actionLink: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
   });
 }
 

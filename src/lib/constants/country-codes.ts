@@ -99,25 +99,3 @@ export function findCountryByCode(code: string | null | undefined): CountryCode 
 export function getDialCode(code: string | null | undefined): string | null {
   return findCountryByCode(code)?.dialCode ?? null;
 }
-
-// Strip the national trunk-prefix '0' from a mobile number so it can be
-// combined with the country's dial code into an E.164 string (the form
-// WhatsApp expects, e.g. NL: '0612345678' + 'NL' → '+31612345678').
-export function formatMobileE164(
-  countryCode: string | null | undefined,
-  mobile: string | null | undefined,
-): string | null {
-  if (!mobile) {
-    return null;
-  }
-  const country = findCountryByCode(countryCode || DEFAULT_COUNTRY_CODE);
-  if (!country) {
-    return null;
-  }
-  const digitsOnly = mobile.replace(/\D/g, '');
-  if (!digitsOnly) {
-    return null;
-  }
-  const withoutTrunk = digitsOnly.startsWith('0') ? digitsOnly.slice(1) : digitsOnly;
-  return `${country.dialCode}${withoutTrunk}`;
-}

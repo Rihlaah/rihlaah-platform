@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { isUnauthorizedFailure, UnauthorizedError } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
 import { pilgrimService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
@@ -14,6 +15,9 @@ import {
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
+import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
+import { validatePilgrimIdentity } from '@/lib/validations/pilgrim-form';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -21,6 +25,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import type { Pilgrim } from '@/lib/types';
 
@@ -92,6 +97,9 @@ async function createAuthUser(
     body: JSON.stringify({ email, password }),
   });
 
+  if (response.status === 401) {
+    throw new UnauthorizedError();
+  }
   if (!response.ok) {
     const errorData = (await response.json()) as { error?: string };
     throw new Error(errorData.error || 'Failed to create auth user');
@@ -129,13 +137,28 @@ async function rollbackAuthUser(userId: string): Promise<void> {
   }
 }
 
+async function rollbackNewAuthUser(authUserId: string | undefined, wasNew: boolean) {
+  if (wasNew && authUserId) {
+    await rollbackAuthUser(authUserId);
+  }
+}
+
+function describeCreateFailure(err: unknown): string {
+  return err instanceof Error
+    ? err.message
+    : 'Er is een fout opgetreden bij het aanmaken van de pelgrim';
+}
+
 async function createPilgrimWithAuth(
   formData: PilgrimFormData,
   creatorUserId: string,
   organizationId: string,
 ): Promise<{ pilgrimId: string; authUserId: string; authUserWasNewlyCreated: boolean }> {
   const temporaryPassword = generateTemporaryPassword();
-  const { userId, wasAlreadyCreated } = await createAuthUser(formData.email, temporaryPassword);
+  const { userId, wasAlreadyCreated } = await createAuthUser(
+    normalizeEmailAddress(formData.email),
+    temporaryPassword,
+  );
   if (!userId) {
     throw new Error('Failed to get user ID from auth creation');
   }
@@ -167,7 +190,7 @@ function buildPilgrimData(
     gender: formData.gender as 'male' | 'female',
     preferred_language: formData.preferred_language,
     profile_photo_url: formData.profile_photo_url || undefined,
-    email: formData.email,
+    email: normalizeEmailAddress(formData.email),
     mobile: formData.mobile,
     country_code: formData.country_code || DEFAULT_COUNTRY_CODE,
     address: formData.address,
@@ -199,6 +222,11 @@ export default function NieuwePelgrimPage() {
   const [formData, setFormData] = useState<PilgrimFormData>(INITIAL_FORM_DATA);
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: formData,
+    restore: setFormData,
+    isDirty: formData !== INITIAL_FORM_DATA,
+  });
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -244,13 +272,39 @@ export default function NieuwePelgrimPage() {
       return;
     }
 
+    const validationMessage = validatePilgrimIdentity(formData);
+    if (validationMessage) {
+      setError(validationMessage);
+      return;
+    }
+
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
+    const { fields: contactFields, errors: contactErrors } = normalizePilgrimContactFields({
+      mobile: formData.mobile,
+      country_code: formData.country_code,
+      postal_code: formData.postal_code,
+      emergency_contact_mobile: formData.emergency_contact_mobile,
+    });
+    const contactError = firstContactError(contactErrors);
+    if (contactError) {
+      setError(contactError);
+      return;
+    }
+    const normalizedFormData = { ...formData, ...contactFields } as PilgrimFormData;
+
     setSaving(true);
 
     let authUserId: string | undefined = undefined;
     let authUserWasNewlyCreated = false;
 
     try {
-      const created = await createPilgrimWithAuth(formData, user.id, user.organization_id);
+      const created = await createPilgrimWithAuth(
+        normalizedFormData,
+        user.id,
+        user.organization_id,
+      );
       authUserId = created.authUserId;
       authUserWasNewlyCreated = created.authUserWasNewlyCreated;
 
@@ -266,15 +320,12 @@ export default function NieuwePelgrimPage() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root });
       router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
     } catch (err: unknown) {
-      if (authUserWasNewlyCreated && authUserId) {
-        await rollbackAuthUser(authUserId);
+      await rollbackNewAuthUser(authUserId, authUserWasNewlyCreated);
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
       }
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het aanmaken van de pelgrim',
-      );
+      setError(describeCreateFailure(err));
     } finally {
       setSaving(false);
     }

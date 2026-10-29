@@ -49,15 +49,15 @@ export const folderStructureConfig = createFolderStructure({
   ],
 
   structure: [
-    // Root-level files (middleware.ts, next.config.ts, etc.)
+    // Root-level files (proxy.ts, next.config.ts, etc.)
     { name: '*' },
 
     // ── src/ ──
     {
       name: 'src',
       children: [
-        // Next.js requires middleware.ts inside src/ when app/ lives in src/app/
-        { name: 'middleware.ts' },
+        // Next.js requires proxy.ts inside src/ when app/ lives in src/app/
+        { name: 'proxy.ts' },
 
         // ── src/components/ ──
         // .tsx component files must be PascalCase

@@ -446,6 +446,9 @@ function buildBookingTabContentProps(params: {
     setTermsAccepted: state.setTermsAccepted,
     isBooking: state.isBooking,
     onBook: handlers.submitBooking,
+    bookingError: state.bookingError,
+    onDismissBookingError: () => state.setBookingError(null),
+    confirmationRequired: state.priceConfirmation !== null,
     hasTrackedFormInteraction: state.hasTrackedFormInteraction,
   };
 }
@@ -491,6 +494,7 @@ function buildHandlerDeps(params: {
     selectedExtras: bookingState.selectedExtras,
     setSelectedExtras: bookingState.setSelectedExtras,
     setIsBooking: bookingState.setIsBooking,
+    setBookingError: bookingState.setBookingError,
     setPostalCode: bookingState.setPostalCode,
     setValidationErrors: bookingState.setValidationErrors,
     aanhef: bookingState.aanhef,
@@ -512,6 +516,10 @@ function buildHandlerDeps(params: {
     depositPercentage: props.depositPercentage,
     discountCodeId: bookingState.discountCodeId,
     discountAmount: bookingState.discountAmount,
+    setDiscountCodeId: bookingState.setDiscountCodeId,
+    setDiscountAmount: bookingState.setDiscountAmount,
+    priceConfirmation: bookingState.priceConfirmation,
+    setPriceConfirmation: bookingState.setPriceConfirmation,
     roomtypes: props.roomtypes,
     extras: props.extras,
     personTypes: props.personTypes,
@@ -690,6 +698,9 @@ interface BookingTabContentProps {
   setTermsAccepted: (value: boolean) => void;
   isBooking: boolean;
   onBook: () => void;
+  bookingError: string | null;
+  onDismissBookingError: () => void;
+  confirmationRequired: boolean;
   hasTrackedFormInteraction: React.MutableRefObject<boolean>;
 }
 
@@ -982,6 +993,9 @@ function BookingTabContent(props: BookingTabContentProps) {
           setTermsAccepted={props.setTermsAccepted}
           isBooking={props.isBooking}
           onBook={props.onBook}
+          bookingError={props.bookingError}
+          onDismissBookingError={props.onDismissBookingError}
+          confirmationRequired={props.confirmationRequired}
           validationErrorTerms={props.validationErrors.terms}
           buttonColor={props.buttonColor}
           trackEvent={props.trackEvent}

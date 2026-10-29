@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { deleteActivity, updateActivity } from '@/lib/services/trip/trip-activity-service';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
@@ -59,10 +60,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
-      return NextResponse.json(
-        { error: 'Cannot update activity: trip is archived' },
-        { status: 403 },
-      );
+      return tripArchivedResponse();
     }
     if (error instanceof Error && error.message === 'ACTIVITY_NOT_FOUND') {
       return NextResponse.json({ error: 'Activity not found' }, { status: 404 });
@@ -96,10 +94,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
-      return NextResponse.json(
-        { error: 'Cannot delete activity: trip is archived' },
-        { status: 403 },
-      );
+      return tripArchivedResponse();
     }
     return reportIfUnhandled({
       response: NextResponse.json(

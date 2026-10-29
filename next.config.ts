@@ -46,9 +46,6 @@ function supabaseImagePatterns() {
 const nextConfig: NextConfig = {
   // Issue #676: ZAP flags `X-Powered-By: Next.js` as information leakage.
   poweredByHeader: false,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   images: {
     remotePatterns: supabaseImagePatterns(),
   },
@@ -87,7 +84,7 @@ const nextConfig: NextConfig = {
             value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
           },
           // Content-Security-Policy is NOT set here: it carries a per-request
-          // nonce and is built in src/middleware.ts. headers() can only emit one
+          // nonce and is built in src/proxy.ts. headers() can only emit one
           // fixed value for every response, which is what forced 'unsafe-inline'
           // (ZAP alert 10055). Static assets under /_next/static are outside the
           // middleware matcher and get no CSP, which is correct — a policy on a

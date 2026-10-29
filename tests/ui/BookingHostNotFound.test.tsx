@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import BookIndexPage from '@/app/(public)/book/page';
+
+vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({}) }));
 
 // The booking hosts rewrite every unknown path onto /book, so this is the page
 // a visitor lands on at book.rihlaah.com itself. It used to be a redirect that
@@ -10,7 +12,7 @@ describe('booking-host 404 page', () => {
   it('explains that the page does not exist', () => {
     render(<BookIndexPage />);
 
-    expect(screen.getByRole('heading', { name: 'Pagina niet gevonden..' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pagina niet gevonden.' })).toBeInTheDocument();
   });
 
   it('offers a way out to the Rihlaah website', () => {
@@ -27,5 +29,15 @@ describe('booking-host 404 page', () => {
 
     const targets = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href'));
     expect(targets.some((href) => href?.includes('app.rihlaah.com'))).toBe(false);
+  });
+});
+
+describe('booking page not-found (card #402)', () => {
+  it('renders the same single-period copy as the host 404', async () => {
+    const { default: BookingPageNotFound } =
+      await import('@/app/(public)/book/[orgSlug]/[tripSlug]/not-found');
+    render(await BookingPageNotFound());
+
+    expect(screen.getByRole('heading', { name: 'Pagina niet gevonden.' })).toBeInTheDocument();
   });
 });

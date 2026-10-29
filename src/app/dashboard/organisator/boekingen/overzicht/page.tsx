@@ -3,6 +3,14 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import {
+  ALL_BOOKING_STATUSES,
+  BOOKING_STATUS_FILTER_OPTIONS,
+  toBookingStatusQuery,
+} from '@/lib/utils/booking-status-filter';
+import { formatDateNumeric } from '@/lib/utils/date-time';
+import { bookingRowPaymentStatusLabel, bookingStatusLabel } from '@/lib/utils/payment-labels';
+import { isUuid } from '@/lib/utils/uuid';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -51,38 +59,27 @@ export default function BoekingenOverzichtPage() {
 }
 
 function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 function getPaymentStatusBadge(status: string): React.ReactElement {
+  const label = bookingRowPaymentStatusLabel(status);
   switch (status) {
     case 'paid':
-      return <span className="text-base font-medium text-gray-900">Betaald</span>;
+      return <span className="text-base font-medium text-gray-900">{label}</span>;
     case 'deposit_paid':
-      return <span className="text-base font-medium text-orange-600">Aanbetaald</span>;
+      return <span className="text-base font-medium text-orange-600">{label}</span>;
     case 'unpaid':
     case 'awaiting_payment':
-      return <span className="text-base font-medium text-red-600">Niet betaald</span>;
+      return <span className="text-base font-medium text-red-600">{label}</span>;
     default:
-      return <span className="text-base font-medium text-gray-700">{status}</span>;
+      return <span className="text-base font-medium text-gray-700">{label}</span>;
   }
 }
 
 function getBookingStatusText(status: string): React.ReactElement {
-  switch (status) {
-    case 'confirmed':
-      return <span className="text-base text-gray-900">Bevestigd</span>;
-    case 'cancelled':
-      return <span className="text-base text-gray-900">Geannuleerd</span>;
-    case 'pending':
-      return <span className="text-base font-medium text-orange-600">In behandeling</span>;
-    default:
-      return <span className="text-base text-gray-900">{status}</span>;
-  }
+  const tone = status === 'pending' ? 'font-medium text-orange-600' : 'text-gray-900';
+  return <span className={`text-base ${tone}`}>{bookingStatusLabel(status)}</span>;
 }
 
 function getMainBookerName(booking: Booking): string {
@@ -244,13 +241,14 @@ function useDebouncedValue(value: string, onSettled: () => void): string {
 function useBookingsOverviewPaging(searchParams: URLSearchParams) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTripId, setSelectedTripId] = useState<string>('');
+  const [selectedStatus, setSelectedStatus] = useState<string>(ALL_BOOKING_STATUSES);
   const [page, setPage] = useState(0);
   const debouncedSearchQuery = useDebouncedValue(searchQuery, () => setPage(0));
 
   // Initialize tripId from URL on mount
   useEffect(() => {
     const tripIdFromUrl = searchParams.get('tripId');
-    if (tripIdFromUrl) {
+    if (isUuid(tripIdFromUrl)) {
       setSelectedTripId(tripIdFromUrl);
       setPage(0);
     }
@@ -261,12 +259,19 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
     setPage(0);
   };
 
+  const selectStatus = (status: string) => {
+    setSelectedStatus(status);
+    setPage(0);
+  };
+
   return {
     searchQuery,
     setSearchQuery,
     debouncedSearchQuery,
     selectedTripId,
     selectTrip,
+    selectedStatus,
+    selectStatus,
     page,
     setPage,
   };
@@ -292,6 +297,8 @@ function BoekingenOverzichtContent() {
     debouncedSearchQuery,
     selectedTripId,
     selectTrip,
+    selectedStatus,
+    selectStatus,
     page,
     setPage,
   } = useBookingsOverviewPaging(searchParams);
@@ -307,6 +314,7 @@ function BoekingenOverzichtContent() {
     organizationId: user?.organization_id,
     search: debouncedSearchQuery,
     tripId: selectedTripId,
+    bookingStatus: toBookingStatusQuery(selectedStatus),
     page,
   });
 
@@ -345,6 +353,13 @@ function BoekingenOverzichtContent() {
                 })),
               ]}
               className="min-w-[200px]"
+            />
+
+            <SelectField
+              value={selectedStatus}
+              onChange={selectStatus}
+              options={BOOKING_STATUS_FILTER_OPTIONS}
+              className="min-w-[160px]"
             />
 
             {/* Search Bar */}

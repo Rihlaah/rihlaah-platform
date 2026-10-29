@@ -15,6 +15,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import StripeOnboardingBanner from '@/components/organizer/StripeOnboardingBanner';
 import TripCard from '@/components/ui/TripCard';
 import { useDashboardAlerts } from '@/hooks/queries/useAlerts';
 import { useDashboardTrips, useWeather } from '@/hooks/queries/useStats';
@@ -375,7 +376,7 @@ function MeldingenCard({
       )}
       <a
         href="/dashboard/organisator/meldingen"
-        className="mt-4 block text-center text-base font-medium text-yellow-600 hover:text-yellow-700"
+        className="text-brand-text mt-4 block text-center text-base font-medium hover:text-yellow-800"
       >
         Alle meldingen
       </a>
@@ -520,6 +521,7 @@ export default function DashboardPage() {
 
       <PageContainer as="main">
         <PageTitle title="Dashboard" />
+        <StripeOnboardingBanner organizationId={organizationId} />
 
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <DateWeatherCard

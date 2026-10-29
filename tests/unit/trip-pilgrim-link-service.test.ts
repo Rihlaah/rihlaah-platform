@@ -5,6 +5,7 @@ const TRIP_ID = '00000000-0000-0000-0000-00000000aaaa';
 const PILGRIM_ID = '00000000-0000-0000-0000-00000000bbbb';
 
 let insertedPayload: Record<string, unknown> | null = null;
+let insertError: { code: string; message: string } | null = null;
 
 interface PilgrimRecordFixture {
   organization_id: string;
@@ -46,7 +47,10 @@ function makeTripPilgrimsChain() {
       insertedPayload = payload;
       return {
         select: () => ({
-          single: async () => ({ data: { id: 'link-1', ...payload }, error: null }),
+          single: async () =>
+            insertError
+              ? { data: null, error: insertError }
+              : { data: { id: 'link-1', ...payload }, error: null },
         }),
       };
     },
@@ -155,6 +159,7 @@ vi.mock('@/lib/email/account-activation', () => ({
 
 beforeEach(() => {
   insertedPayload = null;
+  insertError = null;
   pilgrimRecord = {
     organization_id: ORG_ID,
     auth_user_id: null,
@@ -169,6 +174,35 @@ afterEach(() => {
 });
 
 describe('addPilgrimToTrip', () => {
+  it('reports a Dutch conflict instead of throwing when the pilgrim is already linked', async () => {
+    insertError = { code: '23505', message: 'duplicate key value violates unique constraint' };
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+
+    const result = await addPilgrimToTrip({
+      authHeader: 'Bearer test-token',
+      tripId: TRIP_ID,
+      pilgrimId: PILGRIM_ID,
+      roomTypeBooked: '3-persoons',
+    });
+
+    expect(result.conflictError).toBe('Pelgrim is al gekoppeld aan deze reis');
+    expect(result.linkData).toBeUndefined();
+  });
+
+  it('answers a Dutch not-found message for a pilgrim of another organization', async () => {
+    pilgrimRecord = { ...pilgrimRecord, organization_id: '00000000-0000-0000-0000-0000000000cc' };
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+
+    const result = await addPilgrimToTrip({
+      authHeader: 'Bearer test-token',
+      tripId: TRIP_ID,
+      pilgrimId: PILGRIM_ID,
+      roomTypeBooked: '3-persoons',
+    });
+
+    expect(result.notFoundError).toBe('Pelgrim niet gevonden');
+  });
+
   it('inserts room_type_booked and co_bookers_together: false', async () => {
     const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
 

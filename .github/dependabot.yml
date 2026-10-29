@@ -8,11 +8,12 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Europe/Amsterdam"
+    # Keep patch = minor = default: Dependabot runs pnpm with minimum-release-age = the update's cooldown, so a 3-day patch already on develop breaks the next 7-day minor run (ERR_PNPM_NO_MATURE_MATCHING_VERSION).
     cooldown:
       default-days: 7
       semver-major-days: 30
       semver-minor-days: 7
-      semver-patch-days: 3
+      semver-patch-days: 7
     open-pull-requests-limit: 10
     labels:
       - "dependencies"

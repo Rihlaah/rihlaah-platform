@@ -36,12 +36,12 @@ describe('validateGroups', () => {
   it('flags duplicate emails within a group', () => {
     const issues = validateGroups([group(['a@example.com', 'a@example.com'])]);
     expect(issues).toHaveLength(1);
-    expect(issues[0].message).toMatch(/Duplicate/);
+    expect(issues[0].message).toMatch(/Dubbel e-mailadres/);
   });
 
   it('flags empty groups', () => {
     const issues = validateGroups([group([])]);
-    expect(issues.some((issue) => issue.message.includes('no pilgrim'))).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('geen pelgrimrijen'))).toBe(true);
   });
 
   it('treats case-insensitive duplicates as duplicates', () => {

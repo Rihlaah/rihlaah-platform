@@ -1,7 +1,8 @@
 'use client';
-
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 
 interface TripCardProps {
   trip: {
@@ -32,7 +33,7 @@ interface TripCardProps {
 }
 
 function formatDate(dateString: string) {
-  return new Date(dateString).toLocaleDateString('nl-NL');
+  return formatDateNumericDutch(dateString);
 }
 
 function isTripCurrentlyActive(trip: TripCardProps['trip']) {
@@ -88,7 +89,7 @@ function TripMetric({
   label: string;
 }) {
   return (
-    <div className="flex min-w-[150px] flex-col items-center justify-center">
+    <div className="flex flex-col items-center justify-center sm:min-w-[150px]">
       <div className="mb-2 flex h-[63px] items-center justify-center">
         <Image src={iconSrc} alt={iconAlt} width={67} height={63} className={iconClass} />
       </div>
@@ -115,7 +116,7 @@ export default function TripCard({
       className="cursor-pointer rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
       onClick={() => router.push(`/dashboard/organisator/reizen/${trip.id}`)}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
           <h3 className="mb-1 text-base font-semibold text-gray-800">{trip.trip_name}</h3>
           <p className="text-base text-gray-600">
@@ -123,7 +124,7 @@ export default function TripCard({
           </p>
         </div>
 
-        <div className="mr-8 grid grid-cols-3 gap-12">
+        <div className="grid grid-cols-1 gap-4 sm:mr-8 sm:grid-cols-3 sm:gap-12">
           <TripMetric
             iconSrc="/icons/Guide_icon.png"
             iconAlt="Begeleider"

@@ -3,6 +3,10 @@
 import { useCallback } from 'react';
 
 import { roomAssignmentService } from '@/lib/database';
+import { isTripArchived } from '@/lib/helpers/trip-archive';
+import { RoomAssignmentRefusedError } from '@/lib/repositories/room-repository';
+import { ROOM_FULL_REFUSAL } from '@/lib/services/room-assignment/manual-assignment-rules';
+import { TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 
 import { buildUserName, isRoomFull } from './use-edit-room-assignment';
 
@@ -32,7 +36,13 @@ type RoomAvailabilitySnapshot = {
   selected: RoomAvailability | null;
 };
 
-const ARCHIVED_ERROR = 'Kamerindeling van gearchiveerde reizen kan niet worden bewerkt';
+const ARCHIVED_ERROR = TRIP_ARCHIVED_MESSAGE;
+const ADDITION_FALLBACK_ERROR = 'Fout bij het toevoegen van pelgrim';
+
+/** The server's Dutch refusal (gender lock, full room, archived), else a generic line. */
+function additionErrorMessage(error: unknown): string {
+  return error instanceof RoomAssignmentRefusedError ? error.message : ADDITION_FALLBACK_ERROR;
+}
 
 // Module-level dedup + serialization for pilgrim removals. Without this,
 // rapid clicks let optimistic UI updates race the backend: a background
@@ -42,7 +52,7 @@ const inflightRemovals = new Set<string>();
 let removalChain: Promise<void> = Promise.resolve();
 
 function isArchived(trip: TripWithDetails | null): boolean {
-  return trip?.status === 'archived';
+  return isTripArchived(trip);
 }
 
 function takeSnapshot(read: AssignmentReadState): RoomAvailabilitySnapshot {
@@ -318,7 +328,7 @@ async function safeAddPilgrim(
   }
   const pilgrimToCheck = read.unassignedPilgrims.find((unassigned) => unassigned.id === pilgrimId);
   if (pilgrimToCheck && isRoomFull(read.selectedRoom, pilgrimToCheck)) {
-    actions.setError('Deze kamer is vol');
+    actions.setError(ROOM_FULL_REFUSAL.error);
     return;
   }
   const snapshot = takeSnapshot(read);
@@ -330,9 +340,9 @@ async function safeAddPilgrim(
       read,
       actions,
     });
-  } catch {
+  } catch (error) {
     restoreSnapshot(snapshot, actions);
-    actions.setError('Fout bij het toevoegen van pelgrim');
+    actions.setError(additionErrorMessage(error));
   } finally {
     actions.setSaving(false);
   }

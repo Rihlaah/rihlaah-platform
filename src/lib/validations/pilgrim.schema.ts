@@ -1,20 +1,19 @@
 import { z } from 'zod';
 
+import { dateStringSchema, emailSchema, phoneSchema, uuidSchema } from './common.schema';
 import {
-  dateStringSchema,
-  dutchNameSchema,
-  emailSchema,
-  phoneSchema,
-  uuidSchema,
-} from './common.schema';
+  pilgrimBirthDateSchema,
+  pilgrimFirstNameSchema,
+  pilgrimLastNameSchema,
+} from './pilgrim-form';
 
 const MAX_MOBILE_LENGTH = 20;
 
 export const updatePilgrimSchema = z
   .object({
-    first_name: dutchNameSchema.optional(),
-    last_name: dutchNameSchema.optional(),
-    date_of_birth: dateStringSchema.optional(),
+    first_name: pilgrimFirstNameSchema.min(1, 'Voornaam is verplicht').optional(),
+    last_name: pilgrimLastNameSchema.min(1, 'Achternaam is verplicht').optional(),
+    date_of_birth: dateStringSchema.and(pilgrimBirthDateSchema).optional(),
     nationality: z.string().optional(),
     gender: z.enum(['male', 'female']).optional(),
     preferred_language: z.string().optional(),

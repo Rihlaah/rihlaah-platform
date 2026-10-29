@@ -27,7 +27,7 @@ export default function Logo({ size = 'md', showTagline = true, className = '' }
         <span className="text-[#F4B201]">.</span>
       </div>
       {showTagline && (
-        <div className="mt-1 text-[0.6rem] tracking-widest text-gray-400 uppercase">
+        <div className="text-muted-text mt-1 text-[0.6rem] tracking-widest uppercase">
           YOUR RIHLAH, GUIDED WITH SAKINAH
         </div>
       )}

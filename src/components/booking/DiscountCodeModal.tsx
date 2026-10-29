@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes';
+import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 
@@ -74,12 +75,24 @@ function validateDateRange(formData: DiscountCodeFormData): string | null {
     return null;
   }
   if (new Date(formData.expires_at) < new Date(formData.starts_at)) {
-    return 'EndDate moet na start_date liggen';
+    return 'Einddatum moet na de startdatum liggen';
   }
   return null;
 }
 
-function validateFormData(formData: DiscountCodeFormData): Record<string, string> {
+// Only a new code is held to this: an existing code may already have expired.
+function validateEndDateNotInPast(formData: DiscountCodeFormData): string | null {
+  const today = new Date().toLocaleDateString('en-CA');
+  if (formData.expires_at && formData.expires_at < today) {
+    return 'Einddatum mag niet in het verleden liggen';
+  }
+  return null;
+}
+
+function validateFormData(
+  formData: DiscountCodeFormData,
+  isEditing: boolean,
+): Record<string, string> {
   const errors: Record<string, string> = {};
 
   if (!formData.code.trim()) {
@@ -95,7 +108,8 @@ function validateFormData(formData: DiscountCodeFormData): Record<string, string
     errors.trip_ids = 'Selecteer minimaal één reis';
   }
 
-  const dateError = validateDateRange(formData);
+  const dateError =
+    validateDateRange(formData) ?? (isEditing ? null : validateEndDateNotInPast(formData));
   if (dateError) {
     errors.expires_at = dateError;
   }
@@ -282,7 +296,7 @@ function TripMultiSelect({
       >
         {trips.map((trip) => (
           <option key={trip.id} value={trip.id}>
-            {trip.trip_name} ({new Date(trip.start_date).toLocaleDateString('nl-NL')})
+            {trip.trip_name} ({formatDateNumericDutch(trip.start_date)})
           </option>
         ))}
       </select>
@@ -470,7 +484,9 @@ function ValidityPeriodFields({
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <label className="mb-2 block text-base font-medium text-gray-700">Startdatum</label>
+        <label className="mb-2 block text-base font-medium text-gray-700">
+          Startdatum (leeg = vandaag)
+        </label>
         <input
           type="date"
           value={formatDateForInput(formData.starts_at)}
@@ -685,11 +701,12 @@ interface UseDiscountCodeModalParams {
 async function submitDiscountCodeForm(params: {
   ev: React.FormEvent;
   formData: DiscountCodeFormData;
+  isEditing: boolean;
   setErrors: (errors: Record<string, string>) => void;
   onSave: (data: DiscountCodeFormData) => Promise<void>;
 }) {
   params.ev.preventDefault();
-  const newErrors = validateFormData(params.formData);
+  const newErrors = validateFormData(params.formData, params.isEditing);
   if (Object.keys(newErrors).length > 0) {
     params.setErrors(newErrors);
     return;
@@ -783,6 +800,7 @@ function buildDiscountCodeHandlers(params: {
       submitDiscountCodeForm({
         ev,
         formData: params.formData,
+        isEditing: Boolean(params.editingCode),
         setErrors: params.setErrors,
         onSave: params.onSave,
       }),
