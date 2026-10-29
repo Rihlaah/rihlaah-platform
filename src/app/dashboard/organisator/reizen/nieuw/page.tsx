@@ -35,27 +35,14 @@ import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { resolveSubmitError } from './submit-error';
 
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
-import type { Airline, Airport, Guide, TripFlightWritePayload, TripFormData } from '@/lib/types';
-
-// Definieer eerst een losse type voor de form data van een vlucht segment
-export interface FlightSegmentData {
-  flight_type: string;
-  flight_number: string;
-  /**
-   * Reference ids ('' = nothing selected). These are what gets saved; the
-   * text fields below mirror the chosen option's label because the step-5
-   * timeline preview and the transport route names read them.
-   */
-  departure_airport_id: string;
-  arrival_airport_id: string;
-  airline_id: string;
-  departure_airport: string;
-  airline: string;
-  departure_time: string;
-  arrival_airport: string;
-  arrival_time: string;
-  flight_date?: string; // Optioneel, vaak gekoppeld aan start_date
-}
+import type {
+  Airline,
+  Airport,
+  FlightSegmentData,
+  Guide,
+  TripFlightWritePayload,
+  TripFormData,
+} from '@/lib/types';
 
 interface TripCreationData {
   // Step 1: Basic trip info

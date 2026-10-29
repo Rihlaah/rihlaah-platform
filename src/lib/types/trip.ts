@@ -94,6 +94,27 @@ export interface TripFlightWritePayload {
   airline_id?: string;
 }
 
+/** Form state of one flight segment in the trip-creation wizard. */
+export interface FlightSegmentData {
+  flight_type: string;
+  flight_number: string;
+  /**
+   * Reference ids ('' = nothing selected). These are what gets saved; the
+   * text fields below mirror the chosen option's label because the step-5
+   * timeline preview and the transport route names read them.
+   */
+  departure_airport_id: string;
+  arrival_airport_id: string;
+  airline_id: string;
+  departure_airport: string;
+  airline: string;
+  departure_time: string;
+  arrival_airport: string;
+  arrival_time: string;
+  /** Departure date (YYYY-MM-DD); empty means the trip start/end date. */
+  flight_date?: string;
+}
+
 export interface TripAccommodation {
   id: string;
   trip_id: string;
