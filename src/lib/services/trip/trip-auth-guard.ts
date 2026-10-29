@@ -65,25 +65,23 @@ async function verifyBearerToken(token: string): Promise<CallerSession | null> {
   return { authUserId: user.id, userClient };
 }
 
-async function fetchDbUser(authUserId: string) {
-  const { data, error } = await getSupabaseAdmin()
-    .from('users')
-    .select('id, role, organization_id')
-    .eq('auth_user_id', authUserId)
-    .single();
-  if (error || !data) {
-    return null;
-  }
-  return data;
-}
-
 const ORGANIZER_REQUIRED: AuthGuardResult = {
   user: null,
   error: 'Unauthorized - Organizer access required',
   status: HTTP_FORBIDDEN,
 };
 
-export async function guardOrganizer(authHeader: string | null): Promise<AuthGuardResult> {
+/**
+ * Bearer-token organizer guard. `organizationId` is the organisation the
+ * request acts in: a multi-org account (one `users` row per org) is resolved
+ * to its row in that org (UC-PLAT-004). Without a matching row the caller's
+ * first organizer row is returned, so the caller's own org check still
+ * refuses a foreign org with 403.
+ */
+export async function guardOrganizer(
+  authHeader: string | null,
+  organizationId?: string,
+): Promise<AuthGuardResult> {
   const token = extractBearerToken(authHeader);
   if (!token) {
     return { user: null, error: 'Unauthorized - No authorization token found', status: 401 };
@@ -98,7 +96,7 @@ export async function guardOrganizer(authHeader: string | null): Promise<AuthGua
   if (context.kind !== 'organizer') {
     return guardAdminOrganizer(session.authUserId, context);
   }
-  return guardDbOrganizer(session.authUserId);
+  return guardDbOrganizer(session.authUserId, organizationId);
 }
 
 /** An admin passes only with a grant, as an organizer of the granted org. */
@@ -110,14 +108,18 @@ function guardAdminOrganizer(authUserId: string, context: AdminActingContext): A
   return { user, error: null, status: 200 };
 }
 
-async function guardDbOrganizer(authUserId: string): Promise<AuthGuardResult> {
-  const dbUser = await fetchDbUser(authUserId);
-  if (!dbUser) {
+async function guardDbOrganizer(
+  authUserId: string,
+  organizationId?: string,
+): Promise<AuthGuardResult> {
+  const rows = await fetchAllDbUserRows(authUserId);
+  if (rows.length === 0) {
     return { user: null, error: 'Unauthorized - User not found in database', status: 401 };
   }
 
+  const dbUser = pickOrganizerRow(rows, organizationId);
   const hasPlatformAccess = await isAccountAllowedOnPlatform(authUserId);
-  if (!hasPlatformAccess || !canActAsOrganizer(dbUser.role)) {
+  if (!dbUser || !hasPlatformAccess) {
     return ORGANIZER_REQUIRED;
   }
 
@@ -188,6 +190,14 @@ async function fetchAllDbUserRows(authUserId: string): Promise<DbUserRow[]> {
     return [];
   }
   return data;
+}
+
+// Prefer the organizer row of the organisation the request acts in; fall back
+// to the first organizer row so callers keep their own cross-org refusal.
+function pickOrganizerRow(rows: DbUserRow[], organizationId?: string): DbUserRow | undefined {
+  const organizerRows = rows.filter((row) => canActAsOrganizer(row.role));
+  const requestedRow = organizerRows.find((row) => row.organization_id === organizationId);
+  return requestedRow ?? organizerRows[0];
 }
 
 // The platform access policy looks at every role the account holds, across

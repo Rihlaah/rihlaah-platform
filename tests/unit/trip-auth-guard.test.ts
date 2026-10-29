@@ -443,6 +443,59 @@ describe('guardOrganizer (bearer token)', () => {
 
     expect(result.status).toBe(401);
   });
+
+  it('answers 401 when the account has no users row', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+
+    const result = await guardOrganizer(BEARER, ORG_A);
+
+    expect(result.status).toBe(401);
+    expect(result.user).toBeNull();
+  });
+});
+
+// UC-PLAT-004: one auth user, one `users` row per organisation.
+describe('guardOrganizer for an organizer in two organisations', () => {
+  const BEARER = 'Bearer test-token';
+
+  beforeEach(() => {
+    userRows = [
+      { id: 'row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      { id: 'row-b', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+    ];
+  });
+
+  it('resolves the row of the chosen organisation', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+
+    const result = await guardOrganizer(BEARER, ORG_B);
+
+    expect(result.status).toBe(200);
+    expect(result.user?.dbUserId).toBe('row-b');
+    expect(result.user?.organizationId).toBe(ORG_B);
+  });
+
+  it('never resolves a foreign organisation, so the org check refuses it', async () => {
+    const { guardOrganizer, isOrganizerFromDifferentOrg } =
+      await import('@/lib/services/trip/trip-auth-guard');
+    const FOREIGN_ORG = '00000000-0000-0000-0000-0000000000cc';
+
+    const result = await guardOrganizer(BEARER, FOREIGN_ORG);
+
+    expect(result.user?.organizationId).not.toBe(FOREIGN_ORG);
+    expect(
+      isOrganizerFromDifferentOrg(result.user!.role, result.user!.organizationId, FOREIGN_ORG),
+    ).toBe(true);
+  });
+
+  it('skips a non-organizer row in the chosen organisation', async () => {
+    const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
+    userRows[1] = { ...userRows[1], role: ['pilgrim'] };
+
+    const result = await guardOrganizer(BEARER, ORG_B);
+
+    expect(result.user?.organizationId).toBe(ORG_A);
+  });
 });
 
 // Card #281: an admin acts as organizer of exactly the org its grant covers.

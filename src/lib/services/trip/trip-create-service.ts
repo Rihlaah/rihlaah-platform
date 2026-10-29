@@ -220,7 +220,7 @@ export async function createTrip(params: {
 }): Promise<CreateTripResult> {
   const { authHeader, organizationId, formData } = params;
 
-  const authResult = await guardOrganizer(authHeader);
+  const authResult = await guardOrganizer(authHeader, organizationId);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }

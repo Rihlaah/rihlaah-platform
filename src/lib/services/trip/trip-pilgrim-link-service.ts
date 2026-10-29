@@ -237,12 +237,12 @@ export async function addPilgrimToTrip(params: {
 }): Promise<AddPilgrimResult> {
   const { authHeader, tripId, pilgrimId, roomTypeBooked } = params;
 
-  const authResult = await guardOrganizer(authHeader);
+  const tripOrganizationId = await fetchTripOrganization(tripId);
+  const authResult = await guardOrganizer(authHeader, tripOrganizationId ?? undefined);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }
 
-  const tripOrganizationId = await fetchTripOrganization(tripId);
   if (!tripOrganizationId) {
     return { notFoundError: 'Reis niet gevonden' };
   }

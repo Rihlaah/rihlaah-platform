@@ -411,6 +411,15 @@ describe('trip creator columns (card #511)', () => {
     expect(insert?.payload?.created_on_behalf_by_admin).toBe(true);
   });
 
+  it('resolves the caller in the organisation the trip is created for (UC-PLAT-004)', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+
+    await create();
+
+    expect(guardOrganizerMock).toHaveBeenCalledWith('Bearer test-token', ORG_ID);
+  });
+
   it('flags a normal organizer trip as not created on behalf of an admin', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
     responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
