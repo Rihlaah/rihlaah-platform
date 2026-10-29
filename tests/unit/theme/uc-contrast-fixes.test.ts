@@ -67,3 +67,15 @@ describe('UC-PLAT-246: booking detail page and cancel modal', () => {
     expect(bookingPage.match(/scrollRegionLabel="/g)).toHaveLength(3);
   });
 });
+
+describe('UC-PLAT-247: mijn organisatie yellow text', () => {
+  const page = source('src/app/dashboard/organisator/mijn-organisatie/page.tsx');
+
+  it('renders no yellow-400 text (1.6:1 on white)', () => {
+    expect(page).not.toMatch(/(^|[\s'"`])text-yellow-400([\s'"`]|$)/m);
+  });
+
+  it('keeps the yellow-400 border on the outlined button with yellow-700 text', () => {
+    expect(hasClassList(page, ['border-yellow-400', 'bg-white', 'text-yellow-700'])).toBe(true);
+  });
+});
