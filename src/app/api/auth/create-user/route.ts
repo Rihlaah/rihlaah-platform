@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
-import { rateLimit } from '@/lib/helpers/rate-limit';
+import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createAuthUser } from '@/lib/services/auth/auth-user-service';
 import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -11,15 +11,32 @@ import { createUserSchema } from '@/lib/validations';
 import type { NextRequest } from 'next/server';
 
 const DEFAULT_PASSWORD = 'TempPassword123!';
+const CREATE_USER_LIMIT = 10;
+const CREATE_USER_WINDOW_SECONDS = 15 * 60;
+
+function extractClientIp(request: NextRequest): string {
+  return request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+}
+
+// UC-PLAT-011: one counter shared by every server instance (Postgres), not a
+// per-instance Map that a second Vercel instance never sees.
+async function refuseWhenRateLimited(request: NextRequest): Promise<NextResponse | null> {
+  const decision = await consumeSharedRateLimit({
+    bucket: 'create-user',
+    clientIp: extractClientIp(request),
+    limit: CREATE_USER_LIMIT,
+    windowSeconds: CREATE_USER_WINDOW_SECONDS,
+  });
+  return decision.allowed ? null : rateLimitedResponse(decision.retryAfterSeconds);
+}
 
 export async function POST(request: NextRequest) {
   try {
     await assertOrganizerSession();
 
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
-    const { success: allowed } = rateLimit(`create-user:${ip}`, 10, 15 * 60 * 1000);
-    if (!allowed) {
-      return apiError(API_ERRORS.RATE_LIMITED, 429);
+    const rateLimited = await refuseWhenRateLimited(request);
+    if (rateLimited) {
+      return rateLimited;
     }
 
     const body = await request.json();
