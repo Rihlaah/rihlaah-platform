@@ -401,7 +401,7 @@ function SectionHeader({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
+            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-700 transition-colors hover:bg-yellow-50"
           >
             Annuleer
           </button>
