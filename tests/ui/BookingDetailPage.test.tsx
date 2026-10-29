@@ -227,3 +227,18 @@ describe('Card #242: booking detail page renders the discount-code product line'
     expect(screen.queryByText(/Korting/)).not.toBeInTheDocument();
   });
 });
+
+// UC-PLAT-246: at 390 px the three "Beheer" buttons sat in one non-wrapping
+// row (~480 px), widening the whole document to 520 px behind the cancel modal.
+describe('UC-PLAT-246: booking detail Beheer actions fit a 390 px viewport', () => {
+  it('lets the Beheer action buttons wrap onto a new line', async () => {
+    renderPage();
+
+    const cancelButton = await screen.findByRole('button', { name: 'Boeking annuleren' });
+    const actionRow = cancelButton.parentElement!;
+    expect(actionRow).toHaveClass('flex', 'flex-wrap', 'gap-3');
+    expect(
+      within(actionRow).getByRole('button', { name: 'Stuur betalingsherinnering' }),
+    ).toBeInTheDocument();
+  });
+});

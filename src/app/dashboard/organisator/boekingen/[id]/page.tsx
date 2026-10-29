@@ -1422,7 +1422,7 @@ function BeheerCard({
           {resendMessage.text}
         </div>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <ResendEmailButton
           isResendingEmail={isResendingEmail}
           completionToken={completionToken}
