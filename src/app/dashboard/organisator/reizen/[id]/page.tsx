@@ -4115,7 +4115,7 @@ function TripDetailContent() {
                                       );
                                     }}
                                     disabled={removingPilgrim === pilgrim.id}
-                                    className="rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     {removingPilgrim === pilgrim.id
                                       ? 'Verwijderen...'

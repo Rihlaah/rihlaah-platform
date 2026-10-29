@@ -36,7 +36,7 @@ function paginationButtonClass(disabled: boolean): string {
   return `rounded-lg px-4 py-2 font-medium transition-colors ${
     disabled
       ? 'cursor-not-allowed bg-gray-200 text-gray-400'
-      : 'bg-yellow-400 text-white hover:bg-yellow-500'
+      : 'bg-yellow-400 text-on-brand hover:bg-yellow-500'
   }`;
 }
 
@@ -269,7 +269,7 @@ export default function PelgrimsPage() {
             <button
               type="button"
               onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
-              className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
+              className="text-on-brand rounded-lg bg-yellow-400 px-6 py-2 font-medium transition-colors hover:bg-yellow-500"
             >
               Nieuwe pelgrim toevoegen
             </button>
