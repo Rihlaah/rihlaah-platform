@@ -367,12 +367,26 @@ function calculateTripDays(start_date: string, end_date: string): number {
   return Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
+// A segment without its own date departs on the trip's start (heen) or end
+// (terug) date: the same default the date input shows.
+function defaultFlightDate(
+  tripDates: Pick<TripFormData, 'start_date' | 'end_date'>,
+  direction: 'heen' | 'terug',
+): string {
+  return direction === 'heen' ? tripDates.start_date : tripDates.end_date;
+}
+
+interface FlightPayloadPosition {
+  direction: 'heen' | 'terug';
+  legIndex: number;
+  fallbackDate: string;
+}
+
 // The airport/airline text columns are never sent: a database trigger derives
 // them from the reference ids. An unselected id is omitted rather than nulled.
 function buildFlightPayload(
   segment: FlightSegmentData,
-  direction: 'heen' | 'terug',
-  legIndex: number,
+  { direction, legIndex, fallbackDate }: FlightPayloadPosition,
 ): TripFlightWritePayload {
   return {
     flight_type: direction,
@@ -381,6 +395,7 @@ function buildFlightPayload(
     flight_number: segment.flight_number,
     departure_time: segment.departure_time,
     arrival_time: segment.arrival_time,
+    departure_date: segment.flight_date || fallbackDate,
     ...nonEmptyFlightReferenceIds(segment),
   };
 }
@@ -1404,7 +1419,7 @@ export default function NieuweReisPage() {
       return;
     }
 
-    const fallbackDate = type === 'heen' ? formData.start_date : formData.end_date;
+    const fallbackDate = defaultFlightDate(formData, type);
     const actualDate = convertDateToYYYYMMDD(flightData.flight_date || fallbackDate);
 
     if (!flightData.flight_number || !actualDate) {
@@ -1533,14 +1548,28 @@ export default function NieuweReisPage() {
       if (isFlightSegmentEmpty(segment)) {
         continue;
       }
-      await tripService.createFlight(tripId, buildFlightPayload(segment, 'heen', legIndex));
+      await tripService.createFlight(
+        tripId,
+        buildFlightPayload(segment, {
+          direction: 'heen',
+          legIndex,
+          fallbackDate: defaultFlightDate(formData, 'heen'),
+        }),
+      );
     }
     for (let legIndex = 0; legIndex < formData.terugvlucht.length; legIndex++) {
       const segment = formData.terugvlucht[legIndex];
       if (isFlightSegmentEmpty(segment)) {
         continue;
       }
-      await tripService.createFlight(tripId, buildFlightPayload(segment, 'terug', legIndex));
+      await tripService.createFlight(
+        tripId,
+        buildFlightPayload(segment, {
+          direction: 'terug',
+          legIndex,
+          fallbackDate: defaultFlightDate(formData, 'terug'),
+        }),
+      );
     }
   };
 
@@ -1824,7 +1853,7 @@ export default function NieuweReisPage() {
     type: 'heen' | 'terug',
   ) {
     const flightList = type === 'heen' ? formData.heenvlucht : formData.terugvlucht;
-    const defaultDate = type === 'heen' ? formData.start_date : formData.end_date;
+    const defaultDate = defaultFlightDate(formData, type);
     const singleFlightLabel = type === 'heen' ? 'Heenvlucht' : 'Terugvlucht';
     const labelTitle = flightList.length > 1 ? `Vlucht ${index + 1}` : singleFlightLabel;
     const airportPlaceholder = isLoadingAirports ? 'Laden…' : 'Selecteer luchthaven';

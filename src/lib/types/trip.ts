@@ -62,6 +62,8 @@ export interface TripFlight {
   /** Derived by a database trigger from `arrival_airport_id`; read-only. */
   arrival_airport: string;
   arrival_time: string;
+  /** Calendar date (YYYY-MM-DD) this segment departs; set per segment. */
+  departure_date: string;
   created_at: string;
   updated_at: string;
   /**
@@ -89,6 +91,8 @@ export interface TripFlightWritePayload {
   flight_number: string;
   departure_time: string;
   arrival_time: string;
+  /** Calendar date (YYYY-MM-DD) this segment departs. */
+  departure_date: string;
   departure_airport_id?: string;
   arrival_airport_id?: string;
   airline_id?: string;
