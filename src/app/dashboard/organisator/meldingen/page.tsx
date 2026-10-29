@@ -416,7 +416,7 @@ function MeldingenContent() {
                 onClick={() => setActiveTab('actueel')}
                 className={`border-b-2 px-1 py-4 text-base font-medium ${
                   activeTab === 'actueel'
-                    ? 'border-yellow-500 text-yellow-600'
+                    ? 'text-brand-text border-yellow-500'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                 }`}
               >
@@ -427,7 +427,7 @@ function MeldingenContent() {
                 onClick={() => setActiveTab('historie')}
                 className={`border-b-2 px-1 py-4 text-base font-medium ${
                   activeTab === 'historie'
-                    ? 'border-yellow-500 text-yellow-600'
+                    ? 'text-brand-text border-yellow-500'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                 }`}
               >
@@ -457,7 +457,7 @@ function MeldingenContent() {
                   }}
                   className={`rounded-lg px-4 py-2 text-base font-medium transition-colors ${
                     isSelected
-                      ? 'bg-yellow-500 text-white'
+                      ? 'text-on-brand bg-yellow-500'
                       : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                   }`}
                 >
