@@ -193,7 +193,7 @@ function formatCurrency(amount: number | null | undefined): string {
 function getPaymentStatusColor(status: string): string {
   switch (status) {
     case 'paid':
-      return 'text-green-600';
+      return 'text-green-700';
     case 'deposit_paid':
       return 'text-orange-600';
     case 'unpaid':
@@ -383,7 +383,12 @@ function ProductsCard({ booking }: ProductsCardProps) {
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
       <SectionTitle title="Producten" className="mb-4" />
-      <DashboardTable columns={columns} data={productData} showActionColumn={false} />
+      <DashboardTable
+        columns={columns}
+        data={productData}
+        showActionColumn={false}
+        scrollRegionLabel="Producten"
+      />
     </div>
   );
 }
@@ -564,7 +569,12 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
       <PaymentSummaryBlock booking={booking} />
 
       {booking.payments && booking.payments.length > 0 ? (
-        <DashboardTable columns={columns} data={booking.payments} showActionColumn={false} />
+        <DashboardTable
+          columns={columns}
+          data={booking.payments}
+          showActionColumn={false}
+          scrollRegionLabel="Betalingen"
+        />
       ) : (
         <div className="py-4 text-center text-base text-gray-500">Geen betalingen gevonden</div>
       )}
@@ -605,6 +615,7 @@ function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
         <DashboardTable
           columns={columns}
           data={pilgrims}
+          scrollRegionLabel="Pelgrims"
           onRowClick={(pilgrim) => {
             if (pilgrim.pilgrim_id) {
               onPilgrimClick(pilgrim.pilgrim_id);

@@ -110,7 +110,7 @@ function CancelSuccessContent({
       <div className="text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
           <svg
-            className="h-8 w-8 text-green-600"
+            className="h-8 w-8 text-green-700"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -384,7 +384,7 @@ function FormActions({
   onSubmit: () => void;
 }) {
   return (
-    <div className="flex justify-end space-x-4 pt-4">
+    <div className="flex flex-wrap justify-end gap-4 pt-4">
       <button
         type="button"
         onClick={onClose}

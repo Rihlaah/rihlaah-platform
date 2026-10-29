@@ -50,3 +50,20 @@ describe('UC-PLAT-331: pilgrim list buttons and trip page remove buttons', () =>
     expect(hasClassList(tripPage, ['border-red-500', 'py-1.5', 'text-red-700'])).toBe(true);
   });
 });
+
+describe('UC-PLAT-246: booking detail page and cancel modal', () => {
+  const bookingPage = source('src/app/dashboard/organisator/boekingen/[id]/page.tsx');
+  const cancelModal = source('src/components/modals/CancelBookingModal.tsx');
+
+  it('renders the paid status in green-700', () => {
+    expect(bookingPage).toMatch(/case 'paid':\s+return 'text-green-700';/);
+  });
+
+  it('uses no green-600 in the cancel modal', () => {
+    expect(cancelModal).not.toContain('text-green-600');
+  });
+
+  it('labels every booking detail table as a scroll region', () => {
+    expect(bookingPage.match(/scrollRegionLabel="/g)).toHaveLength(3);
+  });
+});

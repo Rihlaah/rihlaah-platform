@@ -22,6 +22,8 @@ interface DashboardTableProps<T> {
   loading?: boolean;
   getRowId?: (item: T) => string | number;
   showActionColumn?: boolean;
+  /** Names the horizontally scrollable region so keyboard users can reach and scroll it. */
+  scrollRegionLabel?: string;
 }
 
 const STICKY_ACTION_TH =
@@ -278,6 +280,10 @@ function TableContent<T extends Record<string, any>>({
   );
 }
 
+function scrollRegionProps(label?: string) {
+  return label ? { tabIndex: 0, role: 'region', 'aria-label': label } : {};
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function DashboardTable<T extends Record<string, any>>({
   data,
@@ -289,6 +295,7 @@ export default function DashboardTable<T extends Record<string, any>>({
   loading = false,
   getRowId = (item: T) => item.id || JSON.stringify(item),
   showActionColumn = true,
+  scrollRegionLabel,
 }: DashboardTableProps<T>) {
   if (loading) {
     return (
@@ -302,7 +309,7 @@ export default function DashboardTable<T extends Record<string, any>>({
 
   return (
     <div className="overflow-hidden rounded-lg bg-white shadow">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" {...scrollRegionProps(scrollRegionLabel)}>
         <TableContent
           data={data}
           columns={columns}
