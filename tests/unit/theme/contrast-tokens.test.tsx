@@ -33,14 +33,15 @@ describe('WCAG AA colour tokens (card #317)', () => {
     },
   );
 
-  it.each(['--color-brand-text', '--color-title'])(
-    'defines %s as the admin brand brown #a65f00',
-    (token) => {
-      expect(GLOBALS_CSS).toContain(`${token}: #a65f00;`);
-    },
-  );
+  it('defines --color-brand-text as the admin brand brown #a65f00', () => {
+    expect(GLOBALS_CSS).toContain('--color-brand-text: #a65f00;');
+  });
 
-  it('renders page titles with the accessible title token, not the raw brand yellow', () => {
+  it('defines --color-title as the brand yellow #f4b201 (product decision, PR #769)', () => {
+    expect(GLOBALS_CSS).toContain('--color-title: #f4b201;');
+  });
+
+  it('renders page titles through the title token, not a hard-coded colour', () => {
     render(<PageTitle title="Dashboard" />);
 
     const heading = screen.getByRole('heading', { name: 'Dashboard' });
