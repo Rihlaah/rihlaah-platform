@@ -280,7 +280,7 @@ function TableContent<T extends Record<string, any>>({
   );
 }
 
-function scrollRegionProps(label?: string) {
+export function scrollRegionProps(label?: string) {
   return label ? { tabIndex: 0, role: 'region', 'aria-label': label } : {};
 }
 
