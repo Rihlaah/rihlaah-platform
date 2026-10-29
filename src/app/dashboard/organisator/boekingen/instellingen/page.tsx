@@ -14,6 +14,7 @@ import {
 import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
 import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
+import ScrollRegion from '@/components/dashboard/ScrollRegion';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -400,7 +401,7 @@ function SectionHeader({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
+            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-700 transition-colors hover:bg-yellow-50"
           >
             Annuleer
           </button>
@@ -461,7 +462,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Personen">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -497,7 +498,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -524,7 +525,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
     });
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Personen">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -555,7 +556,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -590,7 +591,7 @@ function RoomsEditTable({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Standaard kamerteksten">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -693,7 +694,7 @@ function RoomsEditTable({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -712,7 +713,7 @@ interface RoomsReadTableProps {
 
 function RoomsReadTable({ rooms }: RoomsReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Standaard kamerteksten">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -755,7 +756,7 @@ function RoomsReadTable({ rooms }: RoomsReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -898,7 +899,7 @@ function ExtrasEditTable({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Extra's">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -938,7 +939,7 @@ function ExtrasEditTable({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -957,7 +958,7 @@ interface ExtrasReadTableProps {
 
 function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Extra's">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -1004,7 +1005,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -1031,7 +1032,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Veelgestelde vragen">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -1089,7 +1090,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -1108,7 +1109,7 @@ interface FaqReadTableProps {
 
 function FaqReadTable({ faqs }: FaqReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Veelgestelde vragen">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -1135,7 +1136,7 @@ function FaqReadTable({ faqs }: FaqReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
