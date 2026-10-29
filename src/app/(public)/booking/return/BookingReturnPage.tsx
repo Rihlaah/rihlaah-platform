@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { fetchPaymentStatus } from '@/lib/services/payment/payment-status-client';
-import { resolveReturnDecision } from '@/lib/services/payment/return-decision';
+import { resolveReturnDecision, returnPollerTargets } from '@/lib/services/payment/return-decision';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
@@ -30,7 +30,8 @@ import {
 // Processor-neutral landing page after an online payment (card #309). Mollie
 // sends the customer here for every outcome, so the page asks the backend
 // payment-status function (which pulls from Mollie when the webhook is late)
-// and forwards to the success or cancel page — or waits while it is pending.
+// and forwards to the success or cancel page — or waits while it is pending
+// and, if it is still open after polling, offers the booking status link.
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -182,10 +183,7 @@ function ProcessingView({ context, params, targets }: ProcessingViewProps) {
           <ReturnPoller
             paymentId={params.paymentId}
             bookingId={params.bookingId}
-            paidUrl={targets.successUrl}
-            failedUrl={targets.cancelUrl}
-            fallbackUrl={targets.successUrl}
-            exhaustedUrl={targets.cancelUrl}
+            {...returnPollerTargets(targets)}
             contact={{ email: organization.email, phone: organization.phone }}
           />
         </div>

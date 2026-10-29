@@ -34,11 +34,19 @@ vi.mock('@/components/public/PublicPageLayout', () => ({
   default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/components/public/ReturnPoller', () => ({
-  default: (props: { paidUrl: string; failedUrl: string; paymentId?: string }) => (
+  default: (props: {
+    paidUrl: string;
+    failedUrl: string;
+    fallbackUrl: string;
+    exhaustedUrl?: string;
+    paymentId?: string;
+  }) => (
     <div
       data-testid="return-poller"
       data-paid={props.paidUrl}
       data-failed={props.failedUrl}
+      data-fallback={props.fallbackUrl}
+      data-exhausted={props.exhaustedUrl ?? ''}
       data-payment={props.paymentId ?? ''}
     />
   ),
@@ -169,6 +177,18 @@ describe('BookingReturnPage', () => {
     );
     expect(poller).toHaveAttribute('data-payment', PAYMENT_ID);
     expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a payment still open after polling on the status link, not the retry page (UC-PLAT-135)', async () => {
+    fetchPaymentStatusMock.mockResolvedValue(statusOf('initiated'));
+    await renderPage({ booking_id: BOOKING_ID, payment_id: PAYMENT_ID });
+
+    const poller = screen.getByTestId('return-poller');
+    expect(poller).toHaveAttribute(
+      'data-fallback',
+      `/booking/success?booking_id=${BOOKING_ID}&payment_id=${PAYMENT_ID}`,
+    );
+    expect(poller).toHaveAttribute('data-exhausted', '');
   });
 
   it('renders the processing page when payment-status is unavailable', async () => {
