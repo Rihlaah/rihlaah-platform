@@ -1847,6 +1847,7 @@ function TripDetailContent() {
         flight_number: flight.flight_number,
         departure_time: flight.departure_time,
         arrival_time: flight.arrival_time,
+        departure_date: flight.departure_date,
         departure_airport_id: flight.departure_airport_id ?? '',
         arrival_airport_id: flight.arrival_airport_id ?? '',
         airline_id: flight.airline_id ?? '',
@@ -2054,6 +2055,7 @@ function TripDetailContent() {
         flight_number: flight.flight_number,
         departure_time: flight.departure_time,
         arrival_time: flight.arrival_time,
+        departure_date: flight.departure_date || undefined,
         ...nonEmptyFlightReferenceIds(flight),
       });
     }
@@ -2168,6 +2170,7 @@ function TripDetailContent() {
         flight_number: editingFlight.flight_number,
         departure_time: editingFlight.departure_time,
         arrival_time: editingFlight.arrival_time,
+        departure_date: editingFlight.departure_date || undefined,
         ...nonEmptyFlightReferenceIds({
           departure_airport_id: editingFlight.departure_airport_id,
           arrival_airport_id: editingFlight.arrival_airport_id,
@@ -6984,7 +6987,18 @@ function TripDetailContent() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="mb-1 block text-base font-medium text-gray-700">Datum</label>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
+                  value={editingFlight.departure_date ?? ''}
+                  onChange={(e) =>
+                    setEditingFlight({ ...editingFlight, departure_date: e.target.value })
+                  }
+                />
+              </div>
               <div>
                 <label className="mb-1 block text-base font-medium text-gray-700">
                   Vertrektijd
