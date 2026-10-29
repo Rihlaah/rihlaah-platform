@@ -302,7 +302,6 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     city: cleanString(pilgrimFormData.city),
     passport_number: cleanString(pilgrimFormData.passportNumber),
     passport_expiry_date: cleanString(pilgrimFormData.passportExpiry),
-    visa_status: null,
     medical_conditions: cleanArray(pilgrimFormData.medicalCondition),
     wheelchair_usage: pilgrimFormData.wheelchair,
     preferred_roomtype: cleanString(pilgrimFormData.assignedRoom),
