@@ -43,6 +43,7 @@ import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
@@ -671,18 +672,6 @@ function TripDetailContent() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-  };
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < getTotalPages()) {
-      setCurrentPage(currentPage + 1);
-    }
   };
 
   // Reset to first page when sorting changes
@@ -4149,42 +4138,11 @@ function TripDetailContent() {
 
                             {/* Pagination */}
                             {getTotalPages() > 1 && (
-                              <div className="mt-6 flex items-center justify-center space-x-2">
-                                {/* Previous button */}
-                                <button
-                                  onClick={handlePreviousPage}
-                                  disabled={currentPage === 1}
-                                  className="rounded-md border border-gray-300 bg-white px-3 py-2 text-lg font-medium text-gray-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  Vorige
-                                </button>
-
-                                {/* Page numbers */}
-                                {Array.from({ length: getTotalPages() }, (_, i) => i + 1).map(
-                                  (page) => (
-                                    <button
-                                      key={page}
-                                      onClick={() => handlePageChange(page)}
-                                      className={`rounded-md px-3 py-2 text-lg font-medium ${
-                                        currentPage === page
-                                          ? 'bg-yellow-400 text-gray-800'
-                                          : 'border border-gray-300 bg-white text-gray-500 hover:bg-gray-50'
-                                      }`}
-                                    >
-                                      {page}
-                                    </button>
-                                  ),
-                                )}
-
-                                {/* Next button */}
-                                <button
-                                  onClick={handleNextPage}
-                                  disabled={currentPage === getTotalPages()}
-                                  className="rounded-md border border-gray-300 bg-white px-3 py-2 text-lg font-medium text-gray-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  Volgende
-                                </button>
-                              </div>
+                              <PageNumberPagination
+                                currentPage={currentPage}
+                                totalPages={getTotalPages()}
+                                onPageChange={handlePageChange}
+                              />
                             )}
                           </>
                         );
