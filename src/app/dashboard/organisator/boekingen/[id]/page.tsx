@@ -403,16 +403,16 @@ function PaymentSummaryBlock({ booking }: PaymentSummaryBlockProps) {
   const outstandingAmount = computeOutstandingAmount(booking);
 
   return (
-    <div className="mx-auto mb-8 flex w-fit items-center justify-center gap-20 rounded-lg bg-[#fcf0d3] p-8">
-      <div className="text-center">
+    <div className="mx-auto mb-8 flex w-full max-w-full flex-wrap items-center justify-center gap-6 rounded-lg bg-[#fcf0d3] p-4 sm:w-fit sm:gap-20 sm:p-8">
+      <div className="min-w-0 text-center">
         <div className="mb-1 text-base font-bold text-gray-700">Totaal te betalen</div>
         <div className="text-base text-gray-900">{formatCurrency(totalAmount)}</div>
       </div>
-      <div className="text-center">
+      <div className="min-w-0 text-center">
         <div className="mb-1 text-base font-bold text-gray-700">Betaald</div>
         <div className="text-base text-gray-900">{formatCurrency(paidAmount)}</div>
       </div>
-      <div className="text-center">
+      <div className="min-w-0 text-center">
         <div className="mb-1 text-base font-bold text-gray-700">Openstaand</div>
         <div className={`text-base ${outstandingAmount > 0 ? 'text-red-600' : 'text-gray-900'}`}>
           {formatCurrency(outstandingAmount)}
