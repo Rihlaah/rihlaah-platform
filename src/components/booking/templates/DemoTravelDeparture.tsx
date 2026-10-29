@@ -5,6 +5,7 @@ import { AankomstIcon, GoldPlanePill, SectionHeading, VertrekIcon } from './Demo
 
 export interface TemplateFlightItem {
   flight_type?: string;
+  departure_date?: string | null;
   flight_date?: string;
   departure_time?: string;
   arrival_time?: string;
@@ -269,8 +270,8 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
 
 // Bottom-zone grid: the two legs side by side on >=sm, separated by a
 // vertical hairline; stacked with no divider on mobile. Each leg's date is
-// the same trip-level date already shown above (outbound -> startDate,
-// return -> endDate).
+// its first segment's own departure date, falling back to the trip-level
+// date shown above (outbound -> startDate, return -> endDate).
 function FlightLegsGrid({
   flights,
   startDate,
@@ -288,9 +289,9 @@ function FlightLegsGrid({
   }
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_1px_1fr] sm:items-stretch">
-      <FlightLegCard legs={outboundLegs} legDate={startDate} />
+      <FlightLegCard legs={outboundLegs} legDate={outboundLegs[0]?.departure_date || startDate} />
       <div className="hidden sm:block" style={{ backgroundColor: DT_COLORS.hairline }} />
-      <FlightLegCard legs={returnLegs} legDate={endDate} />
+      <FlightLegCard legs={returnLegs} legDate={returnLegs[0]?.departure_date || endDate} />
     </div>
   );
 }

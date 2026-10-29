@@ -24,6 +24,7 @@ interface FaqItem {
 
 interface FlightItem {
   flight_type?: string;
+  departure_date?: string | null;
   flight_date?: string;
 }
 
