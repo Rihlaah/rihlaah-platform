@@ -56,7 +56,6 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
-import TripCodeLabel from '@/components/organizer/TripCodeLabel';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
@@ -3560,7 +3559,6 @@ function TripDetailContent() {
                 )}
               </div>
 
-              <TripCodeLabel tripCode={trip.trip_code} />
               <TripCreatedByLabel
                 createdOnBehalfByAdmin={trip.created_on_behalf_by_admin}
                 organizationId={trip.organization_id}
