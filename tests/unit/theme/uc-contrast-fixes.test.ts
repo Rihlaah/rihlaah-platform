@@ -35,3 +35,18 @@ describe('UC-PLAT-668: meldingen tabs and category filters', () => {
     expect(hasClassList(page, ['bg-yellow-500', 'text-on-brand'])).toBe(true);
   });
 });
+
+describe('UC-PLAT-331: pilgrim list buttons and trip page remove buttons', () => {
+  const pilgrimList = source('src/app/dashboard/organisator/pelgrims/page.tsx');
+  const tripPage = source('src/app/dashboard/organisator/reizen/[id]/page.tsx');
+
+  it('renders the yellow pilgrim list buttons with dark text', () => {
+    expect(hasClassList(pilgrimList, ['bg-yellow-400', 'text-white'])).toBe(false);
+    expect(hasClassList(pilgrimList, ['bg-yellow-400', 'text-on-brand'])).toBe(true);
+  });
+
+  it('renders the "Verwijder" pilgrim buttons in red-700 text', () => {
+    expect(hasClassList(tripPage, ['border-red-500', 'py-1.5', 'text-red-500'])).toBe(false);
+    expect(hasClassList(tripPage, ['border-red-500', 'py-1.5', 'text-red-700'])).toBe(true);
+  });
+});
