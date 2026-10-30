@@ -19,6 +19,11 @@ vi.mock('@/components/booking/templates/DemoTravelCancelPage', () => ({
     return null;
   },
 }));
+vi.mock('@/components/booking/templates/DemoTravelNotFound', () => ({
+  default: function DemoTravelNotFoundMock() {
+    return null;
+  },
+}));
 
 // The demotravel.nl template's pages (they load next/font/google fonts).
 vi.mock('@/components/booking/templates-demo-travels/DemoTravelsBookingPage', () => ({
@@ -37,8 +42,14 @@ vi.mock('@/components/booking/templates-demo-travels/DemoTravelsCancelPage', () 
   },
 }));
 
-const { resolveCustomTemplate, resolveCustomSuccessTemplate, resolveCustomCancelTemplate } =
-  await import('@/components/booking/templates/TemplateRegistry');
+const {
+  resolveCustomTemplate,
+  resolveCustomSuccessTemplate,
+  resolveCustomCancelTemplate,
+  resolveCustomNotFoundTemplate,
+} = await import('@/components/booking/templates/TemplateRegistry');
+const { default: DemoTravelNotFound } =
+  await import('@/components/booking/templates/DemoTravelNotFound');
 const { default: DemoTravelBookingPage } =
   await import('@/components/booking/templates/DemoTravelBookingPage');
 const { default: DemoTravelSuccess } =
@@ -149,5 +160,18 @@ describe('demo-travels template registration', () => {
       expect(resolveCustomSuccessTemplate(key)).toBeNull();
       expect(resolveCustomCancelTemplate(key)).toBeNull();
     }
+  });
+});
+
+// Card #558: the booking 404 page's template resolver.
+describe('resolveCustomNotFoundTemplate', () => {
+  it('returns null for a missing, basic or unrecognized key (fail-open)', () => {
+    for (const key of [null, undefined, 'basic', 'some-unknown-template']) {
+      expect(resolveCustomNotFoundTemplate(key)).toBeNull();
+    }
+  });
+
+  it('returns the Celebrity Hajj 404 for the demo-travel key', () => {
+    expect(resolveCustomNotFoundTemplate('demo-travel')).toBe(DemoTravelNotFound);
   });
 });

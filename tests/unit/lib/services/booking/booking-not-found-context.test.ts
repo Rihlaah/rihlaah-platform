@@ -56,4 +56,49 @@ describe('resolveBookingNotFoundBranding', () => {
     expect(result.branding.branding_button_color).toBe('#123456');
     expect(result.branding.branding_logo_url).toContain('/logos/');
   });
+
+  it('carries no checkout template on the neutral page for an unknown organization', async () => {
+    delete tableRows.organizations;
+
+    const result = await resolveBookingNotFoundBranding('unknown-org');
+
+    expect(result.isActiveOrganization).toBe(false);
+    expect(result.checkoutTemplate).toBeNull();
+  });
+
+  it("carries an active organization's checkout template and template org info", async () => {
+    tableRows.organizations = {
+      id: 'org-1',
+      company_name: 'Celebrity Hajj',
+      phone: '0206167899',
+      email: 'info@example.com',
+    };
+    tableRows.organization_booking_settings = {
+      branding_logo_url: 'https://cdn.example.com/logo.png',
+      checkout_template: 'demo-travel',
+    };
+
+    const result = await resolveBookingNotFoundBranding('celebrity-hajj');
+
+    expect(result.isActiveOrganization).toBe(true);
+    expect(result.checkoutTemplate).toBe('demo-travel');
+    expect(result.templateOrg).toEqual({
+      companyName: 'Celebrity Hajj',
+      phone: '0206167899',
+      email: 'info@example.com',
+      website: null,
+      logoUrl: 'https://cdn.example.com/logo.png',
+    });
+    expect(result.branding).not.toHaveProperty('checkout_template');
+  });
+
+  it('is null for an active organization without booking settings', async () => {
+    tableRows.organizations = { id: 'org-1', company_name: 'Umrah Travel' };
+    delete tableRows.organization_booking_settings;
+
+    const result = await resolveBookingNotFoundBranding('umrah-travel');
+
+    expect(result.isActiveOrganization).toBe(true);
+    expect(result.checkoutTemplate).toBeNull();
+  });
 });
