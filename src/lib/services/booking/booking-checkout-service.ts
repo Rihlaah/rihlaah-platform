@@ -7,6 +7,7 @@ import { bookingReturnBaseFor } from '@/lib/utils/booking-domain-utils';
 
 import { BookingNotFoundError, BookingRefusalError } from './booking-errors';
 import { runMollieCheckout, toBookingError } from './booking-mollie-checkout';
+import { assertTripNotDeparted } from './creation/bookability-guard';
 import { runStripeBookingCheckout } from './stripe-session/stripe-booking-checkout';
 
 import type { CheckoutParams, CheckoutResult } from './booking-types';
@@ -23,6 +24,7 @@ interface BookingRecord {
   organization_id: string;
   payment_provider: string | null;
   created_at: string;
+  trip_id: string;
 }
 
 interface OrganizationRecord {
@@ -43,6 +45,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
 
   validateBookingStatus(booking);
   validatePaymentStatus(booking);
+  await assertTripNotDeparted(booking.trip_id);
 
   const organization = await fetchOrganization(booking.organization_id);
   const processor = resolveProcessorForOrganization(organization);
