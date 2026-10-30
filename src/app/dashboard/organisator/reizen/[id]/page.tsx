@@ -14,6 +14,7 @@ import {
   roomTypeCountsService,
   tripService,
 } from '@/lib/database';
+import { buildArchivedTripNameUpdate } from '@/lib/helpers/archived-trip-edits';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import {
   calculateTripStatus,
@@ -1980,34 +1981,17 @@ function TripDetailContent() {
     }
   };
 
+  // Card #562: an archived trip may only be renamed; its dates stay locked.
   const saveArchivedTripBasicInfo = async () => {
     if (!trip) {
       return;
     }
-    const updateData: Record<string, unknown> = {};
-
-    if (editData.start_date !== trip.start_date) {
-      updateData.start_date = editData.start_date;
-    }
-    if (editData.end_date !== trip.end_date) {
-      updateData.end_date = editData.end_date;
-    }
-
-    if (editData.trip_name !== trip.trip_name || editData.city_count !== trip.city_count) {
-      setError('Voor gearchiveerde reizen kunnen alleen start_date en end_date worden gewijzigd');
-      return;
-    }
-
-    if (Object.keys(updateData).length === 0) {
+    const nameUpdate = buildArchivedTripNameUpdate(editData.trip_name, trip.trip_name);
+    if (!nameUpdate) {
       setError('Geen wijzigingen om op te slaan');
       return;
     }
-
-    await tripService.update(trip.id, updateData);
-
-    if ('start_date' in updateData || 'end_date' in updateData) {
-      requestPilgrimReconcile(trip.id);
-    }
+    await tripService.update(trip.id, nameUpdate);
   };
 
   const saveActiveTripBasicInfo = async () => {
