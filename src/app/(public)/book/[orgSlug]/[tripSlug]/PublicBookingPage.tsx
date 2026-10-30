@@ -34,6 +34,7 @@ import {
   type CustomCheckoutTemplateProps,
   resolveCustomTemplate,
 } from '@/components/booking/templates/TemplateRegistry';
+import BookingClosed from '@/components/public/BookingClosed';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import type { OrgAnalyticsConfig } from '@/lib/analytics/org-analytics-mode';
@@ -1010,9 +1011,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     fetchOrgFavicon(organization.id),
   ]);
 
-  // A trip whose booking URL is switched off (or that has departed) also answers with the
-  // not-found page, so it must not advertise its name in the tab — the org-branded
-  // not-found page is titled with the company alone.
+  // A trip whose booking is switched off or that has departed shows the closed page
+  // (card #563); like the not-found page, its tab is titled with the company alone.
   const tripSettings = trip ? await fetchTripSettings(trip.id) : null;
   const isBookable = isBookingPageOpen(tripSettings, trip?.start_date);
 
@@ -1023,6 +1023,33 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // The org's own favicon applies to every page of a known org, including its
   // not-found page (unknown trip or booking switched off).
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
+}
+
+// Card #563: a departed trip, or one whose booking the organizer switched off,
+// shows the org-branded closed page (HTTP 200) instead of the form or the 404.
+function renderClosedPage(input: {
+  trip: TripRecord;
+  organizationName: string;
+  organizationData: OrganizationData | null;
+  orgSettings: OrgSettings | null;
+}): React.ReactElement {
+  const branding = resolveBrandingValues(input.orgSettings);
+  return (
+    <BookingClosed
+      tripName={input.trip.trip_name}
+      organization={{
+        company_name: input.organizationName,
+        email: input.organizationData?.email ?? null,
+        phone: input.organizationData?.phone ?? null,
+      }}
+      branding={{
+        branding_background_color: branding.backgroundColor,
+        branding_header_background_color: branding.headerBackgroundColor,
+        branding_logo_url: branding.logoUrl,
+        branding_button_color: branding.buttonColor,
+      }}
+    />
+  );
 }
 
 function renderPendingBookingNotice(
@@ -1055,10 +1082,14 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     notFound();
   }
 
-  const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
+  if (!isBookingPageOpen(await fetchTripSettings(trip.id), trip.start_date)) {
+    return renderClosedPage({ trip, organizationName, organizationData, orgSettings });
+  }
+
+  const { bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
     await resolveBookingPageData(trip, organization, orgSettings);
 
-  if (!isBookingPageOpen(tripSettings, trip.start_date) || !bookingData) {
+  if (!bookingData) {
     notFound();
   }
 
