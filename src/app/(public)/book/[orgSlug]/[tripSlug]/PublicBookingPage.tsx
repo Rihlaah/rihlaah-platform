@@ -48,9 +48,6 @@ interface PageProps {
     orgSlug: string;
     tripSlug: string;
   }>;
-  searchParams?: Promise<{
-    checkout_template?: string;
-  }>;
 }
 
 interface OrganizationRecord {
@@ -932,14 +929,8 @@ async function renderCustomCheckout(params: {
   bookingConfig: BookingConfigValues;
   bookingViewProps: ReturnType<typeof buildBookingViewProps>;
   resolvedLongInfo: string | null;
-  templateOverride?: string;
 }): Promise<React.ReactElement | null> {
-  // The ?checkout_template= query parameter previews a registered template
-  // without changing the organization's stored setting (styling only — the
-  // rendered data and booking flow are identical).
-  const CustomTemplate = resolveCustomTemplate(
-    params.templateOverride ?? (await fetchCheckoutTemplate(params.organization.id)),
-  );
+  const CustomTemplate = resolveCustomTemplate(await fetchCheckoutTemplate(params.organization.id));
   if (!CustomTemplate) {
     return null;
   }
@@ -1029,9 +1020,8 @@ function renderPendingBookingNotice(
 }
 
 // eslint-disable-next-line max-lines-per-function -- sequential page orchestration
-export default async function PublicBookingPage({ params, searchParams }: PageProps) {
+export default async function PublicBookingPage({ params }: PageProps) {
   const { orgSlug, tripSlug } = await params;
-  const templateOverride = (await searchParams)?.checkout_template;
 
   const organization = await findOrganizationBySlug(orgSlug);
   if (!organization) {
@@ -1081,7 +1071,6 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     bookingConfig,
     bookingViewProps,
     resolvedLongInfo,
-    templateOverride,
   });
 
   const defaultPageContent = (

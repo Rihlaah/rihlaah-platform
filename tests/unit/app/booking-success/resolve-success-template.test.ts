@@ -35,23 +35,13 @@ afterEach(() => {
 });
 
 describe('TC-EDGE-09: BookingSuccessPage custom template resolution', () => {
-  it('fetches the stored checkout template when no preview override is given', async () => {
+  it('fetches the stored checkout template of the organization', async () => {
     fetchCheckoutTemplateMock.mockResolvedValue('demo-travel');
     resolveCustomSuccessTemplateMock.mockReturnValue('demo-travel-component');
 
-    const result = await resolveSuccessTemplate('org-1', undefined);
+    const result = await resolveSuccessTemplate('org-1');
 
     expect(fetchCheckoutTemplateMock).toHaveBeenCalledWith('org-1');
-    expect(resolveCustomSuccessTemplateMock).toHaveBeenCalledWith('demo-travel');
-    expect(result).toBe('demo-travel-component');
-  });
-
-  it('prefers the ?checkout_template= preview override and skips the DB lookup', async () => {
-    resolveCustomSuccessTemplateMock.mockReturnValue('demo-travel-component');
-
-    const result = await resolveSuccessTemplate('org-1', 'demo-travel');
-
-    expect(fetchCheckoutTemplateMock).not.toHaveBeenCalled();
     expect(resolveCustomSuccessTemplateMock).toHaveBeenCalledWith('demo-travel');
     expect(result).toBe('demo-travel-component');
   });
@@ -60,7 +50,7 @@ describe('TC-EDGE-09: BookingSuccessPage custom template resolution', () => {
     fetchCheckoutTemplateMock.mockResolvedValue('basic');
     resolveCustomSuccessTemplateMock.mockReturnValue(null);
 
-    const result = await resolveSuccessTemplate('org-1', undefined);
+    const result = await resolveSuccessTemplate('org-1');
 
     expect(result).toBeNull();
   });

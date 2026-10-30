@@ -62,7 +62,6 @@ interface PageProps {
     session_id?: string;
     token?: string;
     payment_id?: string;
-    checkout_template?: string;
   }>;
 }
 
@@ -309,11 +308,7 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
     return <AlreadyPaidCancelContent data={data} bookingUrl={await successUrlFor(data, params)} />;
   }
 
-  // The ?checkout_template= query parameter previews a registered template
-  // without changing the organization's stored setting (same convention as
-  // PublicBookingPage.tsx's booking-flow preview).
-  const checkoutTemplate = params.checkout_template ?? data.checkoutTemplate;
-  const CustomCancelTemplate = resolveCustomCancelTemplate(checkoutTemplate);
+  const CustomCancelTemplate = resolveCustomCancelTemplate(data.checkoutTemplate);
   const pageContent = CustomCancelTemplate ? (
     <DemoTravelCancelContent data={data} Component={CustomCancelTemplate} />
   ) : (

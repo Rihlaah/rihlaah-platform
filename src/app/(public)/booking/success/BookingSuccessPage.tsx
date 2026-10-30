@@ -54,7 +54,6 @@ interface PageProps {
     token?: string;
     payment_id?: string;
     method?: string;
-    checkout_template?: string;
   }>;
 }
 
@@ -388,14 +387,10 @@ export function buildCustomSuccessTemplateProps(
   };
 }
 
-// The ?checkout_template= query parameter previews a registered template
-// without changing the organization's stored setting (mirrors the public
-// booking page's preview override in PublicBookingPage.tsx).
 export async function resolveSuccessTemplate(
   organizationId: string,
-  templateOverride?: string,
 ): Promise<ComponentType<CustomSuccessTemplateProps> | null> {
-  const templateKey = templateOverride ?? (await fetchCheckoutTemplate(organizationId));
+  const templateKey = await fetchCheckoutTemplate(organizationId);
   return resolveCustomSuccessTemplate(templateKey);
 }
 
@@ -553,10 +548,7 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
   }
 
   const sendPurchaseEvent = await claimPurchaseEventIfDue(data.booking.id, props.resultState);
-  const CustomTemplate = await resolveSuccessTemplate(
-    data.booking.organization_id,
-    params.checkout_template,
-  );
+  const CustomTemplate = await resolveSuccessTemplate(data.booking.organization_id);
 
   if (CustomTemplate) {
     return (
