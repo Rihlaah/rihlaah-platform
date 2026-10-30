@@ -1,3 +1,4 @@
+import { isArchivedTripUpdateAllowed } from '@/lib/helpers/archived-trip-edits';
 import { isTripArchived, withEffectiveTripStatus } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { TripArchivedError } from '@/lib/services/trip/trip-refusals';
@@ -400,8 +401,8 @@ export const tripService = {
   },
 
   async update(tripId: string, formData: Partial<TripFormData>): Promise<Trip> {
-    // Card #506: an archived trip (status or end date passed) is read-only.
-    if (await this.isArchived(tripId)) {
+    // Card #506 / #562: an archived trip (status or end date passed) may only be renamed.
+    if ((await this.isArchived(tripId)) && !isArchivedTripUpdateAllowed(formData)) {
       throw new TripArchivedError();
     }
 
