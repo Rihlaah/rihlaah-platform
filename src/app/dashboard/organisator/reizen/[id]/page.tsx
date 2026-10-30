@@ -3726,20 +3726,22 @@ function TripDetailContent() {
                                       Deel {flight.leg_order}
                                     </span>
                                   )}
-                                  {/* DEZE KNOP OPENT DE MODAL */}
-                                  <button
-                                    onClick={() => setEditingFlight(flight)}
-                                    className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
-                                    title="Vlucht wijzigen"
-                                  >
-                                    <Image
-                                      src="/icons/Edit_icon.png"
-                                      alt="Bewerken"
-                                      width={20}
-                                      height={20}
-                                      className="h-5 w-5"
-                                    />
-                                  </button>
+                                  {/* DEZE KNOP OPENT DE MODAL — card #562: niet op gearchiveerde reizen */}
+                                  {!tripIsArchived && (
+                                    <button
+                                      onClick={() => setEditingFlight(flight)}
+                                      className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
+                                      title="Vlucht wijzigen"
+                                    >
+                                      <Image
+                                        src="/icons/Edit_icon.png"
+                                        alt="Bewerken"
+                                        width={20}
+                                        height={20}
+                                        className="h-5 w-5"
+                                      />
+                                    </button>
+                                  )}
                                 </div>
                               </div>
 
@@ -3816,20 +3818,22 @@ function TripDetailContent() {
                                       Deel {flight.leg_order}
                                     </span>
                                   )}
-                                  {/* DEZE KNOP OPENT DE MODAL */}
-                                  <button
-                                    onClick={() => setEditingFlight(flight)}
-                                    className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
-                                    title="Vlucht wijzigen"
-                                  >
-                                    <Image
-                                      src="/icons/Edit_icon.png"
-                                      alt="Bewerken"
-                                      width={20}
-                                      height={20}
-                                      className="h-5 w-5"
-                                    />
-                                  </button>
+                                  {/* DEZE KNOP OPENT DE MODAL — card #562: niet op gearchiveerde reizen */}
+                                  {!tripIsArchived && (
+                                    <button
+                                      onClick={() => setEditingFlight(flight)}
+                                      className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
+                                      title="Vlucht wijzigen"
+                                    >
+                                      <Image
+                                        src="/icons/Edit_icon.png"
+                                        alt="Bewerken"
+                                        width={20}
+                                        height={20}
+                                        className="h-5 w-5"
+                                      />
+                                    </button>
+                                  )}
                                 </div>
                               </div>
 
