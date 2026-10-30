@@ -18,6 +18,12 @@ const RPC_DISCOUNT_REFUSALS: Record<string, ApiErrorCode> = {
   DISCOUNT_EXHAUSTED: 'DISCOUNT_EXHAUSTED',
 };
 
+// Card #563: the database refuses a departed trip itself (TRIP_DEPARTED), so
+// a request that slips past the platform guard still gets the usual refusal.
+const RPC_TRIP_REFUSALS: Record<string, ApiErrorCode> = {
+  TRIP_DEPARTED: 'TRIP_NOT_BOOKABLE',
+};
+
 export interface RpcRefusalContext {
   undiscountedTotalCents: number;
   discountCode: string | null;
@@ -38,6 +44,10 @@ export function refusalFromRpcMessage(
       new_total_cents: context.undiscountedTotalCents,
       discount_code: context.discountCode,
     });
+  }
+  const tripRefusal = RPC_TRIP_REFUSALS[code];
+  if (tripRefusal) {
+    return new BookingRefusalError(tripRefusal);
   }
   return isApiErrorCode(code) ? new BookingRefusalError(code) : null;
 }
