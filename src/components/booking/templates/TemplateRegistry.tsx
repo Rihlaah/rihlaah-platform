@@ -5,6 +5,7 @@ import DemoTravelsSuccessPage from '@/components/booking/templates-demo-travels/
 
 import DemoTravelBookingPage, { type DemoTravelBookingPageProps } from './DemoTravelBookingPage';
 import DemoTravelCancelPage, { type DemoTravelCancelPageProps } from './DemoTravelCancelPage';
+import DemoTravelNotFound from './DemoTravelNotFound';
 import DemoTravelSuccess from './DemoTravelSuccess';
 
 import type { DemoTravelOrgInfo } from './DemoTravelHeader';
@@ -47,6 +48,11 @@ export type CustomCancelTemplateProps = DemoTravelCancelPageProps & {
   booking: CustomTemplateBookingSummary;
 };
 
+// Card #558: the booking 404 (unknown trip of an active organization).
+export interface CustomNotFoundTemplateProps {
+  org: CustomTemplateOrgInfo;
+}
+
 // 'demo-travel' is the Celebrity Hajj look; 'demo-travels' is the
 // demotravel.nl look (templates-demo-travels/).
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
@@ -62,6 +68,11 @@ const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTempla
 const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplateProps>> = {
   'demo-travel': DemoTravelCancelPage,
   'demo-travels': DemoTravelsCancelPage,
+};
+
+// The demotravel.nl entry lives in templates-demo-travels/DemoTravelsNotFoundPage.tsx.
+const CUSTOM_NOT_FOUND_TEMPLATES: Record<string, ComponentType<CustomNotFoundTemplateProps>> = {
+  'demo-travel': DemoTravelNotFound,
 };
 
 export const CUSTOM_CHECKOUT_TEMPLATE_KEYS = Object.keys(CUSTOM_CHECKOUT_TEMPLATES);
@@ -94,4 +105,10 @@ export function resolveCustomCancelTemplate(
   templateKey: string | null | undefined,
 ): ComponentType<CustomCancelTemplateProps> | null {
   return resolveFromRegistry(CUSTOM_CANCEL_TEMPLATES, templateKey);
+}
+
+export function resolveCustomNotFoundTemplate(
+  templateKey: string | null | undefined,
+): ComponentType<CustomNotFoundTemplateProps> | null {
+  return resolveFromRegistry(CUSTOM_NOT_FOUND_TEMPLATES, templateKey);
 }
