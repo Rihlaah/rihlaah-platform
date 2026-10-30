@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { PENDING_BOOKING_COOKIE } from '@/lib/services/booking/pending-booking-cookie';
@@ -1007,11 +1008,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     fetchOrgFavicon(organization.id),
   ]);
 
-  // A trip whose booking URL is switched off also answers with the not-found page, so
-  // it must not advertise its name in the tab — the org-branded not-found page
-  // is titled with the company alone.
+  // A trip whose booking URL is switched off (or that has departed) also answers with the
+  // not-found page, so it must not advertise its name in the tab — the org-branded
+  // not-found page is titled with the company alone.
   const tripSettings = trip ? await fetchTripSettings(trip.id) : null;
-  const isBookable = Boolean(tripSettings?.enable_booking_url && tripSettings?.trip_is_bookable);
+  const isBookable = isBookingPageOpen(tripSettings, trip?.start_date);
 
   const title = buildBookingPageTitle(
     isBookable ? trip?.trip_name : null,
@@ -1055,7 +1056,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
   const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
     await resolveBookingPageData(trip, organization, orgSettings);
 
-  if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable || !bookingData) {
+  if (!isBookingPageOpen(tripSettings, trip.start_date) || !bookingData) {
     notFound();
   }
 
