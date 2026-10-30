@@ -28,10 +28,10 @@ describe('BookingClosed (card #563)', () => {
     expect(screen.getByRole('heading', { name: 'Umrah juni' })).toBeInTheDocument();
   });
 
-  it('offers no booking form and no call to action', () => {
-    renderClosed();
+  it('offers no booking form and no link out', () => {
+    const { container } = renderClosed();
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ga naar website' })).not.toBeInTheDocument();
+    expect(container.querySelectorAll('a')).toHaveLength(0);
   });
 });
