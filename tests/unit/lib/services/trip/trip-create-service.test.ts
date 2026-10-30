@@ -116,8 +116,8 @@ function baseFormData() {
     trip_code: 'UMR_INITIAL',
     day_count: 21,
     status: 'planned' as const,
-    start_date: '2026-09-01',
-    end_date: '2026-09-21',
+    start_date: '2099-09-01',
+    end_date: '2099-09-21',
   };
 }
 
@@ -447,5 +447,23 @@ describe('trip creator columns (card #511)', () => {
     const inserts = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
     expect(inserts).toHaveLength(2);
     expect(inserts[1]?.payload).not.toHaveProperty('created_by_auth_user_id');
+  });
+});
+
+// Card #562: a trip whose end date already passed would be archived (read-only)
+// from the start, so creating it is refused.
+describe('TC-TRIP-562: past end date', () => {
+  it('refuses a trip whose end date lies before today', async () => {
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: { ...baseFormData(), start_date: '2000-01-01', end_date: '2000-01-11' },
+    });
+
+    expect(result.validationError).toBe(
+      'De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.',
+    );
+    expect(calls.some((call) => call.table === 'trips' && call.op === 'insert')).toBe(false);
   });
 });
