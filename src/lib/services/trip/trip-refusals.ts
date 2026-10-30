@@ -6,6 +6,9 @@
 export const TRIP_ARCHIVED_CODE = 'TRIP_ARCHIVED';
 export const TRIP_ARCHIVED_MESSAGE = 'Deze reis is gearchiveerd en kan niet meer worden gewijzigd.';
 export const TRIP_HAS_BOOKINGS_CODE = 'TRIP_HAS_BOOKINGS';
+/** Card #562: a trip that would be archived on creation is refused. */
+export const TRIP_END_DATE_IN_PAST_MESSAGE =
+  'De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.';
 
 export interface TripRefusal {
   code: string;
