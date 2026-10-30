@@ -253,6 +253,16 @@ async function updateTransportRouteName(transportId: string, routeName: string):
   }
 }
 
+// Raised by the trips_guard_archived_dates trigger (backend, card #562).
+const DB_ARCHIVED_DATES_LOCKED = 'TRIP_ARCHIVED_DATES_LOCKED';
+
+function toTripUpdateError(error: { message: string }): Error {
+  if (error.message.includes(DB_ARCHIVED_DATES_LOCKED)) {
+    return new TripArchivedError();
+  }
+  return new Error(`Database error: ${error.message}`);
+}
+
 export const tripService = {
   async isArchived(tripId: string): Promise<boolean> {
     return isTripArchived(await fetchTripArchiveFields(tripId));
@@ -414,7 +424,7 @@ export const tripService = {
       .single();
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toTripUpdateError(error);
     }
 
     return data as Trip;
