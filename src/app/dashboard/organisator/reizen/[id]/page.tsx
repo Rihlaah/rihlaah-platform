@@ -56,7 +56,6 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
-import TripCodeLabel from '@/components/organizer/TripCodeLabel';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
@@ -2534,31 +2533,6 @@ function TripDetailContent() {
     setUpdateTimeout(timeout);
   };
 
-  const handleTripToggleChange = async (field: string) => {
-    if (!trip) {
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setError(null);
-
-      const currentValue = trip[field as keyof typeof trip] as boolean;
-      const newValue = !currentValue;
-
-      await tripService.updateSettings(trip.id, {
-        [field]: newValue,
-      });
-
-      // Refetch the cached trip data
-      await refreshTrip();
-    } catch {
-      setError('Er is een fout opgetreden bij het bijwerken van de instelling');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -3563,7 +3537,6 @@ function TripDetailContent() {
                 )}
               </div>
 
-              <TripCodeLabel tripCode={trip.trip_code} />
               <TripCreatedByLabel
                 createdOnBehalfByAdmin={trip.created_on_behalf_by_admin}
                 organizationId={trip.organization_id}
@@ -4764,15 +4737,6 @@ function TripDetailContent() {
 
                 <div className="flex-1 overflow-y-auto">
                   <div className="space-y-4">
-                    {/* Reis-ID */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">Reis-ID</label>
-                      <span className="font-mono text-lg text-gray-900">{trip.trip_code}</span>
-                    </div>
-
                     {/* Maximale groepsgrootte */}
                     <div
                       className="flex items-center justify-between pb-4"
@@ -4826,54 +4790,6 @@ function TripDetailContent() {
                           </svg>
                         </button>
                       </div>
-                    </div>
-
-                    {/* Reis publiceren op site */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">
-                        Reis publiceren op site
-                      </label>
-                      <button
-                        onClick={() => handleTripToggleChange('publish_trip_on_site')}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          trip.publish_trip_on_site !== false ? 'bg-yellow-400' : 'bg-gray-200'
-                        }`}
-                        disabled={saving}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            trip.publish_trip_on_site !== false ? 'translate-x-6' : 'translate-x-1'
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    {/* Pushbericht bij wijziging in reisschema */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">
-                        Pushbericht bij wijziging in reisschema
-                      </label>
-                      <button
-                        onClick={() => handleTripToggleChange('notify_on_schedule_change')}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          trip.notify_on_schedule_change !== false ? 'bg-yellow-400' : 'bg-gray-200'
-                        }`}
-                        disabled={saving}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            trip.notify_on_schedule_change !== false
-                              ? 'translate-x-6'
-                              : 'translate-x-1'
-                          }`}
-                        />
-                      </button>
                     </div>
 
                     {/* Toon reisschema vanaf */}
