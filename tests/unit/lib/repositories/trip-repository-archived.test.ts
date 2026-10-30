@@ -72,6 +72,16 @@ describe('tripService archived rule', () => {
     );
   });
 
+  // Card #562: flights of an archived trip stay locked.
+  it('refuses a flight update on an archived trip', async () => {
+    storedTrip = { ...storedTrip, trip_id: TRIP_ID, end_date: PAST_END_DATE };
+
+    await expect(tripService.updateFlight('flight-1', { flight_number: 'KL1' })).rejects.toThrow(
+      'gearchiveerd',
+    );
+    expect(tripUpdateMock).not.toHaveBeenCalled();
+  });
+
   it('updates a running trip', async () => {
     await tripService.update(TRIP_ID, { trip_name: 'Umrah' });
 
