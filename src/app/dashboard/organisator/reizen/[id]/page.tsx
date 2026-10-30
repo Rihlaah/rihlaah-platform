@@ -3506,9 +3506,8 @@ function TripDetailContent() {
                 ) : (
                   <div className="flex items-center gap-3">
                     <PageTitle title={trip.trip_name} className="mb-0" />
-                    {!tripIsArchived && (
-                      <EditButton onClick={() => handleEditClick('trip-basic')} />
-                    )}
+                    {/* Card #562: shown on archived trips too, to rename them. */}
+                    <EditButton onClick={() => handleEditClick('trip-basic')} />
                   </div>
                 )}
               </div>
