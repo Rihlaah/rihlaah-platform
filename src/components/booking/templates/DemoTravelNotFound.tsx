@@ -82,17 +82,20 @@ function NotFoundNumbers() {
   );
 }
 
+// The reference heading is Dubai Medium, which reads as heavy as Metropolis
+// Bold. The reference text box is 280px; our Metropolis runs slightly wider, so
+// 290px from 768px keeps the reference's two-line wrap.
 function NotFoundMessage() {
   return (
     <>
       <h1
-        className="text-[28px] leading-[1.1] font-medium tracking-[-0.01em] md:text-[56px]"
+        className="text-[28px] leading-[1.1] font-bold tracking-[-0.01em] md:text-[56px]"
         style={{ color: DT_COLORS.dark }}
       >
         Er is iets misgegaan
       </h1>
       <p
-        className="w-[280px] text-[16px] leading-[27px] font-medium md:text-[20px]"
+        className="w-[280px] text-[16px] leading-[27px] font-medium md:w-[290px] md:text-[20px]"
         style={{ color: DT_COLORS.dark }}
       >
         Onze excuses, deze webpagina bestaat niet meer.
