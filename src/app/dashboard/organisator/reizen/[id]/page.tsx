@@ -2567,7 +2567,12 @@ function TripDetailContent() {
     : [];
   // ------------------------------------------------
 
-  const isAccommodationEditMode = editingSection === 'verblijf' || editingSection === 'trip-basic';
+  // Card #562: renaming an archived trip ('trip-basic') leaves the accommodations locked.
+  const isAccommodationEditMode =
+    editingSection === 'verblijf' || (editingSection === 'trip-basic' && !tripIsArchived);
+  const archivedRenameUnchanged =
+    tripIsArchived &&
+    buildArchivedTripNameUpdate(editData.trip_name, trip?.trip_name ?? '') === null;
 
   const updateAccommodationField = (
     index: number,
@@ -2753,8 +2758,7 @@ function TripDetailContent() {
   );
 
   const resolveAccommodationsToDisplay = () => {
-    const isEditMode = editingSection === 'trip-basic' || editingSection === 'verblijf';
-    if (isEditMode && editData.accommodations) {
+    if (isAccommodationEditMode && editData.accommodations) {
       return editData.accommodations.filter(
         (acc: AccommodationDisplay) => !deletedAccommodationIds.includes(acc.id),
       );
@@ -2763,9 +2767,8 @@ function TripDetailContent() {
   };
 
   const resolveAccommodationsShouldShow = (accommodationsToDisplay: AccommodationDisplay[]) => {
-    const isEditMode = editingSection === 'trip-basic' || editingSection === 'verblijf';
     const steden = editData.city_count || trip?.city_count || 0;
-    return accommodationsToDisplay.length > 0 || (isEditMode && steden > 0);
+    return accommodationsToDisplay.length > 0 || (isAccommodationEditMode && steden > 0);
   };
 
   const updateTransportField = (index: number, field: string, value: string) => {
@@ -3472,12 +3475,7 @@ function TripDetailContent() {
                       type="text"
                       value={editData.trip_name || ''}
                       onChange={(e) => setEditData({ ...editData, trip_name: e.target.value })}
-                      disabled={trip?.status === 'archived'}
-                      className={`w-[460px] rounded border border-gray-300 px-2 py-1 text-2xl font-bold text-gray-800 ${
-                        trip?.status === 'archived'
-                          ? 'cursor-not-allowed bg-gray-100 text-gray-500'
-                          : 'bg-white'
-                      }`}
+                      className="w-[460px] rounded border border-gray-300 bg-white px-2 py-1 text-2xl font-bold text-gray-800"
                     />
                     <div className="flex items-center space-x-2">
                       <button
@@ -3495,17 +3493,11 @@ function TripDetailContent() {
                       <button
                         onClick={handleSaveEdit}
                         className={`rounded px-4 py-2 ${
-                          trip?.status === 'archived' &&
-                          editData.start_date === trip.start_date &&
-                          editData.end_date === trip.end_date
+                          archivedRenameUnchanged
                             ? 'cursor-not-allowed bg-gray-300 text-gray-500'
                             : 'bg-yellow-400 text-white hover:bg-yellow-500'
                         }`}
-                        disabled={
-                          trip?.status === 'archived' &&
-                          editData.start_date === trip.start_date &&
-                          editData.end_date === trip.end_date
-                        }
+                        disabled={archivedRenameUnchanged}
                       >
                         Opslaan
                       </button>
@@ -3538,7 +3530,12 @@ function TripDetailContent() {
                         type="date"
                         value={editData.start_date || ''}
                         onChange={(e) => setEditData({ ...editData, start_date: e.target.value })}
-                        className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+                        disabled={tripIsArchived}
+                        className={`h-9 w-full rounded border border-gray-300 px-2 py-1 text-lg ${
+                          tripIsArchived
+                            ? 'cursor-not-allowed bg-gray-100 text-gray-500'
+                            : 'bg-white text-gray-900'
+                        }`}
                       />
                     </>
                   ) : (
@@ -3555,7 +3552,12 @@ function TripDetailContent() {
                         type="date"
                         value={editData.end_date || ''}
                         onChange={(e) => setEditData({ ...editData, end_date: e.target.value })}
-                        className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+                        disabled={tripIsArchived}
+                        className={`h-9 w-full rounded border border-gray-300 px-2 py-1 text-lg ${
+                          tripIsArchived
+                            ? 'cursor-not-allowed bg-gray-100 text-gray-500'
+                            : 'bg-white text-gray-900'
+                        }`}
                       />
                     </>
                   ) : (
@@ -3898,7 +3900,7 @@ function TripDetailContent() {
                       <EditButton onClick={() => handleEditClick('verblijf')} />
                     )}
                 </div>
-                {(editingSection === 'verblijf' || editingSection === 'trip-basic') && (
+                {isAccommodationEditMode && (
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={handleCancelEdit}
