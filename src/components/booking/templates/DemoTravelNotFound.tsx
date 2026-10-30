@@ -1,18 +1,18 @@
 import Image from 'next/image';
 
 import DemoTravelFooter from './DemoTravelFooter';
+import { type DemoTravelOrgInfo, HOME_LINK } from './DemoTravelHeader';
 import { DT_ASSETS, DT_BUTTON_CLASS, DT_COLORS } from './DemoTravelTheme';
 import { metropolis } from './MetropolisFont';
-
-import type { DemoTravelOrgInfo } from './DemoTravelHeader';
 
 export interface DemoTravelNotFoundProps {
   org: DemoTravelOrgInfo;
 }
 
-// Same fallback as the Celebrity header's logo link.
+// The organization's website when known, else the Celebrity home page the
+// header nav and footer already link to (organizations has no website column).
 function homeHrefOf(org: DemoTravelOrgInfo): string {
-  return org.website ?? '#';
+  return org.website ?? HOME_LINK.href;
 }
 
 // The reference 404 shows only the announcement bar above the page: no nav

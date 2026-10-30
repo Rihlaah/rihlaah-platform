@@ -23,7 +23,7 @@ interface NavLinkItem {
 
 // Real absolute URLs from the celebrityhajj.nl nav (spec §6). "Umrah" has no
 // standalone page on the reference site -- it's a dropdown over these two.
-const HOME_LINK: NavLinkItem = { label: 'Home', href: 'https://celebrityhajj.nl/' };
+export const HOME_LINK: NavLinkItem = { label: 'Home', href: 'https://celebrityhajj.nl/' };
 const UMRAH_DROPDOWN_LINKS: NavLinkItem[] = [
   { label: 'Over de umrah', href: 'https://celebrityhajj.nl/de-umrah/' },
   { label: 'Umrah reizen', href: 'https://celebrityhajj.nl/umrah-reizen/' },
