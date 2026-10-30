@@ -113,8 +113,8 @@ function buildValidBody(organizationId: string) {
       trip_code: 'UMR20260101AB',
       day_count: 14,
       status: 'planned',
-      start_date: '2026-08-01',
-      end_date: '2026-08-14',
+      start_date: '2999-08-01',
+      end_date: '2999-08-14',
     },
   };
 }
