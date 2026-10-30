@@ -17,7 +17,6 @@ import {
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import {
   BOOKING_ORG_SLUG_HEADER,
-  BOOKING_TEMPLATE_PREVIEW_HEADER,
   bookingOrgSlugFromPath,
 } from '@/lib/services/booking/booking-org-slug-header';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
@@ -79,16 +78,6 @@ function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
     request.headers.set(BOOKING_ORG_SLUG_HEADER, organizationSlug);
   } else {
     request.headers.delete(BOOKING_ORG_SLUG_HEADER);
-  }
-  forwardBookingTemplatePreview(request, organizationSlug !== null);
-}
-
-function forwardBookingTemplatePreview(request: NextRequest, isBookingPath: boolean) {
-  const previewKey = request.nextUrl.searchParams.get('checkout_template')?.trim();
-  if (isBookingPath && previewKey) {
-    request.headers.set(BOOKING_TEMPLATE_PREVIEW_HEADER, previewKey);
-  } else {
-    request.headers.delete(BOOKING_TEMPLATE_PREVIEW_HEADER);
   }
 }
 

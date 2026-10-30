@@ -5,11 +5,6 @@
 // production, hence the request itself carries the context.
 export const BOOKING_ORG_SLUG_HEADER = 'x-booking-org-slug';
 
-// The ?checkout_template= preview key of a /book/<org>/<trip> request, so the
-// not-found page can preview a custom 404 template (card #558). Set only by
-// the proxy; a client-sent value is always stripped.
-export const BOOKING_TEMPLATE_PREVIEW_HEADER = 'x-booking-template-preview';
-
 const BOOKING_PATH_PATTERN = /^\/book\/([^/]+)\/[^/]+\/?$/;
 
 export function bookingOrgSlugFromPath(pathname: string): string | null {
