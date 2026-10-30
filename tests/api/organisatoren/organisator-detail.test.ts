@@ -94,4 +94,18 @@ describe('DELETE /api/organisatoren/[id]', () => {
     expect(res.status).toBe(200);
     expect(deleteOrganizerMock).toHaveBeenCalledWith('organizer-1');
   });
+
+  it('returns 409 with the Dutch reason when the organizer has registered data', async () => {
+    targetOrganizerRow = { organization_id: 'org-a' };
+    assertOrgMembershipMock.mockResolvedValue({ organizationId: 'org-a' });
+    const { OrganizerHasRegisteredDataError, ORGANIZER_HAS_REGISTERED_DATA_MESSAGE } =
+      await import('@/lib/services/organization/organizer-manage-service');
+    deleteOrganizerMock.mockRejectedValue(new OrganizerHasRegisteredDataError());
+
+    const { DELETE } = await import('@/app/api/organisatoren/[id]/route');
+    const res = await DELETE(makeRequest(), makeParams('organizer-1'));
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: ORGANIZER_HAS_REGISTERED_DATA_MESSAGE });
+  });
 });

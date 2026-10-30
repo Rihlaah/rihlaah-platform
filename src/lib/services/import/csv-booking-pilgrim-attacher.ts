@@ -34,7 +34,6 @@ interface CompletionRpcPilgrim {
   city: string;
   passport_number: string;
   passport_expiry_date: string;
-  visa_status: string;
   nationality: string;
   medical_conditions: never[];
   wheelchair_usage: boolean;
@@ -74,7 +73,6 @@ function buildPilgrimPayload(
     city: row.pilgrim_city,
     passport_number: '',
     passport_expiry_date: '',
-    visa_status: '',
     nationality: '',
     medical_conditions: [],
     wheelchair_usage: false,

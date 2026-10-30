@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import {
   deleteOrganizer,
+  OrganizerHasRegisteredDataError,
   OrganizerNotFoundError,
 } from '@/lib/services/organization/organizer-manage-service';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -42,6 +43,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     }
     if (error instanceof OrganizerNotFoundError) {
       return NextResponse.json({ error: 'Organizer not found' }, { status: 404 });
+    }
+    if (error instanceof OrganizerHasRegisteredDataError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
     }
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizers-delete' });
   }
