@@ -17,6 +17,8 @@ async function findActiveOrganizationId(organizationSlug: string): Promise<strin
 export interface BookingNotFoundBranding {
   organization: { company_name: string; website: string | null };
   branding: typeof DEFAULT_BRANDING;
+  // False for the neutral Rihlaah page (unknown or inactive organization).
+  isActiveOrganization: boolean;
   // The organization's checkout template key (card #558); null on the
   // neutral page, which never renders a custom template.
   checkoutTemplate: string | null;
@@ -26,6 +28,7 @@ export interface BookingNotFoundBranding {
 const NEUTRAL_NOT_FOUND: BookingNotFoundBranding = {
   organization: DEFAULT_ORG_INFO,
   branding: DEFAULT_BRANDING,
+  isActiveOrganization: false,
   checkoutTemplate: null,
   templateOrg: {
     companyName: DEFAULT_ORG_INFO.company_name,
@@ -90,6 +93,7 @@ async function loadBrandedNotFound(organizationId: string): Promise<BookingNotFo
   return {
     organization: { company_name: organization.company_name, website: null },
     branding: { ...DEFAULT_BRANDING, ...dropNullValues(brandingSettings) },
+    isActiveOrganization: true,
     checkoutTemplate: checkoutTemplate ?? null,
     templateOrg: toTemplateOrg(
       { ...organization, company_name: organization.company_name },
