@@ -303,7 +303,8 @@ function filterFlightsForDay({
       if (!typeFilter(flight)) {
         return false;
       }
-      const flightDate = (flight.flight_date as string) || fallbackDate;
+      const flightDate =
+        (flight.departure_date as string) || (flight.flight_date as string) || fallbackDate;
       return flightDate ? toYMD(flightDate) === dayStr : false;
     }) || []
   );

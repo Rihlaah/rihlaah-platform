@@ -15,6 +15,7 @@ function buildFlight(
     flight_number: string | null;
     airline: string | null;
     departure_time: string;
+    departure_date: string | null;
     departure_airport: string | null;
     arrival_airport: string | null;
   }> = {},
@@ -227,5 +228,101 @@ describe('generateActivitiesFromTripData - transport inclusion', () => {
       date: '2026-08-04',
       time: '10:00',
     });
+  });
+});
+
+function flightDatesAndTimes(trip: ReturnType<typeof buildTrip>) {
+  return generateActivitiesFromTripData(trip).map(({ date, time }) => ({ date, time }));
+}
+
+describe('generateActivitiesFromTripData - per-segment flight dates (card #542)', () => {
+  it('puts a heen connection that departs after midnight on the next day', () => {
+    const trip = buildTrip({
+      start_date: '2026-11-10',
+      end_date: '2026-11-24',
+      flights: [
+        buildFlight({
+          flight_number: 'SV214',
+          departure_time: '15:30',
+          departure_date: '2026-11-10',
+        }),
+        buildFlight({
+          flight_number: 'SV217',
+          leg_order: 2,
+          departure_time: '02:45',
+          departure_date: '2026-11-11',
+        }),
+      ],
+    });
+
+    expect(flightDatesAndTimes(trip)).toEqual([
+      { date: '2026-11-10', time: '15:30' },
+      { date: '2026-11-11', time: '02:45' },
+    ]);
+  });
+
+  it('puts a terug connection that departs after midnight on the next day', () => {
+    const trip = buildTrip({
+      start_date: '2026-11-10',
+      end_date: '2026-11-24',
+      flights: [
+        buildFlight({
+          flight_type: 'terug',
+          departure_time: '20:15',
+          departure_date: '2026-11-24',
+        }),
+        buildFlight({
+          flight_type: 'terug',
+          leg_order: 2,
+          departure_time: '01:30',
+          departure_date: '2026-11-25',
+        }),
+      ],
+    });
+
+    expect(flightDatesAndTimes(trip)).toEqual([
+      { date: '2026-11-24', time: '20:15' },
+      { date: '2026-11-25', time: '01:30' },
+    ]);
+  });
+
+  it('keeps a single direct flight on its own date', () => {
+    const trip = buildTrip({
+      start_date: '2026-11-10',
+      flights: [buildFlight({ departure_time: '09:00', departure_date: '2026-11-10' })],
+    });
+
+    expect(flightDatesAndTimes(trip)).toEqual([{ date: '2026-11-10', time: '09:00' }]);
+  });
+
+  it('keeps two same-day segments on that day', () => {
+    const trip = buildTrip({
+      start_date: '2026-11-10',
+      flights: [
+        buildFlight({ departure_time: '07:00', departure_date: '2026-11-10' }),
+        buildFlight({ leg_order: 2, departure_time: '13:00', departure_date: '2026-11-10' }),
+      ],
+    });
+
+    expect(flightDatesAndTimes(trip)).toEqual([
+      { date: '2026-11-10', time: '07:00' },
+      { date: '2026-11-10', time: '13:00' },
+    ]);
+  });
+
+  it('falls back to the trip start/end date when a segment has no date', () => {
+    const trip = buildTrip({
+      start_date: '2026-11-10',
+      end_date: '2026-11-24',
+      flights: [
+        buildFlight({ departure_time: '09:00', departure_date: null }),
+        buildFlight({ flight_type: 'terug', departure_time: '18:00' }),
+      ],
+    });
+
+    expect(flightDatesAndTimes(trip)).toEqual([
+      { date: '2026-11-10', time: '09:00' },
+      { date: '2026-11-24', time: '18:00' },
+    ]);
   });
 });
