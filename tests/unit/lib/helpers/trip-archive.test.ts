@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   isTripArchived,
+  isTripEndDateInPast,
   todayInTimeZone,
   withEffectiveTripStatus,
 } from '@/lib/helpers/trip-archive';
@@ -58,5 +59,21 @@ describe('withEffectiveTripStatus', () => {
   it('leaves a running trip untouched', () => {
     const trip = { id: 't1', status: 'on_trip', end_date: '2026-12-01' };
     expect(withEffectiveTripStatus(trip, LATE_EVENING_UTC)).toBe(trip);
+  });
+});
+
+// Card #562: a trip that would be archived on creation is refused.
+describe('isTripEndDateInPast', () => {
+  it('is true for an end date before today in Amsterdam', () => {
+    expect(isTripEndDateInPast('2026-10-27', LATE_EVENING_UTC)).toBe(true);
+  });
+
+  it('is false for today and later', () => {
+    expect(isTripEndDateInPast('2026-10-28', LATE_EVENING_UTC)).toBe(false);
+    expect(isTripEndDateInPast('2099-01-01', LATE_EVENING_UTC)).toBe(false);
+  });
+
+  it('is false without an end date', () => {
+    expect(isTripEndDateInPast('', LATE_EVENING_UTC)).toBe(false);
   });
 });
