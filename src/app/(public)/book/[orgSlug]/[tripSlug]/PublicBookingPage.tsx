@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { todayInTimeZone } from '@/lib/helpers/trip-archive';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
@@ -429,7 +430,8 @@ async function fetchBookableSiblingTrips(
   currentTripId: string,
 ): Promise<SiblingTripRecord[]> {
   const supabase = getSupabaseAdmin();
-  const today = new Date().toISOString().split('T')[0];
+  // Card #563: a trip starting today has departed (Amsterdam date) and is closed.
+  const today = todayInTimeZone();
   const { data } = await supabase
     .from('trips')
     .select(
@@ -439,7 +441,7 @@ async function fetchBookableSiblingTrips(
     .neq('id', currentTripId)
     .eq('trip_booking_settings.enable_booking_url', true)
     .eq('trip_booking_settings.trip_is_bookable', true)
-    .gte('start_date', today)
+    .gt('start_date', today)
     .order('start_date', { ascending: true })
     .limit(4);
   return (data as SiblingTripRecord[] | null) ?? [];
