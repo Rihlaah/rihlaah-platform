@@ -26,6 +26,11 @@ vi.mock('@/components/booking/templates/DemoTravelNotFound', () => ({
 }));
 
 // The demotravel.nl template's pages (they load next/font/google fonts).
+vi.mock('@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage', () => ({
+  default: function DemoTravelsNotFoundPageMock() {
+    return null;
+  },
+}));
 vi.mock('@/components/booking/templates-demo-travels/DemoTravelsBookingPage', () => ({
   default: function DemoTravelsBookingPageMock() {
     return null;
@@ -56,6 +61,8 @@ const { default: DemoTravelSuccess } =
   await import('@/components/booking/templates/DemoTravelSuccess');
 const { default: DemoTravelCancelPage } =
   await import('@/components/booking/templates/DemoTravelCancelPage');
+const { default: DemoTravelsNotFoundPage } =
+  await import('@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage');
 const { default: DemoTravelsBookingPage } =
   await import('@/components/booking/templates-demo-travels/DemoTravelsBookingPage');
 const { default: DemoTravelsSuccessPage } =
@@ -173,5 +180,9 @@ describe('resolveCustomNotFoundTemplate', () => {
 
   it('returns the Celebrity Hajj 404 for the demo-travel key', () => {
     expect(resolveCustomNotFoundTemplate('demo-travel')).toBe(DemoTravelNotFound);
+  });
+
+  it('returns the demotravel.nl 404 for the demo-travels key', () => {
+    expect(resolveCustomNotFoundTemplate('demo-travels')).toBe(DemoTravelsNotFoundPage);
   });
 });

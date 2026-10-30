@@ -1,6 +1,7 @@
 import { BASIC_CHECKOUT_TEMPLATE } from '@/lib/utils/checkout-templates';
 import DemoTravelsBookingPage from '@/components/booking/templates-demo-travels/DemoTravelsBookingPage';
 import DemoTravelsCancelPage from '@/components/booking/templates-demo-travels/DemoTravelsCancelPage';
+import DemoTravelsNotFoundPage from '@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage';
 import DemoTravelsSuccessPage from '@/components/booking/templates-demo-travels/DemoTravelsSuccessPage';
 
 import DemoTravelBookingPage, { type DemoTravelBookingPageProps } from './DemoTravelBookingPage';
@@ -70,9 +71,9 @@ const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplate
   'demo-travels': DemoTravelsCancelPage,
 };
 
-// The demotravel.nl entry lives in templates-demo-travels/DemoTravelsNotFoundPage.tsx.
 const CUSTOM_NOT_FOUND_TEMPLATES: Record<string, ComponentType<CustomNotFoundTemplateProps>> = {
   'demo-travel': DemoTravelNotFound,
+  'demo-travels': DemoTravelsNotFoundPage,
 };
 
 export const CUSTOM_CHECKOUT_TEMPLATE_KEYS = Object.keys(CUSTOM_CHECKOUT_TEMPLATES);
