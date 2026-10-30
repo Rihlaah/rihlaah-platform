@@ -77,6 +77,14 @@ async function fetchTripStartDate(tripId: string): Promise<string | null> {
   return (data as { start_date: string | null } | null)?.start_date ?? null;
 }
 
+// Card #563: paying a pending booking (checkout, payment-method switch) is
+// refused once its trip has departed, like creating one.
+export async function assertTripNotDeparted(tripId: string, now: Date = new Date()): Promise<void> {
+  if (hasTripDeparted(await fetchTripStartDate(tripId), now)) {
+    throw new BookingRefusalError('TRIP_NOT_BOOKABLE');
+  }
+}
+
 function withStartDate(
   tripSettings: (TripBookability & { payment_providers: PaymentProviders | null }) | null,
   startDate: string | null,
