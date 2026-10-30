@@ -358,3 +358,23 @@ describe('POST /api/trips — happy path', () => {
     expect(body.trip?.id).toBe('trip-1');
   });
 });
+
+// Card #562: a trip whose end date already passed would be archived from the
+// start, so the route refuses it before inserting anything.
+describe('POST /api/trips — past end date', () => {
+  it('returns 400 with the Dutch reason when the end date lies before today', async () => {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      error: null,
+    };
+    const pastBody = buildValidBody(ORG_ALPHA);
+    pastBody.formData = { ...pastBody.formData, start_date: '2000-01-01', end_date: '2000-01-14' };
+
+    const response = await POST(buildPostRequest(pastBody));
+    const body = (await response.json()) as { error?: string };
+
+    expect(response.status).toBe(400);
+    expect(body.error).toBe('De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.');
+  });
+});
