@@ -12,12 +12,14 @@ let storedTrip: Record<string, unknown> = {
   end_date: '2099-12-31',
 };
 const tripUpdateMock = vi.fn();
+const insertMock = vi.fn();
+let updateError: { message: string } | null = null;
 
-function makeChain(onSingle: () => unknown) {
+function makeChain(onSingle: () => unknown, error: () => unknown = () => null) {
   const chain = {
     eq: () => chain,
     select: () => chain,
-    single: () => Promise.resolve({ data: onSingle(), error: null }),
+    single: () => Promise.resolve({ data: onSingle(), error: error() }),
   };
   return chain;
 }
@@ -28,7 +30,14 @@ vi.mock('@/lib/supabase/client', () => ({
       select: () => makeChain(() => storedTrip),
       update: (payload: unknown) => {
         tripUpdateMock(payload);
-        return makeChain(() => ({ ...storedTrip, ...(payload as object) }));
+        return makeChain(
+          () => ({ ...storedTrip, ...(payload as object) }),
+          () => updateError,
+        );
+      },
+      insert: (payload: unknown) => {
+        insertMock(payload);
+        return makeChain(() => payload);
       },
     }),
   },
@@ -38,6 +47,8 @@ const { tripService } = await import('@/lib/repositories/trip-repository');
 
 beforeEach(() => {
   tripUpdateMock.mockReset();
+  insertMock.mockReset();
+  updateError = null;
   storedTrip = { id: TRIP_ID, status: 'planned', end_date: '2099-12-31' };
 });
 
@@ -86,5 +97,41 @@ describe('tripService archived rule', () => {
     await tripService.update(TRIP_ID, { trip_name: 'Umrah' });
 
     expect(tripUpdateMock).toHaveBeenCalled();
+  });
+
+  // Card #562 round 2: no flights are added to an archived trip.
+  it('refuses a new flight on an archived trip', async () => {
+    storedTrip = { ...storedTrip, end_date: PAST_END_DATE };
+
+    await expect(
+      tripService.createFlight(TRIP_ID, { flight_type: 'heen' } as never),
+    ).rejects.toThrow('gearchiveerd');
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it('adds a flight to a running trip', async () => {
+    await tripService.createFlight(TRIP_ID, { flight_type: 'heen' } as never);
+
+    expect(insertMock).toHaveBeenCalledWith(expect.objectContaining({ trip_id: TRIP_ID }));
+  });
+
+  // The DB guard (backend trips_guard_archived_dates) answers with its own code.
+  it('maps the DB archived-dates refusal to the archived message', async () => {
+    updateError = { message: 'TRIP_ARCHIVED_DATES_LOCKED' };
+
+    await expect(tripService.update(TRIP_ID, { end_date: '2099-01-01' })).rejects.toThrow(
+      'Deze reis is gearchiveerd en kan niet meer worden gewijzigd.',
+    );
+  });
+
+  it('refuses creating a trip whose end date has passed', async () => {
+    await expect(
+      tripService.create('org-1', {
+        trip_name: 'Oud',
+        start_date: '2000-01-01',
+        end_date: PAST_END_DATE,
+      } as never),
+    ).rejects.toThrow('De einddatum ligt in het verleden.');
+    expect(insertMock).not.toHaveBeenCalled();
   });
 });
