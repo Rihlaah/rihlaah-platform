@@ -511,6 +511,11 @@ export const tripService = {
   },
 
   async createFlight(tripId: string, flightData: TripFlightWritePayload): Promise<TripFlight> {
+    // Card #562: flights of an archived trip are locked (also by RLS).
+    if (await this.isArchived(tripId)) {
+      throw new TripArchivedError();
+    }
+
     const { data, error } = await supabase
       .from('trip_flights')
       .insert({
