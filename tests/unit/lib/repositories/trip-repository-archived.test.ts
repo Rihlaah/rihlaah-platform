@@ -49,13 +49,27 @@ describe('tripService archived rule', () => {
     expect((await tripService.getById(TRIP_ID)).status).toBe('archived');
   });
 
-  it('refuses any update of an archived trip with the Dutch message', async () => {
+  it('refuses a date change on an archived trip with the Dutch message', async () => {
     storedTrip = { ...storedTrip, end_date: PAST_END_DATE };
 
     await expect(tripService.update(TRIP_ID, { end_date: '2099-01-01' })).rejects.toThrow(
       'Deze reis is gearchiveerd en kan niet meer worden gewijzigd.',
     );
+    await expect(
+      tripService.update(TRIP_ID, { trip_name: 'Umrah', start_date: '2000-01-01' }),
+    ).rejects.toThrow('gearchiveerd');
     expect(tripUpdateMock).not.toHaveBeenCalled();
+  });
+
+  // Card #562: an archived trip may still be renamed, nothing else.
+  it('renames an archived trip', async () => {
+    storedTrip = { ...storedTrip, status: 'archived' };
+
+    await tripService.update(TRIP_ID, { trip_name: 'Umrah 2000' });
+
+    expect(tripUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ trip_name: 'Umrah 2000' }),
+    );
   });
 
   it('updates a running trip', async () => {
