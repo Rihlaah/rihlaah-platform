@@ -3,14 +3,20 @@
 // the browser before upload. The converter is imported lazily, so it is only
 // downloaded when somebody actually picks a HEIC/HEIF file.
 
-export const DOCUMENT_UPLOAD_HINT = 'JPG, PNG, HEIC of PDF, maximaal 10 MB';
+// Vercel rejects request bodies over ~4.5 MB with a plain-text 413 before our
+// route runs, so every upload that goes through an API route is capped below it.
+export const MAX_ROUTE_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const UPLOAD_TOO_LARGE_MESSAGE = 'Bestand is te groot. Maximum 4 MB toegestaan';
+export const DOCUMENT_UPLOAD_HINT = 'JPG, PNG, HEIC of PDF, maximaal 4 MB';
 export const HEIC_CONVERSION_FAILED_MESSAGE =
   'Deze HEIC-foto kon niet worden omgezet. Probeer een JPG of PNG.';
 
 const HEIC_MIME_TYPES = new Set(['image/heic', 'image/heif', 'image/heic-sequence']);
 const HEIC_EXTENSION_PATTERN = /\.(heic|heif)$/i;
 const JPEG_MIME_TYPE = 'image/jpeg';
-const JPEG_QUALITY = 0.9;
+// Tried in order until the JPEG fits MAX_ROUTE_UPLOAD_BYTES.
+// eslint-disable-next-line no-magic-numbers -- JPEG quality ladder
+const JPEG_QUALITY_STEPS = [0.9, 0.75, 0.6, 0.45];
 
 export class HeicConversionError extends Error {
   constructor() {
@@ -29,10 +35,28 @@ export function toJpegFileName(originalName: string): string {
     : `${originalName}.jpg`;
 }
 
+async function smallestFittingJpeg(
+  heicTo: (options: { blob: Blob; type: string; quality: number }) => Promise<Blob | Blob[]>,
+  file: File,
+): Promise<Blob> {
+  let smallest: Blob | null = null;
+  for (const quality of JPEG_QUALITY_STEPS) {
+    const output = await heicTo({ blob: file, type: JPEG_MIME_TYPE, quality });
+    const blob = Array.isArray(output) ? output[0] : output;
+    if (!smallest || blob.size < smallest.size) {
+      smallest = blob;
+    }
+    if (blob.size <= MAX_ROUTE_UPLOAD_BYTES) {
+      return blob;
+    }
+  }
+  return smallest as Blob;
+}
+
 async function convertHeicToJpeg(file: File): Promise<File> {
   try {
     const { heicTo } = await import('heic-to/csp');
-    const blob = await heicTo({ blob: file, type: JPEG_MIME_TYPE, quality: JPEG_QUALITY });
+    const blob = await smallestFittingJpeg(heicTo, file);
     return new File([blob], toJpegFileName(file.name), {
       type: JPEG_MIME_TYPE,
       lastModified: file.lastModified,
@@ -40,6 +64,11 @@ async function convertHeicToJpeg(file: File): Promise<File> {
   } catch {
     throw new HeicConversionError();
   }
+}
+
+/** Dutch message when the file is too big for an upload route, otherwise null. */
+export function validateUploadSize(file: File): string | null {
+  return file.size > MAX_ROUTE_UPLOAD_BYTES ? UPLOAD_TOO_LARGE_MESSAGE : null;
 }
 
 /** Returns the file to upload: a JPEG for HEIC/HEIF input, the same file otherwise. */
