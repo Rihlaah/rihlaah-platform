@@ -1,42 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  BASIC_CHECKOUT_TEMPLATE,
-  CHECKOUT_TEMPLATE_OPTIONS,
-  checkoutTemplateLabel,
-  normalizeCheckoutTemplateKey,
-} from '@/lib/utils/checkout-templates';
-
-describe('CHECKOUT_TEMPLATE_OPTIONS', () => {
-  it('offers the basic, Celebrity Holidays Hadj and Demo Travels templates', () => {
-    expect(CHECKOUT_TEMPLATE_OPTIONS).toEqual([
-      { value: BASIC_CHECKOUT_TEMPLATE, label: 'Standaard checkout' },
-      { value: 'celebrity-holidays-hadj', label: 'Celebrity Holidays Hadj (custom)' },
-      { value: 'demo-travels', label: 'Demo Travels (demotravel.nl)' },
-    ]);
-  });
-});
-
-describe('checkoutTemplateLabel', () => {
-  it('labels the Demo Travels template', () => {
-    expect(checkoutTemplateLabel('demo-travels')).toBe('Demo Travels (demotravel.nl)');
-  });
-
-  it('labels the Celebrity Holidays Hadj template', () => {
-    expect(checkoutTemplateLabel('celebrity-holidays-hadj')).toBe(
-      'Celebrity Holidays Hadj (custom)',
-    );
-  });
-
-  it('labels the legacy demo-travel key as Celebrity Holidays Hadj', () => {
-    expect(checkoutTemplateLabel('demo-travel')).toBe('Celebrity Holidays Hadj (custom)');
-  });
-
-  it('falls back to the basic label for missing or unknown keys', () => {
-    expect(checkoutTemplateLabel(null)).toBe('Standaard checkout');
-    expect(checkoutTemplateLabel('nope')).toBe('Standaard checkout');
-  });
-});
+import { normalizeCheckoutTemplateKey } from '@/lib/utils/checkout-templates';
 
 // TEMPORARY: remove once the migration renaming 'demo-travel' has run on all envs.
 describe('normalizeCheckoutTemplateKey', () => {
