@@ -20,7 +20,8 @@ It is not related to the `celebrity-holidays-hadj` key, whose `CelebrityHolidays
 
 - Components: `src/components/booking/templates-demo-travels/` (`DemoTravels*.tsx`).
 - Registration: `src/components/booking/templates/TemplateRegistry.tsx` (booking, success and
-  cancel maps) and `src/lib/utils/checkout-templates.ts` (organizer picker label).
+  cancel maps). The picker label lives in rihlaah-admin `src/lib/checkout-templates.ts`: only an
+  admin chooses an organization's template, on the admin portal (`/organisaties/[id]`).
 - The booking page runs on the shared booking engine (`useBookingFormState`,
   `useBookingHandlers`, `calculateBookingPrices`, `useBookingAnalytics`); the pages, not the
   template, render `OrgAnalytics` and the purchase tracker.
