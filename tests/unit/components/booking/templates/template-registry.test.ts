@@ -183,7 +183,9 @@ describe('resolveCustomNotFoundTemplate', () => {
   });
 
   it('returns the Celebrity Holidays Hadj 404 for the celebrity-holidays-hadj key', () => {
-    expect(resolveCustomNotFoundTemplate('celebrity-holidays-hadj')).toBe(CelebrityHolidaysHadjNotFound);
+    expect(resolveCustomNotFoundTemplate('celebrity-holidays-hadj')).toBe(
+      CelebrityHolidaysHadjNotFound,
+    );
   });
 
   it('returns the demotravel.nl 404 for the demo-travels key', () => {
