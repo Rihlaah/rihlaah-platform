@@ -93,8 +93,6 @@ interface OrganizationBookingSettings {
   longinfo_default?: string | null;
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
-  checkout_template?: string | null;
-  favicon_url?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -125,7 +123,11 @@ const ARRAY_KEYS_NEEDING_ID_STRIP: (keyof OrganizationBookingSettings)[] = [
   'faq_default',
 ];
 
-function buildPayload(
+// Card #576: an admin sets these on the admin portal. The GET still returns
+// them with the rest of the row, so an organizer save drops them explicitly.
+const ADMIN_ONLY_SETTING_KEYS = new Set(['checkout_template', 'favicon_url']);
+
+export function buildPayload(
   editFormData: OrganizationBookingSettings,
 ): Partial<OrganizationBookingSettings> {
   const payload: Partial<OrganizationBookingSettings> = {};
@@ -133,7 +135,7 @@ function buildPayload(
   for (const rawKey of Object.keys(editFormData)) {
     const key = rawKey as keyof OrganizationBookingSettings;
     const value = editFormData[key];
-    if (value === undefined) {
+    if (value === undefined || ADMIN_ONLY_SETTING_KEYS.has(rawKey)) {
       continue;
     }
     if (ARRAY_KEYS_NEEDING_ID_STRIP.includes(key) && Array.isArray(value)) {
