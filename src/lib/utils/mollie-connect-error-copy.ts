@@ -19,3 +19,6 @@ export function describeMollieConnectReason(reason: string | null): string {
   }
   return MOLLIE_CONNECT_FALLBACK_MESSAGE;
 }
+
+export const MOLLIE_NOT_READY_BANNER =
+  'Je kunt nog geen online betalingen ontvangen. Rond je Mollie-koppeling af.';
