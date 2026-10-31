@@ -5,6 +5,8 @@ const MOLLIE_REASON_MESSAGES: Record<string, string> = {
   denied: 'Je hebt de koppeling in Mollie geweigerd.',
   state: 'De koppeling is verlopen of ongeldig. Probeer het opnieuw.',
   exchange: 'Mollie gaf geen toegang. Probeer het opnieuw.',
+  no_profile:
+    'Je Mollie-account heeft nog geen website-profiel. Maak er een aan in het Mollie-dashboard en koppel daarna opnieuw.',
   user: 'Log in met hetzelfde account waarmee je de koppeling startte.',
 };
 

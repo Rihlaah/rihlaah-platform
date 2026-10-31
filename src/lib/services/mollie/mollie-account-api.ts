@@ -61,6 +61,27 @@ export async function fetchMollieProfiles(
   return body._embedded?.profiles ?? [];
 }
 
+export interface MollieProfileDraft {
+  name: string;
+  website: string;
+  email: string;
+  phone: string;
+}
+
+// A brand-new Mollie account has no website profile yet; payments need one.
+export async function createMollieProfile(
+  token: string,
+  draft: MollieProfileDraft,
+  deps: MollieAccountApiDeps = {},
+): Promise<MollieProfile> {
+  return mollieFetch<MollieProfile>('/v2/profiles', {
+    token,
+    method: 'POST',
+    body: draft,
+    fetchImpl: deps.fetchImpl,
+  });
+}
+
 export async function fetchMollieOnboarding(
   token: string,
   deps: MollieAccountApiDeps = {},
