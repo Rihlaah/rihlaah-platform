@@ -113,24 +113,27 @@ export function persistMollieAccountStatus(
 }
 
 export interface MollieProfileContact {
+  contact_email: string | null;
   email: string | null;
+  contact_mobile: string | null;
   mobile: string | null;
+  phone: string | null;
 }
 
-// The organiser who started the connect flow: their email and mobile go on a
-// Mollie website profile created for an account that has none.
+// The organization's own contact details go on a Mollie website profile
+// created for an account that has none. They are read from the organization
+// row, not the signed-in user: an admin acting as organizer has no users row
+// in this organization.
 export async function loadProfileContact(
   organizationId: string,
-  authUserId: string,
 ): Promise<MollieProfileContact | null> {
   const { data, error } = await getSupabaseAdmin()
-    .from('users')
-    .select('email, mobile')
-    .eq('organization_id', organizationId)
-    .eq('auth_user_id', authUserId)
+    .from('organizations')
+    .select('contact_email, email, contact_mobile, mobile, phone')
+    .eq('id', organizationId)
     .maybeSingle<MollieProfileContact>();
   if (error) {
-    throw new Error(`users select failed: ${error.message}`);
+    throw new Error(`organizations select failed: ${error.message}`);
   }
   return data;
 }

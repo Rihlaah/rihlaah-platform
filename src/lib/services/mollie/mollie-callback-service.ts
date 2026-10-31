@@ -90,30 +90,45 @@ function alertAmbiguousProfile(organizationId: string, profileId: string): void 
   });
 }
 
-interface ProfileOwner {
-  organization: ConnectOrganization;
-  createdBy: string;
-}
-
 function publicSiteUrl(): string {
   return process.env.NEXT_PUBLIC_APP_URL || 'https://app.rihlaah.com';
 }
 
+function firstMolliePhone(candidates: Array<string | null | undefined>): string | null {
+  for (const candidate of candidates) {
+    const phone = candidate ? toMolliePhone(candidate) : null;
+    if (phone) {
+      return phone;
+    }
+  }
+  return null;
+}
+
+async function loadProfileEmailAndPhone(
+  organizationId: string,
+): Promise<{ email: string; phone: string } | null> {
+  const contact = await loadProfileContact(organizationId);
+  const email = contact?.contact_email || contact?.email;
+  const phone = firstMolliePhone([contact?.contact_mobile, contact?.mobile, contact?.phone]);
+  return email && phone ? { email, phone } : null;
+}
+
 // Mollie needs a website profile to create payments on. A new account has none,
-// so one is created from the organiser's details; if that is not possible the
-// organiser is told to add one in Mollie (reason `no_profile`).
-async function createMissingProfile(accessToken: string, owner: ProfileOwner): Promise<string> {
-  const contact = await loadProfileContact(owner.organization.id, owner.createdBy);
-  const phone = contact?.mobile ? toMolliePhone(contact.mobile) : null;
-  if (!contact?.email || !phone) {
+// so one is created from the organization's contact details; if that is not
+// possible the organiser is told to add one in Mollie (reason `no_profile`).
+async function createMissingProfile(
+  accessToken: string,
+  organization: ConnectOrganization,
+): Promise<string> {
+  const contact = await loadProfileEmailAndPhone(organization.id);
+  if (!contact) {
     throw new MollieCallbackError('no_profile');
   }
   try {
     const created = await createMollieProfile(accessToken, {
-      name: owner.organization.company_name || 'Rihlaah',
+      name: organization.company_name || 'Rihlaah',
       website: publicSiteUrl(),
-      email: contact.email,
-      phone,
+      ...contact,
     });
     return created.id;
   } catch (error) {
@@ -121,25 +136,28 @@ async function createMissingProfile(accessToken: string, owner: ProfileOwner): P
   }
 }
 
-async function chooseProfileId(accessToken: string, owner: ProfileOwner): Promise<string> {
-  const choice = selectMollieProfile(
-    await fetchMollieProfiles(accessToken),
-    owner.organization.slug,
-  );
+async function chooseProfileId(
+  accessToken: string,
+  organization: ConnectOrganization,
+): Promise<string> {
+  const choice = selectMollieProfile(await fetchMollieProfiles(accessToken), organization.slug);
   if (!choice.profile) {
-    return createMissingProfile(accessToken, owner);
+    return createMissingProfile(accessToken, organization);
   }
   if (choice.ambiguous) {
-    alertAmbiguousProfile(owner.organization.id, choice.profile.id);
+    alertAmbiguousProfile(organization.id, choice.profile.id);
   }
   return choice.profile.id;
 }
 
-async function readConnection(accessToken: string, owner: ProfileOwner): Promise<MollieConnection> {
+async function readConnection(
+  accessToken: string,
+  organization: ConnectOrganization,
+): Promise<MollieConnection> {
   const [mollieOrganization, onboarding, profileId] = await Promise.all([
     fetchMollieOrganization(accessToken),
     fetchMollieOnboarding(accessToken),
-    chooseProfileId(accessToken, owner),
+    chooseProfileId(accessToken, organization),
   ]);
   const methods = await fetchMollieMethodStatuses(accessToken, profileId);
   return { organization: mollieOrganization, profileId, onboarding, methods };
@@ -180,9 +198,7 @@ export async function completeMollieCallback(
     loadConnectOrganization(consumed.organizationId),
   );
   assertStillOnMollie(organization);
-  const connection = await step('mollie', () =>
-    readConnection(tokens.accessToken, { organization, createdBy: consumed.createdBy }),
-  );
+  const connection = await step('mollie', () => readConnection(tokens.accessToken, organization));
   await step('store', () => storeConnection(organization.id, tokens.refreshToken, connection));
   clearMollieTokenCache();
   return { organizationId: organization.id };

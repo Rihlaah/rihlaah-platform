@@ -253,7 +253,17 @@ describe('GET /api/organizer/mollie-connect/callback', () => {
 
   it('redirects with reason=no_profile when the account has no profile and no contact', async () => {
     validState();
-    fakeAdmin.respond('users', 'select', { data: null, error: null });
+    fakeAdmin.respond('organizations', 'select', {
+      data: {
+        ...MOLLIE_ORGANIZATION_ROW,
+        contact_email: null,
+        email: null,
+        contact_mobile: null,
+        mobile: null,
+        phone: null,
+      },
+      error: null,
+    });
     mollieHandlers({
       [`GET ${API}/v2/profiles`]: () => jsonResponse(200, { _embedded: { profiles: [] } }),
     });
@@ -266,8 +276,8 @@ describe('GET /api/organizer/mollie-connect/callback', () => {
 
   it('creates a profile when the account has none', async () => {
     validState();
-    fakeAdmin.respond('users', 'select', {
-      data: { email: 'a@b.nl', mobile: '+31612345678' },
+    fakeAdmin.respond('organizations', 'select', {
+      data: { ...MOLLIE_ORGANIZATION_ROW, contact_email: 'a@b.nl', contact_mobile: '+31612345678' },
       error: null,
     });
     mollieHandlers({
