@@ -4,23 +4,23 @@ import { describe, expect, it, vi } from 'vitest';
 // a browser Supabase client, next/font loaders) that only work inside a real
 // Next.js app. Mocking them by their resolved path keeps this test focused
 // on the registry's resolution logic instead of that unrelated machinery.
-vi.mock('@/components/booking/templates/DemoTravelBookingPage', () => ({
-  default: function DemoTravelBookingPageMock() {
+vi.mock('@/components/booking/templates/CelebrityHolidaysHadjBookingPage', () => ({
+  default: function CelebrityHolidaysHadjBookingPageMock() {
     return null;
   },
 }));
-vi.mock('@/components/booking/templates/DemoTravelSuccess', () => ({
-  default: function DemoTravelSuccessMock() {
+vi.mock('@/components/booking/templates/CelebrityHolidaysHadjSuccess', () => ({
+  default: function CelebrityHolidaysHadjSuccessMock() {
     return null;
   },
 }));
-vi.mock('@/components/booking/templates/DemoTravelCancelPage', () => ({
-  default: function DemoTravelCancelPageMock() {
+vi.mock('@/components/booking/templates/CelebrityHolidaysHadjCancelPage', () => ({
+  default: function CelebrityHolidaysHadjCancelPageMock() {
     return null;
   },
 }));
-vi.mock('@/components/booking/templates/DemoTravelNotFound', () => ({
-  default: function DemoTravelNotFoundMock() {
+vi.mock('@/components/booking/templates/CelebrityHolidaysHadjNotFound', () => ({
+  default: function CelebrityHolidaysHadjNotFoundMock() {
     return null;
   },
 }));
@@ -53,14 +53,14 @@ const {
   resolveCustomCancelTemplate,
   resolveCustomNotFoundTemplate,
 } = await import('@/components/booking/templates/TemplateRegistry');
-const { default: DemoTravelNotFound } =
-  await import('@/components/booking/templates/DemoTravelNotFound');
-const { default: DemoTravelBookingPage } =
-  await import('@/components/booking/templates/DemoTravelBookingPage');
-const { default: DemoTravelSuccess } =
-  await import('@/components/booking/templates/DemoTravelSuccess');
-const { default: DemoTravelCancelPage } =
-  await import('@/components/booking/templates/DemoTravelCancelPage');
+const { default: CelebrityHolidaysHadjNotFound } =
+  await import('@/components/booking/templates/CelebrityHolidaysHadjNotFound');
+const { default: CelebrityHolidaysHadjBookingPage } =
+  await import('@/components/booking/templates/CelebrityHolidaysHadjBookingPage');
+const { default: CelebrityHolidaysHadjSuccess } =
+  await import('@/components/booking/templates/CelebrityHolidaysHadjSuccess');
+const { default: CelebrityHolidaysHadjCancelPage } =
+  await import('@/components/booking/templates/CelebrityHolidaysHadjCancelPage');
 const { default: DemoTravelsNotFoundPage } =
   await import('@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage');
 const { default: DemoTravelsBookingPage } =
@@ -103,7 +103,7 @@ describe('resolveCustomSuccessTemplate', () => {
     expect(resolveCustomSuccessTemplate('some-unknown-template')).toBeNull();
   });
 
-  it('returns the DemoTravelSuccess component for the celebrity-holidays-hadj key', () => {
+  it('returns the CelebrityHolidaysHadjSuccess component for the celebrity-holidays-hadj key', () => {
     expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).not.toBeNull();
   });
 
@@ -129,7 +129,7 @@ describe('resolveCustomCancelTemplate', () => {
     expect(resolveCustomCancelTemplate('some-unknown-template')).toBeNull();
   });
 
-  it('returns the DemoTravelCancelPage component for the celebrity-holidays-hadj key', () => {
+  it('returns the CelebrityHolidaysHadjCancelPage component for the celebrity-holidays-hadj key', () => {
     expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).not.toBeNull();
   });
 
@@ -155,10 +155,14 @@ describe('demo-travels template registration', () => {
     expect(resolveCustomCancelTemplate('demo-travels')).toBe(DemoTravelsCancelPage);
   });
 
-  it('keeps celebrity-holidays-hadj on the Celebrity Holidays Hadj DemoTravel* pages (regression)', () => {
-    expect(resolveCustomTemplate('celebrity-holidays-hadj')).toBe(DemoTravelBookingPage);
-    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).toBe(DemoTravelSuccess);
-    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).toBe(DemoTravelCancelPage);
+  it('keeps celebrity-holidays-hadj on the CelebrityHolidaysHadj* pages (regression)', () => {
+    expect(resolveCustomTemplate('celebrity-holidays-hadj')).toBe(CelebrityHolidaysHadjBookingPage);
+    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).toBe(
+      CelebrityHolidaysHadjSuccess,
+    );
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).toBe(
+      CelebrityHolidaysHadjCancelPage,
+    );
   });
 
   it('keeps basic and unknown keys on the default pages', () => {
@@ -179,7 +183,7 @@ describe('resolveCustomNotFoundTemplate', () => {
   });
 
   it('returns the Celebrity Holidays Hadj 404 for the celebrity-holidays-hadj key', () => {
-    expect(resolveCustomNotFoundTemplate('celebrity-holidays-hadj')).toBe(DemoTravelNotFound);
+    expect(resolveCustomNotFoundTemplate('celebrity-holidays-hadj')).toBe(CelebrityHolidaysHadjNotFound);
   });
 
   it('returns the demotravel.nl 404 for the demo-travels key', () => {
@@ -191,9 +195,10 @@ describe('resolveCustomNotFoundTemplate', () => {
 // migration renaming 'demo-travel' has run on all envs.
 describe('legacy demo-travel key alias', () => {
   it('resolves the stored legacy key to the Celebrity Holidays Hadj pages', () => {
-    expect(resolveCustomTemplate('demo-travel')).toBe(DemoTravelBookingPage);
-    expect(resolveCustomSuccessTemplate('demo-travel')).toBe(DemoTravelSuccess);
-    expect(resolveCustomCancelTemplate('demo-travel')).toBe(DemoTravelCancelPage);
+    expect(resolveCustomTemplate('demo-travel')).toBe(CelebrityHolidaysHadjBookingPage);
+    expect(resolveCustomSuccessTemplate('demo-travel')).toBe(CelebrityHolidaysHadjSuccess);
+    expect(resolveCustomCancelTemplate('demo-travel')).toBe(CelebrityHolidaysHadjCancelPage);
+    expect(resolveCustomNotFoundTemplate('demo-travel')).toBe(CelebrityHolidaysHadjNotFound);
   });
 
   it('does not turn the legacy key into the Demo Travels pages', () => {

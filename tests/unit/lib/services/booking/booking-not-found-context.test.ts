@@ -75,13 +75,13 @@ describe('resolveBookingNotFoundBranding', () => {
     };
     tableRows.organization_booking_settings = {
       branding_logo_url: 'https://cdn.example.com/logo.png',
-      checkout_template: 'demo-travel',
+      checkout_template: 'celebrity-holidays-hadj',
     };
 
     const result = await resolveBookingNotFoundBranding('celebrity-hajj');
 
     expect(result.isActiveOrganization).toBe(true);
-    expect(result.checkoutTemplate).toBe('demo-travel');
+    expect(result.checkoutTemplate).toBe('celebrity-holidays-hadj');
     expect(result.templateOrg).toEqual({
       companyName: 'Celebrity Hajj',
       phone: '0206167899',

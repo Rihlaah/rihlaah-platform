@@ -310,7 +310,7 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
 
   const CustomCancelTemplate = resolveCustomCancelTemplate(data.checkoutTemplate);
   const pageContent = CustomCancelTemplate ? (
-    <DemoTravelCancelContent data={data} Component={CustomCancelTemplate} />
+    <CelebrityHolidaysHadjCancelContent data={data} Component={CustomCancelTemplate} />
   ) : (
     <BasicCancelContent data={data} />
   );
@@ -372,7 +372,7 @@ export interface LoadedBookingData {
   travelersCount?: number;
 }
 
-interface DemoTravelCancelContentProps {
+interface CelebrityHolidaysHadjCancelContentProps {
   data: LoadedBookingData;
   Component: React.ComponentType<CustomCancelTemplateProps>;
 }
@@ -441,7 +441,10 @@ export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomC
 // module-level registry (TemplateRegistry.tsx), which the
 // react-hooks/static-components heuristic cannot see — same reasoning as
 // PublicBookingPage.tsx's renderCustomCheckout.
-function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentProps) {
+function CelebrityHolidaysHadjCancelContent({
+  data,
+  Component,
+}: CelebrityHolidaysHadjCancelContentProps) {
   return createElement(Component, buildCustomCancelTemplateProps(data));
 }
 

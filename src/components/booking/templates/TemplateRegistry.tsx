@@ -8,21 +8,25 @@ import DemoTravelsCancelPage from '@/components/booking/templates-demo-travels/D
 import DemoTravelsNotFoundPage from '@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage';
 import DemoTravelsSuccessPage from '@/components/booking/templates-demo-travels/DemoTravelsSuccessPage';
 
-import DemoTravelBookingPage, { type DemoTravelBookingPageProps } from './DemoTravelBookingPage';
-import DemoTravelCancelPage, { type DemoTravelCancelPageProps } from './DemoTravelCancelPage';
-import DemoTravelNotFound from './DemoTravelNotFound';
-import DemoTravelSuccess from './DemoTravelSuccess';
+import CelebrityHolidaysHadjBookingPage, {
+  type CelebrityHolidaysHadjBookingPageProps,
+} from './CelebrityHolidaysHadjBookingPage';
+import CelebrityHolidaysHadjCancelPage, {
+  type CelebrityHolidaysHadjCancelPageProps,
+} from './CelebrityHolidaysHadjCancelPage';
+import CelebrityHolidaysHadjNotFound from './CelebrityHolidaysHadjNotFound';
+import CelebrityHolidaysHadjSuccess from './CelebrityHolidaysHadjSuccess';
 
-import type { DemoTravelOrgInfo } from './DemoTravelHeader';
+import type { CelebrityHolidaysHadjOrgInfo } from './CelebrityHolidaysHadjHeader';
 import type { ComponentType } from 'react';
 
 // Every custom checkout template implements the same props contract.
-export type CustomCheckoutTemplateProps = DemoTravelBookingPageProps;
+export type CustomCheckoutTemplateProps = CelebrityHolidaysHadjBookingPageProps;
 
 // Brand info every template gets (shared by the booking, success and cancel
 // contracts). Aliased so templates outside templates/ need not name a
-// Celebrity Hajj (DemoTravel*) type.
-export type CustomTemplateOrgInfo = DemoTravelOrgInfo;
+// Celebrity Holidays Hadj (CelebrityHolidaysHadj*) type.
+export type CustomTemplateOrgInfo = CelebrityHolidaysHadjOrgInfo;
 
 // The booking overview (Boekingsoverzicht) a success or cancel template may
 // render. Amounts are in euros; labels are already Dutch display strings.
@@ -37,7 +41,7 @@ export interface CustomTemplateBookingSummary {
   paymentMethodLabel: string;
 }
 
-// DemoTravelSuccess accepts only { org } and ignores the rest: a component
+// CelebrityHolidaysHadjSuccess accepts only { org } and ignores the rest: a component
 // taking fewer props stays assignable to ComponentType<this>.
 export interface CustomSuccessTemplateProps {
   org: CustomTemplateOrgInfo;
@@ -48,8 +52,8 @@ export interface CustomSuccessTemplateProps {
   booking: CustomTemplateBookingSummary;
 }
 // Card #270: the booking-failed (/booking/cancel) page's custom template
-// contract. DemoTravelCancelPage ignores `booking`.
-export type CustomCancelTemplateProps = DemoTravelCancelPageProps & {
+// contract. CelebrityHolidaysHadjCancelPage ignores `booking`.
+export type CustomCancelTemplateProps = CelebrityHolidaysHadjCancelPageProps & {
   booking: CustomTemplateBookingSummary;
 };
 
@@ -61,22 +65,22 @@ export interface CustomNotFoundTemplateProps {
 // 'celebrity-holidays-hadj' is the Celebrity Holidays Hadj look; 'demo-travels' is the
 // demotravel.nl look (templates-demo-travels/).
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: DemoTravelBookingPage,
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjBookingPage,
   'demo-travels': DemoTravelsBookingPage,
 };
 
 const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: DemoTravelSuccess,
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjSuccess,
   'demo-travels': DemoTravelsSuccessPage,
 };
 
 const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: DemoTravelCancelPage,
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjCancelPage,
   'demo-travels': DemoTravelsCancelPage,
 };
 
 const CUSTOM_NOT_FOUND_TEMPLATES: Record<string, ComponentType<CustomNotFoundTemplateProps>> = {
-  'demo-travel': DemoTravelNotFound,
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjNotFound,
   'demo-travels': DemoTravelsNotFoundPage,
 };
 

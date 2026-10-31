@@ -104,7 +104,7 @@ describe('calculateBookingPrices', () => {
     expect(result.total).toBe(1500);
   });
 
-  // Card #240 follow-up: DemoTravelBookingPage.tsx and BookingSummary.tsx
+  // Card #240 follow-up: CelebrityHolidaysHadjBookingPage.tsx and BookingSummary.tsx
   // both feed `subTotal - discount` (not the gross subTotal) into the
   // discount-code validation base (min-amount/percentage promo math). With
   // no person-type discount that base is unchanged from subTotal.
@@ -218,7 +218,7 @@ describe('calculateBookingPrices with price rules (card #240 §8)', () => {
     expect(result.total).toBe(8125);
   });
 
-  // Card #240 follow-up: the discount-code validation base DemoTravelBookingPage.tsx
+  // Card #240 follow-up: the discount-code validation base CelebrityHolidaysHadjBookingPage.tsx
   // and BookingSummary.tsx pass to useDiscountValidation is subTotal - discount
   // (the amount due BEFORE any promo code), not the gross subTotal -- so a
   // "Kind met bed" person discount doesn't loosen the promo's minimum-amount

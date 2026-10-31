@@ -14,7 +14,7 @@ import {
   isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
-import { formatWooPrice } from '@/components/booking/templates/DemoTravelOrderPanel';
+import { formatWooPrice } from '@/components/booking/templates/CelebrityHolidaysHadjOrderPanel';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 
 import { PaymentMethodsList } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';

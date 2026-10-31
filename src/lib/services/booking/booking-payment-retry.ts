@@ -2,7 +2,7 @@
 // page (card #270): re-points the booking at the chosen provider, then either
 // lands on the cash success page or opens a fresh checkout at the
 // organization's payment processor (Stripe or Mollie, card #309).
-// Moved verbatim out of DemoTravelCancelPayment.tsx so every cancel template
+// Moved verbatim out of CelebrityHolidaysHadjCancelPayment.tsx so every cancel template
 // shares one retry flow.
 
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';

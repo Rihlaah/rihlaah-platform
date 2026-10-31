@@ -297,7 +297,7 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
 
 // Brand info for the custom checkout templates (CustomTemplateOrgInfo);
 // the booking overview travels separately in buildCustomSuccessTemplateProps.
-function buildDemoTravelOrgInfo(
+function buildCelebrityHolidaysHadjOrgInfo(
   organization: OrganizationRecord,
   branding: ReturnType<typeof extractBranding>,
 ) {
@@ -332,7 +332,7 @@ export function buildSuccessViewProps(data: BookingData, method?: string) {
     organization,
     analyticsConfig,
     cspNonce,
-    demoTravelOrg: buildDemoTravelOrgInfo(organization, branding),
+    celebrityHolidaysHadjOrg: buildCelebrityHolidaysHadjOrgInfo(organization, branding),
   };
 }
 
@@ -371,7 +371,7 @@ export function buildCustomSuccessTemplateProps(
   props: SuccessViewProps,
 ): CustomSuccessTemplateProps {
   return {
-    org: props.demoTravelOrg,
+    org: props.celebrityHolidaysHadjOrg,
     returnLink: props.returnLink,
     isCashBooking: props.resultState === 'cash_received',
     booking: {

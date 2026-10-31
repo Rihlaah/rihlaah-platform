@@ -14,7 +14,7 @@ vi.mock('next/font/local', () => ({
 
 // This test only exercises extractBranding, not template resolution. The real
 // registry eagerly imports every custom template (including
-// DemoTravelBookingPage, which pulls in a browser Supabase client via its GA
+// CelebrityHolidaysHadjBookingPage, which pulls in a browser Supabase client via its GA
 // hook), so it's mocked out the same way template-registry.test.ts does.
 vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
   resolveCustomCancelTemplate: () => null,

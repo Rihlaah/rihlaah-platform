@@ -10,7 +10,7 @@ import DemoTravelsSummary, {
 } from '@/components/booking/templates-demo-travels/DemoTravelsSummary';
 
 /**
- * Mirror of tests/ui/booking/templates/DemoTravelAnalyticsParity.test.tsx for
+ * Mirror of tests/ui/booking/templates/CelebrityHolidaysHadjAnalyticsParity.test.tsx for
  * the demotravel.nl template: each step-1 control fires the same internal
  * event type + metadata shape as the default booking page, so dashboard
  * funnels stay comparable whichever template an organization uses.
