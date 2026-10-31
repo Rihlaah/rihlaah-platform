@@ -30,7 +30,6 @@ function renderSection(organization: Organization, connectError: string | null =
     connectError,
     accessTokenProvider: vi.fn(async () => 'token-1'),
     onChanged: vi.fn(),
-    setPageError: vi.fn(),
   };
   render(<MollieConnectSection {...props} />);
   return props;
@@ -174,17 +173,20 @@ describe('MollieConnectSection', () => {
     expect(props.onChanged).toHaveBeenCalled();
   });
 
-  it('shows the API error on the page', async () => {
-    stubFetch({ error: 'Mollie is niet actief voor deze organisatie' }, false);
+  it('shows the API error inside the Mollie section and clears it on retry', async () => {
+    const fetchMock = stubFetch({ error: 'Mollie is niet actief voor deze organisatie' }, false);
     const user = userEvent.setup();
-    const props = renderSection(buildOrganization());
+    renderSection(buildOrganization());
 
     await user.click(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' }));
 
+    expect(await screen.findByTestId('mollie-action-error')).toHaveTextContent(
+      'Mollie is niet actief voor deze organisatie',
+    );
+    fetchMock.mockImplementationOnce(() => new Promise(() => undefined));
+    await user.click(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' }));
     await waitFor(() =>
-      expect(props.setPageError).toHaveBeenLastCalledWith(
-        'Mollie is niet actief voor deze organisatie',
-      ),
+      expect(screen.queryByTestId('mollie-action-error')).not.toBeInTheDocument(),
     );
   });
 });

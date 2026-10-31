@@ -625,7 +625,6 @@ interface SubscriptionPlanSectionProps {
   onConnectStripe: () => void;
   onMollieChanged: () => void;
   mollieConnectError: string | null;
-  setPageError: (message: string | null) => void;
 }
 
 function SubscriptionPlanSection({
@@ -638,7 +637,6 @@ function SubscriptionPlanSection({
   onConnectStripe,
   onMollieChanged,
   mollieConnectError,
-  setPageError,
 }: SubscriptionPlanSectionProps) {
   const plan = subscriptionPlan ?? null;
   const subscription = organizationSubscription ?? null;
@@ -679,7 +677,6 @@ function SubscriptionPlanSection({
               accessTokenProvider={getSessionToken}
               onChanged={onMollieChanged}
               connectError={mollieConnectError}
-              setPageError={setPageError}
             />
           </>
         ) : (
@@ -1434,7 +1431,6 @@ function MijnOrganizationPageContent() {
               onConnectStripe={handleConnectStripe}
               onMollieChanged={() => void invalidateOrganization()}
               mollieConnectError={mollieConnectError}
-              setPageError={setPageError}
             />
 
             <OrganizersSection
