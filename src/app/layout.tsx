@@ -5,6 +5,8 @@ import { connection } from 'next/server';
 
 import { Toaster } from 'sonner';
 
+import AppVersionFooter from '@/components/layout/AppVersionFooter';
+
 import Providers from './providers';
 
 import type { Metadata } from 'next';
@@ -55,6 +57,7 @@ export default async function RootLayout({
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Providers>{children}</Providers>
+        <AppVersionFooter />
         <Toaster
           position="bottom-center"
           visibleToasts={1}

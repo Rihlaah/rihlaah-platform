@@ -1,0 +1,17 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+describe('AppVersionFooter', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('shows the build-time version and build', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '1.0.0');
+    vi.stubEnv('NEXT_PUBLIC_APP_BUILD', 'a1b2c3d');
+    const { default: AppVersionFooter } = await import('@/components/layout/AppVersionFooter');
+    render(<AppVersionFooter />);
+    expect(screen.getByText('Versie 1.0.0 · build a1b2c3d')).toBeInTheDocument();
+  });
+});
