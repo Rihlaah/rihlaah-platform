@@ -62,7 +62,13 @@ async function convertHeicToJpeg(file: File): Promise<File> {
       type: JPEG_MIME_TYPE,
       lastModified: file.lastModified,
     });
-  } catch {
+  } catch (error) {
+    // The Dutch banner hides the cause; keep libheif's own message in the console.
+    console.error(
+      'HEIC conversion failed',
+      { name: file.name, type: file.type, size: file.size },
+      error,
+    );
     throw new HeicConversionError();
   }
 }
