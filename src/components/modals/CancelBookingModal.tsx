@@ -363,7 +363,7 @@ function ReasonField({
       <textarea
         value={reason}
         onChange={(e) => onReasonChange(e.target.value)}
-        placeholder="Bijv. Klant heeft geboekt bij een andere organisatie"
+        placeholder="Reden annulering"
         rows={3}
         className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         disabled={loading}
