@@ -72,6 +72,15 @@ describe('booking list status labels', () => {
     }
   });
 
+  it('reads Terugbetaald on list and detail for a refunded booking with a kept amount', () => {
+    const payments = [
+      { payment_type: 'full', amount: 3150, stripe_status: 'paid' },
+      { payment_type: 'refund', amount: -3000, stripe_status: 'refunded' },
+    ];
+    expect(bookingRowPaymentStatusLabel('refunded')).toBe('Terugbetaald');
+    expect(getBookingPaymentStatusLabel('refunded', payments)).toBe('Terugbetaald');
+  });
+
   it('never leaks an unknown raw value', () => {
     expect(bookingRowPaymentStatusLabel('mystery')).toBe('Onbekend');
     expect(bookingStatusLabel('mystery')).toBe('Onbekend');
