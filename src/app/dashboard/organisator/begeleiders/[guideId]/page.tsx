@@ -6,9 +6,14 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase/client';
 import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
-import { DOCUMENT_UPLOAD_HINT, pickPreparedFile } from '@/lib/utils/prepare-upload-file';
+import {
+  DOCUMENT_UPLOAD_HINT,
+  pickPreparedFile,
+  validateUploadSize,
+} from '@/lib/utils/prepare-upload-file';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -1840,8 +1845,7 @@ export default function GuideProfilePage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Upload mislukt');
+        throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
       }
 
       const { url: photoUrl } = await response.json();
@@ -1873,10 +1877,7 @@ export default function GuideProfilePage() {
     if (!allowedTypes.includes(file.type)) {
       return 'Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan';
     }
-    if (file.size > 10 * 1024 * 1024) {
-      return 'Bestand is te groot. Maximum 10MB toegestaan';
-    }
-    return null;
+    return validateUploadSize(file);
   };
 
   const resetDocumentForm = () => {
