@@ -15,6 +15,7 @@ import {
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
 import { validatePilgrimIdentity } from '@/lib/validations/pilgrim-form';
@@ -120,8 +121,9 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
   });
 
   if (!uploadResponse.ok) {
-    const errorData = (await uploadResponse.json()) as { error?: string };
-    throw new Error(errorData.error || 'Fout bij het uploaden van de profielfoto');
+    throw new Error(
+      await readUploadErrorMessage(uploadResponse, 'Fout bij het uploaden van de profielfoto'),
+    );
   }
 }
 

@@ -15,13 +15,18 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
 import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
 import { formatPhoneForDisplay } from '@/lib/utils/phone';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
-import { DOCUMENT_UPLOAD_HINT, pickPreparedFile } from '@/lib/utils/prepare-upload-file';
+import {
+  DOCUMENT_UPLOAD_HINT,
+  pickPreparedFile,
+  validateUploadSize,
+} from '@/lib/utils/prepare-upload-file';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -264,8 +269,7 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<string
   });
 
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error || 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 
   const result = (await response.json()) as { document?: { id?: string } };
@@ -307,8 +311,7 @@ async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Prom
   });
 
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error || 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 
   const { url } = (await response.json()) as { url: string };
@@ -2067,11 +2070,7 @@ function validateDocumentFile(file: File): string | null {
     return 'Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan';
   }
 
-  if (file.size > 10 * 1024 * 1024) {
-    return 'Bestand is te groot. Maximum 10MB toegestaan';
-  }
-
-  return null;
+  return validateUploadSize(file);
 }
 
 interface AccountSectionProps {

@@ -1,13 +1,16 @@
+/* eslint-disable no-magic-numbers -- literal quality steps and megabyte sizes are the test fixtures */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   HEIC_CONVERSION_FAILED_MESSAGE,
   HeicConversionError,
   isHeicFile,
+  MAX_ROUTE_UPLOAD_BYTES,
   pickPreparedFile,
   prepareUploadFile,
   toJpegFileName,
   tryPrepareUploadFile,
+  validateUploadSize,
 } from '@/lib/utils/prepare-upload-file';
 
 const heicToMock = vi.fn();
@@ -71,6 +74,51 @@ describe('prepareUploadFile', () => {
 
     await expect(attempt).rejects.toBeInstanceOf(HeicConversionError);
     await expect(attempt).rejects.toThrow(HEIC_CONVERSION_FAILED_MESSAGE);
+  });
+});
+
+function blobOfSize(size: number): Blob {
+  return new Blob([new Uint8Array(size)], { type: 'image/jpeg' });
+}
+
+describe('prepareUploadFile quality steps', () => {
+  it('stops at the first quality whose JPEG fits the upload limit', async () => {
+    heicToMock
+      .mockResolvedValueOnce(blobOfSize(MAX_ROUTE_UPLOAD_BYTES + 1))
+      .mockResolvedValueOnce(blobOfSize(MAX_ROUTE_UPLOAD_BYTES));
+
+    const result = await prepareUploadFile(fileOf('IMG.heic', 'image/heic'));
+
+    expect(result.size).toBe(MAX_ROUTE_UPLOAD_BYTES);
+    expect(heicToMock).toHaveBeenCalledTimes(2);
+    expect(
+      heicToMock.mock.calls.map(([options]) => (options as { quality: number }).quality),
+    ).toEqual([0.9, 0.75]);
+  });
+
+  it('returns the smallest JPEG when none fits, so the size check can report it', async () => {
+    const sizes = [9, 8, 6, 7].map((megabytes) => megabytes * 1024 * 1024);
+    for (const size of sizes) {
+      heicToMock.mockResolvedValueOnce(blobOfSize(size));
+    }
+
+    const result = await prepareUploadFile(fileOf('IMG.heic', 'image/heic'));
+
+    expect(heicToMock).toHaveBeenCalledTimes(4);
+    expect(result.size).toBe(6 * 1024 * 1024);
+    expect(validateUploadSize(result)).toBe('Bestand is te groot. Maximum 4 MB toegestaan');
+  });
+});
+
+describe('validateUploadSize', () => {
+  it('accepts a file at the limit', () => {
+    const file = new File([new Uint8Array(MAX_ROUTE_UPLOAD_BYTES)], 'a.pdf');
+    expect(validateUploadSize(file)).toBeNull();
+  });
+
+  it('refuses a file over the limit with a Dutch message', () => {
+    const file = new File([new Uint8Array(MAX_ROUTE_UPLOAD_BYTES + 1)], 'a.pdf');
+    expect(validateUploadSize(file)).toBe('Bestand is te groot. Maximum 4 MB toegestaan');
   });
 });
 
