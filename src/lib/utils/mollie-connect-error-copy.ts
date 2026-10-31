@@ -6,7 +6,7 @@ const MOLLIE_REASON_MESSAGES: Record<string, string> = {
   state: 'De koppeling is verlopen of ongeldig. Probeer het opnieuw.',
   exchange: 'Mollie gaf geen toegang. Probeer het opnieuw.',
   no_profile:
-    'Je Mollie-account heeft nog geen website-profiel. Maak er een aan in het Mollie-dashboard en koppel daarna opnieuw.',
+    'Je Mollie-account heeft nog geen website-profiel. Dat heb je nodig om betalingen te ontvangen. Open het Mollie-dashboard en ga naar Instellingen > Website-profielen. Maak daar een profiel aan (een geldige website-URL is genoeg). Klik daarna opnieuw op "Koppel bestaand Mollie-account".',
   user: 'Log in met hetzelfde account waarmee je de koppeling startte.',
 };
 

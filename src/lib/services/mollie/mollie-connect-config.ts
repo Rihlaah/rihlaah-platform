@@ -44,10 +44,6 @@ export function readMollieOAuthAppConfig(): MollieOAuthAppConfig {
   };
 }
 
-export function readMolliePartnerAccessToken(): string {
-  return requireEnv('MOLLIE_PARTNER_ACCESS_TOKEN');
-}
-
 export function basicClientCredentials(config: MollieOAuthAppConfig): string {
   return Buffer.from(`${config.clientId}:${config.clientSecret}`).toString('base64');
 }
@@ -62,15 +58,4 @@ export function authorizeUrlFor(state: string, config: MollieOAuthAppConfig): st
     approval_prompt: 'force',
   });
   return `${MOLLIE_AUTHORIZE_URL}?${params.toString()}`;
-}
-
-// The Client Link only sends the organiser to the Mollie signup; the OAuth
-// parameters appended here make Mollie end that flow at our callback.
-export function clientLinkUrlFor(href: string, state: string, clientId: string): string {
-  const url = new URL(href);
-  url.searchParams.set('client_id', clientId);
-  url.searchParams.set('state', state);
-  url.searchParams.set('scope', MOLLIE_SCOPES);
-  url.searchParams.set('approval_prompt', 'force');
-  return url.toString();
 }

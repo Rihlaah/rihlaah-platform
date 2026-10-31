@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  createMollieProfile,
   enableMollieMethod,
   fetchMollieMethodStatuses,
   fetchMollieOnboarding,
@@ -53,22 +52,6 @@ describe('Mollie account reads', () => {
 
     expect(await fetchMollieProfiles('access_1', { fetchImpl })).toEqual(profiles);
     expect(call(fetchImpl)[0]).toBe('https://api.mollie.com/v2/profiles');
-  });
-
-  it('creates a profile with the draft as JSON body', async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse(HTTP_CREATED, { id: 'pfl_new' }));
-    const draft = {
-      name: 'Umrah',
-      website: 'https://a.nl',
-      email: 'a@a.nl',
-      phone: '+31612345678',
-    };
-
-    expect(await createMollieProfile('access_1', draft, { fetchImpl })).toEqual({ id: 'pfl_new' });
-    const [url, init] = call(fetchImpl);
-    expect(url).toBe('https://api.mollie.com/v2/profiles');
-    expect(init.method).toBe('POST');
-    expect(JSON.parse(init.body as string)).toEqual(draft);
   });
 
   it('reads the onboarding status and dashboard link', async () => {

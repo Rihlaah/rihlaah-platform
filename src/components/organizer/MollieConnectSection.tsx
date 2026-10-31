@@ -8,6 +8,7 @@ import {
   MOLLIE_METHOD_LABELS,
   mollieViewFromOrganization,
 } from '@/lib/utils/mollie-connect-state';
+import { mollieDashboardUrl } from '@/lib/utils/mollie-dashboard-url';
 
 import type { Organization } from '@/lib/types';
 import type {
@@ -17,11 +18,10 @@ import type {
 } from '@/lib/utils/mollie-connect-state';
 
 // The "Mollie" block on Mijn organisatie (plan v3 §4 Card 11, setup guide
-// Part 8): connect an existing account or create one, follow onboarding,
+// Part 8): connect an existing account, follow onboarding,
 // activate the pilot methods, and disconnect.
 
 const API_BASE = '/api/organizer/mollie-connect';
-const MOLLIE_DASHBOARD_URL = 'https://my.mollie.com/dashboard';
 const GENERIC_ERROR = 'Er is een fout opgetreden bij Mollie';
 const PRIMARY_BUTTON =
   'rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50';
@@ -30,7 +30,7 @@ const SECONDARY_BUTTON =
 const DANGER_BUTTON =
   'rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50';
 
-type MollieAction = 'authorize' | 'client-link' | 'activate' | 'refresh' | 'disconnect';
+type MollieAction = 'authorize' | 'activate' | 'refresh' | 'disconnect';
 
 export interface MollieConnectSectionProps {
   organization: Organization;
@@ -87,7 +87,11 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
       <p className="font-medium">{statusText(state)}</p>
       {state === 'needs-data' && (
         <a
-          href={view.dashboardUrl ?? MOLLIE_DASHBOARD_URL}
+          href={mollieDashboardUrl({
+            organizationId: view.organizationId,
+            profileId: view.profileId,
+            fallbackUrl: view.dashboardUrl,
+          })}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-1 inline-block text-sm underline"
@@ -173,14 +177,6 @@ function MollieConnectButtons({ busy, run }: ActionButtonsProps) {
       >
         {busy === 'authorize' ? 'Verbinden...' : 'Koppel bestaand Mollie-account'}
       </button>
-      <button
-        type="button"
-        className={SECONDARY_BUTTON}
-        disabled={busy !== null}
-        onClick={() => run('client-link')}
-      >
-        {busy === 'client-link' ? 'Bezig...' : 'Maak Mollie-account aan'}
-      </button>
     </div>
   );
 }
@@ -232,10 +228,8 @@ function useMollieActions(props: MollieConnectSectionProps) {
   const [freshView, setFreshView] = useState<MollieConnectView | null>(null);
 
   async function perform(action: MollieAction, accessToken: string): Promise<void> {
-    if (action === 'authorize' || action === 'client-link') {
-      const path = action === 'authorize' ? 'authorize-url' : 'client-link';
-      const method = action === 'authorize' ? 'GET' : 'POST';
-      const { url } = await callMollieConnect<{ url: string }>(path, method, accessToken);
+    if (action === 'authorize') {
+      const { url } = await callMollieConnect<{ url: string }>('authorize-url', 'GET', accessToken);
       window.location.href = url;
       return;
     }

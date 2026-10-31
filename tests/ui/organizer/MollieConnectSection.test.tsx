@@ -60,12 +60,14 @@ describe('MollieConnectSection', () => {
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('authorize-url');
   });
 
-  it('offers both connect buttons when not connected', () => {
+  it('offers only the connect-existing-account button when not connected', () => {
     renderSection(buildOrganization());
 
     expect(screen.getByTestId('mollie-status')).toHaveTextContent('Niet gekoppeld');
     expect(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Maak Mollie-account aan' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Maak Mollie-account aan' }),
+    ).not.toBeInTheDocument();
   });
 
   it('asks to reconnect when Mollie broke the connection', () => {
@@ -77,7 +79,7 @@ describe('MollieConnectSection', () => {
     expect(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' })).toBeVisible();
   });
 
-  it('links to the Mollie dashboard while Mollie needs data', () => {
+  it('deep-links to the website profile while Mollie needs data', () => {
     renderSection(buildOrganization({ ...CONNECTED, mollie_onboarding_status: 'needs-data' }));
 
     expect(screen.getByTestId('mollie-status')).toHaveTextContent(
@@ -85,7 +87,7 @@ describe('MollieConnectSection', () => {
     );
     expect(screen.getByRole('link', { name: 'Ga naar het Mollie-dashboard' })).toHaveAttribute(
       'href',
-      'https://my.mollie.com/dashboard',
+      'https://my.mollie.com/dashboard/org_123/settings/profiles/pfl_1',
     );
   });
 
@@ -177,7 +179,7 @@ describe('MollieConnectSection', () => {
     const user = userEvent.setup();
     const props = renderSection(buildOrganization());
 
-    await user.click(screen.getByRole('button', { name: 'Maak Mollie-account aan' }));
+    await user.click(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' }));
 
     await waitFor(() =>
       expect(props.setPageError).toHaveBeenLastCalledWith(
