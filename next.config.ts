@@ -1,4 +1,8 @@
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
 import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
+import { resolveBuildInfo } from '@/lib/build-info';
 import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
 import type { NextConfig } from 'next';
@@ -43,7 +47,33 @@ function supabaseImagePatterns() {
   }
 }
 
+function readPackageVersion(): string {
+  return JSON.parse(readFileSync('package.json', 'utf8')).version;
+}
+
+function readLocalGitSha() {
+  try {
+    return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return undefined;
+  }
+}
+
+// Card #557: the footer under every page shows these, so a reported problem
+// can be tied to an exact deployment. Resolved once at build time.
+const { version, build } = resolveBuildInfo({
+  version: readPackageVersion(),
+  vercelSha: process.env.VERCEL_GIT_COMMIT_SHA,
+  gitSha: readLocalGitSha(),
+});
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: version,
+    NEXT_PUBLIC_APP_BUILD: build,
+  },
   // Issue #676: ZAP flags `X-Powered-By: Next.js` as information leakage.
   poweredByHeader: false,
   images: {

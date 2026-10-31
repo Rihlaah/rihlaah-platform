@@ -101,12 +101,15 @@ function determineActivityType(name: string, description: string): string {
   return 'Actie';
 }
 
+const GENERATED_ACTIVITY_RESPONSE_TYPE = 'confirm_presence';
+
 function buildActivityWithType(
-  activityData: Omit<ActivityData, 'activity_type' | 'is_manual'>,
+  activityData: Omit<ActivityData, 'activity_type' | 'is_manual' | 'response_type'>,
 ): ActivityData {
   return {
     ...activityData,
     activity_type: determineActivityType(activityData.name, activityData.description),
+    response_type: GENERATED_ACTIVITY_RESPONSE_TYPE,
     is_manual: false,
   };
 }

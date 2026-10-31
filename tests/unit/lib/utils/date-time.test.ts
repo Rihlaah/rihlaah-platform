@@ -4,6 +4,7 @@ import {
   DEFAULT_ORGANIZATION_TIME_ZONE,
   formatDateLong,
   formatDateNumeric,
+  formatDateShortWeekday,
   formatDateTimeNumeric,
 } from '@/lib/utils/date-time';
 import { calculateNights } from '@/lib/utils/date-utils';
@@ -54,5 +55,23 @@ describe('empty and invalid input', () => {
     expect(formatDateNumeric('not a date')).toBe('');
     expect(formatDateTimeNumeric(undefined)).toBe('');
     expect(formatDateLong('')).toBe('');
+  });
+});
+
+describe('formatDateShortWeekday', () => {
+  it.each(HOST_TIME_ZONES)('formats a date-only value without shifting in %s', (zone) => {
+    process.env.TZ = zone;
+    expect(formatDateShortWeekday('2026-11-14')).toBe('za 14 nov');
+    expect(formatDateShortWeekday('2026-11-29')).toBe('zo 29 nov');
+  });
+
+  it('returns an empty string for empty or invalid values', () => {
+    expect(formatDateShortWeekday(null)).toBe('');
+    expect(formatDateShortWeekday(undefined)).toBe('');
+    expect(formatDateShortWeekday('not-a-date')).toBe('');
+  });
+
+  it('contains no dots', () => {
+    expect(formatDateShortWeekday('2026-09-02')).not.toContain('.');
   });
 });

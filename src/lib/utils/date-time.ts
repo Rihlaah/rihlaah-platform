@@ -113,3 +113,20 @@ export function formatDateLong(
   }
   return `${pickPart(parts, 'day')} ${pickPart(parts, 'month')} ${pickPart(parts, 'year')}`;
 }
+
+/** "za 14 nov" (short weekday, day, short month, lowercase, no dots), or '' when invalid. */
+export function formatDateShortWeekday(
+  value: DateInput,
+  timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+): string {
+  const parts = formatWithOptions(
+    value,
+    { weekday: 'short', day: 'numeric', month: 'short' },
+    timeZone,
+  );
+  if (!parts) {
+    return '';
+  }
+  const text = `${pickPart(parts, 'weekday')} ${pickPart(parts, 'day')} ${pickPart(parts, 'month')}`;
+  return text.replaceAll('.', '').toLowerCase();
+}
