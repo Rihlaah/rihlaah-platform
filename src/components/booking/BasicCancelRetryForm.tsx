@@ -71,7 +71,7 @@ function RetryButton(props: {
 
 // Retry form of the basic-template /booking/cancel page (card #309): same
 // payment-method list as the booking page, same retry flow as the
-// demo-travel template (retryPayment re-points the booking, starts a new
+// celebrity-holidays-hadj template (retryPayment re-points the booking, starts a new
 // checkout at Stripe or Mollie).
 export default function BasicCancelRetryForm(props: BasicCancelRetryFormProps) {
   const [selectedProvider, setSelectedProvider] = useState(

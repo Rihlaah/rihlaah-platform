@@ -36,24 +36,24 @@ afterEach(() => {
 
 describe('TC-EDGE-09: BookingSuccessPage custom template resolution', () => {
   it('fetches the stored checkout template when no preview override is given', async () => {
-    fetchCheckoutTemplateMock.mockResolvedValue('demo-travel');
-    resolveCustomSuccessTemplateMock.mockReturnValue('demo-travel-component');
+    fetchCheckoutTemplateMock.mockResolvedValue('celebrity-holidays-hadj');
+    resolveCustomSuccessTemplateMock.mockReturnValue('celebrity-holidays-hadj-component');
 
     const result = await resolveSuccessTemplate('org-1', undefined);
 
     expect(fetchCheckoutTemplateMock).toHaveBeenCalledWith('org-1');
-    expect(resolveCustomSuccessTemplateMock).toHaveBeenCalledWith('demo-travel');
-    expect(result).toBe('demo-travel-component');
+    expect(resolveCustomSuccessTemplateMock).toHaveBeenCalledWith('celebrity-holidays-hadj');
+    expect(result).toBe('celebrity-holidays-hadj-component');
   });
 
   it('prefers the ?checkout_template= preview override and skips the DB lookup', async () => {
-    resolveCustomSuccessTemplateMock.mockReturnValue('demo-travel-component');
+    resolveCustomSuccessTemplateMock.mockReturnValue('celebrity-holidays-hadj-component');
 
-    const result = await resolveSuccessTemplate('org-1', 'demo-travel');
+    const result = await resolveSuccessTemplate('org-1', 'celebrity-holidays-hadj');
 
     expect(fetchCheckoutTemplateMock).not.toHaveBeenCalled();
-    expect(resolveCustomSuccessTemplateMock).toHaveBeenCalledWith('demo-travel');
-    expect(result).toBe('demo-travel-component');
+    expect(resolveCustomSuccessTemplateMock).toHaveBeenCalledWith('celebrity-holidays-hadj');
+    expect(result).toBe('celebrity-holidays-hadj-component');
   });
 
   it('returns null when the registry fails open (basic, missing, or unknown key)', async () => {
