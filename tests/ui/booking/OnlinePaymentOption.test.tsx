@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
-import { listEnabledMethods } from '@/components/booking/templates/DemoTravelPayment';
+import { listEnabledMethods } from '@/components/booking/templates/CelebrityHolidaysHadjPayment';
 
 import { PaymentMethodsList } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
 
