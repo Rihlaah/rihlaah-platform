@@ -139,6 +139,12 @@ describe('public booking page generateMetadata for the org-branded not-found pag
     expect(metadata.title).toBe('Demo Travels');
   });
 
+  it('titles the page with the company alone when the trip has departed (card #563)', async () => {
+    rowsByTable.trips = { ...ROWS.trips, start_date: '2020-01-01' };
+
+    expect((await bookingPageMetadata()).title).toBe('Demo Travels');
+  });
+
   it('keeps the org favicon when the trip does not exist', async () => {
     delete rowsByTable.trips;
     fetchOrgFaviconMock.mockResolvedValue('/favicons/demo-travels.svg');

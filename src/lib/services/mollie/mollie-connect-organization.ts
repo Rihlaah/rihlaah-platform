@@ -111,3 +111,26 @@ export function persistMollieAccountStatus(
     mollie_methods: status.methods,
   });
 }
+
+export interface MollieProfileContact {
+  email: string | null;
+  mobile: string | null;
+}
+
+// The organiser who started the connect flow: their email and mobile go on a
+// Mollie website profile created for an account that has none.
+export async function loadProfileContact(
+  organizationId: string,
+  authUserId: string,
+): Promise<MollieProfileContact | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('email, mobile')
+    .eq('organization_id', organizationId)
+    .eq('auth_user_id', authUserId)
+    .maybeSingle<MollieProfileContact>();
+  if (error) {
+    throw new Error(`users select failed: ${error.message}`);
+  }
+  return data;
+}

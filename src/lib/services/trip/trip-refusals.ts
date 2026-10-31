@@ -13,7 +13,8 @@ export interface TripRefusal {
 }
 
 export function tripHasBookingsMessage(bookingCount: number): string {
-  return `Deze reis heeft ${bookingCount} boekingen. Annuleer of verplaats die eerst.`;
+  const bookingLabel = bookingCount === 1 ? '1 boeking' : `${bookingCount} boekingen`;
+  return `Deze reis heeft ${bookingLabel} en kan daarom niet worden verwijderd. Een reis kan alleen worden verwijderd als er geen boekingen aan gekoppeld zijn, ook geannuleerde boekingen tellen mee, omdat boekingen en facturen bewaard moeten blijven.`;
 }
 
 export const TRIP_ARCHIVED_REFUSAL: TripRefusal = {

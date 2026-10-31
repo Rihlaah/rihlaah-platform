@@ -55,7 +55,7 @@ function AnnouncementBar() {
   return (
     <div className="w-full py-3 text-center" style={{ backgroundColor: CHH_COLORS.creamDeep }}>
       <p className="text-[12px] font-medium md:text-[18px]" style={{ color: CHH_COLORS.dark }}>
-        <strong className="font-bold">GA DEZE ZOMER MEE OP &lsquo;UMRAH.</strong>{' '}
+        <strong className="font-bold">GA OOK MEE OP &lsquo;UMRAH.</strong>{' '}
         <a
           href="https://celebrityhajj.nl/umrah-reizen/"
           target="_blank"

@@ -56,6 +56,9 @@ function callDelete() {
   return DELETE(request, { params: Promise.resolve({ tripId: TRIP_ID }) });
 }
 
+const REFUSAL_SUFFIX =
+  ' en kan daarom niet worden verwijderd. Een reis kan alleen worden verwijderd als er geen boekingen aan gekoppeld zijn, ook geannuleerde boekingen tellen mee, omdat boekingen en facturen bewaard moeten blijven.';
+
 beforeEach(() => {
   assertTripOwnershipMock.mockReset().mockResolvedValue({ organizationId: 'org-1' });
   tripDeleteMock.mockReset();
@@ -73,10 +76,19 @@ describe('DELETE /api/trips/[tripId]', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({
       code: 'TRIP_HAS_BOOKINGS',
-      error: 'Deze reis heeft 3 boekingen. Annuleer of verplaats die eerst.',
+      error: `Deze reis heeft 3 boekingen${REFUSAL_SUFFIX}`,
       booking_count: 3,
     });
     expect(tripDeleteMock).not.toHaveBeenCalled();
+  });
+
+  it('uses the singular form for exactly one booking', async () => {
+    activeBookingCount = 1;
+
+    const body = await (await callDelete()).json();
+
+    expect(body.error).toBe(`Deze reis heeft 1 boeking${REFUSAL_SUFFIX}`);
+    expect(body.booking_count).toBe(1);
   });
 
   it('counts all bookings of the trip, cancelled included', async () => {

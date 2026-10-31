@@ -47,6 +47,7 @@ interface BookingFixture {
   deposit_amount: number | null;
   organization_id: string;
   payment_provider: string | null;
+  trip_id: string;
 }
 
 let booking: BookingFixture | null;
@@ -60,6 +61,7 @@ interface OrganizationFixture {
 }
 
 let organization: OrganizationFixture | null;
+let tripRow: { start_date: string | null } | null;
 let initiatedPayment: Record<string, unknown> | null;
 let mainBookerEmail: string | null;
 
@@ -116,7 +118,8 @@ function makeQueryBuilder(table: string) {
     order: () => builder,
     limit: () => builder,
     single: () => Promise.resolve(resolveSingle(table, filters)),
-    maybeSingle: () => Promise.resolve({ data: initiatedPayment, error: null }),
+    maybeSingle: () =>
+      Promise.resolve({ data: table === 'trips' ? tripRow : initiatedPayment, error: null }),
   };
   return builder;
 }
@@ -137,6 +140,7 @@ function defaultBooking(overrides: Partial<BookingFixture> = {}): BookingFixture
     deposit_amount: null,
     organization_id: 'org-1',
     payment_provider: 'ideal',
+    trip_id: 'trip-1',
     ...overrides,
   };
 }
@@ -145,6 +149,7 @@ beforeEach(() => {
   booking = defaultBooking();
   organization = { stripe_account_id: 'acct_123', company_name: 'Test Organisatie' };
   mainBookerEmail = 'main@example.com';
+  tripRow = { start_date: '2099-06-01' };
   initiatedPayment = null;
   sessionsCreateMock.mockReset();
   sessionsCreateMock.mockResolvedValue({
@@ -355,6 +360,26 @@ describe('processCheckout conflict guard (TC-PAY-02)', () => {
 
     const response = mapBookingErrorToResponse(error, 'test');
     expect(response.status).toBe(HTTP_CONFLICT);
+  });
+});
+
+// Card #563 (PLAT-034): a pending booking can no longer be paid once its
+// trip has departed (start date today or earlier, Amsterdam).
+describe('processCheckout departed trip guard (card #563)', () => {
+  it('refuses a booking whose trip has departed with TRIP_NOT_BOOKABLE', async () => {
+    tripRow = { start_date: '2020-01-01' };
+    const { processCheckout } = await importService();
+
+    await expect(
+      processCheckout({
+        bookingId: 'bk-1',
+        paymentMethod: 'full',
+        baseUrl: BASE_URL,
+        bookingHost: null,
+      }),
+    ).rejects.toMatchObject({ code: 'TRIP_NOT_BOOKABLE' });
+    expect(sessionsCreateMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });
 

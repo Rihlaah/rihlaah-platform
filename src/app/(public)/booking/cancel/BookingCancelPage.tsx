@@ -407,7 +407,10 @@ function resolveRetryPaymentProviders(
   return filterMethodsForProcessor(configured, data.processorSettings) ?? configured;
 }
 
-export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomCancelTemplateProps {
+export function buildCustomCancelTemplateProps(
+  data: LoadedBookingData,
+  now: Date = new Date(),
+): CustomCancelTemplateProps {
   const { booking, trip, organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
@@ -431,7 +434,8 @@ export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomC
     paymentProviders: resolveRetryPaymentProviders(data),
     initialProvider: normalizePaymentProviderKey(booking.payment_provider),
     paymentMethod: booking.payment_method,
-    canRetry: canRetryBookingPayment(booking),
+    // Card #563: no retry once the trip has departed (checkout refuses it too).
+    canRetry: canRetryBookingPayment({ ...booking, trip_start_date: trip.start_date }, now),
     returnLink: buildReturnLink(organization, trip.slug),
     booking: buildCancelBookingSummary(data),
   };

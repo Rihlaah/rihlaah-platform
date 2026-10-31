@@ -3,6 +3,7 @@ import { clearMollieTokenCache } from '@/lib/services/payments/mollie/token';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
+  createMollieProfile,
   fetchMollieMethodStatuses,
   fetchMollieOnboarding,
   fetchMollieOrganization,
@@ -10,9 +11,14 @@ import {
 } from './mollie-account-api';
 import { readMollieOAuthAppConfig } from './mollie-connect-config';
 import { MollieCallbackError } from './mollie-connect-errors';
-import { loadConnectOrganization, persistMollieMethods } from './mollie-connect-organization';
+import {
+  loadConnectOrganization,
+  loadProfileContact,
+  persistMollieMethods,
+} from './mollie-connect-organization';
 import { exchangeAuthorizationCode } from './mollie-oauth-client';
 import { consumeOAuthState } from './mollie-oauth-state';
+import { toMolliePhone } from './mollie-phone';
 import { selectMollieProfile } from './mollie-profile-selection';
 
 import type {
@@ -84,28 +90,56 @@ function alertAmbiguousProfile(organizationId: string, profileId: string): void 
   });
 }
 
-async function chooseProfileId(
-  accessToken: string,
-  organization: ConnectOrganization,
-): Promise<string> {
-  const choice = selectMollieProfile(await fetchMollieProfiles(accessToken), organization.slug);
+interface ProfileOwner {
+  organization: ConnectOrganization;
+  createdBy: string;
+}
+
+function publicSiteUrl(): string {
+  return process.env.NEXT_PUBLIC_APP_URL || 'https://app.rihlaah.com';
+}
+
+// Mollie needs a website profile to create payments on. A new account has none,
+// so one is created from the organiser's details; if that is not possible the
+// organiser is told to add one in Mollie (reason `no_profile`).
+async function createMissingProfile(accessToken: string, owner: ProfileOwner): Promise<string> {
+  const contact = await loadProfileContact(owner.organization.id, owner.createdBy);
+  const phone = contact?.mobile ? toMolliePhone(contact.mobile) : null;
+  if (!contact?.email || !phone) {
+    throw new MollieCallbackError('no_profile');
+  }
+  try {
+    const created = await createMollieProfile(accessToken, {
+      name: owner.organization.company_name || 'Rihlaah',
+      website: publicSiteUrl(),
+      email: contact.email,
+      phone,
+    });
+    return created.id;
+  } catch (error) {
+    throw new MollieCallbackError('no_profile', error);
+  }
+}
+
+async function chooseProfileId(accessToken: string, owner: ProfileOwner): Promise<string> {
+  const choice = selectMollieProfile(
+    await fetchMollieProfiles(accessToken),
+    owner.organization.slug,
+  );
   if (!choice.profile) {
-    throw new MollieCallbackError('profile');
+    return createMissingProfile(accessToken, owner);
   }
   if (choice.ambiguous) {
-    alertAmbiguousProfile(organization.id, choice.profile.id);
+    alertAmbiguousProfile(owner.organization.id, choice.profile.id);
   }
   return choice.profile.id;
 }
 
-async function readConnection(
-  accessToken: string,
-  organization: ConnectOrganization,
-): Promise<MollieConnection> {
+async function readConnection(accessToken: string, owner: ProfileOwner): Promise<MollieConnection> {
   const [mollieOrganization, onboarding, profileId] = await Promise.all([
     fetchMollieOrganization(accessToken),
     fetchMollieOnboarding(accessToken),
-    chooseProfileId(accessToken, organization),
+    chooseProfileId(accessToken, owner),
   ]);
   const methods = await fetchMollieMethodStatuses(accessToken, profileId);
   return { organization: mollieOrganization, profileId, onboarding, methods };
@@ -146,7 +180,9 @@ export async function completeMollieCallback(
     loadConnectOrganization(consumed.organizationId),
   );
   assertStillOnMollie(organization);
-  const connection = await step('mollie', () => readConnection(tokens.accessToken, organization));
+  const connection = await step('mollie', () =>
+    readConnection(tokens.accessToken, { organization, createdBy: consumed.createdBy }),
+  );
   await step('store', () => storeConnection(organization.id, tokens.refreshToken, connection));
   clearMollieTokenCache();
   return { organizationId: organization.id };

@@ -46,6 +46,25 @@ describe('assertTripBookable (card #297, PLAT-325)', () => {
     expect(codeOf(() => assertTripBookable(trip))).toBe('TRIP_NOT_BOOKABLE');
   });
 
+  // Card #563 (PLAT-034): a trip that departs today or departed earlier
+  // (Amsterdam date) is closed, whatever the organizer's switches say.
+  const NOW = new Date('2026-10-27T23:30:00Z'); // 2026-10-28 in Amsterdam
+
+  it.each([
+    ['departed yesterday', '2026-10-27'],
+    ['departs today', '2026-10-28'],
+  ])('refuses a trip that %s with TRIP_NOT_BOOKABLE', (_label, startDate) => {
+    expect(codeOf(() => assertTripBookable({ ...BOOKABLE, start_date: startDate }, NOW))).toBe(
+      'TRIP_NOT_BOOKABLE',
+    );
+  });
+
+  it('accepts a trip that departs tomorrow', () => {
+    expect(
+      codeOf(() => assertTripBookable({ ...BOOKABLE, start_date: '2026-10-29' }, NOW)),
+    ).toBeNull();
+  });
+
   it('refuses a sold-out trip with TRIP_SOLD_OUT', () => {
     expect(codeOf(() => assertTripBookable({ ...BOOKABLE, is_sold_out: true }))).toBe(
       'TRIP_SOLD_OUT',

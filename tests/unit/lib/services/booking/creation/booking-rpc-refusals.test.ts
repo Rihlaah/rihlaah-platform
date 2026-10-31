@@ -23,6 +23,12 @@ describe('refusalFromRpcMessage (card #297, #447/#449)', () => {
     expect(refusalFromRpcMessage('TRIP_SOLD_OUT', CONTEXT)?.code).toBe('TRIP_SOLD_OUT');
   });
 
+  it('maps the database departed-trip guard to TRIP_NOT_BOOKABLE (card #563)', () => {
+    const refusal = refusalFromRpcMessage('TRIP_DEPARTED: trip abc has departed', CONTEXT);
+
+    expect(refusal?.code).toBe('TRIP_NOT_BOOKABLE');
+  });
+
   it('leaves an unknown or detailed message to the internal error path', () => {
     expect(refusalFromRpcMessage('ROOM_PLACES_MISMATCH: room x', CONTEXT)).toBeNull();
     expect(refusalFromRpcMessage('duplicate key value', CONTEXT)).toBeNull();
