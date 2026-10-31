@@ -1,8 +1,10 @@
+import { isTripEndDateInPast } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { TRIP_END_DATE_IN_PAST_MESSAGE } from './trip-refusals';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -213,6 +215,18 @@ async function insertTripWithCreator(
   }
 }
 
+/** Why this trip may not be created (card #562 past end date, trip limit), or null. */
+async function findCreateTripRefusal(
+  organizationId: string,
+  formData: TripFormDataInput,
+): Promise<CreateTripResult | null> {
+  if (isTripEndDateInPast(formData.end_date)) {
+    return { validationError: TRIP_END_DATE_IN_PAST_MESSAGE };
+  }
+  const limitError = await checkTripLimitForOrganization(organizationId);
+  return limitError ? { limitError } : null;
+}
+
 export async function createTrip(params: {
   authHeader: string | null;
   organizationId: string;
@@ -238,9 +252,9 @@ export async function createTrip(params: {
     };
   }
 
-  const limitError = await checkTripLimitForOrganization(organizationId);
-  if (limitError) {
-    return { limitError };
+  const refusal = await findCreateTripRefusal(organizationId, formData);
+  if (refusal) {
+    return refusal;
   }
 
   const defaultSettings = await fetchOrCreateTripSettings(organizationId);

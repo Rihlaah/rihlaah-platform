@@ -1,7 +1,15 @@
-import { isTripArchived, withEffectiveTripStatus } from '@/lib/helpers/trip-archive';
+import { isArchivedTripUpdateAllowed } from '@/lib/helpers/archived-trip-edits';
+import {
+  isTripArchived,
+  isTripEndDateInPast,
+  withEffectiveTripStatus,
+} from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
-import { TripArchivedError } from '@/lib/services/trip/trip-refusals';
+import {
+  TRIP_END_DATE_IN_PAST_MESSAGE,
+  TripArchivedError,
+} from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
 
@@ -253,6 +261,16 @@ async function updateTransportRouteName(transportId: string, routeName: string):
   }
 }
 
+// Raised by the trips_guard_archived_dates trigger (backend, card #562).
+const DB_ARCHIVED_DATES_LOCKED = 'TRIP_ARCHIVED_DATES_LOCKED';
+
+function toTripUpdateError(error: { message: string }): Error {
+  if (error.message.includes(DB_ARCHIVED_DATES_LOCKED)) {
+    return new TripArchivedError();
+  }
+  return new Error(`Database error: ${error.message}`);
+}
+
 export const tripService = {
   async isArchived(tripId: string): Promise<boolean> {
     return isTripArchived(await fetchTripArchiveFields(tripId));
@@ -371,6 +389,11 @@ export const tripService = {
   },
 
   async create(organizationId: string, formData: TripFormData): Promise<Trip> {
+    // Card #562: a trip that would be archived on creation is refused.
+    if (isTripEndDateInPast(formData.end_date)) {
+      throw new Error(TRIP_END_DATE_IN_PAST_MESSAGE);
+    }
+
     try {
       const activeTripsCount = await this.getActiveTripsCount(organizationId);
       await checkTripLimit(organizationId, activeTripsCount);
@@ -401,8 +424,8 @@ export const tripService = {
   },
 
   async update(tripId: string, formData: Partial<TripFormData>): Promise<Trip> {
-    // Card #506: an archived trip (status or end date passed) is read-only.
-    if (await this.isArchived(tripId)) {
+    // Card #506 / #562: an archived trip (status or end date passed) may only be renamed.
+    if ((await this.isArchived(tripId)) && !isArchivedTripUpdateAllowed(formData)) {
       throw new TripArchivedError();
     }
 
@@ -414,7 +437,7 @@ export const tripService = {
       .single();
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toTripUpdateError(error);
     }
 
     return data as Trip;
@@ -511,6 +534,11 @@ export const tripService = {
   },
 
   async createFlight(tripId: string, flightData: TripFlightWritePayload): Promise<TripFlight> {
+    // Card #562: flights of an archived trip are locked (also by RLS).
+    if (await this.isArchived(tripId)) {
+      throw new TripArchivedError();
+    }
+
     const { data, error } = await supabase
       .from('trip_flights')
       .insert({

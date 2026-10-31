@@ -46,6 +46,18 @@ export function isTripArchived(
   return hasEndDateBefore(trip.end_date, todayInTimeZone(now, timeZone));
 }
 
+/**
+ * Card #562: true when `endDate` lies before today in `timeZone`, i.e. a trip
+ * created with it would be archived from the start.
+ */
+export function isTripEndDateInPast(
+  endDate: string | null | undefined,
+  now: Date = new Date(),
+  timeZone = DEFAULT_TRIP_TIME_ZONE,
+): boolean {
+  return hasEndDateBefore(endDate, todayInTimeZone(now, timeZone));
+}
+
 /** The trip with `status` set to 'archived' when the archived rule applies. */
 export function withEffectiveTripStatus<T extends ArchivableTrip>(trip: T, now?: Date): T {
   return isTripArchived(trip, now) ? { ...trip, status: ARCHIVED_STATUS } : trip;

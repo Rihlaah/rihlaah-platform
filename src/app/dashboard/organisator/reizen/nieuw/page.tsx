@@ -8,6 +8,7 @@ import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 import { lookupFlightAction } from '@/lib/actions/flight-lookup';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { guideService, tripService } from '@/lib/database';
+import { todayInTimeZone } from '@/lib/helpers/trip-archive';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import {
   airlineOptions,
@@ -33,6 +34,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import { resolveSubmitError } from './submit-error';
+import { resolveTripDateError } from './trip-date-error';
 
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
 import type {
@@ -497,6 +499,15 @@ function findFirstIncompleteStep(upToStep: number, formData: TripCreationData): 
 function buildIncompleteStepMessage(step: number): string {
   const stepLabel = STEP_NAMES[step] ?? `Stap ${step}`;
   return `Vul alle velden in stap ${step} (${stepLabel}) in voordat u verdergaat.`;
+}
+
+/** The first blocking error up to `upToStep`: an incomplete step, else a past end date. */
+function findWizardError(upToStep: number, formData: TripCreationData): string | null {
+  const incompleteStep = findFirstIncompleteStep(upToStep, formData);
+  if (incompleteStep !== null) {
+    return buildIncompleteStepMessage(incompleteStep);
+  }
+  return resolveTripDateError(formData.end_date);
 }
 
 function resolveArrivalTransferDateTime(
@@ -1516,9 +1527,9 @@ export default function NieuweReisPage() {
   ]);
 
   const nextStep = () => {
-    const incompleteStep = findFirstIncompleteStep(currentStep, formData);
-    if (incompleteStep !== null) {
-      setError(buildIncompleteStepMessage(incompleteStep));
+    const wizardError = findWizardError(currentStep, formData);
+    if (wizardError) {
+      setError(wizardError);
       return;
     }
     setError(null);
@@ -1618,9 +1629,9 @@ export default function NieuweReisPage() {
   });
 
   const isTripDataComplete = (): boolean => {
-    const incompleteStep = findFirstIncompleteStep(5, formData);
-    if (incompleteStep !== null) {
-      setError(buildIncompleteStepMessage(incompleteStep));
+    const wizardError = findWizardError(5, formData);
+    if (wizardError) {
+      setError(wizardError);
       return false;
     }
     return true;
@@ -1763,6 +1774,7 @@ export default function NieuweReisPage() {
             <input
               type="date"
               value={formData.end_date}
+              min={todayInTimeZone()}
               onChange={(e) => handleInputChange('end_date', e.target.value)}
               className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
             />
