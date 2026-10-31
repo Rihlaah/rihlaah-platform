@@ -4,6 +4,7 @@ import {
   bookingRowPaymentStatusLabel,
   bookingStatusLabel,
   entityStatusLabel,
+  getBookingPaymentStatusLabel,
   paymentMethodLabel,
   paymentStatusLabel,
   supportLevelLabel,
@@ -51,6 +52,7 @@ describe('booking list status labels', () => {
     ['failed', 'Mislukt'],
     ['partially_refunded', 'Deels terugbetaald'],
     ['refunded', 'Terugbetaald'],
+    ['refund_pending', 'Terugbetaling aangevraagd'],
   ])('maps payment status %s to %s', (value, label) => {
     expect(bookingRowPaymentStatusLabel(value)).toBe(label);
   });
@@ -61,6 +63,13 @@ describe('booking list status labels', () => {
     ['cancelled', 'Geannuleerd'],
   ])('maps booking status %s to %s', (value, label) => {
     expect(bookingStatusLabel(value)).toBe(label);
+  });
+
+  it('labels every status the detail page labels the same way', () => {
+    const statuses = ['unpaid', 'paid', 'failed', 'refunded', 'refund_pending', 'pending'];
+    for (const status of statuses) {
+      expect(bookingRowPaymentStatusLabel(status)).toBe(getBookingPaymentStatusLabel(status, []));
+    }
   });
 
   it('never leaks an unknown raw value', () => {

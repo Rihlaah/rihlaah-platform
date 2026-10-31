@@ -159,5 +159,6 @@ export function bookingStatusLabel(value: string | null | undefined): string {
 
 /** Payment status of a booking row (no payment rows at hand, e.g. list views). */
 export function bookingRowPaymentStatusLabel(value: string | null | undefined): string {
-  return lookupLabel(BOOKING_PAYMENT_STATUS_LABELS, value);
+  const key = (value ?? '').toString().trim().toLowerCase();
+  return BOOKING_PAYMENT_STATUS_LABELS[key] ?? paymentStatusLabel(key);
 }
