@@ -4,8 +4,8 @@ The second custom checkout template: the look of www.demotravel.nl (Cinzel headi
 body, warm cream background with a soft haze, frosted beige cards, gold pill buttons). It covers
 the booking page, the booking-success page and the failed-payment (cancel) page.
 
-It is not related to the `demo-travel` key, whose `DemoTravel*` components under
-`src/components/booking/templates/` render the Celebrity Hajj look.
+It is not related to the `celebrity-holidays-hadj` key, whose `CelebrityHolidaysHadj*` components under
+`src/components/booking/templates/` render the Celebrity Holidays Hadj look.
 
 ## Selecting and previewing
 

@@ -31,7 +31,8 @@ import {
 } from '@/lib/types/person-type';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
-import { formatDateNumeric } from '@/lib/utils/date-time';
+import { formatDateNumeric, formatDateShortWeekday } from '@/lib/utils/date-time';
+import { arrivesNextDay } from '@/lib/utils/flight-dates';
 import {
   airlineOptions,
   airportLabel,
@@ -3750,6 +3751,9 @@ function TripDetailContent() {
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.departure_time?.slice(0, 5)}
                                   </div>
+                                  <div className="mt-0.5 text-xs font-medium text-gray-500">
+                                    {formatDateShortWeekday(flight.departure_date)}
+                                  </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"
                                     title={flight.departure_airport}
@@ -3771,6 +3775,17 @@ function TripDetailContent() {
                                 <div className="min-w-0 flex-1 text-right">
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.arrival_time?.slice(0, 5)}
+                                    {arrivesNextDay(flight.departure_time, flight.arrival_time) && (
+                                      <sup className="ml-0.5 text-xs font-semibold text-yellow-600">
+                                        +1
+                                      </sup>
+                                    )}
+                                  </div>
+                                  <div
+                                    aria-hidden="true"
+                                    className="invisible mt-0.5 text-xs font-medium text-gray-500"
+                                  >
+                                    &nbsp;
                                   </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"
@@ -3842,6 +3857,9 @@ function TripDetailContent() {
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.departure_time?.slice(0, 5)}
                                   </div>
+                                  <div className="mt-0.5 text-xs font-medium text-gray-500">
+                                    {formatDateShortWeekday(flight.departure_date)}
+                                  </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"
                                     title={flight.departure_airport}
@@ -3863,6 +3881,17 @@ function TripDetailContent() {
                                 <div className="min-w-0 flex-1 text-right">
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.arrival_time?.slice(0, 5)}
+                                    {arrivesNextDay(flight.departure_time, flight.arrival_time) && (
+                                      <sup className="ml-0.5 text-xs font-semibold text-yellow-600">
+                                        +1
+                                      </sup>
+                                    )}
+                                  </div>
+                                  <div
+                                    aria-hidden="true"
+                                    className="invisible mt-0.5 text-xs font-medium text-gray-500"
+                                  >
+                                    &nbsp;
                                   </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"

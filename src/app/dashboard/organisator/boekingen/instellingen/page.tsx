@@ -11,7 +11,11 @@ import {
   parsePersonsConfig,
   validatePersonType,
 } from '@/lib/types/person-type';
-import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
+import {
+  CHECKOUT_TEMPLATE_OPTIONS,
+  checkoutTemplateLabel,
+  normalizeCheckoutTemplateKey,
+} from '@/lib/utils/checkout-templates';
 import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import ScrollRegion from '@/components/dashboard/ScrollRegion';
@@ -2212,7 +2216,7 @@ function CheckoutTemplateSection({
       </p>
       {editingSection === 'checkout-template' ? (
         <select
-          value={editFormData.checkout_template ?? 'basic'}
+          value={normalizeCheckoutTemplateKey(editFormData.checkout_template) ?? 'basic'}
           onChange={(e) => onInputChange('checkout_template', e.target.value)}
           className="w-72 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
         >

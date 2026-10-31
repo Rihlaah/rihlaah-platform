@@ -3,6 +3,7 @@ import { clearMollieTokenCache } from '@/lib/services/payments/mollie/token';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
+  createMollieProfile,
   fetchMollieMethodStatuses,
   fetchMollieOnboarding,
   fetchMollieOrganization,
@@ -10,9 +11,14 @@ import {
 } from './mollie-account-api';
 import { readMollieOAuthAppConfig } from './mollie-connect-config';
 import { MollieCallbackError } from './mollie-connect-errors';
-import { loadConnectOrganization, persistMollieMethods } from './mollie-connect-organization';
+import {
+  loadConnectOrganization,
+  loadProfileContact,
+  persistMollieMethods,
+} from './mollie-connect-organization';
 import { exchangeAuthorizationCode } from './mollie-oauth-client';
 import { consumeOAuthState } from './mollie-oauth-state';
+import { toMolliePhone } from './mollie-phone';
 import { selectMollieProfile } from './mollie-profile-selection';
 
 import type {
@@ -84,13 +90,59 @@ function alertAmbiguousProfile(organizationId: string, profileId: string): void 
   });
 }
 
+function publicSiteUrl(): string {
+  return process.env.NEXT_PUBLIC_APP_URL || 'https://app.rihlaah.com';
+}
+
+function firstMolliePhone(candidates: Array<string | null | undefined>): string | null {
+  for (const candidate of candidates) {
+    const phone = candidate ? toMolliePhone(candidate) : null;
+    if (phone) {
+      return phone;
+    }
+  }
+  return null;
+}
+
+async function loadProfileEmailAndPhone(
+  organizationId: string,
+): Promise<{ email: string; phone: string } | null> {
+  const contact = await loadProfileContact(organizationId);
+  const email = contact?.contact_email || contact?.email;
+  const phone = firstMolliePhone([contact?.contact_mobile, contact?.mobile, contact?.phone]);
+  return email && phone ? { email, phone } : null;
+}
+
+// Mollie needs a website profile to create payments on. A new account has none,
+// so one is created from the organization's contact details; if that is not
+// possible the organiser is told to add one in Mollie (reason `no_profile`).
+async function createMissingProfile(
+  accessToken: string,
+  organization: ConnectOrganization,
+): Promise<string> {
+  const contact = await loadProfileEmailAndPhone(organization.id);
+  if (!contact) {
+    throw new MollieCallbackError('no_profile');
+  }
+  try {
+    const created = await createMollieProfile(accessToken, {
+      name: organization.company_name || 'Rihlaah',
+      website: publicSiteUrl(),
+      ...contact,
+    });
+    return created.id;
+  } catch (error) {
+    throw new MollieCallbackError('no_profile', error);
+  }
+}
+
 async function chooseProfileId(
   accessToken: string,
   organization: ConnectOrganization,
 ): Promise<string> {
   const choice = selectMollieProfile(await fetchMollieProfiles(accessToken), organization.slug);
   if (!choice.profile) {
-    throw new MollieCallbackError('profile');
+    return createMissingProfile(accessToken, organization);
   }
   if (choice.ambiguous) {
     alertAmbiguousProfile(organization.id, choice.profile.id);

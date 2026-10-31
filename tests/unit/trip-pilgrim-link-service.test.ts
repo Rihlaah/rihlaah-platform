@@ -23,6 +23,18 @@ let pilgrimRecord: PilgrimRecordFixture = {
 
 let userStatus = 'active';
 
+let tripBookings: { booking_number: string; booking_status: string; created_at: string }[] = [];
+
+function makeBookingPilgrimsChain() {
+  const chain = {
+    select: () => chain,
+    eq: () => chain,
+    then: (resolve: (result: unknown) => void) =>
+      resolve({ data: tripBookings.map((booking) => ({ booking })), error: null }),
+  };
+  return chain;
+}
+
 function makeTripsChain() {
   return {
     select: () => ({
@@ -111,6 +123,9 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table === 'users') {
         return makeUsersChain();
       }
+      if (table === 'booking_pilgrims') {
+        return makeBookingPilgrimsChain();
+      }
       throw new Error(`Unexpected table: ${table}`);
     },
     rpc: rpcMock,
@@ -167,6 +182,7 @@ beforeEach(() => {
     first_name: null,
   };
   userStatus = 'active';
+  tripBookings = [];
 });
 
 afterEach(() => {
@@ -203,7 +219,23 @@ describe('addPilgrimToTrip', () => {
     expect(result.notFoundError).toBe('Pelgrim niet gevonden');
   });
 
-  it('inserts room_type_booked and co_bookers_together: false', async () => {
+  it("stores the booking number of the pilgrim's booking on the trip", async () => {
+    tripBookings = [
+      { booking_number: 'umrah-2026625', booking_status: 'confirmed', created_at: '2026-10-29' },
+    ];
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+
+    await addPilgrimToTrip({
+      authHeader: 'Bearer test-token',
+      tripId: TRIP_ID,
+      pilgrimId: PILGRIM_ID,
+      roomTypeBooked: '3-persoons',
+    });
+
+    expect(insertedPayload?.booking_number).toBe('umrah-2026625');
+  });
+
+  it('inserts room_type_booked, co_bookers_together: false and no booking number without a booking', async () => {
     const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
 
     const result = await addPilgrimToTrip({
@@ -218,6 +250,7 @@ describe('addPilgrimToTrip', () => {
       pilgrim_id: PILGRIM_ID,
       room_type_booked: '3-persoons',
       co_bookers_together: false,
+      booking_number: null,
     });
     expect(result.linkData).toBeTruthy();
   });

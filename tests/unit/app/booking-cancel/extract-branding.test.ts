@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 // Importing the page module (even for a single named export) runs its
 // top-level `Roboto({...})` call, which needs Next's font-loader bundler
 // transform — not present when Vitest imports the file directly. The CH
-// (demo-travel) branch also pulls in MetropolisFont.tsx's `localFont({...})`
+// (celebrity-holidays-hadj) branch also pulls in MetropolisFont.tsx's `localFont({...})`
 // (card #270), so both font loaders need mocking.
 vi.mock('next/font/google', () => ({
   Roboto: () => ({ className: 'roboto-mock', variable: '--font-roboto' }),
@@ -14,7 +14,7 @@ vi.mock('next/font/local', () => ({
 
 // This test only exercises extractBranding, not template resolution. The real
 // registry eagerly imports every custom template (including
-// DemoTravelBookingPage, which pulls in a browser Supabase client via its GA
+// CelebrityHolidaysHadjBookingPage, which pulls in a browser Supabase client via its GA
 // hook), so it's mocked out the same way template-registry.test.ts does.
 vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
   resolveCustomCancelTemplate: () => null,

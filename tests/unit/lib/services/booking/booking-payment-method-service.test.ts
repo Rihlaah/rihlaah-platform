@@ -27,6 +27,7 @@ interface BookingFixture {
 }
 
 let booking: BookingFixture | null;
+let tripRow: { start_date: string | null } | null;
 let tripSettings: { payment_providers: Record<string, boolean> | null } | null;
 let orgSettings: { payment_providers_default: Record<string, boolean> | null } | null;
 let processorSettings: {
@@ -92,6 +93,9 @@ function makeQueryBuilder(table: string) {
   if (table === 'trip_booking_settings') {
     return makeSettingsTable(tripSettings);
   }
+  if (table === 'trips') {
+    return makeSettingsTable(tripRow);
+  }
   if (table === 'organization_booking_settings') {
     return makeSettingsTable(orgSettings);
   }
@@ -124,6 +128,7 @@ beforeEach(() => {
     organization_id: 'org-1',
     booking_number: 'BK-001',
   };
+  tripRow = { start_date: '2099-06-01' };
   tripSettings = null;
   orgSettings = { payment_providers_default: { ideal: true, bancontact: true, cash: true } };
   processorSettings = null;
@@ -171,6 +176,17 @@ describe('updateBookingPaymentProvider', () => {
     await expect(updateBookingPaymentProvider('bk-1', 'ideal')).rejects.toBeInstanceOf(
       BookingConflictError,
     );
+  });
+
+  it('refuses a booking whose trip has departed with TRIP_NOT_BOOKABLE (card #563)', async () => {
+    tripRow = { start_date: '2020-01-01' };
+    const { updateBookingPaymentProvider } = await importService();
+
+    await expect(updateBookingPaymentProvider('bk-1', 'cash')).rejects.toMatchObject({
+      code: 'TRIP_NOT_BOOKABLE',
+    });
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(createCashBookingAlertMock).not.toHaveBeenCalled();
   });
 
   it('rejects with BookingNotFoundError when the booking does not exist', async () => {

@@ -5,6 +5,7 @@ import {
   withEffectiveTripStatus,
 } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
+import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   TRIP_END_DATE_IN_PAST_MESSAGE,
   TripArchivedError,
@@ -761,9 +762,10 @@ export const tripService = {
       throw new Error('Database error: Could not find trip');
     }
 
+    const bookingNumber = await findTripBookingNumber(supabase, tripId, pilgrimId);
     const { data, error } = await supabase
       .from('trip_pilgrims')
-      .insert({ trip_id: tripId, pilgrim_id: pilgrimId })
+      .insert({ trip_id: tripId, pilgrim_id: pilgrimId, booking_number: bookingNumber })
       .select()
       .single();
 

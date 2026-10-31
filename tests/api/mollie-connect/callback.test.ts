@@ -251,16 +251,43 @@ describe('GET /api/organizer/mollie-connect/callback', () => {
     );
   });
 
-  it('redirects with reason=profile when the account has no profile', async () => {
+  it('redirects with reason=no_profile when the account has no profile and no contact', async () => {
     validState();
+    fakeAdmin.respond('organizations', 'select', {
+      data: {
+        ...MOLLIE_ORGANIZATION_ROW,
+        contact_email: null,
+        email: null,
+        contact_mobile: null,
+        mobile: null,
+        phone: null,
+      },
+      error: null,
+    });
     mollieHandlers({
       [`GET ${API}/v2/profiles`]: () => jsonResponse(200, { _embedded: { profiles: [] } }),
     });
 
     const res = await callRoute();
 
-    expect(res.headers.get('location')).toBe(`${DASHBOARD}?mollie=error&reason=profile`);
+    expect(res.headers.get('location')).toBe(`${DASHBOARD}?mollie=error&reason=no_profile`);
     expect(fakeAdmin.rpc).not.toHaveBeenCalled();
+  });
+
+  it('creates a profile when the account has none', async () => {
+    validState();
+    fakeAdmin.respond('organizations', 'select', {
+      data: { ...MOLLIE_ORGANIZATION_ROW, contact_email: 'a@b.nl', contact_mobile: '+31612345678' },
+      error: null,
+    });
+    mollieHandlers({
+      [`GET ${API}/v2/profiles`]: () => jsonResponse(200, { _embedded: { profiles: [] } }),
+      [`POST ${API}/v2/profiles`]: () => jsonResponse(201, { id: 'pfl_main' }),
+    });
+
+    const res = await callRoute();
+
+    expect(res.headers.get('location')).toBe(`${DASHBOARD}?mollie=connected`);
   });
 
   it('redirects with reason=store when the RPC fails', async () => {

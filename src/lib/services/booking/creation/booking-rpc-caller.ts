@@ -33,6 +33,10 @@ function translateRpcError(message: string): string {
   if (message.includes('DISCOUNT_LIMIT_REACHED') || message === 'DISCOUNT_LIMIT_REACHED') {
     return 'Deze kortingscode is niet meer beschikbaar.';
   }
+  // Card #563: the database guard for a departed trip.
+  if (message.startsWith('TRIP_DEPARTED')) {
+    return 'Reis is al vertrokken; boeken is niet meer mogelijk.';
+  }
   return message || 'Failed to create booking';
 }
 

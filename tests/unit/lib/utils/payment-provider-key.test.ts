@@ -6,7 +6,7 @@ import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 // list from the booking's persisted `payment_provider` value, which was
 // written by whichever synonym the booking flow used at creation time
 // (PaymentSection.tsx's PaymentProviders config keys). This normalizes that
-// raw value to the canonical radio value the DemoTravel payment list uses:
+// raw value to the canonical radio value the CelebrityHolidaysHadj payment list uses:
 // 'ideal' | 'bancontact' | 'creditcard' | 'cash'.
 describe('normalizePaymentProviderKey', () => {
   it('passes through already-canonical values unchanged', () => {

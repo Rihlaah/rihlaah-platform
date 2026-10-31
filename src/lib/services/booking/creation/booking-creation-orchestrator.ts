@@ -1,3 +1,4 @@
+import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -77,11 +78,22 @@ async function resolvePilgrimsCount(input: BookingCreationInput): Promise<number
   return calculatePilgrimsCount(input.pilgrimsCount, input.travelers ?? undefined, personTypes);
 }
 
+// Card #563 (PLAT-034): a departed trip (start date today or earlier,
+// Amsterdam) takes no new bookings, imported ones included.
+function assertTripNotDeparted(startDate: string | null): void {
+  if (hasTripDeparted(startDate)) {
+    throw new BookingValidationError(
+      `Reis is al vertrokken (startdatum ${startDate}); boeken is niet meer mogelijk.`,
+    );
+  }
+}
+
 export async function createBooking(input: BookingCreationInput): Promise<BookingCreationResult> {
   const trip = await fetchTripForBooking(input.tripId, input.organizationId);
   if (!trip) {
     throw new BookingNotFoundError('Trip not found or does not belong to organization');
   }
+  assertTripNotDeparted(trip.start_date);
 
   const mainBooker = transformMainBooker(
     input.mainBooker as Parameters<typeof transformMainBooker>[0],
