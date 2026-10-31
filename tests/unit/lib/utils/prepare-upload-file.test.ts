@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers -- literal quality steps and megabyte sizes are the test fixtures */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {

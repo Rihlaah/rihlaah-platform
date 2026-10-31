@@ -5,6 +5,7 @@
 
 // Vercel rejects request bodies over ~4.5 MB with a plain-text 413 before our
 // route runs, so every upload that goes through an API route is capped below it.
+// eslint-disable-next-line no-magic-numbers -- 4 MiB expressed as MiB * KiB * bytes
 export const MAX_ROUTE_UPLOAD_BYTES = 4 * 1024 * 1024;
 export const UPLOAD_TOO_LARGE_MESSAGE = 'Bestand is te groot. Maximum 4 MB toegestaan';
 export const DOCUMENT_UPLOAD_HINT = 'JPG, PNG, HEIC of PDF, maximaal 4 MB';
