@@ -39,6 +39,7 @@ export interface MollieConnectCaller {
 export interface MollieConnectStatus {
   connected: boolean;
   organizationName: string | null;
+  organizationId: string | null;
   profileId: string | null;
   onboardingStatus: MollieOnboardingStatus | null;
   canReceivePayments: boolean;
@@ -63,6 +64,7 @@ function statusFromOrganization(organization: ConnectOrganization): MollieConnec
   return {
     connected: isMollieConnected(organization),
     organizationName: organization.mollie_organization_name,
+    organizationId: organization.mollie_organization_id,
     profileId: organization.mollie_profile_id,
     onboardingStatus: organization.mollie_onboarding_status,
     canReceivePayments: organization.mollie_can_receive_payments === true,
@@ -76,6 +78,7 @@ function disconnectedStatus(reason: string): MollieConnectStatus {
   return {
     connected: false,
     organizationName: null,
+    organizationId: null,
     profileId: null,
     onboardingStatus: null,
     canReceivePayments: false,

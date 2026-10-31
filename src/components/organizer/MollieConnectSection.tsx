@@ -8,6 +8,7 @@ import {
   MOLLIE_METHOD_LABELS,
   mollieViewFromOrganization,
 } from '@/lib/utils/mollie-connect-state';
+import { mollieDashboardUrl } from '@/lib/utils/mollie-dashboard-url';
 
 import type { Organization } from '@/lib/types';
 import type {
@@ -21,7 +22,6 @@ import type {
 // activate the pilot methods, and disconnect.
 
 const API_BASE = '/api/organizer/mollie-connect';
-const MOLLIE_DASHBOARD_URL = 'https://my.mollie.com/dashboard';
 const GENERIC_ERROR = 'Er is een fout opgetreden bij Mollie';
 const PRIMARY_BUTTON =
   'rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50';
@@ -87,7 +87,11 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
       <p className="font-medium">{statusText(state)}</p>
       {state === 'needs-data' && (
         <a
-          href={view.dashboardUrl ?? MOLLIE_DASHBOARD_URL}
+          href={mollieDashboardUrl({
+            organizationId: view.organizationId,
+            profileId: view.profileId,
+            fallbackUrl: view.dashboardUrl,
+          })}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-1 inline-block text-sm underline"
