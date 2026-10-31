@@ -18,6 +18,7 @@ import {
 } from './mollie-connect-organization';
 import { exchangeAuthorizationCode } from './mollie-oauth-client';
 import { consumeOAuthState } from './mollie-oauth-state';
+import { toMolliePhone } from './mollie-phone';
 import { selectMollieProfile } from './mollie-profile-selection';
 
 import type {
@@ -103,7 +104,8 @@ function publicSiteUrl(): string {
 // organiser is told to add one in Mollie (reason `no_profile`).
 async function createMissingProfile(accessToken: string, owner: ProfileOwner): Promise<string> {
   const contact = await loadProfileContact(owner.organization.id, owner.createdBy);
-  if (!contact?.email || !contact.mobile) {
+  const phone = contact?.mobile ? toMolliePhone(contact.mobile) : null;
+  if (!contact?.email || !phone) {
     throw new MollieCallbackError('no_profile');
   }
   try {
@@ -111,7 +113,7 @@ async function createMissingProfile(accessToken: string, owner: ProfileOwner): P
       name: owner.organization.company_name || 'Rihlaah',
       website: publicSiteUrl(),
       email: contact.email,
-      phone: contact.mobile,
+      phone,
     });
     return created.id;
   } catch (error) {
