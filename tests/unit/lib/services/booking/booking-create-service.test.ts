@@ -10,7 +10,7 @@ import type { CreateBookingParams, RoomTypeCount } from '@/lib/services/booking/
 // every test focused on the data it actually cares about.
 
 interface Fixtures {
-  trip: { trip_code: string } | null;
+  trip: { trip_code: string; start_date?: string } | null;
   roomTypeCounts: RoomTypeCount[];
   tripExtrasOverride: { extras_config_override: unknown } | null;
   orgExtrasConfig: { extras_config: unknown } | null;
@@ -73,6 +73,9 @@ function resolveBookabilityMaybeSingle(table: string, columns: string) {
   }
   if (table === 'organizations') {
     return { data: fixtures.organization, error: null };
+  }
+  if (table === 'trips' && columns.includes('start_date')) {
+    return { data: fixtures.trip, error: null };
   }
   if (table === 'discount_codes') {
     return { data: fixtures.discountCode, error: null };
@@ -620,6 +623,14 @@ describe('createBooking refusals before any write (card #297, #448)', () => {
     fixtures.tripBookability = { ...fixtures.tripBookability, trip_is_bookable: false };
 
     expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+    expect(supersedeMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a trip that has departed (card #563, PLAT-034)', async () => {
+    fixtures.trip = { trip_code: 'TRIP01', start_date: '2020-01-01' };
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+    expect(createRpcCalls()).toHaveLength(0);
     expect(supersedeMock).not.toHaveBeenCalled();
   });
 

@@ -13,6 +13,7 @@ import {
 import { type PaymentProvidersConfig, resolvePaymentProviders } from './booking-cancel-view-model';
 import { BookingConflictError, BookingNotFoundError } from './booking-errors';
 import { canRetryBookingPayment } from './booking-retry-eligibility';
+import { assertTripNotDeparted } from './creation/bookability-guard';
 import { createCashBookingAlert } from './creation/cash-alert-creator';
 
 // Card #270: lets the booking-failed retry page switch which payment method
@@ -170,6 +171,7 @@ export async function updateBookingPaymentProvider(
 ): Promise<void> {
   const booking = await fetchBooking(bookingId);
   assertRetryable(booking);
+  await assertTripNotDeparted(booking.trip_id);
   const offeredProviders = await resolveOfferedProviders(booking);
   assertProviderOffered(paymentProvider, offeredProviders);
   await persistPaymentProvider(bookingId, paymentProvider);

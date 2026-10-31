@@ -16,6 +16,10 @@ const { buildCustomCancelTemplateProps } =
 
 type LoadedBookingData = Parameters<typeof buildCustomCancelTemplateProps>[0];
 
+// A fixed "today" before the fixture trip's 2026-12-20 start date, so the
+// departure rule (card #563) does not make these tests depend on the clock.
+const BEFORE_DEPARTURE = new Date('2026-10-30T12:00:00Z');
+
 function loadedData(overrides: Partial<LoadedBookingData['booking']> = {}): LoadedBookingData {
   return {
     booking: {
@@ -63,8 +67,14 @@ describe('buildCustomCancelTemplateProps', () => {
     expect(buildCustomCancelTemplateProps(data).booking.travelersCount).toBe(data.travelersCount);
   });
 
+  it('offers no retry once the trip has departed (card #563)', () => {
+    const onDepartureDay = new Date('2026-12-20T08:00:00Z');
+
+    expect(buildCustomCancelTemplateProps(loadedData(), onDepartureDay).canRetry).toBe(false);
+  });
+
   it('keeps the existing cancel contract fields', () => {
-    const props = buildCustomCancelTemplateProps(loadedData());
+    const props = buildCustomCancelTemplateProps(loadedData(), BEFORE_DEPARTURE);
 
     expect(props.bookingId).toBe('booking-1');
     expect(props.orgSlug).toBe('demo-travels');
