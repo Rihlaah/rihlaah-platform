@@ -4,6 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import BookIndexPage from '@/app/(public)/book/page';
 
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({}) }));
+// The registry imports every custom template page (browser Supabase client,
+// next/font); the neutral 404 never renders one (card #558).
+vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
+  resolveCustomNotFoundTemplate: () => null,
+}));
 
 // The booking hosts rewrite every unknown path onto /book, so this is the page
 // a visitor lands on at book.rihlaah.com itself. It used to be a redirect that

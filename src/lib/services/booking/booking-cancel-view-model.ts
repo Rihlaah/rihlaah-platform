@@ -1,4 +1,4 @@
-// Pure view-model builders for the CH (demo-travel) booking-failed retry
+// Pure view-model builders for the CH (celebrity-holidays-hadj) booking-failed retry
 // page's order-summary card (card #270). Kept free of Supabase/Next.js so
 // the trip/room/amount composition is unit-testable without rendering the
 // page; BookingCancelPage.tsx owns the data fetching and wires these in.

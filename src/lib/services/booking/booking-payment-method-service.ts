@@ -106,7 +106,7 @@ async function resolveOfferedProviders(booking: BookingRetryRow): Promise<Paymen
   return filterMethodsForProcessor(offeredProviders, processorSettings) ?? offeredProviders;
 }
 
-// Canonical radio values DemoTravelPayment.tsx's PAYMENT_METHODS use, mapped
+// Canonical radio values CelebrityHolidaysHadjPayment.tsx's PAYMENT_METHODS use, mapped
 // to the same enablement predicates that list renders with — a provider
 // counts as "offered" here exactly when the UI would have shown it.
 const PROVIDER_ENABLEMENT_CHECKS: Record<string, (providers: PaymentProviders) => boolean> = {

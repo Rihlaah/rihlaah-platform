@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import DemoTravelPayment from '@/components/booking/templates/DemoTravelPayment';
+import CelebrityHolidaysHadjPayment from '@/components/booking/templates/CelebrityHolidaysHadjPayment';
 import DemoTravelsPayment from '@/components/booking/templates-demo-travels/DemoTravelsPayment';
 
 import PaymentSection, {
@@ -48,9 +48,9 @@ describe('payment block without any offered method', () => {
     expect(screen.getByRole('radio', { name: /Contant betalen op kantoor/ })).toBeInTheDocument();
   });
 
-  it('shows the notice in the DemoTravel template', () => {
+  it('shows the notice in the CelebrityHolidaysHadj template', () => {
     render(
-      <DemoTravelPayment
+      <CelebrityHolidaysHadjPayment
         paymentProviders={NO_METHODS}
         paymentProvider=""
         setPaymentProvider={vi.fn()}
