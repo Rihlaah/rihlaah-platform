@@ -50,7 +50,7 @@ beforeEach(() => {
 
 describe('completeMollieCallback without a Mollie profile', () => {
   it('creates a profile from the organiser contact details', async () => {
-    mocks.loadProfileContact.mockResolvedValue({ email: 'a@a.nl', mobile: '+31612345678' });
+    mocks.loadProfileContact.mockResolvedValue({ email: 'a@a.nl', mobile: '0612345678' });
     mocks.createMollieProfile.mockResolvedValue({ id: 'pfl_new' });
 
     await expect(completeMollieCallback(params)).resolves.toEqual({ organizationId: 'org_1' });
@@ -68,7 +68,7 @@ describe('completeMollieCallback without a Mollie profile', () => {
   });
 
   it('answers no_profile when Mollie refuses the new profile', async () => {
-    mocks.loadProfileContact.mockResolvedValue({ email: 'a@a.nl', mobile: '+31612345678' });
+    mocks.loadProfileContact.mockResolvedValue({ email: 'a@a.nl', mobile: '0612345678' });
     mocks.createMollieProfile.mockRejectedValue(new Error('422'));
 
     const result = completeMollieCallback(params);
