@@ -26,12 +26,12 @@ afterEach(() => {
 
 describe('fetchCheckoutTemplate', () => {
   it('returns the stored checkout_template value', async () => {
-    mockOrgBookingSettings({ data: { checkout_template: 'demo-travel' }, error: null });
+    mockOrgBookingSettings({ data: { checkout_template: 'celebrity-holidays-hadj' }, error: null });
 
     const { fetchCheckoutTemplate } =
       await import('@/lib/services/booking/checkout-template-resolver');
 
-    await expect(fetchCheckoutTemplate('org-1')).resolves.toBe('demo-travel');
+    await expect(fetchCheckoutTemplate('org-1')).resolves.toBe('celebrity-holidays-hadj');
   });
 
   it('falls open to "basic" when the row is missing', async () => {

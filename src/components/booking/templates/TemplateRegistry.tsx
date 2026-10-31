@@ -1,4 +1,8 @@
-import { BASIC_CHECKOUT_TEMPLATE } from '@/lib/utils/checkout-templates';
+import {
+  BASIC_CHECKOUT_TEMPLATE,
+  CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE,
+  normalizeCheckoutTemplateKey,
+} from '@/lib/utils/checkout-templates';
 import DemoTravelsBookingPage from '@/components/booking/templates-demo-travels/DemoTravelsBookingPage';
 import DemoTravelsCancelPage from '@/components/booking/templates-demo-travels/DemoTravelsCancelPage';
 import DemoTravelsNotFoundPage from '@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage';
@@ -54,20 +58,20 @@ export interface CustomNotFoundTemplateProps {
   org: CustomTemplateOrgInfo;
 }
 
-// 'demo-travel' is the Celebrity Hajj look; 'demo-travels' is the
+// 'celebrity-holidays-hadj' is the Celebrity Holidays Hadj look; 'demo-travels' is the
 // demotravel.nl look (templates-demo-travels/).
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
-  'demo-travel': DemoTravelBookingPage,
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: DemoTravelBookingPage,
   'demo-travels': DemoTravelsBookingPage,
 };
 
 const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTemplateProps>> = {
-  'demo-travel': DemoTravelSuccess,
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: DemoTravelSuccess,
   'demo-travels': DemoTravelsSuccessPage,
 };
 
 const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplateProps>> = {
-  'demo-travel': DemoTravelCancelPage,
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: DemoTravelCancelPage,
   'demo-travels': DemoTravelsCancelPage,
 };
 
@@ -84,10 +88,11 @@ function resolveFromRegistry<T>(
   registry: Record<string, ComponentType<T>>,
   templateKey: string | null | undefined,
 ): ComponentType<T> | null {
-  if (!templateKey || templateKey === BASIC_CHECKOUT_TEMPLATE) {
+  const normalizedKey = normalizeCheckoutTemplateKey(templateKey);
+  if (!normalizedKey || normalizedKey === BASIC_CHECKOUT_TEMPLATE) {
     return null;
   }
-  return registry[templateKey] ?? null;
+  return registry[normalizedKey] ?? null;
 }
 
 export function resolveCustomTemplate(

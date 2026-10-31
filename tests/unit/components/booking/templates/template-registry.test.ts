@@ -85,7 +85,7 @@ describe('resolveCustomTemplate', () => {
   });
 
   it('returns the registered component for a known custom key', () => {
-    expect(resolveCustomTemplate('demo-travel')).not.toBeNull();
+    expect(resolveCustomTemplate('celebrity-holidays-hadj')).not.toBeNull();
   });
 });
 
@@ -103,13 +103,13 @@ describe('resolveCustomSuccessTemplate', () => {
     expect(resolveCustomSuccessTemplate('some-unknown-template')).toBeNull();
   });
 
-  it('returns the DemoTravelSuccess component for the demo-travel key', () => {
-    expect(resolveCustomSuccessTemplate('demo-travel')).not.toBeNull();
+  it('returns the DemoTravelSuccess component for the celebrity-holidays-hadj key', () => {
+    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).not.toBeNull();
   });
 
   it('resolves a different component than the booking-page registry for the same key', () => {
-    expect(resolveCustomSuccessTemplate('demo-travel')).not.toBe(
-      resolveCustomTemplate('demo-travel'),
+    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).not.toBe(
+      resolveCustomTemplate('celebrity-holidays-hadj'),
     );
   });
 });
@@ -129,25 +129,25 @@ describe('resolveCustomCancelTemplate', () => {
     expect(resolveCustomCancelTemplate('some-unknown-template')).toBeNull();
   });
 
-  it('returns the DemoTravelCancelPage component for the demo-travel key', () => {
-    expect(resolveCustomCancelTemplate('demo-travel')).not.toBeNull();
+  it('returns the DemoTravelCancelPage component for the celebrity-holidays-hadj key', () => {
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).not.toBeNull();
   });
 
   it('resolves a different component than the booking-page registry for the same key', () => {
-    expect(resolveCustomCancelTemplate('demo-travel')).not.toBe(
-      resolveCustomTemplate('demo-travel'),
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).not.toBe(
+      resolveCustomTemplate('celebrity-holidays-hadj'),
     );
   });
 
   it('resolves a different component than the success registry for the same key', () => {
-    expect(resolveCustomCancelTemplate('demo-travel')).not.toBe(
-      resolveCustomSuccessTemplate('demo-travel'),
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).not.toBe(
+      resolveCustomSuccessTemplate('celebrity-holidays-hadj'),
     );
   });
 });
 
-// The demotravel.nl look ('demo-travels') next to the Celebrity Hajj look
-// ('demo-travel'): one character apart, so both directions are pinned down.
+// The demotravel.nl look ('demo-travels') next to the Celebrity Holidays Hadj look
+// ('celebrity-holidays-hadj'): one character apart, so both directions are pinned down.
 describe('demo-travels template registration', () => {
   it('resolves the Demo Travels booking, success and cancel pages', () => {
     expect(resolveCustomTemplate('demo-travels')).toBe(DemoTravelsBookingPage);
@@ -155,10 +155,10 @@ describe('demo-travels template registration', () => {
     expect(resolveCustomCancelTemplate('demo-travels')).toBe(DemoTravelsCancelPage);
   });
 
-  it('keeps demo-travel on the Celebrity Hajj DemoTravel* pages (regression)', () => {
-    expect(resolveCustomTemplate('demo-travel')).toBe(DemoTravelBookingPage);
-    expect(resolveCustomSuccessTemplate('demo-travel')).toBe(DemoTravelSuccess);
-    expect(resolveCustomCancelTemplate('demo-travel')).toBe(DemoTravelCancelPage);
+  it('keeps celebrity-holidays-hadj on the Celebrity Holidays Hadj DemoTravel* pages (regression)', () => {
+    expect(resolveCustomTemplate('celebrity-holidays-hadj')).toBe(DemoTravelBookingPage);
+    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).toBe(DemoTravelSuccess);
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).toBe(DemoTravelCancelPage);
   });
 
   it('keeps basic and unknown keys on the default pages', () => {
@@ -178,11 +178,25 @@ describe('resolveCustomNotFoundTemplate', () => {
     }
   });
 
-  it('returns the Celebrity Hajj 404 for the demo-travel key', () => {
-    expect(resolveCustomNotFoundTemplate('demo-travel')).toBe(DemoTravelNotFound);
+  it('returns the Celebrity Holidays Hadj 404 for the celebrity-holidays-hadj key', () => {
+    expect(resolveCustomNotFoundTemplate('celebrity-holidays-hadj')).toBe(DemoTravelNotFound);
   });
 
   it('returns the demotravel.nl 404 for the demo-travels key', () => {
     expect(resolveCustomNotFoundTemplate('demo-travels')).toBe(DemoTravelsNotFoundPage);
+  });
+});
+
+// TEMPORARY: remove together with normalizeCheckoutTemplateKey once the
+// migration renaming 'demo-travel' has run on all envs.
+describe('legacy demo-travel key alias', () => {
+  it('resolves the stored legacy key to the Celebrity Holidays Hadj pages', () => {
+    expect(resolveCustomTemplate('demo-travel')).toBe(DemoTravelBookingPage);
+    expect(resolveCustomSuccessTemplate('demo-travel')).toBe(DemoTravelSuccess);
+    expect(resolveCustomCancelTemplate('demo-travel')).toBe(DemoTravelCancelPage);
+  });
+
+  it('does not turn the legacy key into the Demo Travels pages', () => {
+    expect(resolveCustomTemplate('demo-travel')).not.toBe(DemoTravelsBookingPage);
   });
 });
