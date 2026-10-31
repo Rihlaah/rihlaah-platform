@@ -10,6 +10,11 @@ import {
 } from '@/lib/utils/booking-status-filter';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import { bookingRowPaymentStatusLabel, bookingStatusLabel } from '@/lib/utils/payment-labels';
+import {
+  ALL_PAYMENT_STATUSES,
+  PAYMENT_STATUS_FILTER_OPTIONS,
+  toPaymentStatusQuery,
+} from '@/lib/utils/payment-status-filter';
 import { isUuid } from '@/lib/utils/uuid';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
@@ -242,6 +247,7 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTripId, setSelectedTripId] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>(ALL_BOOKING_STATUSES);
+  const [selectedPaymentStatus, setSelectedPaymentStatus] = useState<string>(ALL_PAYMENT_STATUSES);
   const [page, setPage] = useState(0);
   const debouncedSearchQuery = useDebouncedValue(searchQuery, () => setPage(0));
 
@@ -264,6 +270,11 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
     setPage(0);
   };
 
+  const selectPaymentStatus = (status: string) => {
+    setSelectedPaymentStatus(status);
+    setPage(0);
+  };
+
   return {
     searchQuery,
     setSearchQuery,
@@ -272,6 +283,8 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
     selectTrip,
     selectedStatus,
     selectStatus,
+    selectedPaymentStatus,
+    selectPaymentStatus,
     page,
     setPage,
   };
@@ -299,6 +312,8 @@ function BoekingenOverzichtContent() {
     selectTrip,
     selectedStatus,
     selectStatus,
+    selectedPaymentStatus,
+    selectPaymentStatus,
     page,
     setPage,
   } = useBookingsOverviewPaging(searchParams);
@@ -315,6 +330,7 @@ function BoekingenOverzichtContent() {
     search: debouncedSearchQuery,
     tripId: selectedTripId,
     bookingStatus: toBookingStatusQuery(selectedStatus),
+    paymentStatus: toPaymentStatusQuery(selectedPaymentStatus),
     page,
   });
 
@@ -360,6 +376,13 @@ function BoekingenOverzichtContent() {
               onChange={selectStatus}
               options={BOOKING_STATUS_FILTER_OPTIONS}
               className="min-w-[160px]"
+            />
+
+            <SelectField
+              value={selectedPaymentStatus}
+              onChange={selectPaymentStatus}
+              options={PAYMENT_STATUS_FILTER_OPTIONS}
+              className="min-w-[200px]"
             />
 
             {/* Search Bar */}

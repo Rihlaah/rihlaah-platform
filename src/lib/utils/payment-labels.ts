@@ -102,49 +102,20 @@ const BOOKING_PAYMENT_STATUS_LABELS: Record<string, string> = {
   refunded: 'Terugbetaald',
 };
 
-const SETTLED_PAYMENT_STATUSES = ['paid', 'succeeded'];
-const UNSETTLED_REFUND_STATUSES = ['failed', 'canceled'];
-
 export function getPaymentTypeLabel(paymentType: string): string {
   return PAYMENT_TYPE_LABELS[paymentType] ?? UNKNOWN_LABEL;
 }
 
-function toAbsoluteAmount(amount: number | string): number {
-  return Math.abs(parseFloat(amount.toString()) || 0);
-}
-
-function sumAmounts(rows: BookingPaymentRow[]): number {
-  return rows.reduce((sum, row) => sum + toAbsoluteAmount(row.amount), 0);
-}
-
-function isSettledRefund(row: BookingPaymentRow): boolean {
-  return (
-    row.payment_type === 'refund' &&
-    row.stripe_status !== 'failed' &&
-    !UNSETTLED_REFUND_STATUSES.includes(row.external_refund_status ?? '')
-  );
-}
-
-function isSettledPayment(row: BookingPaymentRow): boolean {
-  return (
-    row.payment_type !== 'refund' && SETTLED_PAYMENT_STATUSES.includes(row.stripe_status ?? '')
-  );
-}
-
-function isFullyRefunded(payments: BookingPaymentRow[]): boolean {
-  const refundedTotal = sumAmounts(payments.filter(isSettledRefund));
-  const paidTotal = sumAmounts(payments.filter(isSettledPayment));
-  return refundedTotal >= paidTotal;
-}
-
+/**
+ * Booking-level payment status for the detail page. The backend only writes
+ * `refunded` once every refund row succeeded; any amount kept back is
+ * cancellation costs, so the label never depends on the payment amounts.
+ */
 export function getBookingPaymentStatusLabel(
   status: string,
-  payments: BookingPaymentRow[],
+  _payments: BookingPaymentRow[] = [],
 ): string {
-  if (status === 'refunded' && payments.some(isSettledRefund) && !isFullyRefunded(payments)) {
-    return BOOKING_PAYMENT_STATUS_LABELS.partially_refunded;
-  }
-  return BOOKING_PAYMENT_STATUS_LABELS[status] ?? paymentStatusLabel(status);
+  return bookingRowPaymentStatusLabel(status);
 }
 
 const BOOKING_STATUS_LABELS: Record<string, string> = {
@@ -159,5 +130,6 @@ export function bookingStatusLabel(value: string | null | undefined): string {
 
 /** Payment status of a booking row (no payment rows at hand, e.g. list views). */
 export function bookingRowPaymentStatusLabel(value: string | null | undefined): string {
-  return lookupLabel(BOOKING_PAYMENT_STATUS_LABELS, value);
+  const key = (value ?? '').toString().trim().toLowerCase();
+  return BOOKING_PAYMENT_STATUS_LABELS[key] ?? paymentStatusLabel(key);
 }

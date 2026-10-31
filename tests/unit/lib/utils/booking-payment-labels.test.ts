@@ -38,14 +38,14 @@ describe('getBookingPaymentStatusLabel', () => {
     external_refund_status: null,
   };
 
-  it('shows Deels terugbetaald when refunded total is below paid total', () => {
+  it('shows Terugbetaald when refunded total is below paid total (kept amount = cancellation costs)', () => {
     const refund = {
       payment_type: 'refund',
       amount: 250,
       stripe_status: 'refunded',
       external_refund_status: null,
     };
-    expect(getBookingPaymentStatusLabel('refunded', [paid, refund])).toBe('Deels terugbetaald');
+    expect(getBookingPaymentStatusLabel('refunded', [paid, refund])).toBe('Terugbetaald');
   });
 
   it('shows Terugbetaald when refunded total equals paid total', () => {
@@ -58,21 +58,7 @@ describe('getBookingPaymentStatusLabel', () => {
     expect(getBookingPaymentStatusLabel('refunded', [paid, refund])).toBe('Terugbetaald');
   });
 
-  it('ignores failed refund rows when comparing totals', () => {
-    const failed = {
-      payment_type: 'refund',
-      amount: 3000,
-      stripe_status: 'failed',
-      external_refund_status: 'failed',
-    };
-    const partial = {
-      payment_type: 'refund',
-      amount: 250,
-      stripe_status: 'refunded',
-      external_refund_status: null,
-    };
-    expect(getBookingPaymentStatusLabel('refunded', [paid, failed, partial])).toBe(
-      'Deels terugbetaald',
-    );
+  it('keeps Deels terugbetaald only for an explicit partially_refunded status', () => {
+    expect(getBookingPaymentStatusLabel('partially_refunded', [paid])).toBe('Deels terugbetaald');
   });
 });
