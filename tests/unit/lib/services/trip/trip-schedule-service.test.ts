@@ -326,3 +326,41 @@ describe('generateActivitiesFromTripData - per-segment flight dates (card #542)'
     ]);
   });
 });
+
+describe('generateActivitiesFromTripData - response type (card #556)', () => {
+  it('gives every generated activity the confirm_presence response type', () => {
+    const trip = buildTrip({
+      start_date: '2026-11-10',
+      end_date: '2026-11-24',
+      flights: [
+        buildFlight({ departure_time: '07:00', departure_date: '2026-11-10' }),
+        buildFlight({ leg_order: 2, departure_time: '13:00', departure_date: '2026-11-10' }),
+        buildFlight({
+          flight_type: 'terug',
+          departure_time: '18:00',
+          departure_date: '2026-11-24',
+        }),
+      ],
+      accommodations: [
+        buildAccommodation({ check_in_date: '2026-11-10', check_out_date: '2026-11-17' }),
+        buildAccommodation({
+          city: 'Medina',
+          hotel_name: 'Hotel Anwar',
+          check_in_date: '2026-11-17',
+          check_out_date: '2026-11-24',
+        }),
+      ],
+      transport: [
+        buildTransport({ transport_date: '2026-11-10', transport_time: '20:00' }),
+        buildTransport({ route_name: 'Mekka - Medina', transport_date: '2026-11-17' }),
+      ],
+    });
+
+    const activities = generateActivitiesFromTripData(trip);
+
+    expect(activities.length).toBeGreaterThan(0);
+    expect(new Set(activities.map((activity) => activity.response_type))).toEqual(
+      new Set(['confirm_presence']),
+    );
+  });
+});
