@@ -36,7 +36,6 @@ export interface MollieConnectSectionProps {
   organization: Organization;
   accessTokenProvider: () => Promise<string | null>;
   onChanged: () => void;
-  setPageError: (message: string | null) => void;
   /** Dutch sentence for a failed connect attempt (from the OAuth callback redirect). */
   connectError?: string | null;
 }
@@ -115,6 +114,18 @@ function MollieConnectFailure(props: { message: string; busy: boolean; onRetry: 
       >
         Opnieuw koppelen
       </button>
+    </div>
+  );
+}
+
+function MollieActionError({ message }: { message: string }) {
+  return (
+    <div
+      className="rounded-lg bg-red-50 p-4 text-red-700"
+      role="alert"
+      data-testid="mollie-action-error"
+    >
+      <p className="font-medium">{message}</p>
     </div>
   );
 }
@@ -230,6 +241,7 @@ const ORGANISER_DISCONNECTED_VIEW: MollieConnectView = {
 function useMollieActions(props: MollieConnectSectionProps) {
   const [busy, setBusy] = useState<MollieAction | null>(null);
   const [freshView, setFreshView] = useState<MollieConnectView | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function perform(action: MollieAction, accessToken: string): Promise<void> {
     if (action === 'authorize' || action === 'client-link') {
@@ -252,27 +264,27 @@ function useMollieActions(props: MollieConnectSectionProps) {
   }
 
   async function run(action: MollieAction): Promise<void> {
-    props.setPageError(null);
+    setActionError(null);
     setBusy(action);
     try {
       const accessToken = await props.accessTokenProvider();
       if (!accessToken) {
-        props.setPageError('Niet ingelogd');
+        setActionError('Niet ingelogd');
         return;
       }
       await perform(action, accessToken);
     } catch (error) {
-      props.setPageError(error instanceof Error ? error.message : GENERIC_ERROR);
+      setActionError(error instanceof Error ? error.message : GENERIC_ERROR);
     } finally {
       setBusy(null);
     }
   }
 
-  return { busy, freshView, run };
+  return { busy, freshView, actionError, run };
 }
 
 export default function MollieConnectSection(props: MollieConnectSectionProps) {
-  const { busy, freshView, run } = useMollieActions(props);
+  const { busy, freshView, actionError, run } = useMollieActions(props);
   const view = freshView ?? mollieViewFromOrganization(props.organization);
   return (
     <div className="space-y-4">
@@ -293,6 +305,7 @@ export default function MollieConnectSection(props: MollieConnectSectionProps) {
       ) : (
         <MollieConnectButtons busy={busy} run={(action) => void run(action)} />
       )}
+      {actionError && <MollieActionError message={actionError} />}
     </div>
   );
 }
