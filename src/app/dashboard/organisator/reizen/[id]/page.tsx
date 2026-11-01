@@ -16,6 +16,7 @@ import {
 } from '@/lib/database';
 import { buildArchivedTripNameUpdate } from '@/lib/helpers/archived-trip-edits';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
+import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import {
   calculateTripStatus,
   getTripStatusColor,
@@ -56,6 +57,9 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import OnlineBookableToggle, {
+  DEPARTED_TRIP_BOOKING_URL_NOTE,
+} from '@/components/organizer/OnlineBookableToggle';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
@@ -273,13 +277,21 @@ function normalizeSlugForSave(
   }
 }
 
+// Card #579: a departed trip is always saved as not bookable.
+function seedTripIsBookable(
+  tripSettings: Record<string, unknown> | undefined,
+  startDate: string | null | undefined,
+): boolean {
+  return !hasTripDeparted(startDate) && Boolean(tripSettings?.trip_is_bookable);
+}
+
 function buildBookableEditSeed(
   tripSettings: Record<string, unknown> | undefined,
-  currentTrip: { slug?: string | null } | null,
+  currentTrip: { slug?: string | null; start_date?: string | null } | null,
 ): BookingEditRecord {
   return {
     enable_booking_url: (tripSettings?.enable_booking_url as boolean) || false,
-    trip_is_bookable: (tripSettings?.trip_is_bookable as boolean) || false,
+    trip_is_bookable: seedTripIsBookable(tripSettings, currentTrip?.start_date),
     is_sold_out: (tripSettings?.is_sold_out as boolean) || false,
     slug: currentTrip?.slug || '',
   };
@@ -322,13 +334,34 @@ function BookingUrlDisplayRow({
   bookingUrl,
   copiedUrl,
   onCopy,
+  note,
+}: {
+  bookingUrl: string;
+  copiedUrl: boolean;
+  onCopy: () => void;
+  note?: string;
+}) {
+  return (
+    <div className="border-t border-gray-200 pt-2">
+      <div className="flex items-center justify-between">
+        <BookingUrlDisplayField bookingUrl={bookingUrl} copiedUrl={copiedUrl} onCopy={onCopy} />
+      </div>
+      {note && <p className="mt-1 text-right text-sm text-gray-600">{note}</p>}
+    </div>
+  );
+}
+
+function BookingUrlDisplayField({
+  bookingUrl,
+  copiedUrl,
+  onCopy,
 }: {
   bookingUrl: string;
   copiedUrl: boolean;
   onCopy: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between border-t border-gray-200 pt-2">
+    <>
       <p className="font-bold text-gray-800">Boekings-url</p>
       <div className="flex items-center gap-2">
         <input
@@ -345,7 +378,7 @@ function BookingUrlDisplayRow({
           <Copy className={`h-5 w-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`} />
         </button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -499,6 +532,7 @@ function TripDetailContent() {
   const loading = userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
   // Card #506: archived (status or end date passed) trips show no edit controls.
   const tripIsArchived = isTripArchived(trip);
+  const tripHasDeparted = hasTripDeparted(trip?.start_date);
 
   // Scoped mutation hooks (invalidate per the README map).
   const deleteTrip = useDeleteTrip();
@@ -5046,36 +5080,22 @@ function TripDetailContent() {
                   </div>
 
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="font-bold text-gray-800">Reis online boekbaar</p>
-                      {editingBookingSection === 'bookable' ? (
-                        <label className="relative inline-flex cursor-pointer items-center">
-                          <input
-                            type="checkbox"
-                            checked={bookingEditData.trip_is_bookable || false}
-                            onChange={(e) =>
-                              setBookingEditData({
-                                ...bookingEditData,
-                                trip_is_bookable: e.target.checked,
-                                enable_booking_url: e.target.checked,
-                              })
-                            }
-                            className="peer sr-only"
-                          />
-                          <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
-                        </label>
-                      ) : (
-                        <div className="flex items-center">
-                          <div
-                            className={`h-6 w-11 rounded-full ${bookingSettings?.trip_settings?.trip_is_bookable ? 'bg-yellow-400' : 'bg-gray-200'}`}
-                          >
-                            <div
-                              className={`mt-0.5 ml-0.5 h-5 w-5 rounded-full bg-white transition-transform ${bookingSettings?.trip_settings?.trip_is_bookable ? 'translate-x-5' : ''}`}
-                            ></div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <OnlineBookableToggle
+                      checked={
+                        editingBookingSection === 'bookable'
+                          ? Boolean(bookingEditData.trip_is_bookable)
+                          : Boolean(bookingSettings?.trip_settings?.trip_is_bookable)
+                      }
+                      editing={editingBookingSection === 'bookable'}
+                      tripHasDeparted={tripHasDeparted}
+                      onChange={(checked) =>
+                        setBookingEditData({
+                          ...bookingEditData,
+                          trip_is_bookable: checked,
+                          enable_booking_url: checked,
+                        })
+                      }
+                    />
 
                     {/* Reis uitverkocht */}
                     <div className="flex items-center justify-between">
@@ -5136,6 +5156,7 @@ function TripDetailContent() {
                                 : ''
                             }
                             copiedUrl={copiedUrl}
+                            note={tripHasDeparted ? DEPARTED_TRIP_BOOKING_URL_NOTE : undefined}
                             onCopy={() => {
                               const url = buildBookingUrl(
                                 origin,
