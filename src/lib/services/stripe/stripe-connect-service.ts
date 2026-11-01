@@ -10,10 +10,13 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_INTERNAL_SERVER_ERROR = 500;
 
+export const STRIPE_CONNECT_FAILED_MESSAGE = 'Koppelen met Stripe is mislukt. Probeer het opnieuw.';
+
 export class StripeConnectError extends Error {
   constructor(
     message: string,
     public readonly statusCode: number,
+    public readonly code: string = 'STRIPE_CONNECT_ERROR',
   ) {
     super(message);
     this.name = 'StripeConnectError';
@@ -69,6 +72,21 @@ async function saveStripeAccountId(params: {
   }
 }
 
+// Stripe refuses an expired, reused or made-up code. That is the organizer's
+// retry, not a server fault: log Stripe's reason, answer a Dutch 400.
+async function exchangeOAuthCode(stripe: Stripe, code: string) {
+  try {
+    return await stripe.oauth.token({ grant_type: 'authorization_code', code });
+  } catch (error) {
+    console.error('[stripe-connect] oauth token exchange failed', error);
+    throw new StripeConnectError(
+      STRIPE_CONNECT_FAILED_MESSAGE,
+      HTTP_BAD_REQUEST,
+      'STRIPE_CONNECT_FAILED',
+    );
+  }
+}
+
 export async function authorizeStripeConnect(params: AuthorizeParams): Promise<AuthorizeResult> {
   if (!params.code) {
     throw new StripeConnectError('Missing required parameter: code', HTTP_BAD_REQUEST);
@@ -76,10 +94,7 @@ export async function authorizeStripeConnect(params: AuthorizeParams): Promise<A
 
   const stripe = createStripeClient();
 
-  const tokenResponse = await stripe.oauth.token({
-    grant_type: 'authorization_code',
-    code: params.code,
-  });
+  const tokenResponse = await exchangeOAuthCode(stripe, params.code);
 
   if (!tokenResponse.stripe_user_id) {
     throw new StripeConnectError(

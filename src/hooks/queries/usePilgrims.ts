@@ -13,6 +13,7 @@ import {
 import { pilgrimService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 
 import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim } from '@/lib/types';
@@ -292,8 +293,7 @@ async function uploadPilgrimDocument(params: PilgrimDocumentUpload): Promise<voi
   }
   const response = await fetch('/api/upload/pilgrim-document', { method: 'POST', body: formData });
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error ?? 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 }
 
@@ -306,8 +306,7 @@ async function overwritePilgrimDocument(vars: OverwritePilgrimDocumentVars): Pro
     body: formData,
   });
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error ?? 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 }
 

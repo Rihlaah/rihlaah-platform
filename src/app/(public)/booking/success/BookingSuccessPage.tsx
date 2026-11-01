@@ -1,5 +1,6 @@
 import { cache, createElement, Fragment } from 'react';
 import { Roboto } from 'next/font/google';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
@@ -10,8 +11,12 @@ import {
   serializeBookingResultQuery,
 } from '@/lib/services/booking/authorize-booking-result';
 import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
+import { resolveBookingResultState } from '@/lib/services/booking/booking-result-state';
+import { buildResultPageUrl } from '@/lib/services/booking/booking-result-urls';
+import { fetchTravelerCount } from '@/lib/services/booking/booking-traveler-count';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
+import { claimPurchaseEventIfDue } from '@/lib/services/booking/purchase-event-claim';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
@@ -23,6 +28,7 @@ import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defa
 import CancelledBookingContent from '@/components/booking/CancelledBookingContent';
 import ContactMethods from '@/components/booking/ContactMethods';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
+import PaymentProcessingContent from '@/components/booking/PaymentProcessingContent';
 import { resolveCustomSuccessTemplate } from '@/components/booking/templates/TemplateRegistry';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
@@ -48,7 +54,6 @@ interface PageProps {
     token?: string;
     payment_id?: string;
     method?: string;
-    checkout_template?: string;
   }>;
 }
 
@@ -143,9 +148,12 @@ interface BookingData {
   analyticsConfig: OrgAnalyticsConfig;
   faviconUrl: string | null;
   cspNonce: string | undefined;
+  travelersCount: number;
 }
 
-async function loadBookingData(bookingId: string): Promise<BookingData | null> {
+async function loadBookingRecords(
+  bookingId: string,
+): Promise<Omit<BookingData, 'travelersCount'> | null> {
   const supabase = getSupabaseAdmin();
 
   const { data: booking } = await supabase
@@ -200,6 +208,18 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     analyticsConfig,
     faviconUrl,
     cspNonce,
+  };
+}
+
+async function loadBookingData(bookingId: string): Promise<BookingData | null> {
+  const records = await loadBookingRecords(bookingId);
+  if (!records) {
+    return null;
+  }
+  const { booking } = records;
+  return {
+    ...records,
+    travelersCount: await fetchTravelerCount(booking.id, booking.pilgrims_count),
   };
 }
 
@@ -277,7 +297,7 @@ async function processCashPayment(bookingId: string, organizationId: string): Pr
 
 // Brand info for the custom checkout templates (CustomTemplateOrgInfo);
 // the booking overview travels separately in buildCustomSuccessTemplateProps.
-function buildDemoTravelOrgInfo(
+function buildCelebrityHolidaysHadjOrgInfo(
   organization: OrganizationRecord,
   branding: ReturnType<typeof extractBranding>,
 ) {
@@ -305,16 +325,45 @@ export function buildSuccessViewProps(data: BookingData, method?: string) {
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
     paidAmount,
     outstandingAmount: (booking.total_amount || 0) - paidAmount,
+    travelersCount: data.travelersCount,
+    resultState: resolveBookingResultState(booking),
     organizationEmail: organization.email || null,
     organizationPhone: organization.phone || null,
     organization,
     analyticsConfig,
     cspNonce,
-    demoTravelOrg: buildDemoTravelOrgInfo(organization, branding),
+    celebrityHolidaysHadjOrg: buildCelebrityHolidaysHadjOrgInfo(organization, branding),
   };
 }
 
 type SuccessViewProps = ReturnType<typeof buildSuccessViewProps>;
+
+// Cash bookings are not paid yet (card #445): the page says so instead of
+// thanking for a payment.
+function SuccessHeadline({ isCashBooking }: { isCashBooking: boolean }) {
+  if (isCashBooking) {
+    return (
+      <>
+        <h1 className="mb-4 text-3xl font-bold text-gray-900">Bedankt voor uw boeking!</h1>
+        <p className="mb-2 text-gray-600">
+          Uw boeking is ontvangen. U betaalt contant op kantoor. U ontvangt binnen enkele minuten
+          een boekingsbevestiging per mail.
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <h1 className="mb-4 text-3xl font-bold text-gray-900">
+        Bedankt! Uw boeking is succesvol afgerond.
+      </h1>
+      <p className="mb-2 text-gray-600">
+        We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten
+        een boekingsbevestiging per mail.
+      </p>
+    </>
+  );
+}
 
 // The custom template's contract: brand info, the return link and the same
 // booking overview values the default SuccessContent renders.
@@ -322,13 +371,14 @@ export function buildCustomSuccessTemplateProps(
   props: SuccessViewProps,
 ): CustomSuccessTemplateProps {
   return {
-    org: props.demoTravelOrg,
+    org: props.celebrityHolidaysHadjOrg,
     returnLink: props.returnLink,
+    isCashBooking: props.resultState === 'cash_received',
     booking: {
       bookingNumber: props.booking.booking_number,
       tripName: props.tripName,
       dateRange: props.dateRange,
-      travelersCount: props.booking.pilgrims_count,
+      travelersCount: props.travelersCount,
       totalAmount: props.booking.total_amount || 0,
       paidAmount: props.paidAmount,
       outstandingAmount: props.outstandingAmount,
@@ -337,18 +387,36 @@ export function buildCustomSuccessTemplateProps(
   };
 }
 
-// The ?checkout_template= query parameter previews a registered template
-// without changing the organization's stored setting (mirrors the public
-// booking page's preview override in PublicBookingPage.tsx).
 export async function resolveSuccessTemplate(
   organizationId: string,
-  templateOverride?: string,
 ): Promise<ComponentType<CustomSuccessTemplateProps> | null> {
-  const templateKey = templateOverride ?? (await fetchCheckoutTemplate(organizationId));
+  const templateKey = await fetchCheckoutTemplate(organizationId);
   return resolveCustomSuccessTemplate(templateKey);
 }
 
-function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
+interface SuccessLayoutProps {
+  props: SuccessViewProps;
+  sendPurchaseEvent: boolean;
+}
+
+// Mounted only when this request claimed the booking's purchase event.
+function PurchaseTracker({ props, send }: { props: SuccessViewProps; send: boolean }) {
+  if (!send) {
+    return null;
+  }
+  return (
+    <BookingSuccessTracker
+      tripId={props.booking.trip_id}
+      bookingId={props.booking.id}
+      bookingNumber={props.booking.booking_number}
+      totalAmount={props.booking.total_amount || 0}
+      tripSlug={props.tripSlug}
+      tripName={props.tripName}
+    />
+  );
+}
+
+function BookingSuccessLayout({ props, sendPurchaseEvent }: SuccessLayoutProps) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -367,16 +435,12 @@ function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
       >
         {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
         <OrgAnalytics {...props.analyticsConfig} nonce={props.cspNonce} />
-        <BookingSuccessTracker
-          tripId={props.booking.trip_id}
-          bookingId={props.booking.id}
-          totalAmount={props.booking.total_amount || 0}
-          tripSlug={props.tripSlug}
-          tripName={props.tripName}
-        />
+        <PurchaseTracker props={props} send={sendPurchaseEvent} />
 
         <SuccessContent
           booking={props.booking}
+          travelersCount={props.travelersCount}
+          isCashBooking={props.resultState === 'cash_received'}
           tripName={props.tripName}
           dateRange={props.dateRange}
           displayPaymentMethod={props.displayPaymentMethod}
@@ -393,9 +457,15 @@ function BookingSuccessLayout({ props }: { props: SuccessViewProps }) {
   );
 }
 
-// A payment that arrived after cancellation: no confirmation copy, no purchase
-// tracking, and the same page for every checkout template.
-function CancelledBookingLayout({ props }: { props: SuccessViewProps }) {
+// The plain branded frame for the states every checkout template shares
+// (cancelled, payment processing): no confirmation copy, no purchase tracking.
+function BasicResultLayout({
+  props,
+  children,
+}: {
+  props: SuccessViewProps;
+  children: React.ReactNode;
+}) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -412,11 +482,7 @@ function CancelledBookingLayout({ props }: { props: SuccessViewProps }) {
         }}
         maxWidth="max-w-2xl"
       >
-        <CancelledBookingContent
-          organizationEmail={props.organizationEmail}
-          organizationPhone={props.organizationPhone}
-          secondaryColor={props.branding.secondaryColor}
-        />
+        {children}
       </PublicPageLayout>
     </div>
   );
@@ -427,22 +493,14 @@ function CancelledBookingLayout({ props }: { props: SuccessViewProps }) {
 // PublicPageLayout + SuccessContent view.
 function CustomSuccessLayout({
   props,
+  sendPurchaseEvent,
   CustomTemplate,
-}: {
-  props: SuccessViewProps;
-  CustomTemplate: ComponentType<CustomSuccessTemplateProps>;
-}) {
+}: SuccessLayoutProps & { CustomTemplate: ComponentType<CustomSuccessTemplateProps> }) {
   return (
     <>
       {/* Must stay before BookingSuccessTracker: its loader effect has to run before the purchase effect. */}
       <OrgAnalytics {...props.analyticsConfig} nonce={props.cspNonce} />
-      <BookingSuccessTracker
-        tripId={props.booking.trip_id}
-        bookingId={props.booking.id}
-        totalAmount={props.booking.total_amount || 0}
-        tripSlug={props.tripSlug}
-        tripName={props.tripName}
-      />
+      <PurchaseTracker props={props} send={sendPurchaseEvent} />
       {createElement(CustomTemplate, buildCustomSuccessTemplateProps(props))}
     </>
   );
@@ -477,29 +535,79 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
+  const props = buildSuccessViewProps(data, params.method);
   if (getSuccessVariant(data.booking) === 'cancelled') {
-    return <CancelledBookingLayout props={buildSuccessViewProps(data, params.method)} />;
+    return <CancelledResult props={props} />;
+  }
+  if (props.resultState === 'processing') {
+    return <ProcessingResult props={props} params={params} />;
   }
 
-  if (params.method === 'cash') {
+  if (params.method === 'cash' && props.resultState === 'cash_received') {
     await processCashPayment(bookingId, data.booking.organization_id);
   }
 
-  const props = buildSuccessViewProps(data, params.method);
-  const CustomTemplate = await resolveSuccessTemplate(
-    data.booking.organization_id,
-    params.checkout_template,
-  );
+  const sendPurchaseEvent = await claimPurchaseEventIfDue(data.booking.id, props.resultState);
+  const CustomTemplate = await resolveSuccessTemplate(data.booking.organization_id);
 
   if (CustomTemplate) {
-    return <CustomSuccessLayout props={props} CustomTemplate={CustomTemplate} />;
+    return (
+      <CustomSuccessLayout
+        props={props}
+        sendPurchaseEvent={sendPurchaseEvent}
+        CustomTemplate={CustomTemplate}
+      />
+    );
   }
 
-  return <BookingSuccessLayout props={props} />;
+  return <BookingSuccessLayout props={props} sendPurchaseEvent={sendPurchaseEvent} />;
+}
+
+// A payment that arrived after cancellation: the same page for every template.
+function CancelledResult({ props }: { props: SuccessViewProps }) {
+  return (
+    <BasicResultLayout props={props}>
+      <CancelledBookingContent
+        organizationEmail={props.organizationEmail}
+        organizationPhone={props.organizationPhone}
+        secondaryColor={props.branding.secondaryColor}
+      />
+    </BasicResultLayout>
+  );
+}
+
+interface ProcessingResultProps {
+  props: SuccessViewProps;
+  params: Awaited<PageProps['searchParams']>;
+}
+
+// Online and not paid yet: the stored status decides, never the return URL.
+async function ProcessingResult({ props, params }: ProcessingResultProps) {
+  const location = { host: (await headers()).get('host'), orgSlug: props.organization.slug };
+  const proof = {
+    bookingId: props.booking.id,
+    sessionId: params.session_id,
+    token: params.token,
+    paymentId: params.payment_id,
+  };
+  return (
+    <BasicResultLayout props={props}>
+      <PaymentProcessingContent
+        bookingId={props.booking.id}
+        paidUrl={buildResultPageUrl('success', proof, location)}
+        retryUrl={buildResultPageUrl('cancel', proof, location)}
+        organizationEmail={props.organizationEmail}
+        organizationPhone={props.organizationPhone}
+        secondaryColor={props.branding.secondaryColor}
+      />
+    </BasicResultLayout>
+  );
 }
 
 interface SuccessContentProps {
   booking: BookingRecord;
+  travelersCount: number;
+  isCashBooking: boolean;
   tripName: string;
   dateRange: string;
   displayPaymentMethod: string;
@@ -514,6 +622,8 @@ interface SuccessContentProps {
 
 function SuccessContent({
   booking,
+  travelersCount,
+  isCashBooking,
   tripName,
   dateRange,
   displayPaymentMethod,
@@ -527,13 +637,13 @@ function SuccessContent({
 }: SuccessContentProps) {
   return (
     <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
-      <SuccessHeader organizationEmail={organizationEmail} />
+      <SuccessHeader organizationEmail={organizationEmail} isCashBooking={isCashBooking} />
 
       <BookingOverview
         bookingNumber={booking.booking_number}
         tripName={tripName}
         dateRange={dateRange}
-        pilgrimsCount={booking.pilgrims_count}
+        pilgrimsCount={travelersCount}
         totalAmount={formatAmount(booking.total_amount)}
         paidAmount={formatAmount(paidAmount)}
         outstandingAmount={formatAmount(outstandingAmount)}
@@ -558,18 +668,13 @@ function SuccessContent({
 
 interface SuccessHeaderProps {
   organizationEmail: string | null;
+  isCashBooking: boolean;
 }
 
-function SuccessHeader({ organizationEmail }: SuccessHeaderProps) {
+function SuccessHeader({ organizationEmail, isCashBooking }: SuccessHeaderProps) {
   return (
     <div className="mb-8">
-      <h1 className="mb-4 text-3xl font-bold text-gray-900">
-        Bedankt! Uw boeking is succesvol afgerond.
-      </h1>
-      <p className="mb-2 text-gray-600">
-        We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten
-        een boekingsbevestiging per mail.
-      </p>
+      <SuccessHeadline isCashBooking={isCashBooking} />
       <p className="mb-8 text-xs text-gray-400">
         Geen e-mail ontvangen? Controleer uw spamfolder
         {organizationEmail ? (

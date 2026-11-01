@@ -36,7 +36,8 @@ function ModalCloseXButton({ onClose }: { onClose: () => void }) {
     <button
       type="button"
       onClick={onClose}
-      className="absolute top-4 right-4 text-gray-400 transition-colors hover:text-gray-600"
+      aria-label="Sluiten"
+      className="absolute top-4 right-4 text-gray-600 transition-colors hover:text-gray-900"
     >
       <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -85,19 +86,17 @@ export default function StandardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
       onClick={onClose}
     >
       <div
-        className={`rounded-2xl bg-white shadow-xl ${widthClass} relative mx-4 w-full p-12`}
+        className={`rounded-2xl bg-white shadow-xl ${widthClass} relative w-full min-w-0 overflow-x-hidden p-6 break-words sm:p-12`}
         onClick={(e) => e.stopPropagation()}
       >
         {showCloseX && <ModalCloseXButton onClose={onClose} />}
 
-        <h3 className={`mb-8 text-2xl font-semibold text-yellow-500 ${titleAlignClass}`}>
-          {title}
-        </h3>
+        <h3 className={`text-title mb-8 text-2xl font-semibold ${titleAlignClass}`}>{title}</h3>
 
         <div className="mb-12">{children}</div>
 

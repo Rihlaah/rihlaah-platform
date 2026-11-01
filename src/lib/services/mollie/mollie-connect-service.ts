@@ -1,5 +1,4 @@
 import { sendAlert } from '@/lib/monitoring/alert';
-import { mollieFetch } from '@/lib/services/payments/mollie/client';
 import { clearMollieTokenCache, getMollieAccessToken } from '@/lib/services/payments/mollie/token';
 import { MollieDisconnectedError } from '@/lib/services/payments/types';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -10,12 +9,7 @@ import {
   fetchMollieOnboarding,
   PILOT_MOLLIE_METHODS,
 } from './mollie-account-api';
-import {
-  authorizeUrlFor,
-  clientLinkUrlFor,
-  readMollieOAuthAppConfig,
-  readMolliePartnerAccessToken,
-} from './mollie-connect-config';
+import { authorizeUrlFor, readMollieOAuthAppConfig } from './mollie-connect-config';
 import { MollieConnectError } from './mollie-connect-errors';
 import {
   isMollieConnected,
@@ -34,20 +28,18 @@ import type { MollieOnboardingStatus } from '@/lib/types';
 // §4 Card 11). Every function takes the caller resolved by
 // authenticateOrganizer; the organization is never taken from the request.
 
-const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 
 export interface MollieConnectCaller {
   organizationId: string;
   /** auth.users id: stored on the state and compared on the callback. */
   userId: string;
-  /** public.users id: the organiser whose name and email go on a Client Link. */
-  dbUserId: string;
 }
 
 export interface MollieConnectStatus {
   connected: boolean;
   organizationName: string | null;
+  organizationId: string | null;
   profileId: string | null;
   onboardingStatus: MollieOnboardingStatus | null;
   canReceivePayments: boolean;
@@ -55,17 +47,6 @@ export interface MollieConnectStatus {
   connectedAt: string | null;
   disconnectedReason: string | null;
   dashboardUrl?: string | null;
-}
-
-interface ClientLinkOwner {
-  email: string;
-  first_name: string | null;
-  last_name: string | null;
-}
-
-interface ClientLinkResponse {
-  id: string;
-  _links?: { clientLink?: { href?: string } };
 }
 
 export async function startOAuthConnect(caller: MollieConnectCaller): Promise<{ url: string }> {
@@ -79,67 +60,11 @@ export async function startOAuthConnect(caller: MollieConnectCaller): Promise<{ 
   return { url: authorizeUrlFor(state, config) };
 }
 
-async function loadClientLinkOwner(dbUserId: string): Promise<ClientLinkOwner> {
-  const { data, error } = await getSupabaseAdmin()
-    .from('users')
-    .select('email, first_name, last_name')
-    .eq('id', dbUserId)
-    .maybeSingle<ClientLinkOwner>();
-  if (error) {
-    throw new Error(`users select failed: ${error.message}`);
-  }
-  if (!data?.email) {
-    throw new MollieConnectError('Gebruiker niet gevonden', HTTP_NOT_FOUND);
-  }
-  return data;
-}
-
-function buildClientLinkRequest(owner: ClientLinkOwner, organization: ConnectOrganization) {
-  return {
-    owner: {
-      email: owner.email,
-      givenName: owner.first_name ?? '',
-      familyName: owner.last_name ?? '',
-      locale: 'nl_NL',
-    },
-    name: organization.company_name ?? '',
-    address: { country: 'NL' },
-  };
-}
-
-async function createClientLink(partnerToken: string, body: unknown): Promise<string> {
-  const link = await mollieFetch<ClientLinkResponse>('/v2/client-links', {
-    token: partnerToken,
-    method: 'POST',
-    body,
-  });
-  const href = link._links?.clientLink?.href;
-  if (!href) {
-    throw new Error('Mollie client link response has no clientLink href');
-  }
-  return href;
-}
-
-export async function startClientLinkConnect(
-  caller: MollieConnectCaller,
-): Promise<{ url: string }> {
-  const config = readMollieOAuthAppConfig();
-  const partnerToken = readMolliePartnerAccessToken();
-  const organization = await loadMollieOrganization(caller.organizationId);
-  const owner = await loadClientLinkOwner(caller.dbUserId);
-  const state = await createOAuthState({
-    organizationId: caller.organizationId,
-    userId: caller.userId,
-    flow: 'client_link',
-  });
-  const href = await createClientLink(partnerToken, buildClientLinkRequest(owner, organization));
-  return { url: clientLinkUrlFor(href, state, config.clientId) };
-}
-
 function statusFromOrganization(organization: ConnectOrganization): MollieConnectStatus {
   return {
     connected: isMollieConnected(organization),
     organizationName: organization.mollie_organization_name,
+    organizationId: organization.mollie_organization_id,
     profileId: organization.mollie_profile_id,
     onboardingStatus: organization.mollie_onboarding_status,
     canReceivePayments: organization.mollie_can_receive_payments === true,
@@ -153,6 +78,7 @@ function disconnectedStatus(reason: string): MollieConnectStatus {
   return {
     connected: false,
     organizationName: null,
+    organizationId: null,
     profileId: null,
     onboardingStatus: null,
     canReceivePayments: false,

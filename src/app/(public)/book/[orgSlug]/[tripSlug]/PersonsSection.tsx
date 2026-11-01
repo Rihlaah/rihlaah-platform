@@ -36,6 +36,7 @@ interface CounterButtonProps {
   isVolgeboekt: boolean;
   icon: React.ReactNode;
   dimmed: boolean;
+  label: string;
 }
 
 // Whole euros with a Dutch thousands separator, matching the price labels
@@ -65,9 +66,17 @@ function PriceRuleLine({
   );
 }
 
-function CounterButton({ onClick, disabled, isVolgeboekt, icon, dimmed }: CounterButtonProps) {
+function CounterButton({
+  onClick,
+  disabled,
+  isVolgeboekt,
+  icon,
+  dimmed,
+  label,
+}: CounterButtonProps) {
   return (
     <button
+      aria-label={label}
       onClick={onClick}
       className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
       type="button"
@@ -86,6 +95,7 @@ function PersonCounter({
   isVolgeboekt,
   onIncrement,
   onDecrement,
+  person,
 }: Omit<PersonRowProps, 'secondaryColor'>) {
   const iconStyle = { color: textColor || '#000' };
   const isDecrementDimmed = isVolgeboekt || currentValue <= 0;
@@ -109,6 +119,7 @@ function PersonCounter({
           isVolgeboekt={isVolgeboekt}
           icon={<ChevronUp className="h-5 w-5" style={iconStyle} />}
           dimmed={false}
+          label={`Aantal ${person.name} verhogen`}
         />
         <CounterButton
           onClick={onDecrement}
@@ -116,6 +127,7 @@ function PersonCounter({
           isVolgeboekt={false}
           icon={<ChevronDown className="h-5 w-5" style={iconStyle} />}
           dimmed={isDecrementDimmed}
+          label={`Aantal ${person.name} verlagen`}
         />
       </div>
     </div>

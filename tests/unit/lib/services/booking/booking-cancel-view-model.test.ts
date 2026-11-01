@@ -7,7 +7,7 @@ import {
   resolveRoomTypeLabel,
 } from '@/lib/services/booking/booking-cancel-view-model';
 
-// Card #270: pure view-model builders for the CH (demo-travel) booking-failed
+// Card #270: pure view-model builders for the CH (celebrity-holidays-hadj) booking-failed
 // retry page's order-summary card — kept separate from BookingCancelPage.tsx
 // so the trip/room/amount composition is unit-testable without rendering the
 // Next.js page.

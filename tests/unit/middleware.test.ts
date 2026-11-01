@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { middleware } from '@/middleware';
+import { proxy as middleware } from '@/proxy';
 
 function requestFor(url: string) {
   return new NextRequest(url, { headers: { host: new URL(url).host } });

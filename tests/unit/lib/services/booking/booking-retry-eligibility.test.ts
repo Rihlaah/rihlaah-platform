@@ -29,4 +29,17 @@ describe('canRetryBookingPayment', () => {
       ).toBe(false);
     },
   );
+
+  // Card #563: once the trip has departed (start date today or earlier in
+  // Amsterdam) the booking can no longer be paid, so no retry form either.
+  const NOW = new Date('2026-10-27T23:30:00Z'); // 2026-10-28 in Amsterdam
+  const RETRYABLE = { booking_status: 'pending', payment_status: 'unpaid' };
+
+  it.each(['2026-10-27', '2026-10-28'])('rejects when the trip started on %s', (startDate) => {
+    expect(canRetryBookingPayment({ ...RETRYABLE, trip_start_date: startDate }, NOW)).toBe(false);
+  });
+
+  it('allows retry when the trip starts tomorrow', () => {
+    expect(canRetryBookingPayment({ ...RETRYABLE, trip_start_date: '2026-10-29' }, NOW)).toBe(true);
+  });
 });

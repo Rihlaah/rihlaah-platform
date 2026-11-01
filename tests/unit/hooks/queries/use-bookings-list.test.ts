@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import React from 'react';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
@@ -17,6 +18,13 @@ const ORGANIZATION_ID = '11111111-1111-1111-1111-111111111111';
 function parse(url: string): URLSearchParams {
   return new URL(url).searchParams;
 }
+
+// useBookings pulls in the server actions + email templates graph, a cold
+// transform that can exceed the 5s test timeout when every worker starts at
+// once. Load it once up front so each test's `await import` is a cache hit.
+beforeAll(async () => {
+  await import('@/hooks/queries/useBookings');
+}, 30_000);
 
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', BASE_URL);

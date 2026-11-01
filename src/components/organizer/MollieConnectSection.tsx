@@ -8,6 +8,7 @@ import {
   MOLLIE_METHOD_LABELS,
   mollieViewFromOrganization,
 } from '@/lib/utils/mollie-connect-state';
+import { mollieDashboardUrl } from '@/lib/utils/mollie-dashboard-url';
 
 import type { Organization } from '@/lib/types';
 import type {
@@ -17,11 +18,10 @@ import type {
 } from '@/lib/utils/mollie-connect-state';
 
 // The "Mollie" block on Mijn organisatie (plan v3 §4 Card 11, setup guide
-// Part 8): connect an existing account or create one, follow onboarding,
+// Part 8): connect an existing account, follow onboarding,
 // activate the pilot methods, and disconnect.
 
 const API_BASE = '/api/organizer/mollie-connect';
-const MOLLIE_DASHBOARD_URL = 'https://my.mollie.com/dashboard';
 const GENERIC_ERROR = 'Er is een fout opgetreden bij Mollie';
 const PRIMARY_BUTTON =
   'rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50';
@@ -30,13 +30,14 @@ const SECONDARY_BUTTON =
 const DANGER_BUTTON =
   'rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50';
 
-type MollieAction = 'authorize' | 'client-link' | 'activate' | 'refresh' | 'disconnect';
+type MollieAction = 'authorize' | 'activate' | 'refresh' | 'disconnect';
 
 export interface MollieConnectSectionProps {
   organization: Organization;
   accessTokenProvider: () => Promise<string | null>;
   onChanged: () => void;
-  setPageError: (message: string | null) => void;
+  /** Dutch sentence for a failed connect attempt (from the OAuth callback redirect). */
+  connectError?: string | null;
 }
 
 async function callMollieConnect<T>(
@@ -85,7 +86,11 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
       <p className="font-medium">{statusText(state)}</p>
       {state === 'needs-data' && (
         <a
-          href={view.dashboardUrl ?? MOLLIE_DASHBOARD_URL}
+          href={mollieDashboardUrl({
+            organizationId: view.organizationId,
+            profileId: view.profileId,
+            fallbackUrl: view.dashboardUrl,
+          })}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-1 inline-block text-sm underline"
@@ -93,6 +98,38 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
           Ga naar het Mollie-dashboard
         </a>
       )}
+    </div>
+  );
+}
+
+function MollieConnectFailure(props: { message: string; busy: boolean; onRetry: () => void }) {
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-4 text-red-700"
+      role="alert"
+      data-testid="mollie-connect-error"
+    >
+      <p className="font-medium">{props.message}</p>
+      <button
+        type="button"
+        className={SECONDARY_BUTTON}
+        disabled={props.busy}
+        onClick={props.onRetry}
+      >
+        Opnieuw koppelen
+      </button>
+    </div>
+  );
+}
+
+function MollieActionError({ message }: { message: string }) {
+  return (
+    <div
+      className="rounded-lg bg-red-50 p-4 text-red-700"
+      role="alert"
+      data-testid="mollie-action-error"
+    >
+      <p className="font-medium">{message}</p>
     </div>
   );
 }
@@ -151,14 +188,6 @@ function MollieConnectButtons({ busy, run }: ActionButtonsProps) {
       >
         {busy === 'authorize' ? 'Verbinden...' : 'Koppel bestaand Mollie-account'}
       </button>
-      <button
-        type="button"
-        className={SECONDARY_BUTTON}
-        disabled={busy !== null}
-        onClick={() => run('client-link')}
-      >
-        {busy === 'client-link' ? 'Bezig...' : 'Maak Mollie-account aan'}
-      </button>
     </div>
   );
 }
@@ -208,12 +237,11 @@ const ORGANISER_DISCONNECTED_VIEW: MollieConnectView = {
 function useMollieActions(props: MollieConnectSectionProps) {
   const [busy, setBusy] = useState<MollieAction | null>(null);
   const [freshView, setFreshView] = useState<MollieConnectView | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function perform(action: MollieAction, accessToken: string): Promise<void> {
-    if (action === 'authorize' || action === 'client-link') {
-      const path = action === 'authorize' ? 'authorize-url' : 'client-link';
-      const method = action === 'authorize' ? 'GET' : 'POST';
-      const { url } = await callMollieConnect<{ url: string }>(path, method, accessToken);
+    if (action === 'authorize') {
+      const { url } = await callMollieConnect<{ url: string }>('authorize-url', 'GET', accessToken);
       window.location.href = url;
       return;
     }
@@ -230,30 +258,37 @@ function useMollieActions(props: MollieConnectSectionProps) {
   }
 
   async function run(action: MollieAction): Promise<void> {
-    props.setPageError(null);
+    setActionError(null);
     setBusy(action);
     try {
       const accessToken = await props.accessTokenProvider();
       if (!accessToken) {
-        props.setPageError('Niet ingelogd');
+        setActionError('Niet ingelogd');
         return;
       }
       await perform(action, accessToken);
     } catch (error) {
-      props.setPageError(error instanceof Error ? error.message : GENERIC_ERROR);
+      setActionError(error instanceof Error ? error.message : GENERIC_ERROR);
     } finally {
       setBusy(null);
     }
   }
 
-  return { busy, freshView, run };
+  return { busy, freshView, actionError, run };
 }
 
 export default function MollieConnectSection(props: MollieConnectSectionProps) {
-  const { busy, freshView, run } = useMollieActions(props);
+  const { busy, freshView, actionError, run } = useMollieActions(props);
   const view = freshView ?? mollieViewFromOrganization(props.organization);
   return (
     <div className="space-y-4">
+      {props.connectError && !view.connected && (
+        <MollieConnectFailure
+          message={props.connectError}
+          busy={busy !== null}
+          onRetry={() => void run('authorize')}
+        />
+      )}
       <MollieStatusBanner view={view} />
       {view.connected ? (
         <>
@@ -264,6 +299,7 @@ export default function MollieConnectSection(props: MollieConnectSectionProps) {
       ) : (
         <MollieConnectButtons busy={busy} run={(action) => void run(action)} />
       )}
+      {actionError && <MollieActionError message={actionError} />}
     </div>
   );
 }

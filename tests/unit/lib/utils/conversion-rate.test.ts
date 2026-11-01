@@ -8,7 +8,7 @@ const FOUR_VIEWS = 4;
 const ONE_BOOKING = 1;
 const THREE_BOOKINGS = 3;
 const QUARTER = 25;
-const TWO_HUNDRED = 200;
+const FULL = 100;
 
 describe('percentageOfViews', () => {
   it('returns the share of views', () => {
@@ -19,8 +19,8 @@ describe('percentageOfViews', () => {
     expect(percentageOfViews(THREE_BOOKINGS, 0)).toBe(0);
   });
 
-  it('is not capped: a booking without a tracked view shows as it is', () => {
-    expect(percentageOfViews(FOUR_BOOKINGS, TWO_VIEWS)).toBe(TWO_HUNDRED);
+  it('is capped at 100% when bookings outnumber tracked views', () => {
+    expect(percentageOfViews(FOUR_BOOKINGS, TWO_VIEWS)).toBe(FULL);
   });
 });
 

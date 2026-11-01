@@ -16,6 +16,20 @@ export class GuideDeleteError extends Error {
   }
 }
 
+export class GuideIsLeadGuideError extends Error {
+  readonly tripNames: string[];
+
+  constructor(tripNames: string[]) {
+    super(`Guide is lead guide of: ${tripNames.join(', ')}`);
+    this.name = 'GuideIsLeadGuideError';
+    this.tripNames = tripNames;
+  }
+
+  get publicMessage(): string {
+    return `Deze begeleider is hoofdbegeleider van ${this.tripNames.join(', ')}. Wijs eerst een andere hoofdbegeleider aan.`;
+  }
+}
+
 // --- Types ---
 
 interface GuideRecord {
@@ -190,10 +204,30 @@ async function deleteUserRecord(userId: string): Promise<void> {
   }
 }
 
+async function fetchLeadGuideTripNames(guideId: string): Promise<string[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('trips')
+    .select('trip_name')
+    .eq('lead_guide_id', guideId);
+
+  if (error) {
+    throw new GuideDeleteError('Failed to check lead guide trips');
+  }
+  return (data ?? []).map((trip: { trip_name: string | null }) => trip.trip_name ?? 'een reis');
+}
+
+async function assertGuideIsNotLeadGuide(guideId: string): Promise<void> {
+  const tripNames = await fetchLeadGuideTripNames(guideId);
+  if (tripNames.length > 0) {
+    throw new GuideIsLeadGuideError(tripNames);
+  }
+}
+
 // --- Main service function ---
 
 export async function deleteGuide(guideId: string): Promise<void> {
   const guide = await fetchGuideById(guideId);
+  await assertGuideIsNotLeadGuide(guideId);
 
   try {
     await cleanupGuideStorage(guide);

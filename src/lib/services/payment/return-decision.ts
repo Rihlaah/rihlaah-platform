@@ -60,3 +60,22 @@ export function resolveReturnDecision(input: ReturnDecisionInput): ReturnDecisio
   }
   return { kind: 'processing', targets };
 }
+
+export interface ReturnPollerTargets {
+  paidUrl: string;
+  failedUrl: string;
+  fallbackUrl: string;
+}
+
+// Where the /booking/return poller sends the customer. Only a failed or expired
+// payment goes to the retry page. A payment still open when polling ends (bank
+// transfer, or the customer left Mollie unpaid) stays on the processing view
+// with the "Bekijk de status van uw boeking" link (UC-PLAT-135), so there is
+// deliberately no exhaustedUrl.
+export function returnPollerTargets(targets: ReturnTargets): ReturnPollerTargets {
+  return {
+    paidUrl: targets.successUrl,
+    failedUrl: targets.cancelUrl,
+    fallbackUrl: targets.successUrl,
+  };
+}

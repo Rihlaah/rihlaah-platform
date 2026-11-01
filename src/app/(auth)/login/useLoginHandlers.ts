@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 
 import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { resolveSafeNextPath } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -229,6 +230,10 @@ export interface LoginHandlers {
   handleRoleClose: () => void;
 }
 
+function readPostLoginPath(): string {
+  return resolveSafeNextPath(new URLSearchParams(window.location.search).get('next'));
+}
+
 function useCompleteLogin(): CompleteLoginFn {
   const router = useRouter();
   return async (roleToUse?: string) => {
@@ -236,7 +241,7 @@ function useCompleteLogin(): CompleteLoginFn {
       setCurrentRole(roleToUse);
     }
     await updateLastLogin();
-    router.push('/dashboard');
+    router.push(readPostLoginPath());
   };
 }
 

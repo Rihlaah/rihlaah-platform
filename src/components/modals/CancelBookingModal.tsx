@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 
-import { sendBookingCancellationEmail } from '@/lib/actions/booking';
 import {
   calculateRefundAmount,
   calculateTotalPaid,
@@ -111,7 +110,7 @@ function CancelSuccessContent({
       <div className="text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
           <svg
-            className="h-8 w-8 text-green-600"
+            className="h-8 w-8 text-green-700"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -364,7 +363,7 @@ function ReasonField({
       <textarea
         value={reason}
         onChange={(e) => onReasonChange(e.target.value)}
-        placeholder="Bijv. Klant heeft geboekt bij een andere organisatie"
+        placeholder="Reden annulering"
         rows={3}
         className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         disabled={loading}
@@ -385,7 +384,7 @@ function FormActions({
   onSubmit: () => void;
 }) {
   return (
-    <div className="flex justify-end space-x-4 pt-4">
+    <div className="flex flex-wrap justify-end gap-4 pt-4">
       <button
         type="button"
         onClick={onClose}
@@ -462,29 +461,6 @@ function CancelFormContent({
       />
     </div>
   );
-}
-
-async function sendCancellationEmailIfNeeded(
-  responseData: {
-    success?: boolean;
-    total_refunded?: number;
-    stripe_refunded?: number;
-    cash_refunded?: number;
-    refunds_pending?: boolean;
-  },
-  bookingId: string,
-  calculatedRefundAmount: number,
-) {
-  if (!responseData.success) {
-    return;
-  }
-  const refundDetails = {
-    total: responseData.total_refunded || calculatedRefundAmount || 0,
-    stripe: responseData.stripe_refunded || 0,
-    cash: responseData.cash_refunded || 0,
-    pending: !!responseData.refunds_pending,
-  };
-  await sendBookingCancellationEmail(bookingId, refundDetails);
 }
 
 type PaymentLoaderState = {
@@ -625,7 +601,6 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
       amount,
       reason,
     });
-    await sendCancellationEmailIfNeeded(responseData, bookingId, amount);
     if (amount > 0) {
       setSuccessData(buildSuccessData(responseData, amount));
     } else {
@@ -683,6 +658,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
     successData: null,
   });
   const [loading, setLoading] = useState(false);
+  const submitInFlight = useRef(false);
   const cancelMutation = useCancelBooking();
 
   useEffect(() => {
@@ -695,7 +671,19 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
   const setSuccessData = (data: SuccessData | null) =>
     data && dispatch({ type: 'SET_SUCCESS', payload: data });
 
-  const handleSubmit = () =>
+  const handleSubmit = async () => {
+    if (submitInFlight.current) {
+      return;
+    }
+    submitInFlight.current = true;
+    try {
+      await runSubmit();
+    } finally {
+      submitInFlight.current = false;
+    }
+  };
+
+  const runSubmit = () =>
     executeSubmitCancellation({
       cancelBookingMutation: cancelMutation.mutateAsync,
       bookingId,

@@ -6,7 +6,14 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase/client';
 import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import {
+  DOCUMENT_UPLOAD_HINT,
+  pickPreparedFile,
+  validateUploadSize,
+} from '@/lib/utils/prepare-upload-file';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -100,13 +107,7 @@ function formatDateTime(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function buildPersonalFields(guideData: Guide, userStatus?: string) {
@@ -1072,11 +1073,12 @@ function DocumentUploadForm({ uploadingDocument, onDocumentUpload }: DocumentUpl
           <input
             type="file"
             id="documentFile"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx"
             onChange={onDocumentUpload}
             disabled={uploadingDocument}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
+          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
         </div>
       </div>
       {uploadingDocument && (
@@ -1187,7 +1189,7 @@ function DocumentRow({
           <div className="relative flex items-center">
             <input
               type="file"
-              accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx"
               onChange={(event) => onDocumentOverwrite(document.id, event)}
               disabled={isOverwriting}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
@@ -1843,8 +1845,7 @@ export default function GuideProfilePage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Upload mislukt');
+        throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
       }
 
       const { url: photoUrl } = await response.json();
@@ -1876,10 +1877,7 @@ export default function GuideProfilePage() {
     if (!allowedTypes.includes(file.type)) {
       return 'Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan';
     }
-    if (file.size > 10 * 1024 * 1024) {
-      return 'Bestand is te groot. Maximum 10MB toegestaan';
-    }
-    return null;
+    return validateUploadSize(file);
   };
 
   const resetDocumentForm = () => {
@@ -1889,7 +1887,7 @@ export default function GuideProfilePage() {
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const file = await pickPreparedFile(event.target, setActionError);
     if (!file || !guide) {
       return;
     }
@@ -1931,7 +1929,7 @@ export default function GuideProfilePage() {
     documentId: string,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = event.target.files?.[0];
+    const file = await pickPreparedFile(event.target, setActionError);
     if (!file || !guide) {
       return;
     }

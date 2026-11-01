@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 
 import { describe, expect, it } from 'vitest';
 
-import { middleware } from '@/middleware';
+import { proxy as middleware } from '@/proxy';
 
 // ── /api/health/* must stay reachable unauthenticated (card #156) ───────────
 // External uptime monitors poll these endpoints without a session cookie.

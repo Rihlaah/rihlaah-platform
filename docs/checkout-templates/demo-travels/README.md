@@ -4,8 +4,8 @@ The second custom checkout template: the look of www.demotravel.nl (Cinzel headi
 body, warm cream background with a soft haze, frosted beige cards, gold pill buttons). It covers
 the booking page, the booking-success page and the failed-payment (cancel) page.
 
-It is not related to the `demo-travel` key, whose `DemoTravel*` components under
-`src/components/booking/templates/` render the Celebrity Hajj look.
+It is not related to the `celebrity-holidays-hadj` key, whose `CelebrityHolidaysHadj*` components under
+`src/components/booking/templates/` render the Celebrity Holidays Hadj look.
 
 ## Selecting and previewing
 
@@ -20,7 +20,8 @@ It is not related to the `demo-travel` key, whose `DemoTravel*` components under
 
 - Components: `src/components/booking/templates-demo-travels/` (`DemoTravels*.tsx`).
 - Registration: `src/components/booking/templates/TemplateRegistry.tsx` (booking, success and
-  cancel maps) and `src/lib/utils/checkout-templates.ts` (organizer picker label).
+  cancel maps). The picker label lives in rihlaah-admin `src/lib/checkout-templates.ts`: only an
+  admin chooses an organization's template, on the admin portal (`/organisaties/[id]`).
 - The booking page runs on the shared booking engine (`useBookingFormState`,
   `useBookingHandlers`, `calculateBookingPrices`, `useBookingAnalytics`); the pages, not the
   template, render `OrgAnalytics` and the purchase tracker.

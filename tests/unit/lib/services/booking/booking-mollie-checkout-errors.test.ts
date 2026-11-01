@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BookingValidationError } from '@/lib/services/booking/booking-errors';
+import { BookingRefusalError } from '@/lib/services/booking/booking-errors';
 import { toBookingError } from '@/lib/services/booking/booking-mollie-checkout';
 import { MollieDisconnectedError, MollieNotReadyError } from '@/lib/services/payments/types';
 
-// G28 U-10: the pilgrim cannot act on "Mollie is nog niet gekoppeld"; the
-// checkout answers with a sentence that tells them who to contact instead.
-const PILGRIM_MESSAGE =
-  'Online betalen is op dit moment niet mogelijk. Neem contact op met de reisorganisatie.';
+// G28 U-10 / card #297: the pilgrim cannot act on "Mollie is nog niet
+// gekoppeld"; the checkout answers PAYMENT_PROVIDER_NOT_CONNECTED, whose
+// Dutch sentence tells them who to contact instead.
+const NOT_CONNECTED_CODE = 'PAYMENT_PROVIDER_NOT_CONNECTED';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -23,8 +23,8 @@ describe('toBookingError', () => {
 
     const mapped = toBookingError(new MollieNotReadyError(code, organiserMessage));
 
-    expect(mapped).toBeInstanceOf(BookingValidationError);
-    expect((mapped as Error).message).toBe(PILGRIM_MESSAGE);
+    expect(mapped).toBeInstanceOf(BookingRefusalError);
+    expect((mapped as BookingRefusalError).code).toBe(NOT_CONNECTED_CODE);
     expect(JSON.stringify(warn.mock.calls)).toContain(code);
   });
 
@@ -33,7 +33,7 @@ describe('toBookingError', () => {
 
     const mapped = toBookingError(new MollieDisconnectedError('revoked'));
 
-    expect(mapped).toBeInstanceOf(BookingValidationError);
-    expect((mapped as Error).message).toBe(PILGRIM_MESSAGE);
+    expect(mapped).toBeInstanceOf(BookingRefusalError);
+    expect((mapped as BookingRefusalError).code).toBe(NOT_CONNECTED_CODE);
   });
 });

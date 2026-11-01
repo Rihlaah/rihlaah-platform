@@ -13,6 +13,7 @@ import {
 import { type PaymentProvidersConfig, resolvePaymentProviders } from './booking-cancel-view-model';
 import { BookingConflictError, BookingNotFoundError } from './booking-errors';
 import { canRetryBookingPayment } from './booking-retry-eligibility';
+import { assertTripNotDeparted } from './creation/bookability-guard';
 import { createCashBookingAlert } from './creation/cash-alert-creator';
 
 // Card #270: lets the booking-failed retry page switch which payment method
@@ -105,7 +106,7 @@ async function resolveOfferedProviders(booking: BookingRetryRow): Promise<Paymen
   return filterMethodsForProcessor(offeredProviders, processorSettings) ?? offeredProviders;
 }
 
-// Canonical radio values DemoTravelPayment.tsx's PAYMENT_METHODS use, mapped
+// Canonical radio values CelebrityHolidaysHadjPayment.tsx's PAYMENT_METHODS use, mapped
 // to the same enablement predicates that list renders with — a provider
 // counts as "offered" here exactly when the UI would have shown it.
 const PROVIDER_ENABLEMENT_CHECKS: Record<string, (providers: PaymentProviders) => boolean> = {
@@ -170,6 +171,7 @@ export async function updateBookingPaymentProvider(
 ): Promise<void> {
   const booking = await fetchBooking(bookingId);
   assertRetryable(booking);
+  await assertTripNotDeparted(booking.trip_id);
   const offeredProviders = await resolveOfferedProviders(booking);
   assertProviderOffered(paymentProvider, offeredProviders);
   await persistPaymentProvider(bookingId, paymentProvider);

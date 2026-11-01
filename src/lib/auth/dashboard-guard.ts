@@ -3,7 +3,7 @@ import type { AuthChangeEvent } from '@supabase/supabase-js';
 /**
  * Client-side auth-guard decisions for the dashboard pages.
  *
- * These pages are already protected server-side by `src/middleware.ts` — an
+ * These pages are already protected server-side by `src/proxy.ts` — an
  * unauthenticated request never reaches them. The client guards are a second
  * gate, so they must only act on *authoritative* signals. Acting on a
  * "not resolved yet" signal is what bounced signed-in organizers to /login

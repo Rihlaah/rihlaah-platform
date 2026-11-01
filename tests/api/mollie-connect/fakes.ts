@@ -153,7 +153,6 @@ export function setMollieEnv(): void {
   process.env.MOLLIE_CLIENT_ID = 'app_client';
   process.env.MOLLIE_CLIENT_SECRET = 'client_secret';
   process.env.MOLLIE_REDIRECT_URI = 'https://app.test/api/organizer/mollie-connect/callback';
-  process.env.MOLLIE_PARTNER_ACCESS_TOKEN = 'access_partner';
   delete process.env.MOLLIE_MODE;
 }
 
@@ -162,7 +161,6 @@ export function clearMollieEnv(): void {
     'MOLLIE_CLIENT_ID',
     'MOLLIE_CLIENT_SECRET',
     'MOLLIE_REDIRECT_URI',
-    'MOLLIE_PARTNER_ACCESS_TOKEN',
     'MOLLIE_MODE',
   ]) {
     delete process.env[key];

@@ -11,9 +11,9 @@ import {
   parsePersonsConfig,
   validatePersonType,
 } from '@/lib/types/person-type';
-import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
 import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
+import ScrollRegion from '@/components/dashboard/ScrollRegion';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -93,8 +93,6 @@ interface OrganizationBookingSettings {
   longinfo_default?: string | null;
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
-  checkout_template?: string | null;
-  favicon_url?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -125,7 +123,11 @@ const ARRAY_KEYS_NEEDING_ID_STRIP: (keyof OrganizationBookingSettings)[] = [
   'faq_default',
 ];
 
-function buildPayload(
+// Card #576: an admin sets these on the admin portal. The GET still returns
+// them with the rest of the row, so an organizer save drops them explicitly.
+const ADMIN_ONLY_SETTING_KEYS = new Set(['checkout_template', 'favicon_url']);
+
+export function buildPayload(
   editFormData: OrganizationBookingSettings,
 ): Partial<OrganizationBookingSettings> {
   const payload: Partial<OrganizationBookingSettings> = {};
@@ -133,7 +135,7 @@ function buildPayload(
   for (const rawKey of Object.keys(editFormData)) {
     const key = rawKey as keyof OrganizationBookingSettings;
     const value = editFormData[key];
-    if (value === undefined) {
+    if (value === undefined || ADMIN_ONLY_SETTING_KEYS.has(rawKey)) {
       continue;
     }
     if (ARRAY_KEYS_NEEDING_ID_STRIP.includes(key) && Array.isArray(value)) {
@@ -400,7 +402,7 @@ function SectionHeader({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
+            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-700 transition-colors hover:bg-yellow-50"
           >
             Annuleer
           </button>
@@ -461,7 +463,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Personen">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -497,7 +499,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -524,7 +526,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
     });
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Personen">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -555,7 +557,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -590,7 +592,7 @@ function RoomsEditTable({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Standaard kamerteksten">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -693,7 +695,7 @@ function RoomsEditTable({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -712,7 +714,7 @@ interface RoomsReadTableProps {
 
 function RoomsReadTable({ rooms }: RoomsReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Standaard kamerteksten">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -755,7 +757,7 @@ function RoomsReadTable({ rooms }: RoomsReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -898,7 +900,7 @@ function ExtrasEditTable({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Extra's">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -938,7 +940,7 @@ function ExtrasEditTable({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -957,7 +959,7 @@ interface ExtrasReadTableProps {
 
 function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Extra's">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -1004,7 +1006,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -1031,7 +1033,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Veelgestelde vragen">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -1089,7 +1091,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -1108,7 +1110,7 @@ interface FaqReadTableProps {
 
 function FaqReadTable({ faqs }: FaqReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Veelgestelde vragen">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -1135,7 +1137,7 @@ function FaqReadTable({ faqs }: FaqReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -2155,7 +2157,6 @@ export default function BoekingenInstellingenPage() {
               currentHeaderImageUrl={currentHeaderImageUrl}
               onHeaderImageUpload={handleHeaderImageUpload}
             />
-            <CheckoutTemplateSection {...sharedSectionProps} />
             <PersonenSection {...sharedSectionProps} />
             <KamertekstenSection
               {...sharedSectionProps}
@@ -2183,90 +2184,6 @@ export default function BoekingenInstellingenPage() {
 }
 
 // ─── Remaining section components ─────────────────────────────────────────────
-
-function CheckoutTemplateSection({
-  settings,
-  editFormData,
-  editingSection,
-  saving,
-  onEdit,
-  onCancel,
-  onSave,
-  onInputChange,
-}: SectionProps) {
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
-      <SectionHeader
-        title="Checkout-template"
-        sectionKey="checkout-template"
-        editingSection={editingSection}
-        saving={saving}
-        onEdit={onEdit}
-        onCancel={onCancel}
-        onSave={onSave}
-      />
-      <p className="mb-4 text-sm text-gray-500">
-        Bepaalt hoe de publieke boekingspagina eruitziet: de standaard checkout of een op maat
-        gemaakte template voor jouw organisatie.
-      </p>
-      {editingSection === 'checkout-template' ? (
-        <select
-          value={editFormData.checkout_template ?? 'basic'}
-          onChange={(e) => onInputChange('checkout_template', e.target.value)}
-          className="w-72 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
-        >
-          {CHECKOUT_TEMPLATE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <p className="font-bold text-gray-800">
-          {checkoutTemplateLabel(settings?.checkout_template)}
-        </p>
-      )}
-      <FaviconUrlField
-        settings={settings}
-        editFormData={editFormData}
-        isEditing={editingSection === 'checkout-template'}
-        onInputChange={onInputChange}
-      />
-    </div>
-  );
-}
-
-// Saved with the checkout template; an empty value is stored as null by the
-// edge function, which brings back the default Rihlaah icon.
-function FaviconUrlField({
-  settings,
-  editFormData,
-  isEditing,
-  onInputChange,
-}: Pick<SectionProps, 'settings' | 'editFormData' | 'onInputChange'> & { isEditing: boolean }) {
-  return (
-    <div className="mt-6">
-      <label htmlFor="favicon-url" className="mb-1 block text-sm font-medium text-gray-700">
-        Favicon-URL
-      </label>
-      <p className="mb-2 text-sm text-gray-500">
-        Pad zoals /favicons/naam.png of een https-URL (.png, .svg of .ico); leeg = standaard icoon.
-      </p>
-      {isEditing ? (
-        <input
-          id="favicon-url"
-          type="text"
-          value={editFormData.favicon_url ?? ''}
-          onChange={(evt) => onInputChange('favicon_url', evt.target.value)}
-          placeholder="/favicons/naam.png"
-          className="w-full max-w-xl rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
-        />
-      ) : (
-        <p className="font-bold text-gray-800">{settings?.favicon_url || 'Standaard icoon'}</p>
-      )}
-    </div>
-  );
-}
 
 function PersonenSection({
   settings,

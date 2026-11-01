@@ -1,12 +1,13 @@
 'use client';
 
 // Demo Travels checkout template (demotravel.nl look).
-// Not related to the Celebrity Hajj `DemoTravel*` files under templates/.
+// Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import { useEffect, useMemo } from 'react';
 
 import { Loader2 } from 'lucide-react';
 
+import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
 import {
   listEnabledPaymentMethodOptions,
   ONLINE_PAYMENT_UNAVAILABLE_MESSAGE,
@@ -36,6 +37,8 @@ export interface DemoTravelsPaymentProps {
   onBook: () => void;
   bookingError?: string | null;
   onDismissBookingError?: () => void;
+  // Card #297 (#447/#478): the server answered a new total to confirm.
+  confirmationRequired?: boolean;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
@@ -48,6 +51,10 @@ function usePreselectedProvider(props: DemoTravelsPaymentProps, firstProvider: s
       setPaymentProvider(firstProvider);
     }
   }, [paymentProvider, firstProvider, setPaymentProvider]);
+}
+
+function submitLabel(confirmationRequired: boolean | undefined): string {
+  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
 }
 
 function TermsAndSubmit(props: DemoTravelsPaymentProps & { hasMethods: boolean }) {
@@ -76,13 +83,14 @@ function TermsAndSubmit(props: DemoTravelsPaymentProps & { hasMethods: boolean }
       <FieldError message={props.termsError} />
       <PrimaryBlockButton disabled={props.isBooking || !props.hasMethods} onClick={props.onBook}>
         {props.isBooking && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-        {props.isBooking ? 'Verwerken...' : 'Boeken'}
+        {props.isBooking ? 'Verwerken...' : submitLabel(props.confirmationRequired)}
       </PrimaryBlockButton>
       {props.bookingError && props.onDismissBookingError && (
         <BookingErrorAlert
           message={props.bookingError}
           onRetry={props.onBook}
           onDismiss={props.onDismissBookingError}
+          retryLabel={props.confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
         />
       )}
     </div>

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
-import { listEnabledMethods } from '@/components/booking/templates/DemoTravelPayment';
+import { listEnabledMethods } from '@/components/booking/templates/CelebrityHolidaysHadjPayment';
 
 import { PaymentMethodsList } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
 
@@ -27,7 +27,7 @@ describe('generic online payment option', () => {
     expect(screen.queryByText('Bancontact')).not.toBeInTheDocument();
   });
 
-  it('lists the online method in the demo-travel template', () => {
+  it('lists the online method in the celebrity-holidays-hadj template', () => {
     const methods = listEnabledMethods(ONLINE_ONLY);
 
     expect(methods.map((method) => method.value)).toEqual(['online']);
