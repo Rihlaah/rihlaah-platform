@@ -1,7 +1,7 @@
 'use client';
 
 // Demo Travels checkout template (demotravel.nl look).
-// Not related to the Celebrity Hajj `DemoTravel*` files under templates/.
+// Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import { useMemo, useState } from 'react';
 
@@ -116,7 +116,7 @@ function RetryPaymentCard(cardProps: RetryPaymentCardProps) {
       <div>
         <PrimaryPillButton disabled={!selectedProvider || isSubmitting} onClick={handleRetry}>
           {isSubmitting && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-          {isSubmitting ? 'Bezig met verwerken...' : 'Opnieuw proberen'}
+          {isSubmitting ? 'Bezig met verwerken...' : 'Opnieuw betalen'}
         </PrimaryPillButton>
       </div>
     </DemoTravelsCard>

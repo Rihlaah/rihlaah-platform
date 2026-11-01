@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query-keys';
+import { formatPilgrimCount } from '@/lib/visa/visa-board-copy';
 import { pilgrimFullName } from '@/lib/visa/visa-board-logic';
 import { toVisaRpcError, VISA_COLUMN_LABELS } from '@/lib/visa/visa-labels';
 import { useSetTripPilgrimVisaStatus } from '@/hooks/queries/useVisaBoard';
@@ -142,7 +143,9 @@ function useMoveWithUndo(execute: ExecuteChange) {
 
 function showBulkResult(total: number, failedNames: string[]): void {
   const succeeded = total - failedNames.length;
-  showVisaSuccessToast(`${succeeded} van ${total} pelgrims op aangevraagd gezet`);
+  if (succeeded > 0) {
+    showVisaSuccessToast(`${succeeded} van ${formatPilgrimCount(total)} op aangevraagd gezet`);
+  }
   if (failedNames.length > 0) {
     showVisaErrorToast(`Niet gelukt voor: ${failedNames.join(', ')}`);
   }

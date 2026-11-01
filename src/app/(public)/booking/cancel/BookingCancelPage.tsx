@@ -1,5 +1,6 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
@@ -16,7 +17,10 @@ import {
   resolveRoomTypeLabel,
 } from '@/lib/services/booking/booking-cancel-view-model';
 import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
+import { resolveBookingResultState } from '@/lib/services/booking/booking-result-state';
+import { buildResultPageUrl } from '@/lib/services/booking/booking-result-urls';
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
+import { fetchTravelerCount } from '@/lib/services/booking/booking-traveler-count';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
@@ -28,6 +32,7 @@ import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enablement';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import AlreadyPaidContent from '@/components/booking/AlreadyPaidContent';
 import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
 import ContactMethods from '@/components/booking/ContactMethods';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -57,7 +62,6 @@ interface PageProps {
     session_id?: string;
     token?: string;
     payment_id?: string;
-    checkout_template?: string;
   }>;
 }
 
@@ -255,10 +259,15 @@ function resultQueryOf(params: Awaited<PageProps['searchParams']>): string {
 }
 
 async function loadAuthorizedBookingData(bookingId: string, serializedQuery: string) {
-  return authorizeBookingResult(
+  const data = await authorizeBookingResult(
     await loadBookingData(bookingId),
     parseBookingResultQuery(serializedQuery),
   );
+  if (!data) {
+    return null;
+  }
+  const travelersCount = await fetchTravelerCount(data.booking.id, data.booking.pilgrims_count);
+  return { ...data, travelersCount };
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -295,13 +304,13 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  // The ?checkout_template= query parameter previews a registered template
-  // without changing the organization's stored setting (same convention as
-  // PublicBookingPage.tsx's booking-flow preview).
-  const checkoutTemplate = params.checkout_template ?? data.checkoutTemplate;
-  const CustomCancelTemplate = resolveCustomCancelTemplate(checkoutTemplate);
+  if (resolveBookingResultState(data.booking) === 'paid') {
+    return <AlreadyPaidCancelContent data={data} bookingUrl={await successUrlFor(data, params)} />;
+  }
+
+  const CustomCancelTemplate = resolveCustomCancelTemplate(data.checkoutTemplate);
   const pageContent = CustomCancelTemplate ? (
-    <DemoTravelCancelContent data={data} Component={CustomCancelTemplate} />
+    <CelebrityHolidaysHadjCancelContent data={data} Component={CustomCancelTemplate} />
   ) : (
     <BasicCancelContent data={data} />
   );
@@ -313,6 +322,21 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
       pageContent={pageContent}
     />
   );
+}
+
+// Same proof and booking host path as this request, pointed at the success page.
+async function successUrlFor(
+  data: LoadedBookingData,
+  params: Awaited<PageProps['searchParams']>,
+): Promise<string> {
+  const proof = {
+    bookingId: data.booking.id,
+    sessionId: params.session_id,
+    token: params.token,
+    paymentId: params.payment_id,
+  };
+  const location = { host: (await headers()).get('host'), orgSlug: data.organization.slug };
+  return buildResultPageUrl('success', proof, location);
 }
 
 interface CancelPageWithAnalyticsProps {
@@ -344,9 +368,11 @@ export interface LoadedBookingData {
   orgSettings: OrgSettingsRecord | null;
   tripSettings: TripSettingsRecord | null;
   processorSettings: ProcessorMethodSettings | null;
+  // Every traveller incl. bedless children (card #451); pilgrims_count otherwise.
+  travelersCount?: number;
 }
 
-interface DemoTravelCancelContentProps {
+interface CelebrityHolidaysHadjCancelContentProps {
   data: LoadedBookingData;
   Component: React.ComponentType<CustomCancelTemplateProps>;
 }
@@ -361,7 +387,7 @@ function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBooki
     bookingNumber: booking.booking_number,
     tripName: trip.trip_name,
     dateRange: buildDateRange(trip.start_date, trip.end_date),
-    travelersCount: booking.pilgrims_count,
+    travelersCount: data.travelersCount ?? booking.pilgrims_count,
     totalAmount: booking.total_amount,
     paidAmount: calculatePaidAmount(booking),
     outstandingAmount: amountDue,
@@ -381,7 +407,10 @@ function resolveRetryPaymentProviders(
   return filterMethodsForProcessor(configured, data.processorSettings) ?? configured;
 }
 
-export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomCancelTemplateProps {
+export function buildCustomCancelTemplateProps(
+  data: LoadedBookingData,
+  now: Date = new Date(),
+): CustomCancelTemplateProps {
   const { booking, trip, organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
@@ -405,7 +434,8 @@ export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomC
     paymentProviders: resolveRetryPaymentProviders(data),
     initialProvider: normalizePaymentProviderKey(booking.payment_provider),
     paymentMethod: booking.payment_method,
-    canRetry: canRetryBookingPayment(booking),
+    // Card #563: no retry once the trip has departed (checkout refuses it too).
+    canRetry: canRetryBookingPayment({ ...booking, trip_start_date: trip.start_date }, now),
     returnLink: buildReturnLink(organization, trip.slug),
     booking: buildCancelBookingSummary(data),
   };
@@ -415,7 +445,10 @@ export function buildCustomCancelTemplateProps(data: LoadedBookingData): CustomC
 // module-level registry (TemplateRegistry.tsx), which the
 // react-hooks/static-components heuristic cannot see — same reasoning as
 // PublicBookingPage.tsx's renderCustomCheckout.
-function DemoTravelCancelContent({ data, Component }: DemoTravelCancelContentProps) {
+function CelebrityHolidaysHadjCancelContent({
+  data,
+  Component,
+}: CelebrityHolidaysHadjCancelContentProps) {
   return createElement(Component, buildCustomCancelTemplateProps(data));
 }
 
@@ -429,12 +462,11 @@ function buildRetryForm(data: LoadedBookingData, buttonColor: string | null): Re
   return <BasicCancelRetryForm {...props} buttonColor={buttonColor} />;
 }
 
-export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
-  const { organization, trip, orgSettings } = data;
+// The branded frame of the basic template, shared by the failed and the
+// already-paid state of this page.
+function BasicCancelFrame({ data, children }: { data: LoadedBookingData; children: ReactNode }) {
+  const { organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
-  const returnLink = buildReturnLink(organization, trip.slug);
-  const organizationEmail = organization.email || null;
-  const organizationPhone = organization.phone || null;
 
   return (
     <div className={roboto.className}>
@@ -452,16 +484,49 @@ export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
         }}
         maxWidth="max-w-2xl"
       >
-        <CancelContent
-          organizationEmail={organizationEmail}
-          organizationPhone={organizationPhone}
-          returnLink={returnLink}
-          secondaryColor={branding.secondaryColor}
-          backgroundColor={branding.backgroundColor}
-          retryForm={buildRetryForm(data, branding.buttonColor)}
-        />
+        {children}
       </PublicPageLayout>
     </div>
+  );
+}
+
+// PLAT-244: every checkout template shows this plain page for a paid booking.
+function AlreadyPaidCancelContent({
+  data,
+  bookingUrl,
+}: {
+  data: LoadedBookingData;
+  bookingUrl: string;
+}) {
+  const branding = extractBranding(data.orgSettings);
+  return (
+    <BasicCancelFrame data={data}>
+      <AlreadyPaidContent
+        bookingUrl={bookingUrl}
+        organizationEmail={data.organization.email || null}
+        organizationPhone={data.organization.phone || null}
+        secondaryColor={branding.secondaryColor}
+        backgroundColor={branding.backgroundColor}
+      />
+    </BasicCancelFrame>
+  );
+}
+
+export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
+  const { organization, trip, orgSettings } = data;
+  const branding = extractBranding(orgSettings);
+
+  return (
+    <BasicCancelFrame data={data}>
+      <CancelContent
+        organizationEmail={organization.email || null}
+        organizationPhone={organization.phone || null}
+        returnLink={buildReturnLink(organization, trip.slug)}
+        secondaryColor={branding.secondaryColor}
+        backgroundColor={branding.backgroundColor}
+        retryForm={buildRetryForm(data, branding.buttonColor)}
+      />
+    </BasicCancelFrame>
   );
 }
 
@@ -486,10 +551,7 @@ function CancelContent({
     <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
       <div className="mb-8 rounded-2xl bg-[#FFEEED] p-8">
         <h1 className="mb-4 text-2xl font-bold text-gray-800">Betaling niet gelukt</h1>
-        <p className="mb-4 text-gray-700">
-          Er is iets misgegaan tijdens het verwerken van uw betaling. Uw boeking is nog niet
-          voltooid.
-        </p>
+        <p className="mb-4 text-gray-700">Probeer het opnieuw. Uw boeking is nog niet voltooid.</p>
         <div className="text-gray-700">
           <p className="mb-2 font-bold">Let op!</p>
           <p>

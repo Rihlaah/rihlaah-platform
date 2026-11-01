@@ -90,7 +90,7 @@ async function chooseProfileId(
 ): Promise<string> {
   const choice = selectMollieProfile(await fetchMollieProfiles(accessToken), organization.slug);
   if (!choice.profile) {
-    throw new MollieCallbackError('profile');
+    throw new MollieCallbackError('no_profile');
   }
   if (choice.ambiguous) {
     alertAmbiguousProfile(organization.id, choice.profile.id);

@@ -84,6 +84,7 @@ describe('GET /api/organizer/mollie-connect/status', () => {
     expect(await res.json()).toEqual({
       connected: true,
       organizationName: 'Umrah Travel BV',
+      organizationId: 'org_123',
       profileId: 'pfl_main',
       onboardingStatus: 'needs-data',
       canReceivePayments: false,

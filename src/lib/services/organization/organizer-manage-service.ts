@@ -19,6 +19,16 @@ export class OrganizerDeleteError extends Error {
   }
 }
 
+export const ORGANIZER_HAS_REGISTERED_DATA_MESSAGE =
+  'Deze organisator kan niet worden verwijderd: er zijn betalingen of reizen op naam van deze organisator geregistreerd.';
+
+export class OrganizerHasRegisteredDataError extends Error {
+  constructor() {
+    super(ORGANIZER_HAS_REGISTERED_DATA_MESSAGE);
+    this.name = 'OrganizerHasRegisteredDataError';
+  }
+}
+
 export class UnauthorizedError extends Error {
   constructor(message: string) {
     super(message);
@@ -110,6 +120,37 @@ async function removeOrganizerRole(organizerId: string, currentRoles: string[]):
   }
 }
 
+// Tables whose created_by_auth_user_id is SET NULL when the auth user goes away.
+const CREATOR_REFERENCE_TABLES = ['booking_payments', 'trips'] as const;
+
+async function countCreatorReferences(
+  table: (typeof CREATOR_REFERENCE_TABLES)[number],
+  authUserId: string,
+): Promise<number> {
+  const { count, error } = await getSupabaseAdmin()
+    .from(table)
+    .select('id', { count: 'exact', head: true })
+    .eq('created_by_auth_user_id', authUserId);
+
+  if (error) {
+    throw new OrganizerDeleteError(`Failed to check ${table} created by the organizer`);
+  }
+  return count ?? 0;
+}
+
+// The auth user is deleted with the users row, so references in any organisation count.
+async function assertNoRegisteredData(authUserId: string | null): Promise<void> {
+  if (!authUserId) {
+    return;
+  }
+  const counts = await Promise.all(
+    CREATOR_REFERENCE_TABLES.map((table) => countCreatorReferences(table, authUserId)),
+  );
+  if (counts.some((count) => count > 0)) {
+    throw new OrganizerHasRegisteredDataError();
+  }
+}
+
 async function deleteOrganizerRecord(organizerId: string): Promise<void> {
   const { error } = await getSupabaseAdmin().from('users').delete().eq('id', organizerId);
 
@@ -127,6 +168,7 @@ export async function deleteOrganizer(organizerId: string): Promise<string> {
     return 'Organizer role removed successfully. User still has other roles.';
   }
 
+  await assertNoRegisteredData(user.auth_user_id);
   await deleteOrganizerRecord(organizerId);
   return 'Organizer deleted successfully. Auth user cleanup handled automatically by database trigger.';
 }

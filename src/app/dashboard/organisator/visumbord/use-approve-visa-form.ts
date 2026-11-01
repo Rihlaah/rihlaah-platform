@@ -59,6 +59,32 @@ function buildNewVisaInput(fields: NewVisaFields) {
   };
 }
 
+interface ApproveBlockers {
+  mode: ApproveMode;
+  hasVisaSelected: boolean;
+  isChecked: boolean;
+  expiryDate: string;
+  dateError: string | null;
+  isUploading: boolean;
+}
+
+/** Why "Goedkeuren" is disabled, or null when the form can be submitted. */
+export function getApproveBlockedReason(blockers: ApproveBlockers): string | null {
+  if (blockers.mode === 'existing') {
+    if (!blockers.hasVisaSelected) {
+      return 'Kies eerst een bestaand visum om te koppelen.';
+    }
+    return blockers.isChecked ? null : 'Bevestig eerst dat je het visum hebt gecontroleerd.';
+  }
+  if (blockers.isUploading) {
+    return 'Wacht tot het visumdocument is geüpload.';
+  }
+  if (!blockers.expiryDate) {
+    return 'Vul eerst de vervaldatum van het visum in.';
+  }
+  return blockers.dateError ? 'Kies een vervaldatum na de terugreis.' : null;
+}
+
 /** Form state of the approve dialog; defaults follow the pilgrim's covering visas. */
 export function useApproveVisaForm(row: VisaBoardRow, visas: PilgrimVisa[]) {
   const coveringVisas = useMemo(
@@ -73,10 +99,15 @@ export function useApproveVisaForm(row: VisaBoardRow, visas: PilgrimVisa[]) {
   const mode: ApproveMode = modeChoice ?? (coveringVisas.length > 0 ? 'existing' : 'new');
   const selectedVisaId = visaChoice ?? pickDefaultVisaId(coveringVisas, row.candidate_visa_id);
   const dateError = getExpiryDateError(newVisa.expiryDate, row.trip_end_date);
-  const isValid =
-    mode === 'existing'
-      ? Boolean(selectedVisaId) && isChecked
-      : Boolean(newVisa.expiryDate) && !dateError && !newVisa.isUploading;
+  const blockedReason = getApproveBlockedReason({
+    mode,
+    hasVisaSelected: Boolean(selectedVisaId),
+    isChecked,
+    expiryDate: newVisa.expiryDate,
+    dateError,
+    isUploading: newVisa.isUploading,
+  });
+  const isValid = blockedReason === null;
 
   const buildInput = (): SetTripPilgrimVisaStatusInput => ({
     tripPilgrimId: row.trip_pilgrim_id,
@@ -87,7 +118,7 @@ export function useApproveVisaForm(row: VisaBoardRow, visas: PilgrimVisa[]) {
 
   return {
     ...{ coveringVisas, mode, setMode, selectedVisaId, setSelectedVisaId },
-    ...{ isChecked, setIsChecked, newVisa, dateError, isValid, buildInput },
+    ...{ isChecked, setIsChecked, newVisa, dateError, isValid, blockedReason, buildInput },
   };
 }
 

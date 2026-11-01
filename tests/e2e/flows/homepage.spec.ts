@@ -10,8 +10,9 @@ import { expect, test } from '@playwright/test';
 test.describe('Homepage flow', () => {
   test('redirects unauthenticated user to /login', async ({ page }) => {
     await page.goto('/');
-    await page.waitForURL('**/login', { timeout: 10_000 });
-    expect(page.url()).toContain('/login');
+    // The proxy appends ?next=<original path> when redirecting to /login.
+    await page.waitForURL(/\/login(\?|$)/, { timeout: 10_000 });
+    expect(new URL(page.url()).searchParams.get('next')).toBe('/');
   });
 
   test('login page loads without console errors', async ({ page }) => {

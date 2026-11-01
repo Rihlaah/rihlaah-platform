@@ -9,10 +9,13 @@ import { Check, FileText, Link2, Wallet } from 'lucide-react';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
+import { GENERIC_ERROR_MESSAGE } from '@/lib/utils/backend-error-message';
+import { canRegisterPayment, computeOutstandingBalance } from '@/lib/utils/booking-balance';
 import {
   getBookingPaymentStatusLabel,
   getPaymentTypeLabel,
 } from '@/lib/utils/booking-payment-labels';
+import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-label';
 import {
   getPaymentStatusBadge,
@@ -165,24 +168,14 @@ function formatDate(dateString: string | null | undefined): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 function formatDateTime(dateString: string | null | undefined): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function formatCurrency(amount: number | null | undefined): string {
@@ -200,7 +193,7 @@ function formatCurrency(amount: number | null | undefined): string {
 function getPaymentStatusColor(status: string): string {
   switch (status) {
     case 'paid':
-      return 'text-green-600';
+      return 'text-green-700';
     case 'deposit_paid':
       return 'text-orange-600';
     case 'unpaid':
@@ -322,11 +315,11 @@ function sumPaidPayments(payments: BookingDetail['booking']['payments']): number
 }
 
 function computeOutstandingAmount(booking: BookingDetail['booking']): number {
-  if (booking.booking_status === 'cancelled') {
-    return 0;
-  }
-  const paidAmount = sumPaidPayments(booking.payments ?? []);
-  return (booking.total_amount ?? 0) - paidAmount;
+  return computeOutstandingBalance({
+    totalAmount: booking.total_amount ?? 0,
+    paidAmount: sumPaidPayments(booking.payments ?? []),
+    isCancelled: booking.booking_status === 'cancelled',
+  });
 }
 
 // --- Sub-components ---
@@ -390,7 +383,12 @@ function ProductsCard({ booking }: ProductsCardProps) {
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
       <SectionTitle title="Producten" className="mb-4" />
-      <DashboardTable columns={columns} data={productData} showActionColumn={false} />
+      <DashboardTable
+        columns={columns}
+        data={productData}
+        showActionColumn={false}
+        scrollRegionLabel="Producten"
+      />
     </div>
   );
 }
@@ -402,19 +400,19 @@ interface PaymentSummaryBlockProps {
 function PaymentSummaryBlock({ booking }: PaymentSummaryBlockProps) {
   const totalAmount = booking.total_amount ?? 0;
   const paidAmount = sumPaidPayments(booking.payments ?? []);
-  const outstandingAmount = booking.booking_status === 'cancelled' ? 0 : totalAmount - paidAmount;
+  const outstandingAmount = computeOutstandingAmount(booking);
 
   return (
-    <div className="mx-auto mb-8 flex w-fit items-center justify-center gap-20 rounded-lg bg-[#fcf0d3] p-8">
-      <div className="text-center">
+    <div className="mx-auto mb-8 flex w-full max-w-full flex-wrap items-center justify-center gap-6 rounded-lg bg-[#fcf0d3] p-4 sm:w-fit sm:gap-20 sm:p-8">
+      <div className="min-w-0 text-center">
         <div className="mb-1 text-base font-bold text-gray-700">Totaal te betalen</div>
         <div className="text-base text-gray-900">{formatCurrency(totalAmount)}</div>
       </div>
-      <div className="text-center">
+      <div className="min-w-0 text-center">
         <div className="mb-1 text-base font-bold text-gray-700">Betaald</div>
         <div className="text-base text-gray-900">{formatCurrency(paidAmount)}</div>
       </div>
-      <div className="text-center">
+      <div className="min-w-0 text-center">
         <div className="mb-1 text-base font-bold text-gray-700">Openstaand</div>
         <div className={`text-base ${outstandingAmount > 0 ? 'text-red-600' : 'text-gray-900'}`}>
           {formatCurrency(outstandingAmount)}
@@ -557,9 +555,9 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
         <button
           type="button"
           onClick={onAddPayment}
-          disabled={outstandingAmount === 0}
+          disabled={!canRegisterPayment(outstandingAmount)}
           className={`rounded px-4 py-2 font-medium transition-colors ${
-            outstandingAmount === 0
+            !canRegisterPayment(outstandingAmount)
               ? 'cursor-not-allowed bg-gray-300 text-gray-500'
               : 'bg-yellow-400 text-black hover:bg-yellow-500'
           }`}
@@ -571,7 +569,12 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
       <PaymentSummaryBlock booking={booking} />
 
       {booking.payments && booking.payments.length > 0 ? (
-        <DashboardTable columns={columns} data={booking.payments} showActionColumn={false} />
+        <DashboardTable
+          columns={columns}
+          data={booking.payments}
+          showActionColumn={false}
+          scrollRegionLabel="Betalingen"
+        />
       ) : (
         <div className="py-4 text-center text-base text-gray-500">Geen betalingen gevonden</div>
       )}
@@ -612,6 +615,7 @@ function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
         <DashboardTable
           columns={columns}
           data={pilgrims}
+          scrollRegionLabel="Pelgrims"
           onRowClick={(pilgrim) => {
             if (pilgrim.pilgrim_id) {
               onPilgrimClick(pilgrim.pilgrim_id);
@@ -1059,7 +1063,7 @@ function useCompletionToken(bookingId: string) {
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
       if (!supabaseError && token) {
         setCompletionToken(token as CompletionToken);
       }
@@ -1084,6 +1088,7 @@ interface PaymentModalState {
   paymentDescription: string;
   paymentProvider: 'cash' | 'online';
   generatedLink: string | null;
+  paymentError: string | null;
   isSubmittingPayment: boolean;
   copiedPaymentId: string | null;
   openPaymentModal: () => void;
@@ -1098,19 +1103,18 @@ interface PaymentModalState {
 interface UsePaymentModalParams {
   bookingDetail: BookingDetail | undefined;
   refetchBookingDetail: () => void;
-  setPageError: (error: string | null) => void;
 }
 
 function usePaymentModal({
   bookingDetail,
   refetchBookingDetail,
-  setPageError,
 }: UsePaymentModalParams): PaymentModalState {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentDescription, setPaymentDescription] = useState('Restbetaling');
   const [paymentProvider, setPaymentProvider] = useState<'cash' | 'online'>('online');
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null);
   const createPaymentMutation = useCreateBookingPayment();
 
@@ -1119,6 +1123,7 @@ function usePaymentModal({
     setPaymentDescription('Restbetaling');
     setPaymentProvider('online');
     setGeneratedLink(null);
+    setPaymentError(null);
   }, []);
 
   const openPaymentModal = useCallback(() => {
@@ -1130,6 +1135,7 @@ function usePaymentModal({
     setPaymentDescription('Restbetaling');
     setPaymentProvider('online');
     setGeneratedLink(null);
+    setPaymentError(null);
     setIsPaymentModalOpen(true);
   }, [bookingDetail]);
 
@@ -1145,10 +1151,10 @@ function usePaymentModal({
     }
     const amount = parseFloat(paymentAmount);
     if (isNaN(amount) || amount <= 0) {
-      setPageError('Voer een geldig bedrag in');
+      setPaymentError('Voer een geldig bedrag in');
       return;
     }
-    setPageError(null);
+    setPaymentError(null);
     try {
       const paymentType = derivePaymentType(paymentDescription);
       const data = await createPaymentMutation.mutateAsync({
@@ -1166,8 +1172,8 @@ function usePaymentModal({
         throw new Error('Geen betaallink ontvangen');
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Er is een fout opgetreden';
-      setPageError(message);
+      const message = err instanceof Error ? err.message : GENERIC_ERROR_MESSAGE;
+      setPaymentError(message);
     }
   }, [
     bookingDetail,
@@ -1176,7 +1182,6 @@ function usePaymentModal({
     paymentProvider,
     closePaymentModal,
     createPaymentMutation,
-    setPageError,
   ]);
 
   const copyPaymentLinkToClipboard = useCallback(async (paymentLink: string, paymentId: string) => {
@@ -1195,6 +1200,7 @@ function usePaymentModal({
     paymentDescription,
     paymentProvider,
     generatedLink,
+    paymentError,
     isSubmittingPayment: createPaymentMutation.isPending,
     copiedPaymentId,
     openPaymentModal,
@@ -1416,7 +1422,7 @@ function BeheerCard({
           {resendMessage.text}
         </div>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <ResendEmailButton
           isResendingEmail={isResendingEmail}
           completionToken={completionToken}
@@ -1501,13 +1507,11 @@ function BookingDetailContent() {
   const invoices = (invoicesQuery.data ?? []) as unknown as Invoice[];
   const { completionToken, loadCompletionToken } = useCompletionToken(bookingId);
 
-  const [manualPageError, setManualPageError] = useState<string | null>(null);
-  const pageError = manualPageError ?? bookingQuery.error?.message ?? null;
+  const pageError = bookingQuery.error?.message ?? null;
 
   const paymentModal = usePaymentModal({
     bookingDetail,
     refetchBookingDetail: bookingQuery.refetch,
-    setPageError: setManualPageError,
   });
 
   const bookingActions = useBookingActions({ bookingId, bookingDetail, loadCompletionToken });
@@ -1603,7 +1607,7 @@ function BookingDetailContent() {
       <PaymentModal
         isOpen={paymentModal.isPaymentModalOpen}
         generatedLink={paymentModal.generatedLink}
-        error={pageError}
+        error={paymentModal.paymentError}
         paymentAmount={paymentModal.paymentAmount}
         paymentDescription={paymentModal.paymentDescription}
         paymentProvider={paymentModal.paymentProvider}

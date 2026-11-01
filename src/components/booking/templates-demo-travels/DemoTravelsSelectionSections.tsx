@@ -1,13 +1,13 @@
 'use client';
 
 // Demo Travels checkout template (demotravel.nl look).
-// Not related to the Celebrity Hajj `DemoTravel*` files under templates/.
+// Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { buildExtraSelectionKey } from '@/lib/utils/booking-extra-key';
 // Exported, non-JSX room-name helper ("2-persoons" -> "2 Persoonskamer");
 // shared on purpose so both templates name rooms identically.
-import { formatRoomTypeName } from '@/components/booking/templates/DemoTravelUi';
+import { formatRoomTypeName } from '@/components/booking/templates/CelebrityHolidaysHadjUi';
 
 import { DTS_COLORS, DTS_FONT_FAMILIES, DTS_FONT_SIZES, DTS_RADII } from './DemoTravelsTheme';
 import {

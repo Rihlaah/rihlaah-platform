@@ -227,3 +227,31 @@ describe('Card #242: booking detail page renders the discount-code product line'
     expect(screen.queryByText(/Korting/)).not.toBeInTheDocument();
   });
 });
+
+// UC-PLAT-246: at 390 px the three "Beheer" buttons sat in one non-wrapping
+// row (~480 px), widening the whole document to 520 px behind the cancel modal.
+describe('UC-PLAT-246: booking detail Beheer actions fit a 390 px viewport', () => {
+  it('lets the Beheer action buttons wrap onto a new line', async () => {
+    renderPage();
+
+    const cancelButton = await screen.findByRole('button', { name: 'Boeking annuleren' });
+    const actionRow = cancelButton.parentElement!;
+    expect(actionRow).toHaveClass('flex', 'flex-wrap', 'gap-3');
+    expect(
+      within(actionRow).getByRole('button', { name: 'Stuur betalingsherinnering' }),
+    ).toBeInTheDocument();
+  });
+
+  // Round 2: the payment summary (w-fit + gap-20 + p-8) could not shrink below 468 px.
+  it('lets the payment summary shrink and wrap on a phone while keeping the desktop spacing', async () => {
+    renderPage();
+
+    const totalLabel = await screen.findByText('Totaal te betalen');
+    const figureColumn = totalLabel.parentElement!;
+    const summary = figureColumn.parentElement!;
+    expect(summary).toHaveClass('w-full', 'max-w-full', 'flex-wrap', 'gap-6', 'p-4');
+    expect(summary).toHaveClass('sm:w-fit', 'sm:gap-20', 'sm:p-8');
+    expect(summary).not.toHaveClass('w-fit', 'gap-20', 'p-8');
+    expect(figureColumn).toHaveClass('min-w-0');
+  });
+});

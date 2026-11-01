@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
 
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { findTripBookingNumber } from './trip-booking-number';
 
 export interface AddPilgrimResult {
   linkData?: Record<string, unknown>;
@@ -49,13 +50,16 @@ async function insertTripPilgrimLink(
   pilgrimId: string,
   roomTypeBooked: string,
 ): Promise<InsertLinkOutcome> {
-  const { data, error } = await getSupabaseAdmin()
+  const supabaseAdmin = getSupabaseAdmin();
+  const bookingNumber = await findTripBookingNumber(supabaseAdmin, tripId, pilgrimId);
+  const { data, error } = await supabaseAdmin
     .from('trip_pilgrims')
     .insert({
       trip_id: tripId,
       pilgrim_id: pilgrimId,
       room_type_booked: roomTypeBooked,
       co_bookers_together: false,
+      booking_number: bookingNumber,
     })
     .select()
     .single();
@@ -237,12 +241,12 @@ export async function addPilgrimToTrip(params: {
 }): Promise<AddPilgrimResult> {
   const { authHeader, tripId, pilgrimId, roomTypeBooked } = params;
 
-  const authResult = await guardOrganizer(authHeader);
+  const tripOrganizationId = await fetchTripOrganization(tripId);
+  const authResult = await guardOrganizer(authHeader, tripOrganizationId ?? undefined);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }
 
-  const tripOrganizationId = await fetchTripOrganization(tripId);
   if (!tripOrganizationId) {
     return { notFoundError: 'Reis niet gevonden' };
   }

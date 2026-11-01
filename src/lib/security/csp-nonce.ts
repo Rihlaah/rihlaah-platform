@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 const NONCE_SOURCE_PATTERN = /'nonce-([^']+)'/;
 
 // Same source Next.js uses to stamp its own framework scripts: the
-// Content-Security-Policy request header src/middleware.ts sets. The x-nonce
+// Content-Security-Policy request header src/proxy.ts sets. The x-nonce
 // request header does not survive the booking-host rewrite, this one does.
 export function nonceFromContentSecurityPolicy(policy: string | null): string | undefined {
   return policy?.match(NONCE_SOURCE_PATTERN)?.[1];

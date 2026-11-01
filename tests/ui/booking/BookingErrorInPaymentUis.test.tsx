@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import DemoTravelPayment from '@/components/booking/templates/DemoTravelPayment';
+import CelebrityHolidaysHadjPayment from '@/components/booking/templates/CelebrityHolidaysHadjPayment';
 import DemoTravelsPayment from '@/components/booking/templates-demo-travels/DemoTravelsPayment';
 
 import PaymentSection from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
@@ -36,9 +36,9 @@ describe('checkout error under the Boeken button (card #319)', () => {
     expect(screen.getByRole('button', { name: 'Opnieuw proberen' })).toBeInTheDocument();
   });
 
-  it('shows it in the DemoTravel template', () => {
+  it('shows it in the CelebrityHolidaysHadj template', () => {
     render(
-      <DemoTravelPayment
+      <CelebrityHolidaysHadjPayment
         paymentProviders={PROVIDERS}
         paymentProvider="ideal"
         setPaymentProvider={vi.fn()}

@@ -91,3 +91,15 @@ export async function supersedeOpenBookingsForEmail(lookup: OpenBookingLookup): 
   await cancelBookings(bookingIds);
   await expireOpenStripeCheckouts(earlierBookings);
 }
+
+// "Nieuwe boeking starten" on the pending-booking notice (card #452): the
+// same rule for one booking. Returns false (nothing changed) when a payment
+// of the booking is processing or paid.
+export async function cancelUnpaidPendingBooking(booking: ReplacedBooking): Promise<boolean> {
+  if (await hasPaymentThatBlocks([booking.bookingId])) {
+    return false;
+  }
+  await cancelBookings([booking.bookingId]);
+  await expireOpenStripeCheckouts([booking]);
+  return true;
+}

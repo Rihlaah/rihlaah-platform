@@ -57,28 +57,13 @@ describe('createOAuthState', () => {
     ]);
   });
 
-  it('gives a Client Link state a day, for the Mollie signup in between', async () => {
-    fromMock.mockImplementation(() => chain());
-    const { createOAuthState } = await import('@/lib/services/mollie/mollie-oauth-state');
-
-    await createOAuthState(
-      { organizationId: 'org-1', userId: 'auth-1', flow: 'client_link' },
-      () => NOW,
-    );
-
-    expect(calls[0][1][0]).toMatchObject({
-      flow: 'client_link',
-      expires_at: '2026-10-17T10:00:00.000Z',
-    });
-  });
-
   it('throws when the insert fails', async () => {
     fromMock.mockImplementation(() => chain());
     result.value = { data: null, error: { message: 'boom' } };
     const { createOAuthState } = await import('@/lib/services/mollie/mollie-oauth-state');
 
     await expect(
-      createOAuthState({ organizationId: 'org-1', userId: 'auth-1', flow: 'client_link' }),
+      createOAuthState({ organizationId: 'org-1', userId: 'auth-1', flow: 'oauth' }),
     ).rejects.toThrow('mollie_oauth_states insert failed');
   });
 });

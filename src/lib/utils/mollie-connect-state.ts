@@ -9,6 +9,7 @@ export type MollieConnectState =
 export interface MollieConnectView {
   connected: boolean;
   organizationName: string | null;
+  organizationId?: string | null;
   profileId?: string | null;
   onboardingStatus: MollieOnboardingStatus | null;
   canReceivePayments: boolean;
@@ -33,6 +34,7 @@ export function mollieViewFromOrganization(organization: Organization): MollieCo
   return {
     connected: Boolean(organization.mollie_organization_id && organization.mollie_profile_id),
     organizationName: organization.mollie_organization_name ?? null,
+    organizationId: organization.mollie_organization_id ?? null,
     profileId: organization.mollie_profile_id ?? null,
     onboardingStatus: organization.mollie_onboarding_status ?? null,
     canReceivePayments: organization.mollie_can_receive_payments === true,

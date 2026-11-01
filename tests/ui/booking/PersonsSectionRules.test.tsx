@@ -72,3 +72,12 @@ describe('PersonsSection price rules', () => {
     expect(screen.queryByText('Inactief type')).not.toBeInTheDocument();
   });
 });
+
+describe('PersonsSection counter accessibility', () => {
+  it('gives every +/- counter an accessible Dutch name', () => {
+    renderSection();
+
+    expect(screen.getByRole('button', { name: 'Aantal Volwassen verhogen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aantal Volwassen verlagen' })).toBeInTheDocument();
+  });
+});

@@ -8,6 +8,13 @@ import {
   BOOKING_STATUS_FILTER_OPTIONS,
   toBookingStatusQuery,
 } from '@/lib/utils/booking-status-filter';
+import { formatDateNumeric } from '@/lib/utils/date-time';
+import { bookingRowPaymentStatusLabel, bookingStatusLabel } from '@/lib/utils/payment-labels';
+import {
+  ALL_PAYMENT_STATUSES,
+  PAYMENT_STATUS_FILTER_OPTIONS,
+  toPaymentStatusQuery,
+} from '@/lib/utils/payment-status-filter';
 import { isUuid } from '@/lib/utils/uuid';
 import BookingImportButton from '@/components/dashboard/BookingImportButton';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
@@ -57,38 +64,27 @@ export default function BoekingenOverzichtPage() {
 }
 
 function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateNumeric(dateString) || '-';
 }
 
 function getPaymentStatusBadge(status: string): React.ReactElement {
+  const label = bookingRowPaymentStatusLabel(status);
   switch (status) {
     case 'paid':
-      return <span className="text-base font-medium text-gray-900">Betaald</span>;
+      return <span className="text-base font-medium text-gray-900">{label}</span>;
     case 'deposit_paid':
-      return <span className="text-base font-medium text-orange-600">Aanbetaald</span>;
+      return <span className="text-base font-medium text-orange-600">{label}</span>;
     case 'unpaid':
     case 'awaiting_payment':
-      return <span className="text-base font-medium text-red-600">Niet betaald</span>;
+      return <span className="text-base font-medium text-red-600">{label}</span>;
     default:
-      return <span className="text-base font-medium text-gray-700">{status}</span>;
+      return <span className="text-base font-medium text-gray-700">{label}</span>;
   }
 }
 
 function getBookingStatusText(status: string): React.ReactElement {
-  switch (status) {
-    case 'confirmed':
-      return <span className="text-base text-gray-900">Bevestigd</span>;
-    case 'cancelled':
-      return <span className="text-base text-gray-900">Geannuleerd</span>;
-    case 'pending':
-      return <span className="text-base font-medium text-orange-600">In behandeling</span>;
-    default:
-      return <span className="text-base text-gray-900">{status}</span>;
-  }
+  const tone = status === 'pending' ? 'font-medium text-orange-600' : 'text-gray-900';
+  return <span className={`text-base ${tone}`}>{bookingStatusLabel(status)}</span>;
 }
 
 function getMainBookerName(booking: Booking): string {
@@ -251,6 +247,7 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTripId, setSelectedTripId] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>(ALL_BOOKING_STATUSES);
+  const [selectedPaymentStatus, setSelectedPaymentStatus] = useState<string>(ALL_PAYMENT_STATUSES);
   const [page, setPage] = useState(0);
   const debouncedSearchQuery = useDebouncedValue(searchQuery, () => setPage(0));
 
@@ -273,6 +270,11 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
     setPage(0);
   };
 
+  const selectPaymentStatus = (status: string) => {
+    setSelectedPaymentStatus(status);
+    setPage(0);
+  };
+
   return {
     searchQuery,
     setSearchQuery,
@@ -281,6 +283,8 @@ function useBookingsOverviewPaging(searchParams: URLSearchParams) {
     selectTrip,
     selectedStatus,
     selectStatus,
+    selectedPaymentStatus,
+    selectPaymentStatus,
     page,
     setPage,
   };
@@ -308,6 +312,8 @@ function BoekingenOverzichtContent() {
     selectTrip,
     selectedStatus,
     selectStatus,
+    selectedPaymentStatus,
+    selectPaymentStatus,
     page,
     setPage,
   } = useBookingsOverviewPaging(searchParams);
@@ -324,6 +330,7 @@ function BoekingenOverzichtContent() {
     search: debouncedSearchQuery,
     tripId: selectedTripId,
     bookingStatus: toBookingStatusQuery(selectedStatus),
+    paymentStatus: toPaymentStatusQuery(selectedPaymentStatus),
     page,
   });
 
@@ -369,6 +376,13 @@ function BoekingenOverzichtContent() {
               onChange={selectStatus}
               options={BOOKING_STATUS_FILTER_OPTIONS}
               className="min-w-[160px]"
+            />
+
+            <SelectField
+              value={selectedPaymentStatus}
+              onChange={selectPaymentStatus}
+              options={PAYMENT_STATUS_FILTER_OPTIONS}
+              className="min-w-[200px]"
             />
 
             {/* Search Bar */}

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GA4_ECOMMERCE_EVENTS, trackGaEvent } from '@/lib/analytics/ga';

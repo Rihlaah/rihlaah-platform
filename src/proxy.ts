@@ -1,0 +1,411 @@
+import { type NextRequest, NextResponse } from 'next/server';
+
+import { createServerClient } from '@supabase/ssr';
+
+import { fetchActingOrgId } from '@/lib/auth/acting-org';
+import {
+  ADMIN_ORG_PICKER_PATH,
+  type PlatformAccessDenialReason,
+  resolvePlatformAccess,
+} from '@/lib/auth/platform-access';
+import { isBrowserCallbackPath, POST_LOGIN_QUERY_PARAM } from '@/lib/auth/post-login-path';
+import {
+  isUnreachableError,
+  SERVER_UNREACHABLE_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+} from '@/lib/auth/session-guard';
+import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
+import {
+  BOOKING_ORG_SLUG_HEADER,
+  bookingOrgSlugFromPath,
+} from '@/lib/services/booking/booking-org-slug-header';
+import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+const INTERNAL_PREFIXES = ['/api/internal', '/api/webhooks', '/api/cron'];
+
+const PUBLIC_PATHS = [
+  '/login',
+  '/register',
+  '/api/public',
+  '/api/auth',
+  '/api/health',
+  '/auth',
+  '/booking',
+  '/book',
+  '/pelgrim/update-passport',
+  '/pay',
+  '/api/booking',
+  '/_next',
+  '/favicon.ico',
+  '/forgot-password',
+  '/reset-password',
+  '/reset-app',
+];
+
+// Card #281: where an admin starts/ends its org grant (picker + its API).
+const ADMIN_ORG_SESSION_API = '/api/admin-org-session';
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+// Where an unknown booking-host path is served from: the /book index, which
+// renders the branded "page not found" screen with a link to rihlaah.com.
+const BOOKING_NOT_FOUND_PATH = '/book';
+
+function isInternalRoute(pathname: string): boolean {
+  return INTERNAL_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+function isPublicRoute(pathname: string): boolean {
+  return PUBLIC_PATHS.some((path) => pathname.startsWith(path));
+}
+
+// Booking hosts (book.rihlaah.com and friends) serve the public booking flow
+// with the branded URL left in the address bar. The host header is the source
+// of truth — nextUrl.hostname can be normalized by the platform.
+function urlOnHost(request: NextRequest, host: string, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.host = host;
+  url.pathname = pathname;
+  return url;
+}
+
+// not-found.tsx gets no route params, so the organization slug of the booking
+// path travels as a request header (card #431).
+function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
+  const organizationSlug = bookingOrgSlugFromPath(pathname);
+  if (organizationSlug) {
+    request.headers.set(BOOKING_ORG_SLUG_HEADER, organizationSlug);
+  } else {
+    request.headers.delete(BOOKING_ORG_SLUG_HEADER);
+  }
+}
+
+function bookingRewrite(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  forwardBookingOrgSlug(request, pathname);
+  return NextResponse.rewrite(url, { request: { headers: request.headers } });
+}
+
+function isApiRoute(pathname: string): boolean {
+  return pathname === '/api' || pathname.startsWith('/api/');
+}
+
+function emptyNotFound() {
+  return new NextResponse(null, { status: 404 });
+}
+
+// An unknown path never leaves the booking host: leaking the app hostname is
+// the one thing the branded domain exists to avoid. Visitors get the branded
+// 404 page; API callers get a bodiless 404 rather than a page of HTML.
+function bookingNotFoundPage(request: NextRequest) {
+  if (isApiRoute(request.nextUrl.pathname)) {
+    return emptyNotFound();
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = BOOKING_NOT_FOUND_PATH;
+  url.search = '';
+  return NextResponse.rewrite(url, { status: 404 });
+}
+
+function handleBookingHost(request: NextRequest, host: string) {
+  const action = bookingHostAction(request.nextUrl.pathname, host);
+
+  if (action.kind === 'rewrite') {
+    return bookingRewrite(request, action.path);
+  }
+  if (action.kind === 'redirect') {
+    return NextResponse.redirect(urlOnHost(request, host, action.path), 308);
+  }
+  if (action.kind === 'not-found-page') {
+    return bookingNotFoundPage(request);
+  }
+  if (action.kind === 'not-found') {
+    return emptyNotFound();
+  }
+  return NextResponse.next();
+}
+
+function createLoginRedirect(request: NextRequest, params?: Record<string, string>) {
+  const url = request.nextUrl.clone();
+  url.pathname = '/login';
+  if (params) {
+    Object.entries(params).forEach(([key, val]) => url.searchParams.set(key, val));
+  }
+  return NextResponse.redirect(url);
+}
+
+function handleAuthServerUnreachable(request: NextRequest) {
+  const headers = { 'Retry-After': '5' };
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json(
+      { code: 'SERVER_UNREACHABLE', error: SERVER_UNREACHABLE_MESSAGE },
+      { status: 503, headers },
+    );
+  }
+  const page = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Server niet bereikbaar</title></head><body><p>${SERVER_UNREACHABLE_MESSAGE}</p><p><a href="${request.nextUrl.pathname}">Opnieuw proberen</a></p></body></html>`;
+  return new NextResponse(page, {
+    status: 503,
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+// A Mollie/Stripe redirect that arrives without a session: go to the login
+// and land on Mijn organisatie afterwards, with the reason the connect failed.
+// The one-shot `code`/`state` of the provider are dropped, not forwarded.
+function createCallbackLoginRedirect(request: NextRequest) {
+  const isMollie = request.nextUrl.pathname.includes('/mollie-connect/');
+  const failure = isMollie ? 'mollie=error&reason=user' : 'stripe_error=session';
+  const url = request.nextUrl.clone();
+  url.pathname = '/login';
+  url.search = '';
+  url.searchParams.set(
+    POST_LOGIN_QUERY_PARAM,
+    `/dashboard/organisator/mijn-organisatie?${failure}`,
+  );
+  return NextResponse.redirect(url);
+}
+
+function handleUnauthenticated(request: NextRequest) {
+  if (isBrowserCallbackPath(request.nextUrl.pathname, request.method)) {
+    return createCallbackLoginRedirect(request);
+  }
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json(
+      { code: 'SESSION_EXPIRED', error: SESSION_EXPIRED_MESSAGE },
+      { status: 401 },
+    );
+  }
+  return createLoginRedirect(request, { next: request.nextUrl.pathname });
+}
+
+function normalizeRoleField(role: string | string[] | null): string[] {
+  if (Array.isArray(role)) {
+    return role;
+  }
+  if (role) {
+    return [role];
+  }
+  return [];
+}
+
+async function fetchUserRoles(supabase: SupabaseClient, authUserId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('role')
+    .eq('auth_user_id', authUserId);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data
+    .flatMap((row: { role: string | string[] | null }) => normalizeRoleField(row.role))
+    .filter(Boolean);
+}
+
+// The Supabase client writes refreshed (or, after signOut, cleared) auth
+// cookies onto responseRef.current. A freshly built redirect/JSON response
+// would drop them, so carry them over.
+function withSessionCookies(response: NextResponse, sessionResponse: NextResponse) {
+  sessionResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+  return response;
+}
+
+interface PlatformAccessDenial {
+  request: NextRequest;
+  supabase: SupabaseClient;
+  responseRef: { current: NextResponse };
+  reason: PlatformAccessDenialReason;
+}
+
+// API callers get a plain 403. Page visitors are signed out and sent to
+// /login, which explains the reason (no denial reason exists since #281).
+async function handlePlatformAccessDenied({
+  request,
+  supabase,
+  responseRef,
+  reason,
+}: PlatformAccessDenial) {
+  if (isApiRoute(request.nextUrl.pathname)) {
+    return withSessionCookies(
+      NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
+      responseRef.current,
+    );
+  }
+  await supabase.auth.signOut();
+  return withSessionCookies(createLoginRedirect(request, { error: reason }), responseRef.current);
+}
+
+function isPathOrSubPath(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+function isAdminOrgSessionApi(pathname: string): boolean {
+  return isPathOrSubPath(pathname, ADMIN_ORG_SESSION_API);
+}
+
+function createPathRedirect(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = '';
+  return NextResponse.redirect(url);
+}
+
+interface AuthenticatedRequest {
+  request: NextRequest;
+  supabase: SupabaseClient;
+  responseRef: { current: NextResponse };
+}
+
+// An admin without an org grant may only reach the picker and its API; other
+// pages go to the picker, other API calls get a 403 naming the reason.
+function handleAdminWithoutGrant({ request, responseRef }: AuthenticatedRequest) {
+  const { pathname } = request.nextUrl;
+  if (isPathOrSubPath(pathname, ADMIN_ORG_PICKER_PATH) || isAdminOrgSessionApi(pathname)) {
+    return responseRef.current;
+  }
+  if (isApiRoute(pathname)) {
+    const forbidden = { error: 'Forbidden', reason: 'org-grant-required' };
+    return withSessionCookies(NextResponse.json(forbidden, { status: 403 }), responseRef.current);
+  }
+  return withSessionCookies(
+    createPathRedirect(request, ADMIN_ORG_PICKER_PATH),
+    responseRef.current,
+  );
+}
+
+function isAuditedMutation(request: NextRequest): boolean {
+  return MUTATING_METHODS.has(request.method) && !isAdminOrgSessionApi(request.nextUrl.pathname);
+}
+
+// Audit trail of what an admin changes while acting for an org. A failed
+// audit write is logged but never blocks the request.
+async function logAdminMutation({ request, supabase }: AuthenticatedRequest): Promise<void> {
+  if (!isAuditedMutation(request)) {
+    return;
+  }
+  const event = { p_method: request.method, p_path: request.nextUrl.pathname, p_status: null };
+  try {
+    const { error } = await supabase.rpc('log_admin_org_session_event', event);
+    if (error) {
+      console.error('[middleware] admin org session audit failed:', error.code);
+    }
+  } catch (auditError) {
+    console.error('[middleware] admin org session audit threw:', auditError);
+  }
+}
+
+async function handleAdminRequest(context: AuthenticatedRequest): Promise<NextResponse> {
+  const actingOrgId = await fetchActingOrgId(context.supabase);
+  if (!actingOrgId) {
+    return handleAdminWithoutGrant(context);
+  }
+  await logAdminMutation(context);
+  return context.responseRef.current;
+}
+
+async function routeAuthenticatedAccount(
+  context: AuthenticatedRequest,
+  authUserId: string,
+): Promise<NextResponse> {
+  const { request, supabase, responseRef } = context;
+  const access = resolvePlatformAccess(await fetchUserRoles(supabase, authUserId));
+  if (!access.allowed) {
+    return handlePlatformAccessDenied({ request, supabase, responseRef, reason: access.reason });
+  }
+  if (access.requiresOrgGrant) {
+    return handleAdminRequest(context);
+  }
+  if (isPathOrSubPath(request.nextUrl.pathname, ADMIN_ORG_PICKER_PATH)) {
+    return withSessionCookies(createPathRedirect(request, '/dashboard'), responseRef.current);
+  }
+  return responseRef.current;
+}
+
+function createSupabaseMiddlewareClient(
+  request: NextRequest,
+  responseRef: { current: NextResponse },
+) {
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => {
+            request.cookies.set(name, value); // nosemgrep: cookies-default-koa — Supabase SSR pattern
+          });
+          responseRef.current = NextResponse.next({ request: { headers: request.headers } });
+          cookiesToSet.forEach(({ name, value, options }) => {
+            responseRef.current.cookies.set(name, value, options);
+          });
+        },
+      },
+    },
+  );
+}
+
+async function routeRequest(request: NextRequest): Promise<NextResponse> {
+  const host = request.headers.get('host') ?? '';
+  if (isBookingHost(host)) {
+    return handleBookingHost(request, host);
+  }
+
+  if (isInternalRoute(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+
+  const responseRef = { current: NextResponse.next({ request: { headers: request.headers } }) };
+  const supabase = createSupabaseMiddlewareClient(request, responseRef);
+
+  if (isPublicRoute(request.nextUrl.pathname)) {
+    return responseRef.current;
+  }
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (!user && isUnreachableError(authError)) {
+    return handleAuthServerUnreachable(request);
+  }
+  if (!user) {
+    return handleUnauthenticated(request);
+  }
+
+  const { data: isActive } = await supabase.rpc('is_user_active', { p_user_id: user.id });
+  if (isActive === false) {
+    await supabase.auth.signOut();
+    responseRef.current.cookies.delete('sb-access-token');
+    responseRef.current.cookies.delete('sb-refresh-token');
+    return createLoginRedirect(request, { error: 'account_deactivated' });
+  }
+
+  return routeAuthenticatedAccount({ request, supabase, responseRef }, user.id);
+}
+
+export async function proxy(request: NextRequest) {
+  const nonce = createCspNonce();
+  const contentSecurityPolicy = buildContentSecurityPolicy(nonce);
+
+  // Set before routing: every NextResponse.next({ request }) below forwards
+  // these headers, and Next.js reads the nonce off the request while server
+  // rendering to stamp it onto the inline scripts it emits.
+  forwardBookingOrgSlug(request, request.nextUrl.pathname);
+  request.headers.set('x-nonce', nonce);
+  request.headers.set('Content-Security-Policy', contentSecurityPolicy);
+
+  const response = await routeRequest(request);
+  response.headers.set('Content-Security-Policy', contentSecurityPolicy);
+  return response;
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+};

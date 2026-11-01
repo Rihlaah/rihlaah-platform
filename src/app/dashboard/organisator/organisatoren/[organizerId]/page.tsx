@@ -9,6 +9,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
+  DeleteRefusedError,
   useDeleteOrganizer,
   useOrganizer,
   useUpdateOrganizer,
@@ -214,8 +215,12 @@ export default function EditOrganizerPage() {
       });
       setSuccess('Organisator succesvol verwijderd');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
-    } catch {
-      setActionError('Er is een fout opgetreden bij het verwijderen van de organisator');
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof DeleteRefusedError
+          ? err.message
+          : 'Er is een fout opgetreden bij het verwijderen van de organisator',
+      );
     }
   };
 

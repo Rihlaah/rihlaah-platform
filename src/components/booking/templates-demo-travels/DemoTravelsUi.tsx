@@ -1,5 +1,5 @@
 // Demo Travels checkout template (demotravel.nl look).
-// Not related to the Celebrity Hajj `DemoTravel*` files under templates/.
+// Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import Link from 'next/link';
 

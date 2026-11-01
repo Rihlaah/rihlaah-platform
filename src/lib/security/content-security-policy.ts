@@ -2,7 +2,7 @@
  * The Content-Security-Policy sent with every HTML response.
  *
  * This lives here rather than in `next.config.ts` because the policy carries a
- * per-request nonce, so it has to be built in `src/middleware.ts` at request
+ * per-request nonce, so it has to be built in `src/proxy.ts` at request
  * time. `next.config.ts` can only emit one fixed header value for every
  * response, which is what forced `'unsafe-inline'` before (ZAP alert 10055).
  *
@@ -146,6 +146,9 @@ export function buildContentSecurityPolicy(nonce: string): string {
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com`,
     // GTM's Preview / Tag Assistant debug badge is an iframe from this host.
     `frame-src 'self'${vercelToolbarHost} https://www.googletagmanager.com`,
+    // The HEIC-to-JPEG converter (heic2any) runs in a blob: Web Worker.
+    // Without this, worker-src falls back to script-src, which has no blob:.
+    "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

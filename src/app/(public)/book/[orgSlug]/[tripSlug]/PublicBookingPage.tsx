@@ -1,11 +1,19 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { todayInTimeZone } from '@/lib/helpers/trip-archive';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
+import { PENDING_BOOKING_COOKIE } from '@/lib/services/booking/pending-booking-cookie';
+import {
+  findPendingBookingNotice,
+  type PendingBookingNotice as PendingBookingNoticeData,
+} from '@/lib/services/booking/pending-booking-service';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -17,10 +25,10 @@ import {
   type ProcessorMethodSettings,
 } from '@/lib/utils/payment-provider-enablement';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
-import BookingWelcomeText from '@/components/booking/BookingWelcomeText';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
+import PendingBookingNotice from '@/components/booking/PendingBookingNotice';
 import {
   type CustomCheckoutTemplateProps,
   resolveCustomTemplate,
@@ -40,9 +48,6 @@ interface PageProps {
   params: Promise<{
     orgSlug: string;
     tripSlug: string;
-  }>;
-  searchParams?: Promise<{
-    checkout_template?: string;
   }>;
 }
 
@@ -129,7 +134,6 @@ interface OrgSettings {
   branding_button_color: string | null;
   modal_config: unknown;
   longinfo_default: string | null;
-  welcome_text: string | null;
   faq_default: unknown;
   persons_config: unknown;
   deposit_enabled_default: boolean | null;
@@ -421,7 +425,8 @@ async function fetchBookableSiblingTrips(
   currentTripId: string,
 ): Promise<SiblingTripRecord[]> {
   const supabase = getSupabaseAdmin();
-  const today = new Date().toISOString().split('T')[0];
+  // Card #563: a trip starting today has departed (Amsterdam date) and is closed.
+  const today = todayInTimeZone();
   const { data } = await supabase
     .from('trips')
     .select(
@@ -431,7 +436,7 @@ async function fetchBookableSiblingTrips(
     .neq('id', currentTripId)
     .eq('trip_booking_settings.enable_booking_url', true)
     .eq('trip_booking_settings.trip_is_bookable', true)
-    .gte('start_date', today)
+    .gt('start_date', today)
     .order('start_date', { ascending: true })
     .limit(4);
   return (data as SiblingTripRecord[] | null) ?? [];
@@ -500,7 +505,7 @@ async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | n
   const { data } = await supabase
     .from('organization_booking_settings')
     .select(
-      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, welcome_text, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
+      'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
     )
     .eq('organization_id', organizationId)
     .maybeSingle();
@@ -925,14 +930,8 @@ async function renderCustomCheckout(params: {
   bookingConfig: BookingConfigValues;
   bookingViewProps: ReturnType<typeof buildBookingViewProps>;
   resolvedLongInfo: string | null;
-  templateOverride?: string;
 }): Promise<React.ReactElement | null> {
-  // The ?checkout_template= query parameter previews a registered template
-  // without changing the organization's stored setting (styling only — the
-  // rendered data and booking flow are identical).
-  const CustomTemplate = resolveCustomTemplate(
-    params.templateOverride ?? (await fetchCheckoutTemplate(params.organization.id)),
-  );
+  const CustomTemplate = resolveCustomTemplate(await fetchCheckoutTemplate(params.organization.id));
   if (!CustomTemplate) {
     return null;
   }
@@ -965,8 +964,18 @@ async function resolveBookingPageData(
   return { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo };
 }
 
-function resolveWelcomeText(orgSettings: OrgSettings | null): string | null {
-  return orgSettings?.welcome_text ?? null;
+// Card #452: the unpaid booking this device made for the trip, if any. A
+// failure here must never take the booking page down, so it only logs.
+async function loadPendingBookingNotice(tripId: string): Promise<PendingBookingNoticeData | null> {
+  try {
+    const cookieValue = (await cookies()).get(PENDING_BOOKING_COOKIE)?.value;
+    return cookieValue ? await findPendingBookingNotice(cookieValue, tripId) : null;
+  } catch (error) {
+    console.error('[booking page] pending booking lookup failed', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
 }
 
 // An unresolvable organization or trip answers with the not-found page (404); returning empty
@@ -986,11 +995,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     fetchOrgFavicon(organization.id),
   ]);
 
-  // A trip whose booking URL is switched off also answers with the not-found page, so
-  // it must not advertise its name in the tab — the org-branded not-found page
-  // is titled with the company alone.
+  // A trip whose booking URL is switched off (or that has departed) also answers with the
+  // not-found page, so it must not advertise its name in the tab — the org-branded
+  // not-found page is titled with the company alone.
   const tripSettings = trip ? await fetchTripSettings(trip.id) : null;
-  const isBookable = Boolean(tripSettings?.enable_booking_url && tripSettings?.trip_is_bookable);
+  const isBookable = isBookingPageOpen(tripSettings, trip?.start_date);
 
   const title = buildBookingPageTitle(
     isBookable ? trip?.trip_name : null,
@@ -1001,10 +1010,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
 }
 
+function renderPendingBookingNotice(
+  notice: PendingBookingNoticeData | null,
+): React.ReactElement | null {
+  return notice ? <PendingBookingNotice {...notice} /> : null;
+}
+
 // eslint-disable-next-line max-lines-per-function -- sequential page orchestration
-export default async function PublicBookingPage({ params, searchParams }: PageProps) {
+export default async function PublicBookingPage({ params }: PageProps) {
   const { orgSlug, tripSlug } = await params;
-  const templateOverride = (await searchParams)?.checkout_template;
 
   const organization = await findOrganizationBySlug(orgSlug);
   if (!organization) {
@@ -1028,7 +1042,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
   const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
     await resolveBookingPageData(trip, organization, orgSettings);
 
-  if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable || !bookingData) {
+  if (!isBookingPageOpen(tripSettings, trip.start_date) || !bookingData) {
     notFound();
   }
 
@@ -1043,6 +1057,8 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     resolvedLongInfo,
   });
 
+  const pendingBookingNotice = await loadPendingBookingNotice(trip.id);
+
   const customCheckoutPage = await renderCustomCheckout({
     trip,
     orgSlug,
@@ -1052,7 +1068,6 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
     bookingConfig,
     bookingViewProps,
     resolvedLongInfo,
-    templateOverride,
   });
 
   const defaultPageContent = (
@@ -1070,7 +1085,7 @@ export default async function PublicBookingPage({ params, searchParams }: PagePr
       cspNonce={cspNonce}
       pageContent={
         <>
-          <BookingWelcomeText text={resolveWelcomeText(orgSettings)} />
+          {renderPendingBookingNotice(pendingBookingNotice)}
           {customCheckoutPage ?? defaultPageContent}
         </>
       }

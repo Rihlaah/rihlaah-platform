@@ -33,7 +33,8 @@ async function readCookieUserId(): Promise<string | null> {
 
 function reportCallbackFailure(reason: string, error: unknown): void {
   const cause = error instanceof MollieCallbackError ? error.cause : error;
-  console.error(`[mollie-connect/callback] failed (${reason})`, cause ?? '');
+  const detail = cause instanceof Error ? `: ${cause.message}` : '';
+  console.error(`[mollie-connect/callback] failed (${reason})${detail}`, cause ?? '');
   if (reason === 'denied') {
     return;
   }

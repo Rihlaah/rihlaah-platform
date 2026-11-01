@@ -15,6 +15,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import PaymentOnboardingBanner from '@/components/organizer/PaymentOnboardingBanner';
 import TripCard from '@/components/ui/TripCard';
 import { useDashboardAlerts } from '@/hooks/queries/useAlerts';
 import { useDashboardTrips, useWeather } from '@/hooks/queries/useStats';
@@ -520,6 +521,7 @@ export default function DashboardPage() {
 
       <PageContainer as="main">
         <PageTitle title="Dashboard" />
+        <PaymentOnboardingBanner organizationId={organizationId} />
 
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <DateWeatherCard

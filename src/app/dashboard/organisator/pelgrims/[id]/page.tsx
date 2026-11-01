@@ -7,15 +7,26 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
-import { DEFAULT_COUNTRY_CODE, formatMobileE164 } from '@/lib/constants/country-codes';
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
+import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
+import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
+import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
+import { formatPhoneForDisplay } from '@/lib/utils/phone';
+import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
+import {
+  DOCUMENT_UPLOAD_HINT,
+  pickPreparedFile,
+  validateUploadSize,
+} from '@/lib/utils/prepare-upload-file';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -58,6 +69,7 @@ import {
   useUpdatePilgrimUserStatus,
 } from '@/hooks/queries/usePilgrims';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import PilgrimVisasSection from './PilgrimVisasSection';
 
@@ -257,8 +269,7 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<string
   });
 
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error || 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 
   const result = (await response.json()) as { document?: { id?: string } };
@@ -300,8 +311,7 @@ async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Prom
   });
 
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error || 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 
   const { url } = (await response.json()) as { url: string };
@@ -349,7 +359,7 @@ function formatMobileWithDialCode(countryCode: string | null, mobile: string): s
   if (!mobile) {
     return '-';
   }
-  return formatMobileE164(countryCode, mobile) ?? mobile;
+  return formatPhoneForDisplay(mobile, countryCode);
 }
 
 function EditableMobileField({
@@ -859,7 +869,7 @@ function NoodcontactSection({
         <EditableTextField
           isEditing={isEditing}
           label="Mobiel"
-          value={pilgrim.emergency_contact_mobile || '-'}
+          value={formatPhoneForDisplay(pilgrim.emergency_contact_mobile, pilgrim.country_code)}
           editValue={editData.emergency_contact_mobile || ''}
           inputType="tel"
           onChange={(val) => setEditData({ ...editData, emergency_contact_mobile: val })}
@@ -1040,7 +1050,9 @@ function getPaymentStatusText(status: string) {
     case 'awaiting_payment':
       return <span className="text-base font-medium text-red-600">Niet betaald</span>;
     default:
-      return <span className="text-base font-medium text-gray-700">{status}</span>;
+      return (
+        <span className="text-base font-medium text-gray-700">{paymentStatusLabel(status)}</span>
+      );
   }
 }
 
@@ -1053,7 +1065,7 @@ function getBookingStatusText(status: string) {
     case 'pending':
       return <span className="text-base font-medium text-orange-600">In behandeling</span>;
     default:
-      return <span className="text-base text-gray-900">{status}</span>;
+      return <span className="text-base text-gray-900">{paymentStatusLabel(status)}</span>;
   }
 }
 
@@ -1068,13 +1080,7 @@ function formatDateTime(dateString: string): string {
   if (!dateString) {
     return '-';
   }
-  return new Date(dateString).toLocaleString('nl-NL', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function getStatusColor(status: string): string {
@@ -1087,17 +1093,7 @@ function getStatusDisplayText(status: string | undefined): string {
   if (!status) {
     return '-';
   }
-  const normalized = status.toLowerCase();
-  if (normalized === 'active') {
-    return 'Actief';
-  }
-  if (normalized === 'inactive') {
-    return 'Inactief';
-  }
-  if (normalized === 'pending') {
-    return 'Pending';
-  }
-  return status;
+  return entityStatusLabel(status);
 }
 
 function parseMedicalConditionsJson(trimmed: string): string {
@@ -1489,9 +1485,10 @@ function DocumentUploadForm({
           <input
             type="file"
             id="documentFile"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif"
             className="w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
           />
+          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
         </div>
       </div>
       <div className="mt-4 flex justify-end space-x-2">
@@ -1686,7 +1683,7 @@ function DocumentRow({
           <div className="relative">
             <input
               type="file"
-              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif,.xls,.xlsx"
               onChange={(e) => onDocumentOverwrite(doc.id, e)}
               disabled={overwritingDocument === doc.id}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
@@ -2073,11 +2070,7 @@ function validateDocumentFile(file: File): string | null {
     return 'Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan';
   }
 
-  if (file.size > 10 * 1024 * 1024) {
-    return 'Bestand is te groot. Maximum 10MB toegestaan';
-  }
-
-  return null;
+  return validateUploadSize(file);
 }
 
 interface AccountSectionProps {
@@ -2611,6 +2604,14 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const isResendingPassportLink = resendPassportUpdateLinkMutation.isPending;
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: { editingSection, editData },
+    restore: (draft) => {
+      setEditingSection(draft.editingSection);
+      setEditData(draft.editData);
+    },
+    isDirty: editingSection !== null,
+  });
 
   // Seed the edit buffer once from the first successful load (does not clobber
   // in-progress edits on later background refetches).
@@ -2643,14 +2644,26 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     if (!pilgrim) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
 
     try {
-      const updateData = { ...editData };
+      const { fields: updateData, errors } = normalizePilgrimContactFields({ ...editData });
       delete updateData.email;
+      const contactError = firstContactError(errors);
+      if (contactError) {
+        setError(contactError);
+        return;
+      }
 
       await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
       setEditingSection(null);
     } catch (err: unknown) {
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
     }
   };
@@ -2879,7 +2892,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const file = await pickPreparedFile(event.target, setError);
     if (!file || !pilgrim) {
       return;
     }
@@ -2936,7 +2949,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     documentId: string,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = event.target.files?.[0];
+    const file = await pickPreparedFile(event.target, setError);
     if (!file || !pilgrim) {
       return;
     }

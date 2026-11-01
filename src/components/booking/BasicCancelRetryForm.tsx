@@ -14,7 +14,7 @@ import {
   isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
-import { formatWooPrice } from '@/components/booking/templates/DemoTravelOrderPanel';
+import { formatWooPrice } from '@/components/booking/templates/CelebrityHolidaysHadjOrderPanel';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 
 import { PaymentMethodsList } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
@@ -71,7 +71,7 @@ function RetryButton(props: {
 
 // Retry form of the basic-template /booking/cancel page (card #309): same
 // payment-method list as the booking page, same retry flow as the
-// demo-travel template (retryPayment re-points the booking, starts a new
+// celebrity-holidays-hadj template (retryPayment re-points the booking, starts a new
 // checkout at Stripe or Mollie).
 export default function BasicCancelRetryForm(props: BasicCancelRetryFormProps) {
   const [selectedProvider, setSelectedProvider] = useState(

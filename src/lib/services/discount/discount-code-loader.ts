@@ -2,25 +2,25 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { DiscountCode, DiscountCodeTrip } from '@/lib/types';
 
-interface DiscountCodeWithTrips extends DiscountCode {
+export interface DiscountCodeWithTrips extends DiscountCode {
   discount_code_trips: DiscountCodeTrip[] | null;
 }
 
-export async function fetchDiscountCode(
-  code: string,
+// Card #297 (#437): the booking create route resolves the code the page
+// applied by its id, always scoped to the booking's organization.
+export async function fetchDiscountCodeById(
+  discountCodeId: string,
   organizationId: string,
 ): Promise<DiscountCodeWithTrips | null> {
-  const supabase = getSupabaseAdmin();
-
-  const { data, error } = await supabase
+  const { data, error } = await getSupabaseAdmin()
     .from('discount_codes')
     .select('*, discount_code_trips (trip_id)')
+    .eq('id', discountCodeId)
     .eq('organization_id', organizationId)
-    .ilike('code', code)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    return null;
+  if (error) {
+    throw new Error(`discount code lookup failed: ${error.message}`);
   }
-  return data as DiscountCodeWithTrips;
+  return (data as DiscountCodeWithTrips | null) ?? null;
 }

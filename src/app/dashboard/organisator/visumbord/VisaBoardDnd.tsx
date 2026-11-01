@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/core';
 
 import { BOARD_COLUMNS } from '@/lib/types/visa-board';
+import { DRAG_ANNOUNCEMENTS, DRAG_SCREEN_READER_INSTRUCTIONS } from '@/lib/visa/visa-board-copy';
 
 import { VisaCardPreview } from './VisaCard';
 import VisaColumn from './VisaColumn';
@@ -57,6 +58,10 @@ export default function VisaBoardDnd({ trip, actions }: VisaBoardDndProps) {
   return (
     <DndContext
       sensors={sensors}
+      accessibility={{
+        announcements: DRAG_ANNOUNCEMENTS,
+        screenReaderInstructions: { draggable: DRAG_SCREEN_READER_INSTRUCTIONS },
+      }}
       onDragStart={(event) => setActiveRow(readRow(event))}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveRow(null)}

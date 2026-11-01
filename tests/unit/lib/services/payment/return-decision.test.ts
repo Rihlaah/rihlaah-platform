@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resolveReturnDecision } from '@/lib/services/payment/return-decision';
+import { resolveReturnDecision, returnPollerTargets } from '@/lib/services/payment/return-decision';
 
 import type {
   PaymentStatus,
@@ -116,5 +116,26 @@ describe('resolveReturnDecision', () => {
       kind: 'redirect',
       target: `/booking/success?booking_id=${BOOKING_ID}&payment_id=${paymentId}`,
     });
+  });
+});
+
+describe('returnPollerTargets (UC-PLAT-135)', () => {
+  const targets = {
+    successUrl: `/booking/success?booking_id=${BOOKING_ID}`,
+    cancelUrl: `/booking/cancel?booking_id=${BOOKING_ID}`,
+  };
+
+  it('sends a paid payment to the success page', () => {
+    expect(returnPollerTargets(targets).paidUrl).toBe(targets.successUrl);
+  });
+
+  it('sends a failed or expired payment to the retry page', () => {
+    expect(returnPollerTargets(targets).failedUrl).toBe(targets.cancelUrl);
+  });
+
+  it('keeps a payment still open after polling on the page with the status link', () => {
+    const pollerTargets = returnPollerTargets(targets);
+    expect(pollerTargets.fallbackUrl).toBe(targets.successUrl);
+    expect(pollerTargets).not.toHaveProperty('exhaustedUrl');
   });
 });

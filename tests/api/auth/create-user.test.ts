@@ -18,11 +18,29 @@ vi.mock('@/lib/services/trip/trip-auth-guard', async (importActual) => {
   };
 });
 
+// UC-PLAT-011: the route counts in Postgres (rpc_consume_rate_limit). This
+// fake keeps one counter per key outside the route module, like the database
+// does across server instances.
+const RATE_LIMIT_WINDOW_SECONDS = 900;
+const sharedCounters = new Map<string, number>();
+const rateLimitRpcMock = vi.fn(async (_name: string, args: Record<string, unknown>) => {
+  const key = String(args.p_key);
+  const hits = (sharedCounters.get(key) ?? 0) + 1;
+  sharedCounters.set(key, hits);
+  const allowed = hits <= Number(args.p_limit);
+  return {
+    data: [{ allowed, retry_after_seconds: allowed ? null : RATE_LIMIT_WINDOW_SECONDS }],
+    error: null,
+  };
+});
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({ rpc: rateLimitRpcMock }),
+}));
+
 let scenarioIpCounter = 0;
 
-// Each scenario gets its own IP so the module-level rate-limit bucket in
-// src/lib/helpers/rate-limit.ts (a plain Map, not reset between tests) never
-// leaks between test cases.
+// Each scenario gets its own IP so the shared counters never leak between
+// test cases.
 function nextScenarioIp(): string {
   scenarioIpCounter += 1;
   return `10.77.${scenarioIpCounter}.1`;
@@ -91,11 +109,40 @@ describe('POST /api/auth/create-user — rate limiting (TC-AUTH-011)', () => {
     }
 
     const blockedResponse = await POST(makeRequest(ip, { email: 'user10@example.com' }));
-    const body = (await blockedResponse.json()) as { error?: string };
+    const body = (await blockedResponse.json()) as { error?: string; userId?: string };
 
     expect(blockedResponse.status).toBe(429);
-    expect(body.error).toBe('Too many requests, please try again later');
+    expect(body.error).toBe('Te veel verzoeken. Probeer het over 900 seconden opnieuw.');
+    expect(body.userId).toBeUndefined();
+    expect(blockedResponse.headers.get('Retry-After')).toBe('900');
     expect(createAuthUserMock).toHaveBeenCalledTimes(10);
+  });
+
+  it('counts in the shared limiter: 10 per IP per 15 minutes', async () => {
+    const { POST } = await import('@/app/api/auth/create-user/route');
+
+    await POST(makeRequest(nextScenarioIp(), { email: 'counted@example.com' }));
+
+    expect(rateLimitRpcMock).toHaveBeenCalledWith('rpc_consume_rate_limit', {
+      p_key: expect.stringMatching(/^create-user:[0-9a-f]{64}$/),
+      p_limit: 10,
+      p_window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+    });
+  });
+
+  it('refuses the 11th request even when it reaches a fresh server instance', async () => {
+    const ip = nextScenarioIp();
+    for (let i = 0; i < 10; i++) {
+      const { POST } = await import('@/app/api/auth/create-user/route');
+      await POST(makeRequest(ip, { email: 'geen-e-mail' }));
+    }
+
+    vi.resetModules();
+    const { POST: freshInstancePost } = await import('@/app/api/auth/create-user/route');
+    const response = await freshInstancePost(makeRequest(ip, { email: 'late@example.com' }));
+
+    expect(response.status).toBe(429);
+    expect(createAuthUserMock).not.toHaveBeenCalled();
   });
 
   it('does not rate-limit a fresh IP after another IP is exhausted', async () => {

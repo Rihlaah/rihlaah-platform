@@ -1,7 +1,7 @@
 'use client';
 
 // Demo Travels checkout template (demotravel.nl look).
-// Not related to the Celebrity Hajj `DemoTravel*` files under templates/.
+// Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -214,6 +214,7 @@ function StepTwoColumn({ props, state, handlers, trackEvent }: CheckoutContext) 
         onBook={handlers.submitBooking}
         bookingError={state.bookingError}
         onDismissBookingError={() => state.setBookingError(null)}
+        confirmationRequired={state.priceConfirmation !== null}
         trackEvent={trackEvent}
       />
     </>

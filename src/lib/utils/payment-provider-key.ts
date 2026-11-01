@@ -1,6 +1,6 @@
 // Maps a booking's persisted `payment_provider` value (any of the synonyms
 // PaymentSection.tsx's PaymentProviders config accepts) to the canonical
-// radio value the DemoTravel payment-method list uses: 'ideal' | 'bancontact'
+// radio value the CelebrityHolidaysHadj payment-method list uses: 'ideal' | 'bancontact'
 // | 'creditcard' | 'cash'. Used to seed the booking-failed retry page's radio
 // selection from the booking row (card #270).
 const CREDIT_CARD_SYNONYMS = new Set(['credit_card', 'credit_debit', 'card', 'creditcard']);

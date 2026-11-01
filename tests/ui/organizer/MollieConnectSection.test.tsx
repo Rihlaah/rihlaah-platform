@@ -24,12 +24,12 @@ const CONNECTED = {
   mollie_organization_name: 'Umrah Travel BV',
 } as const;
 
-function renderSection(organization: Organization) {
+function renderSection(organization: Organization, connectError: string | null = null) {
   const props = {
     organization,
+    connectError,
     accessTokenProvider: vi.fn(async () => 'token-1'),
     onChanged: vi.fn(),
-    setPageError: vi.fn(),
   };
   render(<MollieConnectSection {...props} />);
   return props;
@@ -46,12 +46,27 @@ afterEach(() => {
 });
 
 describe('MollieConnectSection', () => {
-  it('offers both connect buttons when not connected', () => {
+  it('shows the Dutch failure sentence with an Opnieuw koppelen button that restarts the flow', async () => {
+    const fetchMock = stubFetch({ url: 'https://my.mollie.com/oauth2/authorize?x=1' });
+    renderSection(buildOrganization(), 'Je hebt de koppeling in Mollie geweigerd.');
+
+    expect(screen.getByTestId('mollie-connect-error')).toHaveTextContent(
+      'Je hebt de koppeling in Mollie geweigerd.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw koppelen' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('authorize-url');
+  });
+
+  it('offers only the connect-existing-account button when not connected', () => {
     renderSection(buildOrganization());
 
     expect(screen.getByTestId('mollie-status')).toHaveTextContent('Niet gekoppeld');
     expect(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Maak Mollie-account aan' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Maak Mollie-account aan' }),
+    ).not.toBeInTheDocument();
   });
 
   it('asks to reconnect when Mollie broke the connection', () => {
@@ -63,7 +78,7 @@ describe('MollieConnectSection', () => {
     expect(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' })).toBeVisible();
   });
 
-  it('links to the Mollie dashboard while Mollie needs data', () => {
+  it('deep-links to the website profile while Mollie needs data', () => {
     renderSection(buildOrganization({ ...CONNECTED, mollie_onboarding_status: 'needs-data' }));
 
     expect(screen.getByTestId('mollie-status')).toHaveTextContent(
@@ -71,7 +86,7 @@ describe('MollieConnectSection', () => {
     );
     expect(screen.getByRole('link', { name: 'Ga naar het Mollie-dashboard' })).toHaveAttribute(
       'href',
-      'https://my.mollie.com/dashboard',
+      'https://my.mollie.com/dashboard/org_123/settings/profiles/pfl_1',
     );
   });
 
@@ -158,17 +173,20 @@ describe('MollieConnectSection', () => {
     expect(props.onChanged).toHaveBeenCalled();
   });
 
-  it('shows the API error on the page', async () => {
-    stubFetch({ error: 'Mollie is niet actief voor deze organisatie' }, false);
+  it('shows the API error inside the Mollie section and clears it on retry', async () => {
+    const fetchMock = stubFetch({ error: 'Mollie is niet actief voor deze organisatie' }, false);
     const user = userEvent.setup();
-    const props = renderSection(buildOrganization());
+    renderSection(buildOrganization());
 
-    await user.click(screen.getByRole('button', { name: 'Maak Mollie-account aan' }));
+    await user.click(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' }));
 
+    expect(await screen.findByTestId('mollie-action-error')).toHaveTextContent(
+      'Mollie is niet actief voor deze organisatie',
+    );
+    fetchMock.mockImplementationOnce(() => new Promise(() => undefined));
+    await user.click(screen.getByRole('button', { name: 'Koppel bestaand Mollie-account' }));
     await waitFor(() =>
-      expect(props.setPageError).toHaveBeenLastCalledWith(
-        'Mollie is niet actief voor deze organisatie',
-      ),
+      expect(screen.queryByTestId('mollie-action-error')).not.toBeInTheDocument(),
     );
   });
 });

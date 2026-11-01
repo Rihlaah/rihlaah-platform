@@ -34,11 +34,20 @@ async function fetchCanAddOrganizer(organizationId: string): Promise<CanAddRespo
   return (await response.json()) as CanAddResponse;
 }
 
+/** A delete the server refused on purpose (409); its message is meant for the user. */
+export class DeleteRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeleteRefusedError';
+  }
+}
+
 async function requestDelete(url: string): Promise<void> {
   const response = await fetch(url, { method: 'DELETE' });
   if (!response.ok) {
     const errorData = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errorData.error ?? 'Verwijderen mislukt');
+    const message = errorData.error ?? 'Verwijderen mislukt';
+    throw response.status === 409 ? new DeleteRefusedError(message) : new Error(message);
   }
 }
 
