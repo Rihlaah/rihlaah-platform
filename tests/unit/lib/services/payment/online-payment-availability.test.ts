@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   deriveStripeConnectionState,
   findOnlinePaymentProblem,
+  isMollieOnboardingIncomplete,
   isOnlinePaymentAvailable,
   isStripeStatusStale,
 } from '@/lib/services/payment/online-payment-availability';
@@ -131,6 +132,39 @@ describe('findOnlinePaymentProblem for Mollie', () => {
   it('checks the processor passed in, not the stored one, when given', () => {
     expect(findOnlinePaymentProblem(CONNECTED, { processor: 'stripe' })).toBe(
       'STRIPE_NOT_CONNECTED',
+    );
+  });
+});
+
+describe('isMollieOnboardingIncomplete', () => {
+  const READY_MOLLIE = {
+    payment_processor: 'mollie',
+    mollie_profile_id: 'pfl_1',
+    mollie_can_receive_payments: true,
+    mollie_methods: { ideal: 'activated' },
+  };
+
+  it('is false for a Mollie account that can take live payments', () => {
+    expect(isMollieOnboardingIncomplete(READY_MOLLIE)).toBe(false);
+  });
+
+  it('is true while Mollie cannot receive payments yet, also in test mode', () => {
+    expect(
+      isMollieOnboardingIncomplete({ ...READY_MOLLIE, mollie_can_receive_payments: false }),
+    ).toBe(true);
+  });
+
+  it('is true when no checkout method is activated', () => {
+    expect(isMollieOnboardingIncomplete({ ...READY_MOLLIE, mollie_methods: {} })).toBe(true);
+  });
+
+  it('is false while no Mollie account is connected, like Stripe not-connected', () => {
+    expect(isMollieOnboardingIncomplete({ ...READY_MOLLIE, mollie_profile_id: null })).toBe(false);
+  });
+
+  it('is false for a Stripe organization', () => {
+    expect(isMollieOnboardingIncomplete({ ...READY_MOLLIE, payment_processor: 'stripe' })).toBe(
+      false,
     );
   });
 });

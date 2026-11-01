@@ -130,3 +130,15 @@ export function isOnlinePaymentAvailable(
 ): boolean {
   return findOnlinePaymentProblem(organization, options) === null;
 }
+
+/**
+ * Dashboard banner rule for Mollie, mirroring the Stripe 'incomplete' state:
+ * a connected Mollie account that the live checkout would refuse. Always the
+ * live rule, so a test-mode environment still shows what production would do.
+ */
+export function isMollieOnboardingIncomplete(organization: OnlinePaymentOrganization): boolean {
+  if (processorOf(organization) !== 'mollie' || !organization.mollie_profile_id) {
+    return false;
+  }
+  return !isOnlinePaymentAvailable(organization, { processor: 'mollie', mollieTestMode: false });
+}
