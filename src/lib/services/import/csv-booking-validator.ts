@@ -22,13 +22,13 @@ function findDuplicateEmails(group: BookingGroup): string[] {
 function validateGroup(group: BookingGroup): GroupValidationIssue[] {
   const issues: GroupValidationIssue[] = [];
   if (group.rows.length === 0) {
-    issues.push({ reference: group.reference, message: 'Group has no pilgrim rows' });
+    issues.push({ reference: group.reference, message: 'Boeking heeft geen pelgrimrijen' });
   }
   const duplicates = findDuplicateEmails(group);
   for (const email of duplicates) {
     issues.push({
       reference: group.reference,
-      message: `Duplicate pilgrim email "${email}" within group`,
+      message: `Dubbel e-mailadres "${email}" binnen dezelfde boeking`,
     });
   }
   return issues;

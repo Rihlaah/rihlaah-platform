@@ -15,6 +15,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import PaymentOnboardingBanner from '@/components/organizer/PaymentOnboardingBanner';
 import TripCard from '@/components/ui/TripCard';
 import { useDashboardAlerts } from '@/hooks/queries/useAlerts';
 import { useDashboardTrips, useWeather } from '@/hooks/queries/useStats';
@@ -159,7 +160,6 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
   const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
   const primaryRole = getPrimaryRole(filterWebAccessibleRoles(userRoles));
   const roleRoutes: Record<string, string> = {
-    admin: '/dashboard/admin',
     pilgrim: '/dashboard/pilgrim',
   };
   // Same destinations as before — `replace` so the page a wrong-role visitor
@@ -376,7 +376,7 @@ function MeldingenCard({
       )}
       <a
         href="/dashboard/organisator/meldingen"
-        className="mt-4 block text-center text-base font-medium text-yellow-600 hover:text-yellow-700"
+        className="text-brand-text mt-4 block text-center text-base font-medium hover:text-yellow-800"
       >
         Alle meldingen
       </a>
@@ -521,6 +521,7 @@ export default function DashboardPage() {
 
       <PageContainer as="main">
         <PageTitle title="Dashboard" />
+        <PaymentOnboardingBanner organizationId={organizationId} />
 
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <DateWeatherCard

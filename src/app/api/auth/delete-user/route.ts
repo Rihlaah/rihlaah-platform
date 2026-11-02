@@ -4,7 +4,7 @@ import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { deleteAuthUser, findUserByEmail } from '@/lib/services/auth/auth-user-service';
 import {
-  assertOrganizerOrAdminSession,
+  assertOrganizerSession,
   assertOrgMembership,
   OrgAccessError,
 } from '@/lib/services/trip/trip-auth-guard';
@@ -60,7 +60,7 @@ async function resolveTenantScopedUserId(
 
 export async function DELETE(request: NextRequest) {
   try {
-    await assertOrganizerOrAdminSession();
+    await assertOrganizerSession();
 
     const body = await request.json();
     const validation = validateBody(deleteUserByEmailSchema, body);
@@ -103,7 +103,7 @@ async function resolveUserId(userId?: string, email?: string): Promise<string | 
 
 export async function POST(request: NextRequest) {
   try {
-    await assertOrganizerOrAdminSession();
+    await assertOrganizerSession();
 
     const body = await request.json();
     const validation = validateBody(deleteUserByIdOrEmailSchema, body);

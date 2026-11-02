@@ -1,5 +1,9 @@
 import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 import { extractStoragePath } from '@/lib/services/storage/storage-path-extractor';
+import {
+  headerMatchesAllowedTypes,
+  SIGNATURE_HEADER_LENGTH,
+} from '@/lib/services/upload/file-signature';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { SecureDocumentBucket } from '@/lib/repositories/secure-document-repository';
@@ -58,6 +62,45 @@ export function validateUploadFile(file: File, config: FileValidationConfig): st
     return config.sizeErrorMessage;
   }
   return null;
+}
+
+export const EMPTY_FILE_MESSAGE = 'Het bestand is leeg';
+export const INVALID_CONTENT_MESSAGE =
+  'Het bestand is geen geldig PDF-, afbeeldings- of Office-bestand';
+
+/** A rejected upload: the message is Dutch, safe to show, and maps to HTTP 400. */
+export class UploadValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UploadValidationError';
+  }
+}
+
+async function readSignatureHeader(file: File): Promise<Uint8Array> {
+  const header = await file.slice(0, SIGNATURE_HEADER_LENGTH).arrayBuffer();
+  return new Uint8Array(header);
+}
+
+/**
+ * Throws an UploadValidationError unless the file is non-empty, within the
+ * size limit, of an allowed claimed type, and its leading bytes really are
+ * one of the allowed formats.
+ */
+export async function assertValidUploadFile(
+  file: File,
+  config: FileValidationConfig,
+): Promise<void> {
+  if (file.size === 0) {
+    throw new UploadValidationError(EMPTY_FILE_MESSAGE);
+  }
+  const claimedTypeError = validateUploadFile(file, config);
+  if (claimedTypeError) {
+    throw new UploadValidationError(claimedTypeError);
+  }
+  const header = await readSignatureHeader(file);
+  if (!headerMatchesAllowedTypes(header, config.allowedTypes)) {
+    throw new UploadValidationError(INVALID_CONTENT_MESSAGE);
+  }
 }
 
 export function buildFileName(prefix: string, originalName: string): string {

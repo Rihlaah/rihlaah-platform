@@ -120,7 +120,7 @@ async function fetchMainBookerEmail(bookingId: string): Promise<string | null> {
     .from('booking_pilgrims')
     .select('email')
     .eq('booking_id', bookingId)
-    .eq('is_main_booker', true)
+    .eq('type', 'main')
     .single();
 
   return data?.email || null;
@@ -135,28 +135,6 @@ async function generateCompletionToken(bookingId: string): Promise<void> {
   }
 }
 
-// ── Payment Method Mapping ──────────────────────────────────────────────
-
-type StripePaymentMethodType = Stripe.Checkout.SessionCreateParams.PaymentMethodType;
-
-function resolveStripePaymentMethods(paymentProvider: string | null): StripePaymentMethodType[] {
-  const providerKey = (paymentProvider || '').toLowerCase().trim();
-
-  switch (providerKey) {
-    case 'ideal':
-      return ['ideal'];
-    case 'bancontact':
-      return ['bancontact'];
-    case 'credit_card':
-    case 'credit_debit':
-    case 'creditcard':
-    case 'card':
-      return ['card'];
-    default:
-      return ['card', 'ideal', 'bancontact'];
-  }
-}
-
 // ── Stripe Session ──────────────────────────────────────────────────────
 
 interface CreateSessionParams {
@@ -164,7 +142,6 @@ interface CreateSessionParams {
   booking: BookingForCheckout;
   organization: OrganizationForCheckout;
   paymentAmount: number;
-  paymentMethodTypes: StripePaymentMethodType[];
   customerEmail: string | null;
   baseUrl: string;
   paymentMethod: string | undefined;
@@ -176,7 +153,6 @@ async function createStripeSession(params: CreateSessionParams): Promise<Checkou
 
   const session = await stripe.checkout.sessions.create(
     {
-      payment_method_types: params.paymentMethodTypes,
       payment_intent_data: { application_fee_amount: applicationFeeAmount },
       line_items: [buildLineItem(booking, organization, paymentAmount)],
       mode: 'payment',
@@ -235,14 +211,11 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
 
   await generateCompletionToken(bookingId);
 
-  const paymentMethodTypes = resolveStripePaymentMethods(booking.payment_provider);
-
   return createStripeSession({
     stripe,
     booking,
     organization,
     paymentAmount,
-    paymentMethodTypes,
     customerEmail,
     baseUrl,
     paymentMethod,

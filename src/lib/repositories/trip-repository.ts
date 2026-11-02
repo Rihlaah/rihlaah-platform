@@ -1,9 +1,22 @@
+import { isArchivedTripUpdateAllowed } from '@/lib/helpers/archived-trip-edits';
+import {
+  isTripArchived,
+  isTripEndDateInPast,
+  withEffectiveTripStatus,
+} from '@/lib/helpers/trip-archive';
+import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
+import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
+import {
+  TRIP_END_DATE_IN_PAST_MESSAGE,
+  TripArchivedError,
+} from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
 
 import { subscriptionPlanService } from './subscription-repository';
 import { tripSettingsService } from './trip-settings-repository';
 
+import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
 import type {
   Trip,
   TripAccommodation,
@@ -20,21 +33,34 @@ import type { TransportRouteRow } from '@/lib/utils/transport-route-utils';
 // Extracted from lib/database.ts — tripService
 // ============================================================
 
-const TRIP_ACTIVE_STATUSES = ['on_trip', 'planned'] as const;
-const TRIP_ARCHIVED_STATUS = 'archived';
 const REISCODE_PREFIX = 'UMR';
 const MAX_REISCODE_ATTEMPTS = 3;
 const REISCODE_RANDOM_BASE = 36;
 const REISCODE_RANDOM_END = 8;
 
-async function fetchTripStatus(tripId: string): Promise<string | null> {
-  const { data, error } = await supabase.from('trips').select('status').eq('id', tripId).single();
+async function fetchTripArchiveFields(tripId: string): Promise<ArchivableTrip | null> {
+  const { data, error } = await supabase
+    .from('trips')
+    .select('status, end_date')
+    .eq('id', tripId)
+    .single();
 
   if (error || !data) {
     return null;
   }
 
-  return data.status;
+  return data;
+}
+
+const TRIP_DELETE_FALLBACK_ERROR = 'Er is een fout opgetreden bij het verwijderen van de reis.';
+
+async function readRefusalMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    return typeof body.error === 'string' && body.error.length > 0 ? body.error : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 function generateUniqueTripCode(): string {
@@ -235,24 +261,32 @@ async function updateTransportRouteName(transportId: string, routeName: string):
   }
 }
 
+// Raised by the trips_guard_archived_dates trigger (backend, card #562).
+const DB_ARCHIVED_DATES_LOCKED = 'TRIP_ARCHIVED_DATES_LOCKED';
+
+function toTripUpdateError(error: { message: string }): Error {
+  if (error.message.includes(DB_ARCHIVED_DATES_LOCKED)) {
+    return new TripArchivedError();
+  }
+  return new Error(`Database error: ${error.message}`);
+}
+
 export const tripService = {
   async isArchived(tripId: string): Promise<boolean> {
-    const status = await fetchTripStatus(tripId);
-    return status === TRIP_ARCHIVED_STATUS;
+    return isTripArchived(await fetchTripArchiveFields(tripId));
   },
 
   async getActiveTripsCount(organizationId: string): Promise<number> {
-    const { count, error } = await supabase
+    const { data, error } = await supabase
       .from('trips')
-      .select('id', { count: 'exact', head: true })
-      .eq('organization_id', organizationId)
-      .in('status', TRIP_ACTIVE_STATUSES);
+      .select('start_date, end_date')
+      .eq('organization_id', organizationId);
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return count || 0;
+    return countNonArchivedTrips(data ?? []);
   },
 
   // Perf: lightweight variant for list views that render only the trip's
@@ -351,10 +385,15 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as Trip;
+    return withEffectiveTripStatus(data as Trip);
   },
 
   async create(organizationId: string, formData: TripFormData): Promise<Trip> {
+    // Card #562: a trip that would be archived on creation is refused.
+    if (isTripEndDateInPast(formData.end_date)) {
+      throw new Error(TRIP_END_DATE_IN_PAST_MESSAGE);
+    }
+
     try {
       const activeTripsCount = await this.getActiveTripsCount(organizationId);
       await checkTripLimit(organizationId, activeTripsCount);
@@ -385,18 +424,9 @@ export const tripService = {
   },
 
   async update(tripId: string, formData: Partial<TripFormData>): Promise<Trip> {
-    const isArchived = await this.isArchived(tripId);
-
-    if (isArchived) {
-      const allowedFields = ['start_date', 'end_date'];
-      const formDataKeys = Object.keys(formData);
-      const hasOnlyAllowedFields = formDataKeys.every((key) => allowedFields.includes(key));
-
-      if (!hasOnlyAllowedFields) {
-        throw new Error(
-          'Cannot update trip: trip is archived. Only start_date and end_date can be updated.',
-        );
-      }
+    // Card #506 / #562: an archived trip (status or end date passed) may only be renamed.
+    if ((await this.isArchived(tripId)) && !isArchivedTripUpdateAllowed(formData)) {
+      throw new TripArchivedError();
     }
 
     const { data, error } = await supabase
@@ -407,17 +437,25 @@ export const tripService = {
       .single();
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toTripUpdateError(error);
     }
 
     return data as Trip;
   },
 
+  /**
+   * Deletes through DELETE /api/trips/[tripId] (card #506): the server
+   * refuses a trip with bookings that are not cancelled. A refusal throws
+   * with the server's Dutch message (e.g. TRIP_HAS_BOOKINGS).
+   */
   async delete(tripId: string): Promise<boolean> {
-    const { error } = await supabase.from('trips').delete().eq('id', tripId);
+    const response = await fetch(`/api/trips/${encodeURIComponent(tripId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
 
-    if (error) {
-      throw new Error(`Database error: ${error.message}`);
+    if (!response.ok) {
+      throw new Error(await readRefusalMessage(response, TRIP_DELETE_FALLBACK_ERROR));
     }
 
     return true;
@@ -426,7 +464,7 @@ export const tripService = {
   async removePilgrimFromTrip(tripId: string, pilgrimId: string): Promise<boolean> {
     const isArchived = await this.isArchived(tripId);
     if (isArchived) {
-      throw new Error('Cannot remove pilgrim from trip: trip is archived');
+      throw new TripArchivedError();
     }
 
     await removePilgrimFromRooms(pilgrimId);
@@ -461,7 +499,7 @@ export const tripService = {
       total: data.length,
       planned: data.filter((trip) => trip.status === 'planned').length,
       on_trip: data.filter((trip) => trip.status === 'on_trip').length,
-      archived: data.filter((trip) => trip.status === TRIP_ARCHIVED_STATUS).length,
+      archived: data.filter((trip) => trip.status === 'archived').length,
     };
   },
 
@@ -492,10 +530,15 @@ export const tripService = {
       throw new Error(`Failed to load trip dashboard (HTTP ${response.status})`);
     }
 
-    return (await response.json()) as TripWithDetails;
+    return withEffectiveTripStatus((await response.json()) as TripWithDetails);
   },
 
   async createFlight(tripId: string, flightData: TripFlightWritePayload): Promise<TripFlight> {
+    // Card #562: flights of an archived trip are locked (also by RLS).
+    if (await this.isArchived(tripId)) {
+      throw new TripArchivedError();
+    }
+
     const { data, error } = await supabase
       .from('trip_flights')
       .insert({
@@ -574,7 +617,7 @@ export const tripService = {
 
     const isArchived = await this.isArchived(flight.trip_id);
     if (isArchived) {
-      throw new Error('Cannot update flight: trip is archived');
+      throw new TripArchivedError();
     }
 
     const { data, error } = await supabase
@@ -609,7 +652,7 @@ export const tripService = {
 
     const isArchived = await this.isArchived(accommodation.trip_id);
     if (isArchived) {
-      throw new Error('Cannot update accommodation: trip is archived');
+      throw new TripArchivedError();
     }
 
     const { data, error } = await supabase
@@ -645,7 +688,7 @@ export const tripService = {
 
     const isArchived = await this.isArchived(accommodation.trip_id);
     if (isArchived) {
-      throw new Error('Cannot delete accommodation: trip is archived');
+      throw new TripArchivedError();
     }
 
     const { error } = await supabase.from('trip_accommodations').delete().eq('id', accommodationId);
@@ -671,7 +714,7 @@ export const tripService = {
 
     const isArchived = await this.isArchived(transport.trip_id);
     if (isArchived) {
-      throw new Error('Cannot update transport: trip is archived');
+      throw new TripArchivedError();
     }
 
     const { data, error } = await supabase
@@ -691,7 +734,7 @@ export const tripService = {
   async updateSettings(tripId: string, settingsData: TripSettingsData): Promise<Trip> {
     const isArchived = await this.isArchived(tripId);
     if (isArchived) {
-      throw new Error('Cannot update trip settings: trip is archived');
+      throw new TripArchivedError();
     }
 
     const { data, error } = await supabase
@@ -719,9 +762,10 @@ export const tripService = {
       throw new Error('Database error: Could not find trip');
     }
 
+    const bookingNumber = await findTripBookingNumber(supabase, tripId, pilgrimId);
     const { data, error } = await supabase
       .from('trip_pilgrims')
-      .insert({ trip_id: tripId, pilgrim_id: pilgrimId })
+      .insert({ trip_id: tripId, pilgrim_id: pilgrimId, booking_number: bookingNumber })
       .select()
       .single();
 

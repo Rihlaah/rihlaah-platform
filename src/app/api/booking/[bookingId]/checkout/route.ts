@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiErrorCode } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
-import { rateLimit } from '@/lib/helpers/rate-limit';
+import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
+import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { processCheckout } from '@/lib/services/booking/booking-checkout-service';
 import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
@@ -12,10 +13,31 @@ import { checkoutSchema } from '@/lib/validations';
 import type { NextRequest } from 'next/server';
 
 const HTTP_INTERNAL_SERVER_ERROR = 500;
+const CHECKOUT_LIMIT = 10;
+const CHECKOUT_WINDOW_SECONDS = 15 * 60;
 
-function reportIfUnhandled(response: NextResponse, bookingId: string | undefined): NextResponse {
+// Card #297 (PLAT-607): one counter shared by every instance (Postgres).
+async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | null> {
+  if (hasLoadTestBypass(req.headers)) {
+    return null;
+  }
+  const decision = await consumeSharedRateLimit({
+    bucket: 'checkout',
+    clientIp: req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown',
+    limit: CHECKOUT_LIMIT,
+    windowSeconds: CHECKOUT_WINDOW_SECONDS,
+  });
+  return decision.allowed ? null : rateLimitedResponse(decision.retryAfterSeconds);
+}
+
+// Awaited: on Vercel the function is frozen once the response is returned, so a
+// fire-and-forget alert never leaves the server.
+async function reportIfUnhandled(
+  response: NextResponse,
+  bookingId: string | undefined,
+): Promise<NextResponse> {
   if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
-    void sendAlert({
+    await sendAlert({
       severity: 'P1',
       eventKey: 'api.booking.checkout.unhandled',
       title: 'Unhandled error starting booking checkout',
@@ -32,10 +54,9 @@ export async function POST(
 ): Promise<NextResponse> {
   let bookingId: string | undefined;
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
-    const { success } = rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000);
-    if (!success) {
-      return apiError(API_ERRORS.RATE_LIMITED, 429);
+    const rateLimited = await refuseWhenRateLimited(req);
+    if (rateLimited) {
+      return rateLimited;
     }
 
     ({ bookingId } = await params);
@@ -46,7 +67,7 @@ export async function POST(
     }
 
     if (!bookingId) {
-      return apiError(API_ERRORS.VALIDATION, 400);
+      return apiErrorCode('BOOKING_NOT_FOUND');
     }
 
     // Bookings made on a booking host must return there after Stripe; bookings
@@ -63,6 +84,9 @@ export async function POST(
 
     return NextResponse.json(result);
   } catch (error) {
-    return reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/checkout'), bookingId);
+    return await reportIfUnhandled(
+      mapBookingErrorToResponse(error, 'booking/checkout', bookingId),
+      bookingId,
+    );
   }
 }

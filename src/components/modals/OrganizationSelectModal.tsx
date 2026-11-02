@@ -16,7 +16,6 @@ interface OrganizationSelectModalProps {
 }
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
-  admin: 'Admin',
   organizer: 'Organizer',
   guide: 'Begeleider',
   pilgrim: 'Pelgrim',
@@ -28,13 +27,15 @@ const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
 };
 
+const STATUS_LABELS: Record<UserOrganization['status'], string> = {
+  active: 'Actief',
+  inactive: 'Inactief',
+  pending: 'In afwachting',
+};
+
 function resolveActiveWebRole(role: string[] | string): string | null {
   const roles = Array.isArray(role) ? role : [role];
-  const webRoles = filterWebAccessibleRoles(roles);
-  if (webRoles.includes('admin')) {
-    return 'admin';
-  }
-  return getPrimaryRole(webRoles);
+  return getPrimaryRole(filterWebAccessibleRoles(roles));
 }
 
 function RoleBadge({ role, isActive }: { role: string; isActive: boolean }) {
@@ -97,7 +98,7 @@ function OrganizationOption({
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColor}`}
             >
-              {org.status}
+              {STATUS_LABELS[org.status] ?? org.status}
             </span>
           </div>
         </div>

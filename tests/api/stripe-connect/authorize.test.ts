@@ -88,3 +88,26 @@ describe('POST /api/organizer/stripe-connect/authorize', () => {
     );
   });
 });
+
+describe('POST authorize: Stripe refuses the code', () => {
+  it('answers a Dutch 400 with a code instead of a 500', async () => {
+    const { StripeConnectError } = await import('@/lib/services/stripe/stripe-connect-service');
+    authenticateOrganizerMock.mockResolvedValue({ organizationId: 'org-caller' });
+    authorizeStripeConnectMock.mockRejectedValue(
+      new StripeConnectError(
+        'Koppelen met Stripe is mislukt. Probeer het opnieuw.',
+        400,
+        'STRIPE_CONNECT_FAILED',
+      ),
+    );
+    const { POST } = await import('@/app/api/organizer/stripe-connect/authorize/route');
+
+    const res = await POST(makeRequest({ code: 'bogus' }));
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      code: 'STRIPE_CONNECT_FAILED',
+      error: 'Koppelen met Stripe is mislukt. Probeer het opnieuw.',
+    });
+  });
+});

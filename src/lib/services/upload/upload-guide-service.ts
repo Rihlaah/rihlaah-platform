@@ -1,4 +1,5 @@
 import {
+  assertValidUploadFile,
   buildDocumentFileName,
   buildFileName,
   cleanupOldFile,
@@ -7,7 +8,6 @@ import {
   IMAGE_TYPES,
   TEN_MB,
   uploadFileToStorage,
-  validateUploadFile,
 } from '@/lib/services/upload/file-upload-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -73,10 +73,7 @@ async function cleanupStorageOnError(bucketName: string, filePath: string): Prom
 export async function uploadGuidePhoto(params: GuidePhotoUploadParams): Promise<UploadResult> {
   const { guideId, file } = params;
 
-  const validationError = validateUploadFile(file, GUIDE_PHOTO_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, GUIDE_PHOTO_VALIDATION);
 
   const existingPhotoUrl = await fetchGuidePhotoUrl(guideId);
   if (existingPhotoUrl) {
@@ -133,10 +130,7 @@ export async function uploadGuideDocument(
 ): Promise<{ result: UploadResult; document: unknown }> {
   const { guideId, documentName, documentType, file } = params;
 
-  const validationError = validateUploadFile(file, GUIDE_DOCUMENT_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, GUIDE_DOCUMENT_VALIDATION);
 
   const fileName = buildDocumentFileName(guideId, documentName, file.name);
   const result = await uploadFileToStorage(file, {
@@ -204,10 +198,7 @@ export async function overwriteGuideDocument(
 ): Promise<{ result: UploadResult; document: unknown }> {
   const { documentId, file } = params;
 
-  const validationError = validateUploadFile(file, GUIDE_DOCUMENT_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, GUIDE_DOCUMENT_VALIDATION);
 
   const existingDocument = await fetchGuideDocumentById(documentId);
   const fileName = buildDocumentFileName(

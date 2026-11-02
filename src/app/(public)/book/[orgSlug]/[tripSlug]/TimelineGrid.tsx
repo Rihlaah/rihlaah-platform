@@ -4,6 +4,7 @@ import Image from 'next/image';
 
 interface FlightItem {
   flight_type?: string;
+  departure_date?: string | null;
   flight_date?: string;
 }
 
@@ -135,7 +136,7 @@ function filterFlightsByDateAndType({
     if (!typeCheck(flight)) {
       return false;
     }
-    const flightDate = flight.flight_date || fallbackDate;
+    const flightDate = flight.departure_date || flight.flight_date || fallbackDate;
     return flightDate ? toYMD(flightDate) === dayStr : false;
   });
 }

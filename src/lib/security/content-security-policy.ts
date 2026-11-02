@@ -2,7 +2,7 @@
  * The Content-Security-Policy sent with every HTML response.
  *
  * This lives here rather than in `next.config.ts` because the policy carries a
- * per-request nonce, so it has to be built in `src/middleware.ts` at request
+ * per-request nonce, so it has to be built in `src/proxy.ts` at request
  * time. `next.config.ts` can only emit one fixed header value for every
  * response, which is what forced `'unsafe-inline'` before (ZAP alert 10055).
  *
@@ -100,6 +100,11 @@ function scriptSources(nonce: string): string {
   // No 'strict-dynamic': it would make browsers ignore the host allowlist
   // below, which still has to load gtag.js and the Vercel toolbar. A nonce on
   // its own is already enough to disable 'unsafe-inline' per the CSP spec.
+  // googletagmanager.com covers both gtag.js and an organization's GTM
+  // container (gtm.js) plus the gtag.js it loads. Third-party scripts an
+  // agency adds inside the container (e.g. the Meta pixel) are NOT covered:
+  // their hosts would still need allow-listing here, which is a deliberate,
+  // separate decision per vendor.
   const devEval = isDev ? " 'unsafe-eval'" : '';
   return `script-src 'self' 'nonce-${nonce}'${devEval}${vercelToolbarHost} https://www.googletagmanager.com`;
 }
@@ -139,7 +144,11 @@ export function buildContentSecurityPolicy(nonce: string): string {
     `img-src 'self' data: blob: https://*.supabase.co${supabaseImgHost}${vercelToolbarImgHosts} https://*.google-analytics.com`,
     `font-src 'self' data:${vercelToolbarFontHosts}`,
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com`,
-    `frame-src 'self'${vercelToolbarHost}`,
+    // GTM's Preview / Tag Assistant debug badge is an iframe from this host.
+    `frame-src 'self'${vercelToolbarHost} https://www.googletagmanager.com`,
+    // The HEIC-to-JPEG converter (heic2any) runs in a blob: Web Worker.
+    // Without this, worker-src falls back to script-src, which has no blob:.
+    "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

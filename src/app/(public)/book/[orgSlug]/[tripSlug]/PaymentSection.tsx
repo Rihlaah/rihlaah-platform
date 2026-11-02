@@ -4,25 +4,22 @@ import Image from 'next/image';
 
 import { Loader2 } from 'lucide-react';
 
+import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
+import { hasOfferedPaymentMethod } from '@/lib/utils/payment-method-options';
+import {
+  isBancontactEnabled,
+  isCashEnabled,
+  isCreditCardEnabled,
+  isIdealEnabled,
+  isOnlineEnabled,
+  type PaymentProviders,
+} from '@/lib/utils/payment-provider-enablement';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
+import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
+import TermsHint from '@/components/booking/TermsHint';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
-export interface PaymentProviders {
-  ideal?: boolean;
-  IDEAL?: boolean;
-  ideal_payment?: boolean;
-  bancontact?: boolean;
-  Bancontact?: boolean;
-  bancontact_payment?: boolean;
-  credit_card?: boolean;
-  credit_debit?: boolean;
-  'credit-/debetkaarten_(eer)'?: boolean;
-  creditcard?: boolean;
-  credit__debetkaarten__eer_?: boolean;
-  cash?: boolean;
-  contant_betaling?: boolean;
-  contante_betaling?: boolean;
-  [key: string]: boolean | undefined;
-}
+export type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
 
 interface PaymentSectionProps {
   paymentProviders: PaymentProviders;
@@ -32,6 +29,10 @@ interface PaymentSectionProps {
   setTermsAccepted: (value: boolean) => void;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
+  // Card #297 (#447/#478): the server answered a new total to confirm.
+  confirmationRequired?: boolean;
   validationErrorTerms?: string;
   buttonColor?: string | null;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
@@ -133,36 +134,49 @@ function TermsCheckbox({
   );
 }
 
-function BookButton({
+function bookButtonLabel(confirmationRequired: boolean | undefined): string {
+  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
+}
+
+export function BookButton({
   termsAccepted,
   paymentProvider,
   isBooking,
   onBook,
   buttonColor,
+  confirmationRequired,
 }: Pick<
   PaymentSectionProps,
-  'termsAccepted' | 'paymentProvider' | 'isBooking' | 'onBook' | 'buttonColor'
+  | 'termsAccepted'
+  | 'paymentProvider'
+  | 'isBooking'
+  | 'onBook'
+  | 'buttonColor'
+  | 'confirmationRequired'
 >) {
   const isDisabled = !termsAccepted || !paymentProvider || isBooking;
 
   return (
-    <button
-      className={`mt-6 flex w-full transform items-center justify-center gap-2 rounded-xl py-4 text-xl font-bold text-white shadow-lg transition-all active:scale-[0.99] ${
-        isDisabled ? 'cursor-not-allowed opacity-50' : ''
-      }`}
-      style={{ backgroundColor: buttonColor || '#000' }}
-      disabled={isDisabled}
-      onClick={onBook}
-    >
-      {isBooking ? (
-        <>
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Verwerken...
-        </>
-      ) : (
-        'Boeken'
-      )}
-    </button>
+    <>
+      <button
+        className={`mt-6 flex w-full transform items-center justify-center gap-2 rounded-xl py-4 text-xl font-bold text-white shadow-lg transition-all active:scale-[0.99] ${
+          isDisabled ? 'cursor-not-allowed opacity-50' : ''
+        }`}
+        style={{ backgroundColor: buttonColor || '#000' }}
+        disabled={isDisabled}
+        onClick={onBook}
+      >
+        {isBooking ? (
+          <>
+            <Loader2 className="h-5 w-5 animate-spin" />
+            Verwerken...
+          </>
+        ) : (
+          bookButtonLabel(confirmationRequired)
+        )}
+      </button>
+      <TermsHint termsAccepted={termsAccepted} />
+    </>
   );
 }
 
@@ -187,33 +201,32 @@ function CreditCardLogos() {
   );
 }
 
-export function isIdealEnabled(providers: PaymentProviders): boolean {
-  return !!(providers.ideal || providers.IDEAL || providers.ideal_payment);
-}
-
-export function isBancontactEnabled(providers: PaymentProviders): boolean {
-  return !!(providers.bancontact || providers.Bancontact || providers.bancontact_payment);
-}
-
-export function isCreditCardEnabled(providers: PaymentProviders): boolean {
-  return !!(
-    providers.credit_card ||
-    providers.credit_debit ||
-    providers['credit-/debetkaarten_(eer)'] ||
-    providers.creditcard ||
-    providers.credit__debetkaarten__eer_
-  );
-}
-
-export function isCashEnabled(providers: PaymentProviders): boolean {
-  return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
-}
-
 interface PaymentMethodsListProps {
   paymentProviders: PaymentProviders;
   paymentProvider: string;
   onSelect: (value: string) => void;
   buttonColor?: string | null;
+}
+
+function OnlinePaymentOption({
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  return (
+    <PaymentOption
+      value="online"
+      label="Online betalen"
+      logoSrc=""
+      logoAlt=""
+      logoWidth={0}
+      logoHeight={0}
+      isSelected={paymentProvider === 'online'}
+      onSelect={onSelect}
+      buttonColor={buttonColor}
+      extraLogos={<></>}
+    />
+  );
 }
 
 function IdealPaymentOption({
@@ -297,14 +310,24 @@ function CashPaymentOption({
   );
 }
 
-function PaymentMethodsList({
+export function PaymentMethodsList({
   paymentProviders,
   paymentProvider,
   onSelect,
   buttonColor,
 }: PaymentMethodsListProps) {
+  if (!hasOfferedPaymentMethod(paymentProviders)) {
+    return <OnlinePaymentUnavailableNotice />;
+  }
   return (
     <div className="space-y-4">
+      {isOnlineEnabled(paymentProviders) && (
+        <OnlinePaymentOption
+          paymentProvider={paymentProvider}
+          onSelect={onSelect}
+          buttonColor={buttonColor}
+        />
+      )}
       {isIdealEnabled(paymentProviders) && (
         <IdealPaymentOption
           paymentProvider={paymentProvider}
@@ -375,6 +398,9 @@ interface BookingConfirmationPanelProps {
   paymentProvider: string;
   isBooking: boolean;
   onBook: () => void;
+  bookingError?: string | null;
+  onDismissBookingError?: () => void;
+  confirmationRequired?: boolean;
   buttonColor?: string | null;
   validationErrorTerms?: string;
 }
@@ -385,6 +411,9 @@ function BookingConfirmationPanel({
   paymentProvider,
   isBooking,
   onBook,
+  bookingError,
+  onDismissBookingError,
+  confirmationRequired,
   buttonColor,
   validationErrorTerms,
 }: BookingConfirmationPanelProps) {
@@ -402,8 +431,18 @@ function BookingConfirmationPanel({
         isBooking={isBooking}
         onBook={onBook}
         buttonColor={buttonColor}
+        confirmationRequired={confirmationRequired}
       />
       {validationErrorTerms && <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>}
+      {bookingError && onDismissBookingError && (
+        <BookingErrorAlert
+          className="mt-4"
+          message={bookingError}
+          onRetry={onBook}
+          onDismiss={onDismissBookingError}
+          retryLabel={confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
+        />
+      )}
     </div>
   );
 }
@@ -416,6 +455,9 @@ export default function PaymentSection({
   setTermsAccepted,
   isBooking,
   onBook,
+  bookingError,
+  onDismissBookingError,
+  confirmationRequired,
   validationErrorTerms,
   buttonColor,
   trackEvent,
@@ -440,6 +482,9 @@ export default function PaymentSection({
           paymentProvider={paymentProvider}
           isBooking={isBooking}
           onBook={onBook}
+          bookingError={bookingError}
+          onDismissBookingError={onDismissBookingError}
+          confirmationRequired={confirmationRequired}
           buttonColor={buttonColor}
           validationErrorTerms={validationErrorTerms}
         />

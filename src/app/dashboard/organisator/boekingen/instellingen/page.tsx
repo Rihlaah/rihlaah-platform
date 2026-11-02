@@ -5,13 +5,15 @@ import Image from 'next/image';
 
 import DOMPurify from 'dompurify';
 
+import { resolveCurrentLogoUrl } from '@/lib/helpers/branding-logo';
 import {
   normalizePersonType,
   parsePersonsConfig,
   validatePersonType,
 } from '@/lib/types/person-type';
-import { CHECKOUT_TEMPLATE_OPTIONS, checkoutTemplateLabel } from '@/lib/utils/checkout-templates';
+import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
+import ScrollRegion from '@/components/dashboard/ScrollRegion';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -91,7 +93,6 @@ interface OrganizationBookingSettings {
   longinfo_default?: string | null;
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
-  checkout_template?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -122,7 +123,11 @@ const ARRAY_KEYS_NEEDING_ID_STRIP: (keyof OrganizationBookingSettings)[] = [
   'faq_default',
 ];
 
-function buildPayload(
+// Card #576: an admin sets these on the admin portal. The GET still returns
+// them with the rest of the row, so an organizer save drops them explicitly.
+const ADMIN_ONLY_SETTING_KEYS = new Set(['checkout_template', 'favicon_url']);
+
+export function buildPayload(
   editFormData: OrganizationBookingSettings,
 ): Partial<OrganizationBookingSettings> {
   const payload: Partial<OrganizationBookingSettings> = {};
@@ -130,7 +135,7 @@ function buildPayload(
   for (const rawKey of Object.keys(editFormData)) {
     const key = rawKey as keyof OrganizationBookingSettings;
     const value = editFormData[key];
-    if (value === undefined) {
+    if (value === undefined || ADMIN_ONLY_SETTING_KEYS.has(rawKey)) {
       continue;
     }
     if (ARRAY_KEYS_NEEDING_ID_STRIP.includes(key) && Array.isArray(value)) {
@@ -397,7 +402,7 @@ function SectionHeader({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
+            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-700 transition-colors hover:bg-yellow-50"
           >
             Annuleer
           </button>
@@ -458,7 +463,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Personen">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -494,7 +499,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -521,7 +526,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
     });
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Personen">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -552,7 +557,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -587,7 +592,7 @@ function RoomsEditTable({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Standaard kamerteksten">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -690,7 +695,7 @@ function RoomsEditTable({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -709,7 +714,7 @@ interface RoomsReadTableProps {
 
 function RoomsReadTable({ rooms }: RoomsReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Standaard kamerteksten">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -752,7 +757,7 @@ function RoomsReadTable({ rooms }: RoomsReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -895,7 +900,7 @@ function ExtrasEditTable({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Extra's">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -935,7 +940,7 @@ function ExtrasEditTable({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -954,7 +959,7 @@ interface ExtrasReadTableProps {
 
 function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Extra's">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -1001,7 +1006,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -1028,7 +1033,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Veelgestelde vragen">
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -1086,7 +1091,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <button
         type="button"
         onClick={onAdd}
@@ -1105,7 +1110,7 @@ interface FaqReadTableProps {
 
 function FaqReadTable({ faqs }: FaqReadTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Veelgestelde vragen">
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
@@ -1132,7 +1137,7 @@ function FaqReadTable({ faqs }: FaqReadTableProps) {
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -1215,6 +1220,7 @@ interface BrandingSectionProps extends SectionProps {
   uploadingHeaderImage: boolean;
   currentLogoUrl: string | null | undefined;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onLogoRemove: () => void;
 }
 
 function BrandingSection({
@@ -1229,6 +1235,7 @@ function BrandingSection({
   uploadingLogo,
   currentLogoUrl,
   onLogoUpload,
+  onLogoRemove,
 }: BrandingSectionProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
@@ -1248,6 +1255,7 @@ function BrandingSection({
           currentLogoUrl={currentLogoUrl}
           uploadingLogo={uploadingLogo}
           onLogoUpload={onLogoUpload}
+          onLogoRemove={onLogoRemove}
         />
         <BrandingColorField
           label="Header en footer"
@@ -1352,6 +1360,7 @@ interface BrandingLogoFieldProps {
   currentLogoUrl: string | null | undefined;
   uploadingLogo: boolean;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onLogoRemove: () => void;
 }
 
 function BrandingLogoField({
@@ -1360,6 +1369,7 @@ function BrandingLogoField({
   currentLogoUrl,
   uploadingLogo,
   onLogoUpload,
+  onLogoRemove,
 }: BrandingLogoFieldProps) {
   return (
     <div>
@@ -1394,6 +1404,15 @@ function BrandingLogoField({
               uploadLabel="Logo uploaden"
             />
           </div>
+          {currentLogoUrl ? (
+            <button
+              type="button"
+              onClick={onLogoRemove}
+              className="ml-2 rounded border border-red-300 bg-white px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+            >
+              Logo verwijderen
+            </button>
+          ) : null}
           {currentLogoUrl ? (
             <p className="text-xs text-gray-500">
               Klik op &quot;Logo vervangen&quot; om een nieuw logo te uploaden
@@ -1823,10 +1842,15 @@ export default function BoekingenInstellingenPage() {
     if (!organizationId) {
       return;
     }
+    setSuccess(null);
+    const depositError = validateDepositPercentage(editFormData.deposit_percentage_default);
+    if (depositError) {
+      setPageError(depositError);
+      return;
+    }
     try {
       setSaving(true);
       setPageError(null);
-      setSuccess(null);
       const payload = buildPayload(editFormData);
       await updateSettingsMutation.mutateAsync(payload);
       setEditingSection(null);
@@ -1916,6 +1940,10 @@ export default function BoekingenInstellingenPage() {
     } finally {
       setUploadingLogo(false);
     }
+  };
+
+  const handleLogoRemove = () => {
+    setEditFormData((prev) => ({ ...prev, branding_logo_url: null }));
   };
 
   const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -2082,7 +2110,7 @@ export default function BoekingenInstellingenPage() {
     return <LoadingSkeleton />;
   }
 
-  const currentLogoUrl = editFormData.branding_logo_url ?? settings?.branding_logo_url;
+  const currentLogoUrl = resolveCurrentLogoUrl(editFormData, settings);
   const currentHeaderImageUrl =
     editFormData.branding_header_image_url ?? settings?.branding_header_image_url;
 
@@ -2121,6 +2149,7 @@ export default function BoekingenInstellingenPage() {
               uploadingHeaderImage={uploadingHeaderImage}
               currentLogoUrl={currentLogoUrl}
               onLogoUpload={handleLogoUpload}
+              onLogoRemove={handleLogoRemove}
             />
             <ModalSection
               {...sharedSectionProps}
@@ -2128,7 +2157,6 @@ export default function BoekingenInstellingenPage() {
               currentHeaderImageUrl={currentHeaderImageUrl}
               onHeaderImageUpload={handleHeaderImageUpload}
             />
-            <CheckoutTemplateSection {...sharedSectionProps} />
             <PersonenSection {...sharedSectionProps} />
             <KamertekstenSection
               {...sharedSectionProps}
@@ -2156,52 +2184,6 @@ export default function BoekingenInstellingenPage() {
 }
 
 // ─── Remaining section components ─────────────────────────────────────────────
-
-function CheckoutTemplateSection({
-  settings,
-  editFormData,
-  editingSection,
-  saving,
-  onEdit,
-  onCancel,
-  onSave,
-  onInputChange,
-}: SectionProps) {
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
-      <SectionHeader
-        title="Checkout-template"
-        sectionKey="checkout-template"
-        editingSection={editingSection}
-        saving={saving}
-        onEdit={onEdit}
-        onCancel={onCancel}
-        onSave={onSave}
-      />
-      <p className="mb-4 text-sm text-gray-500">
-        Bepaalt hoe de publieke boekingspagina eruitziet: de standaard checkout of een op maat
-        gemaakte template voor jouw organisatie.
-      </p>
-      {editingSection === 'checkout-template' ? (
-        <select
-          value={editFormData.checkout_template ?? 'basic'}
-          onChange={(e) => onInputChange('checkout_template', e.target.value)}
-          className="w-72 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
-        >
-          {CHECKOUT_TEMPLATE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <p className="font-bold text-gray-800">
-          {checkoutTemplateLabel(settings?.checkout_template)}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function PersonenSection({
   settings,

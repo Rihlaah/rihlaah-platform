@@ -52,6 +52,8 @@ interface FlightSegment {
   flight_number: string | null;
   airline: string | null;
   departure_time: string;
+  /** Own departure date (YYYY-MM-DD); missing only on rows from before #542. */
+  departure_date?: string | null;
   departure_airport: string | null;
   arrival_airport: string | null;
 }
@@ -99,12 +101,15 @@ function determineActivityType(name: string, description: string): string {
   return 'Actie';
 }
 
+const GENERATED_ACTIVITY_RESPONSE_TYPE = 'confirm_presence';
+
 function buildActivityWithType(
-  activityData: Omit<ActivityData, 'activity_type' | 'is_manual'>,
+  activityData: Omit<ActivityData, 'activity_type' | 'is_manual' | 'response_type'>,
 ): ActivityData {
   return {
     ...activityData,
     activity_type: determineActivityType(activityData.name, activityData.description),
+    response_type: GENERATED_ACTIVITY_RESPONSE_TYPE,
     is_manual: false,
   };
 }
@@ -139,6 +144,13 @@ function buildTerugvluchtName(
   return `Vlucht naar ${arrivalCity}`;
 }
 
+// Each segment departs on its own date, so a connection after midnight lands
+// on the next day. The trip start/end date is only a safety net.
+function segmentDepartureDate(segment: FlightSegment, fallbackDate: dayjs.Dayjs): string {
+  const date = segment.departure_date ? dayjs(segment.departure_date) : fallbackDate;
+  return date.format('YYYY-MM-DD');
+}
+
 function generateHeenvluchtActivities(
   tripId: string,
   segments: FlightSegment[],
@@ -147,7 +159,7 @@ function generateHeenvluchtActivities(
   return segments.map((segment, index) =>
     buildActivityWithType({
       trip_id: tripId,
-      date: startDate.format('YYYY-MM-DD'),
+      date: segmentDepartureDate(segment, startDate),
       time: segment.departure_time,
       name: buildHeenvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),
@@ -164,7 +176,7 @@ function generateTerugvluchtActivities(
   return segments.map((segment, index) =>
     buildActivityWithType({
       trip_id: tripId,
-      date: endDate.format('YYYY-MM-DD'),
+      date: segmentDepartureDate(segment, endDate),
       time: segment.departure_time,
       name: buildTerugvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),

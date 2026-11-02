@@ -160,8 +160,9 @@ describe('resolveSuccessCopyVariant', () => {
     expect(resolveSuccessCopyVariant(['organizer'])).toBe('dashboard');
   });
 
-  it('returns dashboard for an admin', () => {
-    expect(resolveSuccessCopyVariant(['admin'])).toBe('dashboard');
+  // Card #281: admins pick an organization first, so never promise a dashboard.
+  it.each([[['admin']], [['admin', 'organizer']]])('returns neutral for a %j account', (roles) => {
+    expect(resolveSuccessCopyVariant(roles)).toBe('neutral');
   });
 
   it('returns app for a guide', () => {

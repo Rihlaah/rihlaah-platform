@@ -1,11 +1,14 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
+import { withFunctionRegion } from '@/lib/supabase/function-region';
+import { readBackendErrorMessage } from '@/lib/utils/backend-error-message';
+import { isUuid } from '@/lib/utils/uuid';
 
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 import type { QueryClient } from '@tanstack/react-query';
@@ -13,6 +16,7 @@ import type { QueryClient } from '@tanstack/react-query';
 interface BookingListItem {
   id: string;
   booking_number: string;
+  external_reference?: string | null;
   booking_status: string;
   payment_status: string;
   created_at: string;
@@ -23,7 +27,16 @@ interface BookingListItem {
 }
 
 interface OrganizerBookingsListResponse {
+  bookings?: BookingListItem[];
+  // Absent on a backend that predates server-side pagination.
+  total?: number;
+  limit?: number;
+  offset?: number;
+}
+
+export interface BookingsPage {
   bookings: BookingListItem[];
+  total: number;
 }
 
 interface OrganizerBookingDetailResponse {
@@ -62,6 +75,11 @@ interface BookingsListOptions {
   organizationId: string | undefined;
   search: string;
   tripId: string;
+  bookingStatus?: string;
+  paymentStatus?: string;
+  /** Zero-based page index. */
+  page: number;
+  pageSize: number;
 }
 
 interface BookingNotePayload {
@@ -110,19 +128,35 @@ function authHeaders(accessToken: string): Record<string, string> {
 
 // --- Read helpers (copied verbatim from the boekingen pages) ---
 
-function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: string }): string {
+export function buildBookingsListUrl(params: BookingsListOptions & { baseUrl: string }): string {
   const searchParams = new URLSearchParams();
   searchParams.append('organization_id', params.organizationId!);
   if (params.search.trim()) {
     searchParams.append('search', params.search.trim());
   }
-  if (params.tripId && params.tripId !== 'all') {
+  if (isUuid(params.tripId)) {
     searchParams.append('trip_id', params.tripId);
   }
-  return `${params.baseUrl}/functions/v1/organizer-bookings-list?${searchParams.toString()}`;
+  if (params.bookingStatus) {
+    searchParams.append('booking_status', params.bookingStatus);
+  }
+  if (params.paymentStatus) {
+    searchParams.append('payment_status', params.paymentStatus);
+  }
+  searchParams.append('limit', String(params.pageSize));
+  searchParams.append('offset', String(params.page * params.pageSize));
+  return withFunctionRegion(
+    `${params.baseUrl}/functions/v1/organizer-bookings-list?${searchParams.toString()}`,
+  );
 }
 
-async function fetchBookingsList(options: BookingsListOptions): Promise<BookingListItem[]> {
+/** Older backends return all rows without `total`; fall back to the row count. */
+export function normalizeBookingsPage(data: OrganizerBookingsListResponse): BookingsPage {
+  const bookings = data.bookings ?? [];
+  return { bookings, total: data.total ?? bookings.length };
+}
+
+async function fetchBookingsList(options: BookingsListOptions): Promise<BookingsPage> {
   const accessToken = await fetchAccessToken();
   const url = buildBookingsListUrl({ ...options, baseUrl: buildSupabaseBaseUrl() });
   const response = await fetch(url, {
@@ -130,21 +164,39 @@ async function fetchBookingsList(options: BookingsListOptions): Promise<BookingL
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    throw new Error('Boekingen laden mislukt');
   }
-  const data = (await response.json()) as OrganizerBookingsListResponse;
-  return data.bookings ?? [];
+  return normalizeBookingsPage((await response.json()) as OrganizerBookingsListResponse);
 }
 
+/** The booking id is malformed, unknown, or belongs to another organization. */
+export class BookingNotFoundError extends Error {
+  constructor() {
+    super('Boeking niet gevonden');
+    this.name = 'BookingNotFoundError';
+  }
+}
+
+const NOT_FOUND_STATUSES = new Set([400, 404]);
+
 async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
+  if (!isUuid(bookingId)) {
+    throw new BookingNotFoundError();
+  }
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(`${baseUrl}/functions/v1/organizer-booking-detail/${bookingId}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-  });
+  const response = await fetch(
+    withFunctionRegion(`${baseUrl}/functions/v1/organizer-booking-detail/${bookingId}`),
+    {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    },
+  );
+  if (NOT_FOUND_STATUSES.has(response.status)) {
+    throw new BookingNotFoundError();
+  }
   if (!response.ok) {
-    throw new Error('Failed to load booking details');
+    throw new Error('Boekingsgegevens laden mislukt');
   }
   return (await response.json()) as OrganizerBookingDetailResponse;
 }
@@ -163,15 +215,20 @@ async function fetchBookingInvoices(bookingId: string): Promise<BookingInvoice[]
 
 // --- Query hooks ---
 
-/** Organizer bookings list via the edge function (volatile — also written server-side). */
+/** One server-paginated page of the organizer bookings list (volatile — also written server-side). */
 export function useBookings(options: BookingsListOptions) {
   return useQuery({
     queryKey: queryKeys.bookings.list(options.organizationId ?? '', {
       search: options.search,
       tripId: options.tripId,
+      bookingStatus: options.bookingStatus ?? '',
+      paymentStatus: options.paymentStatus ?? '',
+      page: options.page,
+      pageSize: options.pageSize,
     }),
     queryFn: () => fetchBookingsList(options),
     enabled: Boolean(options.organizationId),
+    placeholderData: keepPreviousData,
     staleTime: staleTimes.volatile,
     refetchOnMount: 'always',
   });
@@ -183,6 +240,7 @@ export function useBooking(bookingId: string | undefined) {
     queryKey: queryKeys.bookings.detail(bookingId ?? ''),
     queryFn: () => fetchBookingDetail(bookingId!),
     enabled: Boolean(bookingId),
+    retry: (failureCount, error) => !(error instanceof BookingNotFoundError) && failureCount < 3,
     staleTime: staleTimes.volatile,
     refetchOnMount: 'always',
   });
@@ -218,19 +276,22 @@ interface CancelBookingVars {
 async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_link?: string }> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(`${baseUrl}/functions/v1/organizer-payment-create`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      booking_id: vars.bookingId,
-      amount: vars.amount,
-      description: vars.description,
-      provider: vars.provider,
-      payment_type: vars.paymentType,
-    }),
-  });
+  const response = await fetch(
+    withFunctionRegion(`${baseUrl}/functions/v1/organizer-payment-create`),
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        booking_id: vars.bookingId,
+        amount: vars.amount,
+        description: vars.description,
+        provider: vars.provider,
+        payment_type: vars.paymentType,
+      }),
+    },
+  );
   if (!response.ok) {
-    throw new Error('Fout bij het aanmaken van betaling');
+    throw new Error(await readBackendErrorMessage(response));
   }
   return (await response.json()) as { payment_link?: string };
 }
@@ -238,7 +299,7 @@ async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_
 async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(`${baseUrl}/functions/v1/cancel-booking`, {
+  const response = await fetch(withFunctionRegion(`${baseUrl}/functions/v1/cancel-booking`), {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -248,7 +309,7 @@ async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
     }),
   });
   if (!response.ok) {
-    throw new Error('Failed to cancel booking');
+    throw new Error(await readBackendErrorMessage(response));
   }
   return response.json();
 }

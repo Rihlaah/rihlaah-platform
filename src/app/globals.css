@@ -17,6 +17,15 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Text colour tokens (card #317). The brand yellow (#F4B201 / yellow-400) is
+     only 1.6-1.8:1 on white and light grays, so brand-text, on-brand and
+     muted-text are WCAG AA picks for links, active nav, button text and small
+     gray text. Titles keep the brand yellow by product decision. */
+  --color-brand-text: #a65f00; /* links, active nav: 4.9:1, same as admin */
+  --color-on-brand: var(--color-gray-900); /* text on a yellow-400 button: 11:1 */
+  --color-title: #f4b201; /* page and modal titles: the brand yellow on purpose (matches production); 1.8:1, below AA */
+  --color-muted-text: var(--color-gray-600); /* small gray text: 6.9:1 */
 }
 
 @media (prefers-color-scheme: dark) {

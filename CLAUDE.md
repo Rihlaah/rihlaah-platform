@@ -6,7 +6,7 @@ American-English column/type names in the DB (`organization`, `pilgrim`,
 
 ## Tech Stack
 
-- **Next.js 15.5.18** (App Router, Turbopack) | React 19.1 | TypeScript 5
+- **Next.js 16.4.3** (App Router, Turbopack) | React 19.1 | TypeScript 5
 - **Tailwind CSS 4** | shadcn/ui (in `src/components/ui/`)
 - **Supabase** (auth, DB, storage) via `@supabase/ssr` 0.7 and
   `@supabase/auth-helpers-nextjs` 0.10
@@ -25,10 +25,9 @@ src/
   app/                     # Next.js App Router
     (auth)/                # login, signup, forgot/reset password
     (public)/              # booking flow, payment pages
-    api/                   # 20+ route groups: booking/, auth/, admin/,
-                           # cron/, internal/, organizer/, webhooks/, ...
-    dashboard/admin/       # admin panel
-    dashboard/organisator/ # organizer panel
+    api/                   # 20+ route groups: booking/, auth/, cron/,
+                           # internal/, organizer/, webhooks/, ...
+    dashboard/organisator/ # organizer panel (admin lives in rihlaah-admin)
   components/              # ui/ (shadcn), booking/, dashboard/, ...
   emails/                  # React Email templates
   hooks/                   # React hooks
@@ -80,7 +79,6 @@ on the ambient env the workflow injects.
 | `pnpm test:coverage` / `pnpm test:ci` | Coverage + threshold gate                          |
 | `pnpm test:e2e`                       | Playwright (full)                                  |
 | `pnpm test:smoke`                     | Playwright smoke                                   |
-| `pnpm test:security`                  | Playwright security profile                        |
 | `pnpm test:perf`                      | k6 load (`tests/perf/scripts/load.js`)             |
 | `pnpm test:lhci`                      | Lighthouse CI                                      |
 
@@ -107,16 +105,48 @@ Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`,
 `NEXT_PUBLIC_SITE_URL`.
 
+Optional: `NEXT_PUBLIC_ADMIN_URL` — the admin app (rihlaah-admin) host for
+this environment. The login page links to it when an admin account is turned
+away; without it the link is hidden. `next.config.ts` also redirects old
+`/dashboard/admin/*` bookmarks (307) to `${NEXT_PUBLIC_ADMIN_URL}/dashboard`,
+or to `/dashboard` when it is unset at build time — it is read at build time,
+so changing it needs a redeploy.
+
 Never use a fallback for a secret (`process.env.X || 'default'`). Throw if
 missing. Public `NEXT_PUBLIC_*` may have fallbacks.
 
+## Platform Access Policy
+
+`resolvePlatformAccess` in `src/lib/auth/platform-access.ts` is the single
+rule for who may use the platform. Since card #281 an account holding
+`admin` — also `admin` + `organizer` — is allowed only through an
+`admin_org_sessions` grant: it picks one organization at
+`/select-organization` and then acts as that org's organizer. Without a grant
+the middleware lets it reach only the picker and `/api/admin-org-session*`.
+The grant is read with the caller's own session client
+(`current_acting_org_id`), never the service-role client:
+`src/lib/auth/acting-context.ts` resolves it for the shared guards
+(`trip-auth-guard.ts`, both `organizer-auth.ts`) and
+`src/lib/auth/organizer-caller.ts` for services that resolve the caller's own
+`users` row. `canActAsOrganizer` still grants nothing to `admin`; an admin
+row never becomes an organizer outside the grant path.
+
 ## CI / Deployment
 
-- `.github/workflows/ci-pr.yml` runs on PRs: gitleaks + TruffleHog → lint →
-  format-check → type-check → folder-structure → Vitest with coverage →
-  Playwright E2E → build.
-- `ci-develop.yml`, `ci-main.yml`, `ci-staging.yml` extend that for branch
-  pushes (including cross-org security tests with the real Supabase dev env).
+- `.github/workflows/ci-pr.yml` runs on PRs, all jobs in parallel: quality
+  (lint, format-check, type-check, folder-structure), Vitest with coverage +
+  room-matcher MCDC, gitleaks + TruffleHog, a diff-aware Semgrep scan
+  (`--baseline-commit` = merge base), and osv-scanner.
+- Vitest runs two projects: `dom` (jsdom: `*.test.tsx` + `tests/ui/**`) and
+  `node` (every other `.ts` test). A `.ts` test that needs a DOM starts with
+  `// @vitest-environment jsdom`.
+- `ci-develop.yml`, `ci-main.yml`, `ci-staging.yml` run on branch pushes: a
+  full-repo Semgrep scan, E2E, smoke, DAST. The cross-org security suite moved
+  to `rihlaah-qa` as use cases; run it from there, not from this repo.
+- `qa-signoff.yml` (check `QA sign-off`) runs on PRs to `main`: it needs the
+  ticked `All QA use cases passed` box plus a screenshot or the rihlaah-qa
+  `QA use-case run` summary showing `failed: 0`. Use the
+  `?template=promotion.md` PR template for staging → main promotions.
 - Cron workflows: `cron-check-abandoned-bookings.yml`, `daily-system-checks.yml`,
   `trigger-reminders.yml`, `update-pilgrim-status-cronjob.yml`.
 - Deploy: Vercel.

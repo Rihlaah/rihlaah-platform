@@ -1,10 +1,10 @@
 import {
+  assertValidUploadFile,
   buildFileName,
   cleanupOldFile,
   FIVE_MB,
   IMAGE_TYPES,
   uploadFileToStorage,
-  validateUploadFile,
 } from '@/lib/services/upload/file-upload-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -78,10 +78,7 @@ async function cleanupStorageOnError(filePath: string): Promise<void> {
 export async function uploadOrganizationLogo(params: OrgLogoUploadParams): Promise<UploadResult> {
   const { organizationId, file } = params;
 
-  const validationError = validateUploadFile(file, ORG_IMAGE_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, ORG_IMAGE_VALIDATION);
 
   const existingLogoUrl = await fetchOrgLogoUrl(organizationId);
   if (existingLogoUrl) {
@@ -109,10 +106,7 @@ export async function uploadOrganizationHeaderImage(
 ): Promise<UploadResult> {
   const { organizationId, file } = params;
 
-  const validationError = validateUploadFile(file, ORG_IMAGE_VALIDATION);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  await assertValidUploadFile(file, ORG_IMAGE_VALIDATION);
 
   const existingHeaderUrl = await fetchOrgHeaderImageUrl(organizationId);
   if (existingHeaderUrl) {

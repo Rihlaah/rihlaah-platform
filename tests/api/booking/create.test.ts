@@ -2,7 +2,15 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const LOADTEST_BYPASS_KEY = 'super-secret-loadtest-key';
+const LOADTEST_RAPID_CALL_COUNT = 25;
+
 const createBookingMock = vi.fn();
+const supersedeOpenBookingsMock = vi.fn();
+
+vi.mock('@/lib/services/booking/open-booking-guard', () => ({
+  supersedeOpenBookingsForEmail: supersedeOpenBookingsMock,
+}));
 
 vi.mock('@/lib/services/booking/booking-create-service', () => ({
   createBooking: createBookingMock,
@@ -57,11 +65,14 @@ function uniqueIp(): string {
 }
 
 beforeEach(() => {
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-secret');
   createBookingMock.mockReset();
+  supersedeOpenBookingsMock.mockReset();
 });
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
 });
 
 async function callRoute(body: unknown, headers: Record<string, string> = {}) {
@@ -94,6 +105,71 @@ describe('POST /api/booking/create', () => {
     expect(body.booking.payment_status).toBe('unpaid');
   });
 
+  // Card #396: a cash booking has no payment session, so its success page is
+  // opened with a signed cookie issued here.
+  it('sets the signed booking result cookie for the created booking', async () => {
+    createBookingMock.mockResolvedValue({
+      success: true,
+      booking: { id: 'bk-1', booking_number: 'BK-0001' },
+    });
+    const { buildBookingResultCookieValue } =
+      await import('@/lib/services/booking/booking-result-cookie');
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.cookies.get('booking_result_proof')?.value).toBe(
+      buildBookingResultCookieValue('bk-1'),
+    );
+  });
+
+  // Card #400: a second open booking for the same e-mail and trip is refused.
+  // Since card #297 createBooking supersedes/refuses it itself (after its
+  // own checks); the route answers the conflict with its Dutch message.
+  it('returns 409 with the Dutch message when a booking is already open', async () => {
+    const { BookingConflictError } = await import('@/lib/services/booking/booking-errors');
+    createBookingMock.mockRejectedValue(
+      new BookingConflictError('Er staat al een boeking open voor dit e-mailadres en deze reis.'),
+    );
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      code: 'CONFLICT',
+      error: 'Er staat al een boeking open voor dit e-mailadres en deze reis.',
+    });
+    expect(supersedeOpenBookingsMock).not.toHaveBeenCalled();
+  });
+
+  it('forwards expected_total_cents and currency to the service and drops a client discount amount', async () => {
+    createBookingMock.mockResolvedValue({ success: true, booking: { id: 'bk-1' } });
+
+    await callRoute(
+      { ...validBody, expected_total_cents: 250000, currency: 'eur', discount_amount: 2500 },
+      { 'x-forwarded-for': uniqueIp() },
+    );
+
+    const params = createBookingMock.mock.calls[0][0];
+    expect(params).toMatchObject({ expected_total_cents: 250000, currency: 'eur' });
+    expect(params).not.toHaveProperty('discount_amount');
+  });
+
+  it('answers a refusal with its code, Dutch text and new total', async () => {
+    const { BookingRefusalError } = await import('@/lib/services/booking/booking-errors');
+    createBookingMock.mockRejectedValue(
+      new BookingRefusalError('PRICE_CHANGED', { new_total_cents: 260000 }),
+    );
+
+    const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      code: 'PRICE_CHANGED',
+      error: 'De prijs van deze reis is gewijzigd. Controleer uw boeking en bevestig opnieuw.',
+      new_total_cents: 260000,
+    });
+  });
+
   it('returns 400 without calling createBooking when room_selection is empty', async () => {
     const res = await callRoute(
       { ...validBody, room_selection: [] },
@@ -101,6 +177,7 @@ describe('POST /api/booking/create', () => {
     );
 
     expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe('VALIDATION_FAILED');
     expect(createBookingMock).not.toHaveBeenCalled();
   });
 
@@ -111,5 +188,32 @@ describe('POST /api/booking/create', () => {
     const res = await callRoute(validBody, { 'x-forwarded-for': uniqueIp() });
 
     expect(res.status).toBe(500);
+  });
+
+  // Trello #268: the staging load-test harness sends every request from one
+  // IP, so the per-IP rate limiter must never 429 a tagged load-test request.
+  it('never returns 429 across rapid calls from one IP when the load-test bypass header is set', async () => {
+    vi.stubEnv('LOADTEST_BYPASS_KEY', LOADTEST_BYPASS_KEY);
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    createBookingMock.mockResolvedValue({
+      success: true,
+      booking: {
+        id: 'bk-1',
+        booking_number: 'BK-0001',
+        created_at: '2026-01-01T00:00:00.000Z',
+        payment_status: 'unpaid',
+        booking_status: 'pending',
+        version: 1,
+      },
+    });
+
+    const sameIp = uniqueIp();
+    for (let i = 0; i < LOADTEST_RAPID_CALL_COUNT; i++) {
+      const res = await callRoute(validBody, {
+        'x-forwarded-for': sameIp,
+        'x-loadtest-key': LOADTEST_BYPASS_KEY,
+      });
+      expect(res.status).not.toBe(429);
+    }
   });
 });

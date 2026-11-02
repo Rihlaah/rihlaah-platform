@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const SUPABASE_URL = 'https://project.supabase.co';
 const ALERT_INGEST_SECRET = 'test-alert-secret';
-const ALERT_TIMEOUT_MS = 3000;
+const ALERT_TIMEOUT_MS = 10_000;
 
 async function importAlertModule() {
   return import('@/lib/monitoring/alert');
@@ -44,7 +44,7 @@ describe('sendAlert', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(`${SUPABASE_URL}/functions/v1/alert-ingest`);
+    expect(url).toBe(`${SUPABASE_URL}/functions/v1/alert-ingest?forceFunctionRegion=eu-central-1`);
     expect(init.method).toBe('POST');
     expect((init.headers as Record<string, string>)['x-alert-secret']).toBe(ALERT_INGEST_SECRET);
   });

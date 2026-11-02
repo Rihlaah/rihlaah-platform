@@ -67,6 +67,9 @@ function makeChain(table: string) {
     single() {
       return resolve('single');
     },
+    maybeSingle() {
+      return resolve('single');
+    },
     then(onFulfilled: (value: AdminResult) => unknown, onRejected?: (reason: unknown) => unknown) {
       return resolve('await').then(onFulfilled, onRejected);
     },
@@ -86,15 +89,18 @@ vi.mock('@/lib/repositories/subscription-repository', () => ({
   },
 }));
 
-const guardOrganizerOrAdminMock = vi.fn();
+const guardOrganizerMock = vi.fn();
 const isOrganizerFromDifferentOrgMock = vi.fn();
 vi.mock('@/lib/services/trip/trip-auth-guard', () => ({
-  guardOrganizerOrAdmin: (...args: unknown[]) => guardOrganizerOrAdminMock(...args),
+  guardOrganizer: (...args: unknown[]) => guardOrganizerMock(...args),
   isOrganizerFromDifferentOrg: (...args: unknown[]) => isOrganizerFromDifferentOrgMock(...args),
 }));
 
 const ORG_ID = '00000000-0000-0000-0000-0000000000aa';
-const TRIPS_COUNT = 'trips:select:await:true';
+// checkTripLimitForOrganization() fetches start_date/end_date rows (no
+// PostgREST count option) so it can count active trips by date instead of
+// by the persisted `status` column — see countNonArchivedTrips().
+const TRIPS_SELECT = 'trips:select:await:false';
 const TRIP_SETTINGS_SELECT = 'trip_settings:select:single:false';
 const TRIP_SETTINGS_INSERT = 'trip_settings:insert:single:false';
 const TRIPS_INSERT = 'trips:insert:single:false';
@@ -110,18 +116,18 @@ function baseFormData() {
     trip_code: 'UMR_INITIAL',
     day_count: 21,
     status: 'planned' as const,
-    start_date: '2026-09-01',
-    end_date: '2026-09-21',
+    start_date: '2099-09-01',
+    end_date: '2099-09-21',
   };
 }
 
 beforeEach(() => {
   calls.length = 0;
   responses = {
-    [TRIPS_COUNT]: () => ({ count: 0, error: null }),
+    [TRIPS_SELECT]: () => ({ data: [], error: null }),
   };
   getLimitsMock.mockReset().mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: -1 });
-  guardOrganizerOrAdminMock.mockReset().mockResolvedValue({
+  guardOrganizerMock.mockReset().mockResolvedValue({
     user: { authUserId: 'auth-1', dbUserId: 'user-1', role: ['organizer'], organizationId: ORG_ID },
     error: null,
     status: 200,
@@ -138,10 +144,10 @@ async function importService() {
 }
 
 describe('TC-TRIP-001: default trip_settings application', () => {
-  it('creates default trip_settings and applies them when none exist yet (PGRST116)', async () => {
+  it('creates default trip_settings and applies them when none exist yet (no row, no error)', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
       data: null,
-      error: { code: 'PGRST116', message: 'no rows' },
+      error: null,
     });
     responses[TRIP_SETTINGS_INSERT] = () => ({
       data: {
@@ -257,5 +263,207 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
 
     const tripInsertCalls = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
     expect(tripInsertCalls).toHaveLength(MAX_REISCODE_ATTEMPTS);
+  });
+});
+
+describe('TC-TRIP-LIMIT: active-trip count excludes archived trips by date', () => {
+  const FIXED_NOW = new Date('2026-06-06T12:00:00Z');
+  const TRIP_LIMIT = 3;
+  const ARCHIVED_TRIP_START_OFFSET_DAYS = -20;
+  const ARCHIVED_TRIP_END_OFFSET_DAYS = -10;
+
+  function daysFromNow(days: number): string {
+    const date = new Date(FIXED_NOW);
+    date.setDate(date.getDate() + days);
+    return date.toISOString().split('T')[0];
+  }
+
+  // calculateTripStatus() classifies this as 'on_trip': started yesterday,
+  // ends tomorrow — active regardless of what the DB `status` column says.
+  function activeTripRow() {
+    return { start_date: daysFromNow(-1), end_date: daysFromNow(1) };
+  }
+
+  // calculateTripStatus() classifies this as 'archived': it ended 10 days
+  // ago. The persisted `status` column may still say 'planned'/'on_trip'
+  // since nothing recalculates it once a trip's dates simply pass.
+  function archivedTripRow() {
+    return {
+      start_date: daysFromNow(ARCHIVED_TRIP_START_OFFSET_DAYS),
+      end_date: daysFromNow(ARCHIVED_TRIP_END_OFFSET_DAYS),
+    };
+  }
+
+  function mockOrganizationTrips(trips: { start_date: string; end_date: string }[]): void {
+    responses[TRIPS_SELECT] = () => ({ data: trips, error: null });
+  }
+
+  function mockSuccessfulTripSettingsAndInsert(): void {
+    responses[TRIP_SETTINGS_SELECT] = () => ({
+      data: {
+        max_group_size: DEFAULT_MAX_GROUP_SIZE,
+        notify_on_schedule_change: true,
+        show_schedule_days_before_departure: 7,
+        send_survey_days_after_trip: 1,
+        auto_deactivate_pilgrims_days_after_trip: 14,
+      },
+      error: null,
+    });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+  }
+
+  async function attemptCreateTrip() {
+    const { createTrip } = await importService();
+    return createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIXED_NOW);
+    getLimitsMock.mockResolvedValue({ maxOrganizers: -1, maxActieveReizen: TRIP_LIMIT });
+    mockSuccessfulTripSettingsAndInsert();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('allows 1 active + 2 archived trips under a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), archivedTripRow(), archivedTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toBeUndefined();
+    expect(result.trip).toBeDefined();
+  });
+
+  it('blocks at 3 active trips against a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), activeTripRow(), activeTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toEqual(
+      expect.objectContaining({ code: 'TRIP_LIMIT_REACHED', maxActieveReizen: TRIP_LIMIT }),
+    );
+    expect(result.trip).toBeUndefined();
+  });
+
+  it('allows 2 active + 1 archived trip under a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), activeTripRow(), archivedTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toBeUndefined();
+  });
+
+  it('blocks at 3 active + 1 archived trip against a limit of 3', async () => {
+    mockOrganizationTrips([activeTripRow(), activeTripRow(), activeTripRow(), archivedTripRow()]);
+
+    const result = await attemptCreateTrip();
+
+    expect(result.limitError).toEqual(
+      expect.objectContaining({ code: 'TRIP_LIMIT_REACHED', maxActieveReizen: TRIP_LIMIT }),
+    );
+  });
+});
+
+describe('trip creator columns (card #511)', () => {
+  const settingsRow = {
+    max_group_size: DEFAULT_MAX_GROUP_SIZE,
+    notify_on_schedule_change: true,
+    show_schedule_days_before_departure: 7,
+    send_survey_days_after_trip: 1,
+    auto_deactivate_pilgrims_days_after_trip: 14,
+  };
+
+  async function create() {
+    const { createTrip } = await importService();
+    return createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+  }
+
+  it('stores the session user and the act-as flag on the trip', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    guardOrganizerMock.mockResolvedValue({
+      user: {
+        authUserId: 'admin-auth-1',
+        dbUserId: 'admin-1',
+        role: ['organizer'],
+        organizationId: ORG_ID,
+        actingAsAdmin: true,
+      },
+      error: null,
+      status: 200,
+    });
+
+    await create();
+
+    const insert = calls.find((c) => c.table === 'trips' && c.op === 'insert');
+    expect(insert?.payload?.created_by_auth_user_id).toBe('admin-auth-1');
+    expect(insert?.payload?.created_on_behalf_by_admin).toBe(true);
+  });
+
+  it('resolves the caller in the organisation the trip is created for (UC-PLAT-004)', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+
+    await create();
+
+    expect(guardOrganizerMock).toHaveBeenCalledWith('Bearer test-token', ORG_ID);
+  });
+
+  it('flags a normal organizer trip as not created on behalf of an admin', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+
+    await create();
+
+    const insert = calls.find((c) => c.table === 'trips' && c.op === 'insert');
+    expect(insert?.payload?.created_by_auth_user_id).toBe('auth-1');
+    expect(insert?.payload?.created_on_behalf_by_admin).toBe(false);
+  });
+
+  it('inserts without the creator columns while the backend migration is missing', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settingsRow, error: null });
+    responses[TRIPS_INSERT] = (call) =>
+      'created_by_auth_user_id' in (call.payload ?? {})
+        ? {
+            data: null,
+            error: { message: "Could not find the 'created_by_auth_user_id' column of 'trips'" },
+          }
+        : { data: { id: 'trip-1', ...call.payload }, error: null };
+
+    const result = await create();
+
+    expect(result.trip?.id).toBe('trip-1');
+    const inserts = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
+    expect(inserts).toHaveLength(2);
+    expect(inserts[1]?.payload).not.toHaveProperty('created_by_auth_user_id');
+  });
+});
+
+// Card #562: a trip whose end date already passed would be archived (read-only)
+// from the start, so creating it is refused.
+describe('TC-TRIP-562: past end date', () => {
+  it('refuses a trip whose end date lies before today', async () => {
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: { ...baseFormData(), start_date: '2000-01-01', end_date: '2000-01-11' },
+    });
+
+    expect(result.validationError).toBe(
+      'De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.',
+    );
+    expect(calls.some((call) => call.table === 'trips' && call.op === 'insert')).toBe(false);
   });
 });

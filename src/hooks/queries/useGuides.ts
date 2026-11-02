@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { guideService, userService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 
 interface GuideTripRecord {
   trip_name: string;
@@ -189,8 +190,7 @@ async function uploadGuideDocument(params: GuideDocumentUpload): Promise<void> {
   }
   const response = await fetch('/api/upload/guide-document', { method: 'POST', body: formData });
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error ?? 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 }
 
@@ -203,8 +203,7 @@ async function overwriteGuideDocument(vars: OverwriteGuideDocumentVars): Promise
     body: formData,
   });
   if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error ?? 'Upload mislukt');
+    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
   }
 }
 
@@ -228,7 +227,7 @@ export function useUpdateGuide() {
   });
 }
 
-/** Delete a guide; also touches groups and admin users. */
+/** Delete a guide; also touches groups. */
 export function useDeleteGuide() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -237,7 +236,6 @@ export function useDeleteGuide() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.guides.root }),
         queryClient.invalidateQueries({ queryKey: queryKeys.groups.root }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.adminUsers.root }),
       ]),
   });
 }

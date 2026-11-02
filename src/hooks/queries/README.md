@@ -53,18 +53,15 @@ invalidate everything beneath them.
 | Pilgrim create/update                                    | `pilgrims.root` (detail + list)                                                          |
 | Pilgrim delete                                           | `pilgrims.root`, `rooms.root`, `trips.root`                                              |
 | Pilgrim documents/notes/relationships/status             | matching `pilgrims.*(id)` sub-key; status also `pilgrims.root`                           |
-| Guide create/update/delete/documents/photo               | `guides.root`; delete also `groups.root`, `adminUsers.root`                              |
-| Organization update                                      | `organizations.detail(orgId)`, `organizations.list()`, `session.root`                    |
-| Organization create/delete (admin)                       | `organizations.root`, `organizers.byOrganization(orgId)`, `subscriptions.root`           |
+| Guide create/update/delete/documents/photo               | `guides.root`; delete also `groups.root`                                                 |
+| Organization update                                      | `organizations.detail(orgId)`, `session.root`                                            |
 | Organizer create/update/delete                           | `organizers.byOrganization(orgId)`, `organizations.detail(orgId)`, `plans.limits(orgId)` |
-| Admin user update/delete                                 | `adminUsers.root`; role changes also `guides.root`, `organizers.root`                    |
-| Subscription create/update/cancel                        | `subscriptions.root`, `plans.limits`, `organizations.root` (status cascades)             |
-| Plan create/update/delete                                | `plans.root`, `subscriptions.root`                                                       |
 | Discount code create/update/delete                       | `discountCodes.list(org)`                                                                |
 | Alert / feedback resolve                                 | `alerts.root`, `feedback.root` (same `org_alerts` table)                                 |
-| Invoice status update                                    | `stats.adminFinance()`                                                                   |
-| Profile update / photo                                   | `session.root`, `adminUsers.detail(id)`                                                  |
+| Profile update / photo                                   | `session.root`                                                                           |
 | Org booking settings / branding upload                   | `settings.orgBooking(org)`                                                               |
+| Trip pilgrim visa status change (visa board)             | `visaBoard.root`, `alerts.root`, `pilgrimVisas.root`                                     |
+| Pilgrim visa save/delete                                 | `pilgrimVisas.root`, `visaBoard.root`                                                    |
 
 ## What invalidation cannot catch
 

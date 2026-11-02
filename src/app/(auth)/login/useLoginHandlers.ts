@@ -2,6 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { resolveSafeNextPath } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -31,11 +33,28 @@ function extractUserRoles(userRows: { role: string | string[] }[] | null): Set<s
   return rolesSet;
 }
 
-async function validateWebAccess(userId: string): Promise<{ allowed: boolean; error?: string }> {
+interface WebAccessResult {
+  allowed: boolean;
+  error?: string;
+  /** An admin has no org rows -- route it to the org picker, not the modals. */
+  isAdmin?: boolean;
+}
+
+async function validateWebAccess(userId: string): Promise<WebAccessResult> {
   const { data: userRows } = await supabase.from('users').select('role').eq('auth_user_id', userId);
   const roles = extractUserRoles(userRows);
 
-  if (!roles.has('admin') && !roles.has('organizer')) {
+  const platformAccess = resolvePlatformAccess([...roles]);
+  if (!platformAccess.allowed) {
+    await supabase.auth.signOut();
+    return { allowed: false };
+  }
+
+  if (roles.has('admin')) {
+    return { allowed: true, isAdmin: true };
+  }
+
+  if (!roles.has('organizer')) {
     await supabase.auth.signOut();
     return {
       allowed: false,
@@ -74,16 +93,14 @@ async function fetchUserForOrganization(
 function checkUserRoles(dbUserRole: string | string[]): {
   shouldShowRoleModal: boolean;
   roleToUse: string | undefined;
-  nonAdminRoles: string[];
+  webRoles: string[];
 } {
   const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
   const webRoles = filterWebAccessibleRoles(roles);
-  const nonAdminRoles = webRoles.filter((role) => role !== 'admin');
-  if (nonAdminRoles.length > 1) {
-    return { shouldShowRoleModal: true, roleToUse: undefined, nonAdminRoles };
+  if (webRoles.length > 1) {
+    return { shouldShowRoleModal: true, roleToUse: undefined, webRoles };
   }
-  const roleToUse = webRoles.includes('admin') ? 'admin' : nonAdminRoles[0];
-  return { shouldShowRoleModal: false, roleToUse, nonAdminRoles };
+  return { shouldShowRoleModal: false, roleToUse: webRoles[0], webRoles };
 }
 
 interface ResolveOrganizationOptions {
@@ -114,7 +131,7 @@ async function resolveUserForOrganization({
       ...prev,
       authUserId: userId,
       selectedOrganizationId: organizationId,
-      userRoles: roleCheck.nonAdminRoles,
+      userRoles: roleCheck.webRoles,
       showRoleModal: true,
       loading: false,
     }));
@@ -195,7 +212,7 @@ async function applyOrganizationSelection(options: ResolveOrganizationOptions) {
     setState((prev) => ({
       ...prev,
       selectedOrganizationId: organizationId,
-      userRoles: roleCheck.nonAdminRoles,
+      userRoles: roleCheck.webRoles,
       showRoleModal: true,
       loading: false,
     }));
@@ -213,6 +230,10 @@ export interface LoginHandlers {
   handleRoleClose: () => void;
 }
 
+function readPostLoginPath(): string {
+  return resolveSafeNextPath(new URLSearchParams(window.location.search).get('next'));
+}
+
 function useCompleteLogin(): CompleteLoginFn {
   const router = useRouter();
   return async (roleToUse?: string) => {
@@ -220,7 +241,7 @@ function useCompleteLogin(): CompleteLoginFn {
       setCurrentRole(roleToUse);
     }
     await updateLastLogin();
-    router.push('/dashboard');
+    router.push(readPostLoginPath());
   };
 }
 
@@ -280,6 +301,7 @@ function useModalHandlers(
 
 export function useLoginHandlers(state: LoginState, setState: StateUpdater): LoginHandlers {
   const completeLogin = useCompleteLogin();
+  const router = useRouter();
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -299,6 +321,10 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
       const accessResult = await validateWebAccess(data.user.id);
       if (!accessResult.allowed) {
         setState((prev) => ({ ...prev, error: accessResult.error || '' }));
+        return;
+      }
+      if (accessResult.isAdmin) {
+        router.push(ADMIN_ORG_PICKER_PATH);
         return;
       }
       setRlsOrganization();

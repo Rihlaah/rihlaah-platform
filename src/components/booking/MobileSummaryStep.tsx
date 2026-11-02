@@ -6,10 +6,17 @@ import Image from 'next/image';
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
+import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
+import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
+import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
+import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
+import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
+import TermsHint from '@/components/booking/TermsHint';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
 import type { EventType } from '@/hooks/useBookingAnalytics';
+import type { PriceConfirmation } from '@/lib/utils/booking-price-confirmation';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -48,6 +55,10 @@ export interface MobileSummaryStepProps {
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   isSubmitting: boolean;
+  submitError?: string | null;
+  setSubmitError?: (value: string | null) => void;
+  // Card #297 (#447/#478): set when the server answered a new total to confirm.
+  priceConfirmation?: PriceConfirmation | null;
   isFormValid: boolean;
   handleSubmit: (e: React.FormEvent) => void;
   setBookingStep: (step: 1 | 2) => void;
@@ -288,6 +299,12 @@ function isCashAvailable(providers: PaymentProviders): boolean {
 function buildPaymentMethods(providers: PaymentProviders): PaymentMethodConfig[] {
   return [
     {
+      value: 'online',
+      label: ONLINE_PAYMENT_LABEL,
+      isAvailable: !!providers.online,
+      icon: <></>,
+    },
+    {
       value: 'ideal',
       label: 'iDEAL',
       isAvailable: isIdealAvailable(providers),
@@ -327,25 +344,24 @@ function PaymentMethodSection({
   onSelectMethod: (method: string) => void;
   validationError?: string;
 }) {
-  const methods = buildPaymentMethods(paymentProviders);
+  const methods = buildPaymentMethods(paymentProviders).filter((method) => method.isAvailable);
 
   return (
     <div className="mx-4 mt-8 rounded-[32px] border border-gray-100 bg-white p-6 shadow-sm">
       <h3 className="mb-6 text-xl font-bold text-gray-900">Betaalmethode</h3>
+      {methods.length === 0 && <OnlinePaymentUnavailableNotice className="text-sm text-gray-700" />}
       <div className="space-y-4">
-        {methods
-          .filter((method) => method.isAvailable)
-          .map((method) => (
-            <PaymentRadioOption
-              key={method.value}
-              value={method.value}
-              label={method.label}
-              checked={paymentProvider === method.value}
-              onChange={() => onSelectMethod(method.value)}
-              buttonColor={buttonColor}
-              icon={method.icon}
-            />
-          ))}
+        {methods.map((method) => (
+          <PaymentRadioOption
+            key={method.value}
+            value={method.value}
+            label={method.label}
+            checked={paymentProvider === method.value}
+            onChange={() => onSelectMethod(method.value)}
+            buttonColor={buttonColor}
+            icon={method.icon}
+          />
+        ))}
       </div>
       {validationError && <p className="mt-2 text-xs text-red-500">{validationError}</p>}
     </div>
@@ -419,16 +435,22 @@ function TermsText() {
   );
 }
 
+function submitLabel(confirmationRequired: boolean | undefined): string {
+  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
+}
+
 function SubmitButton({
   isSubmitting,
   isFormValid,
   buttonColor,
   onClick,
+  confirmationRequired,
 }: {
   isSubmitting: boolean;
   isFormValid: boolean;
   buttonColor: string | null;
   onClick: (e: React.FormEvent) => void;
+  confirmationRequired?: boolean;
 }) {
   const isDisabled = isSubmitting || !isFormValid;
 
@@ -447,11 +469,43 @@ function SubmitButton({
             Bezig met verwerken...
           </>
         ) : (
-          'Boeken'
+          submitLabel(confirmationRequired)
         )}
       </button>
     </div>
   );
+}
+
+function SubmitErrorNotice({
+  submitError,
+  onRetry,
+  onDismiss,
+  confirmationRequired,
+}: {
+  submitError?: string | null;
+  onRetry: (e: React.FormEvent) => void;
+  onDismiss: () => void;
+  confirmationRequired?: boolean;
+}) {
+  if (!submitError) {
+    return null;
+  }
+  return (
+    <BookingErrorAlert
+      className="mx-4 mt-4"
+      message={submitError}
+      onRetry={() => onRetry({ preventDefault: () => {} } as React.FormEvent)}
+      onDismiss={onDismiss}
+      retryLabel={confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
+    />
+  );
+}
+
+function TermsError({ message }: { message?: string }) {
+  if (!message) {
+    return null;
+  }
+  return <p className="mt-2 px-1 text-xs font-medium text-red-500">{message}</p>;
 }
 
 function TermsAndSubmit({
@@ -463,6 +517,7 @@ function TermsAndSubmit({
   isFormValid,
   buttonColor,
   handleSubmit,
+  confirmationRequired,
 }: {
   termsAccepted: boolean;
   setTermsAccepted: (value: boolean) => void;
@@ -472,6 +527,7 @@ function TermsAndSubmit({
   isFormValid: boolean;
   buttonColor: string | null;
   handleSubmit: (e: React.FormEvent) => void;
+  confirmationRequired?: boolean;
 }) {
   const handleTermsChange = (checked: boolean) => {
     setTermsAccepted(checked);
@@ -488,17 +544,15 @@ function TermsAndSubmit({
         hasError={!!validationErrors.termsAccepted}
         onChange={handleTermsChange}
       />
-      {validationErrors.termsAccepted && (
-        <p className="mt-2 px-1 text-xs font-medium text-red-500">
-          {validationErrors.termsAccepted}
-        </p>
-      )}
+      <TermsError message={validationErrors.termsAccepted} />
       <SubmitButton
         isSubmitting={isSubmitting}
         isFormValid={isFormValid}
         buttonColor={buttonColor}
         onClick={handleSubmit}
+        confirmationRequired={confirmationRequired}
       />
+      <TermsHint termsAccepted={termsAccepted} />
     </div>
   );
 }
@@ -548,13 +602,16 @@ function createInputHandler(config: InputHandlerConfig) {
 // ---------------------------------------------------------------------------
 
 function getInputClassName(hasError: boolean): string {
-  return `w-full rounded-lg border-none p-3 text-sm focus:ring-1 ${hasError ? 'ring-2 ring-red-500' : ''}`;
+  return `w-full rounded-lg border-none p-3 text-sm text-gray-900 focus:ring-1 ${hasError ? 'ring-2 ring-red-500' : ''}`;
 }
 
 function getInputStyle(headerBackgroundColor: string, buttonColor?: string | null) {
   return buttonColor
-    ? { backgroundColor: headerBackgroundColor || '#F3F1EC', outlineColor: buttonColor }
-    : { backgroundColor: headerBackgroundColor || '#F3F1EC' };
+    ? {
+        backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC'),
+        outlineColor: buttonColor,
+      }
+    : { backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC') };
 }
 
 // ---------------------------------------------------------------------------
@@ -629,7 +686,7 @@ function CountryField({
         <label className="text-sm font-bold text-gray-700">Land</label>
         <div
           className={`relative w-full rounded-lg ${validationErrors.land ? 'ring-2 ring-red-500' : ''}`}
-          style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+          style={{ backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC') }}
         >
           <SearchableSelect
             options={COUNTRIES}
@@ -674,6 +731,13 @@ export default function MobileSummaryStep(props: MobileSummaryStepProps) {
         isFormValid={props.isFormValid}
         buttonColor={props.buttonColor}
         handleSubmit={props.handleSubmit}
+        confirmationRequired={Boolean(props.priceConfirmation)}
+      />
+      <SubmitErrorNotice
+        submitError={props.submitError}
+        onRetry={props.handleSubmit}
+        onDismiss={() => props.setSubmitError?.(null)}
+        confirmationRequired={Boolean(props.priceConfirmation)}
       />
     </>
   );

@@ -1,8 +1,9 @@
 import { revalidatePath } from 'next/cache';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { sendBrandedPaymentReminder } from '@/lib/email';
-import { hasRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -47,23 +48,18 @@ async function getAuthenticatedUser(): Promise<AuthorizedUser | null> {
     return null;
   }
 
-  const { data: dbUser } = await getSupabaseAdmin()
-    .from('users')
-    .select('organization_id, role')
-    .eq('auth_user_id', authUser.id)
-    .single();
-
-  return dbUser as AuthorizedUser | null;
+  const caller = await resolveOrganizerCaller(supabase, authUser.id);
+  if (!caller) {
+    return null;
+  }
+  return { organization_id: caller.organizationId, role: caller.roles };
 }
 
 function isAuthorizedForReminder(user: AuthorizedUser): boolean {
-  return hasRole(user.role, 'organizer') || hasRole(user.role, 'admin');
+  return canActAsOrganizer(user.role);
 }
 
 function canAccessBooking(user: AuthorizedUser, organizationId: string): boolean {
-  if (hasRole(user.role, 'admin')) {
-    return true;
-  }
   return user.organization_id === organizationId;
 }
 

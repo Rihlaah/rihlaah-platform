@@ -7,12 +7,16 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import {
   pilgrimService,
   roomAssignmentService,
   roomTypeCountsService,
   tripService,
 } from '@/lib/database';
+import { buildArchivedTripNameUpdate } from '@/lib/helpers/archived-trip-edits';
+import { isTripArchived } from '@/lib/helpers/trip-archive';
+import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import {
   calculateTripStatus,
   getTripStatusColor,
@@ -20,6 +24,7 @@ import {
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { withFunctionRegion } from '@/lib/supabase/function-region';
 import {
   normalizePersonType,
   parsePersonsConfig,
@@ -27,6 +32,8 @@ import {
 } from '@/lib/types/person-type';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
+import { formatDateNumeric, formatDateShortWeekday } from '@/lib/utils/date-time';
+import { arrivesNextDay } from '@/lib/utils/flight-dates';
 import {
   airlineOptions,
   airportLabel,
@@ -35,8 +42,12 @@ import {
   withPlaceholderOption,
 } from '@/lib/utils/flight-options';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
+import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
+import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
@@ -46,8 +57,12 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import OnlineBookableToggle, {
+  DEPARTED_TRIP_BOOKING_URL_NOTE,
+} from '@/components/organizer/OnlineBookableToggle';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
+import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
@@ -69,6 +84,7 @@ import {
   useTripSchedule,
 } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -261,13 +277,21 @@ function normalizeSlugForSave(
   }
 }
 
+// Card #579: a departed trip is always saved as not bookable.
+function seedTripIsBookable(
+  tripSettings: Record<string, unknown> | undefined,
+  startDate: string | null | undefined,
+): boolean {
+  return !hasTripDeparted(startDate) && Boolean(tripSettings?.trip_is_bookable);
+}
+
 function buildBookableEditSeed(
   tripSettings: Record<string, unknown> | undefined,
-  currentTrip: { slug?: string | null } | null,
+  currentTrip: { slug?: string | null; start_date?: string | null } | null,
 ): BookingEditRecord {
   return {
     enable_booking_url: (tripSettings?.enable_booking_url as boolean) || false,
-    trip_is_bookable: (tripSettings?.trip_is_bookable as boolean) || false,
+    trip_is_bookable: seedTripIsBookable(tripSettings, currentTrip?.start_date),
     is_sold_out: (tripSettings?.is_sold_out as boolean) || false,
     slug: currentTrip?.slug || '',
   };
@@ -310,13 +334,34 @@ function BookingUrlDisplayRow({
   bookingUrl,
   copiedUrl,
   onCopy,
+  note,
+}: {
+  bookingUrl: string;
+  copiedUrl: boolean;
+  onCopy: () => void;
+  note?: string;
+}) {
+  return (
+    <div className="border-t border-gray-200 pt-2">
+      <div className="flex items-center justify-between">
+        <BookingUrlDisplayField bookingUrl={bookingUrl} copiedUrl={copiedUrl} onCopy={onCopy} />
+      </div>
+      {note && <p className="mt-1 text-right text-sm text-gray-600">{note}</p>}
+    </div>
+  );
+}
+
+function BookingUrlDisplayField({
+  bookingUrl,
+  copiedUrl,
+  onCopy,
 }: {
   bookingUrl: string;
   copiedUrl: boolean;
   onCopy: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between border-t border-gray-200 pt-2">
+    <>
       <p className="font-bold text-gray-800">Boekings-url</p>
       <div className="flex items-center gap-2">
         <input
@@ -333,7 +378,7 @@ function BookingUrlDisplayRow({
           <Copy className={`h-5 w-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`} />
         </button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -467,7 +512,7 @@ export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomCon
 }
 
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
-export default function TripDetailPage() {
+function TripDetailContent() {
   const params = useParams();
   const router = useRouter();
   const tripId = params.id as string;
@@ -485,6 +530,9 @@ export default function TripDetailPage() {
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loading = userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
+  // Card #506: archived (status or end date passed) trips show no edit controls.
+  const tripIsArchived = isTripArchived(trip);
+  const tripHasDeparted = hasTripDeparted(trip?.start_date);
 
   // Scoped mutation hooks (invalidate per the README map).
   const deleteTrip = useDeleteTrip();
@@ -509,6 +557,7 @@ export default function TripDetailPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [editData, setEditData] = useState<Record<string, any>>({});
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTripError, setDeleteTripError] = useState<string | null>(null);
   const [showManualAddModal, setShowManualAddModal] = useState(false);
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -660,18 +709,6 @@ export default function TripDetailPage() {
     setCurrentPage(page);
   };
 
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < getTotalPages()) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
   // Reset to first page when sorting changes
   const handleSort = (field: 'first_name' | 'last_name' | 'group_name') => {
     if (sortField === field) {
@@ -684,6 +721,14 @@ export default function TripDetailPage() {
   };
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: { editingSection, editData },
+    restore: (draft) => {
+      setEditingSection(draft.editingSection);
+      setEditData(draft.editData);
+    },
+    isDirty: editingSection !== null,
+  });
 
   // Organization slug — no matching query hook, kept as a direct read.
   useEffect(() => {
@@ -831,34 +876,9 @@ export default function TripDetailPage() {
         return;
       }
 
-      // Filter out cancelled bookings for counting
-      const nonCancelledBookings = allBookings.filter(
-        (booking) =>
-          (booking.booking_status as string) !== 'cancelled' &&
-          (booking.booking_status as string) !== 'cancelled',
-      );
-
-      // Calculate statistics
-      const totalBookings = nonCancelledBookings.length;
-
-      // Count actual pilgrims from booking_pilgrims relationship
-      let totalPilgrims = 0;
-      nonCancelledBookings.forEach((booking) => {
-        if (booking.booking_pilgrims && Array.isArray(booking.booking_pilgrims)) {
-          totalPilgrims += booking.booking_pilgrims.length;
-        } else {
-          // Fallback to pilgrims_count if booking_pilgrims is not loaded
-          totalPilgrims += booking.pilgrims_count || 0;
-        }
-      });
-
-      // Calculate total revenue
-      let totalRevenue = 0;
-
-      // Add revenue from non-cancelled bookings
-      nonCancelledBookings.forEach((booking) => {
-        totalRevenue += Number(booking.total_amount) || 0;
-      });
+      // Statistics count confirmed bookings only, matching the pilgrim header.
+      const summary = summarizeConfirmedBookings(allBookings);
+      let totalRevenue = summary.totalRevenue;
 
       // Get cancellation fees from credit notes for cancelled bookings (optional)
       const cancelledBookingIds = allBookings
@@ -884,19 +904,11 @@ export default function TripDetailPage() {
         }
       }
 
-      // Sort bookings by created_at descending and take top 2
-      const recentBookings = [...allBookings]
-        .sort((bookingA, bookingB) => {
-          const dateA = new Date(bookingA.created_at).getTime();
-          const dateB = new Date(bookingB.created_at).getTime();
-          return dateB - dateA;
-        })
-        .slice(0, 2);
-
-      setBookings(recentBookings as Booking[]);
+      // The table shows the two most recent counted bookings (already newest first).
+      setBookings(summary.countedBookings.slice(0, 2) as Booking[]);
       setBookingStats({
-        totalBookings,
-        totalPilgrims,
+        totalBookings: summary.totalBookings,
+        totalPilgrims: summary.totalPilgrims,
         totalRevenue,
       });
     } catch {
@@ -1675,7 +1687,9 @@ export default function TripDetailPage() {
 
       // Call Edge Function
       // Note: The Edge Function name must match the folder name exactly
-      const edgeFunctionUrl = `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`;
+      const edgeFunctionUrl = withFunctionRegion(
+        `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`,
+      );
 
       const response = await fetch(edgeFunctionUrl, {
         method: 'POST',
@@ -1809,11 +1823,7 @@ export default function TripDetailPage() {
     if (!dateString) {
       return '-';
     }
-    return new Date(dateString).toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return formatDateNumeric(dateString) || '-';
   };
 
   const formatTime = (timeString: string | null | undefined) => {
@@ -1872,6 +1882,7 @@ export default function TripDetailPage() {
         flight_number: flight.flight_number,
         departure_time: flight.departure_time,
         arrival_time: flight.arrival_time,
+        departure_date: flight.departure_date,
         departure_airport_id: flight.departure_airport_id ?? '',
         arrival_airport_id: flight.arrival_airport_id ?? '',
         airline_id: flight.airline_id ?? '',
@@ -2005,34 +2016,17 @@ export default function TripDetailPage() {
     }
   };
 
+  // Card #562: an archived trip may only be renamed; its dates stay locked.
   const saveArchivedTripBasicInfo = async () => {
     if (!trip) {
       return;
     }
-    const updateData: Record<string, unknown> = {};
-
-    if (editData.start_date !== trip.start_date) {
-      updateData.start_date = editData.start_date;
-    }
-    if (editData.end_date !== trip.end_date) {
-      updateData.end_date = editData.end_date;
-    }
-
-    if (editData.trip_name !== trip.trip_name || editData.city_count !== trip.city_count) {
-      setError('Voor gearchiveerde reizen kunnen alleen start_date en end_date worden gewijzigd');
-      return;
-    }
-
-    if (Object.keys(updateData).length === 0) {
+    const nameUpdate = buildArchivedTripNameUpdate(editData.trip_name, trip.trip_name);
+    if (!nameUpdate) {
       setError('Geen wijzigingen om op te slaan');
       return;
     }
-
-    await tripService.update(trip.id, updateData);
-
-    if ('start_date' in updateData || 'end_date' in updateData) {
-      requestPilgrimReconcile(trip.id);
-    }
+    await tripService.update(trip.id, nameUpdate);
   };
 
   const saveActiveTripBasicInfo = async () => {
@@ -2079,6 +2073,7 @@ export default function TripDetailPage() {
         flight_number: flight.flight_number,
         departure_time: flight.departure_time,
         arrival_time: flight.arrival_time,
+        departure_date: flight.departure_date || undefined,
         ...nonEmptyFlightReferenceIds(flight),
       });
     }
@@ -2137,6 +2132,9 @@ export default function TripDetailPage() {
     if (!trip || !editingSection) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
 
     try {
       const sectionSaveHandlers: Record<string, () => Promise<void>> = {
@@ -2157,6 +2155,10 @@ export default function TripDetailPage() {
       setDeletedAccommodationIds([]);
       setError(null);
     } catch (err: unknown) {
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       const errorMessage =
         err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan';
       setError(errorMessage);
@@ -2186,6 +2188,7 @@ export default function TripDetailPage() {
         flight_number: editingFlight.flight_number,
         departure_time: editingFlight.departure_time,
         arrival_time: editingFlight.arrival_time,
+        departure_date: editingFlight.departure_date || undefined,
         ...nonEmptyFlightReferenceIds({
           departure_airport_id: editingFlight.departure_airport_id,
           arrival_airport_id: editingFlight.arrival_airport_id,
@@ -2280,15 +2283,23 @@ export default function TripDetailPage() {
     }
 
     try {
+      setDeleteTripError(null);
       await deleteTrip.mutateAsync(trip.id);
       router.push('/dashboard/organisator/reizen');
-    } catch {
-      setError('Er is een fout opgetreden bij het verwijderen van de reis.');
+    } catch (deleteError) {
+      // Keep the dialog open with the server's Dutch reason (e.g. TRIP_HAS_BOOKINGS).
+      setDeleteTripError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : 'Er is een fout opgetreden bij het verwijderen van de reis.',
+      );
+      setShowDeleteModal(true);
     }
   };
 
   const handleCancelDelete = () => {
     setShowDeleteModal(false);
+    setDeleteTripError(null);
   };
 
   const handleRemovePilgrimClick = (pilgrimId: string, pilgrimName: string) => {
@@ -2541,31 +2552,6 @@ export default function TripDetailPage() {
     setUpdateTimeout(timeout);
   };
 
-  const handleTripToggleChange = async (field: string) => {
-    if (!trip) {
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setError(null);
-
-      const currentValue = trip[field as keyof typeof trip] as boolean;
-      const newValue = !currentValue;
-
-      await tripService.updateSettings(trip.id, {
-        [field]: newValue,
-      });
-
-      // Refetch the cached trip data
-      await refreshTrip();
-    } catch {
-      setError('Er is een fout opgetreden bij het bijwerken van de instelling');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -2616,7 +2602,12 @@ export default function TripDetailPage() {
     : [];
   // ------------------------------------------------
 
-  const isAccommodationEditMode = editingSection === 'verblijf' || editingSection === 'trip-basic';
+  // Card #562: renaming an archived trip ('trip-basic') leaves the accommodations locked.
+  const isAccommodationEditMode =
+    editingSection === 'verblijf' || (editingSection === 'trip-basic' && !tripIsArchived);
+  const archivedRenameUnchanged =
+    tripIsArchived &&
+    buildArchivedTripNameUpdate(editData.trip_name, trip?.trip_name ?? '') === null;
 
   const updateAccommodationField = (
     index: number,
@@ -2802,8 +2793,7 @@ export default function TripDetailPage() {
   );
 
   const resolveAccommodationsToDisplay = () => {
-    const isEditMode = editingSection === 'trip-basic' || editingSection === 'verblijf';
-    if (isEditMode && editData.accommodations) {
+    if (isAccommodationEditMode && editData.accommodations) {
       return editData.accommodations.filter(
         (acc: AccommodationDisplay) => !deletedAccommodationIds.includes(acc.id),
       );
@@ -2812,9 +2802,8 @@ export default function TripDetailPage() {
   };
 
   const resolveAccommodationsShouldShow = (accommodationsToDisplay: AccommodationDisplay[]) => {
-    const isEditMode = editingSection === 'trip-basic' || editingSection === 'verblijf';
     const steden = editData.city_count || trip?.city_count || 0;
-    return accommodationsToDisplay.length > 0 || (isEditMode && steden > 0);
+    return accommodationsToDisplay.length > 0 || (isAccommodationEditMode && steden > 0);
   };
 
   const updateTransportField = (index: number, field: string, value: string) => {
@@ -3521,12 +3510,7 @@ export default function TripDetailPage() {
                       type="text"
                       value={editData.trip_name || ''}
                       onChange={(e) => setEditData({ ...editData, trip_name: e.target.value })}
-                      disabled={trip?.status === 'archived'}
-                      className={`w-[460px] rounded border border-gray-300 px-2 py-1 text-2xl font-bold text-gray-800 ${
-                        trip?.status === 'archived'
-                          ? 'cursor-not-allowed bg-gray-100 text-gray-500'
-                          : 'bg-white'
-                      }`}
+                      className="w-[460px] rounded border border-gray-300 bg-white px-2 py-1 text-2xl font-bold text-gray-800"
                     />
                     <div className="flex items-center space-x-2">
                       <button
@@ -3544,17 +3528,11 @@ export default function TripDetailPage() {
                       <button
                         onClick={handleSaveEdit}
                         className={`rounded px-4 py-2 ${
-                          trip?.status === 'archived' &&
-                          editData.start_date === trip.start_date &&
-                          editData.end_date === trip.end_date
+                          archivedRenameUnchanged
                             ? 'cursor-not-allowed bg-gray-300 text-gray-500'
                             : 'bg-yellow-400 text-white hover:bg-yellow-500'
                         }`}
-                        disabled={
-                          trip?.status === 'archived' &&
-                          editData.start_date === trip.start_date &&
-                          editData.end_date === trip.end_date
-                        }
+                        disabled={archivedRenameUnchanged}
                       >
                         Opslaan
                       </button>
@@ -3563,10 +3541,16 @@ export default function TripDetailPage() {
                 ) : (
                   <div className="flex items-center gap-3">
                     <PageTitle title={trip.trip_name} className="mb-0" />
+                    {/* Card #562: shown on archived trips too, to rename them. */}
                     <EditButton onClick={() => handleEditClick('trip-basic')} />
                   </div>
                 )}
               </div>
+
+              <TripCreatedByLabel
+                createdOnBehalfByAdmin={trip.created_on_behalf_by_admin}
+                organizationId={trip.organization_id}
+              />
 
               {/* Trip Details Grid */}
               <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
@@ -3580,7 +3564,12 @@ export default function TripDetailPage() {
                         type="date"
                         value={editData.start_date || ''}
                         onChange={(e) => setEditData({ ...editData, start_date: e.target.value })}
-                        className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+                        disabled={tripIsArchived}
+                        className={`h-9 w-full rounded border border-gray-300 px-2 py-1 text-lg ${
+                          tripIsArchived
+                            ? 'cursor-not-allowed bg-gray-100 text-gray-500'
+                            : 'bg-white text-gray-900'
+                        }`}
                       />
                     </>
                   ) : (
@@ -3597,7 +3586,12 @@ export default function TripDetailPage() {
                         type="date"
                         value={editData.end_date || ''}
                         onChange={(e) => setEditData({ ...editData, end_date: e.target.value })}
-                        className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+                        disabled={tripIsArchived}
+                        className={`h-9 w-full rounded border border-gray-300 px-2 py-1 text-lg ${
+                          tripIsArchived
+                            ? 'cursor-not-allowed bg-gray-100 text-gray-500'
+                            : 'bg-white text-gray-900'
+                        }`}
                       />
                     </>
                   ) : (
@@ -3767,20 +3761,22 @@ export default function TripDetailPage() {
                                       Deel {flight.leg_order}
                                     </span>
                                   )}
-                                  {/* DEZE KNOP OPENT DE MODAL */}
-                                  <button
-                                    onClick={() => setEditingFlight(flight)}
-                                    className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
-                                    title="Vlucht wijzigen"
-                                  >
-                                    <Image
-                                      src="/icons/Edit_icon.png"
-                                      alt="Bewerken"
-                                      width={20}
-                                      height={20}
-                                      className="h-5 w-5"
-                                    />
-                                  </button>
+                                  {/* DEZE KNOP OPENT DE MODAL — card #562: niet op gearchiveerde reizen */}
+                                  {!tripIsArchived && (
+                                    <button
+                                      onClick={() => setEditingFlight(flight)}
+                                      className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
+                                      title="Vlucht wijzigen"
+                                    >
+                                      <Image
+                                        src="/icons/Edit_icon.png"
+                                        alt="Bewerken"
+                                        width={20}
+                                        height={20}
+                                        className="h-5 w-5"
+                                      />
+                                    </button>
+                                  )}
                                 </div>
                               </div>
 
@@ -3788,6 +3784,9 @@ export default function TripDetailPage() {
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.departure_time?.slice(0, 5)}
+                                  </div>
+                                  <div className="mt-0.5 text-xs font-medium text-gray-500">
+                                    {formatDateShortWeekday(flight.departure_date)}
                                   </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"
@@ -3810,6 +3809,17 @@ export default function TripDetailPage() {
                                 <div className="min-w-0 flex-1 text-right">
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.arrival_time?.slice(0, 5)}
+                                    {arrivesNextDay(flight.departure_time, flight.arrival_time) && (
+                                      <sup className="ml-0.5 text-xs font-semibold text-yellow-600">
+                                        +1
+                                      </sup>
+                                    )}
+                                  </div>
+                                  <div
+                                    aria-hidden="true"
+                                    className="invisible mt-0.5 text-xs font-medium text-gray-500"
+                                  >
+                                    &nbsp;
                                   </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"
@@ -3857,20 +3867,22 @@ export default function TripDetailPage() {
                                       Deel {flight.leg_order}
                                     </span>
                                   )}
-                                  {/* DEZE KNOP OPENT DE MODAL */}
-                                  <button
-                                    onClick={() => setEditingFlight(flight)}
-                                    className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
-                                    title="Vlucht wijzigen"
-                                  >
-                                    <Image
-                                      src="/icons/Edit_icon.png"
-                                      alt="Bewerken"
-                                      width={20}
-                                      height={20}
-                                      className="h-5 w-5"
-                                    />
-                                  </button>
+                                  {/* DEZE KNOP OPENT DE MODAL — card #562: niet op gearchiveerde reizen */}
+                                  {!tripIsArchived && (
+                                    <button
+                                      onClick={() => setEditingFlight(flight)}
+                                      className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
+                                      title="Vlucht wijzigen"
+                                    >
+                                      <Image
+                                        src="/icons/Edit_icon.png"
+                                        alt="Bewerken"
+                                        width={20}
+                                        height={20}
+                                        className="h-5 w-5"
+                                      />
+                                    </button>
+                                  )}
                                 </div>
                               </div>
 
@@ -3878,6 +3890,9 @@ export default function TripDetailPage() {
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.departure_time?.slice(0, 5)}
+                                  </div>
+                                  <div className="mt-0.5 text-xs font-medium text-gray-500">
+                                    {formatDateShortWeekday(flight.departure_date)}
                                   </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"
@@ -3900,6 +3915,17 @@ export default function TripDetailPage() {
                                 <div className="min-w-0 flex-1 text-right">
                                   <div className="text-xl font-bold text-gray-900">
                                     {flight.arrival_time?.slice(0, 5)}
+                                    {arrivesNextDay(flight.departure_time, flight.arrival_time) && (
+                                      <sup className="ml-0.5 text-xs font-semibold text-yellow-600">
+                                        +1
+                                      </sup>
+                                    )}
+                                  </div>
+                                  <div
+                                    aria-hidden="true"
+                                    className="invisible mt-0.5 text-xs font-medium text-gray-500"
+                                  >
+                                    &nbsp;
                                   </div>
                                   <div
                                     className="mt-1 truncate text-sm text-gray-600"
@@ -3940,7 +3966,7 @@ export default function TripDetailPage() {
                       <EditButton onClick={() => handleEditClick('verblijf')} />
                     )}
                 </div>
-                {(editingSection === 'verblijf' || editingSection === 'trip-basic') && (
+                {isAccommodationEditMode && (
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={handleCancelEdit}
@@ -4106,7 +4132,7 @@ export default function TripDetailPage() {
                                       );
                                     }}
                                     disabled={removingPilgrim === pilgrim.id}
-                                    className="rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     {removingPilgrim === pilgrim.id
                                       ? 'Verwijderen...'
@@ -4140,42 +4166,11 @@ export default function TripDetailPage() {
 
                             {/* Pagination */}
                             {getTotalPages() > 1 && (
-                              <div className="mt-6 flex items-center justify-center space-x-2">
-                                {/* Previous button */}
-                                <button
-                                  onClick={handlePreviousPage}
-                                  disabled={currentPage === 1}
-                                  className="rounded-md border border-gray-300 bg-white px-3 py-2 text-lg font-medium text-gray-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  Vorige
-                                </button>
-
-                                {/* Page numbers */}
-                                {Array.from({ length: getTotalPages() }, (_, i) => i + 1).map(
-                                  (page) => (
-                                    <button
-                                      key={page}
-                                      onClick={() => handlePageChange(page)}
-                                      className={`rounded-md px-3 py-2 text-lg font-medium ${
-                                        currentPage === page
-                                          ? 'bg-yellow-400 text-gray-800'
-                                          : 'border border-gray-300 bg-white text-gray-500 hover:bg-gray-50'
-                                      }`}
-                                    >
-                                      {page}
-                                    </button>
-                                  ),
-                                )}
-
-                                {/* Next button */}
-                                <button
-                                  onClick={handleNextPage}
-                                  disabled={currentPage === getTotalPages()}
-                                  className="rounded-md border border-gray-300 bg-white px-3 py-2 text-lg font-medium text-gray-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  Volgende
-                                </button>
-                              </div>
+                              <PageNumberPagination
+                                currentPage={currentPage}
+                                totalPages={getTotalPages()}
+                                onPageChange={handlePageChange}
+                              />
                             )}
                           </>
                         );
@@ -4794,15 +4789,6 @@ export default function TripDetailPage() {
 
                 <div className="flex-1 overflow-y-auto">
                   <div className="space-y-4">
-                    {/* Reis-ID */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">Reis-ID</label>
-                      <span className="font-mono text-lg text-gray-900">{trip.trip_code}</span>
-                    </div>
-
                     {/* Maximale groepsgrootte */}
                     <div
                       className="flex items-center justify-between pb-4"
@@ -4856,54 +4842,6 @@ export default function TripDetailPage() {
                           </svg>
                         </button>
                       </div>
-                    </div>
-
-                    {/* Reis publiceren op site */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">
-                        Reis publiceren op site
-                      </label>
-                      <button
-                        onClick={() => handleTripToggleChange('publish_trip_on_site')}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          trip.publish_trip_on_site !== false ? 'bg-yellow-400' : 'bg-gray-200'
-                        }`}
-                        disabled={saving}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            trip.publish_trip_on_site !== false ? 'translate-x-6' : 'translate-x-1'
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    {/* Pushbericht bij wijziging in reisschema */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">
-                        Pushbericht bij wijziging in reisschema
-                      </label>
-                      <button
-                        onClick={() => handleTripToggleChange('notify_on_schedule_change')}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          trip.notify_on_schedule_change !== false ? 'bg-yellow-400' : 'bg-gray-200'
-                        }`}
-                        disabled={saving}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            trip.notify_on_schedule_change !== false
-                              ? 'translate-x-6'
-                              : 'translate-x-1'
-                          }`}
-                        />
-                      </button>
                     </div>
 
                     {/* Toon reisschema vanaf */}
@@ -5108,7 +5046,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Reis online boekbaar" />
-                      {editingBookingSection !== 'bookable' && (
+                      {editingBookingSection !== 'bookable' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('bookable');
@@ -5142,36 +5080,22 @@ export default function TripDetailPage() {
                   </div>
 
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="font-bold text-gray-800">Reis online boekbaar</p>
-                      {editingBookingSection === 'bookable' ? (
-                        <label className="relative inline-flex cursor-pointer items-center">
-                          <input
-                            type="checkbox"
-                            checked={bookingEditData.trip_is_bookable || false}
-                            onChange={(e) =>
-                              setBookingEditData({
-                                ...bookingEditData,
-                                trip_is_bookable: e.target.checked,
-                                enable_booking_url: e.target.checked,
-                              })
-                            }
-                            className="peer sr-only"
-                          />
-                          <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
-                        </label>
-                      ) : (
-                        <div className="flex items-center">
-                          <div
-                            className={`h-6 w-11 rounded-full ${bookingSettings?.trip_settings?.trip_is_bookable ? 'bg-yellow-400' : 'bg-gray-200'}`}
-                          >
-                            <div
-                              className={`mt-0.5 ml-0.5 h-5 w-5 rounded-full bg-white transition-transform ${bookingSettings?.trip_settings?.trip_is_bookable ? 'translate-x-5' : ''}`}
-                            ></div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <OnlineBookableToggle
+                      checked={
+                        editingBookingSection === 'bookable'
+                          ? Boolean(bookingEditData.trip_is_bookable)
+                          : Boolean(bookingSettings?.trip_settings?.trip_is_bookable)
+                      }
+                      editing={editingBookingSection === 'bookable'}
+                      tripHasDeparted={tripHasDeparted}
+                      onChange={(checked) =>
+                        setBookingEditData({
+                          ...bookingEditData,
+                          trip_is_bookable: checked,
+                          enable_booking_url: checked,
+                        })
+                      }
+                    />
 
                     {/* Reis uitverkocht */}
                     <div className="flex items-center justify-between">
@@ -5232,6 +5156,7 @@ export default function TripDetailPage() {
                                 : ''
                             }
                             copiedUrl={copiedUrl}
+                            note={tripHasDeparted ? DEPARTED_TRIP_BOOKING_URL_NOTE : undefined}
                             onCopy={() => {
                               const url = buildBookingUrl(
                                 origin,
@@ -5259,7 +5184,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Reisinformatie-modal" />
-                      {editingBookingSection !== 'modal' && (
+                      {editingBookingSection !== 'modal' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('modal');
@@ -5535,7 +5460,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Personen" />
-                      {editingBookingSection !== 'personen' && (
+                      {editingBookingSection !== 'personen' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('personen');
@@ -5744,7 +5669,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Kamertypes" />
-                      {editingBookingSection !== 'kamertypes' && (
+                      {editingBookingSection !== 'kamertypes' && !tripIsArchived && (
                         <EditButton onClick={handleKamertypesEditClick} />
                       )}
                     </div>
@@ -5867,7 +5792,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Extra's" />
-                      {editingBookingSection !== 'extras' && (
+                      {editingBookingSection !== 'extras' && !tripIsArchived && (
                         <EditButton onClick={handleExtrasEditClick} />
                       )}
                     </div>
@@ -6174,7 +6099,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Betaalmethoden" />
-                      {editingBookingSection !== 'betaalmethoden' && (
+                      {editingBookingSection !== 'betaalmethoden' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('betaalmethoden');
@@ -6261,7 +6186,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Reisinformatie" />
-                      {editingBookingSection !== 'reisinformatie' && (
+                      {editingBookingSection !== 'reisinformatie' && !tripIsArchived && (
                         <EditButton onClick={initializeReisinformatieEditData} />
                       )}
                     </div>
@@ -6345,7 +6270,7 @@ export default function TripDetailPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Veelgestelde vragen" />
-                      {editingBookingSection !== 'faq' && (
+                      {editingBookingSection !== 'faq' && !tripIsArchived && (
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('faq');
@@ -6606,6 +6531,7 @@ export default function TripDetailPage() {
         requireTextInput={true}
         onConfirm={handleConfirmDelete}
         onCancel={handleCancelDelete}
+        errorMessage={deleteTripError}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
       />
@@ -7016,7 +6942,18 @@ export default function TripDetailPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="mb-1 block text-base font-medium text-gray-700">Datum</label>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border-2 border-yellow-500 px-3 py-2 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-400"
+                  value={editingFlight.departure_date ?? ''}
+                  onChange={(e) =>
+                    setEditingFlight({ ...editingFlight, departure_date: e.target.value })
+                  }
+                />
+              </div>
               <div>
                 <label className="mb-1 block text-base font-medium text-gray-700">
                   Vertrektijd
@@ -7102,4 +7039,20 @@ export default function TripDetailPage() {
       )}
     </div>
   );
+}
+
+export default function TripDetailPage() {
+  const params = useParams();
+  if (!isUuid(params.id as string)) {
+    return (
+      <RecordNotFound
+        currentPage="reizen"
+        title="Reis niet gevonden"
+        message="De gevraagde reis kon niet worden gevonden."
+        backLabel="Terug naar reizen"
+        backHref="/dashboard/organisator/reizen"
+      />
+    );
+  }
+  return <TripDetailContent />;
 }

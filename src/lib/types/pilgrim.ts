@@ -24,8 +24,6 @@ export interface Pilgrim {
 
   passport_number: string;
   passport_expiry_date: string;
-  visa_status: 'Valid' | 'Expired' | 'Requested' | 'To request';
-  visa_expiry_date?: string;
 
   medical_conditions?: string;
   wheelchair?: boolean;

@@ -1,14 +1,17 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { formatDateDutch } from '@/lib/utils/date-utils';
 
-import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
+import { findTripBookingNumber } from './trip-booking-number';
 
 export interface AddPilgrimResult {
   linkData?: Record<string, unknown>;
   authError?: string;
   authStatus?: number;
   notFoundError?: string;
+  conflictError?: string;
   validationError?: string;
   dbError?: string;
 }
@@ -37,23 +40,39 @@ async function pilgrimBelongsToOrg(pilgrimId: string, organizationId: string): P
   return !error && data?.organization_id === organizationId;
 }
 
-async function insertTripPilgrimLink(tripId: string, pilgrimId: string, roomTypeBooked: string) {
-  const { data, error } = await getSupabaseAdmin()
+const UNIQUE_VIOLATION_CODE = '23505';
+const ALREADY_LINKED_MESSAGE = 'Pelgrim is al gekoppeld aan deze reis';
+
+type InsertLinkOutcome = { linkData: Record<string, unknown> } | { alreadyLinked: true };
+
+async function insertTripPilgrimLink(
+  tripId: string,
+  pilgrimId: string,
+  roomTypeBooked: string,
+): Promise<InsertLinkOutcome> {
+  const supabaseAdmin = getSupabaseAdmin();
+  const bookingNumber = await findTripBookingNumber(supabaseAdmin, tripId, pilgrimId);
+  const { data, error } = await supabaseAdmin
     .from('trip_pilgrims')
     .insert({
       trip_id: tripId,
       pilgrim_id: pilgrimId,
       room_type_booked: roomTypeBooked,
       co_bookers_together: false,
+      booking_number: bookingNumber,
     })
     .select()
     .single();
+
+  if (error?.code === UNIQUE_VIOLATION_CODE) {
+    return { alreadyLinked: true };
+  }
 
   if (error) {
     throw new Error(`Database error: ${error.message}`);
   }
 
-  return data;
+  return { linkData: data as Record<string, unknown> };
 }
 
 async function fetchPilgrimAuthUserId(pilgrimId: string): Promise<string | null> {
@@ -118,9 +137,24 @@ async function fetchPilgrimDetails(
     : null;
 }
 
-async function fetchTripName(tripId: string): Promise<string | null> {
-  const { data } = await getSupabaseAdmin().from('trips').select('name').eq('id', tripId).single();
-  return (data?.name as string | null) ?? null;
+interface TripDetails {
+  name: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+async function fetchTripDetails(tripId: string): Promise<TripDetails> {
+  const { data } = await getSupabaseAdmin()
+    .from('trips')
+    .select('trip_name, start_date, end_date')
+    .eq('id', tripId)
+    .single();
+
+  return {
+    name: (data?.trip_name as string | null) ?? null,
+    startDate: (data?.start_date as string | null) ?? null,
+    endDate: (data?.end_date as string | null) ?? null,
+  };
 }
 
 async function generateActivationLink(email: string): Promise<string | null> {
@@ -146,9 +180,9 @@ async function maybeSendActivationEmail(params: {
     return;
   }
 
-  const [activationLink, tripName, { branding }] = await Promise.all([
+  const [activationLink, tripDetails, { branding }] = await Promise.all([
     generateActivationLink(pilgrimDetails.email),
-    fetchTripName(params.tripId),
+    fetchTripDetails(params.tripId),
     getOrganizationBranding(params.organizationId),
   ]);
 
@@ -159,11 +193,14 @@ async function maybeSendActivationEmail(params: {
   await sendBrandedActivationEmail({
     to: pilgrimDetails.email,
     firstName: pilgrimDetails.firstName || 'Beste klant',
-    tripName: tripName ?? undefined,
+    tripName: tripDetails.name ?? undefined,
+    tripStartDate: formatDateDutch(tripDetails.startDate) || undefined,
+    tripEndDate: formatDateDutch(tripDetails.endDate) || undefined,
     activationLink,
     branding,
     ccOrganization: true,
     organizationId: params.organizationId,
+    isOrganizer: false,
   });
 }
 
@@ -204,14 +241,14 @@ export async function addPilgrimToTrip(params: {
 }): Promise<AddPilgrimResult> {
   const { authHeader, tripId, pilgrimId, roomTypeBooked } = params;
 
-  const authResult = await guardOrganizerOrAdmin(authHeader);
+  const tripOrganizationId = await fetchTripOrganization(tripId);
+  const authResult = await guardOrganizer(authHeader, tripOrganizationId ?? undefined);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }
 
-  const tripOrganizationId = await fetchTripOrganization(tripId);
   if (!tripOrganizationId) {
-    return { notFoundError: 'Trip not found' };
+    return { notFoundError: 'Reis niet gevonden' };
   }
 
   if (
@@ -230,12 +267,15 @@ export async function addPilgrimToTrip(params: {
   // The pilgrim must belong to the trip's org too — otherwise an authorized
   // organizer could link a pilgrim from another tenant into their own trip.
   if (!(await pilgrimBelongsToOrg(pilgrimId, tripOrganizationId))) {
-    return { notFoundError: 'Pilgrim not found' };
+    return { notFoundError: 'Pelgrim niet gevonden' };
   }
 
-  const linkData = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);
+  const outcome = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);
+  if ('alreadyLinked' in outcome) {
+    return { conflictError: ALREADY_LINKED_MESSAGE };
+  }
 
   await activateAfterLink({ pilgrimId, tripId, organizationId: tripOrganizationId });
 
-  return { linkData: linkData as Record<string, unknown> };
+  return { linkData: outcome.linkData };
 }

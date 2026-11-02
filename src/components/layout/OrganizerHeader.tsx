@@ -6,21 +6,25 @@ import { useRouter } from 'next/navigation';
 
 import { BarChart3 } from 'lucide-react';
 
+import { endAdminGrant } from '@/lib/admin-org-session/client';
+import { ADMIN_ORG_PICKER_PATH } from '@/lib/auth/platform-access';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import {
+  clearCurrentOrganizationId,
   getCurrentOrganizationId,
   setCurrentOrganizationId,
 } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
+import AdminGrantBadge from '@/components/admin-org-session/AdminGrantBadge';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
 
 import Logo from './Logo';
 
-import type { UserOrganization } from '@/lib/types';
+import type { AdminGrantSummary, UserOrganization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 // ---------------------------------------------------------------------------
@@ -29,11 +33,16 @@ import type { User } from '@supabase/supabase-js';
 
 function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-  return filterWebAccessibleRoles(roles).filter((role) => role !== 'admin');
+  return filterWebAccessibleRoles(roles);
 }
 
 function isBeheerPageActive(currentPage: string): boolean {
-  return currentPage === 'beheer' || currentPage === 'begeleiders' || currentPage === 'pelgrims';
+  return (
+    currentPage === 'beheer' ||
+    currentPage === 'begeleiders' ||
+    currentPage === 'pelgrims' ||
+    currentPage === 'visumbord'
+  );
 }
 
 function isBoekingenPageActive(currentPage: string): boolean {
@@ -49,7 +58,7 @@ function isBoekingenPageActive(currentPage: string): boolean {
 function buildNavLinkClass(isActive: boolean): string {
   const base =
     'text-base font-medium text-gray-700 hover:text-gray-900 transition-colors px-3 py-2 rounded-md';
-  return isActive ? `${base} text-yellow-600 bg-yellow-50` : base;
+  return isActive ? `${base} text-brand-text bg-yellow-50` : base;
 }
 
 function resolveNavLinkClass(page: string, currentPage: string): string {
@@ -65,14 +74,13 @@ function resolveRoleAfterOrganizationSwitch(userData: { role: string | string[] 
   roleToSet: string | null;
 } {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-  const webRoles = filterWebAccessibleRoles(roles);
-  const nonAdminRoles = webRoles.filter((role) => role !== 'admin');
+  const nonAdminRoles = filterWebAccessibleRoles(roles);
 
   if (nonAdminRoles.length > 1) {
     return { nonAdminRoles, roleToSet: null };
   }
 
-  const roleToSet = webRoles.includes('admin') ? 'admin' : (nonAdminRoles[0] ?? null);
+  const roleToSet = nonAdminRoles[0] ?? null;
   return { nonAdminRoles, roleToSet };
 }
 
@@ -98,6 +106,7 @@ interface FetchRolesParams {
   organizations: UserOrganization[];
   setHasMultipleRoles: (v: boolean) => void;
   setUserRoles: (v: string[]) => void;
+  setAdminGrant: (v: AdminGrantSummary | null) => void;
 }
 
 async function fetchUserRolesIfApplicable({
@@ -105,6 +114,7 @@ async function fetchUserRolesIfApplicable({
   organizations,
   setHasMultipleRoles,
   setUserRoles,
+  setAdminGrant,
 }: FetchRolesParams): Promise<void> {
   const currentOrganizationId = getCurrentOrganizationId();
   const shouldCheckRoles = currentOrganizationId || organizations.length === 1;
@@ -116,6 +126,8 @@ async function fetchUserRolesIfApplicable({
   if (!userData) {
     return;
   }
+
+  setAdminGrant(userData.admin_grant ?? null);
 
   const nonAdminRoles = extractNonAdminRoles(userData);
   setHasMultipleRoles(nonAdminRoles.length > 1);
@@ -205,6 +217,7 @@ interface OrganizerHeaderState {
   userRoles: string[];
   hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
+  adminGrant: AdminGrantSummary | null;
 }
 
 interface OrganizerHeaderActions {
@@ -227,6 +240,7 @@ interface UserDataSetters {
   setUserOrganizations: (v: UserOrganization[]) => void;
   setHasMultipleRoles: (v: boolean) => void;
   setUserRoles: (v: string[]) => void;
+  setAdminGrant: (v: AdminGrantSummary | null) => void;
 }
 
 function useLoadAuthenticatedUser(setters: UserDataSetters): void {
@@ -236,6 +250,7 @@ function useLoadAuthenticatedUser(setters: UserDataSetters): void {
     setUserOrganizations,
     setHasMultipleRoles,
     setUserRoles,
+    setAdminGrant,
   } = setters;
   useEffect(() => {
     const loadAuthenticatedUser = async () => {
@@ -257,6 +272,7 @@ function useLoadAuthenticatedUser(setters: UserDataSetters): void {
           organizations,
           setHasMultipleRoles,
           setUserRoles,
+          setAdminGrant,
         });
       } catch {
         // intentionally ignored
@@ -269,6 +285,7 @@ function useLoadAuthenticatedUser(setters: UserDataSetters): void {
     setUserOrganizations,
     setHasMultipleRoles,
     setUserRoles,
+    setAdminGrant,
   ]);
 }
 
@@ -305,14 +322,33 @@ interface OrganizerHandlers {
   handleRoleSelect: (role: string) => Promise<void>;
 }
 
+// Best-effort: the session cookie is already gone from the client's POV
+// either way, so a failed DELETE must never block sign-out.
+async function endAdminGrantBestEffort(): Promise<void> {
+  await endAdminGrant().catch(() => {});
+}
+
+async function signOutAndRedirect(
+  adminGrant: AdminGrantSummary | null,
+  replaceRoute: ModalSetters['replaceRoute'],
+): Promise<void> {
+  if (adminGrant) {
+    await endAdminGrantBestEffort();
+  }
+  clearCurrentOrganizationId();
+  await supabase.auth.signOut();
+  // `replace`: the dashboard must not stay in the back-stack after a sign-out.
+  replaceRoute('/login');
+}
+
 function createSignOutHandler(
   toggleDropdown: ModalSetters['toggleDropdown'],
   replaceRoute: ModalSetters['replaceRoute'],
+  adminGrant: AdminGrantSummary | null,
 ) {
   return () => {
     toggleDropdown('user');
-    // `replace`: the dashboard must not stay in the back-stack after a sign-out.
-    supabase.auth.signOut().then(() => replaceRoute('/login'));
+    signOutAndRedirect(adminGrant, replaceRoute);
   };
 }
 
@@ -324,14 +360,36 @@ function createNavigationHandlers(pushRoute: ModalSetters['pushRoute']) {
   };
 }
 
-function createModalSwitchHandlers(
-  setActiveDropdown: ModalSetters['setActiveDropdown'],
-  setShowOrganizationModal: ModalSetters['setShowOrganizationModal'],
-  setShowRoleModal: ModalSetters['setShowRoleModal'],
-) {
+// An admin switching organizations isn't picking from their own org list --
+// it ends the current grant and sends them back to the admin org picker.
+async function switchAdminOrganization(): Promise<void> {
+  await endAdminGrantBestEffort();
+  clearCurrentOrganizationId();
+  // Full navigation (not router.push) so the QueryClient starts clean.
+
+  window.location.assign(ADMIN_ORG_PICKER_PATH);
+}
+
+interface ModalSwitchHandlerParams {
+  setActiveDropdown: ModalSetters['setActiveDropdown'];
+  setShowOrganizationModal: ModalSetters['setShowOrganizationModal'];
+  setShowRoleModal: ModalSetters['setShowRoleModal'];
+  adminGrant: AdminGrantSummary | null;
+}
+
+function createModalSwitchHandlers({
+  setActiveDropdown,
+  setShowOrganizationModal,
+  setShowRoleModal,
+  adminGrant,
+}: ModalSwitchHandlerParams) {
   return {
     handleSwitchOrganization: () => {
       setActiveDropdown(null);
+      if (adminGrant) {
+        switchAdminOrganization();
+        return;
+      }
       setShowOrganizationModal(true);
     },
     handleSwitchRole: () => {
@@ -341,7 +399,10 @@ function createModalSwitchHandlers(
   };
 }
 
-function useOrganizerHandlers(setters: ModalSetters): OrganizerHandlers {
+function useOrganizerHandlers(
+  setters: ModalSetters,
+  adminGrant: AdminGrantSummary | null,
+): OrganizerHandlers {
   const {
     user,
     toggleDropdown,
@@ -374,16 +435,20 @@ function useOrganizerHandlers(setters: ModalSetters): OrganizerHandlers {
   };
 
   return {
-    handleSignOutAndCloseDropdown: createSignOutHandler(toggleDropdown, replaceRoute),
+    handleSignOutAndCloseDropdown: createSignOutHandler(toggleDropdown, replaceRoute, adminGrant),
     ...createNavigationHandlers(pushRoute),
-    ...createModalSwitchHandlers(setActiveDropdown, setShowOrganizationModal, setShowRoleModal),
+    ...createModalSwitchHandlers({
+      setActiveDropdown,
+      setShowOrganizationModal,
+      setShowRoleModal,
+      adminGrant,
+    }),
     handleOrganizationSelect,
     handleRoleSelect,
   };
 }
 
-function useOrganizerHeaderData(): OrganizerHeaderHook {
-  const router = useRouter();
+function useOrganizerHeaderState() {
   const [user, setUser] = useState<User | null>(null);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [showOrganizationModal, setShowOrganizationModal] = useState(false);
@@ -392,43 +457,76 @@ function useOrganizerHeaderData(): OrganizerHeaderHook {
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [hasMultipleOrganizations, setHasMultipleOrganizations] = useState(false);
   const [hasMultipleRoles, setHasMultipleRoles] = useState(false);
-
-  useLoadAuthenticatedUser({
-    setUser,
-    setHasMultipleOrganizations,
-    setUserOrganizations,
-    setHasMultipleRoles,
-    setUserRoles,
-  });
-  useCloseDropdownOnOutsideClick(setActiveDropdown);
-
-  const toggleDropdown = (name: string) => {
-    setActiveDropdown(activeDropdown === name ? null : name);
-  };
-
-  const handlers = useOrganizerHandlers({
-    user,
-    toggleDropdown,
-    setActiveDropdown,
-    setShowOrganizationModal,
-    setShowRoleModal,
-    setUserRoles,
-    pushRoute: router.push,
-    replaceRoute: router.replace,
-  });
+  const [adminGrant, setAdminGrant] = useState<AdminGrantSummary | null>(null);
 
   return {
     user,
+    setUser,
     activeDropdown,
+    setActiveDropdown,
     showOrganizationModal,
-    showRoleModal,
-    userOrganizations,
-    userRoles,
-    hasMultipleOrganizations,
-    hasMultipleRoles,
-    toggleDropdown,
     setShowOrganizationModal,
+    showRoleModal,
     setShowRoleModal,
+    userOrganizations,
+    setUserOrganizations,
+    userRoles,
+    setUserRoles,
+    hasMultipleOrganizations,
+    setHasMultipleOrganizations,
+    hasMultipleRoles,
+    setHasMultipleRoles,
+    adminGrant,
+    setAdminGrant,
+  };
+}
+
+function useOrganizerHeaderHandlers(
+  router: { push: (path: string) => void; replace: (path: string) => void },
+  state: ReturnType<typeof useOrganizerHeaderState>,
+  toggleDropdown: (name: string) => void,
+): OrganizerHandlers {
+  return useOrganizerHandlers(
+    {
+      user: state.user,
+      toggleDropdown,
+      setActiveDropdown: state.setActiveDropdown,
+      setShowOrganizationModal: state.setShowOrganizationModal,
+      setShowRoleModal: state.setShowRoleModal,
+      setUserRoles: state.setUserRoles,
+      pushRoute: router.push,
+      replaceRoute: router.replace,
+    },
+    state.adminGrant,
+  );
+}
+
+function useOrganizerHeaderData(): OrganizerHeaderHook {
+  const router = useRouter();
+  const state = useOrganizerHeaderState();
+
+  useLoadAuthenticatedUser({
+    setUser: state.setUser,
+    setHasMultipleOrganizations: state.setHasMultipleOrganizations,
+    setUserOrganizations: state.setUserOrganizations,
+    setHasMultipleRoles: state.setHasMultipleRoles,
+    setUserRoles: state.setUserRoles,
+    setAdminGrant: state.setAdminGrant,
+  });
+  useCloseDropdownOnOutsideClick(state.setActiveDropdown);
+
+  const toggleDropdown = (name: string) => {
+    state.setActiveDropdown(state.activeDropdown === name ? null : name);
+  };
+
+  const handlers = useOrganizerHeaderHandlers(router, state, toggleDropdown);
+
+  return {
+    ...state,
+    // An admin's grant always lets it switch organizations, even though it
+    // never has more than one `users` row (card #281).
+    hasMultipleOrganizations: state.hasMultipleOrganizations || Boolean(state.adminGrant),
+    toggleDropdown,
     ...handlers,
   };
 }
@@ -654,7 +752,30 @@ function BeheerDropdownMenu({
         </svg>
         <span className="text-base font-medium">Pelgrims</span>
       </Link>
+      <VisumbordDropdownItem currentPage={currentPage} onClose={onClose} />
     </div>
+  );
+}
+
+function VisumbordDropdownItem({
+  currentPage,
+  onClose,
+}: {
+  currentPage: string;
+  onClose: () => void;
+}) {
+  return (
+    <Link
+      href="/dashboard/organisator/visumbord"
+      className={dropdownItemClass(currentPage === 'visumbord')}
+      onClick={onClose}
+    >
+      <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <rect x="5" y="3" width="14" height="18" rx="2" strokeWidth={2} />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 9h6M9 13h6" />
+      </svg>
+      <span className="text-base font-medium">Visumbord</span>
+    </Link>
   );
 }
 
@@ -854,6 +975,8 @@ function UserProfileDropdown({
       <button
         type="button"
         onClick={onToggle}
+        aria-label="Gebruikersmenu"
+        aria-expanded={isOpen}
         className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 transition-colors hover:bg-yellow-500"
       >
         <svg className="h-5 w-5 text-gray-700" fill="currentColor" viewBox="0 0 20 20">
@@ -926,6 +1049,7 @@ interface HeaderContentProps {
   activeDropdown: string | null;
   hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
+  adminGrant: AdminGrantSummary | null;
   toggleDropdown: (name: string) => void;
   onNavigateToDashboard: () => void;
   onSwitchOrganization: () => void;
@@ -938,6 +1062,7 @@ function HeaderContent({
   activeDropdown,
   hasMultipleOrganizations,
   hasMultipleRoles,
+  adminGrant,
   toggleDropdown,
   onNavigateToDashboard,
   onSwitchOrganization,
@@ -952,15 +1077,20 @@ function HeaderContent({
         toggleDropdown={toggleDropdown}
         onNavigateToDashboard={onNavigateToDashboard}
       />
-      <UserProfileDropdown
-        isOpen={activeDropdown === 'user'}
-        hasMultipleOrganizations={hasMultipleOrganizations}
-        hasMultipleRoles={hasMultipleRoles}
-        onToggle={() => toggleDropdown('user')}
-        onSwitchOrganization={onSwitchOrganization}
-        onSwitchRole={onSwitchRole}
-        onSignOut={onSignOut}
-      />
+      <div className="flex items-center gap-4">
+        {adminGrant && (
+          <AdminGrantBadge adminGrant={adminGrant} onEndActAs={onSwitchOrganization} />
+        )}
+        <UserProfileDropdown
+          isOpen={activeDropdown === 'user'}
+          hasMultipleOrganizations={hasMultipleOrganizations}
+          hasMultipleRoles={hasMultipleRoles}
+          onToggle={() => toggleDropdown('user')}
+          onSwitchOrganization={onSwitchOrganization}
+          onSwitchRole={onSwitchRole}
+          onSignOut={onSignOut}
+        />
+      </div>
     </div>
   );
 }
@@ -1010,6 +1140,7 @@ export default function OrganizerHeader({ currentPage = 'dashboard' }: Organizer
     userRoles,
     hasMultipleOrganizations,
     hasMultipleRoles,
+    adminGrant,
     toggleDropdown,
     handleSignOutAndCloseDropdown,
     handleNavigateToDashboard,
@@ -1029,6 +1160,7 @@ export default function OrganizerHeader({ currentPage = 'dashboard' }: Organizer
           activeDropdown={activeDropdown}
           hasMultipleOrganizations={hasMultipleOrganizations}
           hasMultipleRoles={hasMultipleRoles}
+          adminGrant={adminGrant}
           toggleDropdown={toggleDropdown}
           onNavigateToDashboard={handleNavigateToDashboard}
           onSwitchOrganization={handleSwitchOrganization}

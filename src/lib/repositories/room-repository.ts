@@ -1,3 +1,5 @@
+import { isTripArchived } from '@/lib/helpers/trip-archive';
+import { TripArchivedError } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 
 import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/types';
@@ -8,7 +10,6 @@ import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/type
 
 const ROOM_NUMBER_PADDING = 3;
 const ROOM_NUMBER_RADIX = 10;
-const ARCHIVED_TRIP_STATUS = 'archived';
 /** `room_type_counts.places` is NOT NULL; legacy reads still guard for null. */
 const DEFAULT_ROOM_PLACES = 1;
 
@@ -69,6 +70,17 @@ interface AccommodationWithRoomData {
   roomTypeCounts: number;
 }
 
+/** A manual room assignment the server refused; `message` is Dutch copy. */
+export class RoomAssignmentRefusedError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'RoomAssignmentRefusedError';
+    this.code = code;
+  }
+}
+
 // ============================================
 // Private helpers — archived trip guards
 // ============================================
@@ -87,22 +99,24 @@ async function fetchTripIdForAccommodation(accommodationId: string): Promise<str
   return data.trip_id;
 }
 
-async function isTripArchived(tripId: string): Promise<boolean> {
-  const { data, error } = await supabase.from('trips').select('status').eq('id', tripId).single();
+async function fetchTripArchived(tripId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('trips')
+    .select('status, end_date')
+    .eq('id', tripId)
+    .single();
 
   if (error || !data) {
     return false;
   }
 
-  return data.status === ARCHIVED_TRIP_STATUS;
+  return isTripArchived(data);
 }
 
 async function checkTripArchivedViaAccommodation(accommodationId: string): Promise<void> {
   const tripId = await fetchTripIdForAccommodation(accommodationId);
-  const archived = await isTripArchived(tripId);
-
-  if (archived) {
-    throw new Error('Cannot modify room assignments: trip is archived');
+  if (await fetchTripArchived(tripId)) {
+    throw new TripArchivedError();
   }
 }
 
@@ -832,36 +846,21 @@ export const roomAssignmentService = {
     return data ?? [];
   },
 
-  async assignPilgrim(assignmentData: {
-    room_availability_id: string;
-    pilgrim_id: string;
-    assigned_by?: string;
-  }) {
-    await checkTripArchivedViaRoomAvailability(assignmentData.room_availability_id);
-
-    const { data, error } = await supabase
-      .from('room_assignments')
-      .insert(assignmentData)
-      .select(
-        `
-        *,
-        pilgrim:pilgrims(
-          id,
-          first_name,
-          last_name,
-          email,
-          mobile,
-          profile_photo_url
-        )
-      `,
-      )
-      .single();
-
-    if (error) {
-      throw new Error(`Database error: ${error.message}`);
+  /**
+   * Places a pilgrim in a room through the server action (card #467): the
+   * server enforces archived trip, gender lock and capacity. A refusal
+   * throws `RoomAssignmentRefusedError` whose message is the Dutch copy.
+   */
+  async assignPilgrim(assignmentData: { room_availability_id: string; pilgrim_id: string }) {
+    const { assignPilgrimToRoomAction } = await import('@/lib/actions/room-assignment');
+    const result = await assignPilgrimToRoomAction(
+      assignmentData.room_availability_id,
+      assignmentData.pilgrim_id,
+    );
+    if (!result.ok) {
+      throw new RoomAssignmentRefusedError(result.code, result.error);
     }
-
-    return data;
+    return result.assignment as RoomAssignment | null;
   },
 
   async removePilgrim(assignmentId: string): Promise<void> {
@@ -1037,14 +1036,15 @@ export const roomAssignmentService = {
     );
   },
 
-  async performAutomaticAssignment(accommodationId: string, tripId: string, assignedBy: string) {
+  async performAutomaticAssignment(accommodationId: string, tripId: string) {
     try {
       // Call the server action so the underlying admin-client logic
       // executes on the server. A dynamic import from this client-bound
       // repository previously bundled the service into the browser,
-      // where SUPABASE_SERVICE_ROLE_KEY is undefined.
+      // where SUPABASE_SERVICE_ROLE_KEY is undefined. The action resolves
+      // the caller (and `assigned_by`) from the session itself (card #283).
       const { runAutomaticRoomAssignment } = await import('@/lib/actions/room-assignment');
-      return await runAutomaticRoomAssignment(accommodationId, tripId, assignedBy);
+      return await runAutomaticRoomAssignment(accommodationId, tripId);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Automatic room assignment failed: ${message}`, { cause: error });
@@ -1118,7 +1118,6 @@ export const roomCopyService = {
           await roomAssignmentService.assignPilgrim({
             room_availability_id: newRoom.id,
             pilgrim_id: assignment.pilgrim_id,
-            assigned_by: assignment.assigned_by ?? undefined,
           });
         }
       }

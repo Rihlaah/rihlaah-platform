@@ -5,6 +5,8 @@ import { connection } from 'next/server';
 
 import { Toaster } from 'sonner';
 
+import AppVersionFooterGate from '@/components/layout/AppVersionFooterGate';
+
 import Providers from './providers';
 
 import type { Metadata } from 'next';
@@ -46,7 +48,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Opts every route into dynamic rendering, which the nonce-based CSP in
-  // src/middleware.ts requires. A prerendered page is built without a request,
+  // src/proxy.ts requires. A prerendered page is built without a request,
   // so its inline scripts would carry no nonce and the per-request policy would
   // block them — a blank page instead of a hydrated one.
   await connection();
@@ -55,6 +57,7 @@ export default async function RootLayout({
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Providers>{children}</Providers>
+        <AppVersionFooterGate />
         <Toaster
           position="bottom-center"
           visibleToasts={1}

@@ -2,6 +2,7 @@ import { filterWebAccessibleRoles, getPrimaryRole, hasRole } from '@/lib/helpers
 import { getCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 
+import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from './platform-access';
 import { getUserData } from './user-data';
 
 import type { UserWithOrganization } from '@/lib/types';
@@ -11,7 +12,6 @@ interface AppRouter {
 }
 
 const DASHBOARD_PATHS: Record<string, string> = {
-  admin: '/dashboard/admin',
   organizer: '/dashboard/organisator',
   pilgrim: '/dashboard/pilgrim',
 };
@@ -20,16 +20,31 @@ function getDashboardPath(role: string): string {
   return DASHBOARD_PATHS[role] || '/login';
 }
 
+function toRoleList(dbUser: UserWithOrganization): string[] {
+  return Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+}
+
 function resolveActiveRole(dbUser: UserWithOrganization): string {
   const selectedRole = getCurrentRole();
-  const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
-  const webRoles = filterWebAccessibleRoles(roles);
+  const webRoles = filterWebAccessibleRoles(toRoleList(dbUser));
 
   if (selectedRole && webRoles.includes(selectedRole)) {
     return selectedRole;
   }
 
   return getPrimaryRole(webRoles) ?? 'pilgrim';
+}
+
+/** Where a signed-in account lands: admins pick an organization first (#281). */
+function resolveDestination(dbUser: UserWithOrganization): string {
+  const platformAccess = resolvePlatformAccess(toRoleList(dbUser));
+  if (!platformAccess.allowed) {
+    return `/login?error=${platformAccess.reason}`;
+  }
+  if (platformAccess.requiresOrgGrant) {
+    return ADMIN_ORG_PICKER_PATH;
+  }
+  return getDashboardPath(resolveActiveRole(dbUser));
 }
 
 export async function checkUserRole(requiredRole: string): Promise<UserWithOrganization | null> {
@@ -76,8 +91,7 @@ export async function redirectToRoleDashboard(router: AppRouter): Promise<void> 
       return;
     }
 
-    const roleToUse = resolveActiveRole(dbUser);
-    router.replace(getDashboardPath(roleToUse));
+    router.replace(resolveDestination(dbUser));
   } catch {
     router.replace('/login');
   }

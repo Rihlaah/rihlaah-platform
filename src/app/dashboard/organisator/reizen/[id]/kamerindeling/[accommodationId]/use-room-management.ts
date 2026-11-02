@@ -163,7 +163,7 @@ interface BuildCombinedReasonsParams {
   hasExistingAssignments: boolean;
 }
 
-function buildCombinedReasons({
+export function buildCombinedReasons({
   unassigned,
   persistentReasons,
   manualRemovalLog,
@@ -171,8 +171,10 @@ function buildCombinedReasons({
 }: BuildCombinedReasonsParams): UnassignedPilgrimWithReason[] {
   const combinedReasons: UnassignedPilgrimWithReason[] = [];
 
+  const unassignedIds = new Set(unassigned.map((pilgrim) => pilgrim.id));
   for (const pr of persistentReasons) {
-    if (pr.pilgrim) {
+    // A stored reason only counts while its pilgrim is still unplaced.
+    if (pr.pilgrim && unassignedIds.has(pr.pilgrim_id)) {
       combinedReasons.push({ pilgrim: pr.pilgrim, reason: pr.reason });
     }
   }
@@ -561,16 +563,15 @@ export function useRoomManagement(): {
     setIsAssigningRooms(true);
     setError('');
     try {
-      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId, user.id]);
+      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId]);
       if (result.success) {
         if (typeof window !== 'undefined') {
           sessionStorage.removeItem('roomRemovalLog');
           sessionStorage.removeItem(`manualRemovalLog_${accommodationId}`);
         }
-        setUnassignedPilgrimsWithReasons([]);
-        await loadRoomAvailability();
-        await loadRoomTypeCounts();
         setShowConfirmationModal(false);
+        // Reload everything: the run stored fresh Dutch reasons per unplaced pilgrim.
+        await loadData();
       } else {
         setError(`Automatische kamerindeling mislukt: ${result.errors.join(', ')}`);
       }

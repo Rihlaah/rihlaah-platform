@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { isDevEnv } from '@/lib/helpers/env';
-import { hasAnyRole } from '@/lib/helpers/role-utils';
 import { GroupConsistencyError } from '@/lib/services/import/csv-booking-grouper';
 import {
   CsvImportDuplicateError,
@@ -23,15 +23,17 @@ import type { NextRequest } from 'next/server';
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 // authenticateOrganizer only proves org membership — a pilgrim/guide of the org
-// would pass. Importing bookings is an organizer/admin action, so require the role.
+// would pass. Importing bookings is an organizer action, so require the role.
+// An admin acting through an org grant (#281) is an organizer by construction
+// and skips this row check — its own users row holds `admin`, not `organizer`.
 async function assertOrganizerRole(dbUserId: string): Promise<void> {
   const { data } = await getSupabaseAdmin()
     .from('users')
     .select('role')
     .eq('id', dbUserId)
     .maybeSingle();
-  if (!data || !hasAnyRole(data.role, ['organizer', 'admin'])) {
-    throw new OrganizerForbiddenError('Organizer or admin role required');
+  if (!data || !canActAsOrganizer(data.role)) {
+    throw new OrganizerForbiddenError('Organizer role required');
   }
 }
 
@@ -59,10 +61,10 @@ export async function GET(): Promise<NextResponse> {
 async function readUploadedFile(formData: FormData): Promise<Buffer> {
   const file = formData.get('file');
   if (!(file instanceof File)) {
-    throw new CsvParseError('No file uploaded');
+    throw new CsvParseError('Geen bestand geüpload');
   }
   if (file.size > MAX_FILE_BYTES) {
-    throw new CsvParseError(`File exceeds maximum size of ${MAX_FILE_BYTES} bytes`);
+    throw new CsvParseError('Het bestand is groter dan 2 MB');
   }
   return Buffer.from(await file.arrayBuffer());
 }
@@ -98,11 +100,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return disabledInProduction();
   }
   try {
-    const { dbUserId, organizationId } = await authenticateOrganizer(
+    const { dbUserId, organizationId, actsViaAdminGrant } = await authenticateOrganizer(
       request.headers.get('authorization'),
       request.headers.get('x-organization-id'),
     );
-    await assertOrganizerRole(dbUserId);
+    if (!actsViaAdminGrant) {
+      await assertOrganizerRole(dbUserId);
+    }
     const formData = await request.formData();
     const fileBuffer = await readUploadedFile(formData);
     const outcome = await runCsvImport({

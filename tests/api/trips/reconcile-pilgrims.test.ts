@@ -8,7 +8,8 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test-project.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 
 const TRIP_ID = 'trip-uuid-1';
-const EDGE_FUNCTION_URL = 'https://test-project.supabase.co/functions/v1/update-pilgrim-status';
+const EDGE_FUNCTION_URL =
+  'https://test-project.supabase.co/functions/v1/update-pilgrim-status?forceFunctionRegion=eu-central-1';
 
 const assertTripOwnershipMock = vi.fn();
 

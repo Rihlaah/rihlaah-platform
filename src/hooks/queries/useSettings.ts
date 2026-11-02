@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { tripSettingsService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 type QueryClientInstance = ReturnType<typeof useQueryClient>;
 
@@ -75,7 +76,7 @@ const ORG_BOOKING_SETTINGS_PATH = '/functions/v1/organizer-settings-booking';
 async function fetchOrgBookingSettings(organizationId: string) {
   const accessToken = await getAccessToken();
   const params = new URLSearchParams({ organization_id: organizationId });
-  const url = `${buildEdgeFunctionUrl(ORG_BOOKING_SETTINGS_PATH)}?${params}`;
+  const url = withFunctionRegion(`${buildEdgeFunctionUrl(ORG_BOOKING_SETTINGS_PATH)}?${params}`);
   const response = await fetch(url, {
     method: 'GET',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -91,7 +92,7 @@ async function fetchOrgBookingSettings(organizationId: string) {
 async function saveOrgBookingSettings(organizationId: string, payload: unknown) {
   const accessToken = await getAccessToken();
   const params = new URLSearchParams({ organization_id: organizationId });
-  const url = `${buildEdgeFunctionUrl(ORG_BOOKING_SETTINGS_PATH)}?${params}`;
+  const url = withFunctionRegion(`${buildEdgeFunctionUrl(ORG_BOOKING_SETTINGS_PATH)}?${params}`);
   const response = await fetch(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -119,11 +120,13 @@ async function uploadImageToApi(apiPath: string, formData: FormData): Promise<st
   return data.url as string;
 }
 
+// Returned (not fire-and-forget) so a save resolves only once the fresh settings are cached:
+// the next section edit copies them, and stale ones would overwrite what was just saved.
 function invalidateOrgBookingSettings(
   queryClient: QueryClientInstance,
   organizationId: string,
-): void {
-  queryClient.invalidateQueries({ queryKey: queryKeys.settings.orgBooking(organizationId) });
+): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: queryKeys.settings.orgBooking(organizationId) });
 }
 
 /** Organization booking settings (GET edge function organizer-settings-booking). */

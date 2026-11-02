@@ -1,3 +1,5 @@
+import { canActAsOrganizer } from './platform-access';
+
 export interface HashRecoveryTokens {
   accessToken: string;
   refreshToken: string;
@@ -114,16 +116,17 @@ export type SuccessCopyVariant = 'app' | 'dashboard' | 'neutral';
 /**
  * Maps a user's roles to which post-reset success message to show:
  * - `app`: guide/pilgrim -> finish signing in from the mobile app
- * - `dashboard`: admin/organizer -> being redirected to the web dashboard
- * - `neutral`: unknown/empty roles -> can now log in with the new password
- *   (avoids promising a dashboard redirect that never happens).
+ * - `dashboard`: organizer -> being redirected to the web dashboard
+ * - `neutral`: unknown/empty roles, or an admin account (card #281: it
+ *   first picks an organization, not a dashboard) -> can now log in with
+ *   the new password (avoids promising a dashboard redirect).
  */
 export function resolveSuccessCopyVariant(roles: string[] | null): SuccessCopyVariant {
   if (roles?.some((role) => role === 'guide' || role === 'pilgrim')) {
     return 'app';
   }
 
-  if (roles?.some((role) => role === 'admin' || role === 'organizer')) {
+  if (canActAsOrganizer(roles)) {
     return 'dashboard';
   }
 

@@ -34,6 +34,7 @@ describe('TC-AUTH-006: forgot-password edge function call', () => {
     await waitFor(() => expect(screen.getByText('Verzoek ontvangen')).toBeInTheDocument());
     expect(invokeMock).toHaveBeenCalledWith('forgot-password', {
       body: { email: 'organizer@rihlaah.test', platform: 'web' },
+      region: 'eu-central-1',
     });
     expect(screen.getByText('organizer@rihlaah.test', { exact: false })).toBeInTheDocument();
   });

@@ -1,8 +1,10 @@
 import { sendAlert } from '@/lib/monitoring/alert';
+import { TRIP_ARCHIVED_CODE, TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
+import { replaceUnplacedReasons } from './unplaced-reasons-store';
 
 import type {
   AllocationOutcome,
@@ -105,7 +107,7 @@ async function wipeExistingAssignmentsForAccommodation(accommodationId: string):
 
 async function persistAssignments(
   assignments: AssignmentResult[],
-  assignedBy: string,
+  assignedBy: string | null,
 ): Promise<void> {
   if (assignments.length === 0) {
     return;
@@ -174,6 +176,30 @@ function buildEmptyOutcome(): RoomAssignmentOutcome {
   };
 }
 
+const ACCESS_DENIED_ERROR = 'Je hebt geen toegang tot de kamerindeling van deze accommodatie.';
+
+/**
+ * The outcome for a caller who may not run the assignment (card #283):
+ * nothing was wiped or written. `message` carries the guard's public reason
+ * ('Unauthorized' / 'Forbidden'); `errors` the user-facing text.
+ */
+export function buildDeniedOutcome(reason: string): RoomAssignmentOutcome {
+  return {
+    success: false,
+    message: reason,
+    assignedPilgrims: 0,
+    unassignedPilgrims: [],
+    unassignedPilgrimsWithReasons: [],
+    rooms: [],
+    errors: [ACCESS_DENIED_ERROR],
+  };
+}
+
+/** The outcome on an archived trip (card #467): nothing was wiped or written. */
+export function buildArchivedOutcome(): RoomAssignmentOutcome {
+  return { ...buildDeniedOutcome(TRIP_ARCHIVED_CODE), errors: [TRIP_ARCHIVED_MESSAGE] };
+}
+
 function buildSuccessOutcome(
   allocation: AllocationOutcome,
   rooms: RoomDefinition[],
@@ -191,7 +217,8 @@ function buildSuccessOutcome(
 export async function performAutomaticRoomAssignment(
   accommodationId: string,
   tripId: string,
-  assignedBy: string,
+  /** Stored as `assigned_by`; null when an admin acts through an org grant. */
+  assignedBy: string | null,
 ): Promise<RoomAssignmentOutcome> {
   try {
     await wipeExistingAssignmentsForAccommodation(accommodationId);
@@ -201,6 +228,7 @@ export async function performAutomaticRoomAssignment(
       getRoomTypePlacesForAccommodation(accommodationId),
     ]);
     if (pilgrims.length === 0) {
+      await replaceUnplacedReasons(accommodationId, []);
       return buildEmptyOutcome();
     }
     const rooms = buildRoomDefinitions(roomRows, roomTypePlaces);
@@ -209,6 +237,7 @@ export async function performAutomaticRoomAssignment(
     attachBabiesToBookingRooms(babies, allocation, pilgrims);
     await persistAssignments(allocation.assignments, assignedBy);
     await persistRoomGenderTypes(allocation.roomGenderUpdates);
+    await replaceUnplacedReasons(accommodationId, allocation.unassigned);
     return buildSuccessOutcome(allocation, rooms);
   } catch (error) {
     void sendAlert({

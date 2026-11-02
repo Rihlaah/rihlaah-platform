@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
 import { lookupFlightAction } from '@/lib/actions/flight-lookup';
+import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { guideService, tripService } from '@/lib/database';
+import { todayInTimeZone } from '@/lib/helpers/trip-archive';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import {
   airlineOptions,
@@ -29,31 +31,20 @@ import {
 } from '@/hooks/queries/useReferenceData';
 import { useCreateTrip } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import { resolveSubmitError } from './submit-error';
+import { resolveTripDateError } from './trip-date-error';
 
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
-import type { Airline, Airport, Guide, TripFlightWritePayload, TripFormData } from '@/lib/types';
-
-// Definieer eerst een losse type voor de form data van een vlucht segment
-export interface FlightSegmentData {
-  flight_type: string;
-  flight_number: string;
-  /**
-   * Reference ids ('' = nothing selected). These are what gets saved; the
-   * text fields below mirror the chosen option's label because the step-5
-   * timeline preview and the transport route names read them.
-   */
-  departure_airport_id: string;
-  arrival_airport_id: string;
-  airline_id: string;
-  departure_airport: string;
-  airline: string;
-  departure_time: string;
-  arrival_airport: string;
-  arrival_time: string;
-  flight_date?: string; // Optioneel, vaak gekoppeld aan start_date
-}
+import type {
+  Airline,
+  Airport,
+  FlightSegmentData,
+  Guide,
+  TripFlightWritePayload,
+  TripFormData,
+} from '@/lib/types';
 
 interface TripCreationData {
   // Step 1: Basic trip info
@@ -378,12 +369,26 @@ function calculateTripDays(start_date: string, end_date: string): number {
   return Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
+// A segment without its own date departs on the trip's start (heen) or end
+// (terug) date: the same default the date input shows.
+function defaultFlightDate(
+  tripDates: Pick<TripFormData, 'start_date' | 'end_date'>,
+  direction: 'heen' | 'terug',
+): string {
+  return direction === 'heen' ? tripDates.start_date : tripDates.end_date;
+}
+
+interface FlightPayloadPosition {
+  direction: 'heen' | 'terug';
+  legIndex: number;
+  fallbackDate: string;
+}
+
 // The airport/airline text columns are never sent: a database trigger derives
 // them from the reference ids. An unselected id is omitted rather than nulled.
 function buildFlightPayload(
   segment: FlightSegmentData,
-  direction: 'heen' | 'terug',
-  legIndex: number,
+  { direction, legIndex, fallbackDate }: FlightPayloadPosition,
 ): TripFlightWritePayload {
   return {
     flight_type: direction,
@@ -392,6 +397,7 @@ function buildFlightPayload(
     flight_number: segment.flight_number,
     departure_time: segment.departure_time,
     arrival_time: segment.arrival_time,
+    departure_date: segment.flight_date || fallbackDate,
     ...nonEmptyFlightReferenceIds(segment),
   };
 }
@@ -493,6 +499,15 @@ function findFirstIncompleteStep(upToStep: number, formData: TripCreationData): 
 function buildIncompleteStepMessage(step: number): string {
   const stepLabel = STEP_NAMES[step] ?? `Stap ${step}`;
   return `Vul alle velden in stap ${step} (${stepLabel}) in voordat u verdergaat.`;
+}
+
+/** The first blocking error up to `upToStep`: an incomplete step, else a past end date. */
+function findWizardError(upToStep: number, formData: TripCreationData): string | null {
+  const incompleteStep = findFirstIncompleteStep(upToStep, formData);
+  if (incompleteStep !== null) {
+    return buildIncompleteStepMessage(incompleteStep);
+  }
+  return resolveTripDateError(formData.end_date);
 }
 
 function resolveArrivalTransferDateTime(
@@ -995,6 +1010,10 @@ function isPageLoading(
   return userPending || (!!organizationId && !guidesLoaded);
 }
 
+function isTripDraftDirty(formData: TripCreationData): boolean {
+  return Boolean(formData.trip_name || formData.start_date || formData.end_date);
+}
+
 export default function NieuweReisPage() {
   const router = useRouter();
   const { data: user, isPending: userPending } = useCurrentUser();
@@ -1077,6 +1096,11 @@ export default function NieuweReisPage() {
   });
 
   useDashboardGuard();
+  const sessionGuard = useSessionGuard({
+    values: formData,
+    restore: setFormData,
+    isDirty: isTripDraftDirty(formData),
+  });
 
   // Airport/airline reference data. A failed fetch degrades to an empty list:
   // the selects then only carry the placeholder plus the current value.
@@ -1406,7 +1430,7 @@ export default function NieuweReisPage() {
       return;
     }
 
-    const fallbackDate = type === 'heen' ? formData.start_date : formData.end_date;
+    const fallbackDate = defaultFlightDate(formData, type);
     const actualDate = convertDateToYYYYMMDD(flightData.flight_date || fallbackDate);
 
     if (!flightData.flight_number || !actualDate) {
@@ -1503,9 +1527,9 @@ export default function NieuweReisPage() {
   ]);
 
   const nextStep = () => {
-    const incompleteStep = findFirstIncompleteStep(currentStep, formData);
-    if (incompleteStep !== null) {
-      setError(buildIncompleteStepMessage(incompleteStep));
+    const wizardError = findWizardError(currentStep, formData);
+    if (wizardError) {
+      setError(wizardError);
       return;
     }
     setError(null);
@@ -1535,14 +1559,28 @@ export default function NieuweReisPage() {
       if (isFlightSegmentEmpty(segment)) {
         continue;
       }
-      await tripService.createFlight(tripId, buildFlightPayload(segment, 'heen', legIndex));
+      await tripService.createFlight(
+        tripId,
+        buildFlightPayload(segment, {
+          direction: 'heen',
+          legIndex,
+          fallbackDate: defaultFlightDate(formData, 'heen'),
+        }),
+      );
     }
     for (let legIndex = 0; legIndex < formData.terugvlucht.length; legIndex++) {
       const segment = formData.terugvlucht[legIndex];
       if (isFlightSegmentEmpty(segment)) {
         continue;
       }
-      await tripService.createFlight(tripId, buildFlightPayload(segment, 'terug', legIndex));
+      await tripService.createFlight(
+        tripId,
+        buildFlightPayload(segment, {
+          direction: 'terug',
+          legIndex,
+          fallbackDate: defaultFlightDate(formData, 'terug'),
+        }),
+      );
     }
   };
 
@@ -1591,9 +1629,9 @@ export default function NieuweReisPage() {
   });
 
   const isTripDataComplete = (): boolean => {
-    const incompleteStep = findFirstIncompleteStep(5, formData);
-    if (incompleteStep !== null) {
-      setError(buildIncompleteStepMessage(incompleteStep));
+    const wizardError = findWizardError(5, formData);
+    if (wizardError) {
+      setError(wizardError);
       return false;
     }
     return true;
@@ -1614,6 +1652,9 @@ export default function NieuweReisPage() {
     if (!isTripDataComplete()) {
       return;
     }
+    if (!(await sessionGuard.ensureSession())) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -1632,6 +1673,10 @@ export default function NieuweReisPage() {
 
       router.push(`/dashboard/organisator/reizen/${newTrip.id}`);
     } catch (err: unknown) {
+      if (isUnauthorizedFailure(err)) {
+        sessionGuard.handleSessionExpired();
+        return;
+      }
       const message = err instanceof Error ? err.message : '';
       setError(resolveSubmitError(message));
     } finally {
@@ -1729,6 +1774,7 @@ export default function NieuweReisPage() {
             <input
               type="date"
               value={formData.end_date}
+              min={todayInTimeZone()}
               onChange={(e) => handleInputChange('end_date', e.target.value)}
               className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
             />
@@ -1819,7 +1865,7 @@ export default function NieuweReisPage() {
     type: 'heen' | 'terug',
   ) {
     const flightList = type === 'heen' ? formData.heenvlucht : formData.terugvlucht;
-    const defaultDate = type === 'heen' ? formData.start_date : formData.end_date;
+    const defaultDate = defaultFlightDate(formData, type);
     const singleFlightLabel = type === 'heen' ? 'Heenvlucht' : 'Terugvlucht';
     const labelTitle = flightList.length > 1 ? `Vlucht ${index + 1}` : singleFlightLabel;
     const airportPlaceholder = isLoadingAirports ? 'Laden…' : 'Selecteer luchthaven';

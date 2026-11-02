@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import { supabase } from '@/lib/supabase/client';
+import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
 import Logo from '@/components/layout/Logo';
 
 function PageHeader({ subtitle }: { subtitle: string }) {
@@ -113,6 +114,7 @@ export default function ForgotPasswordPage() {
     try {
       const { error: invokeError } = await supabase.functions.invoke('forgot-password', {
         body: { email, platform: 'web' },
+        region: SUPABASE_FUNCTION_INVOKE_REGION,
       });
       if (invokeError) {
         throw invokeError;

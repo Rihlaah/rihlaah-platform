@@ -71,14 +71,18 @@ export function hasMultipleRoles(userRole: string[] | null | undefined): boolean
 }
 
 /**
- * Roles that have no web dashboard — they are mobile-app only.
+ * Roles that never act on the web platform:
+ * - `guide` has no web dashboard — it is mobile-app only.
+ * - `admin` works in the separate admin app (rihlaah-admin, card #279). Whether
+ *   an account holding `admin` may use the platform at all is decided by
+ *   `resolvePlatformAccess` in `src/lib/auth/platform-access.ts`.
  */
-export const WEB_BLOCKED_ROLES: readonly string[] = ['guide'];
+export const PLATFORM_BLOCKED_ROLES: readonly string[] = ['admin', 'guide'];
 
 /**
  * Filter out roles that are not accessible from the web platform.
  * Use everywhere the web UI picks a role to display or route to.
  */
 export function filterWebAccessibleRoles(roles: string[]): string[] {
-  return roles.filter((role) => !WEB_BLOCKED_ROLES.includes(role));
+  return roles.filter((role) => !PLATFORM_BLOCKED_ROLES.includes(role));
 }

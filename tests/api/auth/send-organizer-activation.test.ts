@@ -3,19 +3,20 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sendOrganizerActivationMock = vi.fn();
+const isOrganizerOfOrganizationMock = vi.fn();
 vi.mock('@/lib/services/auth/organizer-activation-service', () => ({
   sendOrganizerActivation: (...args: unknown[]) => sendOrganizerActivationMock(...args),
+  isOrganizerOfOrganization: (...args: unknown[]) => isOrganizerOfOrganizationMock(...args),
 }));
 
-const assertOrganizerOrAdminSessionMock = vi.fn();
+const assertOrganizerSessionMock = vi.fn();
 // Keep the real module (so OrgAccessError stays a real class for the route's
 // instanceof check) but swap the guard for a spy.
 vi.mock('@/lib/services/trip/trip-auth-guard', async (importActual) => {
   const actual = await importActual<Record<string, unknown>>();
   return {
     ...actual,
-    assertOrganizerOrAdminSession: (...args: unknown[]) =>
-      assertOrganizerOrAdminSessionMock(...args),
+    assertOrganizerSession: (...args: unknown[]) => assertOrganizerSessionMock(...args),
   };
 });
 
@@ -29,8 +30,10 @@ function makeRequest(body: unknown): NextRequest {
 
 beforeEach(() => {
   sendOrganizerActivationMock.mockReset();
-  assertOrganizerOrAdminSessionMock.mockReset();
-  assertOrganizerOrAdminSessionMock.mockResolvedValue({
+  isOrganizerOfOrganizationMock.mockReset();
+  isOrganizerOfOrganizationMock.mockResolvedValue(true);
+  assertOrganizerSessionMock.mockReset();
+  assertOrganizerSessionMock.mockResolvedValue({
     authUserId: 'auth-caller',
     dbUserId: 'db-caller',
     role: ['organizer'],
@@ -45,7 +48,7 @@ afterEach(() => {
 describe('POST /api/auth/send-organizer-activation — session guard', () => {
   it('returns 401 when there is no session', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Unauthorized', 401));
 
     const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
     const res = await POST(makeRequest({ email: 'organizer@test.com' }));
@@ -56,7 +59,7 @@ describe('POST /api/auth/send-organizer-activation — session guard', () => {
 
   it('returns 403 when the caller is not staff', async () => {
     const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-    assertOrganizerOrAdminSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
+    assertOrganizerSessionMock.mockRejectedValue(new OrgAccessError('Forbidden', 403));
 
     const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
     const res = await POST(makeRequest({ email: 'organizer@test.com' }));
@@ -91,7 +94,19 @@ describe('TC-ONBOARD-003: POST /api/auth/send-organizer-activation', () => {
     expect(sendOrganizerActivationMock).not.toHaveBeenCalled();
   });
 
-  it('returns 500 with the service error when link generation fails', async () => {
+  it('refuses an email that is not an organizer of the caller organization', async () => {
+    isOrganizerOfOrganizationMock.mockResolvedValue(false);
+
+    const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
+    const response = await POST(makeRequest({ email: 'someone@other-org.nl' }));
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ code: 'FORBIDDEN', error: 'Geen toegang.' });
+    expect(sendOrganizerActivationMock).not.toHaveBeenCalled();
+    expect(isOrganizerOfOrganizationMock).toHaveBeenCalledWith('someone@other-org.nl', 'org-1');
+  });
+
+  it('returns 502 with a Dutch message when link generation fails', async () => {
     sendOrganizerActivationMock.mockResolvedValue({
       success: false,
       error: 'Failed to generate activation link',
@@ -99,9 +114,12 @@ describe('TC-ONBOARD-003: POST /api/auth/send-organizer-activation', () => {
 
     const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
     const response = await POST(makeRequest({ email: 'ahmed@testreisbureau.nl' }));
-    const body = (await response.json()) as { error: string };
+    const body = (await response.json()) as { code: string; error: string };
 
-    expect(response.status).toBe(500);
-    expect(body.error).toBe('Failed to generate activation link');
+    expect(response.status).toBe(502);
+    expect(body).toEqual({
+      code: 'ACTIVATION_MAIL_FAILED',
+      error: 'De activatiemail kon niet worden verstuurd. Probeer het later opnieuw.',
+    });
   });
 });

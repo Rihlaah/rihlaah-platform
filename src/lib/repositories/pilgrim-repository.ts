@@ -1,5 +1,6 @@
 import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
 import { supabase } from '@/lib/supabase/client';
+import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 
 import { roomAssignmentService } from './room-repository';
 
@@ -19,7 +20,9 @@ interface PilgrimDocument {
 interface PilgrimNote {
   id: string;
   pilgrim_id: string;
-  user_id: string;
+  // null means the note was written by a Rihlaah admin acting as organizer,
+  // not a missing join -- no automated process writes notes.
+  user_id: string | null;
   note_text: string;
   contact_method: string;
   contact_reason?: string | null;
@@ -169,7 +172,14 @@ function normalizeAttachmentUrls(note: PilgrimNote): string[] {
   return [];
 }
 
+// A null author means the note was written by a Rihlaah admin acting as
+// organizer -- no automated process writes notes, so a null user_id always
+// means that. A missing join on a non-null user_id stays "Onbekende
+// gebruiker" instead.
 function formatNoteName(note: PilgrimNote): string {
+  if (note.user_id === null) {
+    return 'Administrator';
+  }
   return note.user ? `${note.user.first_name} ${note.user.last_name}` : 'Onbekende gebruiker';
 }
 
@@ -799,12 +809,13 @@ export const pilgrimService = {
 
   // eslint-disable-next-line max-params -- backward-compatible public API
   async createWithUser(
-    pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
+    rawPilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
     _password: string,
     authUserId: string,
     createdBy?: string,
     status?: 'active' | 'inactive',
   ): Promise<{ pilgrim: Pilgrim; user: { id: string } }> {
+    const pilgrimData = { ...rawPilgrimData, email: normalizeEmailAddress(rawPilgrimData.email) };
     const { data: existingUser } = await supabase
       .from('users')
       .select('*')

@@ -102,8 +102,10 @@ const fromMock = vi.fn((table: string) => {
   throw new Error(`Unexpected table in test: ${table}`);
 });
 
+const rpcMock = vi.fn((_name: string, _args: unknown) => Promise.resolve({ error: null }));
+
 vi.mock('@/lib/supabase/admin', () => ({
-  getSupabaseAdmin: () => ({ from: fromMock }),
+  getSupabaseAdmin: () => ({ from: fromMock, rpc: rpcMock }),
 }));
 
 const { performAutomaticRoomAssignment } =
@@ -115,6 +117,7 @@ beforeEach(() => {
   updateGenderTypeMock.mockClear();
   roomTypeCountsSelectMock.mockClear();
   fromMock.mockClear();
+  rpcMock.mockClear();
 });
 
 afterEach(() => {
@@ -148,9 +151,36 @@ describe('performAutomaticRoomAssignment', () => {
     expect(updateGenderTypeMock).toHaveBeenCalledWith({ gender_type: 'Female' }, 'room-1');
   });
 
+  it('stores the given assigned_by on every assignment', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ assigned_by: unknown }>;
+    expect(inserted.every((row) => row.assigned_by === 'user-1')).toBe(true);
+  });
+
+  // Card #281: an admin acting through an org grant is never stored as actor.
+  it('stores a null assigned_by when no actor may be recorded', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, null);
+
+    const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ assigned_by: unknown }>;
+    expect(inserted.length).toBeGreaterThan(0);
+    expect(inserted.every((row) => row.assigned_by === null)).toBe(true);
+  });
+
   it('reads the stored places per room type instead of parsing room type names', async () => {
     await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
 
     expect(roomTypeCountsSelectMock).toHaveBeenCalledWith('room_type, places');
+  });
+
+  it('replaces the stored unplaced reasons of the accommodation after the run', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    expect(rpcMock).toHaveBeenCalledWith('rpc_replace_unassigned_pilgrim_reasons', {
+      p_accommodation_id: ACCOMMODATION_ID,
+      p_reasons: [],
+    });
+    const insertOrder = insertAssignmentsMock.mock.invocationCallOrder[0];
+    expect(rpcMock.mock.invocationCallOrder[0]).toBeGreaterThan(insertOrder);
   });
 });

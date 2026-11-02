@@ -13,7 +13,8 @@ interface UpsertUserInput {
   authUserId: string;
   organizationId: string;
   formData: GuideFormData;
-  createdByUserId: string;
+  /** Stored as `created_by`; null when an admin acts through an org grant. */
+  createdByUserId: string | null;
 }
 
 function sanitizeGuideData(input: UpsertUserInput): Record<string, unknown> {
