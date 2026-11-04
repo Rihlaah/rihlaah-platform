@@ -1,6 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
-import { findMainBookerEmailForPilgrim } from '@/lib/repositories/passport/main-booker-repository';
+import { findMainBookerContactForPilgrim } from '@/lib/repositories/passport/main-booker-repository';
 import {
   generatePassportUpdateToken,
   revokePassportUpdateToken,
@@ -40,6 +40,12 @@ export interface PilgrimRecord {
   email: string | null;
   organization_id: string;
   passport_expiry_date: string | null;
+}
+
+/** mainBookerName is set when the mail goes to the main booker on the pilgrim's behalf. */
+export interface PassportUpdateRecipient {
+  email: string;
+  mainBookerName: string | null;
 }
 
 interface SendContext {
@@ -89,15 +95,27 @@ export function pickContextTrip(
   return matching ?? trips[0];
 }
 
+export async function resolveRecipientContact(
+  pilgrim: PilgrimRecord,
+  tripId?: string | null,
+): Promise<PassportUpdateRecipient | null> {
+  const ownEmail = (pilgrim.email ?? '').trim();
+  if (ownEmail.length > 0) {
+    return { email: ownEmail, mainBookerName: null };
+  }
+  const mainBooker = await findMainBookerContactForPilgrim({
+    pilgrimId: pilgrim.id,
+    tripId: tripId ?? null,
+  });
+  return mainBooker ? { email: mainBooker.email, mainBookerName: mainBooker.name } : null;
+}
+
 export async function resolveRecipient(
   pilgrim: PilgrimRecord,
   tripId?: string | null,
 ): Promise<string | null> {
-  const ownEmail = (pilgrim.email ?? '').trim();
-  if (ownEmail.length > 0) {
-    return ownEmail;
-  }
-  return findMainBookerEmailForPilgrim({ pilgrimId: pilgrim.id, tripId: tripId ?? null });
+  const contact = await resolveRecipientContact(pilgrim, tripId);
+  return contact?.email ?? null;
 }
 
 // --- Email ---
@@ -114,6 +132,7 @@ export async function sendPassportUpdateEmail(params: {
   pilgrim: PilgrimRecord;
   trip: PilgrimFutureTrip;
   recipient: string;
+  mainBookerName?: string | null;
   token: string;
   variant: 'alert' | 'reminder';
   linkExpiresText?: string;
@@ -122,6 +141,7 @@ export async function sendPassportUpdateEmail(params: {
   await sendBrandedPassportExpiryAlert({
     to: params.recipient,
     pilgrimName: buildPilgrimName(params.pilgrim),
+    mainBookerName: params.mainBookerName ?? null,
     tripName: params.trip.trip_name,
     passportExpiryDate: formatExpiry(params.pilgrim.passport_expiry_date),
     requiredExpiryDate: formatDutchDate(requiredPassportExpiryDate(params.trip.end_date)),
@@ -139,14 +159,20 @@ async function deliverToRecipient(
   params: SendContext & { issued: IssuedPassportUpdateToken },
 ): Promise<SendPassportUpdateLinkOutcome> {
   const { pilgrim, trip, input, issued } = params;
-  const recipient = await resolveRecipient(pilgrim, input.tripId);
-  if (!recipient) {
+  const contact = await resolveRecipientContact(pilgrim, input.tripId);
+  if (!contact) {
     await revokePassportUpdateToken(issued.id);
     return { sent: false, reason: 'no_recipient_email' };
   }
-  const variant = input.variant ?? 'alert';
-  await sendPassportUpdateEmail({ pilgrim, trip, recipient, token: issued.token, variant });
-  return { sent: true, tokenId: issued.id, recipient };
+  await sendPassportUpdateEmail({
+    pilgrim,
+    trip,
+    recipient: contact.email,
+    mainBookerName: contact.mainBookerName,
+    token: issued.token,
+    variant: input.variant ?? 'alert',
+  });
+  return { sent: true, tokenId: issued.id, recipient: contact.email };
 }
 
 async function issueAndSend(params: SendContext): Promise<SendPassportUpdateLinkOutcome> {
