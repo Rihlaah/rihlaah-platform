@@ -9,6 +9,8 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 export interface SendBrandedPassportExpiryAlertParams {
   to: string;
   pilgrimName: string;
+  /** Set when the mail goes to the main booker about a dependent pilgrim. */
+  mainBookerName?: string | null;
   tripName: string;
   passportExpiryDate: string;
   requiredExpiryDate: string;
@@ -20,27 +22,29 @@ export interface SendBrandedPassportExpiryAlertParams {
   linkExpiresText?: string;
 }
 
-function buildSubjectAndCategory(
-  variant: 'alert' | 'reminder',
-  tripName: string,
-): { subject: string; category: string } {
+function buildSubject(params: SendBrandedPassportExpiryAlertParams): string {
+  const { tripName, pilgrimName, variant = 'alert' } = params;
+  const isDependent = params.mainBookerName != null;
   if (variant === 'reminder') {
-    return {
-      subject: `Herinnering: werk uw paspoortgegevens bij voor ${tripName}`,
-      category: 'passport_update_reminder',
-    };
+    return isDependent
+      ? `Herinnering: werk de paspoortgegevens van ${pilgrimName} bij voor ${tripName}`
+      : `Herinnering: werk uw paspoortgegevens bij voor ${tripName}`;
   }
-  return {
-    subject: `Actie vereist: paspoort verloopt te vroeg voor ${tripName}`,
-    category: 'passport_expiry_alert',
-  };
+  return isDependent
+    ? `Actie vereist: paspoort van ${pilgrimName} verloopt te vroeg voor ${tripName}`
+    : `Actie vereist: paspoort verloopt te vroeg voor ${tripName}`;
+}
+
+function buildCategory(variant: 'alert' | 'reminder'): string {
+  return variant === 'reminder' ? 'passport_update_reminder' : 'passport_expiry_alert';
 }
 
 export async function sendBrandedPassportExpiryAlert(
   params: SendBrandedPassportExpiryAlertParams,
 ): Promise<void> {
-  const { to, tripName, branding, bookingId, organizationId, variant = 'alert' } = params;
-  const { subject, category } = buildSubjectAndCategory(variant, tripName);
+  const { to, branding, bookingId, organizationId, variant = 'alert' } = params;
+  const subject = buildSubject(params);
+  const category = buildCategory(variant);
 
   try {
     const result = await resend.emails.send({
