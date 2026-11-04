@@ -12,6 +12,7 @@ import {
   VALID_CATEGORIES,
 } from '@/lib/utils/alert-category-filter';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
+import { resolveAlertNavigationTarget } from '@/lib/visa/visa-alert-navigation';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -31,6 +32,9 @@ interface Alert {
   organization_id: string;
   category: AlertCategory;
   urgency: AlertUrgency;
+  title?: string | null;
+  trip_id?: string | null;
+  pilgrim_id?: string | null;
   message: string;
   action_link: string | null;
   is_resolved: boolean;
@@ -487,8 +491,9 @@ function MeldingenContent() {
           sortField={sortField}
           sortDirection={sortDirection}
           onRowClick={(alert) => {
-            if (alert.action_link) {
-              router.push(alert.action_link);
+            const target = resolveAlertNavigationTarget(alert);
+            if (target) {
+              router.push(target);
             }
           }}
         />
