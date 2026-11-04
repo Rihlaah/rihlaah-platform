@@ -1,5 +1,16 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+export interface MainBookerContact {
+  email: string;
+  name: string;
+}
+
+interface MainBookerRow {
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+}
+
 interface BookingRow {
   id: string;
   trip_id: string | null;
@@ -46,10 +57,18 @@ function pickBooking(bookings: BookingRow[], tripId?: string | null): BookingRow
   return matching ?? bookings[0] ?? null;
 }
 
-async function fetchMainBookerEmail(bookingId: string): Promise<string | null> {
+function toMainBookerContact(row: MainBookerRow | null): MainBookerContact | null {
+  const email = normalizeEmail(row?.email);
+  if (!row || !email) {
+    return null;
+  }
+  return { email, name: `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim() };
+}
+
+async function fetchMainBookerContact(bookingId: string): Promise<MainBookerContact | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('booking_pilgrims')
-    .select('email')
+    .select('email, first_name, last_name')
     .eq('booking_id', bookingId)
     .eq('type', 'main')
     .limit(1)
@@ -58,17 +77,25 @@ async function fetchMainBookerEmail(bookingId: string): Promise<string | null> {
   if (error) {
     throw new Error(`Failed to load the main booker: ${error.message}`);
   }
-  return normalizeEmail((data as { email: string | null } | null)?.email);
+  return toMainBookerContact(data as MainBookerRow | null);
+}
+
+export async function findMainBookerContactForPilgrim(input: {
+  pilgrimId: string;
+  tripId?: string | null;
+}): Promise<MainBookerContact | null> {
+  const bookingIds = await fetchBookingIdsForPilgrim(input.pilgrimId);
+  if (bookingIds.length === 0) {
+    return null;
+  }
+  const booking = pickBooking(await fetchBookings(bookingIds), input.tripId);
+  return booking ? fetchMainBookerContact(booking.id) : null;
 }
 
 export async function findMainBookerEmailForPilgrim(input: {
   pilgrimId: string;
   tripId?: string | null;
 }): Promise<string | null> {
-  const bookingIds = await fetchBookingIdsForPilgrim(input.pilgrimId);
-  if (bookingIds.length === 0) {
-    return null;
-  }
-  const booking = pickBooking(await fetchBookings(bookingIds), input.tripId);
-  return booking ? fetchMainBookerEmail(booking.id) : null;
+  const contact = await findMainBookerContactForPilgrim(input);
+  return contact?.email ?? null;
 }
