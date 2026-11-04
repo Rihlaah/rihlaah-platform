@@ -619,10 +619,12 @@ async function activatePilgrims(
     return [];
   }
 
+  const mainBookerName = findMainBookerName(context.bookingPilgrims);
   return Promise.all(
     context.bookingPilgrims.map((pilgrim) =>
       processSinglePilgrimActivation({
         pilgrim,
+        dependentOfMainBooker: isDependentPilgrim(pilgrim) ? mainBookerName : null,
         organizationId: context.input.organizationId,
         bookingId: context.input.bookingId,
         tripName: context.tripName,
@@ -633,6 +635,21 @@ async function activatePilgrims(
       }),
     ),
   );
+}
+
+function buildFullName(pilgrim: { first_name: string | null; last_name: string | null }): string {
+  return `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.trim();
+}
+
+function findMainBookerName(pilgrims: BookingPilgrimRecord[]): string | null {
+  const mainBooker = pilgrims.find((pilgrim) => pilgrim.type === 'main');
+  return mainBooker ? buildFullName(mainBooker) || null : null;
+}
+
+// A dependent travels on the main booker's details: no own e-mail address,
+// so the main booker receives the passport mail on their behalf.
+function isDependentPilgrim(pilgrim: BookingPilgrimRecord): boolean {
+  return pilgrim.type !== 'main' && !resolvePilgrimEmail(pilgrim);
 }
 
 // Standalone entry point for triggering activation emails for an entire
@@ -689,6 +706,8 @@ async function fetchBookingWithPilgrims(
 
 interface PilgrimActivationInput {
   pilgrim: BookingPilgrimRecord;
+  /** Main booker's name when the pilgrim is a dependent without an own e-mail. */
+  dependentOfMainBooker: string | null;
   organizationId: string;
   bookingId: string;
   tripName: string;
@@ -707,6 +726,8 @@ async function processSinglePilgrimActivation(
 
   const email = resolvePilgrimEmail(input.pilgrim);
   if (!email) {
+    // No account to activate, but the passport and visa checks still apply.
+    await raiseDocumentAlerts(input);
     return 'skipped';
   }
 
@@ -733,11 +754,12 @@ async function processSinglePilgrimActivation(
       })
     : Promise.resolve();
 
-  const passportTask = maybeCreatePassportExpiryAlert(input);
-  const visaTask = createVisaAlertForPilgrim(input);
-
-  await Promise.all([emailTask, passportTask, visaTask]);
+  await Promise.all([emailTask, raiseDocumentAlerts(input)]);
   return isActive ? 'activated' : 'skipped';
+}
+
+async function raiseDocumentAlerts(input: PilgrimActivationInput): Promise<void> {
+  await Promise.all([maybeCreatePassportExpiryAlert(input), createVisaAlertForPilgrim(input)]);
 }
 
 async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Promise<void> {
@@ -763,6 +785,7 @@ async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Pr
     bookingId: input.bookingId,
     pilgrimId: input.pilgrim.pilgrim_id,
     pilgrimName,
+    mainBookerName: input.dependentOfMainBooker,
     tripName: input.tripName,
   });
 
@@ -882,8 +905,10 @@ async function createPassportExpiryAlert(input: {
   bookingId: string;
   pilgrimId: string;
   pilgrimName: string;
+  mainBookerName: string | null;
   tripName: string;
 }): Promise<void> {
+  const subject = describeAlertPilgrim(input.pilgrimName, input.mainBookerName);
   await raiseOrgAlert(input.supabase, {
     organizationId: input.organizationId,
     tripId: input.tripId,
@@ -892,9 +917,15 @@ async function createPassportExpiryAlert(input: {
     category: 'documentation',
     urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
-    message: `Pelgrim ${input.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${input.tripName}.`,
+    message: `Pelgrim ${subject} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${input.tripName}.`,
     actionLink: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
   });
+}
+
+function describeAlertPilgrim(pilgrimName: string, mainBookerName: string | null): string {
+  return mainBookerName
+    ? `${pilgrimName} (meereiziger van hoofdboeker ${mainBookerName})`
+    : pilgrimName;
 }
 
 // --- Document verification status ---
