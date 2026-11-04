@@ -6,6 +6,8 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 export interface PassportExpiryEmailProps {
   pilgrimName: string;
+  /** Set when the mail goes to the main booker about a dependent pilgrim. */
+  mainBookerName?: string | null;
   tripName: string;
   passportExpiryDate: string;
   requiredExpiryDate: string;
@@ -24,6 +26,15 @@ const buildPreviewText = (variant: 'alert' | 'reminder', tripName: string): stri
   variant === 'reminder'
     ? `Herinnering: uw paspoortgegevens voor ${tripName} zijn nog niet bijgewerkt`
     : `Actie vereist: uw paspoort verloopt te vroeg voor ${tripName}`;
+
+const buildDependentPreviewText = (
+  variant: 'alert' | 'reminder',
+  tripName: string,
+  dependentName: string,
+): string =>
+  variant === 'reminder'
+    ? `Herinnering: de paspoortgegevens van ${dependentName} voor ${tripName} zijn nog niet bijgewerkt`
+    : `Actie vereist: het paspoort van ${dependentName} verloopt te vroeg voor ${tripName}`;
 
 const PassportDetailsSection = ({
   passportExpiryDate,
@@ -45,6 +56,28 @@ const PassportDetailsSection = ({
     </Row>
   </Section>
 );
+
+const DependentIntroParagraph = ({
+  tripName,
+  isReminder,
+  dependentName,
+}: {
+  tripName: string;
+  isReminder: boolean;
+  dependentName: string;
+}) =>
+  isReminder ? (
+    <Text style={styles.paragraph}>
+      Dit is een herinnering. De paspoortgegevens van {dependentName} voor{' '}
+      <strong>{tripName}</strong> zijn nog niet bijgewerkt, terwijl het huidige paspoort van{' '}
+      {dependentName} niet lang genoeg geldig is voor deze reis.
+    </Text>
+  ) : (
+    <Text style={styles.paragraph}>
+      Bedankt voor het invullen van de reisgegevens voor <strong>{tripName}</strong>. We hebben
+      geconstateerd dat het paspoort van {dependentName} niet lang genoeg geldig is voor deze reis.
+    </Text>
+  );
 
 const IntroParagraph = ({ tripName, isReminder }: { tripName: string; isReminder: boolean }) =>
   isReminder ? (
@@ -78,30 +111,65 @@ const UpdateLinkCta = ({
   </Section>
 );
 
+const ValidityRuleParagraph = ({ dependentName }: { dependentName?: string }) =>
+  dependentName ? (
+    <Text style={styles.paragraph}>
+      Voor internationale reizen is het vereist dat het paspoort minimaal{' '}
+      <strong>6 maanden geldig</strong> is na terugkomst. Wij adviseren u zo spoedig mogelijk een
+      nieuw paspoort voor {dependentName} aan te vragen bij de gemeente.
+    </Text>
+  ) : (
+    <Text style={styles.paragraph}>
+      Voor internationale reizen is het vereist dat uw paspoort minimaal{' '}
+      <strong>6 maanden geldig</strong> is na terugkomst. Wij adviseren u zo spoedig mogelijk een
+      nieuw paspoort aan te vragen bij de gemeente.
+    </Text>
+  );
+
+const ClosingWithoutLink = ({ dependentName }: { dependentName?: string }) =>
+  dependentName ? (
+    <Text style={styles.paragraph}>
+      Zodra {dependentName} een nieuw paspoort heeft, kunt u contact opnemen met ons zodat wij de
+      paspoortgegevens van {dependentName} kunnen bijwerken.
+    </Text>
+  ) : (
+    <Text style={styles.paragraph}>
+      Zodra u een nieuw paspoort heeft, kunt u contact opnemen met ons zodat wij uw gegevens kunnen
+      bijwerken.
+    </Text>
+  );
+
+const ClosingLinkParagraph = ({ dependentName }: { dependentName?: string }) =>
+  dependentName ? (
+    <Text style={styles.paragraph}>
+      Heeft {dependentName} al een nieuw paspoort? Geef de nieuwe paspoortgegevens van{' '}
+      {dependentName} dan direct door via de knop hieronder. Deze link is 14 dagen geldig.
+    </Text>
+  ) : (
+    <Text style={styles.paragraph}>
+      Heeft u al een nieuw paspoort? Geef uw nieuwe paspoortgegevens dan direct door via de knop
+      hieronder. Deze link is 14 dagen geldig.
+    </Text>
+  );
+
 const ClosingSection = ({
   updateLink,
   linkExpiresText,
   buttonColor,
+  dependentName,
 }: {
   updateLink?: string;
   linkExpiresText?: string;
   buttonColor: string;
+  dependentName?: string;
 }) => {
   if (!updateLink) {
-    return (
-      <Text style={styles.paragraph}>
-        Zodra u een nieuw paspoort heeft, kunt u contact opnemen met ons zodat wij uw gegevens
-        kunnen bijwerken.
-      </Text>
-    );
+    return <ClosingWithoutLink dependentName={dependentName} />;
   }
 
   return (
     <>
-      <Text style={styles.paragraph}>
-        Heeft u al een nieuw paspoort? Geef uw nieuwe paspoortgegevens dan direct door via de knop
-        hieronder. Deze link is 14 dagen geldig.
-      </Text>
+      <ClosingLinkParagraph dependentName={dependentName} />
       <UpdateLinkCta
         updateLink={updateLink}
         linkExpiresText={linkExpiresText}
@@ -111,8 +179,35 @@ const ClosingSection = ({
   );
 };
 
+const MAIN_BOOKER_FALLBACK_GREETING = 'hoofdboeker';
+
+// A dependent pilgrim has no own e-mail address: the main booker receives the
+// mail, is greeted by name and reads about the dependent's passport.
+const resolveAudience = (pilgrimName: string, mainBookerName?: string | null) =>
+  mainBookerName == null
+    ? { greetingName: pilgrimName, dependentName: undefined }
+    : { greetingName: mainBookerName || MAIN_BOOKER_FALLBACK_GREETING, dependentName: pilgrimName };
+
+const PassportIntro = (props: {
+  variant: 'alert' | 'reminder';
+  tripName: string;
+  dependentName?: string;
+}) => {
+  const isReminder = props.variant === 'reminder';
+  return props.dependentName ? (
+    <DependentIntroParagraph
+      tripName={props.tripName}
+      isReminder={isReminder}
+      dependentName={props.dependentName}
+    />
+  ) : (
+    <IntroParagraph tripName={props.tripName} isReminder={isReminder} />
+  );
+};
+
 export const PassportExpiryEmail = ({
   pilgrimName,
+  mainBookerName,
   tripName,
   passportExpiryDate,
   requiredExpiryDate,
@@ -120,30 +215,29 @@ export const PassportExpiryEmail = ({
   updateLink,
   variant = 'alert',
   linkExpiresText,
-}: PassportExpiryEmailProps) => (
-  <EmailLayout
-    previewText={buildPreviewText(variant, tripName)}
-    headerTitle={HEADER_TITLES[variant]}
-    branding={branding}
-  >
-    <Text style={styles.greeting}>Beste {pilgrimName},</Text>
-    <IntroParagraph tripName={tripName} isReminder={variant === 'reminder'} />
-    <PassportDetailsSection
-      passportExpiryDate={passportExpiryDate}
-      requiredExpiryDate={requiredExpiryDate}
-    />
-    <Text style={styles.paragraph}>
-      Voor internationale reizen is het vereist dat uw paspoort minimaal{' '}
-      <strong>6 maanden geldig</strong> is na terugkomst. Wij adviseren u zo spoedig mogelijk een
-      nieuw paspoort aan te vragen bij de gemeente.
-    </Text>
-    <ClosingSection
-      updateLink={updateLink}
-      linkExpiresText={linkExpiresText}
-      buttonColor={branding.buttonColor}
-    />
-  </EmailLayout>
-);
+}: PassportExpiryEmailProps) => {
+  const { greetingName, dependentName } = resolveAudience(pilgrimName, mainBookerName);
+  const previewText = dependentName
+    ? buildDependentPreviewText(variant, tripName, dependentName)
+    : buildPreviewText(variant, tripName);
+  return (
+    <EmailLayout previewText={previewText} headerTitle={HEADER_TITLES[variant]} branding={branding}>
+      <Text style={styles.greeting}>Beste {greetingName},</Text>
+      <PassportIntro variant={variant} tripName={tripName} dependentName={dependentName} />
+      <PassportDetailsSection
+        passportExpiryDate={passportExpiryDate}
+        requiredExpiryDate={requiredExpiryDate}
+      />
+      <ValidityRuleParagraph dependentName={dependentName} />
+      <ClosingSection
+        updateLink={updateLink}
+        linkExpiresText={linkExpiresText}
+        buttonColor={branding.buttonColor}
+        dependentName={dependentName}
+      />
+    </EmailLayout>
+  );
+};
 
 const styles = {
   greeting: {

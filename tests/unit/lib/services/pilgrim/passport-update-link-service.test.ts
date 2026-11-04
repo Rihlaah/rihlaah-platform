@@ -37,9 +37,9 @@ vi.mock('@/lib/repositories/passport/pilgrim-trip-repository', () => ({
   listTripsForPilgrim: (pilgrimId: string) => listTripsForPilgrimMock(pilgrimId),
 }));
 
-const findMainBookerEmailForPilgrimMock = vi.fn();
+const findMainBookerContactForPilgrimMock = vi.fn();
 vi.mock('@/lib/repositories/passport/main-booker-repository', () => ({
-  findMainBookerEmailForPilgrim: (input: unknown) => findMainBookerEmailForPilgrimMock(input),
+  findMainBookerContactForPilgrim: (input: unknown) => findMainBookerContactForPilgrimMock(input),
 }));
 
 const generatePassportUpdateTokenMock = vi.fn();
@@ -68,6 +68,7 @@ const PILGRIM_ID = 'pilgrim-1';
 const SITE_URL = 'https://test.app.rihlaah.com';
 const TOKEN = 'f0e1d2c3b4a5968778695a4b3c2d1e0ff0e1d2c3b4a59687';
 const BRANDING = { companyName: 'Test Org' };
+const MAIN_BOOKER = { email: 'booker@example.test', name: 'Bilal Booker' };
 
 function buildTrip(overrides: Partial<PilgrimFutureTrip> = {}): PilgrimFutureTrip {
   return {
@@ -102,8 +103,8 @@ beforeEach(() => {
   pilgrimRow = buildPilgrim();
   listTripsForPilgrimMock.mockReset();
   listTripsForPilgrimMock.mockResolvedValue([buildTrip()]);
-  findMainBookerEmailForPilgrimMock.mockReset();
-  findMainBookerEmailForPilgrimMock.mockResolvedValue(null);
+  findMainBookerContactForPilgrimMock.mockReset();
+  findMainBookerContactForPilgrimMock.mockResolvedValue(null);
   generatePassportUpdateTokenMock.mockReset();
   generatePassportUpdateTokenMock.mockResolvedValue({
     id: 'token-row-1',
@@ -195,7 +196,7 @@ describe('sendPassportUpdateLink', () => {
 
   it('revokes the fresh token when no recipient email can be found', async () => {
     pilgrimRow = buildPilgrim({ email: '   ' });
-    findMainBookerEmailForPilgrimMock.mockResolvedValue(null);
+    findMainBookerContactForPilgrimMock.mockResolvedValue(null);
     const { sendPassportUpdateLink } = await importService();
 
     const outcome = await sendPassportUpdateLink({ pilgrimId: PILGRIM_ID });
@@ -207,12 +208,12 @@ describe('sendPassportUpdateLink', () => {
 
   it('falls back to the main booker email when the pilgrim has none', async () => {
     pilgrimRow = buildPilgrim({ email: null });
-    findMainBookerEmailForPilgrimMock.mockResolvedValue('booker@example.test');
+    findMainBookerContactForPilgrimMock.mockResolvedValue(MAIN_BOOKER);
     const { sendPassportUpdateLink } = await importService();
 
     const outcome = await sendPassportUpdateLink({ pilgrimId: PILGRIM_ID, tripId: 'trip-1' });
 
-    expect(findMainBookerEmailForPilgrimMock).toHaveBeenCalledWith({
+    expect(findMainBookerContactForPilgrimMock).toHaveBeenCalledWith({
       pilgrimId: PILGRIM_ID,
       tripId: 'trip-1',
     });
@@ -222,6 +223,51 @@ describe('sendPassportUpdateLink', () => {
       recipient: 'booker@example.test',
     });
     expect(revokePassportUpdateTokenMock).not.toHaveBeenCalled();
+  });
+
+  it('writes to the main booker about the dependent with a pilgrim-scoped token', async () => {
+    pilgrimRow = buildPilgrim({ email: null, first_name: 'Aisha', last_name: 'Junior' });
+    findMainBookerContactForPilgrimMock.mockResolvedValue(MAIN_BOOKER);
+    const { sendPassportUpdateLink } = await importService();
+
+    await sendPassportUpdateLink({ pilgrimId: PILGRIM_ID, tripId: 'trip-1' });
+
+    expect(generatePassportUpdateTokenMock).toHaveBeenCalledWith(
+      expect.objectContaining({ pilgrimId: PILGRIM_ID, tripId: 'trip-1' }),
+    );
+    const params = sendBrandedPassportExpiryAlertMock.mock.calls[0]![0];
+    expect(params.to).toBe('booker@example.test');
+    expect(params.pilgrimName).toBe('Aisha Junior');
+    expect(params.mainBookerName).toBe('Bilal Booker');
+    expect(params.passportExpiryDate).toBe('1 februari 2030');
+    expect(params.requiredExpiryDate).toBe('10 juli 2030');
+  });
+
+  it('marks no main booker when the pilgrim has an own email', async () => {
+    const { sendPassportUpdateLink } = await importService();
+
+    await sendPassportUpdateLink({ pilgrimId: PILGRIM_ID });
+
+    expect(sendBrandedPassportExpiryAlertMock.mock.calls[0]![0].mainBookerName).toBeNull();
+    expect(findMainBookerContactForPilgrimMock).not.toHaveBeenCalled();
+  });
+
+  it('resends a dependent link to the main booker after revoking the old tokens', async () => {
+    pilgrimRow = buildPilgrim({ email: null });
+    findMainBookerContactForPilgrimMock.mockResolvedValue(MAIN_BOOKER);
+    const { resendPassportUpdateLink } = await importService();
+
+    const outcome = await resendPassportUpdateLink(PILGRIM_ID);
+
+    expect(revokePassportUpdateTokensForPilgrimMock).toHaveBeenCalledWith(PILGRIM_ID);
+    expect(outcome).toEqual({
+      sent: true,
+      tokenId: 'token-row-1',
+      recipient: 'booker@example.test',
+    });
+    expect(sendBrandedPassportExpiryAlertMock.mock.calls[0]![0].mainBookerName).toBe(
+      'Bilal Booker',
+    );
   });
 
   it('sends the branded email with the tokenised link and the reminder variant', async () => {

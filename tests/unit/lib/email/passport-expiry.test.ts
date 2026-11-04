@@ -144,4 +144,47 @@ describe('sendBrandedPassportExpiryAlert', () => {
     const html = await render(call.react);
     expect(html).toContain('Herinnering: paspoort bijwerken');
   });
+
+  it('addresses the main booker about the dependent when mainBookerName is set', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'msg-5' }, error: null });
+
+    const { sendBrandedPassportExpiryAlert } = await import('@/lib/email/passport-expiry');
+    await sendBrandedPassportExpiryAlert({
+      ...baseParams,
+      to: 'booker@example.test',
+      pilgrimName: 'Aisha Junior',
+      mainBookerName: 'Bilal Booker',
+      updateLink: 'https://app.rihlaah.com/pelgrim/update-passport?token=abc',
+    });
+
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.to).toEqual(['booker@example.test']);
+    expect(call.subject).toBe(
+      'Actie vereist: paspoort van Aisha Junior verloopt te vroeg voor Umrah 2026',
+    );
+    const html = (await render(call.react)).replaceAll('<!-- -->', '');
+    expect(html).toContain('Beste Bilal Booker,');
+    expect(html).toContain('het paspoort van Aisha Junior');
+    expect(html).toContain('Heeft Aisha Junior al een nieuw paspoort?');
+    expect(html).toContain('paspoortgegevens van Aisha Junior');
+    expect(html).toContain('1 oktober 2026');
+    expect(html).not.toContain('Beste Aisha Junior');
+  });
+
+  it('names the dependent in the reminder subject', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'msg-6' }, error: null });
+
+    const { sendBrandedPassportExpiryAlert } = await import('@/lib/email/passport-expiry');
+    await sendBrandedPassportExpiryAlert({
+      ...baseParams,
+      pilgrimName: 'Aisha Junior',
+      mainBookerName: 'Bilal Booker',
+      variant: 'reminder',
+    });
+
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.subject).toBe(
+      'Herinnering: werk de paspoortgegevens van Aisha Junior bij voor Umrah 2026',
+    );
+  });
 });
