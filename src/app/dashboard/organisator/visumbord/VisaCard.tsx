@@ -73,6 +73,7 @@ export default function VisaCard({ row, actions }: VisaCardProps) {
       onPointerDown={buildPointerDownHandler(listeners)}
       aria-busy={isPending}
       data-testid={`visa-card-${row.trip_pilgrim_id}`}
+      data-pilgrim-id={row.pilgrim_id}
       className={`${CARD_CLASS} touch-manipulation ${stateClass}`}
     >
       <div className="flex items-center gap-2">
