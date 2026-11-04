@@ -22,12 +22,13 @@ vi.mock('@/lib/repositories/passport/pilgrim-trip-repository', () => ({
 
 const fetchPilgrimMock = vi.fn();
 const pickContextTripMock = vi.fn();
-const resolveRecipientMock = vi.fn();
+const resolveRecipientContactMock = vi.fn();
 const sendPassportUpdateEmailMock = vi.fn();
 vi.mock('@/lib/services/pilgrim/passport-update-link-service', () => ({
   fetchPilgrim: (pilgrimId: string) => fetchPilgrimMock(pilgrimId),
   pickContextTrip: (trips: unknown, tripId: unknown) => pickContextTripMock(trips, tripId),
-  resolveRecipient: (pilgrim: unknown, tripId: unknown) => resolveRecipientMock(pilgrim, tripId),
+  resolveRecipientContact: (pilgrim: unknown, tripId: unknown) =>
+    resolveRecipientContactMock(pilgrim, tripId),
   sendPassportUpdateEmail: (params: unknown) => sendPassportUpdateEmailMock(params),
 }));
 
@@ -121,8 +122,11 @@ beforeEach(() => {
   fetchPilgrimMock.mockResolvedValue(PILGRIM);
   pickContextTripMock.mockReset();
   pickContextTripMock.mockReturnValue(TRIP);
-  resolveRecipientMock.mockReset();
-  resolveRecipientMock.mockResolvedValue('recipient@example.test');
+  resolveRecipientContactMock.mockReset();
+  resolveRecipientContactMock.mockResolvedValue({
+    email: 'recipient@example.test',
+    mainBookerName: null,
+  });
   sendPassportUpdateEmailMock.mockReset();
   sendPassportUpdateEmailMock.mockResolvedValue(undefined);
 });
@@ -206,7 +210,7 @@ describe('sendPassportUpdateReminder', () => {
   });
 
   it('returns skipped/no_recipient_email and does not revoke or send an email', async () => {
-    resolveRecipientMock.mockResolvedValue(null);
+    resolveRecipientContactMock.mockResolvedValue(null);
     const { sendPassportUpdateReminder } = await importService();
 
     const outcome = await sendPassportUpdateReminder(buildValidBody());
@@ -232,6 +236,21 @@ describe('sendPassportUpdateReminder', () => {
     expect(params.variant).toBe('reminder');
     expect(typeof params.linkExpiresText).toBe('string');
     expect(params.linkExpiresText.length).toBeGreaterThan(0);
+    expect(params.mainBookerName).toBeNull();
+  });
+
+  it('addresses the main booker when the reminder is about a dependent', async () => {
+    resolveRecipientContactMock.mockResolvedValue({
+      email: 'booker@example.test',
+      mainBookerName: 'Ahmed Booker',
+    });
+    const { sendPassportUpdateReminder } = await importService();
+
+    await sendPassportUpdateReminder(buildValidBody());
+
+    const params = sendPassportUpdateEmailMock.mock.calls[0]![0];
+    expect(params.recipient).toBe('booker@example.test');
+    expect(params.mainBookerName).toBe('Ahmed Booker');
   });
 
   it('resolves the recipient and the context trip using the stored trip_id', async () => {
@@ -239,7 +258,7 @@ describe('sendPassportUpdateReminder', () => {
 
     await sendPassportUpdateReminder(buildValidBody());
 
-    expect(resolveRecipientMock).toHaveBeenCalledWith(PILGRIM, TRIP_ID);
+    expect(resolveRecipientContactMock).toHaveBeenCalledWith(PILGRIM, TRIP_ID);
     expect(pickContextTripMock).toHaveBeenCalledWith([TRIP], TRIP_ID);
   });
 });
