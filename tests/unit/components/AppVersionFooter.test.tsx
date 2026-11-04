@@ -14,4 +14,12 @@ describe('AppVersionFooter', () => {
     render(<AppVersionFooter />);
     expect(screen.getByText('Versie 1.0.0 · build a1b2c3d')).toBeInTheDocument();
   });
+
+  it('keeps AA contrast on the light and the dark page background', async () => {
+    const { default: AppVersionFooter } = await import('@/components/layout/AppVersionFooter');
+    render(<AppVersionFooter />);
+    const footer = screen.getByText(/Versie/);
+    expect(footer).toHaveClass('text-gray-600');
+    expect(footer).toHaveClass('dark:text-gray-400');
+  });
 });
