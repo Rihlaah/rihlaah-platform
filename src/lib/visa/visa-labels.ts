@@ -32,6 +32,7 @@ export const VISA_GENERIC_ERROR_MESSAGE =
   'Het bijwerken van het visum is mislukt. Probeer het later opnieuw.';
 
 export const VISA_ALERT_TITLE = 'Visum ontbreekt of ongeldig';
+export const VISA_START_ALERT_TITLE = 'Visum aanvraag starten';
 export const VISA_ALERT_CATEGORY = 'documentation';
 export const VISA_DOCUMENT_TYPE = 'visum';
 export const VISA_BOARD_PATH = '/dashboard/organisator/visumbord';
@@ -39,8 +40,9 @@ export const VISA_BOARD_PATH = '/dashboard/organisator/visumbord';
 /** Postgres SQLSTATE for a foreign-key violation (visa still linked to a trip). */
 const FOREIGN_KEY_VIOLATION_SQLSTATE = '23503';
 
-export function buildVisaBoardTripUrl(tripId: string): string {
-  return `${VISA_BOARD_PATH}?trip=${tripId}`;
+export function buildVisaBoardTripUrl(tripId: string, pilgrimId?: string): string {
+  const pilgrimParam = pilgrimId ? `&pilgrim=${pilgrimId}` : '';
+  return `${VISA_BOARD_PATH}?trip=${tripId}${pilgrimParam}`;
 }
 
 function findVisaRpcErrorCode(rawMessage: string): VisaRpcErrorCode | null {
