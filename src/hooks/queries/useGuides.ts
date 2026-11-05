@@ -45,27 +45,6 @@ function isActiveTrip(trip: GuideTripRecord | null): boolean {
   return trip !== null && (trip.status === 'on_trip' || trip.status === 'planned');
 }
 
-async function fetchGroupsForGuide(guideId: string): Promise<GuideGroupRecord[] | null> {
-  const { data: groups, error } = await supabase
-    .from('groups')
-    .select(
-      `
-      group_name,
-      trip_id,
-      trip:trips(
-        trip_name,
-        status
-      )
-    `,
-    )
-    .eq('guide_id', guideId);
-
-  if (error) {
-    return null;
-  }
-  return groups as GuideGroupRecord[];
-}
-
 function extractActiveGroupInfo(
   groups: GuideGroupRecord[] | null,
 ): { trip_name: string; group_name: string } | null {
@@ -85,31 +64,45 @@ function extractActiveGroupInfo(
   return { trip_name: trip.trip_name, group_name: activeGroup.group_name };
 }
 
-async function enrichGuideWithGroupInfo(guide: GuideListRow): Promise<GuideListRow> {
-  const groups = await fetchGroupsForGuide(guide.id);
+interface GuideWithGroupsRow extends Omit<GuideListRow, 'activeGroupInfo'> {
+  groups: GuideGroupRecord[] | null;
+}
+
+// One request: the guide's groups (and their trips) are embedded via the
+// groups.guide_id FK instead of one groups query per guide. RLS applies to
+// the embedded rows exactly as to a direct groups/trips query.
+const GUIDES_WITH_GROUPS_SELECT = `
+  id,
+  first_name,
+  last_name,
+  email,
+  mobile,
+  profile_photo_url,
+  group_id,
+  groups!groups_guide_id_fkey(
+    group_name,
+    trip_id,
+    trip:trips(
+      trip_name,
+      status
+    )
+  )
+`;
+
+function toGuideListRow({ groups, ...guide }: GuideWithGroupsRow): GuideListRow {
   return { ...guide, activeGroupInfo: extractActiveGroupInfo(groups) };
 }
 
 async function fetchEnrichedGuides(organizationId: string): Promise<GuideListRow[]> {
   const { data, error } = await supabase
     .from('guides')
-    .select(
-      `
-      id,
-      first_name,
-      last_name,
-      email,
-      mobile,
-      profile_photo_url,
-      group_id
-    `,
-    )
+    .select(GUIDES_WITH_GROUPS_SELECT)
     .eq('organization_id', organizationId);
 
   if (error) {
     throw error;
   }
-  return Promise.all((data ?? []).map((guide) => enrichGuideWithGroupInfo(guide as GuideListRow)));
+  return ((data ?? []) as GuideWithGroupsRow[]).map(toGuideListRow);
 }
 
 // --- Query hooks ---

@@ -27,6 +27,7 @@ export default tseslint.config(
   {
     ignores: [
       '.next/',
+      '.nvmrc',
       '.pnpmfile.cjs',
       'node_modules/',
       'coverage/',

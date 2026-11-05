@@ -19,6 +19,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import ApproveVisaDialog from './ApproveVisaDialog';
 import TripSection from './TripSection';
+import { usePilgrimHighlight } from './use-pilgrim-highlight';
 import { useTripSections } from './use-trip-sections';
 import { useVisaBoardActions } from './use-visa-board-actions';
 import VisaBoardHeader from './VisaBoardHeader';
@@ -126,7 +127,13 @@ function TripSections(props: {
 }) {
   const searchParams = useSearchParams();
   const trips = useMemo(() => props.entries.map((entry) => entry.trip), [props.entries]);
-  const sections = useTripSections(trips, searchParams.get('trip'));
+  const deepLinkTripId = searchParams.get('trip');
+  const sections = useTripSections(trips, deepLinkTripId);
+  usePilgrimHighlight({
+    tripId: deepLinkTripId,
+    pilgrimId: searchParams.get('pilgrim'),
+    isTripExpanded: deepLinkTripId !== null && sections.isExpanded(deepLinkTripId),
+  });
   return (
     <div className="flex flex-col gap-6">
       {props.entries.map(({ trip, visibleTrip }) => (

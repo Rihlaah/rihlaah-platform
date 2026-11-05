@@ -58,8 +58,9 @@ All commands run from the sub-repo root with `pnpm`. The most useful subset:
 | `pnpm check:structure`              | Structure-only ESLint config                           |
 | `pnpm validate`                     | `lint && type-check && build` (the local pre-PR gate)  |
 
-The `dev:*` scripts inject their env file explicitly (`node --env-file=... next
-dev`) because Next.js only auto-loads `.env` / `.env.local` — `.env.dev`,
+The `dev:*` scripts inject their env file explicitly (`dotenv -e <file> -- next
+dev`, not `node --env-file`: Node 26 rejects `--env-file` once Next forwards it
+through `NODE_OPTIONS`) because Next.js only auto-loads `.env` / `.env.local` — `.env.dev`,
 `.env.localdb`, `.env.staging` and `.env.prod` are non-standard names. All
 `.env*` files are gitignored, so each environment file has to be created
 locally before its script will run — `dev:prod` reads `.env.prod`. CI has no
