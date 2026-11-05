@@ -1,0 +1,158 @@
+name: Version PR
+
+# Keeps a "release: X.Y.Z" PR open against develop whenever the commits since
+# the last final tag need a higher version than the version file holds
+# (Trello #596). Merge that PR before promoting develop to staging; the
+# staging version guard rejects an unmerged bump. Pushes go through the
+# RELEASE_BOT_TOKEN fine-grained PAT so the bot PR triggers the normal CI.
+# Identical in every repo except TAG_PREFIX.
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only print the computed version
+        type: boolean
+        default: true
+
+concurrency:
+  group: version-pr
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG_PREFIX: platform-v
+
+jobs:
+  version-pr:
+    name: Version PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || false }}
+      BUMP_BRANCH: release/version-bump
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          token: ${{ secrets.RELEASE_BOT_TOKEN || github.token }}
+
+      - name: Fetch tags
+        run: git fetch --tags --force origin
+
+      - name: Compute next version
+        id: plan
+        run: |
+          plan="$(bash scripts/ci/next-version.sh next)"
+          file_version="$(bash scripts/ci/next-version.sh file-version)"
+          echo "$plan"
+          echo "file_version=$file_version"
+          { echo "$plan"; echo "file_version=$file_version"; } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Version plan"
+            echo ""
+            echo '```'
+            echo "$plan"
+            echo "file_version=$file_version"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check write prerequisites
+        if: env.DRY_RUN != 'true'
+        env:
+          HAS_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::RELEASE_BOT_TOKEN secret is not set (fine-grained PAT, Contents RW + Pull requests RW on this repo)"
+            exit 1
+          fi
+          if [ "$REF_NAME" != "develop" ]; then
+            echo "::error::Version PRs are only written from develop (got $REF_NAME). Use dry-run elsewhere."
+            exit 1
+          fi
+
+      - name: Decide whether a bump is needed
+        id: decide
+        if: env.DRY_RUN != 'true'
+        env:
+          FILE_VERSION: ${{ steps.plan.outputs.file_version }}
+          NEXT_VERSION: ${{ steps.plan.outputs.next }}
+        run: |
+          lowest="$(printf '%s\n%s\n' "$FILE_VERSION" "$NEXT_VERSION" | sort -V | head -n1)"
+          if [ "$lowest" = "$FILE_VERSION" ] && [ "$FILE_VERSION" != "$NEXT_VERSION" ]; then
+            echo "bump_needed=true" >> "$GITHUB_OUTPUT"
+            echo "Version file $FILE_VERSION < next $NEXT_VERSION: opening or updating the bump PR"
+          else
+            echo "bump_needed=false" >> "$GITHUB_OUTPUT"
+            echo "Version file $FILE_VERSION >= next $NEXT_VERSION: no bump needed"
+          fi
+
+      - name: Push the bump branch
+        if: env.DRY_RUN != 'true' && steps.decide.outputs.bump_needed == 'true'
+        env:
+          NEXT_VERSION: ${{ steps.plan.outputs.next }}
+          LAST_FINAL: ${{ steps.plan.outputs.last_final }}
+          LEVEL: ${{ steps.plan.outputs.level }}
+        run: |
+          range="HEAD"
+          last_final_tag="none"
+          if [ -n "$LAST_FINAL" ]; then
+            range="${TAG_PREFIX}${LAST_FINAL}..HEAD"
+            last_final_tag="${TAG_PREFIX}${LAST_FINAL}"
+          fi
+          {
+            echo "Automatic version bump (Trello #596)."
+            echo ""
+            echo "- Level: \`$LEVEL\`"
+            echo "- Last final tag: \`$last_final_tag\`"
+            echo "- New version: \`$NEXT_VERSION\`"
+            echo ""
+            echo "Merge this PR before promoting develop to staging; staging's version guard rejects an unmerged bump."
+            echo ""
+            echo "### Counted commits since the last final tag (max 50)"
+            echo ""
+            git log --format='- %s' "$range" | grep -vE '^- (release|Merge )' | head -n 50 || true
+          } > "$RUNNER_TEMP/version-pr-body.md"
+          git checkout -B "$BUMP_BRANCH"
+          bash scripts/ci/next-version.sh set-version "$NEXT_VERSION"
+          git -c user.name=rihlaah-release-bot -c user.email=release-bot@users.noreply.github.com \
+            commit -am "release: $NEXT_VERSION"
+          git push --force origin "$BUMP_BRANCH"
+
+      - name: Open or update the bump PR
+        if: env.DRY_RUN != 'true' && steps.decide.outputs.bump_needed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          NEXT_VERSION: ${{ steps.plan.outputs.next }}
+        run: |
+          existing="$(gh pr list --base develop --head "$BUMP_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "release: $NEXT_VERSION" --body-file "$RUNNER_TEMP/version-pr-body.md"
+            echo "::notice::Updated bump PR #$existing to release: $NEXT_VERSION"
+          else
+            gh pr create --base develop --head "$BUMP_BRANCH" \
+              --title "release: $NEXT_VERSION" --body-file "$RUNNER_TEMP/version-pr-body.md"
+            echo "::notice::Opened bump PR release: $NEXT_VERSION"
+          fi
+
+      - name: Close a stale bump PR
+        if: env.DRY_RUN != 'true' && steps.decide.outputs.bump_needed == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          FILE_VERSION: ${{ steps.plan.outputs.file_version }}
+        run: |
+          existing="$(gh pr list --base develop --head "$BUMP_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$existing" ]; then
+            echo "No open bump PR; nothing to do."
+            exit 0
+          fi
+          gh pr close "$existing" --comment "Version file already at $FILE_VERSION; no bump needed."
+          git push origin --delete "$BUMP_BRANCH" || true
