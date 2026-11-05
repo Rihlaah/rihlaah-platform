@@ -1,6 +1,6 @@
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
-BRANCH_PATTERN="^(main|develop|staging|feature|fix|hotfix|refactor|chore|docs|test|infra)/.+"
-TAG_PATTERN="^v[0-9]+\.[0-9]+\.[0-9]+$"
+BRANCH_PATTERN="^(main|develop|staging|feature|fix|hotfix|refactor|chore|docs|test|infra|release)/.+"
+TAG_PATTERN="^platform-v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$"
 
 # Validate tag names being pushed
 while read LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
@@ -11,8 +11,8 @@ while read LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
         echo ""
         echo "Tag '$TAG' does not follow the naming convention."
         echo ""
-        echo "Tags must use semantic versioning: vMAJOR.MINOR.PATCH"
-        echo "Examples: v1.0.0, v1.2.3, v2.0.0"
+        echo "Tags must use semantic versioning: platform-vMAJOR.MINOR.PATCH[-rc.N]"
+        echo "Examples: platform-v1.2.3, platform-v1.2.3-rc.1"
         echo ""
         exit 1
       fi
@@ -37,6 +37,7 @@ echo "  chore/*     — tooling, deps, config"
 echo "  docs/*      — documentation only"
 echo "  test/*      — tests only"
 echo "  infra/*     — CI/CD, OTAP, infrastructure"
+echo "  release/*   — version bump PRs"
 echo ""
 echo "Examples: feature/add-booking-notes, fix/stripe-timeout, hotfix/webhook-500"
 echo ""
