@@ -1,0 +1,44 @@
+name: PR Title
+
+# Squash merges use the PR title as the commit subject, and the version bot
+# (scripts/ci/next-version.sh, Trello #596) reads those subjects to decide
+# the next release. So every PR title must be a Conventional Commit subject.
+# This file is identical in rihlaah-backend, -mobile, -platform and -admin.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    name: PR Title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Conventional Commit title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          pattern='^(feat|fix|refactor|chore|docs|test|perf|style|ci|build|revert|infra|hotfix|release)(\([a-z0-9._/-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR title is not a Conventional Commit subject: $TITLE"
+            echo "Format:  <type>(<optional scope>)<optional !>: <description>"
+            echo "Types:   feat fix refactor chore docs test perf style ci build revert infra hotfix release"
+            echo "Examples:"
+            echo "  feat(booking): add seat map"
+            echo "  fix!: drop legacy visa columns"
+            echo "Note: 'release:' is reserved for promotion PRs and the version bot."
+            exit 1
+          fi
+          if [ "${#TITLE}" -gt 72 ]; then
+            if [ "$ACTOR" = "dependabot[bot]" ]; then
+              echo "::warning::PR title is ${#TITLE} characters (limit 72); allowed for Dependabot."
+            else
+              echo "::error::PR title is ${#TITLE} characters; keep it at 72 or fewer."
+              exit 1
+            fi
+          fi
+          echo "PR title OK: $TITLE"
