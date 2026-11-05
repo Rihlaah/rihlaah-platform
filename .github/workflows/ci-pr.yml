@@ -156,6 +156,14 @@ jobs:
       - name: Audit dependencies
         run: osv-scanner scan --lockfile=pnpm-lock.yaml --config=osv-scanner.toml
 
+  next-version-test:
+    name: next-version script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/ci/next-version.test.sh
+
   # Disabled: SonarCloud free tier causes pipeline cancellations
   # code-quality:
   #   name: SonarCloud Analysis
