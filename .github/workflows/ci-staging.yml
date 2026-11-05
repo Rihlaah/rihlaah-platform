@@ -4,6 +4,9 @@ on:
   push:
     branches: [staging]
 
+env:
+  TAG_PREFIX: platform-v
+
 jobs:
   security:
     name: Secret Scan
@@ -28,6 +31,23 @@ jobs:
           head: ${{ github.sha }}
           extra_args: --only-verified
 
+  version-guard:
+    name: Version guard
+    runs-on: ubuntu-latest
+    needs: security
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Fetch tags
+        run: git fetch --tags --force origin
+      - name: Check version
+        run: |
+          bash scripts/ci/next-version.sh warn-not-merge
+          bash scripts/ci/next-version.sh guard-staging
+
   # Full-repo scan on every push: PR scans are diff-aware (ci-pr.yml), so
   # this is where pre-existing findings and rule-pack updates surface.
   sast:
@@ -51,7 +71,7 @@ jobs:
   e2e:
     name: E2E Tests
     runs-on: ubuntu-latest
-    needs: security
+    needs: [security, version-guard]
     environment: staging
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,3 +155,24 @@ jobs:
           fail_action: false
           rules_file_name: .zap/rules.tsv
           issue_title: "ZAP Baseline Scan — Staging Environment"
+
+  tag-rc:
+    name: Tag release candidate
+    runs-on: ubuntu-latest
+    needs: [version-guard, smoke-test]
+    permissions:
+      contents: write
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Fetch tags
+        run: git fetch --tags --force origin
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Create tag
+        run: bash scripts/ci/next-version.sh tag-rc
