@@ -1,5 +1,7 @@
 # Rihlaah Platform
 
+> `AGENTS.md` (read by OpenCode) and `CLAUDE.md` (read by Claude Code) are identical copies. Edit both, or diff them before committing.
+
 Multi-tenant pilgrimage booking platform. Dutch-language UI, English code,
 American-English column/type names in the DB (`organization`, `pilgrim`,
 `trip`, `booking` — never Dutch, never British `organisation`).

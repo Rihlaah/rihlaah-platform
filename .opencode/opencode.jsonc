@@ -1,0 +1,47 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // OpenCode V2 config for rihlaah-platform. Mirrors the Claude Code wiring in
+  // .claude/settings*.json. Instructions live in AGENTS.md.
+  // V2 allows everything by default, so this is the deny/ask surface only.
+  // Rules are ordered and the last match wins.
+  "permissions": [
+    // .env, .env.dev, .env.staging, .env.prod, .env.localdb hold real keys.
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+
+    // Destructive git / filesystem
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "rm -fr *", "effect": "deny" },
+    { "action": "shell", "resource": "git push --force *", "effect": "deny" },
+    { "action": "shell", "resource": "git push --force-with-lease *", "effect": "deny" },
+    { "action": "shell", "resource": "git push -f *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "deny" },
+
+    // pnpm only (see AGENTS.md)
+    { "action": "shell", "resource": "npm install *", "effect": "deny" },
+    { "action": "shell", "resource": "npm i *", "effect": "deny" },
+    { "action": "shell", "resource": "yarn *", "effect": "deny" },
+
+    // Hosted Supabase is never touched from this repo; migrations live in rihlaah-backend.
+    { "action": "shell", "resource": "supabase db push *", "effect": "deny" },
+    { "action": "shell", "resource": "supabase db reset --linked *", "effect": "deny" },
+    { "action": "shell", "resource": "psql *supabase.co*", "effect": "deny" },
+
+    // Deploys are Vercel-on-merge; a manual deploy needs a human.
+    { "action": "shell", "resource": "vercel deploy *", "effect": "ask" },
+    { "action": "shell", "resource": "vercel --prod *", "effect": "ask" }
+  ],
+
+  // Disabled by default; enable with /mcps when verifying UI changes
+  // (see .claude/rules/playwright-workflow.md at the workspace root).
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": ["pnpm", "dlx", "@playwright/mcp@latest"],
+        "disabled": true
+      }
+    }
+  }
+}
