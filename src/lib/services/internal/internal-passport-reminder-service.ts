@@ -9,7 +9,7 @@ import { listTripsForPilgrim } from '@/lib/repositories/passport/pilgrim-trip-re
 import {
   fetchPilgrim,
   pickContextTrip,
-  resolveRecipient,
+  resolveRecipientContact,
   sendPassportUpdateEmail,
 } from '@/lib/services/pilgrim/passport-update-link-service';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
@@ -139,6 +139,7 @@ async function sendReminderEmail(params: {
   pilgrim: PilgrimRecord;
   trip: PilgrimFutureTrip;
   recipient: string;
+  mainBookerName: string | null;
   token: string;
   linkExpiresText: string;
 }): Promise<void> {
@@ -155,14 +156,19 @@ async function sendReminderToRecipient(params: {
   trips: PilgrimFutureTrip[];
 }): Promise<ReminderOutcome> {
   const { record, pilgrim, trips } = params;
-  const recipient = await resolveRecipient(pilgrim, record.trip_id);
-  if (!recipient) {
+  const contact = await resolveRecipientContact(pilgrim, record.trip_id);
+  if (!contact) {
     return { status: 'skipped', reason: 'no_recipient_email' };
   }
 
-  const trip = pickContextTrip(trips, record.trip_id);
-  const linkExpiresText = describeLinkExpiry(record.expires_at);
-  await sendReminderEmail({ pilgrim, trip, recipient, token: record.token, linkExpiresText });
+  await sendReminderEmail({
+    pilgrim,
+    trip: pickContextTrip(trips, record.trip_id),
+    recipient: contact.email,
+    mainBookerName: contact.mainBookerName,
+    token: record.token,
+    linkExpiresText: describeLinkExpiry(record.expires_at),
+  });
   return { status: 'sent' };
 }
 

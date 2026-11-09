@@ -64,6 +64,12 @@ describe('labels', () => {
     });
   });
 
+  it('adds the pilgrim to the trip deep link', () => {
+    expect(buildVisaBoardTripUrl('trip-1', 'pilgrim-1')).toBe(
+      '/dashboard/organisator/visumbord?trip=trip-1&pilgrim=pilgrim-1',
+    );
+  });
+
   it('builds the trip deep link', () => {
     expect(buildVisaBoardTripUrl('trip-1')).toBe('/dashboard/organisator/visumbord?trip=trip-1');
   });

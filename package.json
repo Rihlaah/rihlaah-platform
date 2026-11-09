@@ -8,10 +8,10 @@
     "check:structure": "eslint --config eslint.structure.config.mjs .",
     "dev": "pnpm dev:dev",
     "dev:ci": "next dev --turbopack",
-    "dev:dev": "node --env-file=.env.dev node_modules/next/dist/bin/next dev --turbopack",
-    "dev:local": "node --env-file=.env.localdb node_modules/next/dist/bin/next dev --turbopack",
-    "dev:prod": "node --env-file=.env.prod node_modules/next/dist/bin/next dev --turbopack",
-    "dev:staging": "node --env-file=.env.staging node_modules/next/dist/bin/next dev --turbopack",
+    "dev:dev": "dotenv-cli -e .env.dev -- next dev --turbopack",
+    "dev:local": "dotenv-cli -e .env.localdb -- next dev --turbopack",
+    "dev:prod": "dotenv-cli -e .env.prod -- next dev --turbopack",
+    "dev:staging": "dotenv-cli -e .env.staging -- next dev --turbopack",
     "format": "prettier --write \"**/*.{ts,tsx,json,md,css,mjs}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css,mjs}\"",
     "lint": "eslint . --max-warnings 0",
@@ -39,6 +39,9 @@
     "validate": "pnpm lint && pnpm type-check && pnpm build"
   },
   "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/utilities": "^3.2.2",
@@ -98,6 +101,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "5.0.5",
     "@vitest/ui": "5.0.5",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^10.11.0",
     "eslint-config-next": "^16.4.2",
     "eslint-import-resolver-typescript": "^4.4.5",
