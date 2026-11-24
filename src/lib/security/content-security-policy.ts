@@ -136,6 +136,14 @@ function styleSources(nonce: string): string {
   return `style-src 'self' 'nonce-${nonce}' ${SONNER_STYLE_HASHES}${vercelToolbarHost}`;
 }
 
+// Where GA4 sends its beacons (fetch/sendBeacon, with an image fallback). A
+// property with Google signals switched on — Celebrity Hajj's, for one — also
+// sends to analytics.google.com, www.google.com and doubleclick; blocking
+// those drops every event, not just the advertising ones.
+const GA4_BEACON_HOSTS =
+  ' https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com' +
+  ' https://www.google.com https://*.g.doubleclick.net';
+
 /** Builds the full policy for one request. */
 export function buildContentSecurityPolicy(nonce: string): string {
   return [
@@ -143,9 +151,9 @@ export function buildContentSecurityPolicy(nonce: string): string {
     scriptSources(nonce),
     styleSources(nonce),
     STYLE_ATTRIBUTE_SOURCES,
-    `img-src 'self' data: blob: https://*.supabase.co${supabaseImgHost}${vercelToolbarImgHosts} https://*.google-analytics.com ${META_PIXEL_HOSTS}`,
+    `img-src 'self' data: blob: https://*.supabase.co${supabaseImgHost}${vercelToolbarImgHosts}${GA4_BEACON_HOSTS} ${META_PIXEL_HOSTS}`,
     `font-src 'self' data:${vercelToolbarFontHosts}`,
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts} https://*.google-analytics.com https://www.googletagmanager.com ${META_PIXEL_HOSTS}`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts}${GA4_BEACON_HOSTS} https://www.googletagmanager.com ${META_PIXEL_HOSTS}`,
     // GTM's Preview / Tag Assistant debug badge is an iframe from this host.
     `frame-src 'self'${vercelToolbarHost} https://www.googletagmanager.com`,
     // The HEIC-to-JPEG converter (heic2any) runs in a blob: Web Worker.
