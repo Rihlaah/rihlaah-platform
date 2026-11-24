@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  amountPaidNow,
+  buildCommonEventParams,
+  lowestRoomPrice,
+  tripItemCategory,
+} from '@/lib/analytics/booking-event-values';
+
+describe('tripItemCategory', () => {
+  it.each([
+    ['2026-11-30', 'November'],
+    ['2026-12-01', 'December'],
+    ['2027-01-15T10:00:00Z', 'Januari'],
+    ['2027-03-02', 'Maart'],
+  ])('maps %s to %s', (startDate, expected) => {
+    expect(tripItemCategory(startDate)).toBe(expected);
+  });
+
+  it.each([null, undefined, '', 'not-a-date', '2026-13-01'])(
+    'returns undefined for %s',
+    (value) => {
+      expect(tripItemCategory(value)).toBeUndefined();
+    },
+  );
+});
+
+describe('lowestRoomPrice', () => {
+  it('returns the cheapest bookable price', () => {
+    expect(
+      lowestRoomPrice([
+        { price_per_person: 2500 },
+        { price_per_person: 1999, is_bookable: true },
+        { price_per_person: 900, is_bookable: false },
+      ]),
+    ).toBe(1999);
+  });
+
+  it('ignores missing and zero prices', () => {
+    expect(lowestRoomPrice([{}, { price_per_person: 0 }, { price_per_person: 700 }])).toBe(700);
+  });
+
+  it('returns undefined without priced bookable rooms', () => {
+    expect(lowestRoomPrice([])).toBeUndefined();
+    expect(lowestRoomPrice(undefined)).toBeUndefined();
+    expect(lowestRoomPrice([{ price_per_person: 5, is_bookable: false }])).toBeUndefined();
+  });
+});
+
+describe('amountPaidNow', () => {
+  it('is the deposit for a deposit booking', () => {
+    expect(amountPaidNow({ paymentMethod: 'deposit', depositAmount: 300, totalAmount: 1000 })).toBe(
+      300,
+    );
+  });
+
+  it.each(['full', 'cash', null])('is the total for %s bookings', (paymentMethod) => {
+    expect(amountPaidNow({ paymentMethod, depositAmount: 300, totalAmount: 1000 })).toBe(1000);
+  });
+
+  it('falls back to 0 when the amount is unknown', () => {
+    expect(amountPaidNow({ paymentMethod: 'deposit', depositAmount: null, totalAmount: 5 })).toBe(
+      0,
+    );
+  });
+});
+
+describe('buildCommonEventParams', () => {
+  it('builds the PixelYourSite-style common parameters', () => {
+    expect(
+      buildCommonEventParams({
+        title: 'Hadj 2026',
+        host: 'book.example.nl',
+        pathname: '/book/ch/hadj',
+      }),
+    ).toEqual({
+      page_title: 'Hadj 2026',
+      event_url: 'book.example.nl/book/ch/hadj',
+      user_role: 'guest',
+      post_type: 'product',
+      plugin: 'Rihlaah',
+    });
+  });
+});
