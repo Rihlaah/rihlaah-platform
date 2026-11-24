@@ -234,7 +234,7 @@ function LegAirportsRow({
       </div>
       <div className="col-start-2 row-start-3 flex flex-col items-center gap-0.5 text-center">
         <div
-          className="text-[10px] font-medium whitespace-nowrap md:text-[12px] md:font-normal"
+          className="max-w-full text-[10px] font-medium break-words md:text-[12px] md:font-normal"
           style={{ color: CHH_COLORS.muted }}
         >
           {durationText}
