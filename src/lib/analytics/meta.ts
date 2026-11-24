@@ -9,12 +9,7 @@ type MetaParams = Record<string, unknown>;
 
 declare global {
   interface Window {
-    fbq?: (
-      command: 'track',
-      eventName: string,
-      params?: MetaParams,
-      options?: { eventID: string },
-    ) => void;
+    fbq?: (...args: ['track', string, MetaParams?, { eventID: string }?]) => void;
   }
 }
 

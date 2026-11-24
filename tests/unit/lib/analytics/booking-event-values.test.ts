@@ -8,6 +8,10 @@ import {
   tripItemCategory,
 } from '@/lib/analytics/booking-event-values';
 
+const CHEAPEST = 1999;
+const DEPOSIT = 300;
+const ONLY_PRICED = 700;
+
 describe('tripItemCategory', () => {
   it.each([
     ['2026-11-30', 'November'],
@@ -31,14 +35,16 @@ describe('lowestRoomPrice', () => {
     expect(
       lowestRoomPrice([
         { price_per_person: 2500 },
-        { price_per_person: 1999, is_bookable: true },
+        { price_per_person: CHEAPEST, is_bookable: true },
         { price_per_person: 900, is_bookable: false },
       ]),
-    ).toBe(1999);
+    ).toBe(CHEAPEST);
   });
 
   it('ignores missing and zero prices', () => {
-    expect(lowestRoomPrice([{}, { price_per_person: 0 }, { price_per_person: 700 }])).toBe(700);
+    expect(lowestRoomPrice([{}, { price_per_person: 0 }, { price_per_person: ONLY_PRICED }])).toBe(
+      ONLY_PRICED,
+    );
   });
 
   it('returns undefined without priced bookable rooms', () => {
@@ -50,13 +56,13 @@ describe('lowestRoomPrice', () => {
 
 describe('amountPaidNow', () => {
   it('is the deposit for a deposit booking', () => {
-    expect(amountPaidNow({ paymentMethod: 'deposit', depositAmount: 300, totalAmount: 1000 })).toBe(
-      300,
-    );
+    expect(
+      amountPaidNow({ paymentMethod: 'deposit', depositAmount: DEPOSIT, totalAmount: 1000 }),
+    ).toBe(DEPOSIT);
   });
 
   it.each(['full', 'cash', null])('is the total for %s bookings', (paymentMethod) => {
-    expect(amountPaidNow({ paymentMethod, depositAmount: 300, totalAmount: 1000 })).toBe(1000);
+    expect(amountPaidNow({ paymentMethod, depositAmount: DEPOSIT, totalAmount: 1000 })).toBe(1000);
   });
 
   it('falls back to 0 when the amount is unknown', () => {
