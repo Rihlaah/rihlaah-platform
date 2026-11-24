@@ -6,6 +6,9 @@
 export interface OrgAnalyticsConfig {
   gaMeasurementId: string | null;
   gtmContainerId: string | null;
+  // Meta pixel id (organization_booking_settings.meta_pixel_id). Independent
+  // of the GTM/gtag mode; optional so callers that predate it keep compiling.
+  metaPixelId?: string | null;
 }
 
 export type OrgAnalyticsMode = { mode: 'gtm'; id: string } | { mode: 'gtag'; id: string };
@@ -36,4 +39,12 @@ export function resolveOrgAnalyticsMode(config: OrgAnalyticsConfig): OrgAnalytic
     return { mode: 'gtag', id: config.gaMeasurementId };
   }
   return null;
+}
+
+const META_PIXEL_ID_PATTERN = /^[0-9]{10,20}$/;
+
+/** The org's Meta pixel id, or null when unset or malformed (it is interpolated into an inline script). */
+export function resolveMetaPixelId(config: OrgAnalyticsConfig): string | null {
+  const id = config.metaPixelId ?? null;
+  return isValidId(id, META_PIXEL_ID_PATTERN) ? id : null;
 }

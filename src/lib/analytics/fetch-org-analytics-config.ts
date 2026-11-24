@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { OrgAnalyticsConfig } from './org-analytics-mode';
 
-type AnalyticsColumn = 'ga_measurement_id' | 'gtm_container_id';
+type AnalyticsColumn = 'ga_measurement_id' | 'gtm_container_id' | 'meta_pixel_id';
 
 // One single-column query per id, queried separately from every other
 // organization_booking_settings select (mirrors the checkout_template
@@ -28,9 +28,10 @@ async function fetchAnalyticsColumn(
 }
 
 export async function fetchOrgAnalyticsConfig(organizationId: string): Promise<OrgAnalyticsConfig> {
-  const [gaMeasurementId, gtmContainerId] = await Promise.all([
+  const [gaMeasurementId, gtmContainerId, metaPixelId] = await Promise.all([
     fetchAnalyticsColumn(organizationId, 'ga_measurement_id'),
     fetchAnalyticsColumn(organizationId, 'gtm_container_id'),
+    fetchAnalyticsColumn(organizationId, 'meta_pixel_id'),
   ]);
-  return { gaMeasurementId, gtmContainerId };
+  return { gaMeasurementId, gtmContainerId, metaPixelId };
 }
