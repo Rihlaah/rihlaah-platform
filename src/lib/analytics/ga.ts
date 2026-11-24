@@ -11,7 +11,10 @@
 // - Neither: every call is a no-op.
 //
 // Event names and params are identical in both modes so both measure the
-// same things.
+// same things. Every event also carries the common params (see
+// ./common-event-params.ts) that Celebrity Hajj's PixelYourSite sends.
+
+import { readCommonEventParams } from './common-event-params';
 
 type GtagParams = Record<string, unknown>;
 
@@ -27,6 +30,7 @@ declare global {
 // under an `ecommerce` key, per Google's GA4-ecommerce dataLayer contract.
 export const GA4_ECOMMERCE_EVENTS: ReadonlySet<string> = new Set([
   'view_item',
+  'add_to_cart',
   'begin_checkout',
   'add_payment_info',
   'purchase',
@@ -34,16 +38,19 @@ export const GA4_ECOMMERCE_EVENTS: ReadonlySet<string> = new Set([
 
 // Pushing before gtm.js has loaded is fine: the dataLayer is a plain queue
 // that GTM replays once the container boots.
+// The common params (page_title, user_role, ...) sit next to `ecommerce`, not
+// inside it: they describe the page, not the cart.
 function pushGtmEvent(eventName: string, params?: GtagParams): void {
+  const common = readCommonEventParams();
   const dataLayer = (window.dataLayer = window.dataLayer || []);
   if (GA4_ECOMMERCE_EVENTS.has(eventName)) {
     // Clear the previous ecommerce object so GTM's recursive dataLayer merge
     // can't leak items/value from an earlier event into this one.
     dataLayer.push({ ecommerce: null });
-    dataLayer.push({ event: eventName, ecommerce: params });
+    dataLayer.push({ event: eventName, ecommerce: params, ...common });
     return;
   }
-  dataLayer.push({ event: eventName, ...params });
+  dataLayer.push({ event: eventName, ...common, ...params });
 }
 
 export function trackGaEvent(eventName: string, params?: GtagParams): void {
@@ -55,6 +62,6 @@ export function trackGaEvent(eventName: string, params?: GtagParams): void {
     return;
   }
   if (typeof window.gtag === 'function') {
-    window.gtag('event', eventName, params);
+    window.gtag('event', eventName, { ...readCommonEventParams(), ...params });
   }
 }

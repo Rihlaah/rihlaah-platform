@@ -1,3 +1,6 @@
+import { buildGaCartEvent, buildGaViewItem, type TripSubject } from './booking-event-payloads';
+import { tripItemCategory } from './booking-event-values';
+
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
 // Pure mapping from the internal booking-funnel events (useBookingAnalytics)
@@ -21,68 +24,76 @@ export interface GaMappingContext {
   // for the desktop tree and for the custom-template branch, which never
   // mounts alongside a sibling instance).
   mirrorPageView?: boolean;
+  // Trip start date (item_category = its Dutch month) and the headline price
+  // (cheapest bookable room, the value of view_item / ViewContent).
+  tripStartDate?: string | null;
+  fromPrice?: number;
 }
 
-interface GaItem {
-  item_id: string;
-  item_name: string;
-}
-
-type GaMapper = (
-  metadata: Record<string, unknown> | undefined,
-  context: GaMappingContext,
-) => GaEvent | null;
-
-function buildTripItems(context: GaMappingContext): GaItem[] | null {
+export function buildTripSubject(context: GaMappingContext): TripSubject | null {
   if (!context.tripSlug || !context.tripName) {
     return null;
   }
-  return [{ item_id: context.tripSlug, item_name: context.tripName }];
+  return {
+    id: context.tripSlug,
+    name: context.tripName,
+    category: tripItemCategory(context.tripStartDate),
+  };
 }
+
+// One internal event can map to several GA events (Boek nu sends add_to_cart
+// and begin_checkout); an empty array means "nothing to send".
+type GaMapper = (
+  metadata: Record<string, unknown> | undefined,
+  context: GaMappingContext,
+) => GaEvent[];
 
 function readPaymentType(metadata: Record<string, unknown> | undefined): string | null {
   const method = metadata?.method;
   return typeof method === 'string' && method.length > 0 ? method : null;
 }
 
-function mapViewPage(_metadata: unknown, context: GaMappingContext): GaEvent | null {
-  if (context.mirrorPageView === false) {
-    return null;
+function mapViewPage(_metadata: unknown, context: GaMappingContext): GaEvent[] {
+  const trip = buildTripSubject(context);
+  if (context.mirrorPageView === false || !trip) {
+    return [];
   }
-  const items = buildTripItems(context);
-  return items ? { name: 'view_item', params: { currency: 'EUR', items } } : null;
+  return [{ name: 'view_item', params: buildGaViewItem(trip, context.fromPrice) }];
 }
 
-function mapStep1Completed(_metadata: unknown, context: GaMappingContext): GaEvent | null {
-  const items = buildTripItems(context);
-  if (!items || context.bookingTotal == null) {
-    return null;
+function mapStep1Completed(_metadata: unknown, context: GaMappingContext): GaEvent[] {
+  const trip = buildTripSubject(context);
+  if (!trip || context.bookingTotal == null) {
+    return [];
   }
-  return {
-    name: 'begin_checkout',
-    params: { currency: 'EUR', value: context.bookingTotal, items },
-  };
+  const params = buildGaCartEvent(trip, context.bookingTotal);
+  return [
+    { name: 'add_to_cart', params },
+    { name: 'begin_checkout', params },
+  ];
 }
 
 function mapPaymentMethod(
   metadata: Record<string, unknown> | undefined,
   context: GaMappingContext,
-): GaEvent | null {
+): GaEvent[] {
   const paymentType = readPaymentType(metadata);
   if (!paymentType || context.bookingTotal == null) {
-    return null;
+    return [];
   }
-  return {
-    name: 'add_payment_info',
-    params: { currency: 'EUR', value: context.bookingTotal, payment_type: paymentType },
-  };
+  return [
+    {
+      name: 'add_payment_info',
+      params: { currency: 'EUR', value: context.bookingTotal, payment_type: paymentType },
+    },
+  ];
 }
 
-function mapPurchaseAttempt(_metadata: unknown, context: GaMappingContext): GaEvent | null {
+function mapPurchaseAttempt(_metadata: unknown, context: GaMappingContext): GaEvent[] {
   if (context.bookingTotal == null) {
-    return null;
+    return [];
   }
-  return { name: 'purchase_attempt', params: { currency: 'EUR', value: context.bookingTotal } };
+  return [{ name: 'purchase_attempt', params: { currency: 'EUR', value: context.bookingTotal } }];
 }
 
 const EVENT_MAPPERS: Partial<Record<EventType, GaMapper>> = {
@@ -96,7 +107,7 @@ export function mapInternalEventToGa(
   eventType: EventType,
   metadata: Record<string, unknown> | undefined,
   context: GaMappingContext = {},
-): GaEvent | null {
+): GaEvent[] {
   const mapper = EVENT_MAPPERS[eventType];
-  return mapper ? mapper(metadata, context) : null;
+  return mapper ? mapper(metadata, context) : [];
 }
