@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
 import { type GaMappingContext, mapInternalEventToGa } from '@/lib/analytics/ga-event-mapping';
+import { trackMetaEvent } from '@/lib/analytics/meta';
+import { mapInternalEventToMeta } from '@/lib/analytics/meta-event-mapping';
 
 import { logAnalyticsEvent } from '@/app/actions/analytics';
 
@@ -158,17 +160,18 @@ interface MirrorEventToGaOptions {
   hasFiredPaymentInfo?: React.MutableRefObject<boolean>;
 }
 
-function sendMappedGaEvent(
+// Sends every GA4 and Meta event the internal event maps to. Returns whether
+// anything was sent (the payment-info dedupe relies on it).
+function sendMappedEvents(
   eventType: EventType,
   metadata: Record<string, unknown> | undefined,
   gaContext: GaMappingContext,
 ): boolean {
-  const gaEvent = mapInternalEventToGa(eventType, metadata, gaContext);
-  if (!gaEvent) {
-    return false;
-  }
-  trackGaEvent(gaEvent.name, gaEvent.params);
-  return true;
+  const gaEvents = mapInternalEventToGa(eventType, metadata, gaContext);
+  const metaEvents = mapInternalEventToMeta(eventType, gaContext);
+  gaEvents.forEach((event) => trackGaEvent(event.name, event.params));
+  metaEvents.forEach((event) => trackMetaEvent(event.name, event.params));
+  return gaEvents.length + metaEvents.length > 0;
 }
 
 function isRepeatedPurchaseAttempt(
@@ -193,16 +196,13 @@ function mirrorPendingPaymentInfo(options: MirrorEventToGaOptions): void {
   if (!hasFiredPaymentInfo || hasFiredPaymentInfo.current) {
     return;
   }
-  hasFiredPaymentInfo.current = sendMappedGaEvent(
-    'interaction_payment_method',
-    metadata,
-    gaContext,
-  );
+  hasFiredPaymentInfo.current = sendMappedEvents('interaction_payment_method', metadata, gaContext);
 }
 
-// Mirrors an internal booking-funnel event to GA4 (trackGaEvent pushes to the
+// Mirrors an internal booking-funnel event to GA4 and the Meta pixel
+// (trackMetaEvent, a no-op without the pixel). trackGaEvent pushes to the
 // GTM dataLayer or calls gtag, depending on what OrgAnalytics loaded for this
-// organization, and is a no-op when it loaded neither). purchase_attempt
+// organization; a no-op when it loaded neither). purchase_attempt
 // isn't deduplicated by trackDeduplicatedEvent below (see its call site), so
 // it gets its own once-per-page-load guard here for the GA mirror.
 function mirrorEventToGa(options: MirrorEventToGaOptions): void {
@@ -215,7 +215,7 @@ function mirrorEventToGa(options: MirrorEventToGaOptions): void {
     mirrorPendingPaymentInfo(options);
   }
 
-  const sent = sendMappedGaEvent(eventType, metadata, gaContext);
+  const sent = sendMappedEvents(eventType, metadata, gaContext);
   if (sent && eventType === 'interaction_payment_method' && hasFiredPaymentInfo) {
     hasFiredPaymentInfo.current = true;
   }

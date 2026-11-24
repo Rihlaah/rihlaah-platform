@@ -1,9 +1,10 @@
 import Image from 'next/image';
 
 import CelebrityHolidaysHadjFooter from './CelebrityHolidaysHadjFooter';
-import { type CelebrityHolidaysHadjOrgInfo, HOME_LINK } from './CelebrityHolidaysHadjHeader';
-import { CHH_ASSETS, CHH_BUTTON_CLASS, CHH_COLORS } from './CelebrityHolidaysHadjTheme';
+import { CHH_ASSETS, CHH_BUTTON_CLASS, CHH_COLORS, HOME_LINK } from './CelebrityHolidaysHadjTheme';
 import { metropolis } from './MetropolisFont';
+
+import type { CelebrityHolidaysHadjOrgInfo } from './CelebrityHolidaysHadjHeader';
 
 export interface CelebrityHolidaysHadjNotFoundProps {
   org: CelebrityHolidaysHadjOrgInfo;

@@ -66,9 +66,32 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).toContain('https://www.googletagmanager.com');
   });
 
+  it('allows the Meta pixel script and its beacons', () => {
+    expect(directive(policy, 'script-src')).toContain('https://connect.facebook.net');
+    for (const name of ['img-src', 'connect-src']) {
+      expect(directive(policy, name)).toContain('https://www.facebook.com');
+      expect(directive(policy, name)).toContain('https://connect.facebook.net');
+    }
+  });
+
   it("allows GTM's Preview debug badge iframe without widening script-src", () => {
     expect(directive(policy, 'frame-src')).toContain('https://www.googletagmanager.com');
     expect(directive(policy, 'script-src')).not.toContain("'strict-dynamic'");
+  });
+
+  it('allows the GA4 beacon hosts a property with Google signals sends to', () => {
+    const ga4Hosts = [
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://analytics.google.com',
+      'https://www.google.com',
+      'https://*.g.doubleclick.net',
+    ];
+    for (const host of ga4Hosts) {
+      expect(directive(policy, 'connect-src')).toContain(host);
+      expect(directive(policy, 'img-src')).toContain(host);
+    }
+    expect(directive(policy, 'script-src')).not.toContain('https://www.google.com');
   });
 
   it('allows blob workers for the HEIC converter without widening script-src', () => {

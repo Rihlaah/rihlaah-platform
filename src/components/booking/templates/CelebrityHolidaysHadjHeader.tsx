@@ -5,7 +5,12 @@ import Image from 'next/image';
 
 import { ChevronDown, Menu, X } from 'lucide-react';
 
-import { CHH_COLORS, CHH_CONTAINER } from './CelebrityHolidaysHadjTheme';
+import {
+  CHH_COLORS,
+  CHH_CONTAINER,
+  HOME_LINK,
+  type NavLinkItem,
+} from './CelebrityHolidaysHadjTheme';
 import { formatDutchPhone, PhoneIcon } from './CelebrityHolidaysHadjUi';
 
 export interface CelebrityHolidaysHadjOrgInfo {
@@ -16,14 +21,8 @@ export interface CelebrityHolidaysHadjOrgInfo {
   logoUrl: string | null;
 }
 
-interface NavLinkItem {
-  label: string;
-  href: string;
-}
-
 // Real absolute URLs from the celebrityhajj.nl nav (spec §6). "Umrah" has no
 // standalone page on the reference site -- it's a dropdown over these two.
-export const HOME_LINK: NavLinkItem = { label: 'Home', href: 'https://celebrityhajj.nl/' };
 const UMRAH_DROPDOWN_LINKS: NavLinkItem[] = [
   { label: 'Over de umrah', href: 'https://celebrityhajj.nl/de-umrah/' },
   { label: 'Umrah reizen', href: 'https://celebrityhajj.nl/umrah-reizen/' },

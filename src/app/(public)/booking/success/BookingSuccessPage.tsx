@@ -321,6 +321,7 @@ export function buildSuccessViewProps(data: BookingData, method?: string) {
     returnLink: buildReturnLink(organization, trip.slug),
     tripName: trip.trip_name,
     tripSlug: trip.slug,
+    tripStartDate: trip.start_date,
     dateRange: buildDateRange(trip.start_date, trip.end_date),
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
     paidAmount,
@@ -412,6 +413,9 @@ function PurchaseTracker({ props, send }: { props: SuccessViewProps; send: boole
       totalAmount={props.booking.total_amount || 0}
       tripSlug={props.tripSlug}
       tripName={props.tripName}
+      tripStartDate={props.tripStartDate}
+      paymentMethod={props.booking.payment_method}
+      depositAmount={props.booking.deposit_amount}
     />
   );
 }

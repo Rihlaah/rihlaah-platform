@@ -341,6 +341,8 @@ describe('DemoTravelsBookingPage', () => {
       tripSlug: 'umrah-december',
       tripName: 'Umrah december',
       bookingTotal: 0,
+      tripStartDate: '2026-12-20',
+      fromPrice: 2395,
     });
   });
 });

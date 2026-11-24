@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 import { type DiscountValidationState, useDiscountValidation } from '@/hooks/useDiscountValidation';
 
@@ -325,7 +326,12 @@ function buildCelebrityHolidaysHadjGaConfig(
   // at its default (true): this template renders instead of
   // DesktopBookingView/MobileBookingView, never alongside them, so there's
   // no sibling instance to double-count view_item against.
-  return { tripSlug: props.tripSlug, tripName: props.trip.trip_name, bookingTotal };
+  return {
+    tripSlug: props.tripSlug,
+    tripName: props.trip.trip_name,
+    bookingTotal,
+    ...buildTripEventValues({ startDate: props.trip.start_date, roomtypes: props.roomtypes }),
+  };
 }
 
 // The discount code is entered on step 2 (Trello #213) but its state has to

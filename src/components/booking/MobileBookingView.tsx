@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
+import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pricing';
 import { activePersonTypes } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
@@ -760,6 +761,7 @@ function buildMobileGaConfig(params: {
     tripSlug: props.tripSlug,
     tripName: props.trip.trip_name,
     bookingTotal,
+    ...buildTripEventValues({ startDate: props.trip.start_date, roomtypes: props.roomtypes }),
     // DesktopBookingView's TabNavigation tree is always mounted alongside
     // this one (CSS-only hidden/block split) and already mirrors view_page —
     // firing it here too would double-count view_item per page load.

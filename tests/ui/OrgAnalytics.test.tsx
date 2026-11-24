@@ -113,3 +113,60 @@ describe('OrgAnalytics', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('OrgAnalytics Meta pixel', () => {
+  const PIXEL_ID = '599569950607562';
+
+  it('renders the fbevents bootstrap, init and PageView with the common params', () => {
+    const { container } = render(
+      <OrgAnalytics gaMeasurementId={null} gtmContainerId={null} metaPixelId={PIXEL_ID} />,
+    );
+
+    const pixelScript = container.querySelector('#org-meta-pixel-init');
+    expect(pixelScript?.getAttribute('data-strategy')).toBe('afterInteractive');
+    expect(pixelScript?.textContent).toContain('https://connect.facebook.net/en_US/fbevents.js');
+    expect(pixelScript?.textContent).toContain(`fbq('init','${PIXEL_ID}')`);
+    expect(pixelScript?.textContent).toContain("fbq('track','PageView',{page_title:document.title");
+    expect(pixelScript?.textContent).toContain("plugin:'Rihlaah'");
+    expect(pixelScript?.textContent).toContain('{eventID:crypto.randomUUID()}');
+  });
+
+  it('loads next to GTM mode and next to gtag mode', () => {
+    const gtm = render(
+      <OrgAnalytics gaMeasurementId={null} gtmContainerId="GTM-ABC123" metaPixelId={PIXEL_ID} />,
+    );
+    expect(gtm.container.querySelector('#org-gtm-init')).not.toBeNull();
+    expect(gtm.container.querySelector('#org-meta-pixel-init')).not.toBeNull();
+    gtm.unmount();
+
+    const gtag = render(
+      <OrgAnalytics gaMeasurementId="G-ABC1234" gtmContainerId={null} metaPixelId={PIXEL_ID} />,
+    );
+    expect(gtag.container.querySelector('#org-ga-init')).not.toBeNull();
+    expect(gtag.container.querySelector('#org-meta-pixel-init')).not.toBeNull();
+  });
+
+  it('passes the CSP nonce to the pixel script', () => {
+    const { container } = render(
+      <OrgAnalytics
+        gaMeasurementId={null}
+        gtmContainerId={null}
+        metaPixelId={PIXEL_ID}
+        nonce="abc"
+      />,
+    );
+
+    expect(container.querySelector('#org-meta-pixel-init')?.getAttribute('nonce')).toBe('abc');
+  });
+
+  it.each([null, undefined, '', 'abc', "1234567890');alert(1)//"])(
+    'renders no pixel for %s',
+    (metaPixelId) => {
+      const { container } = render(
+        <OrgAnalytics gaMeasurementId={null} gtmContainerId={null} metaPixelId={metaPixelId} />,
+      );
+
+      expect(container.innerHTML).toBe('');
+    },
+  );
+});
