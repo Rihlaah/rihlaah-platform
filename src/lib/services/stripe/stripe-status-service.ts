@@ -47,7 +47,7 @@ async function loadStoredOrganization(organizationId: string): Promise<StoredStr
 
 async function retrieveLiveFlags(accountId: string): Promise<StoredStripeOrganization> {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? '', {
-    apiVersion: '2026-07-29.dahlia',
+    apiVersion: '2026-08-26.dahlia',
   });
   const account = await stripe.accounts.retrieve(accountId);
   return {

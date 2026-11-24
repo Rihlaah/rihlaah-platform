@@ -45,6 +45,15 @@ export const CHH_CHECKOUT_CARD_CLASS =
 export const CHH_BUTTON_CLASS =
   'rounded-[15px] px-5 py-[15px] text-[16px] leading-[16px] font-medium tracking-[0.01em] text-white transition-transform duration-200 hover:-translate-y-0.5 md:px-[25px] md:text-[18px] md:leading-[18px]';
 
+export interface NavLinkItem {
+  label: string;
+  href: string;
+}
+
+// Lives here, not in the 'use client' Header: server components (the 404) read
+// its value, and a runtime import from a client module is only a reference.
+export const HOME_LINK: NavLinkItem = { label: 'Home', href: 'https://celebrityhajj.nl/' };
+
 export const CHH_ASSETS = '/checkout-templates/celebrity-holidays-hadj';
 
 export const CHH_GALLERY = [1, 2, 3, 4, 5, 6].map((index) => `${CHH_ASSETS}/gallery-${index}.jpg`);
