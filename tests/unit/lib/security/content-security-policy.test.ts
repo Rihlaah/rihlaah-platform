@@ -66,6 +66,14 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).toContain('https://www.googletagmanager.com');
   });
 
+  it('allows the Meta pixel script and its beacons', () => {
+    expect(directive(policy, 'script-src')).toContain('https://connect.facebook.net');
+    for (const name of ['img-src', 'connect-src']) {
+      expect(directive(policy, name)).toContain('https://www.facebook.com');
+      expect(directive(policy, name)).toContain('https://connect.facebook.net');
+    }
+  });
+
   it("allows GTM's Preview debug badge iframe without widening script-src", () => {
     expect(directive(policy, 'frame-src')).toContain('https://www.googletagmanager.com');
     expect(directive(policy, 'script-src')).not.toContain("'strict-dynamic'");
