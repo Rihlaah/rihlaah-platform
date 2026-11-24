@@ -16,6 +16,7 @@ export interface TemplateFlightItem {
   arrival_time?: string;
   departure_airport?: string;
   arrival_airport?: string;
+  arrival_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
   leg_order?: number;
   [key: string]: unknown;
 }
@@ -84,6 +85,23 @@ function shortAirportLabel(airport: string | undefined): string | undefined {
     return undefined;
   }
   return airport.split(' - ')[0];
+}
+
+// A stopover is named by its airport's city, then its IATA code, then the
+// short form of the legacy text column (card #601).
+function stopoverName(leg: TemplateFlightItem): string | undefined {
+  const airport = leg.arrival_airport_ref;
+  return airport?.city || airport?.iata_code || shortAirportLabel(leg.arrival_airport) || undefined;
+}
+
+// "(Via Jeddah)", "(Via Jeddah, Riyadh)" or "(Nonstop)". Every leg but the
+// last ends at a stopover; an unnamed one never yields an empty "Via".
+export function stopoverLabel(legs: TemplateFlightItem[]): string {
+  if (legs.length <= 1) {
+    return '(Nonstop)';
+  }
+  const names = legs.slice(0, -1).map(stopoverName).filter(Boolean);
+  return names.length > 0 ? `(Via ${names.join(', ')})` : '(Met overstap)';
 }
 
 // Date list item on the reference (card #206): gold plane pill + 20px / 500
@@ -247,7 +265,7 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
   }
   const first = legs[0];
   const last = legs[legs.length - 1];
-  const viaLabel = legs.length > 1 ? `(Via ${legs[0].arrival_airport ?? 'overstap'})` : '(Nonstop)';
+  const viaLabel = stopoverLabel(legs);
   const durationLabel = computeDurationLabel(first.departure_time, last.arrival_time);
   const durationText = durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel;
 
