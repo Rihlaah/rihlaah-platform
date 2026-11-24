@@ -76,3 +76,11 @@ export function buildCommonEventParams(page: PageLocation): CommonEventParams {
     plugin: 'Rihlaah',
   };
 }
+
+/** The trip-level values (item_category source, headline price) every call site passes to the funnel mirror. */
+export function buildTripEventValues(trip: {
+  startDate: string | null | undefined;
+  roomtypes: readonly PricedRoomType[] | undefined;
+}) {
+  return { tripStartDate: trip.startDate, fromPrice: lowestRoomPrice(trip.roomtypes) };
+}

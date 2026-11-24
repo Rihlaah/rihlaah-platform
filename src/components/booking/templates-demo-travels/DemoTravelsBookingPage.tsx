@@ -6,6 +6,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 import { type DiscountValidationState, useDiscountValidation } from '@/hooks/useDiscountValidation';
 
@@ -231,6 +232,7 @@ function useCheckoutContext(props: CustomCheckoutTemplateProps): CheckoutContext
     tripSlug: props.tripSlug,
     tripName: props.trip.trip_name,
     bookingTotal: prices.total,
+    ...buildTripEventValues({ startDate: props.trip.start_date, roomtypes: props.roomtypes }),
   });
   const handlers = useBookingHandlers(buildHandlerDeps({ props, state, trackEvent, router }));
   const discount = useTemplateDiscount(props, state, prices);

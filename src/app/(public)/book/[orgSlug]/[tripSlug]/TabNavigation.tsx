@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 
 import DOMPurify from 'dompurify';
 
+import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
 import { type EventType, useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
@@ -598,6 +599,7 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
     tripSlug: props.tripSlug,
     tripName: props.tripName,
     bookingTotal,
+    ...buildTripEventValues({ startDate: props.startDate, roomtypes: props.roomtypes }),
   });
 
   const handlers = useBookingHandlers(

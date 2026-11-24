@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   amountPaidNow,
   buildCommonEventParams,
+  buildTripEventValues,
   lowestRoomPrice,
   tripItemCategory,
 } from '@/lib/analytics/booking-event-values';
@@ -80,5 +81,16 @@ describe('buildCommonEventParams', () => {
       post_type: 'product',
       plugin: 'Rihlaah',
     });
+  });
+});
+
+describe('buildTripEventValues', () => {
+  it('combines the start date and the from price', () => {
+    expect(
+      buildTripEventValues({
+        startDate: '2026-12-10',
+        roomtypes: [{ price_per_person: 2000 }, { price_per_person: 1500 }],
+      }),
+    ).toEqual({ tripStartDate: '2026-12-10', fromPrice: 1500 });
   });
 });
