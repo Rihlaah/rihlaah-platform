@@ -103,8 +103,14 @@ describe('PersonTypeEditRow', () => {
     // Volgorde, Bedrag, Plaatsen for a kind that requiresAmount.
     expect(numberInputs).toHaveLength(3);
     const amountInput = numberInputs[1] as HTMLInputElement;
+    // clear() empties the field, the row coerces '' to 0 and React re-renders
+    // "0"; newer user-event then types after that "0". Select it so typing
+    // replaces it, as a user would.
     await userEvent.clear(amountInput);
-    await userEvent.type(amountInput, '1375');
+    await userEvent.type(amountInput, '1375', {
+      initialSelectionStart: 0,
+      initialSelectionEnd: amountInput.value.length,
+    });
     expect(amountInput.value).toBe('1375');
   });
 
