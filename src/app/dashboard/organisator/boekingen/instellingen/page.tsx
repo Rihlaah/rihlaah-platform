@@ -1,11 +1,5 @@
 'use client';
 
-import {
-  GuideListExplanation,
-  GuideListReadValue,
-  GuideListToggle,
-  GUIDE_LIST_TOGGLE_LABEL,
-} from '@/components/dashboard/GuideListToggle';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
@@ -19,6 +13,12 @@ import {
 } from '@/lib/types/person-type';
 import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
+import {
+  GUIDE_LIST_TOGGLE_LABEL,
+  GuideListExplanation,
+  GuideListReadValue,
+  GuideListToggle,
+} from '@/components/dashboard/GuideListToggle';
 import ScrollRegion from '@/components/dashboard/ScrollRegion';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -927,7 +927,9 @@ function ExtrasEditTable({
               <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">{GUIDE_LIST_TOGGLE_LABEL}</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                {GUIDE_LIST_TOGGLE_LABEL}
+              </th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
             </tr>
           </thead>
@@ -987,7 +989,9 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
             <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">{GUIDE_LIST_TOGGLE_LABEL}</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">
+              {GUIDE_LIST_TOGGLE_LABEL}
+            </th>
           </tr>
         </thead>
         <tbody>
