@@ -471,6 +471,7 @@ describe('TC-TRIP-562: past end date', () => {
 // Card #604: the guide is optional when creating a trip.
 describe('TC-TRIP-604: trip without a guide', () => {
   const GUIDE_ID = '11111111-1111-4111-8111-111111111111';
+  const GUIDES_SELECT = 'guides:select:single:false';
 
   async function createWith(leadGuideId: string | null | undefined) {
     responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
@@ -497,9 +498,30 @@ describe('TC-TRIP-604: trip without a guide', () => {
     expect(insert?.payload?.lead_guide_id).toBeNull();
   });
 
-  it('still stores a chosen lead guide', async () => {
+  it('still stores a chosen lead guide of the organisation', async () => {
+    responses[GUIDES_SELECT] = () => ({ data: { id: GUIDE_ID }, error: null });
+
     const { insert } = await createWith(GUIDE_ID);
 
+    const guideLookup = calls.find((c) => c.table === 'guides');
+    expect(guideLookup?.filters).toEqual({ id: GUIDE_ID, organization_id: ORG_ID });
     expect(insert?.payload?.lead_guide_id).toBe(GUIDE_ID);
+  });
+
+  it('refuses a guide that is not in the organisation', async () => {
+    responses[GUIDES_SELECT] = () => ({ data: null, error: null });
+
+    const { result, insert } = await createWith(GUIDE_ID);
+
+    expect(result.validationError).toBe(
+      'De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.',
+    );
+    expect(insert).toBeUndefined();
+  });
+
+  it('does not look up a guide when none is chosen', async () => {
+    await createWith(null);
+
+    expect(calls.some((c) => c.table === 'guides')).toBe(false);
   });
 });
