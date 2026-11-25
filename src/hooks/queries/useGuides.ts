@@ -68,8 +68,8 @@ interface GuideWithGroupsRow extends Omit<GuideListRow, 'activeGroupInfo'> {
   groups: GuideGroupRecord[] | null;
 }
 
-// One request: the guide's groups (and their trips) are embedded via the
-// groups.guide_id FK instead of one groups query per guide. RLS applies to
+// One request: the guide's groups (and their trips) are embedded many-to-many
+// through group_guides (card #610) instead of one groups query per guide. RLS applies to
 // the embedded rows exactly as to a direct groups/trips query.
 const GUIDES_WITH_GROUPS_SELECT = `
   id,
@@ -79,7 +79,7 @@ const GUIDES_WITH_GROUPS_SELECT = `
   mobile,
   profile_photo_url,
   group_id,
-  groups!groups_guide_id_fkey(
+  groups:groups!group_guides(
     group_name,
     trip_id,
     trip:trips(

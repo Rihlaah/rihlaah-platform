@@ -31,10 +31,12 @@ const DUTCH_MONTH_NAMES = [
 
 type GroupData = {
   group_name: string | null;
-  guide: {
-    first_name: string | null;
-    last_name: string | null;
-  } | null;
+  guides:
+    | {
+        first_name: string | null;
+        last_name: string | null;
+      }[]
+    | null;
 };
 
 type OrgRecord = { id: string; company_name: string };
@@ -692,7 +694,7 @@ async function findGroupForPilgrim(
       group:groups(
         id,
         group_name,
-        guide:guides(
+        guides:guides!group_guides(
           id,
           first_name,
           last_name
@@ -710,12 +712,13 @@ async function findGroupForPilgrim(
   return groupPilgrim.group as unknown as GroupData;
 }
 
+// Card #610: every guide of the group, comma-separated (null when none).
 function buildGuideNameFromGroup(group: GroupData): string | null {
-  if (!group.guide) {
-    return null;
-  }
-  const fullName = `${group.guide.first_name ?? ''} ${group.guide.last_name ?? ''}`.trim();
-  return fullName || null;
+  const names = (group.guides ?? [])
+    .map((guide) => `${guide.first_name ?? ''} ${guide.last_name ?? ''}`.trim())
+    .filter((name) => name.length > 0)
+    .sort((first, second) => first.localeCompare(second));
+  return names.length > 0 ? names.join(', ') : null;
 }
 
 // ─── Repository ───────────────────────────────────────────────────────────────
