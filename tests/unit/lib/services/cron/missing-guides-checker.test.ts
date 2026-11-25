@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Row = Record<string, unknown>;
 
+// Inside the checker's 14-day window.
+const DAYS_UNTIL_DEPARTURE = 5;
+
 const tables: Record<string, Row[]> = { trips: [], groups: [], org_alerts: [] };
 const rpcMock = vi.fn(async (_procedure: string, _args: Row) => ({
   data: 'alert-new',
@@ -59,7 +62,7 @@ function trip(id: string, leadGuideId: string | null): Row {
   return {
     id,
     trip_name: `Reis ${id}`,
-    start_date: daysFromToday(5),
+    start_date: daysFromToday(DAYS_UNTIL_DEPARTURE),
     organization_id: 'org-1',
     status: 'planned',
     lead_guide_id: leadGuideId,
