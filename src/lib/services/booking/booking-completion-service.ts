@@ -15,6 +15,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import {
   BookingConflictError,
   BookingNotFoundError,
+  BookingRefusalError,
   BookingRpcError,
   BookingTokenError,
   BookingValidationError,
@@ -335,22 +336,38 @@ async function callCompletionRpc(input: {
   return data[0] as RpcCompletionResult;
 }
 
+const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
+  [
+    { marker: 'Token', build: (message) => new BookingTokenError(message) },
+    {
+      marker: 'Version mismatch',
+      build: () =>
+        new BookingConflictError(
+          'Booking was modified concurrently. Please refresh and try again.',
+        ),
+    },
+    {
+      marker: 'BOOKING_EXTRAS_UNASSIGNED',
+      build: () => new BookingRefusalError('BOOKING_EXTRAS_UNASSIGNED'),
+    },
+    {
+      marker: 'BOOKING_PILGRIM_COUNT_MISMATCH',
+      build: () =>
+        new BookingValidationError(
+          'Number of provided pilgrims does not match the booking. Please provide data for all pilgrims.',
+        ),
+    },
+    {
+      marker: 'ROOM_TYPE_BOOKED_MISMATCH',
+      build: () =>
+        new BookingValidationError('Room type mismatch detected. Please contact support.'),
+    },
+  ];
+
 function throwCompletionRpcError(message: string | undefined): never {
-  if (message?.includes('Token')) {
-    throw new BookingTokenError(message);
-  }
-  if (message?.includes('Version mismatch')) {
-    throw new BookingConflictError(
-      'Booking was modified concurrently. Please refresh and try again.',
-    );
-  }
-  if (message?.includes('BOOKING_PILGRIM_COUNT_MISMATCH')) {
-    throw new BookingValidationError(
-      'Number of provided pilgrims does not match the booking. Please provide data for all pilgrims.',
-    );
-  }
-  if (message?.includes('ROOM_TYPE_BOOKED_MISMATCH')) {
-    throw new BookingValidationError('Room type mismatch detected. Please contact support.');
+  const known = COMPLETION_RPC_ERRORS.find((entry) => message?.includes(entry.marker));
+  if (known) {
+    throw known.build(message ?? '');
   }
   throw new BookingRpcError(`Failed to complete booking: ${message || 'Unknown error'}`);
 }
