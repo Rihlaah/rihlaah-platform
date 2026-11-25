@@ -17,7 +17,7 @@ export interface Trip {
   groups_count: number;
   pilgrim_count: number;
   guides_info?: string;
-  lead_guide_id?: string;
+  lead_guide_id?: string | null;
 
   max_group_size?: number;
   publish_trip_on_site?: boolean;
@@ -43,7 +43,7 @@ export interface TripFormData {
   groups_count?: number;
   pilgrim_count?: number;
   guides_info?: string;
-  lead_guide_id?: string;
+  lead_guide_id?: string | null;
   city_count?: number;
 }
 
