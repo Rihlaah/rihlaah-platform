@@ -6,6 +6,8 @@ import { tryPrepareUploadFile } from '@/lib/utils/prepare-upload-file';
 
 import {
   isSupportedSourceType,
+  PASSPORT_PHOTO_MAX_SOURCE_BYTES,
+  PASSPORT_PHOTO_SOURCE_TOO_LARGE_MESSAGE,
   PASSPORT_PHOTO_UNREADABLE_MESSAGE,
   PASSPORT_PHOTO_UNSUPPORTED_MESSAGE,
   validateSourceDimensions,
@@ -50,6 +52,9 @@ async function openImage(file: File): Promise<LoadedPassportPhotoSource> {
 
 /** The decoded photo, or a Dutch message why it cannot be used. */
 export async function loadPassportPhotoSource(picked: File): Promise<LoadedPassportPhotoSource> {
+  if (picked.size > PASSPORT_PHOTO_MAX_SOURCE_BYTES) {
+    return { source: null, error: PASSPORT_PHOTO_SOURCE_TOO_LARGE_MESSAGE };
+  }
   const prepared = await tryPrepareUploadFile(picked);
   if (!prepared.file) {
     return { source: null, error: prepared.error };

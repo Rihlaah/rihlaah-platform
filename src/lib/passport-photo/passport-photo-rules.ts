@@ -17,6 +17,12 @@ export const PASSPORT_PHOTO_MAX_BYTES = 100 * BYTES_PER_KB;
 // eslint-disable-next-line no-magic-numbers -- JPEG quality ladder
 export const PASSPORT_PHOTO_QUALITY_STEPS = [0.92, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25];
 
+// The original never leaves the browser, so a large phone photo is fine; this only guards the decoder.
+// eslint-disable-next-line no-magic-numbers -- 25 MiB expressed as MiB * KiB * bytes
+export const PASSPORT_PHOTO_MAX_SOURCE_BYTES = 25 * BYTES_PER_KB * BYTES_PER_KB;
+export const PASSPORT_PHOTO_SOURCE_TOO_LARGE_MESSAGE =
+  'Deze foto is te groot (maximaal 25 MB). Kies een kleinere foto.';
+
 export const PASSPORT_PHOTO_FILE_ACCEPT = 'image/jpeg,image/png,image/heic,image/heif,.heic,.heif';
 export const PASSPORT_PHOTO_HINT = 'JPG, PNG of HEIC, minimaal 400 x 400 pixels';
 export const PASSPORT_PHOTO_SOURCE_TOO_SMALL_MESSAGE = `Deze foto is te klein. Kies een foto van minimaal ${PASSPORT_PHOTO_MIN_SOURCE_PX} x ${PASSPORT_PHOTO_MIN_SOURCE_PX} pixels.`;
