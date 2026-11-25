@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  GuideListExplanation,
+  GuideListReadValue,
+  GuideListToggle,
+  GUIDE_LIST_TOGGLE_LABEL,
+} from '@/components/dashboard/GuideListToggle';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
@@ -53,6 +59,7 @@ interface ExtraConfigItem {
   price_per_person?: number;
   order?: number;
   image_url?: string | null;
+  show_in_guide_pilgrim_list?: boolean;
 }
 
 interface FaqItem {
@@ -189,6 +196,7 @@ function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
     price_per_person: extra.price_per_person ?? 0,
     order: extra.order !== undefined ? extra.order : index,
     image_url: extra.image_url ?? null,
+    show_in_guide_pilgrim_list: extra.show_in_guide_pilgrim_list === true,
   }));
 }
 
@@ -500,6 +508,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
           </tbody>
         </table>
       </ScrollRegion>
+      <GuideListExplanation />
       <button
         type="button"
         onClick={onAdd}
@@ -858,6 +867,13 @@ function ExtraEditRow({
         />
       </td>
       <td className="px-4 py-2">
+        <GuideListToggle
+          extraName={extra.name}
+          checked={extra.show_in_guide_pilgrim_list === true}
+          onChange={(checked) => onUpdate(index, { show_in_guide_pilgrim_list: checked })}
+        />
+      </td>
+      <td className="px-4 py-2">
         <button
           type="button"
           onClick={() => onRemove(index)}
@@ -911,6 +927,7 @@ function ExtrasEditTable({
               <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">{GUIDE_LIST_TOGGLE_LABEL}</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
             </tr>
           </thead>
@@ -933,7 +950,7 @@ function ExtrasEditTable({
               })
             ) : (
               <tr>
-                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                   Geen extra&apos;s geconfigureerd
                 </td>
               </tr>
@@ -970,6 +987,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
             <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">{GUIDE_LIST_TOGGLE_LABEL}</th>
           </tr>
         </thead>
         <tbody>
@@ -995,11 +1013,14 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
                 <td className="px-4 py-2 text-gray-600">{extra.text_field_2 || '-'}</td>
                 <td className="px-4 py-2 text-gray-600">{extra.text_field_3 || '-'}</td>
                 <td className="px-4 py-2 text-gray-600">&euro;{extra.price_per_person ?? '0'}</td>
+                <td className="px-4 py-2">
+                  <GuideListReadValue value={extra.show_in_guide_pilgrim_list} />
+                </td>
               </tr>
             ))
           ) : (
             <tr>
-              <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
+              <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
                 Geen extra&apos;s geconfigureerd
               </td>
             </tr>

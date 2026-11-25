@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  GuideListExplanation,
+  GuideListReadValue,
+  GuideListToggle,
+  GUIDE_LIST_TOGGLE_LABEL,
+} from '@/components/dashboard/GuideListToggle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
@@ -188,6 +194,7 @@ interface ExtraConfigItem {
   price_per_person?: number;
   order?: number;
   image_url?: string | null;
+  show_in_guide_pilgrim_list?: boolean;
 }
 
 interface FaqItem {
@@ -3063,6 +3070,17 @@ function TripDetailContent() {
     return template?.image_url ?? null;
   };
 
+  const resolveGuideListFlag = (
+    extra: ExtraConfigItem,
+    defaultExtrasConfig: ExtraConfigItem[],
+  ): boolean => {
+    if (typeof extra.show_in_guide_pilgrim_list === 'boolean') {
+      return extra.show_in_guide_pilgrim_list;
+    }
+    const template = findExtraTemplateByName(defaultExtrasConfig, extra.name ?? '');
+    return template?.show_in_guide_pilgrim_list === true;
+  };
+
   const normalizeExtraForEdit = (
     extra: ExtraConfigItem,
     index: number,
@@ -3076,6 +3094,7 @@ function TripDetailContent() {
     price_per_person: extra.price_per_person ?? 0,
     order: extra.order !== undefined ? extra.order : index,
     image_url: resolveExtraImageUrl(extra, defaultExtrasConfig),
+    show_in_guide_pilgrim_list: resolveGuideListFlag(extra, defaultExtrasConfig),
   });
 
   const handleExtrasEditClick = () => {
@@ -3222,6 +3241,15 @@ function TripDetailContent() {
           value={extra.price_per_person || ''}
           onChange={(value) =>
             updateExtrasConfigField(index, 'price_per_person', parseFloat(value) || 0)
+          }
+        />
+      </td>
+      <td className="px-4 py-2">
+        <GuideListToggle
+          extraName={extra.name || ''}
+          checked={extra.show_in_guide_pilgrim_list === true}
+          onChange={(checked) =>
+            updateExtrasConfigField(index, 'show_in_guide_pilgrim_list', checked)
           }
         />
       </td>
@@ -5842,6 +5870,9 @@ function TripDetailContent() {
                                 Prijs per persoon
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                {GUIDE_LIST_TOGGLE_LABEL}
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Acties
                               </th>
                             </tr>
@@ -5856,7 +5887,7 @@ function TripDetailContent() {
                               )
                             ) : (
                               <tr>
-                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
@@ -5864,6 +5895,7 @@ function TripDetailContent() {
                           </tbody>
                         </table>
                       </div>
+                      <GuideListExplanation />
                       <button
                         onClick={() => {
                           const currentConfig = bookingEditData.extras_config_override || [];
@@ -5876,6 +5908,7 @@ function TripDetailContent() {
                             price_per_person: 0,
                             order: currentConfig.length,
                             image_url: null,
+                            show_in_guide_pilgrim_list: false,
                           };
                           setBookingEditData({
                             ...bookingEditData,
@@ -5922,6 +5955,9 @@ function TripDetailContent() {
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Prijs per persoon
                             </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              {GUIDE_LIST_TOGGLE_LABEL}
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -5963,11 +5999,14 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">
                                     €{extra.price_per_person || '0'}
                                   </td>
+                                  <td className="px-4 py-2">
+                                    <GuideListReadValue value={extra.show_in_guide_pilgrim_list} />
+                                  </td>
                                 </tr>
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
