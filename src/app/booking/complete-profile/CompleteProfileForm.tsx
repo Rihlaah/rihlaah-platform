@@ -11,8 +11,15 @@ import { ErrorToast } from '@/components/ui/ErrorToast';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
+import ExtrasAssignmentSection from './ExtrasAssignmentSection';
+import { useExtrasAssignment } from './useExtrasAssignment';
 
 import type { BookingPilgrim, PilgrimFormData, Settings } from './CompleteProfilePilgrimCard';
+import type { ExtrasAssignmentState } from './useExtrasAssignment';
+import type {
+  BookedExtraAssignment,
+  ExtraAssignmentPayload,
+} from '@/lib/booking-extras/extras-assignment';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface RoomSelection {
@@ -57,6 +64,7 @@ interface CompleteProfileFormProps {
   settings: Settings;
   organization: Organization;
   personTypes: PersonTypeConfig[];
+  extras?: BookedExtraAssignment[];
 }
 
 /** A person type with `room_places === 0` (e.g. a baby) shares the main
@@ -517,7 +525,16 @@ interface FormActionsProps {
   isSavingDraft: boolean;
   isAnyUploading: boolean;
   buttonColor: string;
+  incompleteExtraNames: string[];
   onSaveDraft: () => void;
+}
+
+function ExtrasBlockedHint({ extraNames }: { extraNames: string[] }) {
+  return (
+    <p className="mt-8 text-center text-sm text-red-600" role="alert" data-testid="extras-blocked">
+      Wijs eerst alle geboekte stuks toe voordat u de gegevens opslaat: {extraNames.join(', ')}.
+    </p>
+  );
 }
 
 function FormActions({
@@ -525,19 +542,30 @@ function FormActions({
   isSavingDraft,
   isAnyUploading,
   buttonColor,
+  incompleteExtraNames,
   onSaveDraft,
 }: FormActionsProps) {
-  const isDisabled = isSubmitting || isSavingDraft || isAnyUploading;
+  const isBusy = isSubmitting || isSavingDraft || isAnyUploading;
+  const hasIncompleteExtras = incompleteExtraNames.length > 0;
   return (
-    <div className="mt-8 flex flex-row justify-center gap-2 sm:gap-4">
-      <DraftButton
-        isSavingDraft={isSavingDraft}
-        isDisabled={isDisabled}
-        buttonColor={buttonColor}
-        onSaveDraft={onSaveDraft}
-      />
-      <SubmitButton isSubmitting={isSubmitting} isDisabled={isDisabled} buttonColor={buttonColor} />
-    </div>
+    <>
+      {hasIncompleteExtras && <ExtrasBlockedHint extraNames={incompleteExtraNames} />}
+      <div
+        className={`${hasIncompleteExtras ? 'mt-3' : 'mt-8'} flex flex-row justify-center gap-2 sm:gap-4`}
+      >
+        <DraftButton
+          isSavingDraft={isSavingDraft}
+          isDisabled={isBusy}
+          buttonColor={buttonColor}
+          onSaveDraft={onSaveDraft}
+        />
+        <SubmitButton
+          isSubmitting={isSubmitting}
+          isDisabled={isBusy || hasIncompleteExtras}
+          buttonColor={buttonColor}
+        />
+      </div>
+    </>
   );
 }
 
@@ -803,15 +831,36 @@ interface SubmitHandlerInput {
   formData: Record<string, PilgrimFormData>;
   setIsSubmitting: (value: boolean) => void;
   setIsSubmitted: (value: boolean) => void;
+  extrasPayloads: ExtraAssignmentPayload[];
+  hasIncompleteExtras: boolean;
   setFormData: (
     updater: (prev: Record<string, PilgrimFormData>) => Record<string, PilgrimFormData>,
   ) => void;
+}
+
+/** Saves the booked-extras assignment first; returns false (values kept) on failure. */
+async function saveExtrasAssignment(token: string, payloads: ExtraAssignmentPayload[]) {
+  if (payloads.length === 0) {
+    return true;
+  }
+  const response = await fetch('/api/booking/extras-assignment', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, extras: payloads }),
+  });
+  if (response.ok) {
+    return true;
+  }
+  const responseData = await response.json().catch(() => ({}));
+  toast.error(responseData.error || GENERIC_SAVE_ERROR, { duration: 5000 });
+  return false;
 }
 
 async function executeSubmit({
   booking,
   token,
   formData,
+  extrasPayloads,
   setIsSubmitting,
   setIsSubmitted,
   setFormData,
@@ -830,6 +879,10 @@ async function executeSubmit({
     throw new Error('No pilgrims data to submit');
   }
   const cleanedPilgrims = buildCleanedPilgrimsForSubmit(pilgrims, submissionData);
+  if (!(await saveExtrasAssignment(token, extrasPayloads))) {
+    setIsSubmitting(false);
+    return;
+  }
   const { response, responseData } = await postToApi(
     '/api/booking/process-completion',
     token,
@@ -1041,11 +1094,31 @@ function deriveInitialExpandedPilgrims(
   return sorted.length > 0 ? new Set([sorted[0].id]) : new Set();
 }
 
-function useCompleteProfileForm(
-  booking: Booking,
-  token: string,
-  personTypes: PersonTypeConfig[],
-): UseCompleteProfileFormResult {
+interface CompleteProfileFormInputs {
+  booking: Booking;
+  token: string;
+  personTypes: PersonTypeConfig[];
+  extrasState: ExtrasAssignmentState;
+}
+
+type SubmitBaseDeps = Omit<SubmitHandlerInput, 'extrasPayloads' | 'hasIncompleteExtras'>;
+
+function useSubmitCallback(base: SubmitBaseDeps, extrasState: ExtrasAssignmentState) {
+  const extrasPayloads = extrasState.payloads;
+  const hasIncompleteExtras = extrasState.incompleteExtras.length > 0;
+  return useCallback(
+    (e: React.FormEvent) => runSubmit(e, { ...base, extrasPayloads, hasIncompleteExtras }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `base` is rebuilt every render; its parts are listed
+    [base.booking, base.token, base.formData, extrasPayloads, hasIncompleteExtras],
+  );
+}
+
+function useCompleteProfileForm({
+  booking,
+  token,
+  personTypes,
+  extrasState,
+}: CompleteProfileFormInputs): UseCompleteProfileFormResult {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
@@ -1066,10 +1139,9 @@ function useCompleteProfileForm(
   );
   const togglePilgrim = useMemo(() => makeTogglePilgrim(setExpandedPilgrims), []);
   const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, token), [token]);
-  const handleSubmit = useCallback(
-    (e: React.FormEvent) =>
-      runSubmit(e, { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData }),
-    [booking, token, formData],
+  const handleSubmit = useSubmitCallback(
+    { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData },
+    extrasState,
   );
   const handleSaveDraft = useCallback(
     () => runSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData }),
@@ -1098,6 +1170,10 @@ function validatePassportUploads(formData: Record<string, PilgrimFormData>): boo
 
 async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<void> {
   e.preventDefault();
+  if (deps.hasIncompleteExtras) {
+    toast.error('Wijs eerst alle geboekte extra’s toe aan reizigers.', { duration: 5000 });
+    return;
+  }
   if (!validatePassportUploads(deps.formData)) {
     toast.custom(
       () => (
@@ -1185,7 +1261,8 @@ interface ProfileFormProps {
   isSubmitting: boolean;
   isSavingDraft: boolean;
   isAnyUploading: boolean;
-  roomSection: React.ReactNode;
+  sections: React.ReactNode;
+  incompleteExtraNames: string[];
   personTypes: PersonTypeConfig[];
   onToggle: (pilgrimId: string) => void;
   onUpdate: (
@@ -1266,7 +1343,8 @@ function ProfileForm({
   isSubmitting,
   isSavingDraft,
   isAnyUploading,
-  roomSection,
+  sections,
+  incompleteExtraNames,
   personTypes,
   onToggle,
   onUpdate,
@@ -1292,16 +1370,40 @@ function ProfileForm({
           onUpdate={onUpdate}
           onShowTooltip={onShowTooltip}
         />
-        {roomSection}
+        {sections}
         <FormActions
           isSubmitting={isSubmitting}
           isSavingDraft={isSavingDraft}
           isAnyUploading={isAnyUploading}
           buttonColor={settings.buttonColor}
+          incompleteExtraNames={incompleteExtraNames}
           onSaveDraft={onSaveDraft}
         />
       </form>
     </div>
+  );
+}
+
+const NO_EXTRAS: BookedExtraAssignment[] = [];
+
+function renderExtrasSection(
+  extrasState: ExtrasAssignmentState,
+  formState: UseCompleteProfileFormResult,
+  settings: Settings,
+): React.ReactNode {
+  const pilgrims = formState.sortedPilgrims.map((pilgrim, index) => ({
+    id: pilgrim.id,
+    name: resolvePilgrimDisplayName(pilgrim, index, formState.formData),
+  }));
+  return (
+    <ExtrasAssignmentSection
+      manualExtras={extrasState.manualExtras}
+      automaticExtras={extrasState.automaticExtras}
+      pilgrims={pilgrims}
+      quantities={extrasState.quantities}
+      settings={settings}
+      onChange={extrasState.change}
+    />
   );
 }
 
@@ -1311,8 +1413,10 @@ export default function CompleteProfileForm({
   settings,
   organization,
   personTypes,
+  extras = NO_EXTRAS,
 }: CompleteProfileFormProps) {
-  const formState = useCompleteProfileForm(booking, token, personTypes);
+  const extrasState = useExtrasAssignment(extras, booking.booking_pilgrims?.length ?? 0);
+  const formState = useCompleteProfileForm({ booking, token, personTypes, extrasState });
   const roomSection = useRoomSection({
     booking,
     sortedPilgrims: formState.sortedPilgrims,
@@ -1321,6 +1425,13 @@ export default function CompleteProfileForm({
     personTypes,
     onUpdate: formState.updatePilgrimData,
   });
+
+  const sections = (
+    <>
+      {roomSection}
+      {renderExtrasSection(extrasState, formState, settings)}
+    </>
+  );
 
   if (formState.isSubmitted) {
     return <SuccessView email={organization.email} phone={organization.phone} />;
@@ -1337,7 +1448,8 @@ export default function CompleteProfileForm({
       isSubmitting={formState.isSubmitting}
       isSavingDraft={formState.isSavingDraft}
       isAnyUploading={formState.isAnyUploading}
-      roomSection={roomSection}
+      sections={sections}
+      incompleteExtraNames={extrasState.incompleteExtras.map((extra) => extra.extra_name)}
       personTypes={personTypes}
       onToggle={formState.togglePilgrim}
       onUpdate={formState.updatePilgrimData}

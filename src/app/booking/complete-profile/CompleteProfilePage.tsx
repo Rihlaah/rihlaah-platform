@@ -1,12 +1,15 @@
 import Image from 'next/image';
 
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { fetchBookingExtrasAssignment } from '@/lib/services/booking/booking-extras-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import CompleteProfileForm from './CompleteProfileForm';
+
+import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
 
 interface PageProps {
   searchParams: Promise<{ token?: string }>;
@@ -419,10 +422,26 @@ async function fetchOrgAndSettings(organizationId: string) {
   ]);
 }
 
+/**
+ * Booked extras the main booker has to assign (card #612). Only the token
+ * holder's flow renders this page, so no extra role check is needed. A read
+ * failure must not lock the booker out of the form: the final completion RPC
+ * still refuses unassigned extras on its own.
+ */
+async function loadBookedExtras(booking: BookingRecord, token: string) {
+  try {
+    return await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
+  } catch (error) {
+    console.error('[complete-profile] could not load booked extras', error);
+    return [] as BookedExtraAssignment[];
+  }
+}
+
 async function renderProfileForm(booking: BookingRecord, token: string) {
-  const [[orgResult, settingsResult], personTypes] = await Promise.all([
+  const [[orgResult, settingsResult], personTypes, extras] = await Promise.all([
     fetchOrgAndSettings(booking.organization_id),
     resolveBookingPersonTypes(booking),
+    loadBookedExtras(booking, token),
   ]);
 
   if (!orgResult.data) {
@@ -459,6 +478,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         settings={branding}
         organization={organization}
         personTypes={personTypes}
+        extras={extras}
       />
     </PublicPageLayout>
   );
