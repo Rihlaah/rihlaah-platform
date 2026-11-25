@@ -467,3 +467,39 @@ describe('TC-TRIP-562: past end date', () => {
     expect(calls.some((call) => call.table === 'trips' && call.op === 'insert')).toBe(false);
   });
 });
+
+// Card #604: the guide is optional when creating a trip.
+describe('TC-TRIP-604: trip without a guide', () => {
+  const GUIDE_ID = '11111111-1111-4111-8111-111111111111';
+
+  async function createWith(leadGuideId: string | null | undefined) {
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: { ...baseFormData(), lead_guide_id: leadGuideId },
+    });
+    const insert = calls.find((c) => c.table === 'trips' && c.op === 'insert');
+    return { result, insert };
+  }
+
+  it('inserts a null lead guide when none is chosen', async () => {
+    const { result, insert } = await createWith(null);
+
+    expect(result.trip?.id).toBe('trip-1');
+    expect(insert?.payload?.lead_guide_id).toBeNull();
+  });
+
+  it('inserts a null lead guide when the field is left out', async () => {
+    const { insert } = await createWith(undefined);
+
+    expect(insert?.payload?.lead_guide_id).toBeNull();
+  });
+
+  it('still stores a chosen lead guide', async () => {
+    const { insert } = await createWith(GUIDE_ID);
+
+    expect(insert?.payload?.lead_guide_id).toBe(GUIDE_ID);
+  });
+});
