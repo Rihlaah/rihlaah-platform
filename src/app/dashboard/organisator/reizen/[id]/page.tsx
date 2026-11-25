@@ -1,11 +1,5 @@
 'use client';
 
-import {
-  GuideListExplanation,
-  GuideListReadValue,
-  GuideListToggle,
-  GUIDE_LIST_TOGGLE_LABEL,
-} from '@/components/dashboard/GuideListToggle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
@@ -14,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
+import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -52,7 +47,15 @@ import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import ExtraFilterSelect from '@/components/dashboard/ExtraFilterSelect';
+import {
+  GUIDE_LIST_TOGGLE_LABEL,
+  GuideListExplanation,
+  GuideListReadValue,
+  GuideListToggle,
+} from '@/components/dashboard/GuideListToggle';
 import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
+import PilgrimExtrasCell from '@/components/dashboard/PilgrimExtrasCell';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
@@ -91,6 +94,7 @@ import {
 } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -549,6 +553,8 @@ function TripDetailContent() {
   // Sub-resource reads (error-UX preserved by branching, not try/catch).
   const roomOccupancyQuery = useRoomOccupancy(tripId);
   const medicalNeedsQuery = useMedicalNeeds(tripId);
+  const { extrasIndex, filterOptions, selectedExtraCode, setSelectedExtraCode } =
+    useTripExtrasFilter(tripId);
   const scheduleQuery = useTripSchedule(tripId);
   const [activeTab, setActiveTab] = useState<'reisinformatie' | 'statistieken' | 'boekingen'>(
     'reisinformatie',
@@ -664,6 +670,9 @@ function TripDetailContent() {
     }
 
     return trip.pilgrims.filter((pilgrim) => {
+      if (!pilgrimHasExtra(extrasIndex, pilgrim.id, selectedExtraCode)) {
+        return false;
+      }
       if (!searchQuery.trim()) {
         return true;
       }
@@ -794,7 +803,7 @@ function TripDetailContent() {
   // Reset to first page when search query changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, selectedExtraCode]);
 
   // Load room data for accommodations
   useEffect(() => {
@@ -4076,7 +4085,10 @@ function TripDetailContent() {
                     title={`Pelgrims ${(() => {
                       const filteredPilgrims = getFilteredPilgrims();
                       const totalPilgrims = trip?.pilgrims?.length || 0;
-                      if (searchQuery && filteredPilgrims.length !== totalPilgrims) {
+                      if (
+                        (searchQuery || selectedExtraCode) &&
+                        filteredPilgrims.length !== totalPilgrims
+                      ) {
                         return `(${filteredPilgrims.length} van ${totalPilgrims})`;
                       }
                       return totalPilgrims > 0 ? `(${totalPilgrims})` : '';
@@ -4085,6 +4097,13 @@ function TripDetailContent() {
                   />
                 </div>
                 <div className="flex items-center space-x-4">
+                  {filterOptions.length > 0 && (
+                    <ExtraFilterSelect
+                      options={filterOptions}
+                      value={selectedExtraCode}
+                      onChange={setSelectedExtraCode}
+                    />
+                  )}
                   <div className="relative">
                     <input
                       type="text"
@@ -4145,6 +4164,15 @@ function TripDetailContent() {
                             ),
                             sortable: true,
                             field: 'group_name',
+                          },
+                          {
+                            header: 'Extra’s',
+                            render: (pilgrim) => (
+                              <PilgrimExtrasCell
+                                pilgrimName={`${pilgrim.first_name} ${pilgrim.last_name}`}
+                                extras={extrasIndex.get(pilgrim.id)}
+                              />
+                            ),
                           },
                           {
                             header: '',
