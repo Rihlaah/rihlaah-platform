@@ -188,6 +188,8 @@ export interface UploadDocumentParams {
   bucket: SecureDocumentBucket;
   path: string;
   file: File;
+  /** Normalized document_type; `pasfoto` makes document-upload enforce the photo format (card #605). */
+  documentType?: string | null;
   /** User session token for browser callers; omit to authenticate as the server. */
   accessToken?: string;
 }
@@ -202,6 +204,9 @@ function buildUploadFormData(params: UploadDocumentParams): FormData {
   formData.append('bucket', params.bucket);
   formData.append('path', params.path);
   formData.append('file', params.file, params.file.name);
+  if (params.documentType) {
+    formData.append('document_type', params.documentType);
+  }
   return formData;
 }
 
