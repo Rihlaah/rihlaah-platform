@@ -224,7 +224,7 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
       bookings!inner(
         id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection, person_types_snapshot,
         trip:trips!left(id, trip_name, start_date, end_date),
-        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
+        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
       )`,
     )
     .eq('token', token)
