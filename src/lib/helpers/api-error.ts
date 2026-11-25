@@ -143,6 +143,48 @@ export const API_ERROR_CODES = {
     status: HTTP_SERVICE_UNAVAILABLE,
     message: 'Betaalprovider tijdelijk niet bereikbaar, probeer het opnieuw.',
   },
+  QUANTITY_SUM_MISMATCH: {
+    status: HTTP_BAD_REQUEST,
+    message: 'Het aantal toegewezen stuks komt niet overeen met het aantal geboekte stuks.',
+  },
+  BOOKING_EXTRAS_UNASSIGNED: {
+    status: HTTP_CONFLICT,
+    message: 'Wijs eerst alle geboekte extra’s toe aan reizigers voordat u de gegevens opslaat.',
+  },
+  COMPLETION_TOKEN_INVALID: {
+    status: HTTP_BAD_REQUEST,
+    message: 'Deze link is niet meer geldig. Neem contact op met uw reisorganisatie.',
+  },
+  EXTRAS_ASSIGNMENT_FORBIDDEN: {
+    status: HTTP_FORBIDDEN,
+    message: 'U mag de extra’s van deze boeking niet toewijzen.',
+  },
+  EXTRAS_ASSIGNMENT_LOCKED: {
+    status: HTTP_CONFLICT,
+    message: 'De extra’s van deze boeking kunnen niet meer worden gewijzigd.',
+  },
+  EXTRA_NOT_IN_BOOKING: {
+    status: HTTP_BAD_REQUEST,
+    message:
+      'Een van de extra’s hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.',
+  },
+  INVALID_ASSIGNMENTS: {
+    status: HTTP_BAD_REQUEST,
+    message: 'De toewijzing van de extra’s is ongeldig. Controleer de aantallen.',
+  },
+  INVALID_QUANTITY: {
+    status: HTTP_BAD_REQUEST,
+    message: 'Een aantal bij de extra’s is ongeldig. Gebruik hele aantallen van 0 of meer.',
+  },
+  DUPLICATE_PILGRIM: {
+    status: HTTP_BAD_REQUEST,
+    message:
+      'Een reiziger komt dubbel voor in de toewijzing. Ververs de pagina en probeer het opnieuw.',
+  },
+  PILGRIM_NOT_IN_BOOKING: {
+    status: HTTP_BAD_REQUEST,
+    message: 'Een reiziger hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.',
+  },
   INTERNAL: {
     status: HTTP_INTERNAL_SERVER_ERROR,
     message: 'Er is een fout opgetreden. Probeer het later opnieuw.',
