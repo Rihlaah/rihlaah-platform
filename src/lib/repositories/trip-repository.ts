@@ -1,5 +1,10 @@
 import { isArchivedTripUpdateAllowed } from '@/lib/helpers/archived-trip-edits';
 import {
+  assertValidPaymentReminderDays,
+  DEFAULT_PAYMENT_REMINDER_DAYS,
+  toSettingsWriteError,
+} from '@/lib/helpers/payment-reminder-days';
+import {
   isTripArchived,
   isTripEndDateInPast,
   withEffectiveTripStatus,
@@ -81,6 +86,7 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;
+  payment_reminder_days_before_departure: number;
 }> {
   const fallback = {
     max_group_size: 15,
@@ -89,6 +95,7 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
     show_schedule_days_before_departure: 7,
     send_survey_days_after_trip: 1,
     auto_deactivate_pilgrims_days_after_trip: 14,
+    payment_reminder_days_before_departure: DEFAULT_PAYMENT_REMINDER_DAYS,
   };
 
   try {
@@ -102,6 +109,8 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
       auto_deactivate_pilgrims_days_after_trip:
         settings.auto_deactivate_pilgrims_days_after_trip ??
         fallback.auto_deactivate_pilgrims_days_after_trip,
+      payment_reminder_days_before_departure:
+        settings.payment_reminder_days_before_departure ?? DEFAULT_PAYMENT_REMINDER_DAYS,
     };
   } catch {
     return fallback;
@@ -220,6 +229,7 @@ type TripSettingsData = {
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
+  payment_reminder_days_before_departure?: number;
 };
 
 /**
@@ -732,6 +742,7 @@ export const tripService = {
   },
 
   async updateSettings(tripId: string, settingsData: TripSettingsData): Promise<Trip> {
+    assertValidPaymentReminderDays(settingsData);
     const isArchived = await this.isArchived(tripId);
     if (isArchived) {
       throw new TripArchivedError();
@@ -745,7 +756,7 @@ export const tripService = {
       .single();
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toSettingsWriteError(error.message);
     }
 
     return data as Trip;

@@ -1,3 +1,4 @@
+import { DEFAULT_PAYMENT_REMINDER_DAYS } from '@/lib/helpers/payment-reminder-days';
 import { isTripEndDateInPast } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
@@ -30,6 +31,7 @@ interface TripDefaultSettings {
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;
+  payment_reminder_days_before_departure: number;
 }
 
 const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
@@ -39,6 +41,7 @@ const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
   show_schedule_days_before_departure: 7,
   send_survey_days_after_trip: 1,
   auto_deactivate_pilgrims_days_after_trip: 14,
+  payment_reminder_days_before_departure: DEFAULT_PAYMENT_REMINDER_DAYS,
 };
 
 const REISCODE_PREFIX = 'UMR';
@@ -66,6 +69,8 @@ async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDe
       send_survey_days_after_trip: settings.send_survey_days_after_trip,
       auto_deactivate_pilgrims_days_after_trip:
         settings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+      payment_reminder_days_before_departure:
+        settings.payment_reminder_days_before_departure ?? DEFAULT_PAYMENT_REMINDER_DAYS,
     };
   }
 
@@ -88,6 +93,8 @@ async function createDefaultTripSettings(organizationId: string): Promise<TripDe
       send_survey_days_after_trip: DEFAULT_TRIP_SETTINGS.send_survey_days_after_trip,
       auto_deactivate_pilgrims_days_after_trip:
         DEFAULT_TRIP_SETTINGS.auto_deactivate_pilgrims_days_after_trip,
+      payment_reminder_days_before_departure:
+        DEFAULT_TRIP_SETTINGS.payment_reminder_days_before_departure,
     })
     .select()
     .single();
@@ -104,6 +111,8 @@ async function createDefaultTripSettings(organizationId: string): Promise<TripDe
     send_survey_days_after_trip: newSettings.send_survey_days_after_trip,
     auto_deactivate_pilgrims_days_after_trip:
       newSettings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+    payment_reminder_days_before_departure:
+      newSettings.payment_reminder_days_before_departure ?? DEFAULT_PAYMENT_REMINDER_DAYS,
   };
 }
 
