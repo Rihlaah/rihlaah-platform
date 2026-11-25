@@ -98,10 +98,9 @@ function TripMetric({
   );
 }
 
+// Card #604: a trip without a guide shows a neutral "-".
 function getGuideLabel(trip: TripCardProps['trip']) {
-  return trip.begeleider
-    ? `${trip.begeleider.first_name} ${trip.begeleider.last_name}`
-    : 'Geen begeleider';
+  return trip.begeleider ? `${trip.begeleider.first_name} ${trip.begeleider.last_name}` : '-';
 }
 
 export default function TripCard({
