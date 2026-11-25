@@ -192,6 +192,9 @@ describe('TC-TRIP-001: default trip_settings application', () => {
   });
 });
 
+const ORGANIZATION_REMINDER_DAYS = 14;
+const DEFAULT_REMINDER_DAYS = 21;
+
 describe('card #608: payment reminder days copied from the organization default', () => {
   async function createWithSettings(settings: Record<string, unknown>) {
     responses[TRIP_SETTINGS_SELECT] = () => ({ data: settings, error: null });
@@ -208,9 +211,9 @@ describe('card #608: payment reminder days copied from the organization default'
   it('copies the organization value onto the new trip', async () => {
     const payload = await createWithSettings({
       max_group_size: DEFAULT_MAX_GROUP_SIZE,
-      payment_reminder_days_before_departure: 14,
+      payment_reminder_days_before_departure: ORGANIZATION_REMINDER_DAYS,
     });
-    expect(payload?.payment_reminder_days_before_departure).toBe(14);
+    expect(payload?.payment_reminder_days_before_departure).toBe(ORGANIZATION_REMINDER_DAYS);
   });
 
   it('uses 21 when the organization value is null', async () => {
@@ -218,7 +221,7 @@ describe('card #608: payment reminder days copied from the organization default'
       max_group_size: DEFAULT_MAX_GROUP_SIZE,
       payment_reminder_days_before_departure: null,
     });
-    expect(payload?.payment_reminder_days_before_departure).toBe(21);
+    expect(payload?.payment_reminder_days_before_departure).toBe(DEFAULT_REMINDER_DAYS);
   });
 });
 

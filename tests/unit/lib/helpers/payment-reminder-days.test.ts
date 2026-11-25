@@ -4,6 +4,8 @@ import {
   assertValidPaymentReminderDays,
   DEFAULT_PAYMENT_REMINDER_DAYS,
   isPaymentReminderDaysViolation,
+  MAX_PAYMENT_REMINDER_DAYS,
+  MIN_PAYMENT_REMINDER_DAYS,
   PAYMENT_REMINDER_DAYS_ERROR,
   paymentReminderDaysOrDefault,
   stepPaymentReminderDays,
@@ -11,14 +13,25 @@ import {
   validatePaymentReminderDays,
 } from '@/lib/helpers/payment-reminder-days';
 
-describe('validatePaymentReminderDays', () => {
-  it.each([1, 21, 60])('accepts %s', (value) => {
-    expect(validatePaymentReminderDays(value)).toBeNull();
-  });
+const TEN_DAYS = 10;
+const ONE_TOO_MANY = MAX_PAYMENT_REMINDER_DAYS + 1;
+const ONE_TOO_FEW = MIN_PAYMENT_REMINDER_DAYS - 1;
+const HALF_DAY = 2.5;
 
-  it.each([0, 61, -1, 2.5, Number.NaN, '21', null, undefined])('rejects %s', (value) => {
-    expect(validatePaymentReminderDays(value)).toBe(PAYMENT_REMINDER_DAYS_ERROR);
-  });
+describe('validatePaymentReminderDays', () => {
+  it.each([MIN_PAYMENT_REMINDER_DAYS, DEFAULT_PAYMENT_REMINDER_DAYS, MAX_PAYMENT_REMINDER_DAYS])(
+    'accepts %s',
+    (value) => {
+      expect(validatePaymentReminderDays(value)).toBeNull();
+    },
+  );
+
+  it.each([ONE_TOO_FEW, ONE_TOO_MANY, -1, HALF_DAY, Number.NaN, '21', null, undefined])(
+    'rejects %s',
+    (value) => {
+      expect(validatePaymentReminderDays(value)).toBe(PAYMENT_REMINDER_DAYS_ERROR);
+    },
+  );
 });
 
 describe('stepPaymentReminderDays', () => {
@@ -27,16 +40,16 @@ describe('stepPaymentReminderDays', () => {
   });
 
   it('never goes below 1 or above 60', () => {
-    expect(stepPaymentReminderDays(1, -1)).toBe(1);
-    expect(stepPaymentReminderDays(60, 1)).toBe(60);
+    expect(stepPaymentReminderDays(MIN_PAYMENT_REMINDER_DAYS, -1)).toBe(MIN_PAYMENT_REMINDER_DAYS);
+    expect(stepPaymentReminderDays(MAX_PAYMENT_REMINDER_DAYS, 1)).toBe(MAX_PAYMENT_REMINDER_DAYS);
   });
 });
 
 describe('paymentReminderDaysOrDefault', () => {
   it('reads null and undefined as 21', () => {
-    expect(paymentReminderDaysOrDefault(null)).toBe(21);
-    expect(paymentReminderDaysOrDefault(undefined)).toBe(21);
-    expect(paymentReminderDaysOrDefault(10)).toBe(10);
+    expect(paymentReminderDaysOrDefault(null)).toBe(DEFAULT_PAYMENT_REMINDER_DAYS);
+    expect(paymentReminderDaysOrDefault(undefined)).toBe(DEFAULT_PAYMENT_REMINDER_DAYS);
+    expect(paymentReminderDaysOrDefault(TEN_DAYS)).toBe(TEN_DAYS);
   });
 });
 
@@ -60,10 +73,14 @@ describe('assertValidPaymentReminderDays', () => {
 
   it('accepts 1 and 60 and rejects 0 and 61 with the Dutch message', () => {
     const write = (value: unknown) => ({ payment_reminder_days_before_departure: value });
-    expect(() => assertValidPaymentReminderDays(write(1))).not.toThrow();
-    expect(() => assertValidPaymentReminderDays(write(60))).not.toThrow();
-    expect(() => assertValidPaymentReminderDays(write(0))).toThrow(PAYMENT_REMINDER_DAYS_ERROR);
-    expect(() => assertValidPaymentReminderDays(write(61))).toThrow(PAYMENT_REMINDER_DAYS_ERROR);
+    expect(() => assertValidPaymentReminderDays(write(MIN_PAYMENT_REMINDER_DAYS))).not.toThrow();
+    expect(() => assertValidPaymentReminderDays(write(MAX_PAYMENT_REMINDER_DAYS))).not.toThrow();
+    expect(() => assertValidPaymentReminderDays(write(ONE_TOO_FEW))).toThrow(
+      PAYMENT_REMINDER_DAYS_ERROR,
+    );
+    expect(() => assertValidPaymentReminderDays(write(ONE_TOO_MANY))).toThrow(
+      PAYMENT_REMINDER_DAYS_ERROR,
+    );
   });
 });
 
