@@ -15,6 +15,11 @@ import {
   tripService,
 } from '@/lib/database';
 import { buildArchivedTripNameUpdate } from '@/lib/helpers/archived-trip-edits';
+import {
+  PAYMENT_REMINDER_DAYS_ERROR,
+  PAYMENT_REMINDER_DAYS_FIELD,
+  stepPaymentReminderDays,
+} from '@/lib/helpers/payment-reminder-days';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import {
@@ -60,6 +65,7 @@ import StandardModal from '@/components/modals/StandardModal';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
+import PaymentReminderDaysRow from '@/components/organizer/PaymentReminderDaysRow';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
@@ -398,6 +404,13 @@ const WINDOW_AFFECTING_TRIP_SETTINGS = new Set([
   'show_schedule_days_before_departure',
   'auto_deactivate_pilgrims_days_after_trip',
 ]);
+
+function tripSettingErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === PAYMENT_REMINDER_DAYS_ERROR) {
+    return PAYMENT_REMINDER_DAYS_ERROR;
+  }
+  return 'Er is een fout opgetreden bij het bijwerken van de instelling';
+}
 
 // Fire-and-forget: asks the Edge Function to re-check this trip's pilgrims
 // after a manual change that could move the activation window. Never blocks
@@ -2512,8 +2525,8 @@ function TripDetailContent() {
 
       // Refetch the cached trip data
       await refreshTrip();
-    } catch {
-      setError('Er is een fout opgetreden bij het bijwerken van de instelling');
+    } catch (error: unknown) {
+      setError(tripSettingErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -2532,7 +2545,10 @@ function TripDetailContent() {
 
     // Calculate new value
     const currentValue = (trip[field as keyof typeof trip] as number) || 15;
-    const newValue = Math.max(1, Math.min(365, currentValue + delta));
+    const newValue =
+      field === PAYMENT_REMINDER_DAYS_FIELD
+        ? stepPaymentReminderDays(trip.payment_reminder_days_before_departure, delta)
+        : Math.max(1, Math.min(365, currentValue + delta));
 
     // Update trip state immediately for UI responsiveness
     setTrip((prev) =>
@@ -4955,7 +4971,10 @@ function TripDetailContent() {
                     </div>
 
                     {/* Auto deactiveer pelgrims aantal dagen na reis */}
-                    <div className="flex items-center justify-between">
+                    <div
+                      className="flex items-center justify-between pb-4"
+                      style={{ borderBottom: '1px solid #c2c2c2' }}
+                    >
                       <label className="text-lg font-medium text-gray-700">
                         Auto deactiveer pelgrims (dagen na reis)
                       </label>
@@ -5007,6 +5026,15 @@ function TripDetailContent() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Card #608: Betaalherinnering (dagen voor vertrek) */}
+                    <PaymentReminderDaysRow
+                      value={trip.payment_reminder_days_before_departure}
+                      saving={saving}
+                      onChange={(delta) =>
+                        handleTripSettingChange(PAYMENT_REMINDER_DAYS_FIELD, delta)
+                      }
+                    />
                   </div>
                 </div>
               </div>
