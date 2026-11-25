@@ -12,6 +12,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import TripGuidesCell from '@/components/dashboard/TripGuidesCell';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import StandardModal from '@/components/modals/StandardModal';
@@ -255,7 +256,7 @@ export default function ReizenPage() {
     },
     {
       header: 'Begeleiders',
-      render: (trip) => trip.guides_info || '-',
+      render: (trip) => <TripGuidesCell guidesInfo={trip.guides_info} />,
     },
     {
       header: 'Status',

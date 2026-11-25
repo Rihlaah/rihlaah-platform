@@ -31,3 +31,22 @@ describe('TripCard responsive layout (card #316)', () => {
     expect(metric).not.toHaveClass('min-w-[150px]');
   });
 });
+
+// Card #604: a trip without a guide shows a neutral "-".
+describe('TripCard guide label (card #604)', () => {
+  it('shows "-" when the trip has no guide', () => {
+    render(<TripCard trip={TRIP} />);
+
+    expect(screen.getByText('-')).toBeInTheDocument();
+  });
+
+  it('shows the guide name when the trip has one', () => {
+    render(
+      <TripCard
+        trip={{ ...TRIP, begeleider: { id: 'g-1', first_name: 'Yusuf', last_name: 'Bakker' } }}
+      />,
+    );
+
+    expect(screen.getByText('Yusuf Bakker')).toBeInTheDocument();
+  });
+});
