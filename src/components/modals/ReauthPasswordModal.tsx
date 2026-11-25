@@ -6,6 +6,8 @@ import { TriangleAlert } from 'lucide-react';
 
 import StandardModal from './StandardModal';
 
+const WINDOW_NOTICE = 'Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.';
+
 interface ReauthPasswordModalProps {
   isOpen: boolean;
   isVerifying: boolean;
@@ -109,9 +111,10 @@ function ReauthPasswordForm({
         onSubmit(password);
       }}
     >
-      <p className="mb-6 text-center text-gray-700">
+      <p className="mb-2 text-center text-gray-700">
         Voer je wachtwoord in om dit document te bekijken.
       </p>
+      <p className="mb-6 text-center text-sm text-gray-600">{WINDOW_NOTICE}</p>
 
       {errorMessage && <ReauthErrorNotice message={errorMessage} />}
 
@@ -132,7 +135,8 @@ function ReauthPasswordForm({
 
 /**
  * Re-authentication gate shown before an encrypted document is opened
- * (card #157). The password is handed to the caller once and is never
+ * (card #157), and since card #607 only when the server-side 60-minute
+ * window does not cover the document. The password is handed to the caller once and is never
  * stored, cached or logged.
  */
 export default function ReauthPasswordModal({
