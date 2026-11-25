@@ -151,6 +151,10 @@ export const API_ERROR_CODES = {
     status: HTTP_CONFLICT,
     message: 'Wijs eerst alle geboekte extra’s toe aan reizigers voordat u de gegevens opslaat.',
   },
+  PASSPORT_PHOTO_MISSING: {
+    status: HTTP_BAD_REQUEST,
+    message: 'Upload een pasfoto voor iedere pelgrim voordat u de gegevens opslaat.',
+  },
   COMPLETION_TOKEN_INVALID: {
     status: HTTP_BAD_REQUEST,
     message: 'Deze link is niet meer geldig. Neem contact op met uw reisorganisatie.',

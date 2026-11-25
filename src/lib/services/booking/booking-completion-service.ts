@@ -1,5 +1,9 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
+import {
+  PASSPORT_PHOTO_DOCUMENT_LABEL,
+  PASSPORT_PHOTO_DOCUMENT_TYPE,
+} from '@/lib/passport-photo/passport-photo-rules';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
@@ -336,8 +340,17 @@ async function callCompletionRpc(input: {
   return data[0] as RpcCompletionResult;
 }
 
+const PASSPORT_PHOTO_MISSING_IDS = /PASSPORT_PHOTO_MISSING: ([0-9a-z,-]+)/i;
+
+/** Card #605: the trigger names the booking pilgrims without a photo. */
+function passportPhotoMissingError(message: string): BookingRefusalError {
+  const ids = PASSPORT_PHOTO_MISSING_IDS.exec(message)?.[1]?.split(',').filter(Boolean) ?? [];
+  return new BookingRefusalError('PASSPORT_PHOTO_MISSING', { booking_pilgrim_ids: ids });
+}
+
 const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
   [
+    { marker: 'PASSPORT_PHOTO_MISSING', build: passportPhotoMissingError },
     { marker: 'Token', build: (message) => new BookingTokenError(message) },
     {
       marker: 'Version mismatch',
@@ -483,6 +496,28 @@ async function createWheelchairAlertIfNeeded(input: PostCompletionInput): Promis
 
 // --- Draft document migration ---
 
+// Each draft upload of complete-profile becomes a pilgrim document after
+// completion: the passport copy as `passport`, the passport photo of card
+// #605 as `pasfoto` (named "Pasfoto" in the organizer's document list).
+interface DraftDocumentKind {
+  urlColumn: 'passport_document_url' | 'passport_photo_url';
+  documentType: string;
+  documentName: (draftFileName: string) => string;
+}
+
+const DRAFT_DOCUMENT_KINDS: readonly DraftDocumentKind[] = [
+  {
+    urlColumn: 'passport_document_url',
+    documentType: 'passport',
+    documentName: (draftFileName) => draftFileName,
+  },
+  {
+    urlColumn: 'passport_photo_url',
+    documentType: PASSPORT_PHOTO_DOCUMENT_TYPE,
+    documentName: () => PASSPORT_PHOTO_DOCUMENT_LABEL,
+  },
+];
+
 async function migrateDraftDocuments(context: PostCompletionContext): Promise<void> {
   const candidates = collectPilgrimsWithDraftDocuments(context.bookingPilgrims);
   if (!candidates.length) {
@@ -490,46 +525,44 @@ async function migrateDraftDocuments(context: PostCompletionContext): Promise<vo
   }
 
   const supabase = getSupabaseAdmin();
-  await Promise.all(candidates.map((pilgrim) => migrateSingleDraftDocument(supabase, pilgrim)));
+  await Promise.all(candidates.map((draft) => migrateSingleDraftDocument(supabase, draft)));
 }
 
-interface PilgrimWithDraftDoc {
+interface PilgrimDraftDocument {
   id: string;
   pilgrim_id: string;
-  passport_document_url: string;
+  draftUrl: string;
+  kind: DraftDocumentKind;
+}
+
+function draftDocumentsOf(bp: BookingPilgrimRecord): PilgrimDraftDocument[] {
+  const pilgrimId = bp.pilgrim_id;
+  if (!pilgrimId) {
+    return [];
+  }
+  return DRAFT_DOCUMENT_KINDS.flatMap((kind) => {
+    const draftUrl = bp[kind.urlColumn];
+    return draftUrl ? [{ id: bp.id, pilgrim_id: pilgrimId, draftUrl, kind }] : [];
+  });
 }
 
 function collectPilgrimsWithDraftDocuments(
   bookingPilgrims: BookingPilgrimRecord[],
-): PilgrimWithDraftDoc[] {
-  const result: PilgrimWithDraftDoc[] = [];
-  for (const bp of bookingPilgrims) {
-    if (!bp.passport_document_url) {
-      continue;
-    }
-    if (!bp.pilgrim_id) {
-      continue;
-    }
-    result.push({
-      id: bp.id,
-      pilgrim_id: bp.pilgrim_id,
-      passport_document_url: bp.passport_document_url,
-    });
-  }
-  return result;
+): PilgrimDraftDocument[] {
+  return bookingPilgrims.flatMap(draftDocumentsOf);
 }
 
 async function migrateSingleDraftDocument(
   supabase: ReturnType<typeof getSupabaseAdmin>,
-  pilgrim: PilgrimWithDraftDoc,
+  draft: PilgrimDraftDocument,
 ): Promise<void> {
-  const draftPath = extractDraftPath(pilgrim.passport_document_url);
+  const draftPath = extractDraftPath(draft.draftUrl);
   if (!draftPath) {
     return;
   }
 
   const finalPath = buildFinalDocumentPath({
-    pilgrimId: pilgrim.pilgrim_id,
+    pilgrimId: draft.pilgrim_id,
     draftPath,
   });
 
@@ -538,19 +571,18 @@ async function migrateSingleDraftDocument(
     return;
   }
 
-  const finalUrl = getFinalDocumentUrl(supabase, finalPath);
-
   const recordCreated = await createPilgrimDocumentRecord({
     supabase,
-    pilgrimId: pilgrim.pilgrim_id,
-    fileName: draftPath.split('/').pop() || `passport_${Date.now()}.pdf`,
-    documentUrl: finalUrl,
+    pilgrimId: draft.pilgrim_id,
+    fileName: draft.kind.documentName(draftPath.split('/').pop() || `passport_${Date.now()}.pdf`),
+    documentUrl: getFinalDocumentUrl(supabase, finalPath),
+    documentType: draft.kind.documentType,
   });
   if (!recordCreated) {
     return;
   }
 
-  await clearPilgrimDraftUrl(supabase, pilgrim.id);
+  await clearPilgrimDraftUrl(supabase, draft);
 }
 
 async function moveDraftToFinal(input: {
@@ -595,6 +627,7 @@ async function createPilgrimDocumentRecord(input: {
   pilgrimId: string;
   fileName: string;
   documentUrl: string;
+  documentType: string;
 }): Promise<boolean> {
   const { error } = await input.supabase
     .from('pilgrim_documents')
@@ -602,7 +635,7 @@ async function createPilgrimDocumentRecord(input: {
       pilgrim_id: input.pilgrimId,
       document_name: input.fileName,
       document_url: input.documentUrl,
-      document_type: 'passport',
+      document_type: input.documentType,
       upload_date: new Date().toISOString(),
     })
     .select()
@@ -619,12 +652,12 @@ async function createPilgrimDocumentRecord(input: {
 
 async function clearPilgrimDraftUrl(
   supabase: ReturnType<typeof getSupabaseAdmin>,
-  bookingPilgrimId: string,
+  draft: PilgrimDraftDocument,
 ): Promise<void> {
   await supabase
     .from('booking_pilgrims')
-    .update({ passport_document_url: null })
-    .eq('id', bookingPilgrimId);
+    .update({ [draft.kind.urlColumn]: null })
+    .eq('id', draft.id);
 }
 
 // --- Pilgrim activation ---
@@ -693,6 +726,7 @@ interface BookingPilgrimRecord {
   email: string | null;
   pilgrim_id: string | null;
   passport_document_url: string | null;
+  passport_photo_url: string | null;
   pilgrims: { email: string | null; passport_expiry_date: string | null } | null;
 }
 
@@ -707,7 +741,7 @@ async function fetchBookingWithPilgrims(
       id, trip_id,
       trip:trips!left(id, trip_name, start_date, end_date),
       booking_pilgrims!inner(
-        id, type, first_name, last_name, email, pilgrim_id, passport_document_url,
+        id, type, first_name, last_name, email, pilgrim_id, passport_document_url, passport_photo_url,
         pilgrims!left(email, passport_expiry_date)
       )
     `,
