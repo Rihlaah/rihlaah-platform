@@ -4,7 +4,8 @@
  * Documents in the `pilgrim-documents` and `guide-documents` buckets are
  * stored as AES-256-GCM ciphertext. Raw storage URLs are therefore useless
  * to a reader; bytes are only obtainable through `document-view`, which
- * re-authenticates the caller with their login password, and new bytes are
+ * re-authenticates the caller with their login password (on the platform at
+ * most once per 60 minutes for passports and visas, card #607), and new bytes are
  * only writable through `document-upload`, which encrypts before storing.
  */
 
@@ -13,12 +14,11 @@ import { withFunctionRegion } from '@/lib/supabase/function-region';
 export type SecureDocumentSource = 'pilgrim_documents' | 'guide_documents';
 export type SecureDocumentBucket = 'pilgrim-documents' | 'guide-documents';
 
-const DOCUMENT_VIEW_PATH = '/functions/v1/document-view';
+const PLATFORM_DOCUMENT_VIEW_ROUTE = '/api/documents/view';
 const DOCUMENT_UPLOAD_PATH = '/functions/v1/document-upload';
 const FALLBACK_FILENAME = 'document';
 const UNKNOWN_ERROR_CODE = 'unknown_error';
 const GENERIC_ERROR_MESSAGE = 'Er is een fout opgetreden bij het openen van het document';
-const HTTP_UNAUTHORIZED = 401;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
 const CONTENT_DISPOSITION_FILENAME = /filename="([^"]+)"/;
 
@@ -84,25 +84,6 @@ function buildUploadAuthHeaders(accessToken: string | undefined): Record<string,
 }
 
 /**
- * Loaded on demand: `viewDocument` only ever runs in the browser, while
- * `uploadDocument` is called from server code that must not instantiate a
- * browser Supabase client at module load.
- */
-async function getSessionAccessToken(): Promise<string> {
-  const { supabase } = await import('@/lib/supabase/client');
-  const { data } = await supabase.auth.getSession();
-  const accessToken = data.session?.access_token;
-  if (!accessToken) {
-    throw new SecureDocumentError(
-      'Je sessie is verlopen. Log opnieuw in.',
-      'no_session',
-      HTTP_UNAUTHORIZED,
-    );
-  }
-  return accessToken;
-}
-
-/**
  * True when the Edge Function refused the file for its size. The encryption
  * envelope puts the function's effective ceiling ~64 bytes under the buckets'
  * 10MB, so a file can pass the route's own size validation and still be
@@ -145,7 +126,8 @@ export function parseContentDispositionFilename(header: string | null): string {
 export interface ViewDocumentParams {
   source: SecureDocumentSource;
   documentId: string;
-  password: string;
+  /** Omit to rely on the server-side 60-minute window (card #607). */
+  password?: string;
 }
 
 export interface ViewedDocument {
@@ -154,23 +136,22 @@ export interface ViewedDocument {
 }
 
 /**
- * Fetches the decrypted bytes of a single document. The password is the
- * caller's own login password; it is forwarded once and never persisted.
+ * Fetches the decrypted bytes of a single document through the platform's
+ * own `/api/documents/view` route, which reads the session from the cookies
+ * and forwards to `document-view` on its platform channel. Without a
+ * password the server answers 401 `reauth_required` unless the caller's
+ * password window still covers the document. The password is the caller's
+ * own login password; it is forwarded once and never persisted.
  */
 export async function viewDocument(params: ViewDocumentParams): Promise<ViewedDocument> {
-  const accessToken = await getSessionAccessToken();
-
-  const response = await fetch(withFunctionRegion(`${getSupabaseUrl()}${DOCUMENT_VIEW_PATH}`), {
+  const response = await fetch(PLATFORM_DOCUMENT_VIEW_ROUTE, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      apikey: getAnonKey(),
-      'Content-Type': 'application/json',
-    },
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       source: params.source,
-      document_id: params.documentId,
-      password: params.password,
+      documentId: params.documentId,
+      ...(params.password ? { password: params.password } : {}),
     }),
   });
 
