@@ -81,8 +81,8 @@ describe('applyPriceRuleKindChange', () => {
 describe('PersonTypeEditRow', () => {
   it('hides the amount input for the "Kamerprijs" (none) kind', () => {
     renderRow({ name: 'Volwassenen', price_rule: { kind: 'none' }, room_places: 1 });
-    // Only Volgorde + Plaatsen are number inputs — no Bedrag input for 'none'.
-    expect(document.body.querySelectorAll('input[type="number"]')).toHaveLength(2);
+    // Volgorde, Min, Max and Plaatsen are number inputs — no Bedrag input for 'none'.
+    expect(document.body.querySelectorAll('input[type="number"]')).toHaveLength(4);
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
@@ -101,8 +101,8 @@ describe('PersonTypeEditRow', () => {
     );
     const numberInputs = document.body.querySelectorAll('input[type="number"]');
     // Volgorde, Bedrag, Plaatsen for a kind that requiresAmount.
-    expect(numberInputs).toHaveLength(3);
-    const amountInput = numberInputs[1] as HTMLInputElement;
+    expect(numberInputs).toHaveLength(5);
+    const amountInput = numberInputs[3] as HTMLInputElement;
     // clear() empties the field, the row coerces '' to 0 and React re-renders
     // "0"; newer user-event then types after that "0". Select it so typing
     // replaces it, as a user would.
@@ -119,14 +119,14 @@ describe('PersonTypeEditRow', () => {
       <StatefulHarness initial={{ name: 'Kind', price_rule: { kind: 'none' }, room_places: 1 }} />,
     );
 
-    expect(document.body.querySelectorAll('input[type="number"]')).toHaveLength(2); // no amount yet
+    expect(document.body.querySelectorAll('input[type="number"]')).toHaveLength(4); // no amount yet
 
-    await userEvent.selectOptions(screen.getByRole('combobox'), 'fixed');
+    await userEvent.selectOptions(screen.getByLabelText('Prijsregel'), 'fixed');
 
-    expect(document.body.querySelectorAll('input[type="number"]')).toHaveLength(3); // amount appeared
+    expect(document.body.querySelectorAll('input[type="number"]')).toHaveLength(5); // amount appeared
     const placesInput = document.body.querySelectorAll(
       'input[type="number"]',
-    )[2] as HTMLInputElement;
+    )[4] as HTMLInputElement;
     expect(placesInput.value).toBe('0');
   });
 
@@ -135,17 +135,20 @@ describe('PersonTypeEditRow', () => {
       <StatefulHarness initial={{ name: 'Baby', price_rule: { kind: 'none' }, room_places: 0 }} />,
     );
 
-    await userEvent.selectOptions(screen.getByRole('combobox'), 'discount');
+    await userEvent.selectOptions(screen.getByLabelText('Prijsregel'), 'discount');
 
     const placesInput = document.body.querySelectorAll(
       'input[type="number"]',
-    )[2] as HTMLInputElement;
+    )[4] as HTMLInputElement;
     expect(placesInput.value).toBe('1');
   });
 
   it('shows the Dutch validation message for an invalid kind/places combination', () => {
     renderRow({
       name: 'Kind',
+      category: 'child',
+      min_age: 2,
+      max_age: 11,
       price_rule: { kind: 'fixed', amount: 100 },
       room_places: 2, // fixed requires 0 places
     });
@@ -155,7 +158,14 @@ describe('PersonTypeEditRow', () => {
   });
 
   it('renders no error row when the person type is valid', () => {
-    renderRow({ name: 'Volwassenen', price_rule: { kind: 'none' }, room_places: 1 });
+    renderRow({
+      name: 'Volwassenen',
+      category: 'adult',
+      min_age: 12,
+      max_age: null,
+      price_rule: { kind: 'none' },
+      room_places: 1,
+    });
     expect(screen.queryByText(/Naam is verplicht/)).not.toBeInTheDocument();
     expect(screen.queryByText(/vaste prijs/)).not.toBeInTheDocument();
   });
