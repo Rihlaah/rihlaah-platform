@@ -10,6 +10,13 @@ import { Copy, Plane } from 'lucide-react';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
 import {
+  bookingSettingsErrorMessage,
+  extraCategoryLabel,
+  extrasHaveValidCategories,
+  personTypesHaveValidCategories,
+  withCompleteAgeBounds,
+} from '@/lib/booking-settings/booking-categories';
+import {
   pilgrimService,
   roomAssignmentService,
   roomTypeCountsService,
@@ -66,6 +73,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
@@ -97,6 +105,7 @@ import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
+import type { ExtraCategory } from '@/lib/booking-settings/booking-categories';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
 import type {
   Booking,
@@ -191,6 +200,8 @@ interface RoomConfigTemplate {
 
 interface ExtraConfigItem {
   id?: string;
+  code?: string;
+  category?: ExtraCategory | null;
   name?: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -476,7 +487,10 @@ export function normalizeTripPersonsConfig(rawConfig: unknown): PersonTypeConfig
 
 /** True when every row passes `validatePersonType` — gates the Personen section save. */
 export function tripPersonsAreValid(persons: PersonTypeConfigInput[]): boolean {
-  return persons.every((person) => validatePersonType(person).length === 0);
+  return (
+    persons.every((person) => validatePersonType(person).length === 0) &&
+    personTypesHaveValidCategories(persons)
+  );
 }
 
 function parseRoomTypePrice(priceValue: unknown): number | undefined {
@@ -1653,9 +1667,9 @@ function TripDetailContent() {
     }
 
     if (payload.persons_config_override && Array.isArray(payload.persons_config_override)) {
-      payload.persons_config_override = stripTemporaryIds(
-        payload.persons_config_override,
-      ) as PersonTypeConfigInput[];
+      payload.persons_config_override = (
+        stripTemporaryIds(payload.persons_config_override) as PersonTypeConfigInput[]
+      ).map(withCompleteAgeBounds);
     }
 
     if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
@@ -1729,6 +1743,10 @@ function TripDetailContent() {
       }
 
       if (!response.ok) {
+        const categoryMessage = bookingSettingsErrorMessage(data.error?.message);
+        if (categoryMessage) {
+          throw new Error(categoryMessage);
+        }
         const errorMessage = data.error?.message || 'Failed to save settings';
         const errorDetails = data.error?.details;
         throw new Error(errorMessage + (errorDetails ? `: ${errorDetails}` : ''));
@@ -1777,6 +1795,11 @@ function TripDetailContent() {
       setBookingSettingsError(
         'Controleer de personen-configuratie: er staan nog ongeldige regels in.',
       );
+      return;
+    }
+
+    if (!extrasHaveValidCategories(bookingEditData.extras_config_override || [])) {
+      setBookingSettingsError('Kies bij elke extra een categorie voordat je opslaat.');
       return;
     }
 
@@ -3095,7 +3118,9 @@ function TripDetailContent() {
     index: number,
     defaultExtrasConfig: ExtraConfigItem[],
   ): ExtraConfigItem => ({
+    ...extra,
     id: generateExtraId(extra.id, index),
+    category: extra.category ?? null,
     name: extra.name ?? '',
     text_field_1: extra.text_field_1 ?? '',
     text_field_2: extra.text_field_2 ?? '',
@@ -3220,6 +3245,12 @@ function TripDetailContent() {
           type="text"
           value={extra.name || ''}
           onChange={(value) => updateExtrasConfigField(index, 'name', value)}
+        />
+      </td>
+      <td className="px-4 py-2">
+        <ExtraCategorySelect
+          value={extra.category}
+          onChange={(category) => updateExtrasConfigField(index, 'category', category)}
         />
       </td>
       <td className="px-4 py-2">{renderExtrasEditImageCell(extra, index)}</td>
@@ -5126,7 +5157,15 @@ function TripDetailContent() {
                         </button>
                         <button
                           onClick={saveBookingSettings}
-                          disabled={bookingSettingsSaving}
+                          disabled={
+                            bookingSettingsSaving ||
+                            !extrasHaveValidCategories(bookingEditData.extras_config_override || [])
+                          }
+                          title={
+                            !extrasHaveValidCategories(bookingEditData.extras_config_override || [])
+                              ? 'Kies bij elke extra een categorie voordat je opslaat.'
+                              : undefined
+                          }
                           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                         >
                           {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
@@ -5578,6 +5617,15 @@ function TripDetailContent() {
                                 Omschrijving
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Categorie
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Minimumleeftijd
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Maximumleeftijd
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Prijsregel
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
@@ -5626,7 +5674,7 @@ function TripDetailContent() {
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={11} className="px-4 py-4 text-center text-gray-500">
                                   Geen personen geconfigureerd
                                 </td>
                               </tr>
@@ -5684,6 +5732,12 @@ function TripDetailContent() {
                               Omschrijving
                             </th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              Categorie
+                            </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              Leeftijd
+                            </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Prijsregel
                             </th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
@@ -5708,7 +5762,7 @@ function TripDetailContent() {
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
                                   Geen personen geconfigureerd
                                 </td>
                               </tr>
@@ -5884,6 +5938,9 @@ function TripDetailContent() {
                                 Volgorde
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                Categorie
+                              </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Tekstveld 1
@@ -5915,7 +5972,7 @@ function TripDetailContent() {
                               )
                             ) : (
                               <tr>
-                                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={10} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
@@ -5970,6 +6027,9 @@ function TripDetailContent() {
                               Volgorde
                             </th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              Categorie
+                            </th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Tekstveld 1
@@ -6002,6 +6062,9 @@ function TripDetailContent() {
                                     {extra.order || index + 1}
                                   </td>
                                   <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
+                                  <td className="px-4 py-2 text-gray-600">
+                                    {extraCategoryLabel(extra.category)}
+                                  </td>
                                   <td className="px-4 py-2">
                                     {extra.image_url ? (
                                       <Image
@@ -6034,7 +6097,7 @@ function TripDetailContent() {
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
