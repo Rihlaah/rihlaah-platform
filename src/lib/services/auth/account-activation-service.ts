@@ -72,3 +72,15 @@ export async function issueActivationLinkForAuthUser(
 ): Promise<ActivationLinkResult> {
   return issueForSubject(await findActivationSubjectByAuthUser(authUserId, organizationId));
 }
+
+/** { activated } for a users row of this organization; null when it is not one. */
+export async function findOrganizationActivationStatus(
+  userId: string,
+  organizationId: string,
+): Promise<{ activated: boolean } | null> {
+  const subject = await findActivationSubjectById(userId);
+  if (!subject || subject.organization_id !== organizationId) {
+    return null;
+  }
+  return { activated: await isSubjectActivated(subject) };
+}

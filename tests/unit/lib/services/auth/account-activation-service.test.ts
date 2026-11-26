@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { hashActivationToken } from '@/lib/activation/activation-token';
 import {
+  findOrganizationActivationStatus,
   isSubjectActivated,
   issueActivationLink,
   issueActivationLinkForAuthUser,
@@ -79,5 +80,28 @@ describe('account activation service', () => {
 
   it('counts a fresh account as not activated', async () => {
     expect(await isSubjectActivated(SUBJECT)).toBe(false);
+  });
+});
+
+describe('findOrganizationActivationStatus', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    repository.hasAuthUserSignedIn.mockResolvedValue(false);
+    repository.hasUsedActivationToken.mockResolvedValue(false);
+  });
+
+  it('reports the status of a user of the organization', async () => {
+    repository.findActivationSubjectById.mockResolvedValue(SUBJECT);
+
+    expect(await findOrganizationActivationStatus('user-1', 'org-1')).toEqual({
+      activated: false,
+    });
+  });
+
+  it('answers null for a user of another organization', async () => {
+    repository.findActivationSubjectById.mockResolvedValue(SUBJECT);
+
+    expect(await findOrganizationActivationStatus('user-1', 'org-2')).toBeNull();
+    expect(repository.hasAuthUserSignedIn).not.toHaveBeenCalled();
   });
 });
