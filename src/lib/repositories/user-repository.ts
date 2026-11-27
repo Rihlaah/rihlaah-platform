@@ -227,11 +227,24 @@ async function fetchOrganizationViaApi(organizationId: string): Promise<OrgRecor
   }
 }
 
+// id + company_name of the caller's own organizations, readable for every
+// member, also a marketer that may not read `organizations` (card #186).
+async function fetchOwnOrganizationName(organizationId: string): Promise<OrgRecord | null> {
+  const { data, error } = await supabase
+    .from('my_organizations_view')
+    .select('id, company_name')
+    .eq('id', organizationId)
+    .maybeSingle();
+  return error ? null : (data as OrgRecord | null);
+}
+
 async function fetchOrganizationWithFallback(organizationId: string): Promise<OrgRecord | null> {
   if (typeof window === 'undefined') {
     return fetchOrganizationViaAdmin(organizationId);
   }
-  return fetchOrganizationViaApi(organizationId);
+  return (
+    (await fetchOwnOrganizationName(organizationId)) ?? fetchOrganizationViaApi(organizationId)
+  );
 }
 
 // ─── Relational data helpers ──────────────────────────────────────────────────
