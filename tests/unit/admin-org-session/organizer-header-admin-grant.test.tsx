@@ -56,7 +56,10 @@ vi.mock('@/lib/storage/organization-storage', () => ({
   clearCurrentOrganizationId: (...args: unknown[]) => clearCurrentOrganizationIdMock(...args),
 }));
 
-vi.mock('@/lib/storage/role-storage', () => ({ setCurrentRole: vi.fn() }));
+vi.mock('@/lib/storage/role-storage', () => ({
+  setCurrentRole: vi.fn(),
+  getCurrentRole: () => null,
+}));
 
 function mockLocationAssign() {
   const assign = vi.fn();
