@@ -10,11 +10,14 @@ import {
   type RoomCapacitiesByType,
 } from '@/lib/services/booking/partial-room-rule';
 
+const THREE = 3;
+const FOUR = 4;
+
 const STANDARD_CAPACITIES: RoomCapacitiesByType = new Map([
   ['1-persoons', [1, 1]],
   ['2-persoons', [2, 2]],
-  ['3-persoons', [3, 3]],
-  ['4-persoons', [4, 4]],
+  ['3-persoons', [THREE, THREE]],
+  ['4-persoons', [FOUR, FOUR]],
 ]);
 
 function occupants(roomType: string | null, ...names: string[]): PartialRoomOccupant[] {
@@ -25,7 +28,7 @@ describe('findPartialRooms', () => {
   it('flags one person in a 3-person room (scenario 1)', () => {
     const result = findPartialRooms(occupants('3-persoons', 'Mohammed Test'), STANDARD_CAPACITIES);
     expect(result.gaps).toEqual([
-      { roomType: '3-persoons', remainder: 1, places: 3, names: ['Mohammed Test'] },
+      { roomType: '3-persoons', remainder: 1, places: THREE, names: ['Mohammed Test'] },
     ]);
   });
 
@@ -45,7 +48,7 @@ describe('findPartialRooms', () => {
       STANDARD_CAPACITIES,
     );
     expect(result.gaps).toEqual([
-      { roomType: '3-persoons', remainder: 1, places: 3, names: ['D'] },
+      { roomType: '3-persoons', remainder: 1, places: THREE, names: ['D'] },
     ]);
   });
 
@@ -62,7 +65,7 @@ describe('findPartialRooms', () => {
 
   it('flags a couple in a 3-person room with 2 of 3 (scenario 7)', () => {
     const result = findPartialRooms(occupants('3-persoons', 'A', 'B'), STANDARD_CAPACITIES);
-    expect(result.gaps).toMatchObject([{ remainder: 2, places: 3, names: ['A', 'B'] }]);
+    expect(result.gaps).toMatchObject([{ remainder: 2, places: THREE, names: ['A', 'B'] }]);
   });
 
   it('ignores persons without a room type, such as babies (scenario 8)', () => {
@@ -77,10 +80,10 @@ describe('findPartialRooms', () => {
   });
 
   it('returns a single gap when accommodations differ in capacity (scenario 10)', () => {
-    const capacities: RoomCapacitiesByType = new Map([['3-persoons', [3, 4]]]);
+    const capacities: RoomCapacitiesByType = new Map([['3-persoons', [THREE, FOUR]]]);
     const result = findPartialRooms(occupants('3-persoons', 'A', 'B', 'C'), capacities);
     expect(result.gaps).toEqual([
-      { roomType: '3-persoons', remainder: 3, places: 4, names: ['A', 'B', 'C'] },
+      { roomType: '3-persoons', remainder: THREE, places: FOUR, names: ['A', 'B', 'C'] },
     ]);
   });
 
@@ -119,7 +122,7 @@ describe('buildPartialRoomMessage', () => {
   it('fills the card template', () => {
     const message = buildPartialRoomMessage({
       bookingNumber: 'BK-1',
-      gap: { roomType: '3-persoons', remainder: 1, places: 3, names: ['Mohammed Test'] },
+      gap: { roomType: '3-persoons', remainder: 1, places: THREE, names: ['Mohammed Test'] },
       mainBookerName: 'Mohammed Test',
       deadline: '04-12-2026',
     });

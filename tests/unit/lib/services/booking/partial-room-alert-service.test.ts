@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  raisePartialRoomAlertsIfNeeded,
+  resolvePartialRoomAlertsIfFilled,
+} from '@/lib/services/booking/partial-room-alert-service';
+
+const THREE = 3;
+const FOUR = 4;
+
 const raiseOrgAlertMock = vi.fn();
 vi.mock('@/lib/services/alerts/raise-org-alert', () => ({
   raiseOrgAlert: (_client: unknown, alert: unknown) => raiseOrgAlertMock(alert),
@@ -36,11 +44,6 @@ function queryBuilder(table: string) {
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({ from: (table: string) => queryBuilder(table) }),
 }));
-
-import {
-  raisePartialRoomAlertsIfNeeded,
-  resolvePartialRoomAlertsIfFilled,
-} from '@/lib/services/booking/partial-room-alert-service';
 
 function setBooking(roomTypes: Array<string | null>): void {
   tables.bookings = {
@@ -83,7 +86,7 @@ afterEach(() => {
 describe('raisePartialRoomAlertsIfNeeded', () => {
   it('raises the card alert for one person in a 3-person room', async () => {
     setBooking(['3-persoons']);
-    setCapacities([['3-persoons', 3]]);
+    setCapacities([['3-persoons', THREE]]);
     await raisePartialRoomAlertsIfNeeded('booking-1');
     expect(raiseOrgAlertMock).toHaveBeenCalledTimes(1);
     const alert = raiseOrgAlertMock.mock.calls[0][0];
@@ -106,7 +109,7 @@ describe('raisePartialRoomAlertsIfNeeded', () => {
     setBooking(['2-persoons', '3-persoons']);
     setCapacities([
       ['2-persoons', 2],
-      ['3-persoons', 3],
+      ['3-persoons', THREE],
     ]);
     await raisePartialRoomAlertsIfNeeded('booking-1');
     expect(raiseOrgAlertMock).toHaveBeenCalledTimes(2);
@@ -130,8 +133,8 @@ describe('raisePartialRoomAlertsIfNeeded', () => {
   it('raises one alert when accommodations differ in capacity', async () => {
     setBooking(['3-persoons', '3-persoons', '3-persoons']);
     setCapacities([
-      ['3-persoons', 3],
-      ['3-persoons', 4],
+      ['3-persoons', THREE],
+      ['3-persoons', FOUR],
     ]);
     await raisePartialRoomAlertsIfNeeded('booking-1');
     expect(raiseOrgAlertMock).toHaveBeenCalledTimes(1);
@@ -139,7 +142,7 @@ describe('raisePartialRoomAlertsIfNeeded', () => {
 
   it('sends the same title on retry so the open-alert index dedups it', async () => {
     setBooking(['3-persoons']);
-    setCapacities([['3-persoons', 3]]);
+    setCapacities([['3-persoons', THREE]]);
     raiseOrgAlertMock.mockResolvedValueOnce('created').mockResolvedValueOnce('skipped');
     await raisePartialRoomAlertsIfNeeded('booking-1');
     await raisePartialRoomAlertsIfNeeded('booking-1');
@@ -157,7 +160,7 @@ describe('raisePartialRoomAlertsIfNeeded', () => {
 
   it('never throws when raising the alert throws', async () => {
     setBooking(['3-persoons']);
-    setCapacities([['3-persoons', 3]]);
+    setCapacities([['3-persoons', THREE]]);
     raiseOrgAlertMock.mockRejectedValue(new Error('rpc down'));
     await expect(raisePartialRoomAlertsIfNeeded('booking-1')).resolves.toBeUndefined();
   });
@@ -171,7 +174,7 @@ describe('resolvePartialRoomAlertsIfFilled', () => {
     setBooking(['1-persoons']);
     setCapacities([
       ['1-persoons', 1],
-      ['3-persoons', 3],
+      ['3-persoons', THREE],
     ]);
     await resolvePartialRoomAlertsIfFilled('booking-1');
     expect(updateMock).toHaveBeenCalledWith(
@@ -184,7 +187,7 @@ describe('resolvePartialRoomAlertsIfFilled', () => {
   it('leaves the alert open while the gap remains', async () => {
     tables.org_alerts = { error: null, data: [openAlert] };
     setBooking(['3-persoons', '3-persoons', '3-persoons', '3-persoons', '3-persoons']);
-    setCapacities([['3-persoons', 3]]);
+    setCapacities([['3-persoons', THREE]]);
     await resolvePartialRoomAlertsIfFilled('booking-1');
     expect(updateMock).not.toHaveBeenCalled();
   });

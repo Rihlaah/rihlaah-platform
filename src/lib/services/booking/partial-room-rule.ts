@@ -93,10 +93,11 @@ export function findPartialRooms(
 }
 
 const MILLISECONDS_PER_DAY = 86_400_000;
+const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
 
 /** `startDate` is a YYYY-MM-DD date; returns start minus the deadline days as dd-mm-yyyy. */
 export function formatPartialRoomDeadline(startDate: string): string | null {
-  const start = new Date(`${startDate.slice(0, 10)}T00:00:00Z`);
+  const start = new Date(`${startDate.slice(0, ISO_DATE_LENGTH)}T00:00:00Z`);
   if (Number.isNaN(start.getTime())) {
     return null;
   }
