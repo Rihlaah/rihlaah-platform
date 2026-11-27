@@ -42,18 +42,27 @@ function requestBody({ tripId, accommodationId }: RoomListRequest, mode: 'check'
 
 type RawRoomListCheck = Partial<RoomListCheck>;
 
+const EMPTY_CHECK: RoomListCheck = {
+  title: '',
+  file_name: '',
+  has_occupied_rooms: false,
+  room_count: 0,
+  pilgrim_count: 0,
+  dinner_count: 0,
+  bedless_count: 0,
+  warning_count: 0,
+  sections: [],
+  pilgrim_warnings: [],
+  room_type_warnings: [],
+  trip_warnings: [],
+};
+
 /** Room-type warnings are trip-level, so the shared warnings list shows them as such. */
 function normalizeCheck(raw: RawRoomListCheck): RoomListCheck {
   const roomTypeWarnings = raw.room_type_warnings ?? [];
   return {
-    title: raw.title ?? '',
-    file_name: raw.file_name ?? '',
-    has_occupied_rooms: raw.has_occupied_rooms ?? false,
-    room_count: raw.room_count ?? 0,
-    pilgrim_count: raw.pilgrim_count ?? 0,
-    dinner_count: raw.dinner_count ?? 0,
-    bedless_count: raw.bedless_count ?? 0,
-    warning_count: raw.warning_count ?? 0,
+    ...EMPTY_CHECK,
+    ...raw,
     sections: raw.sections ?? [],
     pilgrim_warnings: raw.pilgrim_warnings ?? [],
     room_type_warnings: roomTypeWarnings,
