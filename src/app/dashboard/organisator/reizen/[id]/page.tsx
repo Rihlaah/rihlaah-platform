@@ -5014,13 +5014,22 @@ function TripDetailContent() {
                 </div>
               </div>
 
-              {/* Exports (card #624): organizer only */}
+              {/* Exports (cards #624, #626): organizer only */}
               {hasRole(user?.role, 'organizer') && (
                 <ExportsCard
                   rows={buildExportRows({
                     tripId,
                     flights: trip?.flights ?? [],
                     pilgrimCount: trip?.pilgrims?.length ?? 0,
+                    accommodations: (trip?.accommodations ?? []).map((accommodation) => ({
+                      id: accommodation.id,
+                      hotel_name: accommodation.hotel_name,
+                      city: accommodation.city,
+                      check_in_date: accommodation.check_in_date,
+                      check_out_date: accommodation.check_out_date,
+                      hasRoomAssignment:
+                        (accommodationData[accommodation.id]?.roomAssignments.length ?? 0) > 0,
+                    })),
                   })}
                 />
               )}
