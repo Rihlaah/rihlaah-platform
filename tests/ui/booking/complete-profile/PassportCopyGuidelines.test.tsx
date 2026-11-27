@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import PassportSection from '@/app/booking/complete-profile/PassportSection';
+import PassportSection, {
+  type PassportFormValues,
+} from '@/app/booking/complete-profile/PassportSection';
 
 const SETTINGS = {
   primaryColor: '#000',
@@ -13,7 +15,7 @@ const SETTINGS = {
   secondaryColor: '#fff',
 };
 
-const EMPTY = {
+const EMPTY: PassportFormValues = {
   passportNumber: '',
   passportExpiry: '',
   passportFile: null,
