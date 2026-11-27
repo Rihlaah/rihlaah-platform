@@ -53,6 +53,20 @@ describe('checkRoomList', () => {
     expect(check.sections).toEqual([]);
   });
 
+  it('sends the requested format and reports the hotel format', async () => {
+    const fetchMock = stubFetch(Response.json({ hotel_format: 'hotel_xml' }));
+    const check = await checkRoomList({ ...request, format: 'hotel_xml' });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ mode: 'check', format: 'hotel_xml' });
+    expect(check.hotel_format).toBe('hotel_xml');
+  });
+
+  it('defaults the hotel format to null for a standard hotel', async () => {
+    stubFetch(Response.json({ file_name: 'x.pdf' }));
+    expect((await checkRoomList(request)).hotel_format).toBeNull();
+  });
+
   it('maps a 403 to the access error', async () => {
     stubFetch(Response.json({ error: { message: 'Forbidden' } }, { status: 403 }));
     await expect(checkRoomList(request)).rejects.toMatchObject({ kind: 'forbidden' });

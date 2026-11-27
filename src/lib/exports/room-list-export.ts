@@ -7,8 +7,8 @@ import type { ExportCheckWarnings, ExportWarning } from './export-warnings';
 
 const ROOM_LIST_FUNCTION = 'export-room-list';
 
-/** Card #628 adds `'hotel_xml'` here; the request body then carries it as `format`. */
-export type RoomListFormat = 'pdf';
+/** `'hotel_xml'` is the hotel's own rooming list (Excel); only some hotels have it. */
+export type RoomListFormat = 'pdf' | 'hotel_xml';
 
 export interface RoomListSection {
   label: string;
@@ -19,6 +19,8 @@ export interface RoomListSection {
 
 export interface RoomListCheck extends ExportCheckWarnings {
   title: string;
+  /** The hotel's own rooming list format, or null for a standard hotel. */
+  hotel_format: 'hotel_xml' | null;
   file_name: string;
   has_occupied_rooms: boolean;
   room_count: number;
@@ -36,14 +38,16 @@ export interface RoomListRequest {
   format?: RoomListFormat;
 }
 
-function requestBody({ tripId, accommodationId }: RoomListRequest, mode: 'check' | 'file') {
-  return { trip_id: tripId, accommodation_id: accommodationId, mode };
+function requestBody({ tripId, accommodationId, format }: RoomListRequest, mode: 'check' | 'file') {
+  const body = { trip_id: tripId, accommodation_id: accommodationId, mode };
+  return format ? { ...body, format } : body;
 }
 
 type RawRoomListCheck = Partial<RoomListCheck>;
 
 const EMPTY_CHECK: RoomListCheck = {
   title: '',
+  hotel_format: null,
   file_name: '',
   has_occupied_rooms: false,
   room_count: 0,
@@ -79,7 +83,7 @@ export async function checkRoomList(request: RoomListRequest): Promise<RoomListC
   }
 }
 
-/** Downloads the PDF; `fallbackFileName` is the check-mode `file_name`. */
+/** Downloads the file of `request.format`; `fallbackFileName` is used without a header name. */
 export async function downloadRoomList(
   request: RoomListRequest,
   fallbackFileName: string,
