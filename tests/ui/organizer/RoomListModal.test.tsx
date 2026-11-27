@@ -63,7 +63,19 @@ function cleanCheck(city: string) {
     pilgrim_warnings: [],
     trip_warnings: [],
     room_type_warnings: [],
+    hotel_format: null as 'hotel_xml' | null,
   };
+}
+
+function hotelXmlCheck(city: string) {
+  return { ...cleanCheck(city), hotel_format: 'hotel_xml' as const };
+}
+
+const EXCEL_NAME = 'ROOMINGLIST 10-12 TILL 15-12.xlsx';
+
+/** Echoes the fallback name, except the Excel which takes the function's name. */
+function downloadByFormat(request: { format: string }, fallbackFileName: string) {
+  return Promise.resolve(request.format === 'hotel_xml' ? EXCEL_NAME : fallbackFileName);
 }
 
 const warningCheck = {
@@ -256,5 +268,104 @@ describe('RoomListModal per-accommodation errors', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Nog geen kamerindeling');
     expect(screen.getByRole('button', { name: 'Exporteren' })).toBeDisabled();
+  });
+});
+
+describe('RoomListModal hotel rooming list option', () => {
+  beforeEach(() => {
+    downloadMock.mockImplementation(downloadByFormat);
+  });
+
+  async function checkBoth() {
+    checkMock.mockImplementation(
+      checkByAccommodation({
+        'acc-medina': cleanCheck('Medina'),
+        'acc-mekka': hotelXmlCheck('Mekka'),
+      }),
+    );
+    renderModal([medina, mekka]);
+    await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
+    return within(await screen.findByTestId('room-list-entry-acc-mekka'));
+  }
+
+  it('offers both files, checked, only for the hotel_xml accommodation', async () => {
+    const hotel = await checkBoth();
+    expect(await hotel.findByRole('checkbox', { name: 'Kamerindeling (PDF)' })).toBeChecked();
+    expect(hotel.getByRole('checkbox', { name: 'Roominglist hotel (Excel)' })).toBeChecked();
+    const standard = within(screen.getByTestId('room-list-entry-acc-medina'));
+    expect(standard.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('downloads the PDF and the Excel with the function name', async () => {
+    await checkBoth();
+    await userEvent.click(await screen.findByRole('button', { name: 'Exporteren' }));
+    expect(await screen.findByText(`${EXCEL_NAME} is gedownload.`)).toBeInTheDocument();
+    const formats = downloadMock.mock.calls.map(([request]) => [
+      request.accommodationId,
+      request.format,
+    ]);
+    expect(formats).toEqual([
+      ['acc-medina', 'pdf'],
+      ['acc-mekka', 'pdf'],
+      ['acc-mekka', 'hotel_xml'],
+    ]);
+  });
+
+  it('downloads only the Excel when the PDF is unchecked', async () => {
+    const hotel = await checkBoth();
+    await userEvent.click(await hotel.findByRole('checkbox', { name: 'Kamerindeling (PDF)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Exporteren' }));
+    await screen.findByText(`${EXCEL_NAME} is gedownload.`);
+    const hotelFormats = downloadMock.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.accommodationId === 'acc-mekka')
+      .map((request) => request.format);
+    expect(hotelFormats).toEqual(['hotel_xml']);
+  });
+
+  it('keeps the last checked file checked', async () => {
+    const hotel = await checkBoth();
+    await userEvent.click(await hotel.findByRole('checkbox', { name: 'Kamerindeling (PDF)' }));
+    const excel = hotel.getByRole('checkbox', { name: 'Roominglist hotel (Excel)' });
+    expect(excel).toBeChecked();
+    expect(excel).toBeDisabled();
+    await userEvent.click(excel);
+    expect(excel).toBeChecked();
+  });
+
+  it('shows a failed Excel per file and retries only that file', async () => {
+    downloadMock.mockImplementation(async (request, fallbackFileName: string) => {
+      if (request.format === 'hotel_xml' && downloadMock.mock.calls.length <= 3) {
+        throw new ExportError('network');
+      }
+      return downloadByFormat(request, fallbackFileName);
+    });
+    const hotel = await checkBoth();
+    await userEvent.click(await screen.findByRole('button', { name: 'Exporteren' }));
+
+    const alert = await hotel.findByRole('alert');
+    expect(alert).toHaveTextContent(/Roominglist hotel \(Excel\): .*Geen verbinding/);
+    expect(hotel.getByText('Kamerindeling - Mekka.pdf is gedownload.')).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Exporteren' }));
+    expect(await screen.findByText(`${EXCEL_NAME} is gedownload.`)).toBeInTheDocument();
+    const mekkaPdfCalls = downloadMock.mock.calls.filter(
+      ([request]) => request.accommodationId === 'acc-mekka' && request.format === 'pdf',
+    );
+    expect(mekkaPdfCalls).toHaveLength(1);
+  });
+
+  it('applies the warning acknowledgement to both files', async () => {
+    checkMock.mockResolvedValue({ ...warningCheck, hotel_format: 'hotel_xml' });
+    renderModal([mekka]);
+    await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
+    const exportButton = await screen.findByRole('button', { name: 'Toch exporteren' });
+    expect(exportButton).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Ik heb de waarschuwingen gezien' }),
+    );
+    await userEvent.click(exportButton);
+    await screen.findByText(`${EXCEL_NAME} is gedownload.`);
+    expect(downloadMock).toHaveBeenCalledTimes(2);
   });
 });
