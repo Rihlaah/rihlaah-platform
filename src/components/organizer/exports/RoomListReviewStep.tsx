@@ -22,6 +22,7 @@ export default function RoomListReviewStep({ flow, accommodations }: RoomListRev
               key={entry.accommodationId}
               entry={entry}
               accommodation={accommodation}
+              onToggleFormat={(format) => flow.toggleEntryFormat(entry.accommodationId, format)}
             />
           ) : null;
         })}

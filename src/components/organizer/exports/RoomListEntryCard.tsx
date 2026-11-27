@@ -1,10 +1,11 @@
 import { hasExportWarnings } from '@/lib/exports/export-warnings';
+import { availableFormats, ROOM_LIST_FORMAT_LABELS } from '@/lib/exports/room-list-formats';
 
 import ExportWarningsList from './ExportWarningsList';
 
 import type { RoomListEntry } from '@/hooks/useRoomListFlow';
 import type { ExportAccommodation } from '@/lib/exports/export-rows';
-import type { RoomListCheck } from '@/lib/exports/room-list-export';
+import type { RoomListCheck, RoomListFormat } from '@/lib/exports/room-list-export';
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
@@ -36,7 +37,72 @@ function RoomSections({ check }: { check: RoomListCheck }) {
   );
 }
 
-function EntryBody({ entry }: { entry: RoomListEntry }) {
+function FormatChoice({
+  entry,
+  onToggleFormat,
+}: {
+  entry: RoomListEntry;
+  onToggleFormat: (format: RoomListFormat) => void;
+}) {
+  const formats = availableFormats(entry.check);
+  if (formats.length < 2 || entry.status === 'exporting') {
+    return null;
+  }
+  const onlyOneLeft = entry.selectedFormats.length === 1;
+  return (
+    <div className="space-y-1" data-testid="room-list-format-choice">
+      {formats.map((format) => {
+        const checked = entry.selectedFormats.includes(format);
+        return (
+          <label key={format} className="flex items-center gap-2 text-sm text-gray-800">
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={checked && onlyOneLeft}
+              onChange={() => onToggleFormat(format)}
+              className="h-4 w-4 accent-yellow-500"
+            />
+            {ROOM_LIST_FORMAT_LABELS[format]}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function FileOutcomes({ entry }: { entry: RoomListEntry }) {
+  return (
+    <>
+      {entry.selectedFormats.map((format) => {
+        const outcome = entry.files[format];
+        if (!outcome) {
+          return null;
+        }
+        return outcome.status === 'done' ? (
+          <p key={format} role="status" className="text-sm text-green-700">
+            {outcome.fileName} is gedownload.
+          </p>
+        ) : (
+          <div
+            key={format}
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
+            {ROOM_LIST_FORMAT_LABELS[format]}: {outcome.errorMessage}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function EntryBody({
+  entry,
+  onToggleFormat,
+}: {
+  entry: RoomListEntry;
+  onToggleFormat: (format: RoomListFormat) => void;
+}) {
   const { check } = entry;
   if (entry.status === 'checking') {
     return (
@@ -46,11 +112,7 @@ function EntryBody({ entry }: { entry: RoomListEntry }) {
     );
   }
   if (entry.status === 'done') {
-    return (
-      <p role="status" className="text-sm text-green-700">
-        {entry.downloadedFileName} is gedownload.
-      </p>
-    );
+    return <FileOutcomes entry={entry} />;
   }
   if (!check) {
     return null;
@@ -64,6 +126,8 @@ function EntryBody({ entry }: { entry: RoomListEntry }) {
       ) : (
         <p className="text-sm text-green-700">Geen waarschuwingen.</p>
       )}
+      <FormatChoice entry={entry} onToggleFormat={onToggleFormat} />
+      <FileOutcomes entry={entry} />
       {entry.status === 'exporting' && (
         <p role="status" className="text-sm text-gray-600">
           Bezig met exporteren...
@@ -77,9 +141,11 @@ function EntryBody({ entry }: { entry: RoomListEntry }) {
 export default function RoomListEntryCard({
   entry,
   accommodation,
+  onToggleFormat,
 }: {
   entry: RoomListEntry;
   accommodation: ExportAccommodation;
+  onToggleFormat: (format: RoomListFormat) => void;
 }) {
   return (
     <section
@@ -97,7 +163,7 @@ export default function RoomListEntryCard({
           {entry.errorMessage}
         </div>
       )}
-      <EntryBody entry={entry} />
+      <EntryBody entry={entry} onToggleFormat={onToggleFormat} />
     </section>
   );
 }

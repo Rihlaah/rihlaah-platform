@@ -12,23 +12,29 @@ import {
   type RoomListCheck,
   type RoomListFormat,
 } from '@/lib/exports/room-list-export';
+import { availableFormats, fallbackFileName, toggleFormat } from '@/lib/exports/room-list-formats';
 
 export type RoomListPhase = 'choose' | 'review' | 'exporting' | 'done';
 export type RoomListEntryStatus = 'checking' | 'ready' | 'check_failed' | 'exporting' | 'done';
 
-/** One selected accommodation: its own check result, error and download state. */
+/** Outcome of one file of an accommodation: downloaded, or the reason it failed. */
+export interface RoomListFileOutcome {
+  status: 'done' | 'failed';
+  fileName: string | null;
+  errorMessage: string | null;
+}
+
+/** One selected accommodation: its own check result, chosen files and download state. */
 export interface RoomListEntry {
   accommodationId: string;
   status: RoomListEntryStatus;
   check: RoomListCheck | null;
   errorMessage: string | null;
-  downloadedFileName: string | null;
+  selectedFormats: RoomListFormat[];
+  files: Partial<Record<RoomListFormat, RoomListFileOutcome>>;
 }
 
 type EntryPatch = Partial<Omit<RoomListEntry, 'accommodationId'>>;
-
-/** Card #628 replaces this with a per-accommodation choice (PDF or hotel Excel). */
-const DEFAULT_FORMAT: RoomListFormat = 'pdf';
 
 function newEntry(accommodationId: string): RoomListEntry {
   return {
@@ -36,31 +42,47 @@ function newEntry(accommodationId: string): RoomListEntry {
     status: 'checking',
     check: null,
     errorMessage: null,
-    downloadedFileName: null,
+    selectedFormats: ['pdf'],
+    files: {},
   };
 }
 
 async function checkEntry(tripId: string, accommodationId: string): Promise<EntryPatch> {
   try {
-    const request = { tripId, accommodationId, format: DEFAULT_FORMAT };
-    const check = await checkRoomList(request);
+    const check = await checkRoomList({ tripId, accommodationId, format: 'pdf' });
     if (!check.has_occupied_rooms) {
       return { status: 'check_failed', errorMessage: new ExportError('no_rooms').message };
     }
-    return { status: 'ready', check };
+    return { status: 'ready', check, selectedFormats: availableFormats(check) };
   } catch (error: unknown) {
     return { status: 'check_failed', errorMessage: exportErrorMessage(error) };
   }
 }
 
-async function exportEntry(tripId: string, entry: RoomListEntry): Promise<EntryPatch> {
+async function exportFile(
+  tripId: string,
+  entry: RoomListEntry,
+  format: RoomListFormat,
+): Promise<RoomListFileOutcome> {
   try {
-    const request = { tripId, accommodationId: entry.accommodationId, format: DEFAULT_FORMAT };
-    const fileName = await downloadRoomList(request, entry.check?.file_name ?? '');
-    return { status: 'done', errorMessage: null, downloadedFileName: fileName };
+    const request = { tripId, accommodationId: entry.accommodationId, format };
+    const fileName = await downloadRoomList(request, fallbackFileName(format, entry.check));
+    return { status: 'done', fileName, errorMessage: null };
   } catch (error: unknown) {
-    return { status: 'ready', errorMessage: exportErrorMessage(error) };
+    return { status: 'failed', fileName: null, errorMessage: exportErrorMessage(error) };
   }
+}
+
+/** Downloads the chosen files not yet downloaded; one failing file never stops the others. */
+async function exportEntry(tripId: string, entry: RoomListEntry): Promise<EntryPatch> {
+  const files = { ...entry.files };
+  for (const format of entry.selectedFormats) {
+    if (files[format]?.status !== 'done') {
+      files[format] = await exportFile(tripId, entry, format);
+    }
+  }
+  const allDone = entry.selectedFormats.every((format) => files[format]?.status === 'done');
+  return { status: allDone ? 'done' : 'ready', files };
 }
 
 function useSelection(accommodations: ExportAccommodation[]) {
@@ -86,7 +108,16 @@ function useEntries() {
       ),
     );
   }, []);
-  return { entries, setEntries, patchEntry };
+  const toggleEntryFormat = useCallback((accommodationId: string, format: RoomListFormat) => {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.accommodationId === accommodationId
+          ? { ...entry, selectedFormats: toggleFormat(entry.selectedFormats, format) }
+          : entry,
+      ),
+    );
+  }, []);
+  return { entries, setEntries, patchEntry, toggleEntryFormat };
 }
 
 /** State machine of the modal: choose accommodations -> check each -> export one by one. */
@@ -98,7 +129,7 @@ export function useRoomListFlow({
   accommodations: ExportAccommodation[];
 }) {
   const { selectedIds, toggle } = useSelection(accommodations);
-  const { entries, setEntries, patchEntry } = useEntries();
+  const { entries, setEntries, patchEntry, toggleEntryFormat } = useEntries();
   const [phase, setPhase] = useState<RoomListPhase>('choose');
   const [acknowledged, setAcknowledged] = useState(false);
 
@@ -114,7 +145,7 @@ export function useRoomListFlow({
     const toExport = entries.filter((entry) => entry.status === 'ready');
     let anyFailed = false;
     for (const entry of toExport) {
-      patchEntry(entry.accommodationId, { status: 'exporting', errorMessage: null });
+      patchEntry(entry.accommodationId, { status: 'exporting' });
       const outcome = await exportEntry(tripId, entry);
       anyFailed = anyFailed || outcome.status !== 'done';
       patchEntry(entry.accommodationId, outcome);
@@ -140,6 +171,7 @@ export function useRoomListFlow({
     readyCount: entries.filter((entry) => entry.status === 'ready').length,
     runCheck,
     runExport,
+    toggleEntryFormat,
     backToChoose,
   };
 }
