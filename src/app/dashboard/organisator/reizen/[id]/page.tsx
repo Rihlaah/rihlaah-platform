@@ -15,6 +15,7 @@ import {
   tripService,
 } from '@/lib/database';
 import { buildArchivedTripNameUpdate } from '@/lib/helpers/archived-trip-edits';
+import { hasRole } from '@/lib/helpers/role-utils';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import {
@@ -57,6 +58,8 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import ExportsCard from '@/components/organizer/exports/ExportsCard';
+import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
@@ -5010,6 +5013,17 @@ function TripDetailContent() {
                   </div>
                 </div>
               </div>
+
+              {/* Exports (card #624): organizer only */}
+              {hasRole(user?.role, 'organizer') && (
+                <ExportsCard
+                  rows={buildExportRows({
+                    tripId,
+                    flights: trip?.flights ?? [],
+                    pilgrimCount: trip?.pilgrims?.length ?? 0,
+                  })}
+                />
+              )}
             </div>
           </div>
         )}
