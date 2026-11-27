@@ -10,8 +10,7 @@ function ExportRow({ row, onOpen }: { row: ExportRowConfig; onOpen: () => void }
   const reasonId = `export-reason-${row.id}`;
   return (
     <div
-      className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between"
-      style={{ borderBottom: '1px solid #c2c2c2' }}
+      className="flex flex-col gap-3 border-b border-[#c2c2c2] pb-4 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
       data-testid={`export-row-${row.id}`}
     >
       <div className="min-w-0">
