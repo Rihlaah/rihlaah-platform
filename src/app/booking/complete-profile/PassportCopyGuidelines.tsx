@@ -57,7 +57,8 @@ function EnlargedExample({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="Voorbeeld paspoortfoto"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4"
+      style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
     >
       <button
         type="button"
