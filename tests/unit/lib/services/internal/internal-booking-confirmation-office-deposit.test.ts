@@ -29,6 +29,8 @@ vi.mock('@/lib/repositories/person-type-settings-repository', () => ({
   fetchPersonTypesForTrip: vi.fn().mockResolvedValue([]),
 }));
 
+const TOTAL = 3250;
+const FRACTION_TOTAL = 3333;
 const input = {
   bookingId: 'b-1',
   token: 'tok',
@@ -77,7 +79,7 @@ beforeEach(() => {
 
 describe('sendBookingConfirmation office deposit', () => {
   it('uses the trip percentage and rounds the amount to cents', async () => {
-    seedBooking('cash', 3333);
+    seedBooking('cash', FRACTION_TOTAL);
     tables.trip_booking_settings = { data: { deposit_percentage: 12.5 } };
     tables.organization_booking_settings = { data: { deposit_percentage_default: 25 } };
 
@@ -85,7 +87,7 @@ describe('sendBookingConfirmation office deposit', () => {
   });
 
   it('falls back to the organization default percentage', async () => {
-    seedBooking('contant', 3250);
+    seedBooking('contant', TOTAL);
     tables.trip_booking_settings = { data: { deposit_percentage: null } };
     tables.organization_booking_settings = { data: { deposit_percentage_default: 25 } };
 
@@ -93,7 +95,7 @@ describe('sendBookingConfirmation office deposit', () => {
   });
 
   it('passes no deposit when both percentages are empty', async () => {
-    seedBooking('cash', 3250);
+    seedBooking('cash', TOTAL);
     tables.trip_booking_settings = { data: { deposit_percentage: null } };
     tables.organization_booking_settings = { data: { deposit_percentage_default: null } };
 
@@ -101,7 +103,7 @@ describe('sendBookingConfirmation office deposit', () => {
   });
 
   it('passes no deposit for online payments', async () => {
-    seedBooking('stripe', 3250);
+    seedBooking('stripe', TOTAL);
     tables.trip_booking_settings = { data: { deposit_percentage: 25 } };
 
     expect(await sentOfficeDeposit()).toBeNull();
