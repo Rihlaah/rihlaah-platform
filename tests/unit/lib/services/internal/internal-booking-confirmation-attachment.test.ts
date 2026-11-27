@@ -44,7 +44,7 @@ vi.mock('@/lib/repositories/person-type-settings-repository', () => ({
 
 const ORGANIZATION_ID = 'org-1';
 const BOOKING_ID = 'b-1';
-const FIVE_MB = 5 * 1024 * 1024;
+const FIVE_MB = 5_242_880;
 const PDF_HEADER = '%PDF-1.7\n';
 const input = {
   bookingId: BOOKING_ID,
