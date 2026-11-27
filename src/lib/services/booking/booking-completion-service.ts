@@ -1,6 +1,7 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
+import { raisePartialRoomAlertsIfNeeded } from '@/lib/services/booking/partial-room-alert-service';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
   checkUserIsActive,
@@ -378,6 +379,7 @@ async function runPostCompletionTasks(input: PostCompletionInput): Promise<void>
   const context = await buildPostCompletionContext(input);
   await Promise.all([
     timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
+    timeTask('partialRoomAlert', () => runPartialRoomAlertBestEffort(input.bookingId)),
     timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
     timeTask('activatePilgrims', async () => {
       await activatePilgrims(context);
@@ -462,6 +464,17 @@ async function createWheelchairAlertIfNeeded(input: PostCompletionInput): Promis
     message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
     actionLink: `/dashboard/organisator/boekingen/${input.bookingId}`,
   });
+}
+
+// --- Partial-room alert (card #652) ---
+
+/** A failing room check must never fail complete-profile. */
+async function runPartialRoomAlertBestEffort(bookingId: string): Promise<void> {
+  try {
+    await raisePartialRoomAlertsIfNeeded(bookingId);
+  } catch (error) {
+    console.error(`partial-room alert task failed for booking ${bookingId}`, error);
+  }
 }
 
 // --- Draft document migration ---
