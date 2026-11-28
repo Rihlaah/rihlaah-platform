@@ -120,7 +120,7 @@ describe('complete-profile passport photo requirement', () => {
     renderForm([mainBooker]);
     const section = screen.getByTestId('passport-photo-section-p-main');
     expect(within(section).getByText('Pasfoto *')).toBeInTheDocument();
-    expect(within(section).getByText(/Witte achtergrond, zonder patroon/)).toBeInTheDocument();
+    expect(within(section).getByText(/Gebruik een effen witte achtergrond/)).toBeInTheDocument();
     expect(
       within(section).getByAltText(/Voorbeeld pasfoto: correct, te donker/),
     ).toBeInTheDocument();

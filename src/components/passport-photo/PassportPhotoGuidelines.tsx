@@ -3,16 +3,16 @@
 import Image from 'next/image';
 
 export const PASSPORT_PHOTO_GUIDELINES: readonly string[] = [
-  'Formaat: de foto wordt automatisch 200 x 200 pixels, tussen 5 en 100 KB.',
-  'Close-up van het gezicht en de bovenkant van de schouders. Het gezicht vult 70% tot 80% van de foto (ongeveer 1,4" x 1,6" van kin tot kruin) en staat in het midden.',
-  'Het hele hoofd is zichtbaar, inclusief kapsel, van de punt van de kin tot de kruin en van linkerkant tot rechterkant van het gezicht. Bij veel haar blijft het hoofd volledig in beeld, zonder dat het gezicht kleiner wordt.',
-  'Recht in de camera kijken, hoofd recht (niet gedraaid of schuin, geen portretstijl), zodat beide oren en wangen goed te zien zijn.',
-  'Witte achtergrond, zonder patroon, zonder schaduwen op de achtergrond. Alleen de persoon zelf in beeld, geen andere mensen of voorwerpen.',
-  'Geen schaduwen op het gezicht.',
-  'Foto is niet ouder dan zes maanden.',
-  'Hoofddeksel is in principe niet toegestaan. Voor religieuze redenen zijn uitzonderingen mogelijk: zusters uploaden een foto met hoofddoek, waarbij het gezicht van de onderkant van de kin tot het voorhoofd zichtbaar is en zonder schaduwen op het gezicht.',
-  'Tip: liever geen selfie op armlengte maar een foto die iemand anders neemt, tegen een witte muur.',
+  'Het volledige hoofd en de bovenkant van de schouders zijn zichtbaar. Het gezicht staat centraal en vult 70–80% van de foto.',
+  'Kijk recht in de camera en houd het hoofd recht.',
+  'Gebruik een effen witte achtergrond, zonder personen of voorwerpen.',
+  'Zorg voor goede belichting, zonder schaduwen op het gezicht of de achtergrond.',
+  'De foto is maximaal 6 maanden oud.',
+  'Hoofddeksels zijn niet toegestaan, behalve om religieuze redenen. Een hoofddoek is toegestaan, mits het gezicht van kin tot voorhoofd volledig zichtbaar is.',
 ];
+
+const PASSPORT_PHOTO_TIP =
+  'Laat iemand anders de foto maken tegen een witte muur, in plaats van een selfie te nemen.';
 
 const EXAMPLE_ALT = 'Voorbeeld pasfoto: correct, te donker, onscherp en gezicht niet gecentreerd';
 
@@ -30,7 +30,7 @@ export default function PassportPhotoGuidelines() {
             d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm.9 12.4H9.1V9h1.8v4.9Zm0-6.3H9.1V5.8h1.8v1.8Z"
           />
         </svg>
-        Zo maak je een goede pasfoto
+        Richtlijnen voor de pasfoto
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
@@ -56,6 +56,9 @@ export default function PassportPhotoGuidelines() {
           <li key={line}>{line}</li>
         ))}
       </ul>
+      <p className="mt-3">
+        <strong>Tip:</strong> {PASSPORT_PHOTO_TIP}
+      </p>
     </details>
   );
 }
