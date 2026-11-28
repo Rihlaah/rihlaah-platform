@@ -25,6 +25,13 @@ describe('ReauthPasswordModal', () => {
     ).toBeInTheDocument();
   });
 
+  it('states that the password is valid for 60 minutes', () => {
+    renderModal();
+    expect(
+      screen.getByText('Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.'),
+    ).toBeInTheDocument();
+  });
+
   it('renders nothing when closed', () => {
     renderModal({ isOpen: false });
     expect(screen.queryByText('Bevestig je identiteit')).not.toBeInTheDocument();
