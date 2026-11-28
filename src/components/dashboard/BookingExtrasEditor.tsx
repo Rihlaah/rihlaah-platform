@@ -1,6 +1,8 @@
 'use client';
 
-import { Minus, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+import { Minus, Pencil, Plus } from 'lucide-react';
 
 import { remainingToAssign } from '@/lib/booking-extras/extras-assignment';
 import { isExtrasEditLocked } from '@/lib/booking-extras/organizer-extras-edit';
@@ -110,9 +112,16 @@ interface EditorFooterProps {
   hasIncompleteExtras: boolean;
   hasChanges: boolean;
   onSave: () => void;
+  onCancel: () => void;
 }
 
-function EditorFooter({ isSaving, hasIncompleteExtras, hasChanges, onSave }: EditorFooterProps) {
+function EditorFooter({
+  isSaving,
+  hasIncompleteExtras,
+  hasChanges,
+  onSave,
+  onCancel,
+}: EditorFooterProps) {
   return (
     <div className="mt-6 flex items-center gap-4">
       <button
@@ -122,6 +131,14 @@ function EditorFooter({ isSaving, hasIncompleteExtras, hasChanges, onSave }: Edi
         className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isSaving ? 'Opslaan...' : 'Opslaan'}
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={isSaving}
+        className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Annuleren
       </button>
       {hasIncompleteExtras && (
         <span className="text-sm text-gray-600">
@@ -154,6 +171,126 @@ function EditorMessages({ errorMessage, savedMessage }: EditorMessagesProps) {
   );
 }
 
+function describeAssignedPilgrims(
+  extra: BookingExtrasAssignmentRow,
+  pilgrims: BookingExtrasPilgrim[],
+): string {
+  return extra.assignments
+    .filter((entry) => entry.quantity > 0)
+    .map((entry) => {
+      const name = pilgrims.find((pilgrim) => pilgrim.id === entry.booking_pilgrim_id)?.name;
+      return entry.quantity > 1 ? `${name ?? 'Onbekend'} ×${entry.quantity}` : (name ?? 'Onbekend');
+    })
+    .join(', ');
+}
+
+interface ExtrasSummaryProps {
+  extras: BookingExtrasAssignmentRow[];
+  pilgrims: BookingExtrasPilgrim[];
+}
+
+function ExtrasSummary({ extras, pilgrims }: ExtrasSummaryProps) {
+  return (
+    <ul className="space-y-2 text-gray-700" data-testid="extras-summary">
+      {extras.map((extra) => {
+        const assigned = extra.assignments.reduce((total, entry) => total + entry.quantity, 0);
+        const unassigned = extra.booked_quantity - assigned;
+        return (
+          <li key={extra.extra_code} data-testid={`extra-summary-${extra.extra_code}`}>
+            <span className="font-semibold text-gray-900">
+              {extra.extra_name} ({assigned}/{extra.booked_quantity})
+            </span>
+            {assigned > 0 && `: ${describeAssignedPilgrims(extra, pilgrims)}`}
+            {unassigned > 0 && (
+              <span className="ml-2 text-amber-700">{unassigned} nog toe te wijzen</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const UNSAVED_CHANGES_MESSAGE = 'U heeft niet-opgeslagen wijzigingen.';
+
+function useWarnOnUnsavedChanges(hasUnsavedChanges: boolean) {
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      return;
+    }
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = UNSAVED_CHANGES_MESSAGE;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasUnsavedChanges]);
+}
+
+function LockedNotice() {
+  return (
+    <p className="mb-4 rounded bg-gray-50 p-3 text-sm text-gray-700" role="status">
+      {EXTRAS_LOCKED_NOTICE}
+    </p>
+  );
+}
+
+interface ExtrasHeaderProps {
+  canEdit: boolean;
+  onEdit: () => void;
+}
+
+function ExtrasHeader({ canEdit, onEdit }: ExtrasHeaderProps) {
+  return (
+    <div className="mb-4 flex items-center gap-2 [&>h2]:mb-0">
+      <SectionTitle title="Extra’s per pelgrim" />
+      {canEdit && (
+        <button
+          type="button"
+          aria-label="Extra’s per pelgrim bewerken"
+          onClick={onEdit}
+          className="rounded p-1 text-gray-600 hover:bg-yellow-50"
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+interface ExtrasEditFormProps {
+  editing: ReturnType<typeof useBookingExtrasEditing>;
+  pilgrims: BookingExtrasPilgrim[];
+  onSave: () => void;
+  onCancel: () => void;
+}
+
+function ExtrasEditForm({ editing, pilgrims, onSave, onCancel }: ExtrasEditFormProps) {
+  return (
+    <>
+      <div className="space-y-6">
+        {editing.extras.map((extra) => (
+          <ExtraBlock
+            key={extra.extra_code}
+            extra={extra}
+            pilgrims={pilgrims}
+            quantities={editing.quantities[extra.extra_code] ?? {}}
+            isLocked={false}
+            onChange={(pilgrimId, delta) => editing.change(extra.extra_code, pilgrimId, delta)}
+          />
+        ))}
+      </div>
+      <EditorFooter
+        isSaving={editing.isSaving}
+        hasIncompleteExtras={editing.hasIncompleteExtras}
+        hasChanges={editing.hasChanges}
+        onSave={onSave}
+        onCancel={onCancel}
+      />
+    </>
+  );
+}
+
 /** Organiser editor for who gets which booked extra; read-only from the trip's start date. */
 export default function BookingExtrasEditor({
   bookingId,
@@ -164,6 +301,18 @@ export default function BookingExtrasEditor({
 }: BookingExtrasEditorProps) {
   const editing = useBookingExtrasEditing(bookingId, tripId);
   const isLocked = isCancelled || isExtrasEditLocked(tripStartDate);
+  const [isEditing, setIsEditing] = useState(false);
+  useWarnOnUnsavedChanges(isEditing && editing.hasChanges);
+
+  const handleSave = async () => {
+    if (await editing.save()) {
+      setIsEditing(false);
+    }
+  };
+  const handleCancel = () => {
+    editing.reset();
+    setIsEditing(false);
+  };
 
   if (editing.extras.length === 0) {
     return null;
@@ -171,31 +320,17 @@ export default function BookingExtrasEditor({
 
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm" data-testid="booking-extras-editor">
-      <SectionTitle title="Extra’s per pelgrim" className="mb-4" />
-      {isLocked && (
-        <p className="mb-4 rounded bg-gray-50 p-3 text-sm text-gray-700" role="status">
-          {EXTRAS_LOCKED_NOTICE}
-        </p>
-      )}
-      <div className="space-y-6">
-        {editing.extras.map((extra) => (
-          <ExtraBlock
-            key={extra.extra_code}
-            extra={extra}
-            pilgrims={pilgrims}
-            quantities={editing.quantities[extra.extra_code] ?? {}}
-            isLocked={isLocked}
-            onChange={(pilgrimId, delta) => editing.change(extra.extra_code, pilgrimId, delta)}
-          />
-        ))}
-      </div>
-      {!isLocked && (
-        <EditorFooter
-          isSaving={editing.isSaving}
-          hasIncompleteExtras={editing.hasIncompleteExtras}
-          hasChanges={editing.hasChanges}
-          onSave={editing.save}
+      <ExtrasHeader canEdit={!isLocked && !isEditing} onEdit={() => setIsEditing(true)} />
+      {isLocked && <LockedNotice />}
+      {isEditing && !isLocked ? (
+        <ExtrasEditForm
+          editing={editing}
+          pilgrims={pilgrims}
+          onSave={handleSave}
+          onCancel={handleCancel}
         />
+      ) : (
+        <ExtrasSummary extras={editing.extras} pilgrims={pilgrims} />
       )}
       <EditorMessages errorMessage={editing.errorMessage} savedMessage={editing.savedMessage} />
     </div>
