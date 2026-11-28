@@ -2,7 +2,7 @@ import { reportRepositoryError } from '@/lib/observability/report-error';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
-import type { Group, GroupPilgrim, Pilgrim } from '@/lib/types';
+import type { Group, GroupGuide, GroupPilgrim, Pilgrim } from '@/lib/types';
 
 // ============================================================
 // Constants
@@ -17,13 +17,15 @@ const DEFAULT_MAX_PILGRIMS = 15;
 interface CreateGroupParams {
   trip_id: string;
   group_name: string;
-  guide_id?: string | null;
+  /** Guides to link through group_guides; omitted or empty = no guides. */
+  guide_ids?: string[];
   max_pilgrims?: number;
 }
 
 interface UpdateGroupParams {
   group_name?: string;
-  guide_id?: string | null;
+  /** Replaces every guide of the group when set; omitted = guides unchanged. */
+  guide_ids?: string[];
   max_pilgrims?: number;
 }
 
@@ -203,9 +205,13 @@ function selectClient(useAdmin: boolean) {
 // Helpers — data mapping
 // ============================================================
 
+// Card #610: a group has zero or more guides, embedded many-to-many through
+// the group_guides join table.
+const GROUP_GUIDES_EMBED = 'guides:guides!group_guides(id, first_name, last_name)';
+
 const GROUP_PILGRIM_DETAIL_QUERY = `
   *,
-  guide:guides(id, first_name, last_name),
+  ${GROUP_GUIDES_EMBED},
   group_pilgrims(
     id,
     pilgrim:pilgrims(
@@ -225,12 +231,11 @@ const GROUP_PILGRIM_DETAIL_QUERY = `
 const GROUP_SUMMARY_QUERY = `
   id,
   group_name,
-  guide_id,
   trip_id,
   max_pilgrims,
   created_at,
   updated_at,
-  guide:guides(id, first_name, last_name),
+  ${GROUP_GUIDES_EMBED},
   group_pilgrims(count)
 `;
 
@@ -242,9 +247,18 @@ function isPilgrimPresent(pilgrim: Pilgrim | null): pilgrim is Pilgrim {
   return pilgrim !== null;
 }
 
+function sortGuidesByName(guides: GroupGuide[] | null | undefined): GroupGuide[] {
+  return [...(guides ?? [])].sort((first, second) =>
+    `${first.first_name} ${first.last_name}`.localeCompare(
+      `${second.first_name} ${second.last_name}`,
+    ),
+  );
+}
+
 function mapRawGroupToGroup(raw: RawGroupRow): Group {
   return {
     ...raw,
+    guides: sortGuidesByName(raw.guides),
     pilgrims: raw.group_pilgrims?.map((gp) => gp.pilgrim).filter(isPilgrimPresent) ?? [],
     pilgrim_count: raw.group_pilgrims?.length ?? 0,
   };
@@ -253,8 +267,27 @@ function mapRawGroupToGroup(raw: RawGroupRow): Group {
 function mapRawGroupSummaryToGroup(raw: RawGroupSummaryRow): Group {
   return {
     ...raw,
+    guides: sortGuidesByName(raw.guides),
     pilgrim_count: raw.group_pilgrims?.[0]?.count ?? 0,
   };
+}
+
+// ============================================================
+// Helpers — group guides
+// ============================================================
+
+// Replaces every guide of the group in one call (set_group_guides: organisers
+// of the trip's organisation only, guides of another organisation refused).
+async function setGroupGuides(groupId: string, guideIds: string[], useAdmin: boolean) {
+  const { error } = await selectClient(useAdmin).rpc('set_group_guides', {
+    p_group_id: groupId,
+    p_guide_ids: guideIds,
+  });
+
+  if (error) {
+    reportRepositoryError('group-repository.setGroupGuides', error);
+    throw new Error(`Database error: ${error.message}`);
+  }
 }
 
 // ============================================================
@@ -806,10 +839,11 @@ export const groupService = {
 
   async create(groupData: CreateGroupParams, useAdmin: boolean = false): Promise<Group> {
     const client = selectClient(useAdmin);
+    const { guide_ids: guideIds, ...groupRow } = groupData;
 
     const { data, error } = await client
       .from('groups')
-      .insert({ ...groupData, max_pilgrims: groupData.max_pilgrims ?? DEFAULT_MAX_PILGRIMS })
+      .insert({ ...groupRow, max_pilgrims: groupRow.max_pilgrims ?? DEFAULT_MAX_PILGRIMS })
       .select()
       .single();
 
@@ -818,7 +852,11 @@ export const groupService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as Group;
+    const group = data as Group;
+    if (guideIds && guideIds.length > 0) {
+      await setGroupGuides(group.id, guideIds, useAdmin);
+    }
+    return group;
   },
 
   async update(
@@ -827,10 +865,11 @@ export const groupService = {
     useAdmin: boolean = false,
   ): Promise<Group> {
     const client = selectClient(useAdmin);
+    const { guide_ids: guideIds, ...groupRow } = groupData;
 
     const { data, error } = await client
       .from('groups')
-      .update({ ...groupData, updated_at: new Date().toISOString() })
+      .update({ ...groupRow, updated_at: new Date().toISOString() })
       .eq('id', groupId)
       .select()
       .single();
@@ -840,6 +879,9 @@ export const groupService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
+    if (guideIds !== undefined) {
+      await setGroupGuides(groupId, guideIds, useAdmin);
+    }
     return data as Group;
   },
 
