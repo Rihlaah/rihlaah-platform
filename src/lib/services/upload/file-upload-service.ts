@@ -46,6 +46,8 @@ export interface FileValidationConfig {
 export interface UploadConfig {
   bucketName: string;
   filePath: string;
+  /** Forwarded to document-upload, which enforces the `pasfoto` format (card #605). */
+  documentType?: string | null;
 }
 
 export interface UploadResult {
@@ -140,9 +142,14 @@ function isEncryptedDocumentBucket(bucketName: string): bucketName is SecureDocu
 async function uploadEncryptedDocument(
   file: File,
   bucket: SecureDocumentBucket,
-  filePath: string,
+  config: UploadConfig,
 ): Promise<UploadResult> {
-  const uploaded = await uploadDocument({ bucket, path: filePath, file });
+  const uploaded = await uploadDocument({
+    bucket,
+    path: config.filePath,
+    file,
+    documentType: config.documentType,
+  });
   return {
     publicUrl: uploaded.publicUrl,
     fileName: uploaded.path.split('/').pop() ?? uploaded.path,
@@ -152,7 +159,7 @@ async function uploadEncryptedDocument(
 
 export async function uploadFileToStorage(file: File, config: UploadConfig): Promise<UploadResult> {
   if (isEncryptedDocumentBucket(config.bucketName)) {
-    return uploadEncryptedDocument(file, config.bucketName, config.filePath);
+    return uploadEncryptedDocument(file, config.bucketName, config);
   }
 
   const supabaseAdmin = getSupabaseAdmin();

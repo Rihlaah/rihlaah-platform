@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Fout voorbeeld: hoofd gedraaid, gekleurde achtergrond met schaduw, gezicht te klein">
+  <rect width="200" height="200" fill="#93c5fd"/>
+  <rect x="0" y="0" width="70" height="200" fill="#60a5fa"/>
+  <ellipse cx="132" cy="120" rx="44" ry="20" fill="#3b82f6" opacity="0.6"/>
+  <g transform="rotate(-18 100 110)">
+    <path d="M58 200 C62 178 80 170 100 170 C120 170 138 178 142 200 Z" fill="#4b5563"/>
+    <ellipse cx="100" cy="122" rx="28" ry="36" fill="#e8c09b"/>
+    <path d="M72 116 C72 90 128 90 128 116 C122 100 78 100 72 116 Z" fill="#3f2a1d"/>
+    <ellipse cx="90" cy="120" rx="4" ry="3" fill="#1f2937"/>
+    <ellipse cx="110" cy="120" rx="4" ry="3" fill="#1f2937"/>
+    <path d="M90 140 C96 144 104 144 110 140" fill="none" stroke="#9f5f4a" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <circle cx="178" cy="22" r="14" fill="#dc2626"/>
+  <path d="M171 15 L185 29 M185 15 L171 29" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+</svg>
