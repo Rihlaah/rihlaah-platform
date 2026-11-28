@@ -33,6 +33,7 @@ import { useCreateTrip } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 
+import { isStep1Complete, toLeadGuideId } from './step1-fields';
 import { resolveSubmitError } from './submit-error';
 import { resolveTripDateError } from './trip-date-error';
 
@@ -410,16 +411,6 @@ function isFlightSegmentEmpty(segment: FlightSegmentData): boolean {
     !segment.arrival_time &&
     !segment.departure_airport_id &&
     !segment.arrival_airport_id
-  );
-}
-
-function isStep1Complete(formData: TripCreationData): boolean {
-  return Boolean(
-    formData.trip_name.trim() &&
-    formData.start_date &&
-    formData.end_date &&
-    formData.lead_guide_id &&
-    formData.city_count > 0,
   );
 }
 
@@ -1621,7 +1612,7 @@ export default function NieuweReisPage() {
     status: 'planned',
     start_date: formData.start_date,
     end_date: formData.end_date ?? undefined,
-    lead_guide_id: formData.lead_guide_id ?? undefined,
+    lead_guide_id: toLeadGuideId(formData.lead_guide_id),
     guides_info: leadGuideName ?? undefined,
     city_count: formData.city_count,
     groups_count: 0,
@@ -1782,8 +1773,11 @@ export default function NieuweReisPage() {
         </div>
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Begeleider</label>
+            <label htmlFor="lead_guide_id" className="mb-2 block text-lg text-gray-700">
+              Begeleider <span className="text-sm font-normal text-gray-500">(optioneel)</span>
+            </label>
             <select
+              id="lead_guide_id"
               value={formData.lead_guide_id}
               onChange={(e) => handleInputChange('lead_guide_id', e.target.value)}
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"

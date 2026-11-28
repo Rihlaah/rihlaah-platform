@@ -63,6 +63,7 @@ import OnlineBookableToggle, {
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
+import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
@@ -1854,6 +1855,7 @@ function TripDetailContent() {
       start_date: trip.start_date,
       end_date: trip.end_date,
       city_count: trip.city_count,
+      lead_guide_id: trip.lead_guide_id ?? null,
       accommodations: trip.accommodations.map((acc) => ({
         id: acc.id,
         city: acc.city,
@@ -3703,6 +3705,16 @@ function TripDetailContent() {
                   />
                 </div>
               </div>
+              {editingSection === 'trip-basic' && (
+                <div className="mt-4 w-1/4">
+                  <TripLeadGuideField
+                    organizationId={trip.organization_id}
+                    leadGuideId={editData.lead_guide_id}
+                    disabled={tripIsArchived}
+                    onChange={(change) => setEditData({ ...editData, ...change })}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Vlucht Section */}

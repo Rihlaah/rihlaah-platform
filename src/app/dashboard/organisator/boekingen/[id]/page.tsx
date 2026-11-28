@@ -356,7 +356,7 @@ function TripCard({ trip }: TripCardProps) {
           </div>
           <div className="flex items-center gap-2">
             <Image src="/icons/Guide_icon.png" alt="Begeleider" width={40} height={40} />
-            <span>{trip.guide_name ?? 'Geen begeleider'}</span>
+            <span>{trip.guide_name || '-'}</span>
           </div>
         </div>
       </div>

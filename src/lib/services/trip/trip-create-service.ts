@@ -4,7 +4,7 @@ import { subscriptionPlanService } from '@/lib/repositories/subscription-reposit
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
-import { TRIP_END_DATE_IN_PAST_MESSAGE } from './trip-refusals';
+import { TRIP_END_DATE_IN_PAST_MESSAGE, TRIP_GUIDE_NOT_FOUND_MESSAGE } from './trip-refusals';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -215,13 +215,33 @@ async function insertTripWithCreator(
   }
 }
 
-/** Why this trip may not be created (card #562 past end date, trip limit), or null. */
+/** Card #604: no guide is fine; a chosen guide must belong to the organisation. */
+async function isUnknownLeadGuide(
+  organizationId: string,
+  leadGuideId: string | null | undefined,
+): Promise<boolean> {
+  if (!leadGuideId) {
+    return false;
+  }
+  const { data } = await getSupabaseAdmin()
+    .from('guides')
+    .select('id')
+    .eq('id', leadGuideId)
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  return !data;
+}
+
+/** Why this trip may not be created (card #562 past end date, #604 unknown guide, trip limit), or null. */
 async function findCreateTripRefusal(
   organizationId: string,
   formData: TripFormDataInput,
 ): Promise<CreateTripResult | null> {
   if (isTripEndDateInPast(formData.end_date)) {
     return { validationError: TRIP_END_DATE_IN_PAST_MESSAGE };
+  }
+  if (await isUnknownLeadGuide(organizationId, formData.lead_guide_id)) {
+    return { validationError: TRIP_GUIDE_NOT_FOUND_MESSAGE };
   }
   const limitError = await checkTripLimitForOrganization(organizationId);
   return limitError ? { limitError } : null;
