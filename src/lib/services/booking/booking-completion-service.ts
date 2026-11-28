@@ -498,11 +498,11 @@ async function createWheelchairAlertIfNeeded(input: PostCompletionInput): Promis
 
 // Each draft upload of complete-profile becomes a pilgrim document after
 // completion: the passport copy as `passport`, the passport photo of card
-// #605 as `pasfoto` (named "Pasfoto" in the organizer's document list).
+// #605 as `pasfoto` (named "Pasfoto Voornaam Achternaam" in the organizer's document list).
 interface DraftDocumentKind {
   urlColumn: 'passport_document_url' | 'passport_photo_url';
   documentType: string;
-  documentName: (draftFileName: string) => string;
+  documentName: (draftFileName: string, pilgrimFullName: string) => string;
 }
 
 const DRAFT_DOCUMENT_KINDS: readonly DraftDocumentKind[] = [
@@ -514,7 +514,8 @@ const DRAFT_DOCUMENT_KINDS: readonly DraftDocumentKind[] = [
   {
     urlColumn: 'passport_photo_url',
     documentType: PASSPORT_PHOTO_DOCUMENT_TYPE,
-    documentName: () => PASSPORT_PHOTO_DOCUMENT_LABEL,
+    documentName: (_draftFileName, pilgrimFullName) =>
+      `${PASSPORT_PHOTO_DOCUMENT_LABEL} ${pilgrimFullName}`,
   },
 ];
 
@@ -532,6 +533,7 @@ interface PilgrimDraftDocument {
   id: string;
   pilgrim_id: string;
   draftUrl: string;
+  pilgrimFullName: string;
   kind: DraftDocumentKind;
 }
 
@@ -542,7 +544,11 @@ function draftDocumentsOf(bp: BookingPilgrimRecord): PilgrimDraftDocument[] {
   }
   return DRAFT_DOCUMENT_KINDS.flatMap((kind) => {
     const draftUrl = bp[kind.urlColumn];
-    return draftUrl ? [{ id: bp.id, pilgrim_id: pilgrimId, draftUrl, kind }] : [];
+    if (!draftUrl) {
+      return [];
+    }
+    const pilgrimFullName = `${bp.first_name} ${bp.last_name}`.trim();
+    return [{ id: bp.id, pilgrim_id: pilgrimId, draftUrl, pilgrimFullName, kind }];
   });
 }
 
@@ -574,7 +580,10 @@ async function migrateSingleDraftDocument(
   const recordCreated = await createPilgrimDocumentRecord({
     supabase,
     pilgrimId: draft.pilgrim_id,
-    fileName: draft.kind.documentName(draftPath.split('/').pop() || `passport_${Date.now()}.pdf`),
+    fileName: draft.kind.documentName(
+      draftPath.split('/').pop() || `passport_${Date.now()}.pdf`,
+      draft.pilgrimFullName,
+    ),
     documentUrl: getFinalDocumentUrl(supabase, finalPath),
     documentType: draft.kind.documentType,
   });

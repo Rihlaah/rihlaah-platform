@@ -12,7 +12,6 @@ import {
 import { encodePassportPhoto } from '@/lib/passport-photo/encode-passport-photo';
 import { PASSPORT_PHOTO_DOES_NOT_FIT_MESSAGE } from '@/lib/passport-photo/passport-photo-rules';
 
-import HeadAndShouldersGuide from './HeadAndShouldersGuide';
 import PassportPhotoPreview from './PassportPhotoPreview';
 
 import type { CropState } from '@/lib/passport-photo/crop-geometry';
@@ -96,7 +95,6 @@ function CropFrame({ source, crop, setCrop }: CropFrameProps) {
         draggable={false}
         style={imageStyle(source, crop)}
       />
-      <HeadAndShouldersGuide />
     </div>
   );
 }
