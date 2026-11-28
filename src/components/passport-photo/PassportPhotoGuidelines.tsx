@@ -14,35 +14,44 @@ export const PASSPORT_PHOTO_GUIDELINES: readonly string[] = [
   'Tip: liever geen selfie op armlengte maar een foto die iemand anders neemt, tegen een witte muur.',
 ];
 
-const EXAMPLE_PX = 96;
+const EXAMPLE_ALT = 'Voorbeeld pasfoto: correct, te donker, onscherp en gezicht niet gecentreerd';
 
-function ExampleImage({ src, label, alt }: { src: string; label: string; alt: string }) {
-  return (
-    <figure className="flex flex-col items-center gap-1">
-      <Image src={src} alt={alt} width={EXAMPLE_PX} height={EXAMPLE_PX} unoptimized />
-      <figcaption className="text-xs font-medium text-gray-700">{label}</figcaption>
-    </figure>
-  );
-}
-
-/** The visa photo rules with a good and a bad example. */
+/** The visa photo rules with a good and three bad examples. */
 export default function PassportPhotoGuidelines() {
   return (
-    <details className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm" open>
-      <summary className="cursor-pointer font-medium text-gray-800">Eisen aan de pasfoto</summary>
-      <div className="mt-3 flex gap-4">
-        <ExampleImage
-          src="/images/pasfoto/voorbeeld-goed.svg"
-          label="Goed"
-          alt="Goed voorbeeld: recht in de camera, witte achtergrond"
-        />
-        <ExampleImage
-          src="/images/pasfoto/voorbeeld-fout.svg"
-          label="Fout"
-          alt="Fout voorbeeld: hoofd gedraaid, gekleurde achtergrond, gezicht te klein"
-        />
-      </div>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-gray-700">
+    <details
+      className="group rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-gray-800"
+      open
+    >
+      <summary className="flex cursor-pointer items-center gap-2 font-semibold text-gray-900">
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-amber-600">
+          <path
+            fill="currentColor"
+            d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm.9 12.4H9.1V9h1.8v4.9Zm0-6.3H9.1V5.8h1.8v1.8Z"
+          />
+        </svg>
+        Zo maak je een goede pasfoto
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className="ml-auto h-5 w-5 shrink-0 text-amber-600 transition-transform group-open:rotate-180"
+        >
+          <path
+            fill="currentColor"
+            d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"
+          />
+        </svg>
+      </summary>
+      <Image
+        src="/images/pasfoto/voorbeelden.webp"
+        alt={EXAMPLE_ALT}
+        width={1400}
+        height={553}
+        loading="lazy"
+        unoptimized
+        className="mt-3 h-auto w-full rounded-md"
+      />
+      <ul className="mt-3 list-disc space-y-1 pl-5">
         {PASSPORT_PHOTO_GUIDELINES.map((line) => (
           <li key={line}>{line}</li>
         ))}

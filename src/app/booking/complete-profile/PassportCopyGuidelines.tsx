@@ -77,11 +77,12 @@ function EnlargedExample({ onClose }: { onClose: () => void }) {
 export default function PassportCopyGuidelines() {
   const [enlarged, setEnlarged] = useState(false);
   return (
-    <div
+    <details
       data-testid="passport-copy-guidelines"
-      className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-gray-800"
+      className="group rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-gray-800"
+      open
     >
-      <p className="flex items-center gap-2 font-semibold text-gray-900">
+      <summary className="flex cursor-pointer items-center gap-2 font-semibold text-gray-900">
         <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-amber-600">
           <path
             fill="currentColor"
@@ -89,7 +90,17 @@ export default function PassportCopyGuidelines() {
           />
         </svg>
         Zo maak je een goede paspoortfoto
-      </p>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className="ml-auto h-5 w-5 shrink-0 text-amber-600 transition-transform group-open:rotate-180"
+        >
+          <path
+            fill="currentColor"
+            d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"
+          />
+        </svg>
+      </summary>
       <p className="mt-2">
         Deze foto wordt gebruikt voor je visumaanvraag en moet automatisch gelezen kunnen worden.
         Let op:
@@ -109,6 +120,6 @@ export default function PassportCopyGuidelines() {
         ))}
       </ul>
       {enlarged && <EnlargedExample onClose={() => setEnlarged(false)} />}
-    </div>
+    </details>
   );
 }

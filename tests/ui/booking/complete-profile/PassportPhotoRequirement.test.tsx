@@ -121,8 +121,9 @@ describe('complete-profile passport photo requirement', () => {
     const section = screen.getByTestId('passport-photo-section-p-main');
     expect(within(section).getByText('Pasfoto *')).toBeInTheDocument();
     expect(within(section).getByText(/Witte achtergrond, zonder patroon/)).toBeInTheDocument();
-    expect(within(section).getByAltText(/Goed voorbeeld/)).toBeInTheDocument();
-    expect(within(section).getByAltText(/Fout voorbeeld/)).toBeInTheDocument();
+    expect(
+      within(section).getByAltText(/Voorbeeld pasfoto: correct, te donker/),
+    ).toBeInTheDocument();
   });
 
   it('refuses to submit and names every pilgrim without a photo', async () => {
