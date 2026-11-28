@@ -99,12 +99,20 @@ interface SendBrandedBookingConfirmationParams {
   branding: EmailBranding;
   ccOrganization?: boolean;
   organizationId?: string | null;
+  attachments?: BookingConfirmationAttachment[];
+}
+
+export interface BookingConfirmationAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
 }
 
 export const sendBrandedBookingConfirmation = async (
   params: SendBrandedBookingConfirmationParams,
 ) => {
-  const { to, bookingNumber, tripName, branding, organizationId } = params;
+  const { to, bookingNumber, tripName, branding, organizationId, attachments, ...emailProps } =
+    params;
   const ccOrganization = params.ccOrganization ?? true;
   const subject = `Boeking Bevestigd: ${tripName} (${bookingNumber})`;
 
@@ -116,9 +124,13 @@ export const sendBrandedBookingConfirmation = async (
       replyTo: branding.companyEmail,
       subject,
       react: BookingConfirmationEmail({
-        ...params,
+        ...emailProps,
+        bookingNumber,
+        tripName,
+        branding,
         isCashPayment: params.isCashPayment ?? false,
       }),
+      ...(attachments?.length ? { attachments } : {}),
     });
 
     if (data?.error) {
