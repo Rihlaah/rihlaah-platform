@@ -25,11 +25,12 @@ const baseProps = {
   branding,
 };
 
-const renderText = async (deadline?: string) =>
-  (await render(<PaymentReminderEmail {...baseProps} deadline={deadline} />)).replace(
-    /<[^>]+>/g,
-    '',
-  );
+const renderText = async (deadline?: string, paymentLink?: string) =>
+  (
+    await render(
+      <PaymentReminderEmail {...baseProps} deadline={deadline} paymentLink={paymentLink} />,
+    )
+  ).replace(/<[^>]+>/g, '');
 
 describe('PaymentReminderEmail deadline text', () => {
   it('shows "3 weken" in the sentence', async () => {
@@ -46,7 +47,24 @@ describe('PaymentReminderEmail deadline text', () => {
     expect(await renderText('72 uur')).toContain('uiterlijk binnen 72 uur, te voldoen.');
   });
 
-  it('keeps the 48 uur default when no deadline is passed', async () => {
-    expect(await renderText()).toContain('uiterlijk binnen 48 uur, te voldoen.');
+  it('asks to pay as soon as possible, without a term, when no deadline is passed', async () => {
+    const text = await renderText();
+    expect(text).toContain('Gelieve dit bedrag zo spoedig mogelijk te voldoen.');
+    expect(text).not.toContain('48 uur');
+    expect(text).not.toContain('uiterlijk binnen');
+  });
+});
+
+describe('PaymentReminderEmail payment button', () => {
+  it('shows the "Betaal nu" button when there is a payment link', async () => {
+    const text = await renderText(undefined, 'https://app.test/pay/p-1');
+    expect(text).toContain('Betaal nu');
+    expect(text).toContain('Klik op de knop hieronder om direct te betalen.');
+  });
+
+  it('shows the contact text and no button without a payment link', async () => {
+    const text = await renderText();
+    expect(text).not.toContain('Betaal nu');
+    expect(text).toContain('Neem contact met ons op om de betaling in orde te maken.');
   });
 });

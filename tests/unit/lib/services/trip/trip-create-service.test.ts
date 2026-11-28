@@ -192,6 +192,39 @@ describe('TC-TRIP-001: default trip_settings application', () => {
   });
 });
 
+const ORGANIZATION_REMINDER_DAYS = 14;
+const DEFAULT_REMINDER_DAYS = 21;
+
+describe('card #608: payment reminder days copied from the organization default', () => {
+  async function createWithSettings(settings: Record<string, unknown>) {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settings, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    const { createTrip } = await importService();
+    await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+    return calls.find((c) => c.table === 'trips' && c.op === 'insert')?.payload;
+  }
+
+  it('copies the organization value onto the new trip', async () => {
+    const payload = await createWithSettings({
+      max_group_size: DEFAULT_MAX_GROUP_SIZE,
+      payment_reminder_days_before_departure: ORGANIZATION_REMINDER_DAYS,
+    });
+    expect(payload?.payment_reminder_days_before_departure).toBe(ORGANIZATION_REMINDER_DAYS);
+  });
+
+  it('uses 21 when the organization value is null', async () => {
+    const payload = await createWithSettings({
+      max_group_size: DEFAULT_MAX_GROUP_SIZE,
+      payment_reminder_days_before_departure: null,
+    });
+    expect(payload?.payment_reminder_days_before_departure).toBe(DEFAULT_REMINDER_DAYS);
+  });
+});
+
 describe('TC-TRIP-006: trip_code uniqueness retry', () => {
   it('regenerates the trip_code and succeeds on the 3rd attempt', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
