@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatGroupGuideNames,
+  formatTripGuideNames,
   groupGuideIds,
   NO_GROUP_GUIDE_LABEL,
   toggleGuideId,
@@ -32,5 +33,21 @@ describe('toggleGuideId', () => {
   it('adds a missing id and removes a present one', () => {
     expect(toggleGuideId(['g-1'], 'g-2')).toEqual(['g-1', 'g-2']);
     expect(toggleGuideId(['g-1', 'g-2'], 'g-1')).toEqual(['g-2']);
+  });
+});
+
+describe('formatTripGuideNames', () => {
+  it('is null when no group has a guide', () => {
+    expect(formatTripGuideNames([{ guides: [] }, {}])).toBeNull();
+    expect(formatTripGuideNames(null)).toBeNull();
+  });
+
+  it('shows the full name of a single guide', () => {
+    expect(formatTripGuideNames([{ guides: [AMINA] }, { guides: [] }])).toBe('Amina Bakker');
+  });
+
+  it('lists first names of every distinct guide across groups', () => {
+    const groups = [{ guides: [AMINA, YUSUF] }, { guides: [YUSUF] }];
+    expect(formatTripGuideNames(groups)).toBe('Amina, Yusuf');
   });
 });
