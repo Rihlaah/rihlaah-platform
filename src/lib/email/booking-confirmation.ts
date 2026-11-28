@@ -5,6 +5,7 @@ import { BookingConfirmationEmail, type BookingLine } from '@/emails/BookingConf
 import { logEmailToDB, resend } from './client';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { OfficeDeposit } from '@/lib/utils/office-payment-deposit';
 
 interface SendConfirmationParams {
   to: string;
@@ -93,6 +94,7 @@ interface SendBrandedBookingConfirmationParams {
   depositAmount?: number;
   outstandingAmount?: number;
   isCashPayment?: boolean;
+  officeDeposit?: OfficeDeposit | null;
   portalLink: string;
   branding: EmailBranding;
   ccOrganization?: boolean;

@@ -375,6 +375,7 @@ export default function ReizenPage() {
             <button
               onClick={() => setShowSettingsModal(true)}
               className="p-2 text-yellow-400 transition-colors hover:text-yellow-500"
+              aria-label="Standaard instellingen voor reizen"
             >
               <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

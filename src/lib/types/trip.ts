@@ -25,6 +25,8 @@ export interface Trip {
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
+  /** Card #608: payment reminder this many days before departure (1–60, null = 21). */
+  payment_reminder_days_before_departure?: number | null;
 
   slug?: string | null;
 
@@ -222,6 +224,8 @@ export interface TripSettings {
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;
+  /** Card #608: organization default copied onto new trips (1–60, null = 21). */
+  payment_reminder_days_before_departure: number | null;
   created_at: string;
   updated_at: string;
 }
