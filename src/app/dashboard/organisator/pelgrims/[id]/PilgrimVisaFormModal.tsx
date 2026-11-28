@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { getDefaultVisaExpiryDate } from '@/lib/visa/visa-dates';
 import { VISA_DOCUMENT_TYPE, VisaRpcError } from '@/lib/visa/visa-labels';
 import StandardModal from '@/components/modals/StandardModal';
 import { usePilgrimDocuments } from '@/hooks/queries/usePilgrims';
@@ -74,7 +75,7 @@ interface VisaFormValues {
 
 function toInitialValues(visa: PilgrimVisa | null, preselectedDocumentId: string | null) {
   return {
-    expiryDate: visa?.expiry_date ?? '',
+    expiryDate: visa?.expiry_date ?? getDefaultVisaExpiryDate(),
     visaNumber: visa?.visa_number ?? '',
     documentId: visa?.document_id ?? preselectedDocumentId ?? '',
   };
@@ -97,7 +98,7 @@ function useVisaForm(props: PilgrimVisaFormModalProps) {
     try {
       await saveVisa.mutateAsync({
         pilgrimId,
-        expiryDate: values.expiryDate,
+        expiryDate: values.expiryDate || null,
         visaNumber: values.visaNumber.trim() || null,
         documentId: values.documentId || null,
         visaId: visa?.id ?? null,
@@ -174,9 +175,9 @@ export default function PilgrimVisaFormModal(props: PilgrimVisaFormModalProps) {
       <form onSubmit={(event) => void form.submit(event)} className="space-y-4">
         <TextField
           id="visaExpiryDate"
-          label="Vervaldatum"
+          label={visa ? 'Vervaldatum' : 'Vervaldatum (optioneel)'}
           type="date"
-          required
+          required={Boolean(visa)}
           value={form.values.expiryDate}
           onChange={(value) => form.setField('expiryDate', value)}
         />

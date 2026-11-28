@@ -15,7 +15,7 @@ interface NewVisaOptionProps {
 const INPUT_CLASS =
   'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-yellow-400 focus:outline-none';
 
-/** Expiry date (required), visa number and document for a new visa. */
+/** Expiry date (optional, prefilled), visa number and document for a new visa. */
 export default function NewVisaOption({
   form,
   pilgrimId,
@@ -26,10 +26,9 @@ export default function NewVisaOption({
   return (
     <div className="mt-3 flex flex-col gap-3 pl-6">
       <label className="text-sm font-medium text-gray-700">
-        Vervaldatum visum *
+        Vervaldatum visum (optioneel)
         <input
           type="date"
-          required
           value={fields.expiryDate}
           onChange={(event) => fields.setExpiryDate(event.target.value)}
           aria-invalid={Boolean(form.dateError)}
