@@ -1,5 +1,6 @@
 import { DEFAULT_BRANDING } from '@/lib/constants/branding';
 import { sendBrandedActivationEmail } from '@/lib/email';
+import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface ActivationResult {
@@ -9,9 +10,10 @@ interface ActivationResult {
 
 export async function sendOrganizerActivation(
   email: string,
-  firstName?: string,
+  firstName: string | undefined,
+  organizationId: string,
 ): Promise<ActivationResult> {
-  const activationLink = await generateActivationLink(email);
+  const activationLink = await generateActivationLink(email, organizationId);
   if (!activationLink) {
     return { success: false, error: 'Failed to generate activation link' };
   }
@@ -19,30 +21,39 @@ export async function sendOrganizerActivation(
   return sendActivationEmail(email, firstName, activationLink);
 }
 
-function buildRedirectUrl(): string {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') ||
-    'https://rihlaah.com';
-
-  return `${siteUrl}/reset-password`;
-}
-
-async function generateActivationLink(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const redirectUrl = buildRedirectUrl();
-
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo: redirectUrl },
-  });
-
-  if (error || !data?.properties?.action_link) {
+async function findOrganizationUserId(
+  email: string,
+  organizationId: string,
+): Promise<string | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .ilike('email', email)
+    .limit(1);
+  if (error) {
     return null;
   }
+  return (data?.[0]?.id as string | undefined) ?? null;
+}
 
-  return data.properties.action_link;
+// Card #618: an /activeren token link (14 days, single use) instead of a
+// Supabase recovery link. An organizer who can sign in already gets none.
+async function generateActivationLink(
+  email: string,
+  organizationId: string,
+): Promise<string | null> {
+  const userId = await findOrganizationUserId(email, organizationId);
+  if (!userId) {
+    return null;
+  }
+  try {
+    const result = await issueActivationLink(userId);
+    return result.kind === 'issued' ? result.link : null;
+  } catch (error) {
+    console.error('[organizer-activation] activation link failed:', error);
+    return null;
+  }
 }
 
 async function sendActivationEmail(

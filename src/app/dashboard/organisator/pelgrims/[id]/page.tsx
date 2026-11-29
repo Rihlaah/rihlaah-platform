@@ -50,6 +50,7 @@ import MakeIndependentModal from '@/components/modals/MakeIndependentModal';
 import NoteCreateModal from '@/components/modals/NoteCreateModal';
 import NoteEditModal from '@/components/modals/NoteEditModal';
 import StandardModal from '@/components/modals/StandardModal';
+import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -67,7 +68,6 @@ import {
   usePilgrimNotes,
   usePilgrimRelationships,
   usePilgrimTrips,
-  useReinvitePilgrim,
   useResendPassportUpdateLink,
   useResetPilgrimPassword,
   useUpdatePilgrim,
@@ -2153,14 +2153,11 @@ interface BeheerSectionProps {
   saving: boolean;
   isResettingPassword: boolean;
   resetPasswordMessage: { type: 'success' | 'error'; message: string } | null;
-  isReinviting: boolean;
-  reinviteMessage: { type: 'success' | 'error'; message: string } | null;
   reinviteAvailableFrom: string | null;
   isWindowOpen: boolean;
   dependentInfo: PilgrimDependentInfo | null;
   makeIndependentMessage: { type: 'success' | 'error'; message: string } | null;
   onResetPassword: () => void;
-  onReinvite: () => void;
   onStatusToggle: () => void;
   onDeleteClick: () => void;
   onMakeIndependent: () => void;
@@ -2177,19 +2174,6 @@ function ActionMessageBanner({ message }: { message: StatusMessage | null }) {
   return <div className={`mb-4 rounded-lg p-3 ${colorClasses}`}>{message.message}</div>;
 }
 
-function getReinviteTooltipText(args: {
-  hasAuthAccount: boolean;
-  availableFrom: string | null;
-}): string {
-  if (!args.hasAuthAccount) {
-    return 'Pelgrim heeft geen gekoppeld account';
-  }
-  if (args.availableFrom) {
-    return `Beschikbaar vanaf ${args.availableFrom}`;
-  }
-  return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
-}
-
 function getActivationWindowTooltipText(availableFrom: string | null): string {
   if (availableFrom) {
     return `Beschikbaar vanaf ${availableFrom}`;
@@ -2197,49 +2181,16 @@ function getActivationWindowTooltipText(availableFrom: string | null): string {
   return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
 }
 
+// Activation only makes sense while the trip window is open: outside it the
+// pilgrim's account is inactive, so they could not sign in yet (as before #618).
+function resendDisabledReason(isWindowOpen: boolean, availableFrom: string | null): string | null {
+  return isWindowOpen ? null : getActivationWindowTooltipText(availableFrom);
+}
+
 function TooltipText({ children }: { children: React.ReactNode }) {
   return (
     <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
       {children}
-    </span>
-  );
-}
-
-interface ReinviteButtonProps {
-  pilgrim: Pilgrim;
-  isReinviting: boolean;
-  isWindowOpen: boolean;
-  reinviteAvailableFrom: string | null;
-  onReinvite: () => void;
-}
-
-function ReinviteButton({
-  pilgrim,
-  isReinviting,
-  isWindowOpen,
-  reinviteAvailableFrom,
-  onReinvite,
-}: ReinviteButtonProps) {
-  const hasAuthAccount = Boolean(pilgrim?.auth_user_id);
-  const hasEmail = Boolean(pilgrim?.email);
-  const disabled = isReinviting || !hasEmail || !hasAuthAccount || !isWindowOpen;
-  const showTooltip = !hasAuthAccount || !isWindowOpen;
-
-  return (
-    <span className="group relative inline-block">
-      <button
-        type="button"
-        onClick={onReinvite}
-        disabled={disabled}
-        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
-      </button>
-      {showTooltip && (
-        <TooltipText>
-          {getReinviteTooltipText({ hasAuthAccount, availableFrom: reinviteAvailableFrom })}
-        </TooltipText>
-      )}
     </span>
   );
 }
@@ -2286,14 +2237,11 @@ function BeheerSection({
   saving,
   isResettingPassword,
   resetPasswordMessage,
-  isReinviting,
-  reinviteMessage,
   reinviteAvailableFrom,
   isWindowOpen,
   dependentInfo,
   makeIndependentMessage,
   onResetPassword,
-  onReinvite,
   onStatusToggle,
   onDeleteClick,
   onMakeIndependent,
@@ -2304,7 +2252,6 @@ function BeheerSection({
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title="Beheer" className="mb-4" />
       <ActionMessageBanner message={resetPasswordMessage} />
-      <ActionMessageBanner message={reinviteMessage} />
       <ActionMessageBanner message={makeIndependentMessage} />
       <div className="flex flex-wrap gap-3">
         <button
@@ -2316,12 +2263,10 @@ function BeheerSection({
         >
           {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
         </button>
-        <ReinviteButton
-          pilgrim={pilgrim}
-          isReinviting={isReinviting}
-          isWindowOpen={isWindowOpen}
-          reinviteAvailableFrom={reinviteAvailableFrom}
-          onReinvite={onReinvite}
+        <AccountActivationResendButton
+          userId={pilgrimUser?.id ?? null}
+          organizationId={pilgrim.organization_id}
+          disabledReason={resendDisabledReason(isWindowOpen, reinviteAvailableFrom)}
         />
         <StatusToggleButton
           pilgrimUser={pilgrimUser}
@@ -2542,10 +2487,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     type: 'success' | 'error';
     message: string;
   } | null>(null);
-  const [reinviteMessage, setReinviteMessage] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
   const [passportUpdateMessage, setPassportUpdateMessage] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -2607,7 +2548,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const updateNoteMutation = useUpdatePilgrimNote();
   const deleteNoteMutation = useDeletePilgrimNote();
   const updateUserStatusMutation = useUpdatePilgrimUserStatus();
-  const reinviteMutation = useReinvitePilgrim();
   const resendPassportUpdateLinkMutation = useResendPassportUpdateLink();
   const resetPasswordMutation = useResetPilgrimPassword();
   const overwriteDocumentMutation = useOverwritePilgrimDocument();
@@ -2631,7 +2571,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const uploadingPhoto = photoUploadMutation.isPending;
   const uploadingDocument = documentUploadMutation.isPending;
   const isResettingPassword = resetPasswordMutation.isPending;
-  const isReinviting = reinviteMutation.isPending;
   const isResendingPassportLink = resendPassportUpdateLinkMutation.isPending;
 
   useDashboardGuard();
@@ -2849,26 +2788,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       }
     } catch {
       setResetPasswordMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
-    }
-  };
-
-  const handleReinvite = async () => {
-    if (!pilgrimId) {
-      return;
-    }
-
-    setReinviteMessage(null);
-
-    try {
-      const result = await reinviteMutation.mutateAsync(pilgrimId);
-
-      if (result.success) {
-        setReinviteMessage({ type: 'success', message: result.message });
-      } else {
-        setReinviteMessage({ type: 'error', message: result.message });
-      }
-    } catch {
-      setReinviteMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
     }
   };
 
@@ -3271,14 +3190,11 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
             saving={saving}
             isResettingPassword={isResettingPassword}
             resetPasswordMessage={resetPasswordMessage}
-            isReinviting={isReinviting}
-            reinviteMessage={reinviteMessage}
             reinviteAvailableFrom={reinviteAvailableFrom}
             isWindowOpen={isWindowOpen}
             dependentInfo={dependentInfo}
             makeIndependentMessage={makeIndependentFlow.message}
             onResetPassword={() => void handleResetPassword()}
-            onReinvite={() => void handleReinvite()}
             onStatusToggle={() => void handleStatusToggle()}
             onDeleteClick={handleDeleteClick}
             onMakeIndependent={makeIndependentFlow.onOpen}

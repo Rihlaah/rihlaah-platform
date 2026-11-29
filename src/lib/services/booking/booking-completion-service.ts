@@ -804,6 +804,7 @@ async function processSinglePilgrimActivation(
 
   const emailTask = isActive
     ? sendActivationEmail({
+        userId: userRecord.id,
         email,
         firstName: input.pilgrim.first_name,
         tripName: input.tripName,

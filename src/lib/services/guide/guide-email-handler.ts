@@ -1,10 +1,12 @@
 import { sendBrandedGuideActivationEmail, sendBrandedGuideAddedEmail } from '@/lib/email';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { issueActivationLinkForAuthUser } from '@/lib/services/auth/account-activation-service';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface GuideEmailInput {
   organizationId: string;
+  authUserId: string;
   email: string;
   firstName: string;
   shouldSendActivation: boolean;
@@ -20,36 +22,50 @@ async function fetchOrganizationName(organizationId: string): Promise<string> {
   return data?.company_name ?? 'de organization';
 }
 
-async function generateActivationLink(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const redirectTo = `${siteUrl}/reset-password`;
+// Card #618: an /activeren token link (14 days, single use), no longer a
+// Supabase recovery link. 'already_activated' means the guide can sign in
+// already, so they get the guide-added mail instead.
+type GuideActivationLink = string | 'already_activated' | null;
 
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo },
-  });
-
-  if (error || !data?.properties?.action_link) {
+async function generateActivationLink(
+  authUserId: string,
+  organizationId: string,
+): Promise<GuideActivationLink> {
+  try {
+    const result = await issueActivationLinkForAuthUser(authUserId, organizationId);
+    if (result.kind === 'issued') {
+      return result.link;
+    }
+    return result.kind === 'already_activated' ? 'already_activated' : null;
+  } catch (error) {
+    console.error('[guide-email] activation link failed:', error);
     return null;
   }
-
-  return data.properties.action_link;
 }
 
 export async function sendGuideEmail(input: GuideEmailInput): Promise<string> {
   const { branding } = await getOrganizationBranding(input.organizationId);
 
   if (input.shouldSendActivation) {
-    return sendActivationEmail({
-      email: input.email,
-      firstName: input.firstName,
-      branding,
-      organizationId: input.organizationId,
-    });
+    const activationLink = await generateActivationLink(input.authUserId, input.organizationId);
+    if (activationLink !== 'already_activated') {
+      return sendActivationEmail({
+        email: input.email,
+        firstName: input.firstName,
+        branding,
+        organizationId: input.organizationId,
+        activationLink,
+      });
+    }
   }
 
+  return sendGuideAddedEmail(input, branding);
+}
+
+async function sendGuideAddedEmail(
+  input: GuideEmailInput,
+  branding: SendActivationEmailParams['branding'],
+): Promise<string> {
   const orgName = await fetchOrganizationName(input.organizationId);
   const result = await sendBrandedGuideAddedEmail({
     to: input.email,
@@ -75,6 +91,7 @@ interface SendActivationEmailParams {
   firstName: string;
   branding: Parameters<typeof sendBrandedGuideActivationEmail>[0]['branding'];
   organizationId: string;
+  activationLink: string | null;
 }
 
 async function sendActivationEmail({
@@ -82,9 +99,8 @@ async function sendActivationEmail({
   firstName,
   branding,
   organizationId,
+  activationLink,
 }: SendActivationEmailParams): Promise<string> {
-  const activationLink = await generateActivationLink(email);
-
   if (!activationLink) {
     void sendAlert({
       severity: 'P3',

@@ -42,6 +42,10 @@ const PUBLIC_PATHS = [
   '/forgot-password',
   '/reset-password',
   '/reset-app',
+  // Card #618: the activation page and the app-link files (iOS/Android fetch
+  // them without a session; a redirect to /login breaks the association).
+  '/activeren',
+  '/.well-known',
 ];
 
 // Card #281: where an admin starts/ends its org grant (picker + its API).
