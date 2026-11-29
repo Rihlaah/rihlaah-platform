@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildActivationAppLink, isMobileUserAgent } from '@/lib/activation/activation-app-link';
+import {
+  buildActivationAppLink,
+  buildAppLoginLink,
+  isMobileUserAgent,
+} from '@/lib/activation/activation-app-link';
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
 
@@ -37,5 +41,15 @@ describe('isMobileUserAgent', () => {
     '',
   ])('rejects a desktop browser: %s', (userAgent) => {
     expect(isMobileUserAgent(userAgent)).toBe(false);
+  });
+});
+
+describe('buildAppLoginLink', () => {
+  it.each([
+    ['app.rihlaah.com', 'com.rihlaah.app'],
+    ['staging.app.rihlaah.com', 'com.rihlaah.app.staging'],
+    ['localhost:3000', 'com.rihlaah.app.dev'],
+  ])('opens the login screen for host %s', (host, scheme) => {
+    expect(buildAppLoginLink(host)).toBe(`${scheme}://login`);
   });
 });

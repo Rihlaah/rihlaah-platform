@@ -44,7 +44,19 @@ describe('activation api client', () => {
     expect(init.method).toBe('POST');
     expect((init.headers as Record<string, string>).apikey).toBe('anon-key');
     expect(body).toEqual({ token: 'raw-token' });
-    expect(result).toEqual({ ok: true, data: { status: 'valid', displayName: 'Fatima' } });
+    expect(result).toEqual({
+      ok: true,
+      data: { status: 'valid', displayName: 'Fatima', appOnly: null },
+    });
+  });
+
+  it('reads app_only when the backend reports it', async () => {
+    fetchMock.mockReturnValue(answer(HTTP_OK, { status: 'valid', app_only: true }));
+
+    expect(await validateActivationToken('raw-token')).toEqual({
+      ok: true,
+      data: { status: 'valid', displayName: null, appOnly: true },
+    });
   });
 
   it('reads token_not_usable with its status from a 410', async () => {

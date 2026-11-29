@@ -32,6 +32,8 @@ export type ActivationApiResult<T> =
 export interface TokenValidation {
   status: ActivationTokenStatus;
   displayName: string | null;
+  /** true: pilgrim/guide only (no web access). null: older backend, unknown. */
+  appOnly: boolean | null;
 }
 
 export interface OrganizerResendInput {
@@ -135,6 +137,7 @@ export function validateActivationToken(
     readData: (body) => ({
       status: toTokenStatus(body.status) ?? 'invalid',
       displayName: typeof body.display_name === 'string' ? body.display_name : null,
+      appOnly: typeof body.app_only === 'boolean' ? body.app_only : null,
     }),
   });
 }

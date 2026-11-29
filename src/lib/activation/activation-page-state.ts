@@ -8,11 +8,11 @@ import type { ActivationApiResult, ActivationTokenStatus, TokenValidation } from
 
 export type ActivationPageState =
   | { kind: 'loading' }
-  | { kind: 'valid'; displayName: string | null }
-  | { kind: 'success'; email: string | null }
+  | { kind: 'valid'; displayName: string | null; appOnly: boolean | null }
+  | { kind: 'success'; email: string | null; appOnly: boolean | null }
   | { kind: 'expired'; reason: 'expired' | 'revoked' }
   | { kind: 'resent' }
-  | { kind: 'used' }
+  | { kind: 'used'; appOnly: boolean | null }
   | { kind: 'invalid' }
   // validate-activation-token itself failed (rate limit, network, 500).
   | { kind: 'unavailable'; message: string };
@@ -35,15 +35,16 @@ export function readTokenFromSearch(search: string): string | null {
 export function stateForTokenStatus(
   status: ActivationTokenStatus | undefined,
   displayName: string | null = null,
+  appOnly: boolean | null = null,
 ): ActivationPageState {
   if (status === 'valid') {
-    return { kind: 'valid', displayName };
+    return { kind: 'valid', displayName, appOnly };
   }
   if (status === 'expired' || status === 'revoked') {
     return { kind: 'expired', reason: status };
   }
   if (status === 'used') {
-    return { kind: 'used' };
+    return { kind: 'used', appOnly };
   }
   return { kind: 'invalid' };
 }
@@ -52,7 +53,7 @@ export function stateFromValidation(
   result: ActivationApiResult<TokenValidation>,
 ): ActivationPageState {
   if (result.ok) {
-    return stateForTokenStatus(result.data.status, result.data.displayName);
+    return stateForTokenStatus(result.data.status, result.data.displayName, result.data.appOnly);
   }
   if (result.errorCode === 'invalid_request') {
     return { kind: 'invalid' };
@@ -60,15 +61,28 @@ export function stateFromValidation(
   return { kind: 'unavailable', message: activationErrorMessage(result.errorCode) };
 }
 
+// app_only is only learned while validating, so it travels with the state.
+function appOnlyOf(state: ActivationPageState): boolean | null {
+  return state.kind === 'valid' || state.kind === 'used' || state.kind === 'success'
+    ? state.appOnly
+    : null;
+}
+
 export function transitionAfterActivation(
   current: ActivationPageState,
   result: ActivationApiResult<{ email: string | null }>,
 ): ActivationTransition {
   if (result.ok) {
-    return { state: { kind: 'success', email: result.data.email }, error: null };
+    return {
+      state: { kind: 'success', email: result.data.email, appOnly: appOnlyOf(current) },
+      error: null,
+    };
   }
   if (result.errorCode === 'token_not_usable') {
-    return { state: stateForTokenStatus(result.tokenStatus), error: null };
+    return {
+      state: stateForTokenStatus(result.tokenStatus, null, appOnlyOf(current)),
+      error: null,
+    };
   }
   // weak_password, rate_limited, internal_error...: the token is still usable,
   // so the form stays and says what went wrong.
@@ -83,7 +97,7 @@ export function transitionAfterResend(
     return { state: { kind: 'resent' }, error: null };
   }
   if (result.errorCode === 'already_activated') {
-    return { state: { kind: 'used' }, error: null };
+    return { state: { kind: 'used', appOnly: null }, error: null };
   }
   if (result.errorCode === 'invalid_token') {
     return { state: { kind: 'invalid' }, error: null };

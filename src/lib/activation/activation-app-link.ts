@@ -22,6 +22,11 @@ export function buildActivationAppLink(host: string, rawToken: string): string {
   return `${scheme}://activate?token=${encodeURIComponent(rawToken)}`;
 }
 
+/** Opens the app on its login screen (after activation, app-only users). */
+export function buildAppLoginLink(host: string): string {
+  return `${APP_SCHEME_BY_ENVIRONMENT[appLinkEnvironmentForHost(host)]}://login`;
+}
+
 export function isMobileUserAgent(userAgent: string): boolean {
   return MOBILE_USER_AGENT_PATTERN.test(userAgent);
 }
