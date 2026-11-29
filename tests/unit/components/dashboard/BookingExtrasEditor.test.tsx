@@ -75,9 +75,12 @@ describe('BookingExtrasEditor', () => {
   it('opens in a read-only summary without steppers', () => {
     renderEditor('2999-01-01');
 
-    expect(screen.getByTestId('extra-summary-dinner')).toHaveTextContent(
-      'Diner (2/2): Aisha Jansen ×2',
-    );
+    expect(screen.getByRole('columnheader', { name: 'Extra' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Aantal' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Pelgrim' })).toBeInTheDocument();
+    const dataRow = screen.getByRole('cell', { name: 'Aisha Jansen' }).closest('tr');
+    expect(dataRow).toHaveTextContent('Diner');
+    expect(dataRow).toHaveTextContent('2');
     expect(screen.queryByRole('button', { name: /Meer:/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Opslaan' })).toBeNull();
   });
@@ -90,7 +93,7 @@ describe('BookingExtrasEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Annuleren' }));
 
     expect(screen.queryByRole('button', { name: /Meer:/ })).toBeNull();
-    expect(screen.getByTestId('extra-summary-dinner')).toHaveTextContent('Diner (2/2)');
+    expect(screen.getByRole('cell', { name: 'Aisha Jansen' })).toBeInTheDocument();
   });
 
   it('shows the Dutch message when the backend rejects the save', async () => {

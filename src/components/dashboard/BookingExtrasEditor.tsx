@@ -5,7 +5,12 @@ import { useEffect, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 
 import { remainingToAssign } from '@/lib/booking-extras/extras-assignment';
+import {
+  buildExtrasSummaryRows,
+  type ExtrasSummaryRow,
+} from '@/lib/booking-extras/extras-summary-rows';
 import { isExtrasEditLocked } from '@/lib/booking-extras/organizer-extras-edit';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SectionTitle from '@/components/layout/SectionTitle';
 import EditButton from '@/components/ui/EditButton';
 import { useBookingExtrasEditing } from '@/hooks/useBookingExtrasEditing';
@@ -172,18 +177,19 @@ function EditorMessages({ errorMessage, savedMessage }: EditorMessagesProps) {
   );
 }
 
-function describeAssignedPilgrims(
-  extra: BookingExtrasAssignmentRow,
-  pilgrims: BookingExtrasPilgrim[],
-): string {
-  return extra.assignments
-    .filter((entry) => entry.quantity > 0)
-    .map((entry) => {
-      const name = pilgrims.find((pilgrim) => pilgrim.id === entry.booking_pilgrim_id)?.name;
-      return entry.quantity > 1 ? `${name ?? 'Onbekend'} ×${entry.quantity}` : (name ?? 'Onbekend');
-    })
-    .join(', ');
-}
+const SUMMARY_COLUMNS: Column<ExtrasSummaryRow>[] = [
+  { header: 'Extra', accessor: 'extraName', className: 'text-left' },
+  { header: 'Aantal', render: (row) => <span>{row.quantity}</span> },
+  {
+    header: 'Pelgrim',
+    className: 'text-left',
+    render: (row) => (
+      <span className={row.isUnassigned ? 'font-medium text-amber-700' : undefined}>
+        {row.pilgrimName}
+      </span>
+    ),
+  },
+];
 
 interface ExtrasSummaryProps {
   extras: BookingExtrasAssignmentRow[];
@@ -192,23 +198,15 @@ interface ExtrasSummaryProps {
 
 function ExtrasSummary({ extras, pilgrims }: ExtrasSummaryProps) {
   return (
-    <ul className="space-y-2 text-gray-700" data-testid="extras-summary">
-      {extras.map((extra) => {
-        const assigned = extra.assignments.reduce((total, entry) => total + entry.quantity, 0);
-        const unassigned = extra.booked_quantity - assigned;
-        return (
-          <li key={extra.extra_code} data-testid={`extra-summary-${extra.extra_code}`}>
-            <span className="font-semibold text-gray-900">
-              {extra.extra_name} ({assigned}/{extra.booked_quantity})
-            </span>
-            {assigned > 0 && `: ${describeAssignedPilgrims(extra, pilgrims)}`}
-            {unassigned > 0 && (
-              <span className="ml-2 text-amber-700">{unassigned} nog toe te wijzen</span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <div data-testid="extras-summary">
+      <DashboardTable
+        columns={SUMMARY_COLUMNS}
+        data={buildExtrasSummaryRows(extras, pilgrims)}
+        getRowId={(row) => row.key}
+        showActionColumn={false}
+        scrollRegionLabel="Extra’s per pelgrim"
+      />
+    </div>
   );
 }
 
@@ -244,7 +242,7 @@ interface ExtrasHeaderProps {
 function ExtrasHeader({ canEdit, onEdit }: ExtrasHeaderProps) {
   return (
     <div className="mb-4 flex items-center gap-2 [&>h2]:mb-0">
-      <SectionTitle title="Extra’s per pelgrim" />
+      <SectionTitle title="Extra’s per pelgrim" className="mb-0" />
       {canEdit && <EditButton onClick={onEdit} />}
     </div>
   );
