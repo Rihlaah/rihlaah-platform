@@ -102,9 +102,15 @@ function makeUsersChain() {
   return { select: () => ({ eq: () => node }) };
 }
 
-const generateLinkMock = vi.fn(async () => ({
-  data: { properties: { action_link: 'https://app.rihlaah.com/activate?token=xyz' } },
-  error: null,
+const ACTIVATION_LINK = 'https://app.rihlaah.com/activeren?token=xyz';
+const issueActivationLinkMock = vi.fn(async (_userId: string) => ({
+  kind: 'issued' as const,
+  link: ACTIVATION_LINK,
+  expiresAt: '2026-12-10T00:00:00Z',
+}));
+
+vi.mock('@/lib/services/auth/account-activation-service', () => ({
+  issueActivationLink: (userId: string) => issueActivationLinkMock(userId),
 }));
 const rpcMock = vi.fn(async () => ({ data: null, error: null }));
 
@@ -129,7 +135,6 @@ vi.mock('@/lib/supabase/admin', () => ({
       throw new Error(`Unexpected table: ${table}`);
     },
     rpc: rpcMock,
-    auth: { admin: { generateLink: generateLinkMock } },
   })),
 }));
 
@@ -294,6 +299,8 @@ describe('addPilgrimToTrip', () => {
     expect(call.tripStartDate).toBe('12 maart 2026');
     expect(call.tripEndDate).toBe('22 maart 2026');
     expect(call.isOrganizer).toBe(false);
+    expect(call.activationLink).toBe(ACTIVATION_LINK);
+    expect(issueActivationLinkMock).toHaveBeenCalledWith('user-1');
   });
 
   it('skips the activation email (non-critical) when the user never went active', async () => {

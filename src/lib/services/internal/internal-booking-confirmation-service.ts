@@ -13,6 +13,11 @@ import {
 } from '@/lib/utils/office-payment-deposit';
 
 import {
+  type AttachmentResolution,
+  reportAttachmentFailure,
+  resolveBookingConfirmationAttachment,
+} from './booking-confirmation-attachment';
+import {
   InternalEmailError,
   InternalNotFoundError,
   InternalValidationError,
@@ -454,9 +459,36 @@ async function prepareConfirmationData(input: BookingConfirmationInput) {
   return { booking, trip, pilgrims, mainBooker, branding, personTypes };
 }
 
+// -----------------------------------------------------------
+// Attachment (card #630)
+// -----------------------------------------------------------
+
+type ConfirmationEmailParams = Parameters<typeof sendBrandedBookingConfirmation>[0];
+
+async function sendWithAttachment(
+  input: BookingConfirmationInput,
+  attachmentPending: Promise<AttachmentResolution>,
+  email: ConfirmationEmailParams,
+) {
+  const attachment = await attachmentPending;
+  const emailResult = await sendBrandedBookingConfirmation({
+    ...email,
+    attachments: attachment.status === 'attached' ? [attachment.attachment] : undefined,
+  });
+  // After the send, so a slow alert never delays the email.
+  await reportAttachmentFailure({
+    resolution: attachment,
+    bookingId: input.bookingId,
+    organizationId: input.organizationId,
+  });
+  return emailResult;
+}
+
 export async function sendBookingConfirmation(
   input: BookingConfirmationInput,
 ): Promise<BookingConfirmationResult> {
+  // Started first so the download overlaps the booking queries.
+  const attachmentPending = resolveBookingConfirmationAttachment(input.organizationId);
   const { booking, trip, pilgrims, mainBooker, branding, personTypes } =
     await prepareConfirmationData(input);
 
@@ -482,7 +514,7 @@ export async function sendBookingConfirmation(
     isCashPayment: paymentInfo.isCashPayment,
   });
 
-  const emailResult = await sendBrandedBookingConfirmation({
+  const emailResult = await sendWithAttachment(input, attachmentPending, {
     to: mainBooker.email!,
     customerName: buildCustomerName(mainBooker),
     bookingNumber: booking.booking_number,

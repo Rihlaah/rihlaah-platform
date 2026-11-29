@@ -14,7 +14,7 @@ interface TripRecord {
 }
 
 interface GroupTripRow {
-  trip: TripRecord | null;
+  group: { trip: TripRecord | null } | null;
 }
 
 interface ExistingGuideRow {
@@ -116,18 +116,21 @@ async function fetchDirectTripsByGuideId(guideId: string): Promise<TripRecord[]>
   return data ?? [];
 }
 
+// Card #610: the guide's groups come from group_guides.
 async function fetchGroupTripsByGuideId(guideId: string): Promise<TripRecord[]> {
   const { data, error } = await supabase
-    .from('groups')
+    .from('group_guides')
     .select(
       `
-      trip:trips!inner(
-        id,
-        trip_name,
-        start_date,
-        end_date,
-        status,
-        trip_code
+      group:groups!inner(
+        trip:trips!inner(
+          id,
+          trip_name,
+          start_date,
+          end_date,
+          status,
+          trip_code
+        )
       )
     `,
     )
@@ -138,7 +141,7 @@ async function fetchGroupTripsByGuideId(guideId: string): Promise<TripRecord[]> 
   }
 
   return (data as unknown as GroupTripRow[])
-    .map((row) => row.trip)
+    .map((row) => row.group?.trip ?? null)
     .filter((trip): trip is TripRecord => trip !== null);
 }
 

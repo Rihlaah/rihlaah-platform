@@ -46,6 +46,7 @@ export const queryKeys = {
     schedule: (tripId: string) => ['trips', 'detail', tripId, 'schedule'] as const,
     occupancy: (tripId: string) => ['trips', 'detail', tripId, 'occupancy'] as const,
     medicalNeeds: (tripId: string) => ['trips', 'detail', tripId, 'medical-needs'] as const,
+    extras: (tripId: string) => ['trips', 'detail', tripId, 'extras'] as const,
   },
 
   groups: {
@@ -90,6 +91,7 @@ export const queryKeys = {
     notes: (bookingId: string) => ['bookings', 'detail', bookingId, 'notes'] as const,
     invoices: (bookingId: string) => ['bookings', 'detail', bookingId, 'invoices'] as const,
     payments: (bookingId: string) => ['bookings', 'detail', bookingId, 'payments'] as const,
+    extras: (bookingId: string) => ['bookings', 'detail', bookingId, 'extras'] as const,
   },
 
   organizations: {

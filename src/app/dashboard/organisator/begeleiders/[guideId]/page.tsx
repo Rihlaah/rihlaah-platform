@@ -21,6 +21,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -1362,9 +1363,10 @@ function BeheerSection({
           >
             Wachtwoord resetten
           </button>
-          <button className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500">
-            Opnieuw uitnodigen
-          </button>
+          <AccountActivationResendButton
+            userId={guideUser?.id ?? null}
+            organizationId={guide.organization_id}
+          />
           <button
             onClick={onToggleStatus}
             disabled={saving}

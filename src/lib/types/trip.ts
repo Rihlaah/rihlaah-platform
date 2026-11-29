@@ -189,16 +189,19 @@ export interface AccommodationWithRooms extends TripAccommodation {
   room_assignments?: RoomAssignment[];
 }
 
+/** A guide linked to a group through group_guides (card #610). */
+export type GroupGuide = Pick<Guide, 'id' | 'first_name' | 'last_name'>;
+
 export interface Group {
   id: string;
   trip_id: string;
   group_name: string;
-  guide_id?: string | null;
   max_pilgrims: number;
   created_at: string;
   updated_at: string;
 
-  guide?: Guide;
+  /** Every guide of the group (zero or more), sorted by name. */
+  guides?: GroupGuide[];
   pilgrims?: Pilgrim[];
   pilgrim_count?: number;
 }

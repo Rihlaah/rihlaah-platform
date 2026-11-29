@@ -69,8 +69,14 @@ function trip(id: string, leadGuideId: string | null): Row {
   };
 }
 
+// Card #610: a group's guides are its group_guides rows (embedded by the checker).
 function group1(tripId: string, guideId: string | null): Row {
-  return { id: `group-${tripId}`, group_name: 'Groep 1', guide_id: guideId, trip_id: tripId };
+  return {
+    id: `group-${tripId}`,
+    group_name: 'Groep 1',
+    trip_id: tripId,
+    group_guides: guideId ? [{ guide_id: guideId }] : [],
+  };
 }
 
 function alertedTripIds(): unknown[] {

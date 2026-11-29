@@ -55,6 +55,15 @@ function formatIsoToDisplay(isoValue: string): string {
   return isoValue;
 }
 
+/** Turns typed digits into `dd-mm-jjjj`, so the numeric mobile keypad needs no dash key. */
+export function autoFormatDisplayDate(rawValue: string): string {
+  const digits = rawValue.replace(/\D/g, '').slice(0, 8);
+  const day = digits.slice(0, 2);
+  const month = digits.slice(2, 4);
+  const year = digits.slice(4);
+  return [day, month, year].filter(Boolean).join('-');
+}
+
 function parseDisplayToIso(displayValue: string): string | null {
   if (/^\d{2}-\d{2}-\d{4}$/.test(displayValue)) {
     const [day, month, year] = displayValue.split('-');
@@ -75,8 +84,9 @@ export function DateField({ label, value, onChange, settings, required }: DateFi
   const displayValue = formatIsoToDisplay(value);
 
   function handleMobileChange(rawValue: string) {
-    const isoValue = parseDisplayToIso(rawValue);
-    onChange(isoValue ?? rawValue);
+    const formattedValue = autoFormatDisplayDate(rawValue);
+    const isoValue = parseDisplayToIso(formattedValue);
+    onChange(isoValue ?? formattedValue);
   }
 
   return (

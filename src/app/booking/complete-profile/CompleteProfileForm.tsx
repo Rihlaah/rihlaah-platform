@@ -11,8 +11,15 @@ import { ErrorToast } from '@/components/ui/ErrorToast';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
+import ExtrasAssignmentSection from './ExtrasAssignmentSection';
+import { useExtrasAssignment } from './useExtrasAssignment';
 
 import type { BookingPilgrim, PilgrimFormData, Settings } from './CompleteProfilePilgrimCard';
+import type { ExtrasAssignmentState } from './useExtrasAssignment';
+import type {
+  BookedExtraAssignment,
+  ExtraAssignmentPayload,
+} from '@/lib/booking-extras/extras-assignment';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface RoomSelection {
@@ -57,6 +64,7 @@ interface CompleteProfileFormProps {
   settings: Settings;
   organization: Organization;
   personTypes: PersonTypeConfig[];
+  extras?: BookedExtraAssignment[];
 }
 
 /** A person type with `room_places === 0` (e.g. a baby) shares the main
@@ -160,6 +168,10 @@ function initializePilgrimDocumentData(pilgrim: BookingPilgrim) {
     passportFile: null as File | null,
     passportDocumentUrl: pilgrim.passport_document_url || null,
     passportUploading: false,
+    passportPhotoFile: null as File | null,
+    passportPhotoUrl: pilgrim.passport_photo_url || null,
+    passportPhotoUploading: false,
+    passportPhotoMissing: false,
     diet: '',
     medicalCondition: parseMedicalConditions(pilgrim.medical_conditions),
     wheelchair: pilgrim.wheelchair ?? false,
@@ -517,7 +529,16 @@ interface FormActionsProps {
   isSavingDraft: boolean;
   isAnyUploading: boolean;
   buttonColor: string;
+  incompleteExtraNames: string[];
   onSaveDraft: () => void;
+}
+
+function ExtrasBlockedHint({ extraNames }: { extraNames: string[] }) {
+  return (
+    <p className="mt-8 text-center text-sm text-red-600" role="alert" data-testid="extras-blocked">
+      Wijs eerst alle geboekte stuks toe voordat u de gegevens opslaat: {extraNames.join(', ')}.
+    </p>
+  );
 }
 
 function FormActions({
@@ -525,19 +546,30 @@ function FormActions({
   isSavingDraft,
   isAnyUploading,
   buttonColor,
+  incompleteExtraNames,
   onSaveDraft,
 }: FormActionsProps) {
-  const isDisabled = isSubmitting || isSavingDraft || isAnyUploading;
+  const isBusy = isSubmitting || isSavingDraft || isAnyUploading;
+  const hasIncompleteExtras = incompleteExtraNames.length > 0;
   return (
-    <div className="mt-8 flex flex-row justify-center gap-2 sm:gap-4">
-      <DraftButton
-        isSavingDraft={isSavingDraft}
-        isDisabled={isDisabled}
-        buttonColor={buttonColor}
-        onSaveDraft={onSaveDraft}
-      />
-      <SubmitButton isSubmitting={isSubmitting} isDisabled={isDisabled} buttonColor={buttonColor} />
-    </div>
+    <>
+      {hasIncompleteExtras && <ExtrasBlockedHint extraNames={incompleteExtraNames} />}
+      <div
+        className={`${hasIncompleteExtras ? 'mt-3' : 'mt-8'} flex flex-row justify-center gap-2 sm:gap-4`}
+      >
+        <DraftButton
+          isSavingDraft={isSavingDraft}
+          isDisabled={isBusy}
+          buttonColor={buttonColor}
+          onSaveDraft={onSaveDraft}
+        />
+        <SubmitButton
+          isSubmitting={isSubmitting}
+          isDisabled={isBusy || hasIncompleteExtras}
+          buttonColor={buttonColor}
+        />
+      </div>
+    </>
   );
 }
 
@@ -803,19 +835,55 @@ interface SubmitHandlerInput {
   formData: Record<string, PilgrimFormData>;
   setIsSubmitting: (value: boolean) => void;
   setIsSubmitted: (value: boolean) => void;
+  extrasPayloads: ExtraAssignmentPayload[];
+  hasIncompleteExtras: boolean;
   setFormData: (
     updater: (prev: Record<string, PilgrimFormData>) => Record<string, PilgrimFormData>,
   ) => void;
+  /** Card order, used to name pilgrims in the missing-photo error. */
+  sortedPilgrims: BookingPilgrim[];
+  expandPilgrims: (pilgrimIds: string[]) => void;
 }
 
-async function executeSubmit({
-  booking,
-  token,
-  formData,
-  setIsSubmitting,
-  setIsSubmitted,
-  setFormData,
-}: SubmitHandlerInput): Promise<void> {
+/** Saves the booked-extras assignment first; returns false (values kept) on failure. */
+async function saveExtrasAssignment(token: string, payloads: ExtraAssignmentPayload[]) {
+  if (payloads.length === 0) {
+    return true;
+  }
+  const response = await fetch('/api/booking/extras-assignment', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, extras: payloads }),
+  });
+  if (response.ok) {
+    return true;
+  }
+  const responseData = await response.json().catch(() => ({}));
+  toast.error(responseData.error || GENERIC_SAVE_ERROR, { duration: 5000 });
+  return false;
+}
+
+interface CompletionRefusal {
+  code?: string;
+  error?: string;
+  message?: string;
+  booking_pilgrim_ids?: string[];
+}
+
+function reportCompletionRefusal(deps: SubmitHandlerInput, responseData: CompletionRefusal) {
+  if (responseData.code === 'PASSPORT_PHOTO_MISSING') {
+    const ids = responseData.booking_pilgrim_ids ?? [];
+    reportMissingPhotos(deps, ids.length ? ids : findPilgrimsWithoutPhoto(deps.formData));
+    return;
+  }
+  toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
+    duration: 5000,
+  });
+}
+
+async function executeSubmit(deps: SubmitHandlerInput): Promise<void> {
+  const { booking, token, formData, extrasPayloads, setIsSubmitting, setIsSubmitted, setFormData } =
+    deps;
   const uploadResults = await uploadPassportFilesForPilgrims(
     booking.booking_pilgrims || [],
     formData,
@@ -830,15 +898,17 @@ async function executeSubmit({
     throw new Error('No pilgrims data to submit');
   }
   const cleanedPilgrims = buildCleanedPilgrimsForSubmit(pilgrims, submissionData);
+  if (!(await saveExtrasAssignment(token, extrasPayloads))) {
+    setIsSubmitting(false);
+    return;
+  }
   const { response, responseData } = await postToApi(
     '/api/booking/process-completion',
     token,
     cleanedPilgrims,
   );
   if (!response.ok) {
-    toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
-      duration: 5000,
-    });
+    reportCompletionRefusal(deps, responseData);
     setIsSubmitting(false);
     return;
   }
@@ -953,29 +1023,62 @@ function makeTogglePilgrim(setExpandedPilgrims: SetExpandedPilgrims) {
   };
 }
 
+/** A file picked for the passport copy or the passport photo (card #605) uploads right away. */
+interface BackgroundUpload {
+  endpoint: string;
+  pendingPatch: Partial<PilgrimFormData>;
+  donePatch: (url: string) => Partial<PilgrimFormData>;
+  failedPatch: Partial<PilgrimFormData>;
+}
+
+const BACKGROUND_UPLOADS: Partial<Record<keyof PilgrimFormData, BackgroundUpload>> = {
+  passportFile: {
+    endpoint: '/api/booking/upload-draft',
+    pendingPatch: { passportUploading: true, passportDocumentUrl: null },
+    donePatch: (url) => ({
+      passportDocumentUrl: url,
+      passportFile: null,
+      passportUploading: false,
+    }),
+    failedPatch: { passportFile: null, passportUploading: false },
+  },
+  passportPhotoFile: {
+    endpoint: '/api/booking/upload-photo',
+    pendingPatch: { passportPhotoUploading: true },
+    donePatch: (url) => ({
+      passportPhotoUrl: url,
+      passportPhotoFile: null,
+      passportPhotoUploading: false,
+      passportPhotoMissing: false,
+    }),
+    failedPatch: { passportPhotoFile: null, passportPhotoUploading: false },
+  },
+};
+
+function backgroundUploadFor(
+  field: keyof PilgrimFormData,
+  value: PilgrimFormData[keyof PilgrimFormData],
+): BackgroundUpload | null {
+  return value instanceof File ? (BACKGROUND_UPLOADS[field] ?? null) : null;
+}
+
 function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, token: string) {
   return (
     pilgrimId: string,
     field: keyof PilgrimFormData,
     value: PilgrimFormData[keyof PilgrimFormData],
   ) => {
-    const isPassportFileSelection = field === 'passportFile' && value && value instanceof File;
+    const upload = backgroundUploadFor(field, value);
     setFormData((prev) => {
-      const previousPilgrim = prev[pilgrimId];
       const nextPilgrim: PilgrimFormData = {
-        ...previousPilgrim,
+        ...prev[pilgrimId],
         [field]: value,
-        ...(isPassportFileSelection ? { passportUploading: true, passportDocumentUrl: null } : {}),
+        ...(upload?.pendingPatch ?? {}),
       };
       return { ...prev, [pilgrimId]: nextPilgrim };
     });
-    if (isPassportFileSelection) {
-      void uploadPassportInBackground({
-        pilgrimId,
-        file: value as File,
-        token,
-        setFormData,
-      });
+    if (upload) {
+      void uploadInBackground({ pilgrimId, file: value as File, token, setFormData, upload });
     }
   };
 }
@@ -1002,14 +1105,15 @@ function applyUploadResultToPilgrim(
   });
 }
 
-async function uploadPassportInBackground(input: {
+async function uploadInBackground(input: {
   pilgrimId: string;
   file: File;
   token: string;
   setFormData: SetPilgrimFormData;
+  upload: BackgroundUpload;
 }): Promise<void> {
   try {
-    const res = await fetch('/api/booking/upload-draft', {
+    const res = await fetch(input.upload.endpoint, {
       method: 'POST',
       body: buildUploadFormData(input.token, input.pilgrimId, input.file),
     });
@@ -1017,16 +1121,13 @@ async function uploadPassportInBackground(input: {
     if (!res.ok) {
       throw new Error(data.error || 'Upload mislukt');
     }
-    applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, {
-      passportDocumentUrl: data.url,
-      passportFile: null,
-      passportUploading: false,
-    });
+    applyUploadResultToPilgrim(
+      input.setFormData,
+      input.pilgrimId,
+      input.upload.donePatch(data.url),
+    );
   } catch (error) {
-    applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, {
-      passportFile: null,
-      passportUploading: false,
-    });
+    applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, input.upload.failedPatch);
     toast.error(error instanceof Error ? error.message : 'Upload mislukt. Probeer het opnieuw.', {
       duration: 5000,
     });
@@ -1041,17 +1142,65 @@ function deriveInitialExpandedPilgrims(
   return sorted.length > 0 ? new Set([sorted[0].id]) : new Set();
 }
 
-function useCompleteProfileForm(
-  booking: Booking,
-  token: string,
-  personTypes: PersonTypeConfig[],
-): UseCompleteProfileFormResult {
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSavingDraft, setIsSavingDraft] = useState(false);
+interface CompleteProfileFormInputs {
+  booking: Booking;
+  token: string;
+  personTypes: PersonTypeConfig[];
+  extrasState: ExtrasAssignmentState;
+}
+
+type SubmitBaseDeps = Omit<SubmitHandlerInput, 'extrasPayloads' | 'hasIncompleteExtras'>;
+
+function makeExpandPilgrims(setExpandedPilgrims: SetExpandedPilgrims) {
+  return (pilgrimIds: string[]) => setExpandedPilgrims((prev) => new Set([...prev, ...pilgrimIds]));
+}
+
+function useSubmitCallback(base: SubmitBaseDeps, extrasState: ExtrasAssignmentState) {
+  const extrasPayloads = extrasState.payloads;
+  const hasIncompleteExtras = extrasState.incompleteExtras.length > 0;
+  return useCallback(
+    (e: React.FormEvent) => runSubmit(e, { ...base, extrasPayloads, hasIncompleteExtras }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `base` is rebuilt every render; its parts are listed
+    [
+      base.booking,
+      base.token,
+      base.formData,
+      base.sortedPilgrims,
+      extrasPayloads,
+      hasIncompleteExtras,
+    ],
+  );
+}
+
+function usePilgrimExpansion(booking: Booking, personTypes: PersonTypeConfig[]) {
   const [expandedPilgrims, setExpandedPilgrims] = useState(() =>
     deriveInitialExpandedPilgrims(booking, personTypes),
   );
+  const togglePilgrim = useMemo(() => makeTogglePilgrim(setExpandedPilgrims), []);
+  const expandPilgrims = useMemo(() => makeExpandPilgrims(setExpandedPilgrims), []);
+  return { expandedPilgrims, togglePilgrim, expandPilgrims };
+}
+
+function useIsAnyUploading(formData: Record<string, PilgrimFormData>): boolean {
+  return useMemo(
+    () =>
+      Object.values(formData).some(
+        (pilgrim) => pilgrim.passportUploading || pilgrim.passportPhotoUploading,
+      ),
+    [formData],
+  );
+}
+
+function useCompleteProfileForm({
+  booking,
+  token,
+  personTypes,
+  extrasState,
+}: CompleteProfileFormInputs): UseCompleteProfileFormResult {
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const expansion = usePilgrimExpansion(booking, personTypes);
   const [formData, setFormData] = useState(() =>
     buildInitialFormData(booking.booking_pilgrims || [], personTypes),
   );
@@ -1060,16 +1209,12 @@ function useCompleteProfileForm(
     () => sortPilgrims(booking.booking_pilgrims || [], personTypes),
     [booking.booking_pilgrims, personTypes],
   );
-  const isAnyUploading = useMemo(
-    () => Object.values(formData).some((pilgrim) => pilgrim.passportUploading),
-    [formData],
-  );
-  const togglePilgrim = useMemo(() => makeTogglePilgrim(setExpandedPilgrims), []);
+  const isAnyUploading = useIsAnyUploading(formData);
   const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, token), [token]);
-  const handleSubmit = useCallback(
-    (e: React.FormEvent) =>
-      runSubmit(e, { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData }),
-    [booking, token, formData],
+  const submitDeps = { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData };
+  const handleSubmit = useSubmitCallback(
+    { ...submitDeps, sortedPilgrims, expandPilgrims: expansion.expandPilgrims },
+    extrasState,
   );
   const handleSaveDraft = useCallback(
     () => runSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData }),
@@ -1080,12 +1225,12 @@ function useCompleteProfileForm(
     isSubmitting,
     isSavingDraft,
     isAnyUploading,
-    expandedPilgrims,
+    expandedPilgrims: expansion.expandedPilgrims,
     formData,
     showTooltip,
     sortedPilgrims,
     setShowTooltip,
-    togglePilgrim,
+    togglePilgrim: expansion.togglePilgrim,
     updatePilgrimData,
     handleSubmit,
     handleSaveDraft,
@@ -1096,8 +1241,46 @@ function validatePassportUploads(formData: Record<string, PilgrimFormData>): boo
   return Object.values(formData).every((pilgrim) => pilgrim.passportDocumentUrl !== null);
 }
 
+/** Card #605: every pilgrim, children and babies included, needs an uploaded passport photo. */
+export function findPilgrimsWithoutPhoto(formData: Record<string, PilgrimFormData>): string[] {
+  return Object.entries(formData)
+    .filter(([, pilgrim]) => !pilgrim.passportPhotoUrl)
+    .map(([pilgrimId]) => pilgrimId);
+}
+
+function markPhotosMissing(
+  formData: Record<string, PilgrimFormData>,
+  pilgrimIds: string[],
+): Record<string, PilgrimFormData> {
+  const next = { ...formData };
+  for (const pilgrimId of pilgrimIds) {
+    if (next[pilgrimId]) {
+      next[pilgrimId] = { ...next[pilgrimId], passportPhotoMissing: true };
+    }
+  }
+  return next;
+}
+
+export function missingPhotoMessage(names: string[]): string {
+  return `Pasfoto ontbreekt voor: ${names.join(', ')}. Upload een pasfoto voor iedere pelgrim voordat u opslaat.`;
+}
+
+function reportMissingPhotos(deps: SubmitHandlerInput, pilgrimIds: string[]): void {
+  const names = deps.sortedPilgrims
+    .map((pilgrim, index) => ({ pilgrim, index }))
+    .filter(({ pilgrim }) => pilgrimIds.includes(pilgrim.id))
+    .map(({ pilgrim, index }) => resolvePilgrimDisplayName(pilgrim, index, deps.formData));
+  deps.setFormData((prev) => markPhotosMissing(prev, pilgrimIds));
+  deps.expandPilgrims(pilgrimIds);
+  toast.custom(() => <ErrorToast message={missingPhotoMessage(names)} />, { duration: 8000 });
+}
+
 async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<void> {
   e.preventDefault();
+  if (deps.hasIncompleteExtras) {
+    toast.error('Wijs eerst alle geboekte extra’s toe aan reizigers.', { duration: 5000 });
+    return;
+  }
   if (!validatePassportUploads(deps.formData)) {
     toast.custom(
       () => (
@@ -1105,6 +1288,11 @@ async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<
       ),
       { duration: 5000 },
     );
+    return;
+  }
+  const pilgrimsWithoutPhoto = findPilgrimsWithoutPhoto(deps.formData);
+  if (pilgrimsWithoutPhoto.length > 0) {
+    reportMissingPhotos(deps, pilgrimsWithoutPhoto);
     return;
   }
   deps.setIsSubmitting(true);
@@ -1185,7 +1373,8 @@ interface ProfileFormProps {
   isSubmitting: boolean;
   isSavingDraft: boolean;
   isAnyUploading: boolean;
-  roomSection: React.ReactNode;
+  sections: React.ReactNode;
+  incompleteExtraNames: string[];
   personTypes: PersonTypeConfig[];
   onToggle: (pilgrimId: string) => void;
   onUpdate: (
@@ -1266,7 +1455,8 @@ function ProfileForm({
   isSubmitting,
   isSavingDraft,
   isAnyUploading,
-  roomSection,
+  sections,
+  incompleteExtraNames,
   personTypes,
   onToggle,
   onUpdate,
@@ -1292,16 +1482,40 @@ function ProfileForm({
           onUpdate={onUpdate}
           onShowTooltip={onShowTooltip}
         />
-        {roomSection}
+        {sections}
         <FormActions
           isSubmitting={isSubmitting}
           isSavingDraft={isSavingDraft}
           isAnyUploading={isAnyUploading}
           buttonColor={settings.buttonColor}
+          incompleteExtraNames={incompleteExtraNames}
           onSaveDraft={onSaveDraft}
         />
       </form>
     </div>
+  );
+}
+
+const NO_EXTRAS: BookedExtraAssignment[] = [];
+
+function renderExtrasSection(
+  extrasState: ExtrasAssignmentState,
+  formState: UseCompleteProfileFormResult,
+  settings: Settings,
+): React.ReactNode {
+  const pilgrims = formState.sortedPilgrims.map((pilgrim, index) => ({
+    id: pilgrim.id,
+    name: resolvePilgrimDisplayName(pilgrim, index, formState.formData),
+  }));
+  return (
+    <ExtrasAssignmentSection
+      manualExtras={extrasState.manualExtras}
+      automaticExtras={extrasState.automaticExtras}
+      pilgrims={pilgrims}
+      quantities={extrasState.quantities}
+      settings={settings}
+      onChange={extrasState.change}
+    />
   );
 }
 
@@ -1311,8 +1525,10 @@ export default function CompleteProfileForm({
   settings,
   organization,
   personTypes,
+  extras = NO_EXTRAS,
 }: CompleteProfileFormProps) {
-  const formState = useCompleteProfileForm(booking, token, personTypes);
+  const extrasState = useExtrasAssignment(extras, booking.booking_pilgrims?.length ?? 0);
+  const formState = useCompleteProfileForm({ booking, token, personTypes, extrasState });
   const roomSection = useRoomSection({
     booking,
     sortedPilgrims: formState.sortedPilgrims,
@@ -1321,6 +1537,13 @@ export default function CompleteProfileForm({
     personTypes,
     onUpdate: formState.updatePilgrimData,
   });
+
+  const sections = (
+    <>
+      {roomSection}
+      {renderExtrasSection(extrasState, formState, settings)}
+    </>
+  );
 
   if (formState.isSubmitted) {
     return <SuccessView email={organization.email} phone={organization.phone} />;
@@ -1337,7 +1560,8 @@ export default function CompleteProfileForm({
       isSubmitting={formState.isSubmitting}
       isSavingDraft={formState.isSavingDraft}
       isAnyUploading={formState.isAnyUploading}
-      roomSection={roomSection}
+      sections={sections}
+      incompleteExtraNames={extrasState.incompleteExtras.map((extra) => extra.extra_name)}
       personTypes={personTypes}
       onToggle={formState.togglePilgrim}
       onUpdate={formState.updatePilgrimData}
