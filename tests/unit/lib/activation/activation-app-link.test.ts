@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildActivationAppLink, isMobileUserAgent } from '@/lib/activation/activation-app-link';
 
-const TOKEN = 'A'.repeat(43);
+const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
 
 describe('buildActivationAppLink', () => {
   it.each([

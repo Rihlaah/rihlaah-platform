@@ -19,15 +19,18 @@ interface ActivationPasswordFormProps {
 
 function FormHeader({ displayName }: { displayName: string | null }) {
   return (
-    <div className="mb-8">
-      <h2 className="mb-2 text-2xl font-bold text-gray-800">
-        {displayName ? `Welkom, ${displayName}` : 'Account activeren'}
-      </h2>
-      <p className="text-sm text-gray-600">
-        Kies een wachtwoord om je account te activeren. Daarna log je in met je e-mailadres en dit
-        wachtwoord, op het web en in de app.
-      </p>
-    </div>
+    <>
+      <div className="mb-8">
+        <h2 className="mb-2 text-2xl font-bold text-gray-800">
+          {displayName ? `Welkom, ${displayName}` : 'Account activeren'}
+        </h2>
+        <p className="text-sm text-gray-600">
+          Kies een wachtwoord om je account te activeren. Daarna log je in met je e-mailadres en dit
+          wachtwoord, op het web en in de app.
+        </p>
+      </div>
+      <OpenInAppCard />
+    </>
   );
 }
 
@@ -48,7 +51,6 @@ export default function ActivationPasswordForm({
   return (
     <PageShell>
       <FormHeader displayName={displayName} />
-      <OpenInAppCard />
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <ErrorBanner message={error} />
         <label className="block text-sm font-medium text-gray-700" htmlFor="activation-password">
