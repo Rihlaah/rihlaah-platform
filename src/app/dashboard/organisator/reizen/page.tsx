@@ -12,6 +12,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import TripGuidesCell from '@/components/dashboard/TripGuidesCell';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import StandardModal from '@/components/modals/StandardModal';
@@ -255,7 +256,7 @@ export default function ReizenPage() {
     },
     {
       header: 'Begeleiders',
-      render: (trip) => trip.guides_info || '-',
+      render: (trip) => <TripGuidesCell guidesInfo={trip.guides_info} />,
     },
     {
       header: 'Status',
@@ -374,6 +375,7 @@ export default function ReizenPage() {
             <button
               onClick={() => setShowSettingsModal(true)}
               className="p-2 text-yellow-400 transition-colors hover:text-yellow-500"
+              aria-label="Standaard instellingen voor reizen"
             >
               <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

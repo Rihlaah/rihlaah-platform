@@ -9,6 +9,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { centeredPassportPhoto } from '@/lib/passport-photo/centered-passport-photo';
+import {
+  documentTypeLabel,
+  normalizeDocumentType,
+  PILGRIM_DOCUMENT_TYPE_OPTIONS,
+} from '@/lib/passport-photo/document-types';
+import { isPassportPhotoType } from '@/lib/passport-photo/passport-photo-rules';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
@@ -120,6 +127,7 @@ interface BookingRecord {
 interface DocumentRecord {
   id: string;
   document_name: string;
+  document_type?: string | null;
   document_url: string;
   upload_date: string;
 }
@@ -1473,11 +1481,11 @@ function DocumentUploadForm({
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Selecteer type</option>
-            <option value="paspoort">Paspoort</option>
-            <option value="visum">Visum</option>
-            <option value="certificaat">Certificaat</option>
-            <option value="verzekering">Verzekering</option>
-            <option value="overig">Overig</option>
+            {PILGRIM_DOCUMENT_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
         <div>
@@ -1601,6 +1609,12 @@ function DocumentenTable({
               scope="col"
               className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
             >
+              Type
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+            >
               Uploaddatum
             </th>
             <th scope="col" className="relative px-6 py-3"></th>
@@ -1609,7 +1623,7 @@ function DocumentenTable({
         <tbody className="divide-y divide-gray-200 bg-white">
           {documents.length === 0 ? (
             <tr>
-              <td colSpan={3} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
+              <td colSpan={4} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
                 Geen documenten gevonden.
               </td>
             </tr>
@@ -1649,6 +1663,9 @@ function DocumentRow({
   return (
     <tr className="hover:bg-gray-50">
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">{doc.document_name}</td>
+      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+        {documentTypeLabel(doc.document_type)}
+      </td>
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
         {formatDateTime(doc.upload_date)}
       </td>
@@ -2051,6 +2068,20 @@ function NotesSubsection({
       )}
     </div>
   );
+}
+
+type PreparedDocumentFile = { file: File; error: null } | { file: null; error: string };
+
+/** Card #605: a Pasfoto is cropped to its centred 200 x 200 JPEG; other types are checked as before. */
+async function prepareDocumentFileForType(
+  file: File,
+  documentType: string | null | undefined,
+): Promise<PreparedDocumentFile> {
+  if (isPassportPhotoType(normalizeDocumentType(documentType))) {
+    return centeredPassportPhoto(file);
+  }
+  const validationError = validateDocumentFile(file);
+  return validationError ? { file: null, error: validationError } : { file, error: null };
 }
 
 function validateDocumentFile(file: File): string | null {
@@ -2811,8 +2842,8 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = await pickPreparedFile(event.target, setError);
-    if (!file || !pilgrim) {
+    const picked = await pickPreparedFile(event.target, setError);
+    if (!picked || !pilgrim) {
       return;
     }
 
@@ -2824,9 +2855,12 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       return;
     }
 
-    const validationError = validateDocumentFile(file);
-    if (validationError) {
-      setError(validationError);
+    const { file, error: preparationError } = await prepareDocumentFileForType(
+      picked,
+      documentType,
+    );
+    if (!file) {
+      setError(preparationError);
       return;
     }
 
@@ -2868,14 +2902,18 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     documentId: string,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = await pickPreparedFile(event.target, setError);
-    if (!file || !pilgrim) {
+    const picked = await pickPreparedFile(event.target, setError);
+    if (!picked || !pilgrim) {
       return;
     }
 
-    const validationError = validateDocumentFile(file);
-    if (validationError) {
-      setError(validationError);
+    const existingType = documents.find((doc) => doc.id === documentId)?.document_type;
+    const { file, error: preparationError } = await prepareDocumentFileForType(
+      picked,
+      existingType,
+    );
+    if (!file) {
+      setError(preparationError);
       return;
     }
 

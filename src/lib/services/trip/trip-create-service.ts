@@ -1,10 +1,11 @@
+import { DEFAULT_PAYMENT_REMINDER_DAYS } from '@/lib/helpers/payment-reminder-days';
 import { isTripEndDateInPast } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
-import { TRIP_END_DATE_IN_PAST_MESSAGE } from './trip-refusals';
+import { TRIP_END_DATE_IN_PAST_MESSAGE, TRIP_GUIDE_NOT_FOUND_MESSAGE } from './trip-refusals';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -30,6 +31,7 @@ interface TripDefaultSettings {
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;
+  payment_reminder_days_before_departure: number;
 }
 
 const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
@@ -39,6 +41,7 @@ const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
   show_schedule_days_before_departure: 7,
   send_survey_days_after_trip: 1,
   auto_deactivate_pilgrims_days_after_trip: 14,
+  payment_reminder_days_before_departure: DEFAULT_PAYMENT_REMINDER_DAYS,
 };
 
 const REISCODE_PREFIX = 'UMR';
@@ -66,6 +69,8 @@ async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDe
       send_survey_days_after_trip: settings.send_survey_days_after_trip,
       auto_deactivate_pilgrims_days_after_trip:
         settings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+      payment_reminder_days_before_departure:
+        settings.payment_reminder_days_before_departure ?? DEFAULT_PAYMENT_REMINDER_DAYS,
     };
   }
 
@@ -88,6 +93,8 @@ async function createDefaultTripSettings(organizationId: string): Promise<TripDe
       send_survey_days_after_trip: DEFAULT_TRIP_SETTINGS.send_survey_days_after_trip,
       auto_deactivate_pilgrims_days_after_trip:
         DEFAULT_TRIP_SETTINGS.auto_deactivate_pilgrims_days_after_trip,
+      payment_reminder_days_before_departure:
+        DEFAULT_TRIP_SETTINGS.payment_reminder_days_before_departure,
     })
     .select()
     .single();
@@ -104,6 +111,8 @@ async function createDefaultTripSettings(organizationId: string): Promise<TripDe
     send_survey_days_after_trip: newSettings.send_survey_days_after_trip,
     auto_deactivate_pilgrims_days_after_trip:
       newSettings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+    payment_reminder_days_before_departure:
+      newSettings.payment_reminder_days_before_departure ?? DEFAULT_PAYMENT_REMINDER_DAYS,
   };
 }
 
@@ -215,13 +224,33 @@ async function insertTripWithCreator(
   }
 }
 
-/** Why this trip may not be created (card #562 past end date, trip limit), or null. */
+/** Card #604: no guide is fine; a chosen guide must belong to the organisation. */
+async function isUnknownLeadGuide(
+  organizationId: string,
+  leadGuideId: string | null | undefined,
+): Promise<boolean> {
+  if (!leadGuideId) {
+    return false;
+  }
+  const { data } = await getSupabaseAdmin()
+    .from('guides')
+    .select('id')
+    .eq('id', leadGuideId)
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  return !data;
+}
+
+/** Why this trip may not be created (card #562 past end date, #604 unknown guide, trip limit), or null. */
 async function findCreateTripRefusal(
   organizationId: string,
   formData: TripFormDataInput,
 ): Promise<CreateTripResult | null> {
   if (isTripEndDateInPast(formData.end_date)) {
     return { validationError: TRIP_END_DATE_IN_PAST_MESSAGE };
+  }
+  if (await isUnknownLeadGuide(organizationId, formData.lead_guide_id)) {
+    return { validationError: TRIP_GUIDE_NOT_FOUND_MESSAGE };
   }
   const limitError = await checkTripLimitForOrganization(organizationId);
   return limitError ? { limitError } : null;

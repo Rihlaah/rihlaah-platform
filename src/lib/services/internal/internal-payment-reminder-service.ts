@@ -1,6 +1,7 @@
 import { sendBrandedPaymentReminder } from '@/lib/email';
 import { resolvePaymentLink } from '@/lib/services/booking/payment-reminder-service';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
+import { isOnlinePaymentAvailable } from '@/lib/services/payment/online-payment-availability';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -9,6 +10,8 @@ import {
   InternalPaymentLinkError,
   InternalValidationError,
 } from './internal-service-errors';
+
+import type { OnlinePaymentOrganization } from '@/lib/services/payment/online-payment-availability';
 
 // -----------------------------------------------------------
 // Types
@@ -56,18 +59,24 @@ function validatePaymentReminderInput(input: PaymentReminderInput): void {
 // Tenant verification
 // -----------------------------------------------------------
 
-interface BookingWithTripStartDate {
+interface ReminderBooking {
   id: string;
+  payment_provider: string | null;
   trip: { start_date: string | null } | null;
+  organization: OnlinePaymentOrganization | null;
 }
 
-async function verifyBookingAndGetTripStartDate(params: {
+const REMINDER_BOOKING_COLUMNS = `id, payment_provider, trip:trips!left(start_date),
+  organization:organizations!inner(payment_processor, stripe_account_id, stripe_charges_enabled,
+    mollie_profile_id, mollie_can_receive_payments, mollie_methods)`;
+
+async function verifyAndFetchReminderBooking(params: {
   bookingId: string;
   organizationId: string;
-}): Promise<string | null> {
+}): Promise<ReminderBooking> {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
-    .select('id, trip:trips!left(start_date)')
+    .select(REMINDER_BOOKING_COLUMNS)
     .eq('id', params.bookingId)
     .eq('organization_id', params.organizationId)
     .single();
@@ -77,7 +86,7 @@ async function verifyBookingAndGetTripStartDate(params: {
     throw new InternalNotFoundError('Booking not found');
   }
 
-  return (data as unknown as BookingWithTripStartDate).trip?.start_date ?? null;
+  return data as unknown as ReminderBooking;
 }
 
 // -----------------------------------------------------------
@@ -111,6 +120,27 @@ async function resolveRequiredPaymentLink(bookingId: string, amount: number): Pr
   return paymentLink;
 }
 
+const CASH_PAYMENT_PROVIDERS = new Set(['cash', 'contant']);
+
+/**
+ * Card #608: a cash (contant) booking, or one whose organization cannot take
+ * an online payment right now, gets no "Betaal nu" button: a /pay link would
+ * lead nowhere, so the email shows the contact text instead.
+ */
+function offersOnlinePayment(booking: ReminderBooking): boolean {
+  if (CASH_PAYMENT_PROVIDERS.has(booking.payment_provider ?? '')) {
+    return false;
+  }
+  return booking.organization !== null && isOnlinePaymentAvailable(booking.organization);
+}
+
+async function resolveReminderPaymentLink(
+  booking: ReminderBooking,
+  amount: number,
+): Promise<string | undefined> {
+  return offersOnlinePayment(booking) ? resolveRequiredPaymentLink(booking.id, amount) : undefined;
+}
+
 // -----------------------------------------------------------
 // Main service function
 // -----------------------------------------------------------
@@ -119,12 +149,12 @@ export async function sendPaymentReminder(
   input: PaymentReminderInput,
 ): Promise<PaymentReminderResult> {
   validatePaymentReminderInput(input);
-  const tripStartDateIso = await verifyBookingAndGetTripStartDate({
+  const booking = await verifyAndFetchReminderBooking({
     bookingId: input.bookingId,
     organizationId: input.organizationId,
   });
 
-  const paymentLink = await resolveRequiredPaymentLink(input.bookingId, input.outstandingBalance);
+  const paymentLink = await resolveReminderPaymentLink(booking, input.outstandingBalance);
   const { branding } = await getOrganizationBranding(input.organizationId);
 
   const emailResult = await sendBrandedPaymentReminder({
@@ -133,7 +163,7 @@ export async function sendPaymentReminder(
     bookingNumber: input.bookingNumber,
     tripName: input.tripName,
     startDate: input.startDate,
-    startDateIso: tripStartDateIso ?? undefined,
+    startDateIso: booking.trip?.start_date ?? undefined,
     outstandingBalance: formatOutstandingBalance(input.outstandingBalance),
     paymentLink,
     branding,

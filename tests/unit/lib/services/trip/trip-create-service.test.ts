@@ -192,6 +192,39 @@ describe('TC-TRIP-001: default trip_settings application', () => {
   });
 });
 
+const ORGANIZATION_REMINDER_DAYS = 14;
+const DEFAULT_REMINDER_DAYS = 21;
+
+describe('card #608: payment reminder days copied from the organization default', () => {
+  async function createWithSettings(settings: Record<string, unknown>) {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settings, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    const { createTrip } = await importService();
+    await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+    return calls.find((c) => c.table === 'trips' && c.op === 'insert')?.payload;
+  }
+
+  it('copies the organization value onto the new trip', async () => {
+    const payload = await createWithSettings({
+      max_group_size: DEFAULT_MAX_GROUP_SIZE,
+      payment_reminder_days_before_departure: ORGANIZATION_REMINDER_DAYS,
+    });
+    expect(payload?.payment_reminder_days_before_departure).toBe(ORGANIZATION_REMINDER_DAYS);
+  });
+
+  it('uses 21 when the organization value is null', async () => {
+    const payload = await createWithSettings({
+      max_group_size: DEFAULT_MAX_GROUP_SIZE,
+      payment_reminder_days_before_departure: null,
+    });
+    expect(payload?.payment_reminder_days_before_departure).toBe(DEFAULT_REMINDER_DAYS);
+  });
+});
+
 describe('TC-TRIP-006: trip_code uniqueness retry', () => {
   it('regenerates the trip_code and succeeds on the 3rd attempt', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
@@ -465,5 +498,63 @@ describe('TC-TRIP-562: past end date', () => {
       'De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.',
     );
     expect(calls.some((call) => call.table === 'trips' && call.op === 'insert')).toBe(false);
+  });
+});
+
+// Card #604: the guide is optional when creating a trip.
+describe('TC-TRIP-604: trip without a guide', () => {
+  const GUIDE_ID = '11111111-1111-4111-8111-111111111111';
+  const GUIDES_SELECT = 'guides:select:single:false';
+
+  async function createWith(leadGuideId: string | null | undefined) {
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: { ...baseFormData(), lead_guide_id: leadGuideId },
+    });
+    const insert = calls.find((c) => c.table === 'trips' && c.op === 'insert');
+    return { result, insert };
+  }
+
+  it('inserts a null lead guide when none is chosen', async () => {
+    const { result, insert } = await createWith(null);
+
+    expect(result.trip?.id).toBe('trip-1');
+    expect(insert?.payload?.lead_guide_id).toBeNull();
+  });
+
+  it('inserts a null lead guide when the field is left out', async () => {
+    const { insert } = await createWith(undefined);
+
+    expect(insert?.payload?.lead_guide_id).toBeNull();
+  });
+
+  it('still stores a chosen lead guide of the organisation', async () => {
+    responses[GUIDES_SELECT] = () => ({ data: { id: GUIDE_ID }, error: null });
+
+    const { insert } = await createWith(GUIDE_ID);
+
+    const guideLookup = calls.find((c) => c.table === 'guides');
+    expect(guideLookup?.filters).toEqual({ id: GUIDE_ID, organization_id: ORG_ID });
+    expect(insert?.payload?.lead_guide_id).toBe(GUIDE_ID);
+  });
+
+  it('refuses a guide that is not in the organisation', async () => {
+    responses[GUIDES_SELECT] = () => ({ data: null, error: null });
+
+    const { result, insert } = await createWith(GUIDE_ID);
+
+    expect(result.validationError).toBe(
+      'De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.',
+    );
+    expect(insert).toBeUndefined();
+  });
+
+  it('does not look up a guide when none is chosen', async () => {
+    await createWith(null);
+
+    expect(calls.some((c) => c.table === 'guides')).toBe(false);
   });
 });

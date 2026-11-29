@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getDefaultVisaExpiryDate } from '@/lib/visa/visa-dates';
 import { VisaRpcError } from '@/lib/visa/visa-labels';
 
 import type { PilgrimVisa, VisaBoardRow } from '@/lib/types/visa-board';
@@ -127,7 +128,9 @@ describe('PilgrimVisasSection table', () => {
 
     await user.click(screen.getByRole('button', { name: 'Visum toevoegen' }));
     expect(screen.queryByRole('option', { name: 'Paspoort' })).toBeNull();
-    await user.type(screen.getByLabelText('Vervaldatum'), '2030-05-01');
+    fireEvent.change(screen.getByLabelText('Vervaldatum (optioneel)'), {
+      target: { value: '2030-05-01' },
+    });
     await user.type(screen.getByLabelText('Visumnummer'), ' AB12 ');
     await user.selectOptions(screen.getByLabelText('Document'), 'doc-1');
     await user.click(screen.getByRole('button', { name: 'Opslaan' }));
@@ -139,6 +142,22 @@ describe('PilgrimVisasSection table', () => {
       documentId: 'doc-1',
       visaId: null,
     });
+  });
+
+  it('prefills a new visa with an optional date and saves without one when cleared', async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(screen.getByRole('button', { name: 'Visum toevoegen' }));
+    const dateInput = screen.getByLabelText('Vervaldatum (optioneel)');
+    expect(dateInput).toHaveValue(getDefaultVisaExpiryDate());
+    expect(dateInput).not.toBeRequired();
+    fireEvent.change(dateInput, { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: 'Opslaan' }));
+
+    expect(mocks.saveMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ expiryDate: null, visaId: null }),
+    );
   });
 
   it('prefills the edit form and passes the visa id', async () => {
@@ -164,7 +183,9 @@ describe('PilgrimVisasSection table', () => {
     renderSection();
 
     await user.click(screen.getByRole('button', { name: 'Visum toevoegen' }));
-    await user.type(screen.getByLabelText('Vervaldatum'), '2030-05-01');
+    fireEvent.change(screen.getByLabelText('Vervaldatum (optioneel)'), {
+      target: { value: '2030-05-01' },
+    });
     await user.click(screen.getByRole('button', { name: 'Opslaan' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

@@ -10,6 +10,7 @@ import { personTypeByName } from '@/lib/services/booking/pricing/person-type-loo
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 
+import PassportPhotoSection from './PassportPhotoSection';
 import PassportSection from './PassportSection';
 import { DateField, TextField } from './ProfileFormFields';
 
@@ -38,6 +39,8 @@ export interface BookingPilgrim {
   emergency_contact_mobile: string | null;
   emergency_contact_relationship: string | null;
   passport_document_url: string | null;
+  /** Card #605: draft passport photo; optional so older callers keep compiling. */
+  passport_photo_url?: string | null;
   nationality: string | null;
   passport_number: string | null;
   passport_expiry_date: string | null;
@@ -62,6 +65,10 @@ export interface PilgrimFormData {
   passportFile: File | null;
   passportDocumentUrl: string | null;
   passportUploading: boolean;
+  passportPhotoFile: File | null;
+  passportPhotoUrl: string | null;
+  passportPhotoUploading: boolean;
+  passportPhotoMissing: boolean;
   diet: string;
   medicalCondition: string[];
   wheelchair: boolean;
@@ -233,11 +240,22 @@ interface DocumentSectionsProps {
   ) => void;
 }
 
+function describePilgrimForPhoto(pilgrimData: PilgrimFormData): string {
+  return `${pilgrimData.firstName || ''} ${pilgrimData.lastName || ''}`.trim() || 'deze pelgrim';
+}
+
 function DocumentSections({ pilgrim, pilgrimData, settings, onUpdate }: DocumentSectionsProps) {
   return (
     <>
       <PassportSection
         pilgrimId={pilgrim.id}
+        values={pilgrimData}
+        settings={settings}
+        onChange={(field, value) => onUpdate(pilgrim.id, field, value)}
+      />
+      <PassportPhotoSection
+        pilgrimId={pilgrim.id}
+        pilgrimName={describePilgrimForPhoto(pilgrimData)}
         values={pilgrimData}
         settings={settings}
         onChange={(field, value) => onUpdate(pilgrim.id, field, value)}
