@@ -10,15 +10,10 @@ interface TripCardProps {
     trip_name: string;
     start_date: string;
     end_date: string;
-    guide_naam?: string;
+    guides_info?: string | null;
     aantal_pelgrims?: number;
     hoofdstad?: string;
     status?: string;
-    begeleider?: {
-      id: string;
-      first_name: string;
-      last_name: string;
-    };
     trip_pilgrims?: Array<{ id: string }>;
     pilgrim_count?: number;
     trip_accommodations?: Array<{
@@ -99,8 +94,9 @@ function TripMetric({
 }
 
 // Card #604: a trip without a guide shows a neutral "-".
+// Card #610: a trip can have several guides; the API sends them pre-formatted in guides_info.
 function getGuideLabel(trip: TripCardProps['trip']) {
-  return trip.begeleider ? `${trip.begeleider.first_name} ${trip.begeleider.last_name}` : '-';
+  return trip.guides_info || '-';
 }
 
 export default function TripCard({

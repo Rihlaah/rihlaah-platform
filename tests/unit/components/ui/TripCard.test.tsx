@@ -40,13 +40,21 @@ describe('TripCard guide label (card #604)', () => {
     expect(screen.getByText('-')).toBeInTheDocument();
   });
 
-  it('shows the guide name when the trip has one', () => {
-    render(
-      <TripCard
-        trip={{ ...TRIP, begeleider: { id: 'g-1', first_name: 'Yusuf', last_name: 'Bakker' } }}
-      />,
-    );
+  it('shows "-" when guides_info is null', () => {
+    render(<TripCard trip={{ ...TRIP, guides_info: null }} />);
+
+    expect(screen.getByText('-')).toBeInTheDocument();
+  });
+
+  it('shows the full name of a single guide (card #610)', () => {
+    render(<TripCard trip={{ ...TRIP, guides_info: 'Yusuf Bakker' }} />);
 
     expect(screen.getByText('Yusuf Bakker')).toBeInTheDocument();
+  });
+
+  it('shows several guides as the comma-separated first names (card #610)', () => {
+    render(<TripCard trip={{ ...TRIP, guides_info: 'Yusuf, Aisha' }} />);
+
+    expect(screen.getByText('Yusuf, Aisha')).toBeInTheDocument();
   });
 });
