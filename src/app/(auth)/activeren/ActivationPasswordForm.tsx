@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { PASSWORD_RULE_TEXT } from '@/lib/activation/activation-messages';
 
 import { ErrorBanner, PageShell, PRIMARY_BUTTON_CLASS } from './ActivationViews';
+import OpenInAppCard from './OpenInAppCard';
 
 const INPUT_CLASS =
   'w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none';
@@ -47,6 +48,7 @@ export default function ActivationPasswordForm({
   return (
     <PageShell>
       <FormHeader displayName={displayName} />
+      <OpenInAppCard />
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <ErrorBanner message={error} />
         <label className="block text-sm font-medium text-gray-700" htmlFor="activation-password">
