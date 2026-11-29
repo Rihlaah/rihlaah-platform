@@ -1,4 +1,3 @@
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
 import type { Guide, GuideDocument, GuideFormData, GuideTravel } from '@/lib/types';
@@ -158,17 +157,6 @@ function deduplicateTrips(directTrips: TripRecord[], groupTrips: TripRecord[]): 
   }
 
   return uniqueTrips;
-}
-
-async function updateAuthUserEmail(authUserId: string, newEmail: string): Promise<void> {
-  try {
-    const supabaseAdmin = getSupabaseAdmin();
-    await supabaseAdmin.auth.admin.updateUserById(authUserId, {
-      email: newEmail,
-    });
-  } catch {
-    // intentionally ignored
-  }
 }
 
 async function upsertUserRecordForGuide(params: CreateWithUserParams): Promise<ExistingUserRow> {
@@ -350,22 +338,6 @@ async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
   }
 }
 
-async function fetchCurrentGuideEmail(
-  id: string,
-): Promise<{ email: string; auth_user_id?: string }> {
-  const { data: currentGuide, error: fetchError } = await supabase
-    .from('guides')
-    .select('email, auth_user_id')
-    .eq('id', id)
-    .single();
-
-  if (fetchError) {
-    throw new Error(`Database error: ${fetchError.message}`);
-  }
-
-  return currentGuide;
-}
-
 async function applyGuideUpdate(id: string, formData: Partial<GuideFormData>): Promise<Guide> {
   const updateData = {
     ...buildGuideFields(formData),
@@ -447,15 +419,7 @@ export const guideService = {
   },
 
   async update(id: string, formData: Partial<GuideFormData>): Promise<Guide> {
-    const currentGuide = await fetchCurrentGuideEmail(id);
-    const updatedGuide = await applyGuideUpdate(id, formData);
-
-    const emailChanged = formData.email && currentGuide.email !== formData.email;
-    if (emailChanged && currentGuide.auth_user_id && formData.email) {
-      await updateAuthUserEmail(currentGuide.auth_user_id, formData.email);
-    }
-
-    return updatedGuide;
+    return applyGuideUpdate(id, formData);
   },
 
   async updateStatus(id: string, status: UserStatus): Promise<Guide> {
