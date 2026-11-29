@@ -1,6 +1,6 @@
 'use client';
 
-import ActivationPasswordForm from './ActivationPasswordForm';
+import ActivationValidView from './ActivationValidView';
 import {
   ExpiredView,
   InvalidView,
@@ -23,15 +23,16 @@ function renderState(flow: ActivationFlow) {
       return <LoadingView />;
     case 'valid':
       return (
-        <ActivationPasswordForm
+        <ActivationValidView
           displayName={state.displayName}
+          appOnly={state.appOnly}
           error={error}
           busy={busy}
           onSubmit={(password, confirmation) => void flow.submitPassword(password, confirmation)}
         />
       );
     case 'success':
-      return <SuccessView email={state.email} />;
+      return <SuccessView email={state.email} appOnly={state.appOnly} />;
     case 'expired':
       return (
         <ExpiredView
@@ -44,7 +45,7 @@ function renderState(flow: ActivationFlow) {
     case 'resent':
       return <ResentView />;
     case 'used':
-      return <UsedView />;
+      return <UsedView appOnly={state.appOnly} />;
     case 'unavailable':
       return <UnavailableView message={state.message} />;
     default:

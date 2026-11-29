@@ -9,7 +9,7 @@ import {
 
 // A raw token is 43 base64url characters.
 const TOKEN = 'a'.repeat(43); // eslint-disable-line no-magic-numbers
-const VALID = { kind: 'valid' as const, displayName: 'Fatima' };
+const VALID = { kind: 'valid' as const, displayName: 'Fatima', appOnly: true };
 
 describe('readTokenFromSearch', () => {
   it('returns a well-formed token', () => {
@@ -26,15 +26,15 @@ describe('readTokenFromSearch', () => {
 
 describe('stateFromValidation', () => {
   it.each([
-    ['valid', { kind: 'valid', displayName: 'Fatima' }],
+    ['valid', { kind: 'valid', displayName: 'Fatima', appOnly: true }],
     ['expired', { kind: 'expired', reason: 'expired' }],
     ['revoked', { kind: 'expired', reason: 'revoked' }],
-    ['used', { kind: 'used' }],
+    ['used', { kind: 'used', appOnly: true }],
     ['invalid', { kind: 'invalid' }],
   ] as const)('maps status %s', (status, expected) => {
-    expect(stateFromValidation({ ok: true, data: { status, displayName: 'Fatima' } })).toEqual(
-      expected,
-    );
+    expect(
+      stateFromValidation({ ok: true, data: { status, displayName: 'Fatima', appOnly: true } }),
+    ).toEqual(expected);
   });
 
   it('shows a malformed request as an invalid link', () => {
@@ -54,7 +54,10 @@ describe('transitionAfterActivation', () => {
   it('goes to success with the account e-mail', () => {
     expect(
       transitionAfterActivation(VALID, { ok: true, data: { email: 'fatima@example.com' } }),
-    ).toEqual({ state: { kind: 'success', email: 'fatima@example.com' }, error: null });
+    ).toEqual({
+      state: { kind: 'success', email: 'fatima@example.com', appOnly: true },
+      error: null,
+    });
   });
 
   it('keeps the form with an error on weak_password (the token stays usable)', () => {
@@ -64,7 +67,7 @@ describe('transitionAfterActivation', () => {
   });
 
   it.each([
-    ['used', { kind: 'used' }],
+    ['used', { kind: 'used', appOnly: true }],
     ['expired', { kind: 'expired', reason: 'expired' }],
     ['revoked', { kind: 'expired', reason: 'revoked' }],
     ['invalid', { kind: 'invalid' }],
@@ -88,6 +91,28 @@ describe('transitionAfterActivation', () => {
   );
 });
 
+describe('app_only handling', () => {
+  it('keeps unknown (null) when the backend does not report it', () => {
+    expect(
+      stateFromValidation({
+        ok: true,
+        data: { status: 'valid', displayName: null, appOnly: null },
+      }),
+    ).toEqual({ kind: 'valid', displayName: null, appOnly: null });
+  });
+
+  it('carries appOnly false into success', () => {
+    const organizer = { kind: 'valid' as const, displayName: null, appOnly: false };
+    expect(transitionAfterActivation(organizer, { ok: true, data: { email: null } }).state).toEqual(
+      {
+        kind: 'success',
+        email: null,
+        appOnly: false,
+      },
+    );
+  });
+});
+
 describe('transitionAfterResend', () => {
   const EXPIRED = { kind: 'expired' as const, reason: 'expired' as const };
 
@@ -100,7 +125,7 @@ describe('transitionAfterResend', () => {
 
   it('shows already_activated as the used state', () => {
     expect(transitionAfterResend(EXPIRED, { ok: false, errorCode: 'already_activated' })).toEqual({
-      state: { kind: 'used' },
+      state: { kind: 'used', appOnly: null },
       error: null,
     });
   });
