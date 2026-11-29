@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import { buildAppLoginLink } from '@/lib/activation/activation-app-link';
 import Logo from '@/components/layout/Logo';
 
 export const PRIMARY_BUTTON_CLASS =
@@ -51,6 +52,33 @@ function AppLoginHint() {
   );
 }
 
+// Pilgrims and guides have no web access (card #656): they finish in the app.
+// A tapped link: iOS refuses a custom-scheme redirect without a user gesture.
+function OpenAppLogin() {
+  return (
+    <>
+      <a href={buildAppLoginLink(window.location.host)} className={PRIMARY_BUTTON_CLASS}>
+        Open de Rihlaah app
+      </a>
+      <p className="mt-4 text-center text-sm text-gray-600">
+        Log in de app in met je e-mailadres en je nieuwe wachtwoord.
+      </p>
+    </>
+  );
+}
+
+function NextStep({ appOnly }: { appOnly: boolean | null }) {
+  if (appOnly === true) {
+    return <OpenAppLogin />;
+  }
+  return (
+    <>
+      <LoginLink />
+      <AppLoginHint />
+    </>
+  );
+}
+
 export function LoadingView() {
   return (
     <PageShell>
@@ -59,7 +87,7 @@ export function LoadingView() {
   );
 }
 
-export function SuccessView({ email }: { email: string | null }) {
+export function SuccessView({ email, appOnly }: { email: string | null; appOnly: boolean | null }) {
   return (
     <PageShell>
       <div className="mb-8 rounded-md border border-green-200 bg-green-50 px-6 py-4 text-center text-green-700">
@@ -68,13 +96,12 @@ export function SuccessView({ email }: { email: string | null }) {
           Je wachtwoord is ingesteld{email ? ` voor ${email}` : ''}. Je kunt nu inloggen.
         </p>
       </div>
-      <LoginLink />
-      <AppLoginHint />
+      <NextStep appOnly={appOnly} />
     </PageShell>
   );
 }
 
-export function UsedView() {
+export function UsedView({ appOnly }: { appOnly: boolean | null }) {
   return (
     <PageShell>
       <div className="mb-8 rounded-md border border-blue-200 bg-blue-50 px-6 py-4 text-center text-blue-800">
@@ -84,8 +111,7 @@ export function UsedView() {
           Vraag dan een nieuw wachtwoord aan via het inlogscherm.
         </p>
       </div>
-      <LoginLink />
-      <AppLoginHint />
+      <NextStep appOnly={appOnly} />
     </PageShell>
   );
 }

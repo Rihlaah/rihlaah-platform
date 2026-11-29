@@ -15,6 +15,7 @@ import { LoadingView, PageShell, PRIMARY_BUTTON_CLASS } from './ActivationViews'
 
 interface ActivationValidViewProps {
   displayName: string | null;
+  appOnly: boolean | null;
   error: string | null;
   busy: boolean;
   onSubmit: (password: string, confirmation: string) => void;
@@ -23,18 +24,21 @@ interface ActivationValidViewProps {
 type AppLinkDetection =
   { kind: 'pending' } | { kind: 'desktop' } | { kind: 'mobile'; appUrl: string };
 
+// App-only users (pilgrim/guide) always get the bridge; organizers never do.
+// An older backend does not say, so then a phone user agent decides.
 // Detected after mount so server and first client render match.
-function useAppLinkDetection(): AppLinkDetection {
+function useAppLinkDetection(appOnly: boolean | null): AppLinkDetection {
   const [detection, setDetection] = useState<AppLinkDetection>({ kind: 'pending' });
 
   useEffect(() => {
     const token = readTokenFromSearch(window.location.search);
-    if (token && isMobileUserAgent(window.navigator.userAgent)) {
+    const wantsBridge = appOnly ?? isMobileUserAgent(window.navigator.userAgent);
+    if (token && wantsBridge) {
       setDetection({ kind: 'mobile', appUrl: buildActivationAppLink(window.location.host, token) });
     } else {
       setDetection({ kind: 'desktop' });
     }
-  }, []);
+  }, [appOnly]);
 
   return detection;
 }
@@ -72,7 +76,7 @@ function OpenAppView({ appUrl, displayName, onUseBrowser }: OpenAppViewProps) {
 }
 
 export default function ActivationValidView(props: ActivationValidViewProps) {
-  const detection = useAppLinkDetection();
+  const detection = useAppLinkDetection(props.appOnly);
   const [useBrowser, setUseBrowser] = useState(false);
 
   if (detection.kind === 'pending') {
@@ -87,5 +91,6 @@ export default function ActivationValidView(props: ActivationValidViewProps) {
       />
     );
   }
-  return <ActivationPasswordForm {...props} />;
+  const { appOnly: _appOnly, ...formProps } = props;
+  return <ActivationPasswordForm {...formProps} />;
 }
