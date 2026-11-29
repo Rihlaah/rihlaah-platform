@@ -29,6 +29,7 @@ import {
   type PaymentStatusTone,
 } from '@/lib/utils/payment-status-label';
 import { isUuid } from '@/lib/utils/uuid';
+import BookingExtrasEditor from '@/components/dashboard/BookingExtrasEditor';
 import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -1512,6 +1513,27 @@ function BookingNotFound() {
 
 // --- Main page component ---
 
+interface BookingExtrasSectionProps {
+  booking: BookingDetail['booking'];
+  bookingId: string;
+}
+
+function BookingExtrasSection({ booking, bookingId }: BookingExtrasSectionProps) {
+  const pilgrims = booking.pilgrims.map((pilgrim) => ({
+    id: pilgrim.id,
+    name: [pilgrim.first_name, pilgrim.last_name].filter(Boolean).join(' ') || 'Onbekend',
+  }));
+  return (
+    <BookingExtrasEditor
+      bookingId={bookingId}
+      tripId={booking.trip?.id}
+      tripStartDate={booking.trip?.start_date}
+      isCancelled={booking.booking_status === 'cancelled'}
+      pilgrims={pilgrims}
+    />
+  );
+}
+
 function BookingDetailContent() {
   const params = useParams();
   const router = useRouter();
@@ -1568,6 +1590,8 @@ function BookingDetailContent() {
         <TripCard trip={booking.trip} />
 
         <ProductsCard booking={booking} />
+
+        <BookingExtrasSection booking={booking} bookingId={bookingId} />
 
         <PaymentsCard
           booking={booking}

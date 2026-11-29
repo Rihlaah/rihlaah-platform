@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
+import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -52,7 +53,15 @@ import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import ExtraFilterSelect from '@/components/dashboard/ExtraFilterSelect';
+import {
+  GUIDE_LIST_TOGGLE_LABEL,
+  GuideListExplanation,
+  GuideListReadValue,
+  GuideListToggle,
+} from '@/components/dashboard/GuideListToggle';
 import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
+import PilgrimExtrasCell from '@/components/dashboard/PilgrimExtrasCell';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
@@ -95,6 +104,7 @@ import {
 } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -198,6 +208,7 @@ interface ExtraConfigItem {
   price_per_person?: number;
   order?: number;
   image_url?: string | null;
+  show_in_guide_pilgrim_list?: boolean;
 }
 
 interface FaqItem {
@@ -560,6 +571,8 @@ function TripDetailContent() {
   // Sub-resource reads (error-UX preserved by branching, not try/catch).
   const roomOccupancyQuery = useRoomOccupancy(tripId);
   const medicalNeedsQuery = useMedicalNeeds(tripId);
+  const { extrasIndex, filterOptions, selectedExtraCode, setSelectedExtraCode } =
+    useTripExtrasFilter(tripId);
   const scheduleQuery = useTripSchedule(tripId);
   const [activeTab, setActiveTab] = useState<'reisinformatie' | 'statistieken' | 'boekingen'>(
     'reisinformatie',
@@ -676,6 +689,9 @@ function TripDetailContent() {
     }
 
     return trip.pilgrims.filter((pilgrim) => {
+      if (!pilgrimHasExtra(extrasIndex, pilgrim.id, selectedExtraCode)) {
+        return false;
+      }
       if (!searchQuery.trim()) {
         return true;
       }
@@ -806,7 +822,7 @@ function TripDetailContent() {
   // Reset to first page when search query changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, selectedExtraCode]);
 
   // Load room data for accommodations
   useEffect(() => {
@@ -3087,6 +3103,17 @@ function TripDetailContent() {
     return template?.image_url ?? null;
   };
 
+  const resolveGuideListFlag = (
+    extra: ExtraConfigItem,
+    defaultExtrasConfig: ExtraConfigItem[],
+  ): boolean => {
+    if (typeof extra.show_in_guide_pilgrim_list === 'boolean') {
+      return extra.show_in_guide_pilgrim_list;
+    }
+    const template = findExtraTemplateByName(defaultExtrasConfig, extra.name ?? '');
+    return template?.show_in_guide_pilgrim_list === true;
+  };
+
   const normalizeExtraForEdit = (
     extra: ExtraConfigItem,
     index: number,
@@ -3100,6 +3127,7 @@ function TripDetailContent() {
     price_per_person: extra.price_per_person ?? 0,
     order: extra.order !== undefined ? extra.order : index,
     image_url: resolveExtraImageUrl(extra, defaultExtrasConfig),
+    show_in_guide_pilgrim_list: resolveGuideListFlag(extra, defaultExtrasConfig),
   });
 
   const handleExtrasEditClick = () => {
@@ -3246,6 +3274,15 @@ function TripDetailContent() {
           value={extra.price_per_person || ''}
           onChange={(value) =>
             updateExtrasConfigField(index, 'price_per_person', parseFloat(value) || 0)
+          }
+        />
+      </td>
+      <td className="px-4 py-2">
+        <GuideListToggle
+          extraName={extra.name || ''}
+          checked={extra.show_in_guide_pilgrim_list === true}
+          onChange={(checked) =>
+            updateExtrasConfigField(index, 'show_in_guide_pilgrim_list', checked)
           }
         />
       </td>
@@ -4082,7 +4119,10 @@ function TripDetailContent() {
                     title={`Pelgrims ${(() => {
                       const filteredPilgrims = getFilteredPilgrims();
                       const totalPilgrims = trip?.pilgrims?.length || 0;
-                      if (searchQuery && filteredPilgrims.length !== totalPilgrims) {
+                      if (
+                        (searchQuery || selectedExtraCode) &&
+                        filteredPilgrims.length !== totalPilgrims
+                      ) {
                         return `(${filteredPilgrims.length} van ${totalPilgrims})`;
                       }
                       return totalPilgrims > 0 ? `(${totalPilgrims})` : '';
@@ -4091,6 +4131,13 @@ function TripDetailContent() {
                   />
                 </div>
                 <div className="flex items-center space-x-4">
+                  {filterOptions.length > 0 && (
+                    <ExtraFilterSelect
+                      options={filterOptions}
+                      value={selectedExtraCode}
+                      onChange={setSelectedExtraCode}
+                    />
+                  )}
                   <div className="relative">
                     <input
                       type="text"
@@ -4151,6 +4198,15 @@ function TripDetailContent() {
                             ),
                             sortable: true,
                             field: 'group_name',
+                          },
+                          {
+                            header: 'Extra’s',
+                            render: (pilgrim) => (
+                              <PilgrimExtrasCell
+                                pilgrimName={`${pilgrim.first_name} ${pilgrim.last_name}`}
+                                extras={extrasIndex.get(pilgrim.id)}
+                              />
+                            ),
                           },
                           {
                             header: '',
@@ -5884,6 +5940,9 @@ function TripDetailContent() {
                                 Prijs per persoon
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                {GUIDE_LIST_TOGGLE_LABEL}
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Acties
                               </th>
                             </tr>
@@ -5898,7 +5957,7 @@ function TripDetailContent() {
                               )
                             ) : (
                               <tr>
-                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
@@ -5906,6 +5965,7 @@ function TripDetailContent() {
                           </tbody>
                         </table>
                       </div>
+                      <GuideListExplanation />
                       <button
                         onClick={() => {
                           const currentConfig = bookingEditData.extras_config_override || [];
@@ -5918,6 +5978,7 @@ function TripDetailContent() {
                             price_per_person: 0,
                             order: currentConfig.length,
                             image_url: null,
+                            show_in_guide_pilgrim_list: false,
                           };
                           setBookingEditData({
                             ...bookingEditData,
@@ -5964,6 +6025,9 @@ function TripDetailContent() {
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Prijs per persoon
                             </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              {GUIDE_LIST_TOGGLE_LABEL}
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -6005,11 +6069,14 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">
                                     €{extra.price_per_person || '0'}
                                   </td>
+                                  <td className="px-4 py-2">
+                                    <GuideListReadValue value={extra.show_in_guide_pilgrim_list} />
+                                  </td>
                                 </tr>
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
