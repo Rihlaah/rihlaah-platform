@@ -15,38 +15,62 @@ function collator(): Intl.Collator {
   return new Intl.Collator('nl', { sensitivity: 'base' });
 }
 
+interface PilgrimAssignment {
+  pilgrimName: string;
+  quantity: number;
+}
+
+function collectAssignments(
+  extra: BookingExtrasAssignmentRow,
+  pilgrimNames: Map<string, string>,
+): PilgrimAssignment[] {
+  return extra.assignments
+    .filter((entry) => entry.quantity > 0)
+    .map((entry) => ({
+      pilgrimName: pilgrimNames.get(entry.booking_pilgrim_id) ?? UNKNOWN_PILGRIM_LABEL,
+      quantity: entry.quantity,
+    }))
+    .sort((left, right) => collator().compare(left.pilgrimName, right.pilgrimName));
+}
+
+function formatPilgrimList(assignments: PilgrimAssignment[]): string {
+  return assignments
+    .map(({ pilgrimName, quantity }) =>
+      quantity > 1 ? `${pilgrimName} (×${quantity})` : pilgrimName,
+    )
+    .join(', ');
+}
+
 function buildRowsForExtra(
   extra: BookingExtrasAssignmentRow,
   pilgrimNames: Map<string, string>,
 ): ExtrasSummaryRow[] {
-  const assignedRows = extra.assignments
-    .filter((entry) => entry.quantity > 0)
-    .map((entry) => ({
-      key: `${extra.extra_code}:${entry.booking_pilgrim_id}`,
+  const assignments = collectAssignments(extra, pilgrimNames);
+  const assignedTotal = assignments.reduce((total, entry) => total + entry.quantity, 0);
+  const rows: ExtrasSummaryRow[] = [];
+  if (assignments.length > 0) {
+    rows.push({
+      key: `${extra.extra_code}:assigned`,
       extraName: extra.extra_name,
-      quantity: entry.quantity,
-      pilgrimName: pilgrimNames.get(entry.booking_pilgrim_id) ?? UNKNOWN_PILGRIM_LABEL,
+      quantity: assignedTotal,
+      pilgrimName: formatPilgrimList(assignments),
       isUnassigned: false,
-    }))
-    .sort((left, right) => collator().compare(left.pilgrimName, right.pilgrimName));
-  const assignedTotal = assignedRows.reduce((total, row) => total + row.quantity, 0);
-  const unassigned = extra.booked_quantity - assignedTotal;
-  if (unassigned <= 0) {
-    return assignedRows;
+    });
   }
-  return [
-    ...assignedRows,
-    {
+  const unassigned = extra.booked_quantity - assignedTotal;
+  if (unassigned > 0) {
+    rows.push({
       key: `${extra.extra_code}:unassigned`,
       extraName: extra.extra_name,
       quantity: unassigned,
       pilgrimName: UNASSIGNED_PILGRIM_LABEL,
       isUnassigned: true,
-    },
-  ];
+    });
+  }
+  return rows;
 }
 
-/** One row per (extra, pilgrim) assignment, plus one per extra that still has unassigned units. */
+/** One row per extra listing its pilgrims, plus one per extra that still has unassigned units. */
 export function buildExtrasSummaryRows(
   extras: BookingExtrasAssignmentRow[],
   pilgrims: { id: string; name: string }[],
