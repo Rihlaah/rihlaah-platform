@@ -5,6 +5,9 @@ import { createServerClient } from '@supabase/ssr';
 import { fetchActingOrgId } from '@/lib/auth/acting-org';
 import {
   ADMIN_ORG_PICKER_PATH,
+  isAnalyticsOnlyAccount,
+  isAnalyticsOnlyPath,
+  MARKETER_HOME_PATH,
   type PlatformAccessDenialReason,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
@@ -51,6 +54,7 @@ const PUBLIC_PATHS = [
 // Card #281: where an admin starts/ends its org grant (picker + its API).
 const ADMIN_ORG_SESSION_API = '/api/admin-org-session';
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const READ_ONLY_METHODS = new Set(['GET', 'HEAD']);
 
 // Where an unknown booking-host path is served from: the /book index, which
 // renders the branded "page not found" screen with a link to rihlaah.com.
@@ -311,17 +315,40 @@ async function handleAdminRequest(context: AuthenticatedRequest): Promise<NextRe
   return context.responseRef.current;
 }
 
+// Card #186: a marketer only reads the analytics page. Its data comes straight
+// from Supabase (RLS + get_booking_analytics_* RPCs), so every API route, page
+// POST and server action is refused and every other page goes to analytics.
+function isReadOnlyPageRequest(request: NextRequest): boolean {
+  return READ_ONLY_METHODS.has(request.method) && !request.headers.has('next-action');
+}
+
+function handleAnalyticsOnlyRequest({ request, responseRef }: AuthenticatedRequest) {
+  const { pathname } = request.nextUrl;
+  if (isApiRoute(pathname) || !isReadOnlyPageRequest(request)) {
+    const forbidden = { error: 'Forbidden', reason: 'analytics-only' };
+    return withSessionCookies(NextResponse.json(forbidden, { status: 403 }), responseRef.current);
+  }
+  if (isAnalyticsOnlyPath(pathname)) {
+    return responseRef.current;
+  }
+  return withSessionCookies(createPathRedirect(request, MARKETER_HOME_PATH), responseRef.current);
+}
+
 async function routeAuthenticatedAccount(
   context: AuthenticatedRequest,
   authUserId: string,
 ): Promise<NextResponse> {
   const { request, supabase, responseRef } = context;
-  const access = resolvePlatformAccess(await fetchUserRoles(supabase, authUserId));
+  const roles = await fetchUserRoles(supabase, authUserId);
+  const access = resolvePlatformAccess(roles);
   if (!access.allowed) {
     return handlePlatformAccessDenied({ request, supabase, responseRef, reason: access.reason });
   }
   if (access.requiresOrgGrant) {
     return handleAdminRequest(context);
+  }
+  if (isAnalyticsOnlyAccount(roles)) {
+    return handleAnalyticsOnlyRequest(context);
   }
   if (isPathOrSubPath(request.nextUrl.pathname, ADMIN_ORG_PICKER_PATH)) {
     return withSessionCookies(createPathRedirect(request, '/dashboard'), responseRef.current);

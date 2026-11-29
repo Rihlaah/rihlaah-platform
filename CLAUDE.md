@@ -91,8 +91,8 @@ on the ambient env the workflow injects.
   role). Browser components use the anon-key client. **Never** call
   `createClient(URL, SERVICE_ROLE_KEY)` inline in an API route. See
   `.claude/rules/api-supabase.md`.
-- **Roles:** `admin`, `organisator`, `guide`, `pilgrim`. Users can belong to
-  multiple organizations.
+- **Roles:** `admin`, `organisator`, `guide`, `pilgrim`, `marketer`. Users can
+  belong to multiple organizations.
 - **Internal/cron routes** under `src/app/api/internal/*` and
   `src/app/api/cron/*` are gated by `ADMIN_SECRET` / `CRON_SECRET` headers.
 - **Emails** must use the `sendBranded*` helpers (per-organization branding).
@@ -133,6 +133,14 @@ The grant is read with the caller's own session client
 `src/lib/auth/organizer-caller.ts` for services that resolve the caller's own
 `users` row. `canActAsOrganizer` still grants nothing to `admin`; an admin
 row never becomes an organizer outside the grant path.
+
+Card #186: an account holding `marketer` (and neither `organizer` nor
+`admin`) is analytics-only (`isAnalyticsOnlyAccount`). The middleware lets it
+open only `/dashboard/organisator/boekingen/analytics` (GET), redirects every
+other page there and answers every API route, page POST and server action
+with a 403 `analytics-only`. Login lands it on that page and the header shows
+only the Analytics link and Uitloggen. The page reads its data through the
+`get_booking_analytics_*` RPCs, so the marketer needs no table access.
 
 ## CI / Deployment
 

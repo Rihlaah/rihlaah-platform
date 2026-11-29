@@ -2,7 +2,12 @@ import { filterWebAccessibleRoles, getPrimaryRole, hasRole } from '@/lib/helpers
 import { getCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 
-import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from './platform-access';
+import {
+  ADMIN_ORG_PICKER_PATH,
+  MARKETER_HOME_PATH,
+  MARKETER_ROLE,
+  resolvePlatformAccess,
+} from './platform-access';
 import { getUserData } from './user-data';
 
 import type { UserWithOrganization } from '@/lib/types';
@@ -14,6 +19,7 @@ interface AppRouter {
 const DASHBOARD_PATHS: Record<string, string> = {
   organizer: '/dashboard/organisator',
   pilgrim: '/dashboard/pilgrim',
+  [MARKETER_ROLE]: MARKETER_HOME_PATH,
 };
 
 function getDashboardPath(role: string): string {
