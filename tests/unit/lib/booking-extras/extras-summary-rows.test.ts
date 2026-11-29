@@ -31,7 +31,7 @@ const pilgrims = [
 const THREE_BOOKED = 3;
 
 describe('buildExtrasSummaryRows', () => {
-  it('returns one row per assignment sorted by extra then pilgrim name', () => {
+  it('groups assignments into one row per extra sorted by extra name', () => {
     const rows = buildExtrasSummaryRows(
       [
         extra('lunch', 'Lunch', 1, [{ booking_pilgrim_id: 'a', quantity: 1 }]),
@@ -44,18 +44,34 @@ describe('buildExtrasSummaryRows', () => {
     );
 
     expect(rows.map((row) => [row.extraName, row.quantity, row.pilgrimName])).toEqual([
-      ['Diner', 2, 'Bilal'],
-      ['Diner', 1, 'Zainab'],
+      ['Diner', 3, 'Bilal (×2), Zainab'],
       ['Lunch', 1, 'Zainab'],
     ]);
   });
 
-  it('adds a muted unassigned row after the assigned rows of that extra', () => {
+  it('lists every pilgrim of an extra with the summed quantity', () => {
+    const rows = buildExtrasSummaryRows(
+      [
+        extra('dinner', 'Diner', 2, [
+          { booking_pilgrim_id: 'a', quantity: 1 },
+          { booking_pilgrim_id: 'b', quantity: 1 },
+        ]),
+      ],
+      pilgrims,
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ quantity: 2, pilgrimName: 'Bilal, Zainab' });
+  });
+
+  it('adds a muted unassigned row after the grouped row of that extra', () => {
     const rows = buildExtrasSummaryRows(
       [extra('dinner', 'Diner', THREE_BOOKED, [{ booking_pilgrim_id: 'b', quantity: 1 }])],
       pilgrims,
     );
 
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ quantity: 1, pilgrimName: 'Bilal' });
     expect(rows[1]).toMatchObject({
       quantity: 2,
       pilgrimName: UNASSIGNED_PILGRIM_LABEL,
@@ -76,6 +92,13 @@ describe('buildExtrasSummaryRows', () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0].pilgrimName).toBe('Onbekend');
+  });
+
+  it('shows only the unassigned row for an extra without assignments', () => {
+    const rows = buildExtrasSummaryRows([extra('dinner', 'Diner', 2, [])], pilgrims);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ quantity: 2, isUnassigned: true });
   });
 
   it('returns no rows when there are no extras', () => {
