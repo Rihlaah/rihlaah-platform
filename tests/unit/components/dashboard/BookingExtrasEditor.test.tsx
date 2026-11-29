@@ -51,7 +51,7 @@ describe('BookingExtrasEditor', () => {
     mutateAsync.mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderEditor('2999-01-01');
-    await user.click(screen.getByRole('button', { name: /bewerken/ }));
+    await user.click(screen.getByRole('button', { name: 'Bewerken' }));
 
     await user.click(screen.getByRole('button', { name: 'Minder: Diner voor Aisha Jansen' }));
     expect(screen.getByTestId('extra-remaining-dinner')).toHaveTextContent('Nog toe te wijzen: 1');
@@ -85,7 +85,7 @@ describe('BookingExtrasEditor', () => {
   it('discards changes on Annuleren and returns to the summary', async () => {
     const user = userEvent.setup();
     renderEditor('2999-01-01');
-    await user.click(screen.getByRole('button', { name: /bewerken/ }));
+    await user.click(screen.getByRole('button', { name: 'Bewerken' }));
     await user.click(screen.getByRole('button', { name: 'Minder: Diner voor Aisha Jansen' }));
     await user.click(screen.getByRole('button', { name: 'Annuleren' }));
 
@@ -97,7 +97,7 @@ describe('BookingExtrasEditor', () => {
     mutateAsync.mockRejectedValue(new Error('QUANTITY_SUM_MISMATCH'));
     const user = userEvent.setup();
     renderEditor('2999-01-01');
-    await user.click(screen.getByRole('button', { name: /bewerken/ }));
+    await user.click(screen.getByRole('button', { name: 'Bewerken' }));
 
     await user.click(screen.getByRole('button', { name: 'Minder: Diner voor Aisha Jansen' }));
     await user.click(screen.getByRole('button', { name: 'Meer: Diner voor Bilal Jansen' }));
@@ -112,7 +112,7 @@ describe('BookingExtrasEditor', () => {
     expect(screen.getByText(EXTRAS_LOCKED_NOTICE)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Opslaan' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Meer:/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /bewerken/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bewerken' })).toBeNull();
   });
 
   it('is read-only for a cancelled booking', () => {
