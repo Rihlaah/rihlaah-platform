@@ -44,7 +44,7 @@ describe('buildExtrasSummaryRows', () => {
     );
 
     expect(rows.map((row) => [row.extraName, row.quantity, row.pilgrimName])).toEqual([
-      ['Diner', 3, 'Bilal (×2), Zainab'],
+      ['Diner', THREE_BOOKED, 'Bilal (×2), Zainab'],
       ['Lunch', 1, 'Zainab'],
     ]);
   });
