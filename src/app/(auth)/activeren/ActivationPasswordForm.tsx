@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { PASSWORD_RULE_TEXT } from '@/lib/activation/activation-messages';
 
 import { ErrorBanner, PageShell, PRIMARY_BUTTON_CLASS } from './ActivationViews';
-import OpenInAppCard from './OpenInAppCard';
 
 const INPUT_CLASS =
   'w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none';
@@ -19,18 +18,15 @@ interface ActivationPasswordFormProps {
 
 function FormHeader({ displayName }: { displayName: string | null }) {
   return (
-    <>
-      <div className="mb-8">
-        <h2 className="mb-2 text-2xl font-bold text-gray-800">
-          {displayName ? `Welkom, ${displayName}` : 'Account activeren'}
-        </h2>
-        <p className="text-sm text-gray-600">
-          Kies een wachtwoord om je account te activeren. Daarna log je in met je e-mailadres en dit
-          wachtwoord, op het web en in de app.
-        </p>
-      </div>
-      <OpenInAppCard />
-    </>
+    <div className="mb-8">
+      <h2 className="mb-2 text-2xl font-bold text-gray-800">
+        {displayName ? `Welkom, ${displayName}` : 'Account activeren'}
+      </h2>
+      <p className="text-sm text-gray-600">
+        Kies een wachtwoord om je account te activeren. Daarna log je in met je e-mailadres en dit
+        wachtwoord, op het web en in de app.
+      </p>
+    </div>
   );
 }
 

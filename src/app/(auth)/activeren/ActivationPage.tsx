@@ -1,6 +1,6 @@
 'use client';
 
-import ActivationPasswordForm from './ActivationPasswordForm';
+import ActivationValidView from './ActivationValidView';
 import {
   ExpiredView,
   InvalidView,
@@ -23,7 +23,7 @@ function renderState(flow: ActivationFlow) {
       return <LoadingView />;
     case 'valid':
       return (
-        <ActivationPasswordForm
+        <ActivationValidView
           displayName={state.displayName}
           error={error}
           busy={busy}
