@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 
-import { Minus, Pencil, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 
 import { remainingToAssign } from '@/lib/booking-extras/extras-assignment';
 import { isExtrasEditLocked } from '@/lib/booking-extras/organizer-extras-edit';
 import SectionTitle from '@/components/layout/SectionTitle';
+import EditButton from '@/components/ui/EditButton';
 import { useBookingExtrasEditing } from '@/hooks/useBookingExtrasEditing';
 
 import type { BookingExtrasAssignmentRow } from '@/lib/repositories/booked-extras-repository';
@@ -244,16 +245,7 @@ function ExtrasHeader({ canEdit, onEdit }: ExtrasHeaderProps) {
   return (
     <div className="mb-4 flex items-center gap-2 [&>h2]:mb-0">
       <SectionTitle title="Extra’s per pelgrim" />
-      {canEdit && (
-        <button
-          type="button"
-          aria-label="Extra’s per pelgrim bewerken"
-          onClick={onEdit}
-          className="rounded p-1 text-gray-600 hover:bg-yellow-50"
-        >
-          <Pencil className="h-4 w-4" />
-        </button>
-      )}
+      {canEdit && <EditButton onClick={onEdit} />}
     </div>
   );
 }
