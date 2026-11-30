@@ -4,12 +4,12 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 
 import {
   calculateRefundAmount,
-  calculateTotalPaid,
   getAvailableRefundActions,
   hasOnlinePayments,
   type PaymentRecord,
   type RefundAction,
   resolveRefundAction,
+  resolveTotalPaid,
   validatePartialRefund,
 } from '@/lib/services/booking/cancel-refund-helpers';
 import { useBooking, useCancelBooking } from '@/hooks/queries/useBookings';
@@ -482,7 +482,7 @@ function usePaymentLoader(isOpen: boolean, bookingId: string): PaymentLoaderStat
   const payments = (bookingQuery.data?.booking.payments ?? []) as PaymentRecord[];
 
   return {
-    totalPaid: calculateTotalPaid(payments),
+    totalPaid: resolveTotalPaid(bookingQuery.data?.booking.balance, payments),
     hasOnlinePayment: hasOnlinePayments(payments),
     fetchingData: bookingQuery.isPending,
     fetchError: bookingQuery.error?.message ?? null,

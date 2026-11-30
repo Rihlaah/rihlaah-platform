@@ -255,3 +255,96 @@ describe('UC-PLAT-246: booking detail Beheer actions fit a 390 px viewport', () 
     expect(figureColumn).toHaveClass('min-w-0');
   });
 });
+
+// Card #632: the money position comes from booking_balance (net_paid, refunds,
+// credit), not from the rows the page can see.
+describe('Card #632: booking detail page shows the balance from booking_balance', () => {
+  const TOTAL = 3300;
+
+  function balanceOf(overrides: Partial<Record<string, number>>) {
+    return {
+      total_amount: TOTAL,
+      received: TOTAL,
+      refunded: 0,
+      refund_pending: 0,
+      net_paid: TOTAL,
+      balance: 0,
+      ...overrides,
+    };
+  }
+
+  function mockBooking(overrides: Record<string, unknown>) {
+    useBookingMock.mockReturnValue({
+      data: { booking: { ...bookingFixture, ...overrides } },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+  }
+
+  it('shows Totaal, Betaald (net_paid), Teruggestort and Openstaand after a partial refund', async () => {
+    mockBooking({
+      payment_status: 'deposit_paid',
+      balance: balanceOf({ refunded: 200, refund_pending: 50, net_paid: 3000, balance: 300 }),
+    });
+
+    renderPage();
+
+    const summary = (await screen.findByText('Totaal te betalen')).parentElement!.parentElement!;
+    expect(within(summary).getByText(formatCurrency(TOTAL))).toBeInTheDocument();
+    expect(within(summary).getByText(formatCurrency(3000))).toBeInTheDocument();
+    expect(within(summary).getByText('Teruggestort')).toBeInTheDocument();
+    expect(within(summary).getByText(formatCurrency(250))).toBeInTheDocument();
+    expect(within(summary).getByText(formatCurrency(300))).toBeInTheDocument();
+    expect(within(summary).getByText('Openstaand')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Betaling' })).toBeEnabled();
+  });
+
+  it('shows "Tegoed" with the absolute credit instead of Openstaand when balance < 0', async () => {
+    mockBooking({
+      payment_status: 'overpaid',
+      balance: balanceOf({ net_paid: 3400, balance: -100 }),
+    });
+
+    renderPage();
+
+    const summary = (await screen.findByText('Totaal te betalen')).parentElement!.parentElement!;
+    expect(within(summary).getByText('Tegoed')).toBeInTheDocument();
+    expect(within(summary).getByText(formatCurrency(100))).toBeInTheDocument();
+    expect(within(summary).queryByText('Openstaand')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Tegoed').length).toBeGreaterThan(1);
+    expect(screen.getByRole('button', { name: '+ Betaling' })).toBeDisabled();
+  });
+
+  it('hides Teruggestort and disables "+ Betaling" for a settled booking', async () => {
+    mockBooking({ payment_status: 'paid', balance: balanceOf({}) });
+
+    renderPage();
+
+    await screen.findByText('Totaal te betalen');
+    expect(screen.queryByText('Teruggestort')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Betaling' })).toBeDisabled();
+  });
+
+  it('falls back to the paid rows when the backend sends no balance (never crashes)', async () => {
+    mockBooking({
+      payments: [
+        {
+          id: 'pay-1',
+          amount: 1000,
+          currency: 'EUR',
+          payment_type: 'deposit',
+          payment_provider: 'stripe',
+          stripe_status: 'paid',
+        },
+      ],
+    });
+
+    renderPage();
+
+    const summary = (await screen.findByText('Totaal te betalen')).parentElement!.parentElement!;
+    expect(within(summary).getByText(formatCurrency(1000))).toBeInTheDocument();
+    expect(within(summary).getByText(formatCurrency(2300))).toBeInTheDocument();
+    expect(within(summary).getByText('Openstaand')).toBeInTheDocument();
+  });
+});

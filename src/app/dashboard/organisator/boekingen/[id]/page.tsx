@@ -15,7 +15,12 @@ import { type BookingLine, buildBookingLines } from '@/lib/services/booking/book
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
 import { GENERIC_ERROR_MESSAGE } from '@/lib/utils/backend-error-message';
-import { canRegisterPayment, computeOutstandingBalance } from '@/lib/utils/booking-balance';
+import {
+  type BookingBalance,
+  canRegisterPayment,
+  resolveBookingBalance,
+  summarizeBalance,
+} from '@/lib/utils/booking-balance-summary';
 import {
   getBookingPaymentStatusLabel,
   getPaymentTypeLabel,
@@ -39,6 +44,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
+import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import {
   BookingNotFoundError,
@@ -82,6 +88,9 @@ interface BookingDetail {
     discount_code_name?: string | null;
     payment_status: string;
     booking_status: string;
+    // Card #632: public.booking_balance as returned by organizer-booking-detail.
+    // Optional until that backend deploy lands (see readBookingBalance).
+    balance?: unknown;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
     // Card #240 P3: resolved person types from the organizer-booking-detail
@@ -203,6 +212,8 @@ function getPaymentStatusColor(status: string): string {
       return 'text-green-700';
     case 'deposit_paid':
       return 'text-orange-600';
+    case 'overpaid':
+      return 'text-blue-600';
     case 'unpaid':
     case 'awaiting_payment':
     case 'failed':
@@ -315,18 +326,20 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
 
 // --- Amount calculations ---
 
-function sumPaidPayments(payments: BookingDetail['booking']['payments']): number {
-  return payments
-    .filter((payment) => payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded')
-    .reduce((sum, payment) => sum + (parseFloat(payment.amount.toString()) || 0), 0);
-}
-
-function computeOutstandingAmount(booking: BookingDetail['booking']): number {
-  return computeOutstandingBalance({
+function readBookingBalance(booking: BookingDetail['booking']): BookingBalance {
+  return resolveBookingBalance(booking.balance, {
     totalAmount: booking.total_amount ?? 0,
-    paidAmount: sumPaidPayments(booking.payments ?? []),
+    payments: booking.payments ?? [],
     isCancelled: booking.booking_status === 'cancelled',
   });
+}
+
+// Open amount for actions (payment, link, reminder): nothing to collect once cancelled.
+function computeOutstandingAmount(booking: BookingDetail['booking']): number {
+  if (booking.booking_status === 'cancelled') {
+    return 0;
+  }
+  return summarizeBalance(readBookingBalance(booking)).outstanding;
 }
 
 // --- Sub-components ---
@@ -400,33 +413,10 @@ function ProductsCard({ booking }: ProductsCardProps) {
   );
 }
 
-interface PaymentSummaryBlockProps {
-  booking: BookingDetail['booking'];
-}
-
-function PaymentSummaryBlock({ booking }: PaymentSummaryBlockProps) {
-  const totalAmount = booking.total_amount ?? 0;
-  const paidAmount = sumPaidPayments(booking.payments ?? []);
-  const outstandingAmount = computeOutstandingAmount(booking);
-
-  return (
-    <div className="mx-auto mb-8 flex w-full max-w-full flex-wrap items-center justify-center gap-6 rounded-lg bg-[#fcf0d3] p-4 sm:w-fit sm:gap-20 sm:p-8">
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Totaal te betalen</div>
-        <div className="text-base text-gray-900">{formatCurrency(totalAmount)}</div>
-      </div>
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Betaald</div>
-        <div className="text-base text-gray-900">{formatCurrency(paidAmount)}</div>
-      </div>
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Openstaand</div>
-        <div className={`text-base ${outstandingAmount > 0 ? 'text-red-600' : 'text-gray-900'}`}>
-          {formatCurrency(outstandingAmount)}
-        </div>
-      </div>
-    </div>
-  );
+function PaymentSummaryBlock({ booking }: { booking: BookingDetail['booking'] }) {
+  const summary = summarizeBalance(readBookingBalance(booking));
+  const outstanding = computeOutstandingAmount(booking);
+  return <BookingBalanceSummary summary={{ ...summary, outstanding }} />;
 }
 
 interface PaymentLinkCellProps {

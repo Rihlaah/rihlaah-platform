@@ -61,8 +61,12 @@ interface OrganizerBookingDetailResponse {
     // Optional until the organizer-booking-detail backend deploy lands.
     discount_amount?: number | null;
     discount_code_name?: string | null;
+    // Card #632: money position from public.booking_balance. Absent on a
+    // backend that predates it; the page then falls back to its own sums.
+    balance?: unknown;
     [key: string]: unknown;
   };
+  balance?: unknown;
 }
 
 interface BookingInvoice {
@@ -198,7 +202,17 @@ async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDe
   if (!response.ok) {
     throw new Error('Boekingsgegevens laden mislukt');
   }
-  return (await response.json()) as OrganizerBookingDetailResponse;
+  return withBalanceOnBooking((await response.json()) as OrganizerBookingDetailResponse);
+}
+
+// The backend may put `balance` beside or inside `booking`; readers only look inside.
+function withBalanceOnBooking(
+  detail: OrganizerBookingDetailResponse,
+): OrganizerBookingDetailResponse {
+  if (detail.booking && detail.booking.balance === undefined && detail.balance !== undefined) {
+    return { ...detail, booking: { ...detail.booking, balance: detail.balance } };
+  }
+  return detail;
 }
 
 async function fetchBookingInvoices(bookingId: string): Promise<BookingInvoice[]> {
