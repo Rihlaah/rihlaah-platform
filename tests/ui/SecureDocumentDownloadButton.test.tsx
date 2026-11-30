@@ -83,7 +83,7 @@ function reauthRequired() {
 }
 
 async function clickDownload() {
-  await userEvent.click(screen.getByRole('button', { name: 'icon' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Document downloaden' }));
 }
 
 async function submitPassword(password: string) {
@@ -201,7 +201,7 @@ describe('SecureDocumentDownloadButton', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Wachtwoord')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Sluiten' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Sluiten' })[0]);
     expect(
       screen.queryByText('Het document kon niet worden gedownload. Probeer het later opnieuw.'),
     ).not.toBeInTheDocument();
