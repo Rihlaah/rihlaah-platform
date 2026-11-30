@@ -25,6 +25,8 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
   pending: 'In behandeling',
   initiated: 'Gestart',
+  requires_action: 'In behandeling',
+  queued: 'Wacht op saldo bij Mollie',
   paid: 'Betaald',
   succeeded: 'Betaald',
   failed: 'Mislukt',

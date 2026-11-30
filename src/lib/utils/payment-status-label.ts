@@ -26,6 +26,7 @@ const EXPIRED: PaymentStatusBadge = { label: 'Verlopen', tone: 'gray' };
 const CANCELED: PaymentStatusBadge = { label: 'Geannuleerd', tone: 'gray' };
 const REFUNDED: PaymentStatusBadge = { label: 'Terugbetaald', tone: 'green' };
 const REFUND_IN_PROGRESS: PaymentStatusBadge = { label: 'Terugbetaling', tone: 'amber' };
+const REFUND_QUEUED: PaymentStatusBadge = { label: 'Wacht op saldo bij Mollie', tone: 'amber' };
 const UNKNOWN: PaymentStatusBadge = { label: '-', tone: 'gray' };
 
 const NORMALISED_STATUS_BADGES: Record<string, PaymentStatusBadge> = {
@@ -57,6 +58,9 @@ function getRefundBadge(refundStatus: string | null | undefined): PaymentStatusB
 
 export function getPaymentStatusBadge(row: PaymentStatusSource): PaymentStatusBadge {
   if (row.payment_type === 'refund') {
+    if (row.stripe_status === 'queued') {
+      return REFUND_QUEUED;
+    }
     return getRefundBadge(row.external_refund_status);
   }
   const normalisedBadge = NORMALISED_STATUS_BADGES[row.stripe_status ?? ''];
