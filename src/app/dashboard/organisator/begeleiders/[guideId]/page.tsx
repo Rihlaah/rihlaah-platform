@@ -14,6 +14,8 @@ import {
   pickPreparedFile,
   validateUploadSize,
 } from '@/lib/utils/prepare-upload-file';
+import DocumentDownloadIcon from '@/components/documents/DocumentDownloadIcon';
+import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -1187,6 +1189,14 @@ function DocumentRow({
           >
             <ViewDocumentIcon />
           </SecureDocumentViewButton>
+          <SecureDocumentDownloadButton
+            source="guide_documents"
+            documentId={document.id}
+            className="text-yellow-400 transition-colors hover:text-yellow-500"
+            title="Document downloaden"
+          >
+            <DocumentDownloadIcon />
+          </SecureDocumentDownloadButton>
           <div className="relative flex items-center">
             <input
               type="file"
