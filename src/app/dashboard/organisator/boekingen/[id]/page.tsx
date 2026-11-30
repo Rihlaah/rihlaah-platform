@@ -44,6 +44,8 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
+import BookingAmendmentButton from '@/components/organizer/booking-amendment/BookingAmendmentButton';
+import BookingAmendmentWizard from '@/components/organizer/booking-amendment/BookingAmendmentWizard';
 import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
 import PilgrimsCard from '@/components/organizer/PilgrimsCard';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
@@ -92,6 +94,9 @@ interface BookingDetail {
     // Card #632: public.booking_balance as returned by organizer-booking-detail.
     // Optional until that backend deploy lands (see readBookingBalance).
     balance?: unknown;
+    // Card #646: bookings.version (B15) and the online refund maximum (ticket 11).
+    version?: number | null;
+    refundable_online?: number | null;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
     // Card #240 P3: resolved person types from the organizer-booking-detail
@@ -110,6 +115,8 @@ interface BookingDetail {
       start_date: string;
       end_date: string;
       guide_name: string | null;
+      // Card #646: 'archived' disables "Boeking wijzigen".
+      status?: string | null;
     } | null;
     pilgrims: Array<{
       id: string;
@@ -1394,6 +1401,7 @@ interface BeheerCardProps {
   onResendEmail: () => void;
   onOpenReminderModal: () => void;
   onOpenCancelModal: () => void;
+  onOpenAmendModal: () => void;
 }
 
 function BeheerCard({
@@ -1405,6 +1413,7 @@ function BeheerCard({
   onResendEmail,
   onOpenReminderModal,
   onOpenCancelModal,
+  onOpenAmendModal,
 }: BeheerCardProps) {
   return (
     <div className="mt-6 rounded-xl bg-white p-6 shadow-sm">
@@ -1420,7 +1429,7 @@ function BeheerCard({
           {resendMessage.text}
         </div>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <ResendEmailButton
           isResendingEmail={isResendingEmail}
           completionToken={completionToken}
@@ -1435,6 +1444,7 @@ function BeheerCard({
         >
           Stuur betalingsherinnering
         </button>
+        <BookingAmendmentButton booking={booking} onOpen={onOpenAmendModal} />
         <button
           type="button"
           onClick={onOpenCancelModal}
@@ -1515,6 +1525,7 @@ function BookingDetailContent() {
   const params = useParams();
   const router = useRouter();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isAmendModalOpen, setIsAmendModalOpen] = useState(false);
 
   const bookingId = params.id as string;
 
@@ -1603,6 +1614,7 @@ function BookingDetailContent() {
           onResendEmail={bookingActions.handleResendCompletionEmail}
           onOpenReminderModal={() => bookingActions.setIsPaymentReminderModalOpen(true)}
           onOpenCancelModal={() => setIsCancelModalOpen(true)}
+          onOpenAmendModal={() => setIsAmendModalOpen(true)}
         />
       </div>
 
@@ -1611,6 +1623,12 @@ function BookingDetailContent() {
         onClose={() => setIsCancelModalOpen(false)}
         bookingId={bookingId}
         bookingNumber={booking.booking_number}
+      />
+
+      <BookingAmendmentWizard
+        isOpen={isAmendModalOpen}
+        onClose={() => setIsAmendModalOpen(false)}
+        booking={booking}
       />
 
       <PaymentReminderModal
