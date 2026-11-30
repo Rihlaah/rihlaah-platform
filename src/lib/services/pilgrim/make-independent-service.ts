@@ -24,6 +24,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { makeIndependentSchema } from '@/lib/validations/pilgrim.schema';
 
 import type { PilgrimRecord } from '@/lib/services/pilgrim/passport-update-link-service';
+import type { ActivationMailOutcome } from '@/lib/services/pilgrim/pilgrim-account-service';
 import type { MakeIndependentInput } from '@/lib/validations/pilgrim.schema';
 
 // --- Types ---
@@ -56,7 +57,7 @@ const NOT_DEPENDENT_MESSAGE = 'Deze pelgrim is geen afhankelijke pelgrim.';
 const EMAIL_IN_USE_MESSAGE = 'Dit e-mailadres is al in gebruik binnen de organisatie.';
 const GENERIC_ERROR_MESSAGE = 'Gebruikersaccount aanmaken is mislukt. Probeer het later opnieuw.';
 const SUCCESS_PREFIX = 'De pelgrim is onafhankelijk gemaakt.';
-const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Opnieuw uitnodigen" om het nogmaals te proberen.`;
+const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Activatielink opnieuw versturen" om het nogmaals te proberen.`;
 
 const RPC_ERROR_MESSAGES: Record<string, string> = {
   NOT_DEPENDENT: NOT_DEPENDENT_MESSAGE,
@@ -251,18 +252,32 @@ interface ActivationContext {
   firstName: string;
 }
 
-async function sendInvitation(context: ActivationContext): Promise<void> {
+async function sendInvitation(
+  context: ActivationContext,
+  userId: string,
+): Promise<ActivationMailOutcome> {
   const [{ branding }, tripName] = await Promise.all([
     getOrganizationBranding(context.organizationId),
     fetchUpcomingTripName(context.pilgrimId),
   ]);
-  await sendActivationEmail({
+  return sendActivationEmail({
+    userId,
     email: context.email,
     firstName: context.firstName,
     tripName: tripName ?? '',
     organizationId: context.organizationId,
     branding,
   });
+}
+
+function describeInvitationOutcome(outcome: ActivationMailOutcome, email: string): string {
+  if (outcome === 'already_activated') {
+    return `${SUCCESS_PREFIX} Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.`;
+  }
+  if (outcome === 'no_link') {
+    return ACTIVATION_FAILED_MESSAGE;
+  }
+  return `${SUCCESS_PREFIX} De activatiemail is verstuurd naar ${email}.`;
 }
 
 async function describePendingInvitation(pilgrimId: string): Promise<string> {
@@ -283,8 +298,8 @@ async function activateAndInvite(context: ActivationContext): Promise<string> {
   if (!(await checkUserIsActive(userRecord.id))) {
     return describePendingInvitation(pilgrimId);
   }
-  await sendInvitation(context);
-  return `${SUCCESS_PREFIX} De activatiemail is verstuurd naar ${context.email}.`;
+  const outcome = await sendInvitation(context, userRecord.id);
+  return describeInvitationOutcome(outcome, context.email);
 }
 
 // The pilgrim is already relinked at this point, so a failed activation or

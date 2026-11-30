@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Plane } from 'lucide-react';
 
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
+import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -15,6 +16,12 @@ import {
   tripService,
 } from '@/lib/database';
 import { buildArchivedTripNameUpdate } from '@/lib/helpers/archived-trip-edits';
+import { formatGroupGuideNames } from '@/lib/helpers/group-guides';
+import {
+  PAYMENT_REMINDER_DAYS_ERROR,
+  PAYMENT_REMINDER_DAYS_FIELD,
+  stepPaymentReminderDays,
+} from '@/lib/helpers/payment-reminder-days';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import {
@@ -46,7 +53,15 @@ import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import ExtraFilterSelect from '@/components/dashboard/ExtraFilterSelect';
+import {
+  GUIDE_LIST_TOGGLE_LABEL,
+  GuideListExplanation,
+  GuideListReadValue,
+  GuideListToggle,
+} from '@/components/dashboard/GuideListToggle';
 import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
+import PilgrimExtrasCell from '@/components/dashboard/PilgrimExtrasCell';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
@@ -57,18 +72,22 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
+import PaymentReminderDaysRow from '@/components/organizer/PaymentReminderDaysRow';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
+import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useCreateGroup } from '@/hooks/queries/useGroups';
+import { useGuides } from '@/hooks/queries/useGuides';
 import {
   useActiveAccommodations,
   useActiveAirlines,
@@ -85,6 +104,7 @@ import {
 } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
@@ -188,6 +208,7 @@ interface ExtraConfigItem {
   price_per_person?: number;
   order?: number;
   image_url?: string | null;
+  show_in_guide_pilgrim_list?: boolean;
 }
 
 interface FaqItem {
@@ -399,6 +420,13 @@ const WINDOW_AFFECTING_TRIP_SETTINGS = new Set([
   'auto_deactivate_pilgrims_days_after_trip',
 ]);
 
+function tripSettingErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === PAYMENT_REMINDER_DAYS_ERROR) {
+    return PAYMENT_REMINDER_DAYS_ERROR;
+  }
+  return 'Er is een fout opgetreden bij het bijwerken van de instelling';
+}
+
 // Fire-and-forget: asks the Edge Function to re-check this trip's pilgrims
 // after a manual change that could move the activation window. Never blocks
 // the UI and never surfaces an error — the nightly cron self-heals anything
@@ -538,10 +566,13 @@ function TripDetailContent() {
   const deleteTrip = useDeleteTrip();
   const refreshGroups = useRefreshGroups(tripId);
   const createGroup = useCreateGroup(tripId);
+  const guidesQuery = useGuides(trip?.organization_id ?? undefined);
 
   // Sub-resource reads (error-UX preserved by branching, not try/catch).
   const roomOccupancyQuery = useRoomOccupancy(tripId);
   const medicalNeedsQuery = useMedicalNeeds(tripId);
+  const { extrasIndex, filterOptions, selectedExtraCode, setSelectedExtraCode } =
+    useTripExtrasFilter(tripId);
   const scheduleQuery = useTripSchedule(tripId);
   const [activeTab, setActiveTab] = useState<'reisinformatie' | 'statistieken' | 'boekingen'>(
     'reisinformatie',
@@ -571,6 +602,7 @@ function TripDetailContent() {
   const [saving, setSaving] = useState(false);
   const [refreshingGroups, setRefreshingGroups] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
+  const [showCreateGroupModal, setShowCreateGroupModal] = useState(false);
 
   // Accommodation deletion modal state
   const [showDeleteAccommodationModal, setShowDeleteAccommodationModal] = useState(false);
@@ -657,6 +689,9 @@ function TripDetailContent() {
     }
 
     return trip.pilgrims.filter((pilgrim) => {
+      if (!pilgrimHasExtra(extrasIndex, pilgrim.id, selectedExtraCode)) {
+        return false;
+      }
       if (!searchQuery.trim()) {
         return true;
       }
@@ -787,7 +822,7 @@ function TripDetailContent() {
   // Reset to first page when search query changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, selectedExtraCode]);
 
   // Load room data for accommodations
   useEffect(() => {
@@ -1854,6 +1889,7 @@ function TripDetailContent() {
       start_date: trip.start_date,
       end_date: trip.end_date,
       city_count: trip.city_count,
+      lead_guide_id: trip.lead_guide_id ?? null,
       accommodations: trip.accommodations.map((acc) => ({
         id: acc.id,
         city: acc.city,
@@ -2336,7 +2372,7 @@ function TripDetailContent() {
     setShowRefreshGroupsModal(true);
   };
 
-  const handleCreateGroup = async () => {
+  const handleCreateGroup = async (guideIds: string[]) => {
     if (!trip) {
       return;
     }
@@ -2355,10 +2391,11 @@ function TripDetailContent() {
         {
           trip_id: trip.id,
           group_name: groupName,
-          guide_id: null,
+          guide_ids: guideIds,
           max_pilgrims: trip.max_group_size || 15,
         },
       ]);
+      setShowCreateGroupModal(false);
     } catch {
       setError('Er is een fout opgetreden bij het aanmaken van de groep');
     } finally {
@@ -2512,8 +2549,8 @@ function TripDetailContent() {
 
       // Refetch the cached trip data
       await refreshTrip();
-    } catch {
-      setError('Er is een fout opgetreden bij het bijwerken van de instelling');
+    } catch (error: unknown) {
+      setError(tripSettingErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -2532,7 +2569,10 @@ function TripDetailContent() {
 
     // Calculate new value
     const currentValue = (trip[field as keyof typeof trip] as number) || 15;
-    const newValue = Math.max(1, Math.min(365, currentValue + delta));
+    const newValue =
+      field === PAYMENT_REMINDER_DAYS_FIELD
+        ? stepPaymentReminderDays(trip.payment_reminder_days_before_departure, delta)
+        : Math.max(1, Math.min(365, currentValue + delta));
 
     // Update trip state immediately for UI responsiveness
     setTrip((prev) =>
@@ -3063,6 +3103,17 @@ function TripDetailContent() {
     return template?.image_url ?? null;
   };
 
+  const resolveGuideListFlag = (
+    extra: ExtraConfigItem,
+    defaultExtrasConfig: ExtraConfigItem[],
+  ): boolean => {
+    if (typeof extra.show_in_guide_pilgrim_list === 'boolean') {
+      return extra.show_in_guide_pilgrim_list;
+    }
+    const template = findExtraTemplateByName(defaultExtrasConfig, extra.name ?? '');
+    return template?.show_in_guide_pilgrim_list === true;
+  };
+
   const normalizeExtraForEdit = (
     extra: ExtraConfigItem,
     index: number,
@@ -3076,6 +3127,7 @@ function TripDetailContent() {
     price_per_person: extra.price_per_person ?? 0,
     order: extra.order !== undefined ? extra.order : index,
     image_url: resolveExtraImageUrl(extra, defaultExtrasConfig),
+    show_in_guide_pilgrim_list: resolveGuideListFlag(extra, defaultExtrasConfig),
   });
 
   const handleExtrasEditClick = () => {
@@ -3222,6 +3274,15 @@ function TripDetailContent() {
           value={extra.price_per_person || ''}
           onChange={(value) =>
             updateExtrasConfigField(index, 'price_per_person', parseFloat(value) || 0)
+          }
+        />
+      </td>
+      <td className="px-4 py-2">
+        <GuideListToggle
+          extraName={extra.name || ''}
+          checked={extra.show_in_guide_pilgrim_list === true}
+          onChange={(checked) =>
+            updateExtrasConfigField(index, 'show_in_guide_pilgrim_list', checked)
           }
         />
       </td>
@@ -3703,6 +3764,16 @@ function TripDetailContent() {
                   />
                 </div>
               </div>
+              {editingSection === 'trip-basic' && (
+                <div className="mt-4 w-1/4">
+                  <TripLeadGuideField
+                    organizationId={trip.organization_id}
+                    leadGuideId={editData.lead_guide_id}
+                    disabled={tripIsArchived}
+                    onChange={(change) => setEditData({ ...editData, ...change })}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Vlucht Section */}
@@ -4048,7 +4119,10 @@ function TripDetailContent() {
                     title={`Pelgrims ${(() => {
                       const filteredPilgrims = getFilteredPilgrims();
                       const totalPilgrims = trip?.pilgrims?.length || 0;
-                      if (searchQuery && filteredPilgrims.length !== totalPilgrims) {
+                      if (
+                        (searchQuery || selectedExtraCode) &&
+                        filteredPilgrims.length !== totalPilgrims
+                      ) {
                         return `(${filteredPilgrims.length} van ${totalPilgrims})`;
                       }
                       return totalPilgrims > 0 ? `(${totalPilgrims})` : '';
@@ -4057,6 +4131,13 @@ function TripDetailContent() {
                   />
                 </div>
                 <div className="flex items-center space-x-4">
+                  {filterOptions.length > 0 && (
+                    <ExtraFilterSelect
+                      options={filterOptions}
+                      value={selectedExtraCode}
+                      onChange={setSelectedExtraCode}
+                    />
+                  )}
                   <div className="relative">
                     <input
                       type="text"
@@ -4117,6 +4198,15 @@ function TripDetailContent() {
                             ),
                             sortable: true,
                             field: 'group_name',
+                          },
+                          {
+                            header: 'Extra’s',
+                            render: (pilgrim) => (
+                              <PilgrimExtrasCell
+                                pilgrimName={`${pilgrim.first_name} ${pilgrim.last_name}`}
+                                extras={extrasIndex.get(pilgrim.id)}
+                              />
+                            ),
                           },
                           {
                             header: '',
@@ -4200,7 +4290,7 @@ function TripDetailContent() {
                 {trip?.status !== 'archived' && (
                   <div className="flex items-center space-x-4">
                     <button
-                      onClick={handleCreateGroup}
+                      onClick={() => setShowCreateGroupModal(true)}
                       disabled={creatingGroup}
                       className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -4250,11 +4340,7 @@ function TripDetailContent() {
                       <div>
                         <SectionTitle title={group.group_name} className="mb-2" />
                         <div className="mb-4 space-y-1 text-lg text-gray-600">
-                          <p>
-                            {group.guide
-                              ? `${group.guide.first_name} ${group.guide.last_name}`
-                              : 'Geen begeleider toegewezen'}
-                          </p>
+                          <p>{formatGroupGuideNames(group.guides)}</p>
                           <p>{group.pilgrim_count || 0} pelgrims</p>
                         </div>
                       </div>
@@ -4955,7 +5041,10 @@ function TripDetailContent() {
                     </div>
 
                     {/* Auto deactiveer pelgrims aantal dagen na reis */}
-                    <div className="flex items-center justify-between">
+                    <div
+                      className="flex items-center justify-between pb-4"
+                      style={{ borderBottom: '1px solid #c2c2c2' }}
+                    >
                       <label className="text-lg font-medium text-gray-700">
                         Auto deactiveer pelgrims (dagen na reis)
                       </label>
@@ -5007,6 +5096,15 @@ function TripDetailContent() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Card #608: Betaalherinnering (dagen voor vertrek) */}
+                    <PaymentReminderDaysRow
+                      value={trip.payment_reminder_days_before_departure}
+                      saving={saving}
+                      onChange={(delta) =>
+                        handleTripSettingChange(PAYMENT_REMINDER_DAYS_FIELD, delta)
+                      }
+                    />
                   </div>
                 </div>
               </div>
@@ -5842,6 +5940,9 @@ function TripDetailContent() {
                                 Prijs per persoon
                               </th>
                               <th className="px-4 py-2 text-left font-bold text-gray-800">
+                                {GUIDE_LIST_TOGGLE_LABEL}
+                              </th>
+                              <th className="px-4 py-2 text-left font-bold text-gray-800">
                                 Acties
                               </th>
                             </tr>
@@ -5856,7 +5957,7 @@ function TripDetailContent() {
                               )
                             ) : (
                               <tr>
-                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
@@ -5864,6 +5965,7 @@ function TripDetailContent() {
                           </tbody>
                         </table>
                       </div>
+                      <GuideListExplanation />
                       <button
                         onClick={() => {
                           const currentConfig = bookingEditData.extras_config_override || [];
@@ -5876,6 +5978,7 @@ function TripDetailContent() {
                             price_per_person: 0,
                             order: currentConfig.length,
                             image_url: null,
+                            show_in_guide_pilgrim_list: false,
                           };
                           setBookingEditData({
                             ...bookingEditData,
@@ -5922,6 +6025,9 @@ function TripDetailContent() {
                             <th className="px-4 py-2 text-left font-bold text-gray-800">
                               Prijs per persoon
                             </th>
+                            <th className="px-4 py-2 text-left font-bold text-gray-800">
+                              {GUIDE_LIST_TOGGLE_LABEL}
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -5963,11 +6069,14 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">
                                     €{extra.price_per_person || '0'}
                                   </td>
+                                  <td className="px-4 py-2">
+                                    <GuideListReadValue value={extra.show_in_guide_pilgrim_list} />
+                                  </td>
                                 </tr>
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
                                   Geen extra&apos;s geconfigureerd
                                 </td>
                               </tr>
@@ -6675,6 +6784,15 @@ function TripDetailContent() {
           </>
         )}
       </StandardModal>
+
+      <CreateGroupModal
+        isOpen={showCreateGroupModal}
+        groupName={`Groep ${(trip?.groups ?? []).length + 1}`}
+        guides={guidesQuery.data ?? []}
+        creating={creatingGroup}
+        onClose={() => setShowCreateGroupModal(false)}
+        onCreate={handleCreateGroup}
+      />
 
       {/* Refresh Groups Confirmation Modal */}
       {showRefreshGroupsModal && (

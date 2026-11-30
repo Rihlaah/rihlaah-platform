@@ -1,0 +1,42 @@
+import { NextResponse } from 'next/server';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { findOrganizationActivationStatus } from '@/lib/services/auth/account-activation-service';
+import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { isUuid } from '@/lib/utils/uuid';
+
+import type { NextRequest } from 'next/server';
+
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+// Card #618: whether a pilgrim or guide of the caller's organization still has
+// to activate their account, so the profile only offers "Activatielink
+// opnieuw versturen" while it can work. A user of another organization
+// answers the same 404 as an unknown one.
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ userId: string }> },
+) {
+  try {
+    const { userId } = await params;
+    if (!isUuid(userId)) {
+      return NextResponse.json({ error: 'Ongeldige gebruiker.' }, { status: HTTP_BAD_REQUEST });
+    }
+    const caller = await assertOrganizerSession();
+    const status = await findOrganizationActivationStatus(userId, caller.organizationId);
+    if (!status) {
+      return NextResponse.json({ error: 'Gebruiker niet gevonden.' }, { status: HTTP_NOT_FOUND });
+    }
+    return NextResponse.json(status);
+  } catch (error) {
+    if (error instanceof OrgAccessError) {
+      return NextResponse.json({ error: error.publicMessage }, { status: error.status });
+    }
+    return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+      error,
+      context: 'organizer-user-activation-status',
+    });
+  }
+}

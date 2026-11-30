@@ -37,7 +37,7 @@ function guideRow(id: string, groups: unknown[]) {
     mobile: '0600000000',
     profile_photo_url: null,
     group_id: null,
-    groups,
+    group_guides: groups.map((group) => ({ group })),
   };
 }
 
@@ -69,7 +69,7 @@ describe('useGuides list query', () => {
     expect(supabaseMock.from).toHaveBeenCalledWith('guides');
     const selectString = String(supabaseMock.select.mock.calls[0][0]).replace(/\s+/g, '');
     expect(selectString).toContain(
-      'groups!groups_guide_id_fkey(group_name,trip_id,trip:trips(trip_name,status))',
+      'group_guides(group:groups(group_name,trip_id,trip:trips(trip_name,status)))',
     );
     expect(supabaseMock.eq).toHaveBeenCalledWith('organization_id', ORGANIZATION_ID);
   });
@@ -129,7 +129,7 @@ describe('useGuides list query', () => {
     expect(result.current.data?.map((guide) => guide.activeGroupInfo)).toEqual([null, null, null]);
   });
 
-  it('strips the embedded groups array from the returned rows', async () => {
+  it('strips the embedded group_guides array from the returned rows', async () => {
     respondWith({ data: [guideRow('g1', [])], error: null });
 
     const result = await renderGuides();
@@ -144,7 +144,7 @@ describe('useGuides list query', () => {
       group_id: null,
       activeGroupInfo: null,
     });
-    expect(result.current.data?.[0]).not.toHaveProperty('groups');
+    expect(result.current.data?.[0]).not.toHaveProperty('group_guides');
   });
 
   it('throws when the query fails', async () => {

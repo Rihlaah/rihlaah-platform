@@ -6,6 +6,7 @@ import { tripService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { fetchBookedPersonTypeLabels } from '@/lib/repositories/booked-person-type-repository';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { TRIP_CREATE_FAILED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 
 import type { PersonTypeConfig } from '@/lib/types/person-type';
@@ -232,6 +233,23 @@ type CreateTripVariables = {
   formData: Parameters<typeof tripService.create>[1];
 };
 
+// A network failure surfaces as a browser-specific English TypeError; the
+// organiser gets the friendly Dutch text instead (card #662).
+async function fetchCreateTrip(accessToken: string, body: CreateTripVariables): Promise<Response> {
+  try {
+    return await fetch('/api/trips', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(TRIP_CREATE_FAILED_MESSAGE);
+  }
+}
+
 // Verbatim from reizen/nieuw/page.tsx: POST /api/trips with a Bearer token.
 async function postTrip({ organizationId, formData }: CreateTripVariables) {
   const {
@@ -241,18 +259,11 @@ async function postTrip({ organizationId, formData }: CreateTripVariables) {
     throw new Error('No session found');
   }
 
-  const response = await fetch('/api/trips', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({ organizationId, formData }),
-  });
+  const response = await fetchCreateTrip(session.access_token, { organizationId, formData });
 
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.error || 'Failed to create trip');
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error || 'Failed to create trip');
   }
 
   const result = await response.json();

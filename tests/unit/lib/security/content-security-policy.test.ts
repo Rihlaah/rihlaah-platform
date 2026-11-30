@@ -105,6 +105,41 @@ describe('buildContentSecurityPolicy', () => {
   });
 });
 
+describe('buildContentSecurityPolicy on a Vercel preview', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function policyForVercelEnv(vercelEnv: string): Promise<string> {
+    vi.stubEnv('VERCEL_ENV', vercelEnv);
+    vi.resetModules();
+    const freshModule = await import('@/lib/security/content-security-policy');
+    return freshModule.buildContentSecurityPolicy('test-nonce');
+  }
+
+  it('lets the Vercel toolbar inject inline styles', async () => {
+    const policy = await policyForVercelEnv('preview');
+
+    expect(directive(policy, 'style-src')).toContain("'unsafe-inline'");
+    expect(directive(policy, 'style-src')).toContain('https://vercel.live');
+  });
+
+  it('keeps scripts nonce-only on a preview', async () => {
+    const policy = await policyForVercelEnv('preview');
+
+    expect(directive(policy, 'script-src')).toContain("'nonce-test-nonce'");
+    expect(directive(policy, 'script-src')).not.toContain("'unsafe-inline'");
+  });
+
+  it.each(['production', 'development'])('keeps the strict style policy on %s', async (env) => {
+    const policy = await policyForVercelEnv(env);
+
+    expect(directive(policy, 'style-src')).not.toContain("'unsafe-inline'");
+    expect(directive(policy, 'style-src')).not.toContain('vercel.live');
+  });
+});
+
 /**
  * Card #260 moved production onto the custom domain `api.rihlaah.com`, which
  * `*.supabase.co` does not match. A missing origin here is invisible in

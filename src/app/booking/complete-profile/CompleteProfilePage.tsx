@@ -1,12 +1,15 @@
 import Image from 'next/image';
 
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { fetchBookingExtrasAssignment } from '@/lib/services/booking/booking-extras-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import CompleteProfileForm from './CompleteProfileForm';
+
+import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
 
 interface PageProps {
   searchParams: Promise<{ token?: string }>;
@@ -221,7 +224,7 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
       bookings!inner(
         id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection, person_types_snapshot,
         trip:trips!left(id, trip_name, start_date, end_date),
-        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
+        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
       )`,
     )
     .eq('token', token)
@@ -419,10 +422,26 @@ async function fetchOrgAndSettings(organizationId: string) {
   ]);
 }
 
+/**
+ * Booked extras the main booker has to assign (card #612). Only the token
+ * holder's flow renders this page, so no extra role check is needed. A read
+ * failure must not lock the booker out of the form: the final completion RPC
+ * still refuses unassigned extras on its own.
+ */
+async function loadBookedExtras(booking: BookingRecord, token: string) {
+  try {
+    return await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
+  } catch (error) {
+    console.error('[complete-profile] could not load booked extras', error);
+    return [] as BookedExtraAssignment[];
+  }
+}
+
 async function renderProfileForm(booking: BookingRecord, token: string) {
-  const [[orgResult, settingsResult], personTypes] = await Promise.all([
+  const [[orgResult, settingsResult], personTypes, extras] = await Promise.all([
     fetchOrgAndSettings(booking.organization_id),
     resolveBookingPersonTypes(booking),
+    loadBookedExtras(booking, token),
   ]);
 
   if (!orgResult.data) {
@@ -459,6 +478,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         settings={branding}
         organization={organization}
         personTypes={personTypes}
+        extras={extras}
       />
     </PublicPageLayout>
   );

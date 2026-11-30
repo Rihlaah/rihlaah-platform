@@ -26,8 +26,9 @@ interface PaymentReminderEmailProps {
   // CTA
   paymentLink?: string; // Link naar dashboard/betaalpagina
 
-  // Deadline
-  deadline?: string; // Optional deadline (default: "48 uur")
+  // Deadline: the term the organiser chose for a manual reminder. The
+  // automatic reminder passes none and asks to pay as soon as possible.
+  deadline?: string;
 
   // Branding
   branding: EmailBranding;
@@ -55,17 +56,24 @@ const OutstandingAmountBox = ({
   </Section>
 );
 
+const PaymentTermText = ({ deadline }: { deadline?: string }) =>
+  deadline ? (
+    <Text style={styles.paragraph}>
+      Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
+    </Text>
+  ) : (
+    <Text style={styles.paragraph}>Gelieve dit bedrag zo spoedig mogelijk te voldoen.</Text>
+  );
+
 const PaymentInstructions = ({
   deadline,
   paymentLink,
 }: {
-  deadline: string;
+  deadline?: string;
   paymentLink?: string;
 }) => (
   <Section style={styles.section}>
-    <Text style={styles.paragraph}>
-      Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
-    </Text>
+    <PaymentTermText deadline={deadline} />
     {paymentLink ? (
       <Text style={styles.paragraph}>Klik op de knop hieronder om direct te betalen.</Text>
     ) : (
@@ -108,7 +116,7 @@ export const PaymentReminderEmail = ({
   startDateIso,
   outstandingBalance,
   paymentLink,
-  deadline = '48 uur',
+  deadline,
   branding,
 }: PaymentReminderEmailProps) => {
   const timeUntilTrip = calculateTimeUntilTrip(startDateIso ?? startDate);

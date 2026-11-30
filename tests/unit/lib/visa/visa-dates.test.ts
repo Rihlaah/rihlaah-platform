@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  addOneYear,
   daysBetweenDates,
   daysSince,
   daysUntil,
@@ -9,6 +10,8 @@ import {
   formatDaysSinceRequested,
   formatDaysUntilDeparture,
   formatMonthYearNl,
+  getAmsterdamToday,
+  getDefaultVisaExpiryDate,
   isVisaExpired,
   isWithinUrgencyWindow,
   startOfToday,
@@ -102,5 +105,48 @@ describe('isVisaExpired', () => {
 
   it('is true for a past date', () => {
     expect(isVisaExpired('2026-03-09', TODAY)).toBe(true);
+  });
+});
+
+describe('addOneYear', () => {
+  it('keeps the same day and month', () => {
+    expect(addOneYear('2026-11-24')).toBe('2027-11-24');
+    expect(addOneYear('2027-12-31')).toBe('2028-12-31');
+    expect(addOneYear('2027-02-28')).toBe('2028-02-28');
+  });
+
+  it('turns 29 February into 28 February of the next year, not 1 March', () => {
+    expect(addOneYear('2028-02-29')).toBe('2029-02-28');
+  });
+
+  it('returns an empty string for invalid input', () => {
+    expect(addOneYear('')).toBe('');
+  });
+});
+
+describe('getAmsterdamToday', () => {
+  it('uses the Amsterdam calendar day, not UTC, late in the evening (winter, UTC+1)', () => {
+    expect(getAmsterdamToday(new Date('2026-11-24T23:30:00Z'))).toBe('2026-11-25');
+  });
+
+  it('uses the Amsterdam calendar day in summer (UTC+2)', () => {
+    expect(getAmsterdamToday(new Date('2026-07-10T22:30:00Z'))).toBe('2026-07-11');
+    expect(getAmsterdamToday(new Date('2026-07-10T21:30:00Z'))).toBe('2026-07-10');
+  });
+});
+
+describe('getDefaultVisaExpiryDate', () => {
+  it('is today plus one year', () => {
+    expect(getDefaultVisaExpiryDate(new Date('2026-11-24T10:00:00Z'))).toBe('2027-11-24');
+  });
+
+  it('rolls over at Amsterdam midnight', () => {
+    expect(getDefaultVisaExpiryDate(new Date('2026-11-24T22:59:00Z'))).toBe('2027-11-24');
+    expect(getDefaultVisaExpiryDate(new Date('2026-11-24T23:00:00Z'))).toBe('2027-11-25');
+  });
+
+  it('handles 29 February in Amsterdam', () => {
+    expect(getDefaultVisaExpiryDate(new Date('2028-02-29T12:00:00Z'))).toBe('2029-02-28');
+    expect(getDefaultVisaExpiryDate(new Date('2028-02-28T23:30:00Z'))).toBe('2029-02-28');
   });
 });

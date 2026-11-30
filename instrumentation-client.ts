@@ -1,5 +1,10 @@
 import * as Sentry from '@sentry/nextjs';
 
+import {
+  scrubSentryBreadcrumb,
+  scrubSentryEvent,
+} from '@/lib/observability/scrub-activation-token';
+
 /**
  * Browser Sentry bootstrap (card #156). A silent no-op when
  * NEXT_PUBLIC_SENTRY_DSN is unset — local dev and CI stay completely
@@ -16,5 +21,7 @@ if (dsn) {
     tracesSampleRate: TRACES_SAMPLE_RATE,
     replaysSessionSampleRate: REPLAY_SAMPLE_RATE,
     replaysOnErrorSampleRate: REPLAY_SAMPLE_RATE,
+    beforeSend: scrubSentryEvent,
+    beforeBreadcrumb: scrubSentryBreadcrumb,
   });
 }

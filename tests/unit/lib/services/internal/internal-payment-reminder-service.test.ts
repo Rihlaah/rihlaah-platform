@@ -33,6 +33,22 @@ vi.mock('@/lib/supabase/admin', () => {
   return { getSupabaseAdmin: () => ({ from: () => chain }) };
 });
 
+const STRIPE_READY_ORGANIZATION = {
+  payment_processor: 'stripe',
+  stripe_account_id: 'acct_1',
+  stripe_charges_enabled: true,
+};
+
+function reminderBooking(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'b-1',
+    payment_provider: 'ideal',
+    trip: { start_date: TRIP_START_DATE_ISO },
+    organization: STRIPE_READY_ORGANIZATION,
+    ...overrides,
+  };
+}
+
 const validInput = {
   bookingId: 'b-1',
   customerEmail: 'booker@example.com',
@@ -49,10 +65,7 @@ beforeEach(() => {
   sendBrandedPaymentReminderMock.mockReset();
   singleMock.mockReset();
   // Booking belongs to the caller organization, with its trip's start date.
-  singleMock.mockResolvedValue({
-    data: { id: 'b-1', trip: { start_date: TRIP_START_DATE_ISO } },
-    error: null,
-  });
+  singleMock.mockResolvedValue({ data: reminderBooking(), error: null });
   sendBrandedPaymentReminderMock.mockResolvedValue({ success: true });
 });
 
@@ -98,7 +111,7 @@ describe('sendPaymentReminder', () => {
   });
 
   it('forwards startDateIso as undefined when the booking has no linked trip', async () => {
-    singleMock.mockResolvedValue({ data: { id: 'b-1', trip: null }, error: null });
+    singleMock.mockResolvedValue({ data: reminderBooking({ trip: null }), error: null });
     resolvePaymentLinkMock.mockResolvedValue(RESOLVED_PAYMENT_LINK);
 
     const { sendPaymentReminder } =
@@ -138,5 +151,48 @@ describe('sendPaymentReminder', () => {
     expect(sendBrandedPaymentReminderMock).not.toHaveBeenCalled();
 
     consoleSpy.mockRestore();
+  });
+
+  it('passes no deadline, so the automatic email asks to pay as soon as possible', async () => {
+    resolvePaymentLinkMock.mockResolvedValue(RESOLVED_PAYMENT_LINK);
+
+    const { sendPaymentReminder } =
+      await import('@/lib/services/internal/internal-payment-reminder-service');
+    await sendPaymentReminder(validInput);
+
+    expect(sendBrandedPaymentReminderMock.mock.calls[0]![0].deadline).toBeUndefined();
+  });
+
+  it.each(['cash', 'contant'])(
+    'sends a %s booking the reminder without a payment link',
+    async (paymentProvider) => {
+      singleMock.mockResolvedValue({
+        data: reminderBooking({ payment_provider: paymentProvider }),
+        error: null,
+      });
+
+      const { sendPaymentReminder } =
+        await import('@/lib/services/internal/internal-payment-reminder-service');
+      await sendPaymentReminder(validInput);
+
+      expect(resolvePaymentLinkMock).not.toHaveBeenCalled();
+      expect(sendBrandedPaymentReminderMock.mock.calls[0]![0].paymentLink).toBeUndefined();
+    },
+  );
+
+  it('sends no payment link when the organization cannot take online payments', async () => {
+    singleMock.mockResolvedValue({
+      data: reminderBooking({
+        organization: { payment_processor: 'stripe', stripe_account_id: null },
+      }),
+      error: null,
+    });
+
+    const { sendPaymentReminder } =
+      await import('@/lib/services/internal/internal-payment-reminder-service');
+    await sendPaymentReminder(validInput);
+
+    expect(resolvePaymentLinkMock).not.toHaveBeenCalled();
+    expect(sendBrandedPaymentReminderMock.mock.calls[0]![0].paymentLink).toBeUndefined();
   });
 });
