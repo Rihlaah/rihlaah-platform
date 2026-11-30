@@ -38,6 +38,46 @@ function isReauthRequired(error: unknown): boolean {
   return error instanceof SecureDocumentError && error.code === 'reauth_required';
 }
 
+type AccessState = ReturnType<typeof useAccessState>;
+
+function showFirstAttemptError(
+  state: AccessState,
+  message: string,
+  display: FirstAttemptErrorDisplay,
+) {
+  if (display === 'standalone-notice') {
+    state.setStandaloneErrorMessage(message);
+    return;
+  }
+  state.setErrorMessage(message);
+  state.setIsModalOpen(true);
+}
+
+function useAccessState() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [standaloneErrorMessage, setStandaloneErrorMessage] = useState<string | null>(null);
+  function closeModal() {
+    setIsModalOpen(false);
+    setErrorMessage(null);
+  }
+  return {
+    closeModal,
+    isModalOpen,
+    setIsModalOpen,
+    isVerifying,
+    setIsVerifying,
+    isBusy,
+    setIsBusy,
+    errorMessage,
+    setErrorMessage,
+    standaloneErrorMessage,
+    setStandaloneErrorMessage,
+  };
+}
+
 /**
  * Shared click / re-auth / error state machine for secure document actions
  * (cards #157, #607, #665). A click first fetches the document without a
@@ -47,70 +87,52 @@ function isReauthRequired(error: unknown): boolean {
  */
 export function useSecureDocumentAccess(options: SecureDocumentAccessOptions) {
   const { source, documentId, deliverDocument, genericErrorMessage } = options;
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [standaloneErrorMessage, setStandaloneErrorMessage] = useState<string | null>(null);
-
-  function closeModal() {
-    setIsModalOpen(false);
-    setErrorMessage(null);
-  }
+  const state = useAccessState();
+  const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage);
 
   async function fetchAndDeliver(password?: string) {
     const { blob, filename } = await viewDocument({ source, documentId, password });
     deliverDocument(blob, filename);
   }
 
-  function showFirstAttemptError(error: unknown) {
-    const message = resolveErrorMessage(error, genericErrorMessage);
-    if (options.firstAttemptErrorDisplay === 'standalone-notice') {
-      setStandaloneErrorMessage(message);
-      return;
-    }
-    setErrorMessage(message);
-    setIsModalOpen(true);
-  }
-
   async function handleClick() {
-    setErrorMessage(null);
-    setStandaloneErrorMessage(null);
-    setIsBusy(true);
+    state.setErrorMessage(null);
+    state.setStandaloneErrorMessage(null);
+    state.setIsBusy(true);
     try {
       await fetchAndDeliver();
     } catch (error) {
       if (isReauthRequired(error)) {
-        setIsModalOpen(true);
+        state.setIsModalOpen(true);
       } else {
-        showFirstAttemptError(error);
+        showFirstAttemptError(state, message(error), options.firstAttemptErrorDisplay);
       }
     } finally {
-      setIsBusy(false);
+      state.setIsBusy(false);
     }
   }
 
   async function handlePasswordSubmit(password: string) {
-    setIsVerifying(true);
-    setErrorMessage(null);
+    state.setIsVerifying(true);
+    state.setErrorMessage(null);
     try {
       await fetchAndDeliver(password);
-      closeModal();
+      state.closeModal();
     } catch (error) {
-      setErrorMessage(resolveErrorMessage(error, genericErrorMessage));
+      state.setErrorMessage(message(error));
     } finally {
-      setIsVerifying(false);
+      state.setIsVerifying(false);
     }
   }
 
   return {
-    isModalOpen,
-    isVerifying,
-    isBusy,
-    errorMessage,
-    standaloneErrorMessage,
-    closeModal,
-    dismissStandaloneError: () => setStandaloneErrorMessage(null),
+    isModalOpen: state.isModalOpen,
+    isVerifying: state.isVerifying,
+    isBusy: state.isBusy,
+    errorMessage: state.errorMessage,
+    standaloneErrorMessage: state.standaloneErrorMessage,
+    closeModal: state.closeModal,
+    dismissStandaloneError: () => state.setStandaloneErrorMessage(null),
     handleClick,
     handlePasswordSubmit,
   };
