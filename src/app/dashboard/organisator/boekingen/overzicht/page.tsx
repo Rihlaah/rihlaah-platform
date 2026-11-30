@@ -74,6 +74,8 @@ function getPaymentStatusBadge(status: string): React.ReactElement {
       return <span className="text-base font-medium text-gray-900">{label}</span>;
     case 'deposit_paid':
       return <span className="text-base font-medium text-orange-600">{label}</span>;
+    case 'overpaid':
+      return <span className="text-base font-medium text-blue-600">{label}</span>;
     case 'unpaid':
     case 'awaiting_payment':
       return <span className="text-base font-medium text-red-600">{label}</span>;

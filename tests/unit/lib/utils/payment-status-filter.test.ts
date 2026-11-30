@@ -10,8 +10,9 @@ describe('payment status filter', () => {
     expect(PAYMENT_STATUS_FILTER_OPTIONS).toEqual([
       { value: 'all', label: 'Alle betaalstatussen' },
       { value: 'unpaid', label: 'Niet betaald' },
-      { value: 'deposit_paid', label: 'Aanbetaald' },
+      { value: 'deposit_paid', label: 'Deels betaald' },
       { value: 'paid', label: 'Betaald' },
+      { value: 'overpaid', label: 'Tegoed' },
       { value: 'failed', label: 'Mislukt' },
       { value: 'refund_pending', label: 'Terugbetaling aangevraagd' },
       { value: 'refunded', label: 'Terugbetaald' },
@@ -22,6 +23,10 @@ describe('payment status filter', () => {
     expect(toPaymentStatusQuery('all')).toBeUndefined();
     expect(toPaymentStatusQuery('evil')).toBeUndefined();
     expect(toPaymentStatusQuery('')).toBeUndefined();
+  });
+
+  it('lets the overview filter on Tegoed', () => {
+    expect(toPaymentStatusQuery('overpaid')).toBe('overpaid');
   });
 
   it('passes a known status through', () => {

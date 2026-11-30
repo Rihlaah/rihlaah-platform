@@ -102,7 +102,7 @@ function validateBookingStatus(booking: BookingRecord): void {
   }
 }
 
-const COMPLETED_PAYMENT_STATUSES = ['paid', 'deposit_paid'];
+const COMPLETED_PAYMENT_STATUSES = ['paid', 'deposit_paid', 'overpaid'];
 
 function validatePaymentStatus(booking: BookingRecord): void {
   if (COMPLETED_PAYMENT_STATUSES.includes(booking.payment_status)) {

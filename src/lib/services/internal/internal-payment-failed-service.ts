@@ -96,7 +96,9 @@ function skipReasonOf(booking: FailedPaymentBooking): PaymentFailedMailOutcome |
   }
   // A failed remainder after a deposit still deserves the mail; only a fully
   // paid booking has nothing left to retry.
-  return booking.payment_status === 'paid' ? 'already_paid' : null;
+  return booking.payment_status === 'paid' || booking.payment_status === 'overpaid'
+    ? 'already_paid'
+    : null;
 }
 
 async function sendMailFor(booking: FailedPaymentBooking): Promise<void> {

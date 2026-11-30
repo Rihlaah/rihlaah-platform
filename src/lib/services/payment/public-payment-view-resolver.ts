@@ -26,6 +26,7 @@ export interface PublicPaymentViewInput {
 }
 
 const PAID_ROW_STATUSES = ['paid', 'succeeded'];
+const PAID_BOOKING_STATUSES = ['paid', 'overpaid'];
 
 function isStripeReturn(searchParams: PublicPaymentSearchParams): boolean {
   return searchParams.status === 'success' || searchParams.redirect_status === 'succeeded';
@@ -60,7 +61,9 @@ function isAlreadyPaid(input: PublicPaymentViewInput, justPaid: boolean): boolea
   if (justPaid) {
     return false;
   }
-  return input.booking.payment_status === 'paid' || input.outstandingBalance <= 0;
+  return (
+    PAID_BOOKING_STATUSES.includes(input.booking.payment_status) || input.outstandingBalance <= 0
+  );
 }
 
 function isOverpaid(input: PublicPaymentViewInput): boolean {

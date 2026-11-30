@@ -56,6 +56,14 @@ describe('resolvePublicPaymentView — Stripe', () => {
     expect(resolvePublicPaymentView(input({ outstandingBalance: 0 }))).toBe('already_paid');
   });
 
+  it('shows already paid for a booking in credit (overpaid)', () => {
+    expect(
+      resolvePublicPaymentView(
+        input({ booking: { booking_status: 'confirmed', payment_status: 'overpaid' } }),
+      ),
+    ).toBe('already_paid');
+  });
+
   it('shows the overpaid view when the link exceeds the outstanding balance', () => {
     expect(resolvePublicPaymentView(input({ outstandingBalance: 200 }))).toBe('overpaid');
   });
