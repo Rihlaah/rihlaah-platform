@@ -93,14 +93,14 @@ interface BookingNotePayload {
 
 // --- Shared helpers ---
 
-function invalidateRoots(
+export function invalidateRoots(
   queryClient: QueryClient,
   keys: readonly (readonly unknown[])[],
 ): Promise<unknown> {
   return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 
-async function fetchAccessToken(): Promise<string> {
+export async function fetchAccessToken(): Promise<string> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -118,7 +118,7 @@ function buildSupabaseBaseUrl(): string {
   return supabaseUrl.replace(/\/$/, '');
 }
 
-function authHeaders(accessToken: string): Record<string, string> {
+export function authHeaders(accessToken: string): Record<string, string> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
@@ -355,7 +355,7 @@ async function importBookingsCsv(vars: { file: File; dryRun: boolean }): Promise
   return json;
 }
 
-const BOOKING_WRITE_CASCADE = [
+export const BOOKING_WRITE_CASCADE = [
   queryKeys.bookings.root,
   queryKeys.rooms.root,
   queryKeys.trips.root,

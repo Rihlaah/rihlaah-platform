@@ -11,6 +11,7 @@ import { parseExtraKey, type PersonFields, type WizardState } from './amendment-
 import type { AmendmentApplyRequest } from '@/lib/services/booking/amendment/amendment-apply-schema';
 import type {
   AmendmentAdd,
+  AmendmentCreditChoice,
   AmendmentExtrasChange,
   AmendmentRemove,
   AmendmentReplace,
@@ -151,6 +152,9 @@ export function buildAmendmentRequest(state: WizardState, context: WizardContext
 
 export type { PreviewRequest as AmendmentPreviewRequest };
 
+/** The apply body; the wizard always sends a credit choice. */
+export type WizardApplyRequest = AmendmentApplyRequest & { credit_choice: AmendmentCreditChoice };
+
 export interface PreviewMoney {
   expected_total: number;
   balance_after: number;
@@ -166,7 +170,7 @@ export function buildApplyRequest(input: {
   state: WizardState;
   context: WizardContext;
   preview: PreviewMoney;
-}): AmendmentApplyRequest | null {
+}): WizardApplyRequest | null {
   const { state, context, preview } = input;
   const creditChoice = buildCreditChoice(state.credit, preview.credit_after);
   if (!creditChoice) {
