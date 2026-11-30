@@ -83,6 +83,16 @@ interface InvoiceData {
   discount_code_name: string | null;
   invoice_date: string;
   original_invoice_number: string | null;
+  // Present for invoices with a frozen snapshot (card #634): the server built
+  // the lines with the same builder as the invoice mail.
+  lines?: SnapshotLine[] | null;
+}
+
+interface SnapshotLine {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
 }
 
 interface RoomSelectionItem {
@@ -501,7 +511,33 @@ interface InvoiceTableBodyProps {
   formatCurrency: (amount: number) => string;
 }
 
+function SnapshotInvoiceLines({
+  lines,
+  formatCurrency,
+}: {
+  lines: SnapshotLine[];
+  formatCurrency: (amount: number) => string;
+}) {
+  return (
+    <>
+      {lines.map((line, index) => (
+        <InvoiceLineRow
+          key={`snapshot-${index}`}
+          rowKey={`snapshot-${index}`}
+          label={line.description}
+          quantity={line.quantity}
+          unitPrice={formatCurrency(line.unitPrice)}
+          total={formatCurrency(line.total)}
+        />
+      ))}
+    </>
+  );
+}
+
 function InvoiceTableBody({ invoiceData, formatCurrency }: InvoiceTableBodyProps) {
+  if (invoiceData.lines) {
+    return <SnapshotInvoiceLines lines={invoiceData.lines} formatCurrency={formatCurrency} />;
+  }
   return (
     <>
       <PilgrimInvoiceLines invoiceData={invoiceData} formatCurrency={formatCurrency} />
