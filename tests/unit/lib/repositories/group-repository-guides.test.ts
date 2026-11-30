@@ -49,9 +49,10 @@ describe('groupService reads', () => {
         id: GROUP_ID,
         trip_id: TRIP_ID,
         group_name: 'Groep 1',
-        guides: [
-          { id: 'g-2', first_name: 'Yusuf', last_name: 'Demir' },
-          { id: 'g-1', first_name: 'Amina', last_name: 'Bakker' },
+        group_guides: [
+          { guide: { id: 'g-2', first_name: 'Yusuf', last_name: 'Demir' } },
+          { guide: { id: 'g-1', first_name: 'Amina', last_name: 'Bakker' } },
+          { guide: null },
         ],
         group_pilgrims: [],
       },
@@ -60,12 +61,15 @@ describe('groupService reads', () => {
 
     const [group] = await groupService.getByTripId(TRIP_ID);
 
-    expect(String(selectMock.mock.calls[0][0])).toContain('guides:guides!group_guides(');
+    expect(String(selectMock.mock.calls[0][0])).toContain(
+      'group_guides(guide:guides(id, first_name, last_name))',
+    );
     expect(group.guides?.map((guide) => guide.id)).toEqual(['g-1', 'g-2']);
+    expect(group).not.toHaveProperty('group_guides');
   });
 
   it('gives a group without guides an empty list', async () => {
-    selectRows = [{ id: GROUP_ID, trip_id: TRIP_ID, group_name: 'Groep 2', guides: [] }];
+    selectRows = [{ id: GROUP_ID, trip_id: TRIP_ID, group_name: 'Groep 2', group_guides: [] }];
     const groupService = await importRepository();
 
     const [group] = await groupService.getSummariesByTripId(TRIP_ID);

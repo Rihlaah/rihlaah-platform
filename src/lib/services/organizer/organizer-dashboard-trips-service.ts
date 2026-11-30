@@ -1,10 +1,15 @@
-import { formatTripGuideNames } from '@/lib/helpers/group-guides';
+import {
+  formatTripGuideNames,
+  GROUP_GUIDES_EMBED,
+  type GroupGuideLink,
+  toGroupsWithGuides,
+} from '@/lib/helpers/group-guides';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { authenticateOrganizer } from './organizer-auth';
 import { OrganizerDatabaseError } from './organizer-service-errors';
 
-import type { GroupGuide, Trip } from '@/lib/types';
+import type { Trip } from '@/lib/types';
 
 interface DashboardTripsInput {
   authHeader: string | null;
@@ -20,22 +25,24 @@ const DASHBOARD_TRIPS_SELECT = `
   end_date,
   status,
   lead_guide_id,
-  groups(id, guides:guides!group_guides(id, first_name, last_name)),
+  groups(id, ${GROUP_GUIDES_EMBED}),
   trip_pilgrims(count),
   trip_accommodations(id, city, check_in_date, check_out_date)
 `;
 
 type SummaryRow = {
-  groups: { id: string; guides: GroupGuide[] | null }[] | null;
+  groups: { id: string; group_guides: GroupGuideLink[] | null }[] | null;
   trip_pilgrims: { count: number }[] | null;
   [key: string]: unknown;
 };
 
 function mapDashboardRow(row: unknown): Trip {
   const trip = row as SummaryRow;
+  const groups = toGroupsWithGuides(trip.groups);
   return {
     ...trip,
-    guides_info: formatTripGuideNames(trip.groups),
+    groups,
+    guides_info: formatTripGuideNames(groups),
     pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
     groups_count: trip.groups?.length ?? 0,
   } as unknown as Trip;

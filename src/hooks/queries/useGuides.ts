@@ -65,12 +65,13 @@ function extractActiveGroupInfo(
 }
 
 interface GuideWithGroupsRow extends Omit<GuideListRow, 'activeGroupInfo'> {
-  groups: GuideGroupRecord[] | null;
+  group_guides: { group: GuideGroupRecord | null }[] | null;
 }
 
-// One request: the guide's groups (and their trips) are embedded many-to-many
+// One request: the guide's groups (and their trips) are embedded
 // through group_guides (card #610) instead of one groups query per guide. RLS applies to
-// the embedded rows exactly as to a direct groups/trips query.
+// the embedded rows exactly as to a direct groups/trips query. Not many-to-many
+// (groups!group_guides): see GROUP_GUIDES_EMBED.
 const GUIDES_WITH_GROUPS_SELECT = `
   id,
   first_name,
@@ -79,17 +80,20 @@ const GUIDES_WITH_GROUPS_SELECT = `
   mobile,
   profile_photo_url,
   group_id,
-  groups:groups!group_guides(
-    group_name,
-    trip_id,
-    trip:trips(
-      trip_name,
-      status
+  group_guides(
+    group:groups(
+      group_name,
+      trip_id,
+      trip:trips(
+        trip_name,
+        status
+      )
     )
   )
 `;
 
-function toGuideListRow({ groups, ...guide }: GuideWithGroupsRow): GuideListRow {
+function toGuideListRow({ group_guides: links, ...guide }: GuideWithGroupsRow): GuideListRow {
+  const groups = (links ?? []).map((link) => link.group).filter((group) => group !== null);
   return { ...guide, activeGroupInfo: extractActiveGroupInfo(groups) };
 }
 
@@ -102,7 +106,7 @@ async function fetchEnrichedGuides(organizationId: string): Promise<GuideListRow
   if (error) {
     throw error;
   }
-  return ((data ?? []) as GuideWithGroupsRow[]).map(toGuideListRow);
+  return ((data ?? []) as unknown as GuideWithGroupsRow[]).map(toGuideListRow);
 }
 
 // --- Query hooks ---
