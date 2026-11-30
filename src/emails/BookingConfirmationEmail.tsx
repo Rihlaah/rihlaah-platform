@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import { Column, Hr, Row, Section, Text } from '@react-email/components';
 
+import { formatDepositPercentage, type OfficeDeposit } from '@/lib/utils/office-payment-deposit';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -37,6 +39,7 @@ interface BookingConfirmationEmailProps {
 
   // Payment Info
   isCashPayment?: boolean; // True if payment_provider is 'cash' or 'contant'
+  officeDeposit?: OfficeDeposit | null; // Deposit asked at the office (cash only)
 
   // CTA
   portalLink: string;
@@ -284,26 +287,45 @@ const OnlinePaymentSummary = ({
   );
 };
 
+const buildOfficeDepositText = (officeDeposit: OfficeDeposit | null | undefined): string => {
+  if (!officeDeposit) {
+    return 'Graag ontvangen wij binnen 3 werkdagen de aanbetaling bij ons op kantoor.';
+  }
+  const percentage = formatDepositPercentage(officeDeposit.percentage);
+  return `Graag ontvangen wij binnen 3 werkdagen de aanbetaling van ${percentage} (${formatCurrency(officeDeposit.amount)}) bij ons op kantoor.`;
+};
+
+const OfficePaymentNotice = ({ officeDeposit }: { officeDeposit?: OfficeDeposit | null }) => (
+  <Row>
+    <Column>
+      <Text style={styles.cashNoteHeading}>BETALEN OP KANTOOR</Text>
+      <Text style={styles.cashNote}>
+        {"U heeft gekozen voor het 'betalen op kantoor'. "}
+        {buildOfficeDepositText(officeDeposit)} Mochten wij de aanbetaling niet ontvangen behouden
+        wij het recht op de boeking te annuleren.
+      </Text>
+      <Text style={styles.cashNote}>
+        Indien u liever een factuur wilt ontvangen voor uw aanbetaling kan dat uiteraard ook.
+      </Text>
+    </Column>
+  </Row>
+);
+
 const CashPaymentSummary = ({
   actualTotalPaid,
   actualOutstandingBalance,
+  officeDeposit,
 }: {
   actualTotalPaid: number;
   actualOutstandingBalance: number;
+  officeDeposit?: OfficeDeposit | null;
 }) => (
   <Section style={styles.cashSection}>
     <OutstandingBalanceRows
       actualTotalPaid={actualTotalPaid}
       actualOutstandingBalance={actualOutstandingBalance}
     />
-    <Row>
-      <Column>
-        <Text style={styles.cashNote}>
-          U heeft gekozen voor contante betaling. Gelieve telefonisch contact met ons op te nemen
-          voor het maken van een betaalafspraak bij ons op kantoor.
-        </Text>
-      </Column>
-    </Row>
+    <OfficePaymentNotice officeDeposit={officeDeposit} />
   </Section>
 );
 
@@ -345,6 +367,7 @@ interface FinancialSummaryProps {
   hasOutstanding: boolean;
   showPaidSuccess: boolean;
   totalAmount: number;
+  officeDeposit?: OfficeDeposit | null;
 }
 
 const FinancialSummarySection = ({
@@ -354,6 +377,7 @@ const FinancialSummarySection = ({
   hasOutstanding,
   showPaidSuccess,
   totalAmount,
+  officeDeposit,
 }: FinancialSummaryProps) => (
   <>
     {!isCashPayment && (
@@ -367,6 +391,7 @@ const FinancialSummarySection = ({
       <CashPaymentSummary
         actualTotalPaid={actualTotalPaid}
         actualOutstandingBalance={actualOutstandingBalance}
+        officeDeposit={officeDeposit}
       />
     )}
     {showPaidSuccess && <PaidSuccessSection totalAmount={totalAmount} />}
@@ -444,6 +469,7 @@ export const BookingConfirmationEmail = (props: BookingConfirmationEmailProps) =
         hasOutstanding={payment.hasOutstanding}
         showPaidSuccess={payment.showPaidSuccess}
         totalAmount={totalAmount}
+        officeDeposit={props.officeDeposit}
       />
       <NextStepsSection hasOutstanding={payment.hasOutstanding} isCashPayment={isCashPayment} />
     </EmailLayout>
@@ -688,6 +714,14 @@ const styles = {
     borderRadius: '8px',
     padding: '16px 20px',
     marginBottom: '32px',
+  },
+
+  cashNoteHeading: {
+    color: '#92400E',
+    fontSize: '13px',
+    fontWeight: '700' as const,
+    margin: '12px 0 0 0',
+    textAlign: 'center' as const,
   },
 
   cashNote: {

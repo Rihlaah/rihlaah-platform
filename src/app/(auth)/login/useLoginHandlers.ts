@@ -2,7 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 
-import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import {
+  ADMIN_ORG_PICKER_PATH,
+  MARKETER_HOME_PATH,
+  MARKETER_ROLE,
+  resolvePlatformAccess,
+} from '@/lib/auth/platform-access';
 import { resolveSafeNextPath } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
@@ -54,7 +59,7 @@ async function validateWebAccess(userId: string): Promise<WebAccessResult> {
     return { allowed: true, isAdmin: true };
   }
 
-  if (!roles.has('organizer')) {
+  if (!roles.has('organizer') && !roles.has(MARKETER_ROLE)) {
     await supabase.auth.signOut();
     return {
       allowed: false,
@@ -234,6 +239,11 @@ function readPostLoginPath(): string {
   return resolveSafeNextPath(new URLSearchParams(window.location.search).get('next'));
 }
 
+// A marketer only has the analytics page (card #186), whatever `next` says.
+function resolveLandingPath(roleToUse?: string): string {
+  return roleToUse === MARKETER_ROLE ? MARKETER_HOME_PATH : readPostLoginPath();
+}
+
 function useCompleteLogin(): CompleteLoginFn {
   const router = useRouter();
   return async (roleToUse?: string) => {
@@ -241,7 +251,7 @@ function useCompleteLogin(): CompleteLoginFn {
       setCurrentRole(roleToUse);
     }
     await updateLastLogin();
-    router.push(readPostLoginPath());
+    router.push(resolveLandingPath(roleToUse));
   };
 }
 

@@ -1,4 +1,10 @@
 import { isArchivedTripUpdateAllowed } from '@/lib/helpers/archived-trip-edits';
+import { formatTripGuideNames } from '@/lib/helpers/group-guides';
+import {
+  assertValidPaymentReminderDays,
+  DEFAULT_PAYMENT_REMINDER_DAYS,
+  toSettingsWriteError,
+} from '@/lib/helpers/payment-reminder-days';
 import {
   isTripArchived,
   isTripEndDateInPast,
@@ -18,6 +24,7 @@ import { tripSettingsService } from './trip-settings-repository';
 
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
 import type {
+  GroupGuide,
   Trip,
   TripAccommodation,
   TripFlight,
@@ -81,6 +88,7 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;
+  payment_reminder_days_before_departure: number;
 }> {
   const fallback = {
     max_group_size: 15,
@@ -89,6 +97,7 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
     show_schedule_days_before_departure: 7,
     send_survey_days_after_trip: 1,
     auto_deactivate_pilgrims_days_after_trip: 14,
+    payment_reminder_days_before_departure: DEFAULT_PAYMENT_REMINDER_DAYS,
   };
 
   try {
@@ -102,6 +111,8 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
       auto_deactivate_pilgrims_days_after_trip:
         settings.auto_deactivate_pilgrims_days_after_trip ??
         fallback.auto_deactivate_pilgrims_days_after_trip,
+      payment_reminder_days_before_departure:
+        settings.payment_reminder_days_before_departure ?? DEFAULT_PAYMENT_REMINDER_DAYS,
     };
   } catch {
     return fallback;
@@ -220,6 +231,7 @@ type TripSettingsData = {
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
+  payment_reminder_days_before_departure?: number;
 };
 
 /**
@@ -290,7 +302,7 @@ export const tripService = {
   },
 
   // Perf: lightweight variant for list views that render only the trip's
-  // summary fields (name, dates, status, counts, lead-guide name, and the
+  // summary fields (name, dates, status, counts, group guide names, and the
   // accommodations needed to display the current-trip location). Counts
   // come from PostgREST relationship aggregates on groups / trip_pilgrims
   // — live and accurate, computed via index seeks on trip_id — rather than
@@ -310,11 +322,9 @@ export const tripService = {
         end_date,
         status,
         lead_guide_id,
-        guides_info,
-        groups(count),
+        groups(id, guides:guides!group_guides(id, first_name, last_name)),
         trip_pilgrims(count),
-        trip_accommodations(id, city, check_in_date, check_out_date),
-        begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
+        trip_accommodations(id, city, check_in_date, check_out_date)
       `,
       )
       .eq('organization_id', organizationId)
@@ -325,26 +335,19 @@ export const tripService = {
     }
 
     type SummaryRow = {
-      guides_info: string | null;
-      begeleider:
-        | { first_name: string; last_name: string }
-        | { first_name: string; last_name: string }[]
-        | null;
-      groups: { count: number }[] | null;
+      groups: { id: string; guides: GroupGuide[] | null }[] | null;
       trip_pilgrims: { count: number }[] | null;
       [key: string]: unknown;
     };
 
     return (data || []).map((row) => {
-      // The Supabase-generated type expresses the FK join as an array. For
-      // this FK the join is always single-row, so we read the first element.
       const trip = row as unknown as SummaryRow;
-      const guide = Array.isArray(trip.begeleider) ? trip.begeleider[0] : trip.begeleider;
       return {
         ...trip,
-        guides_info: trip.guides_info ?? (guide ? `${guide.first_name} ${guide.last_name}` : null),
+        // Card #610: every guide linked to a group of the trip, not the lead guide.
+        guides_info: formatTripGuideNames(trip.groups),
         pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
-        groups_count: trip.groups?.[0]?.count ?? 0,
+        groups_count: trip.groups?.length ?? 0,
       };
     }) as unknown as Trip[];
   },
@@ -732,6 +735,7 @@ export const tripService = {
   },
 
   async updateSettings(tripId: string, settingsData: TripSettingsData): Promise<Trip> {
+    assertValidPaymentReminderDays(settingsData);
     const isArchived = await this.isArchived(tripId);
     if (isArchived) {
       throw new TripArchivedError();
@@ -745,7 +749,7 @@ export const tripService = {
       .single();
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toSettingsWriteError(error.message);
     }
 
     return data as Trip;

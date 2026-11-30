@@ -30,7 +30,7 @@ export const sendBrandedPaymentReminder = async ({
   startDateIso,
   outstandingBalance,
   paymentLink,
-  deadline = '48 uur',
+  deadline,
   branding,
   organizationId,
 }: SendBrandedPaymentReminderParams) => {

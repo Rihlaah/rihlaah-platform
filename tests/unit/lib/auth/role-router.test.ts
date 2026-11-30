@@ -97,6 +97,16 @@ describe('redirectToRoleDashboard', () => {
     expect(router.replace).toHaveBeenCalledWith('/dashboard/organisator');
   });
 
+  it('sends a marketer to the booking analytics page (card #186)', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'auth-1' } } });
+    getUserDataMock.mockResolvedValue({ role: ['marketer'] });
+    const router = makeRouter();
+
+    await redirectToRoleDashboard(router);
+
+    expect(router.replace).toHaveBeenCalledWith('/dashboard/organisator/boekingen/analytics');
+  });
+
   it('sends the user to /login when an unexpected error is thrown', async () => {
     getUserMock.mockRejectedValue(new Error('network down'));
     const router = makeRouter();

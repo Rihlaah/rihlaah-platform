@@ -1,16 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// ── Browser Supabase client fake ─────────────────────────────────────────────
-// viewDocument() reads the caller's session access token from the browser
-// client. uploadDocument() never touches it.
-
-const getSessionMock = vi.fn(async () => ({
-  data: { session: { access_token: 'user-access-token' } },
-}));
-
-vi.mock('@/lib/supabase/client', () => ({
-  supabase: { auth: { getSession: () => getSessionMock() } },
-}));
+// viewDocument() posts to the platform's own /api/documents/view route, which
+// reads the session from the cookies server-side (card #607); it never sends a
+// token itself. uploadDocument() still calls the edge function directly.
 
 const SUPABASE_URL = 'https://project.supabase.co';
 const ANON_KEY = 'anon-key';
@@ -67,7 +59,6 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', SUPABASE_URL);
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', ANON_KEY);
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', SERVICE_ROLE_KEY);
-  getSessionMock.mockClear();
 });
 
 afterEach(() => {
@@ -98,7 +89,7 @@ describe('viewDocument', () => {
     expect(result.filename).toBe('paspoort.pdf');
   });
 
-  it('posts the document reference and password to the document-view function', async () => {
+  it('posts the document reference and password to the platform route', async () => {
     const { viewDocument } = await importRepository();
     const fetchMock = mockFetch(buildFakeResponse({ ok: true, status: HTTP_OK }));
 
@@ -108,19 +99,36 @@ describe('viewDocument', () => {
       password: 'hunter2',
     });
 
-    expect(lastRequestUrl(fetchMock)).toBe(
-      `${SUPABASE_URL}/functions/v1/document-view?forceFunctionRegion=eu-central-1`,
-    );
+    expect(lastRequestUrl(fetchMock)).toBe('/api/documents/view');
     const requestInit = lastRequestInit(fetchMock);
-    expect(requestInit.headers).toMatchObject({
-      Authorization: 'Bearer user-access-token',
-      apikey: ANON_KEY,
-    });
+    expect(requestInit.credentials).toBe('same-origin');
+    expect(requestInit.headers).not.toHaveProperty('Authorization');
     expect(JSON.parse(requestInit.body as string)).toEqual({
       source: 'guide_documents',
-      document_id: 'doc-2',
+      documentId: 'doc-2',
       password: 'hunter2',
     });
+  });
+
+  it('omits the password when none is given, to use the server-side window', async () => {
+    const { viewDocument } = await importRepository();
+    const fetchMock = mockFetch(buildFakeResponse({ ok: true, status: HTTP_OK }));
+
+    await viewDocument({ source: 'pilgrim_documents', documentId: 'doc-1' });
+
+    expect(JSON.parse(lastRequestInit(fetchMock).body as string)).toEqual({
+      source: 'pilgrim_documents',
+      documentId: 'doc-1',
+    });
+  });
+
+  it('throws a reauth_required error when the window does not cover the document', async () => {
+    const { viewDocument } = await importRepository();
+    mockFetch(buildErrorResponse(HTTP_UNAUTHORIZED, 'reauth_required', 'Password required'));
+
+    await expect(
+      viewDocument({ source: 'pilgrim_documents', documentId: 'doc-1' }),
+    ).rejects.toMatchObject({ code: 'reauth_required', status: HTTP_UNAUTHORIZED });
   });
 
   it('throws an invalid_password error when the password is rejected', async () => {
@@ -209,7 +217,6 @@ describe('uploadDocument', () => {
     expect(lastRequestInit(fetchMock).headers).toMatchObject({
       Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
     });
-    expect(getSessionMock).not.toHaveBeenCalled();
   });
 
   it('authenticates server-side calls with a modern secret key via apikey, not Authorization', async () => {

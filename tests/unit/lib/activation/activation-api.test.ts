@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  activateAccount,
+  resendActivationByOrganizer,
+  resendActivationByToken,
+  validateActivationToken,
+} from '@/lib/activation/activation-api';
+
+const fetchMock = vi.fn();
+const HTTP_OK = 200;
+const HTTP_GONE = 410;
+const HTTP_INTERNAL_ERROR = 500;
+
+function answer(status: number, body: unknown) {
+  return Promise.resolve(new Response(JSON.stringify(body), { status }));
+}
+
+function lastCall() {
+  const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+  return { url, init, body: JSON.parse(String(init.body)) };
+}
+
+describe('activation api client', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key');
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('validates with a POST body, never a token in the URL', async () => {
+    fetchMock.mockReturnValue(answer(HTTP_OK, { status: 'valid', display_name: 'Fatima' }));
+
+    const result = await validateActivationToken('raw-token');
+
+    const { url, init, body } = lastCall();
+    expect(url).toContain('/functions/v1/validate-activation-token');
+    expect(url).not.toContain('raw-token');
+    expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>).apikey).toBe('anon-key');
+    expect(body).toEqual({ token: 'raw-token' });
+    expect(result).toEqual({
+      ok: true,
+      data: { status: 'valid', displayName: 'Fatima', appOnly: null },
+    });
+  });
+
+  it('reads app_only when the backend reports it', async () => {
+    fetchMock.mockReturnValue(answer(HTTP_OK, { status: 'valid', app_only: true }));
+
+    expect(await validateActivationToken('raw-token')).toEqual({
+      ok: true,
+      data: { status: 'valid', displayName: null, appOnly: true },
+    });
+  });
+
+  it('reads token_not_usable with its status from a 410', async () => {
+    fetchMock.mockReturnValue(
+      answer(HTTP_GONE, { success: false, error_code: 'token_not_usable', status: 'used' }),
+    );
+
+    expect(await activateAccount('raw-token', 'twelve-chars')).toEqual({
+      ok: false,
+      errorCode: 'token_not_usable',
+      tokenStatus: 'used',
+    });
+    expect(lastCall().body).toEqual({ token: 'raw-token', password: 'twelve-chars' });
+  });
+
+  it('maps an unknown error code to internal_error', async () => {
+    fetchMock.mockReturnValue(answer(HTTP_INTERNAL_ERROR, { success: false, error_code: 'boom' }));
+
+    const result = await resendActivationByToken('raw-token');
+    expect(result).toEqual({ ok: false, errorCode: 'internal_error', tokenStatus: undefined });
+  });
+
+  it('reports a failed request as network_error', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    expect(await validateActivationToken('raw-token')).toEqual({
+      ok: false,
+      errorCode: 'network_error',
+    });
+  });
+
+  it('sends organizer mode with the bearer token and the organization', async () => {
+    fetchMock.mockReturnValue(
+      answer(HTTP_OK, { success: true, expires_at: '2026-12-10T00:00:00Z' }),
+    );
+
+    const result = await resendActivationByOrganizer({
+      userId: 'user-1',
+      organizationId: 'org-1',
+      accessToken: 'access-token',
+    });
+
+    const { url, init, body } = lastCall();
+    expect(url).toContain('/functions/v1/resend-activation');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer access-token');
+    expect(body).toEqual({ user_id: 'user-1', organization_id: 'org-1' });
+    expect(result).toEqual({ ok: true, data: { expiresAt: '2026-12-10T00:00:00Z' } });
+  });
+});

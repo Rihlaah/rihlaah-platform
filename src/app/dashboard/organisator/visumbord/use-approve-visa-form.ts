@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 
-import { formatDateNl } from '@/lib/visa/visa-dates';
+import { formatDateNl, getDefaultVisaExpiryDate } from '@/lib/visa/visa-dates';
 
 import type {
   PilgrimVisa,
@@ -31,13 +31,21 @@ export function getExpiryDateError(expiryDate: string, tripEndDate: string): str
   return `Het visum moet geldig zijn tot na de terugreis op ${formatDateNl(tripEndDate)}`;
 }
 
+/**
+ * The expiry date is prefilled with today + 1 year (Amsterdam) as of opening the dialog.
+ * Until the organizer edits it, no date is sent so the backend applies the same default on
+ * the day of approval (also correct when the dialog stays open across midnight).
+ */
 function useNewVisaFields() {
-  const [expiryDate, setExpiryDate] = useState('');
+  const [prefilledExpiryDate] = useState(() => getDefaultVisaExpiryDate());
+  const [editedExpiryDate, setExpiryDate] = useState<string | null>(null);
+  const expiryDate = editedExpiryDate ?? prefilledExpiryDate;
   const [visaNumber, setVisaNumber] = useState('');
   const [documentChoice, setDocumentChoice] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   return {
     expiryDate,
+    editedExpiryDate,
     setExpiryDate,
     visaNumber,
     setVisaNumber,
@@ -53,7 +61,7 @@ export type NewVisaFields = ReturnType<typeof useNewVisaFields>;
 function buildNewVisaInput(fields: NewVisaFields) {
   const isRealDocument = fields.documentChoice && fields.documentChoice !== UPLOAD_NEW_DOCUMENT;
   return {
-    newExpiryDate: fields.expiryDate,
+    newExpiryDate: fields.editedExpiryDate || null,
     newVisaNumber: fields.visaNumber.trim() || null,
     newDocumentId: isRealDocument ? fields.documentChoice : null,
   };
@@ -63,7 +71,6 @@ interface ApproveBlockers {
   mode: ApproveMode;
   hasVisaSelected: boolean;
   isChecked: boolean;
-  expiryDate: string;
   dateError: string | null;
   isUploading: boolean;
 }
@@ -78,9 +85,6 @@ export function getApproveBlockedReason(blockers: ApproveBlockers): string | nul
   }
   if (blockers.isUploading) {
     return 'Wacht tot het visumdocument is geüpload.';
-  }
-  if (!blockers.expiryDate) {
-    return 'Vul eerst de vervaldatum van het visum in.';
   }
   return blockers.dateError ? 'Kies een vervaldatum na de terugreis.' : null;
 }
@@ -103,7 +107,6 @@ export function useApproveVisaForm(row: VisaBoardRow, visas: PilgrimVisa[]) {
     mode,
     hasVisaSelected: Boolean(selectedVisaId),
     isChecked,
-    expiryDate: newVisa.expiryDate,
     dateError,
     isUploading: newVisa.isUploading,
   });

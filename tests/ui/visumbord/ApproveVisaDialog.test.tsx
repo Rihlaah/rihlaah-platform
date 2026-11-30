@@ -2,7 +2,7 @@ import React from 'react';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VisaRpcError } from '@/lib/visa/visa-labels';
 
@@ -48,7 +48,15 @@ function approveButton() {
 
 beforeEach(() => {
   mocks.visas = [];
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-24T10:00:00Z'));
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const DATE_LABEL = 'Vervaldatum visum (optioneel)';
 
 describe('ApproveVisaDialog', () => {
   it('shows the pilgrim, trip and return date', () => {
@@ -78,13 +86,45 @@ describe('ApproveVisaDialog', () => {
     });
   });
 
-  it('requires a new expiry date after the return date', async () => {
+  it('prefills the optional expiry date and enables approval immediately', () => {
+    renderDialog();
+    const dateInput = screen.getByLabelText(DATE_LABEL);
+    expect(dateInput).toHaveValue('2027-11-24');
+    expect(dateInput).not.toBeRequired();
+    expect(screen.queryByText(/Vervaldatum visum \*/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Vul eerst de vervaldatum van het visum in.'),
+    ).not.toBeInTheDocument();
+    expect(approveButton()).toBeEnabled();
+  });
+
+  it('sends no date when the prefill is untouched, so the backend dates it on approval', async () => {
+    const onSubmit = renderDialog();
+    await userEvent.setup().click(approveButton());
+    expect(onSubmit).toHaveBeenCalledWith({
+      tripPilgrimId: 'tp-1',
+      status: 'approved',
+      expectedStatus: 'to_request',
+      newExpiryDate: null,
+      newVisaNumber: null,
+      newDocumentId: null,
+    });
+  });
+
+  it('sends no date when the organizer clears the field', async () => {
+    const onSubmit = renderDialog();
+    fireEvent.change(screen.getByLabelText(DATE_LABEL), { target: { value: '' } });
+    expect(approveButton()).toBeEnabled();
+    await userEvent.setup().click(approveButton());
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ newExpiryDate: null }));
+  });
+
+  it('requires a changed expiry date to be after the return date', async () => {
     mocks.visas = [makeVisa('v-equal', '2026-05-15')];
     const onSubmit = renderDialog();
     expect(screen.queryByLabelText('Bestaand visum koppelen')).not.toBeInTheDocument();
-    expect(approveButton()).toBeDisabled();
 
-    const dateInput = screen.getByLabelText('Vervaldatum visum *');
+    const dateInput = screen.getByLabelText(DATE_LABEL);
     fireEvent.change(dateInput, { target: { value: '2026-05-15' } });
     expect(
       screen.getByText('Het visum moet geldig zijn tot na de terugreis op 15-05-2026'),
@@ -109,7 +149,7 @@ describe('ApproveVisaDialog', () => {
   it('shows an RPC error inside the dialog', async () => {
     const onSubmit = vi.fn().mockRejectedValue(new VisaRpcError('VISA_STATUS_CHANGED_ELSEWHERE'));
     renderDialog(onSubmit);
-    fireEvent.change(screen.getByLabelText('Vervaldatum visum *'), {
+    fireEvent.change(screen.getByLabelText(DATE_LABEL), {
       target: { value: '2026-06-01' },
     });
     await userEvent.setup().click(approveButton());

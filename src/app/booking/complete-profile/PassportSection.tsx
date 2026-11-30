@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { DOCUMENT_UPLOAD_HINT, pickPreparedFile } from '@/lib/utils/prepare-upload-file';
 
+import PassportCopyGuidelines from './PassportCopyGuidelines';
 import { DateField, TextField } from './ProfileFormFields';
 
 import type { Settings } from './ProfileFormFields';
@@ -70,6 +71,7 @@ export default function PassportSection({
           settings={settings}
           required
         />
+        <PassportCopyGuidelines />
         <PassportUploadField
           pilgrimId={pilgrimId}
           values={values}

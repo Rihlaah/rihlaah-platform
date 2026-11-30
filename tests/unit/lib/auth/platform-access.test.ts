@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ADMIN_ORG_PICKER_PATH,
   canActAsOrganizer,
+  isAnalyticsOnlyAccount,
+  isAnalyticsOnlyPath,
+  MARKETER_HOME_PATH,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
 import { filterWebAccessibleRoles, PLATFORM_BLOCKED_ROLES } from '@/lib/helpers/role-utils';
@@ -74,5 +77,53 @@ describe('PLATFORM_BLOCKED_ROLES', () => {
       'organizer',
       'pilgrim',
     ]);
+  });
+});
+
+// Card #186: a marketer sees only the booking analytics page.
+describe('isAnalyticsOnlyAccount', () => {
+  it.each([[['marketer']], [['marketer', 'pilgrim']]])('restricts %j', (roles) => {
+    expect(isAnalyticsOnlyAccount(roles)).toBe(true);
+  });
+
+  it.each([
+    [['organizer']],
+    [['organizer', 'marketer']],
+    [['admin', 'marketer']],
+    [['pilgrim']],
+    [[]],
+  ])('does not restrict %j', (roles) => {
+    expect(isAnalyticsOnlyAccount(roles)).toBe(false);
+  });
+});
+
+describe('MARKETER_HOME_PATH', () => {
+  it('is the booking analytics page', () => {
+    expect(MARKETER_HOME_PATH).toBe('/dashboard/organisator/boekingen/analytics');
+  });
+});
+
+describe('isAnalyticsOnlyPath', () => {
+  it.each([
+    '/dashboard/organisator/boekingen/analytics',
+    '/dashboard/organisator/boekingen/analytics/',
+  ])('accepts %s', (path) => {
+    expect(isAnalyticsOnlyPath(path)).toBe(true);
+  });
+
+  it.each([
+    '/dashboard',
+    '/dashboard/organisator',
+    '/dashboard/organisator/boekingen',
+    '/dashboard/organisator/boekingen/analyticsx',
+    '/dashboard/organisator/boekingen/overzicht',
+  ])('rejects %s', (path) => {
+    expect(isAnalyticsOnlyPath(path)).toBe(false);
+  });
+});
+
+describe('web roles', () => {
+  it('keeps marketer in the web role pickers', () => {
+    expect(filterWebAccessibleRoles(['marketer'])).toEqual(['marketer']);
   });
 });

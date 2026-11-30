@@ -69,7 +69,7 @@ describe('useGuides list query', () => {
     expect(supabaseMock.from).toHaveBeenCalledWith('guides');
     const selectString = String(supabaseMock.select.mock.calls[0][0]).replace(/\s+/g, '');
     expect(selectString).toContain(
-      'groups!groups_guide_id_fkey(group_name,trip_id,trip:trips(trip_name,status))',
+      'groups:groups!group_guides(group_name,trip_id,trip:trips(trip_name,status))',
     );
     expect(supabaseMock.eq).toHaveBeenCalledWith('organization_id', ORGANIZATION_ID);
   });
