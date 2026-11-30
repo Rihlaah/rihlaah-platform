@@ -48,3 +48,21 @@ export class TripArchivedError extends Error {
     this.name = 'TripArchivedError';
   }
 }
+
+export const TRIP_PILGRIM_BOOKED_CODE = 'TRIP_PILGRIM_BOOKED';
+
+/** Card #636: a booked pilgrim only leaves a trip through a booking change. */
+export function tripPilgrimBookedMessage(bookingNumber?: string | null): string {
+  const bookingLabel = bookingNumber ? `boeking ${bookingNumber}` : 'een boeking';
+  return `Deze pelgrim hoort bij ${bookingLabel} — wijzig de boeking`;
+}
+
+/** Thrown when a pilgrim that belongs to a booking is removed from a trip directly. */
+export class TripPilgrimBookedError extends Error {
+  readonly code = TRIP_PILGRIM_BOOKED_CODE;
+
+  constructor(bookingNumber?: string | null) {
+    super(tripPilgrimBookedMessage(bookingNumber));
+    this.name = 'TripPilgrimBookedError';
+  }
+}

@@ -20,6 +20,7 @@ import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   TRIP_END_DATE_IN_PAST_MESSAGE,
   TripArchivedError,
+  TripPilgrimBookedError,
 } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
@@ -285,6 +286,34 @@ function toTripUpdateError(error: { message: string }): Error {
   return new Error(`Database error: ${error.message}`);
 }
 
+// Raised by trg_trip_pilgrims_protect_booked (backend, card #635).
+const DB_TRIP_PILGRIM_BOOKED = 'TRIP_PILGRIM_BOOKED';
+
+function toTripPilgrimRemoveError(error: { message: string }): Error {
+  if (error.message.includes(DB_TRIP_PILGRIM_BOOKED)) {
+    return new TripPilgrimBookedError();
+  }
+  return new Error(`Database error: ${error.message}`);
+}
+
+// `*` on purpose: a backend without trip_pilgrims.booking_pilgrim_id yet
+// simply returns no such key, which reads as "not booked".
+async function assertPilgrimNotBooked(tripId: string, pilgrimId: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('trip_pilgrims')
+    .select('*')
+    .eq('trip_id', tripId)
+    .eq('pilgrim_id', pilgrimId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+  if (data?.booking_pilgrim_id) {
+    throw new TripPilgrimBookedError(data.booking_number);
+  }
+}
+
 export const tripService = {
   async isArchived(tripId: string): Promise<boolean> {
     return isTripArchived(await fetchTripArchiveFields(tripId));
@@ -474,6 +503,7 @@ export const tripService = {
       throw new TripArchivedError();
     }
 
+    await assertPilgrimNotBooked(tripId, pilgrimId);
     await removePilgrimFromRooms(pilgrimId);
     await removePilgrimFromGroups(tripId, pilgrimId);
 
@@ -484,7 +514,7 @@ export const tripService = {
       .eq('pilgrim_id', pilgrimId);
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toTripPilgrimRemoveError(error);
     }
 
     return true;
