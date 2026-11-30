@@ -66,9 +66,32 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).toContain('https://www.googletagmanager.com');
   });
 
+  it('allows the Meta pixel script and its beacons', () => {
+    expect(directive(policy, 'script-src')).toContain('https://connect.facebook.net');
+    for (const name of ['img-src', 'connect-src']) {
+      expect(directive(policy, name)).toContain('https://www.facebook.com');
+      expect(directive(policy, name)).toContain('https://connect.facebook.net');
+    }
+  });
+
   it("allows GTM's Preview debug badge iframe without widening script-src", () => {
     expect(directive(policy, 'frame-src')).toContain('https://www.googletagmanager.com');
     expect(directive(policy, 'script-src')).not.toContain("'strict-dynamic'");
+  });
+
+  it('allows the GA4 beacon hosts a property with Google signals sends to', () => {
+    const ga4Hosts = [
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://analytics.google.com',
+      'https://www.google.com',
+      'https://*.g.doubleclick.net',
+    ];
+    for (const host of ga4Hosts) {
+      expect(directive(policy, 'connect-src')).toContain(host);
+      expect(directive(policy, 'img-src')).toContain(host);
+    }
+    expect(directive(policy, 'script-src')).not.toContain('https://www.google.com');
   });
 
   it('allows blob workers for the HEIC converter without widening script-src', () => {
@@ -79,6 +102,41 @@ describe('buildContentSecurityPolicy', () => {
   it('allows sonner to inject its stylesheet by hash', () => {
     // sonner has no nonce support, so the injected <style> is hash-allowed.
     expect(directive(policy, 'style-src')).toContain("'sha256-");
+  });
+});
+
+describe('buildContentSecurityPolicy on a Vercel preview', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function policyForVercelEnv(vercelEnv: string): Promise<string> {
+    vi.stubEnv('VERCEL_ENV', vercelEnv);
+    vi.resetModules();
+    const freshModule = await import('@/lib/security/content-security-policy');
+    return freshModule.buildContentSecurityPolicy('test-nonce');
+  }
+
+  it('lets the Vercel toolbar inject inline styles', async () => {
+    const policy = await policyForVercelEnv('preview');
+
+    expect(directive(policy, 'style-src')).toContain("'unsafe-inline'");
+    expect(directive(policy, 'style-src')).toContain('https://vercel.live');
+  });
+
+  it('keeps scripts nonce-only on a preview', async () => {
+    const policy = await policyForVercelEnv('preview');
+
+    expect(directive(policy, 'script-src')).toContain("'nonce-test-nonce'");
+    expect(directive(policy, 'script-src')).not.toContain("'unsafe-inline'");
+  });
+
+  it.each(['production', 'development'])('keeps the strict style policy on %s', async (env) => {
+    const policy = await policyForVercelEnv(env);
+
+    expect(directive(policy, 'style-src')).not.toContain("'unsafe-inline'");
+    expect(directive(policy, 'style-src')).not.toContain('vercel.live');
   });
 });
 

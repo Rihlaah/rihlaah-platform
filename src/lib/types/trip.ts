@@ -17,7 +17,7 @@ export interface Trip {
   groups_count: number;
   pilgrim_count: number;
   guides_info?: string;
-  lead_guide_id?: string;
+  lead_guide_id?: string | null;
 
   max_group_size?: number;
   publish_trip_on_site?: boolean;
@@ -25,6 +25,8 @@ export interface Trip {
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
+  /** Card #608: payment reminder this many days before departure (1–60, null = 21). */
+  payment_reminder_days_before_departure?: number | null;
 
   slug?: string | null;
 
@@ -43,7 +45,7 @@ export interface TripFormData {
   groups_count?: number;
   pilgrim_count?: number;
   guides_info?: string;
-  lead_guide_id?: string;
+  lead_guide_id?: string | null;
   city_count?: number;
 }
 
@@ -187,16 +189,19 @@ export interface AccommodationWithRooms extends TripAccommodation {
   room_assignments?: RoomAssignment[];
 }
 
+/** A guide linked to a group through group_guides (card #610). */
+export type GroupGuide = Pick<Guide, 'id' | 'first_name' | 'last_name'>;
+
 export interface Group {
   id: string;
   trip_id: string;
   group_name: string;
-  guide_id?: string | null;
   max_pilgrims: number;
   created_at: string;
   updated_at: string;
 
-  guide?: Guide;
+  /** Every guide of the group (zero or more), sorted by name. */
+  guides?: GroupGuide[];
   pilgrims?: Pilgrim[];
   pilgrim_count?: number;
 }
@@ -219,6 +224,8 @@ export interface TripSettings {
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;
+  /** Card #608: organization default copied onto new trips (1–60, null = 21). */
+  payment_reminder_days_before_departure: number | null;
   created_at: string;
   updated_at: string;
 }

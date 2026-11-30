@@ -3,6 +3,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GA4_ECOMMERCE_EVENTS, trackGaEvent } from '@/lib/analytics/ga';
 
+const COMMON = vi.hoisted(() => ({
+  page_title: 'Hadj',
+  event_url: 'host/path',
+  user_role: 'guest',
+  post_type: 'product',
+  plugin: 'Rihlaah',
+}));
+
+vi.mock('@/lib/analytics/common-event-params', () => ({
+  readCommonEventParams: () => COMMON,
+}));
+
 const VIEW_ITEM_PARAMS = {
   currency: 'EUR',
   items: [{ item_id: 'hajj-2026', item_name: 'Hajj 2026' }],
@@ -21,7 +33,10 @@ describe('trackGaEvent in gtag mode', () => {
 
     trackGaEvent('view_item', VIEW_ITEM_PARAMS);
 
-    expect(gtag).toHaveBeenCalledWith('event', 'view_item', VIEW_ITEM_PARAMS);
+    expect(gtag).toHaveBeenCalledWith('event', 'view_item', {
+      ...COMMON,
+      ...VIEW_ITEM_PARAMS,
+    });
     expect(window.dataLayer).toBeUndefined();
   });
 });
@@ -36,14 +51,14 @@ describe('trackGaEvent in GTM mode', () => {
 
       expect(window.dataLayer).toEqual([
         { ecommerce: null },
-        { event: eventName, ecommerce: VIEW_ITEM_PARAMS },
+        { event: eventName, ecommerce: VIEW_ITEM_PARAMS, ...COMMON },
       ]);
     },
   );
 
-  it('covers exactly the four GA4 ecommerce events the funnel fires', () => {
+  it('covers exactly the GA4 ecommerce events the funnel fires', () => {
     expect([...GA4_ECOMMERCE_EVENTS].sort()).toEqual(
-      ['add_payment_info', 'begin_checkout', 'purchase', 'view_item'].sort(),
+      ['add_payment_info', 'add_to_cart', 'begin_checkout', 'purchase', 'view_item'].sort(),
     );
   });
 
@@ -52,7 +67,9 @@ describe('trackGaEvent in GTM mode', () => {
 
     trackGaEvent('purchase_attempt', { currency: 'EUR', value: 1250 });
 
-    expect(window.dataLayer).toEqual([{ event: 'purchase_attempt', currency: 'EUR', value: 1250 }]);
+    expect(window.dataLayer).toEqual([
+      { event: 'purchase_attempt', ...COMMON, currency: 'EUR', value: 1250 },
+    ]);
   });
 
   it('appends to a dataLayer the GTM bootstrap already created', () => {
@@ -61,7 +78,10 @@ describe('trackGaEvent in GTM mode', () => {
 
     trackGaEvent('purchase_attempt');
 
-    expect(window.dataLayer).toEqual([{ event: 'gtm.js' }, { event: 'purchase_attempt' }]);
+    expect(window.dataLayer).toEqual([
+      { event: 'gtm.js' },
+      { event: 'purchase_attempt', ...COMMON },
+    ]);
   });
 
   it('prefers the dataLayer over gtag when both are present', () => {
@@ -72,7 +92,7 @@ describe('trackGaEvent in GTM mode', () => {
     trackGaEvent('purchase_attempt', { value: 1 });
 
     expect(gtag).not.toHaveBeenCalled();
-    expect(window.dataLayer).toEqual([{ event: 'purchase_attempt', value: 1 }]);
+    expect(window.dataLayer).toEqual([{ event: 'purchase_attempt', ...COMMON, value: 1 }]);
   });
 });
 

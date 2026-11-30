@@ -14,6 +14,9 @@ const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MILLISECONDS_PER_DAY = 86_400_000;
 const DATE_PART_WIDTH = 2;
 const YEAR_PART_WIDTH = 4;
+const VISA_TIME_ZONE = 'Europe/Amsterdam';
+const LEAP_MONTH = 2;
+const LEAP_DAY = 29;
 
 export const URGENCY_WINDOW_DAYS = 14;
 
@@ -61,6 +64,41 @@ function padPart(value: number, width: number): string {
 function toIsoDate(date: Date): string {
   const parts = fromLocalDate(date) as CalendarDate;
   return `${padPart(parts.year, YEAR_PART_WIDTH)}-${padPart(parts.month, DATE_PART_WIDTH)}-${padPart(parts.day, DATE_PART_WIDTH)}`;
+}
+
+function formatCalendarDate(date: CalendarDate): string {
+  return `${padPart(date.year, YEAR_PART_WIDTH)}-${padPart(date.month, DATE_PART_WIDTH)}-${padPart(date.day, DATE_PART_WIDTH)}`;
+}
+
+/** Today's calendar date (`YYYY-MM-DD`) in Europe/Amsterdam, whatever the viewer's time zone. */
+export function getAmsterdamToday(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: VISA_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const partOf = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return formatCalendarDate({ year: partOf('year'), month: partOf('month'), day: partOf('day') });
+}
+
+/** Same calendar day one year later; 29 February becomes 28 February (never 1 March). */
+export function addOneYear(iso: string): string {
+  const date = parseCalendarDate(iso);
+  if (!date) {
+    return '';
+  }
+  const isLeapDay = date.month === LEAP_MONTH && date.day === LEAP_DAY;
+  return formatCalendarDate({
+    year: date.year + 1,
+    month: date.month,
+    day: isLeapDay ? LEAP_DAY - 1 : date.day,
+  });
+}
+
+/** Default visa expiry (Saudi visas last one year): today in Amsterdam plus one year. */
+export function getDefaultVisaExpiryDate(now: Date = new Date()): string {
+  return addOneYear(getAmsterdamToday(now));
 }
 
 /** `DD-MM-JJJJ`, zero-padded; `''` for empty or invalid input. */

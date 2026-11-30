@@ -37,13 +37,19 @@ describe('fetchOrgAnalyticsConfig', () => {
     resultsByColumn = {
       ga_measurement_id: { data: { ga_measurement_id: 'G-ABC1234' }, error: null },
       gtm_container_id: { data: { gtm_container_id: 'GTM-ABC123' }, error: null },
+      meta_pixel_id: { data: { meta_pixel_id: '599569950607562' }, error: null },
     };
 
     expect(await fetchOrgAnalyticsConfig(ORG_ID)).toEqual({
       gaMeasurementId: 'G-ABC1234',
       gtmContainerId: 'GTM-ABC123',
+      metaPixelId: '599569950607562',
     });
-    expect(selectedColumns.sort()).toEqual(['ga_measurement_id', 'gtm_container_id']);
+    expect(selectedColumns.sort()).toEqual([
+      'ga_measurement_id',
+      'gtm_container_id',
+      'meta_pixel_id',
+    ]);
   });
 
   it('still returns the GA id when the gtm_container_id column does not exist yet', async () => {
@@ -55,6 +61,7 @@ describe('fetchOrgAnalyticsConfig', () => {
     expect(await fetchOrgAnalyticsConfig(ORG_ID)).toEqual({
       gaMeasurementId: 'G-ABC1234',
       gtmContainerId: null,
+      metaPixelId: null,
     });
   });
 
@@ -67,13 +74,23 @@ describe('fetchOrgAnalyticsConfig', () => {
     expect(await fetchOrgAnalyticsConfig(ORG_ID)).toEqual({
       gaMeasurementId: null,
       gtmContainerId: 'GTM-ABC123',
+      metaPixelId: null,
     });
+  });
+
+  it('fails open to a null pixel id when the meta_pixel_id column does not exist yet', async () => {
+    resultsByColumn = {
+      meta_pixel_id: { data: null, error: { message: 'column does not exist' } },
+    };
+
+    expect((await fetchOrgAnalyticsConfig(ORG_ID)).metaPixelId).toBeNull();
   });
 
   it('returns nulls when the organization has no settings row', async () => {
     expect(await fetchOrgAnalyticsConfig(ORG_ID)).toEqual({
       gaMeasurementId: null,
       gtmContainerId: null,
+      metaPixelId: null,
     });
   });
 });

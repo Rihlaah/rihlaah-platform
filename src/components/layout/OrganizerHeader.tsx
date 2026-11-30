@@ -7,7 +7,12 @@ import { useRouter } from 'next/navigation';
 import { BarChart3 } from 'lucide-react';
 
 import { endAdminGrant } from '@/lib/admin-org-session/client';
-import { ADMIN_ORG_PICKER_PATH } from '@/lib/auth/platform-access';
+import {
+  ADMIN_ORG_PICKER_PATH,
+  isAnalyticsOnlyAccount,
+  MARKETER_HOME_PATH,
+  MARKETER_ROLE,
+} from '@/lib/auth/platform-access';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -16,7 +21,7 @@ import {
   getCurrentOrganizationId,
   setCurrentOrganizationId,
 } from '@/lib/storage/organization-storage';
-import { setCurrentRole } from '@/lib/storage/role-storage';
+import { getCurrentRole, setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import AdminGrantBadge from '@/components/admin-org-session/AdminGrantBadge';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
@@ -34,6 +39,42 @@ import type { User } from '@supabase/supabase-js';
 function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
   return filterWebAccessibleRoles(roles);
+}
+
+/**
+ * Which navigation the header shows (card #186). `pending` renders no links:
+ * a marketer must never see the organizer menu, not even while its users row
+ * is still loading.
+ */
+type NavigationVariant = 'pending' | 'organizer' | 'analytics-only';
+
+function navigationFromStoredRole(storedRole: string | null): NavigationVariant {
+  if (!storedRole) {
+    return 'pending';
+  }
+  return storedRole === MARKETER_ROLE ? 'analytics-only' : 'organizer';
+}
+
+function navigationFromRoles(roles: string[]): NavigationVariant {
+  return isAnalyticsOnlyAccount(roles) ? 'analytics-only' : 'organizer';
+}
+
+function navigationFromUserData(userData: { role: string | string[] }): NavigationVariant {
+  return navigationFromRoles(Array.isArray(userData.role) ? userData.role : [userData.role]);
+}
+
+// Account-wide first guess, before the row of the current organization is
+// known. Without organization rows there is nothing to go on yet.
+function navigationFromOrganizations(organizations: UserOrganization[]): NavigationVariant | null {
+  if (organizations.length === 0) {
+    return null;
+  }
+  return navigationFromRoles(organizations.flatMap((organization) => organization.role ?? []));
+}
+
+// A failed lookup keeps the organizer menu, unless this session signed in as a marketer.
+function navigationAfterLoadError(): NavigationVariant {
+  return getCurrentRole() === MARKETER_ROLE ? 'analytics-only' : 'organizer';
 }
 
 function isBeheerPageActive(currentPage: string): boolean {
@@ -107,6 +148,7 @@ interface FetchRolesParams {
   setHasMultipleRoles: (v: boolean) => void;
   setUserRoles: (v: string[]) => void;
   setAdminGrant: (v: AdminGrantSummary | null) => void;
+  setNavigationVariant: (v: NavigationVariant) => void;
 }
 
 async function fetchUserRolesIfApplicable({
@@ -115,6 +157,7 @@ async function fetchUserRolesIfApplicable({
   setHasMultipleRoles,
   setUserRoles,
   setAdminGrant,
+  setNavigationVariant,
 }: FetchRolesParams): Promise<void> {
   const currentOrganizationId = getCurrentOrganizationId();
   const shouldCheckRoles = currentOrganizationId || organizations.length === 1;
@@ -128,6 +171,7 @@ async function fetchUserRolesIfApplicable({
   }
 
   setAdminGrant(userData.admin_grant ?? null);
+  setNavigationVariant(navigationFromUserData(userData));
 
   const nonAdminRoles = extractNonAdminRoles(userData);
   setHasMultipleRoles(nonAdminRoles.length > 1);
@@ -218,6 +262,7 @@ interface OrganizerHeaderState {
   hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
   adminGrant: AdminGrantSummary | null;
+  navigationVariant: NavigationVariant;
 }
 
 interface OrganizerHeaderActions {
@@ -241,6 +286,31 @@ interface UserDataSetters {
   setHasMultipleRoles: (v: boolean) => void;
   setUserRoles: (v: string[]) => void;
   setAdminGrant: (v: AdminGrantSummary | null) => void;
+  setNavigationVariant: (v: NavigationVariant) => void;
+}
+
+async function loadHeaderUserData(setters: UserDataSetters): Promise<void> {
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+  setters.setUser(authUser);
+  if (!authUser) {
+    return;
+  }
+  try {
+    const organizations = await fetchUserOrganizations(
+      authUser.id,
+      setters.setHasMultipleOrganizations,
+      setters.setUserOrganizations,
+    );
+    const accountNavigation = navigationFromOrganizations(organizations);
+    if (accountNavigation) {
+      setters.setNavigationVariant(accountNavigation);
+    }
+    await fetchUserRolesIfApplicable({ userId: authUser.id, organizations, ...setters });
+  } catch {
+    setters.setNavigationVariant(navigationAfterLoadError());
+  }
 }
 
 function useLoadAuthenticatedUser(setters: UserDataSetters): void {
@@ -251,34 +321,18 @@ function useLoadAuthenticatedUser(setters: UserDataSetters): void {
     setHasMultipleRoles,
     setUserRoles,
     setAdminGrant,
+    setNavigationVariant,
   } = setters;
   useEffect(() => {
-    const loadAuthenticatedUser = async () => {
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-      setUser(authUser);
-      if (!authUser) {
-        return;
-      }
-      try {
-        const organizations = await fetchUserOrganizations(
-          authUser.id,
-          setHasMultipleOrganizations,
-          setUserOrganizations,
-        );
-        await fetchUserRolesIfApplicable({
-          userId: authUser.id,
-          organizations,
-          setHasMultipleRoles,
-          setUserRoles,
-          setAdminGrant,
-        });
-      } catch {
-        // intentionally ignored
-      }
-    };
-    loadAuthenticatedUser();
+    loadHeaderUserData({
+      setUser,
+      setHasMultipleOrganizations,
+      setUserOrganizations,
+      setHasMultipleRoles,
+      setUserRoles,
+      setAdminGrant,
+      setNavigationVariant,
+    });
   }, [
     setUser,
     setHasMultipleOrganizations,
@@ -286,6 +340,7 @@ function useLoadAuthenticatedUser(setters: UserDataSetters): void {
     setHasMultipleRoles,
     setUserRoles,
     setAdminGrant,
+    setNavigationVariant,
   ]);
 }
 
@@ -458,6 +513,13 @@ function useOrganizerHeaderState() {
   const [hasMultipleOrganizations, setHasMultipleOrganizations] = useState(false);
   const [hasMultipleRoles, setHasMultipleRoles] = useState(false);
   const [adminGrant, setAdminGrant] = useState<AdminGrantSummary | null>(null);
+  const [navigationVariant, setNavigationVariant] = useState<NavigationVariant>('pending');
+
+  useEffect(() => {
+    setNavigationVariant((current) =>
+      current === 'pending' ? navigationFromStoredRole(getCurrentRole()) : current,
+    );
+  }, []);
 
   return {
     user,
@@ -478,6 +540,8 @@ function useOrganizerHeaderState() {
     setHasMultipleRoles,
     adminGrant,
     setAdminGrant,
+    navigationVariant,
+    setNavigationVariant,
   };
 }
 
@@ -512,6 +576,7 @@ function useOrganizerHeaderData(): OrganizerHeaderHook {
     setHasMultipleRoles: state.setHasMultipleRoles,
     setUserRoles: state.setUserRoles,
     setAdminGrant: state.setAdminGrant,
+    setNavigationVariant: state.setNavigationVariant,
   });
   useCloseDropdownOnOutsideClick(state.setActiveDropdown);
 
@@ -521,13 +586,20 @@ function useOrganizerHeaderData(): OrganizerHeaderHook {
 
   const handlers = useOrganizerHeaderHandlers(router, state, toggleDropdown);
 
+  const analyticsOnly = state.navigationVariant === 'analytics-only';
   return {
     ...state,
     // An admin's grant always lets it switch organizations, even though it
-    // never has more than one `users` row (card #281).
-    hasMultipleOrganizations: state.hasMultipleOrganizations || Boolean(state.adminGrant),
+    // never has more than one `users` row (card #281). A marketer gets no
+    // switch at all: its menu holds only Uitloggen (card #186).
+    hasMultipleOrganizations:
+      !analyticsOnly && (state.hasMultipleOrganizations || Boolean(state.adminGrant)),
+    hasMultipleRoles: !analyticsOnly && state.hasMultipleRoles,
     toggleDropdown,
     ...handlers,
+    handleNavigateToDashboard: analyticsOnly
+      ? () => router.push(MARKETER_HOME_PATH)
+      : handlers.handleNavigateToDashboard,
   };
 }
 
@@ -1047,6 +1119,7 @@ function HeaderModals({
 interface HeaderContentProps {
   currentPage: string;
   activeDropdown: string | null;
+  navigationVariant: NavigationVariant;
   hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
   adminGrant: AdminGrantSummary | null;
@@ -1060,6 +1133,7 @@ interface HeaderContentProps {
 function HeaderContent({
   currentPage,
   activeDropdown,
+  navigationVariant,
   hasMultipleOrganizations,
   hasMultipleRoles,
   adminGrant,
@@ -1074,6 +1148,7 @@ function HeaderContent({
       <HeaderLogoAndNav
         currentPage={currentPage}
         activeDropdown={activeDropdown}
+        navigationVariant={navigationVariant}
         toggleDropdown={toggleDropdown}
         onNavigateToDashboard={onNavigateToDashboard}
       />
@@ -1099,16 +1174,50 @@ interface OrganizerHeaderProps {
   currentPage?: string;
 }
 
+function AnalyticsOnlyNavigation() {
+  return (
+    <nav className="hidden items-center gap-1 md:flex">
+      <Link href={MARKETER_HOME_PATH} className={buildNavLinkClass(true)}>
+        Analytics
+      </Link>
+    </nav>
+  );
+}
+
 interface HeaderLogoAndNavProps {
   currentPage: string;
   activeDropdown: string | null;
+  navigationVariant: NavigationVariant;
   toggleDropdown: (name: string) => void;
   onNavigateToDashboard: () => void;
+}
+
+function HeaderNavigation({
+  currentPage,
+  activeDropdown,
+  navigationVariant,
+  toggleDropdown,
+}: Omit<HeaderLogoAndNavProps, 'onNavigateToDashboard'>) {
+  if (navigationVariant === 'pending') {
+    return <nav className="hidden items-center gap-1 md:flex" />;
+  }
+  if (navigationVariant === 'analytics-only') {
+    return <AnalyticsOnlyNavigation />;
+  }
+  return (
+    <OrganizerNavigation
+      currentPage={currentPage}
+      activeDropdown={activeDropdown}
+      onToggleDropdown={toggleDropdown}
+      onCloseDropdown={() => toggleDropdown(activeDropdown ?? '')}
+    />
+  );
 }
 
 function HeaderLogoAndNav({
   currentPage,
   activeDropdown,
+  navigationVariant,
   toggleDropdown,
   onNavigateToDashboard,
 }: HeaderLogoAndNavProps) {
@@ -1121,63 +1230,52 @@ function HeaderLogoAndNav({
       >
         <Logo size="lg" showTagline={false} />
       </button>
-      <OrganizerNavigation
+      <HeaderNavigation
         currentPage={currentPage}
         activeDropdown={activeDropdown}
-        onToggleDropdown={toggleDropdown}
-        onCloseDropdown={() => toggleDropdown(activeDropdown ?? '')}
+        navigationVariant={navigationVariant}
+        toggleDropdown={toggleDropdown}
       />
     </div>
   );
 }
 
+function OrganizerHeaderModals({ header }: { header: OrganizerHeaderHook }) {
+  return (
+    <HeaderModals
+      showOrganizationModal={header.showOrganizationModal}
+      showRoleModal={header.showRoleModal}
+      userOrganizations={header.userOrganizations}
+      userRoles={header.userRoles}
+      onOrganizationSelect={header.handleOrganizationSelect}
+      onRoleSelect={header.handleRoleSelect}
+      onCloseOrganizationModal={() => header.setShowOrganizationModal(false)}
+      onCloseRoleModal={() => header.setShowRoleModal(false)}
+    />
+  );
+}
+
 export default function OrganizerHeader({ currentPage = 'dashboard' }: OrganizerHeaderProps) {
-  const {
-    activeDropdown,
-    showOrganizationModal,
-    showRoleModal,
-    userOrganizations,
-    userRoles,
-    hasMultipleOrganizations,
-    hasMultipleRoles,
-    adminGrant,
-    toggleDropdown,
-    handleSignOutAndCloseDropdown,
-    handleNavigateToDashboard,
-    handleSwitchOrganization,
-    handleOrganizationSelect,
-    handleSwitchRole,
-    handleRoleSelect,
-    setShowOrganizationModal,
-    setShowRoleModal,
-  } = useOrganizerHeaderData();
+  const header = useOrganizerHeaderData();
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-white">
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
         <HeaderContent
           currentPage={currentPage}
-          activeDropdown={activeDropdown}
-          hasMultipleOrganizations={hasMultipleOrganizations}
-          hasMultipleRoles={hasMultipleRoles}
-          adminGrant={adminGrant}
-          toggleDropdown={toggleDropdown}
-          onNavigateToDashboard={handleNavigateToDashboard}
-          onSwitchOrganization={handleSwitchOrganization}
-          onSwitchRole={handleSwitchRole}
-          onSignOut={handleSignOutAndCloseDropdown}
+          activeDropdown={header.activeDropdown}
+          navigationVariant={header.navigationVariant}
+          hasMultipleOrganizations={header.hasMultipleOrganizations}
+          hasMultipleRoles={header.hasMultipleRoles}
+          adminGrant={header.adminGrant}
+          toggleDropdown={header.toggleDropdown}
+          onNavigateToDashboard={header.handleNavigateToDashboard}
+          onSwitchOrganization={header.handleSwitchOrganization}
+          onSwitchRole={header.handleSwitchRole}
+          onSignOut={header.handleSignOutAndCloseDropdown}
         />
       </div>
-      <HeaderModals
-        showOrganizationModal={showOrganizationModal}
-        showRoleModal={showRoleModal}
-        userOrganizations={userOrganizations}
-        userRoles={userRoles}
-        onOrganizationSelect={handleOrganizationSelect}
-        onRoleSelect={handleRoleSelect}
-        onCloseOrganizationModal={() => setShowOrganizationModal(false)}
-        onCloseRoleModal={() => setShowRoleModal(false)}
-      />
+      <OrganizerHeaderModals header={header} />
     </header>
   );
 }

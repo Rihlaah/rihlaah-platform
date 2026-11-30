@@ -9,6 +9,16 @@ export const TRIP_HAS_BOOKINGS_CODE = 'TRIP_HAS_BOOKINGS';
 /** Card #562: a trip that would be archived on creation is refused. */
 export const TRIP_END_DATE_IN_PAST_MESSAGE =
   'De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.';
+/** Card #604: the chosen guide is not a guide of the trip's organisation. */
+export const TRIP_GUIDE_NOT_FOUND_MESSAGE =
+  'De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.';
+
+/** Card #662: another trip of the organisation already uses this name (slug). */
+export const TRIP_NAME_ALREADY_EXISTS_MESSAGE =
+  'Er bestaat al een reis met deze naam. Kies een andere naam.';
+/** Card #662: what the organiser sees when creating a trip fails unexpectedly. */
+export const TRIP_CREATE_FAILED_MESSAGE =
+  'De reis kon niet worden aangemaakt. Probeer het opnieuw. Blijft het misgaan, neem dan contact op met support.';
 
 export interface TripRefusal {
   code: string;

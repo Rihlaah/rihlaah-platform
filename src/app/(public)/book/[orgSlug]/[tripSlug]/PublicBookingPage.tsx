@@ -554,7 +554,8 @@ async function fetchTripItinerary(tripId: string) {
   const [flightsResult, transportResult, activitiesResult] = await Promise.all([
     supabase
       .from('trip_flights')
-      .select('*')
+      // The embedded airport row gives stopover labels the bare city (card #601).
+      .select('*, arrival_airport_ref:airports!arrival_airport_id(city, iata_code)')
       .eq('trip_id', tripId)
       .order('flight_type', { ascending: true })
       .order('leg_order', { ascending: true }),

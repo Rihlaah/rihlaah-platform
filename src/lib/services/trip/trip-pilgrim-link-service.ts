@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
+import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
 
@@ -157,20 +158,15 @@ async function fetchTripDetails(tripId: string): Promise<TripDetails> {
   };
 }
 
-async function generateActivationLink(email: string): Promise<string | null> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const { data, error } = await getSupabaseAdmin().auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo: `${siteUrl}/reset-password` },
-  });
-  if (error || !data?.properties?.action_link) {
-    return null;
-  }
-  return data.properties.action_link;
+// Card #618: an /activeren token link instead of a Supabase recovery link;
+// null for an account that can sign in already (it gets no activation mail).
+async function generateActivationLink(userId: string): Promise<string | null> {
+  const result = await issueActivationLink(userId);
+  return result.kind === 'issued' ? result.link : null;
 }
 
 async function maybeSendActivationEmail(params: {
+  userId: string;
   pilgrimId: string;
   tripId: string;
   organizationId: string;
@@ -181,7 +177,7 @@ async function maybeSendActivationEmail(params: {
   }
 
   const [activationLink, tripDetails, { branding }] = await Promise.all([
-    generateActivationLink(pilgrimDetails.email),
+    generateActivationLink(params.userId),
     fetchTripDetails(params.tripId),
     getOrganizationBranding(params.organizationId),
   ]);
@@ -227,7 +223,7 @@ async function activateAfterLink(params: {
       return;
     }
 
-    await maybeSendActivationEmail(params);
+    await maybeSendActivationEmail({ ...params, userId });
   } catch {
     // Non-critical — do not fail the request
   }

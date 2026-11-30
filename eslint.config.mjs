@@ -39,6 +39,7 @@ export default tseslint.config(
       'scripts/',
       'docs/',
       '.husky/',
+      '.opencode/',
       '.lhci/',
       '.github/',
       'public/',

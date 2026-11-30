@@ -27,6 +27,11 @@ import {
   Wallet,
 } from 'lucide-react';
 
+import {
+  fetchAnalyticsBookings,
+  fetchAnalyticsRoomTypes,
+  fetchAnalyticsTrips,
+} from '@/lib/repositories/booking-analytics-repository';
 import { supabase } from '@/lib/supabase/client';
 import { isPublicPageBooking, percentageOfViews } from '@/lib/utils/conversion-rate';
 import {
@@ -588,26 +593,6 @@ function parseRoomSelection(rawValue: string | RoomSelectionItem[] | null): Room
   }
 }
 
-// room_type_counts has no trip_id: rooms belong to an accommodation, and the
-// accommodation to a trip. Filtering on trip_id answered a 400.
-async function fetchRoomTypesForTrips(
-  tripIds: string[],
-): Promise<{ id: string; room_type: string }[]> {
-  const { data: accommodations } = await supabase
-    .from('trip_accommodations')
-    .select('id')
-    .in('trip_id', tripIds);
-  const accommodationIds = (accommodations ?? []).map((accommodation) => accommodation.id);
-  if (accommodationIds.length === 0) {
-    return [];
-  }
-  const { data } = await supabase
-    .from('room_type_counts')
-    .select('id, room_type')
-    .in('accommodation_id', accommodationIds);
-  return data ?? [];
-}
-
 function resolveRoomName(item: RoomSelectionItem, roomMapping: Record<string, string>): string {
   if (item.room_type_count_id && roomMapping[item.room_type_count_id]) {
     return roomMapping[item.room_type_count_id];
@@ -969,13 +954,9 @@ export default function BookingAnalyticsPage() {
     }
 
     try {
-      const { data: tripsData, error: supabaseError } = await supabase
-        .from('trips')
-        .select('id, trip_name, start_date')
-        .eq('organization_id', organizationId)
-        .order('start_date', { ascending: false });
-
-      if (supabaseError) {
+      // Card #186: through the analytics RPC, so a marketer can read it too.
+      const tripsData = await fetchAnalyticsTrips(supabase, organizationId);
+      if (!tripsData) {
         return;
       }
 
@@ -994,17 +975,11 @@ export default function BookingAnalyticsPage() {
 
   const fetchSideData = useCallback(
     async (activeTripIds: string[], orgId: string): Promise<BookingRecord[]> => {
-      const { data: bookings } = await supabase
-        .from('bookings')
-        .select(
-          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, created_by_admin_auth_user_id, room_selection',
-        )
-        .eq('organization_id', orgId)
-        .in('trip_id', activeTripIds)
-        .in('booking_status', ['confirmed', 'cancelled'])
-        .order('created_at', { ascending: false });
-
-      const safeBookings = (bookings as BookingRecord[]) || [];
+      const safeBookings = await fetchAnalyticsBookings<BookingRecord>(
+        supabase,
+        orgId,
+        activeTripIds,
+      );
       setAllBookings(safeBookings);
       return safeBookings;
     },
@@ -1016,7 +991,7 @@ export default function BookingAnalyticsPage() {
       let roomData: { id: string; room_type: string }[] | null = null;
 
       if (tripIdsToFetch.length > 0) {
-        roomData = await fetchRoomTypesForTrips(tripIdsToFetch);
+        roomData = await fetchAnalyticsRoomTypes(supabase, orgId, tripIdsToFetch);
       }
 
       const { data: settingsData } = await supabase
@@ -1048,10 +1023,7 @@ export default function BookingAnalyticsPage() {
 
   const runAnalyticsPipeline = useCallback(
     async (orgId: string): Promise<void> => {
-      const { data: orgTrips } = await supabase
-        .from('trips')
-        .select('id')
-        .eq('organization_id', orgId);
+      const orgTrips = await fetchAnalyticsTrips(supabase, orgId);
 
       const bounds = getDateRange();
 

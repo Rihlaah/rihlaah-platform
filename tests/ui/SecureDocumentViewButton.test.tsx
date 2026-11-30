@@ -50,24 +50,59 @@ function renderButton() {
   );
 }
 
+const DOCUMENT = { blob: new Blob(['bytes']), filename: 'paspoort.pdf' };
+
+function reauthRequired() {
+  return new FakeSecureDocumentError(
+    'Password verification required',
+    'reauth_required',
+    HTTP_UNAUTHORIZED,
+  );
+}
+
+async function clickAndSubmit(password: string) {
+  await userEvent.click(screen.getByRole('button', { name: 'icon' }));
+  await userEvent.type(await screen.findByLabelText('Wachtwoord'), password);
+  await userEvent.click(screen.getByRole('button', { name: 'Bekijken' }));
+}
+
 describe('SecureDocumentViewButton', () => {
-  it('asks for the password instead of opening the document directly', async () => {
-    renderButton();
-    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
-
-    expect(screen.getByText('Bevestig je identiteit')).toBeInTheDocument();
-    expect(viewDocumentMock).not.toHaveBeenCalled();
-  });
-
-  it('opens the decrypted blob in a new tab after a correct password', async () => {
-    viewDocumentMock.mockResolvedValue({ blob: new Blob(['bytes']), filename: 'paspoort.pdf' });
+  it('opens the document without a prompt while the server window is valid', async () => {
+    viewDocumentMock.mockResolvedValue(DOCUMENT);
     renderButton();
 
     await userEvent.click(screen.getByRole('button', { name: 'icon' }));
-    await userEvent.type(screen.getByLabelText('Wachtwoord'), 'hunter2');
-    await userEvent.click(screen.getByRole('button', { name: 'Bekijken' }));
 
     expect(viewDocumentMock).toHaveBeenCalledWith({
+      source: 'pilgrim_documents',
+      documentId: 'doc-1',
+      password: undefined,
+    });
+    expect(openMock).toHaveBeenCalledWith(OBJECT_URL, '_blank');
+    expect(screen.queryByText('Bevestig je identiteit')).not.toBeInTheDocument();
+  });
+
+  it('asks for the password only when the server requires it', async () => {
+    viewDocumentMock.mockRejectedValue(reauthRequired());
+    renderButton();
+
+    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
+
+    expect(await screen.findByText('Bevestig je identiteit')).toBeInTheDocument();
+    expect(
+      screen.getByText('Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Onjuist wachtwoord. Probeer het opnieuw.')).not.toBeInTheDocument();
+    expect(openMock).not.toHaveBeenCalled();
+  });
+
+  it('retries the original open with the password after a correct check', async () => {
+    viewDocumentMock.mockRejectedValueOnce(reauthRequired()).mockResolvedValueOnce(DOCUMENT);
+    renderButton();
+
+    await clickAndSubmit('hunter2');
+
+    expect(viewDocumentMock).toHaveBeenLastCalledWith({
       source: 'pilgrim_documents',
       documentId: 'doc-1',
       password: 'hunter2',
@@ -77,31 +112,42 @@ describe('SecureDocumentViewButton', () => {
   });
 
   it('keeps the modal open for a retry when the password is wrong', async () => {
-    viewDocumentMock.mockRejectedValue(
-      new FakeSecureDocumentError('Invalid password', 'invalid_password', HTTP_UNAUTHORIZED),
-    );
+    viewDocumentMock
+      .mockRejectedValueOnce(reauthRequired())
+      .mockRejectedValueOnce(
+        new FakeSecureDocumentError('Invalid password', 'invalid_password', HTTP_UNAUTHORIZED),
+      );
     renderButton();
 
-    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
-    await userEvent.type(screen.getByLabelText('Wachtwoord'), 'wrong');
-    await userEvent.click(screen.getByRole('button', { name: 'Bekijken' }));
+    await clickAndSubmit('wrong');
 
     expect(await screen.findByText('Onjuist wachtwoord. Probeer het opnieuw.')).toBeInTheDocument();
     expect(screen.getByLabelText('Wachtwoord')).toBeInTheDocument();
     expect(openMock).not.toHaveBeenCalled();
   });
 
-  it('prompts again on every subsequent click', async () => {
-    viewDocumentMock.mockResolvedValue({ blob: new Blob(['bytes']), filename: 'paspoort.pdf' });
+  it('prompts again with an empty field when the window has ended', async () => {
+    viewDocumentMock
+      .mockRejectedValueOnce(reauthRequired())
+      .mockResolvedValueOnce(DOCUMENT)
+      .mockRejectedValueOnce(reauthRequired());
+    renderButton();
+
+    await clickAndSubmit('hunter2');
+    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
+
+    expect(await screen.findByText('Bevestig je identiteit')).toBeInTheDocument();
+    expect(screen.getByLabelText('Wachtwoord')).toHaveValue('');
+  });
+
+  it('shows other errors of the first attempt in the modal', async () => {
+    viewDocumentMock.mockRejectedValue(
+      new FakeSecureDocumentError('Document not found', 'not_found', 404),
+    );
     renderButton();
 
     await userEvent.click(screen.getByRole('button', { name: 'icon' }));
-    await userEvent.type(screen.getByLabelText('Wachtwoord'), 'hunter2');
-    await userEvent.click(screen.getByRole('button', { name: 'Bekijken' }));
 
-    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
-
-    expect(screen.getByText('Bevestig je identiteit')).toBeInTheDocument();
-    expect(screen.getByLabelText('Wachtwoord')).toHaveValue('');
+    expect(await screen.findByText('Document niet gevonden.')).toBeInTheDocument();
   });
 });

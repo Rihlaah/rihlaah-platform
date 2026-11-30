@@ -4,6 +4,7 @@ import {
   type OrgAnalyticsConfig,
   resolveOrgAnalyticsMode,
 } from '@/lib/analytics/org-analytics-mode';
+import OrgMetaPixel from '@/components/booking/OrgMetaPixel';
 
 // nonce: the per-request CSP nonce (readCspNonce). The inline loaders are
 // blocked by the nonce-based script-src without it.
@@ -58,11 +59,23 @@ function GtmLoader({ containerId, nonce }: { containerId: string; nonce?: string
  * override is set — the default `auto` value is required so the tag shares
  * eTLD+1 cookies across the organization's custom domain and the booking host.
  *
+ * The organization's Meta pixel (meta_pixel_id) is loaded alongside, in either
+ * mode, by OrgMetaPixel.
+ *
  * No Consent Mode in this iteration — parity with the demo site. A consent
  * banner + Consent Mode v2 is a documented follow-up before GA is enabled
  * for a real customer.
  */
 export default function OrgAnalytics({ nonce, ...config }: OrgAnalyticsProps) {
+  return (
+    <>
+      <OrgGoogleAnalytics config={config} nonce={nonce} />
+      <OrgMetaPixel {...config} nonce={nonce} />
+    </>
+  );
+}
+
+function OrgGoogleAnalytics({ config, nonce }: { config: OrgAnalyticsConfig; nonce?: string }) {
   const resolved = resolveOrgAnalyticsMode(config);
   if (!resolved) {
     return null;
