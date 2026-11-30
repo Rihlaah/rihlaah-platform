@@ -46,6 +46,7 @@ import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingAmendmentButton from '@/components/organizer/booking-amendment/BookingAmendmentButton';
 import BookingAmendmentWizard from '@/components/organizer/booking-amendment/BookingAmendmentWizard';
+import BookingRefundCard from '@/components/organizer/booking-refund/BookingRefundCard';
 import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
 import PilgrimsCard from '@/components/organizer/PilgrimsCard';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
@@ -161,6 +162,8 @@ interface BookingDetail {
       description: string | null;
       payment_link: string | null;
       created_at: string;
+      // Card #648: per original payment, what was already refunded from it.
+      refunded_amount?: number | null;
     }>;
   };
 }
@@ -1587,6 +1590,8 @@ function BookingDetailContent() {
           onCopyLink={paymentModal.copyPaymentLinkToClipboard}
           onAddPayment={paymentModal.openPaymentModal}
         />
+
+        <BookingRefundCard booking={booking} />
 
         <PilgrimsCard
           pilgrims={booking.pilgrims}
