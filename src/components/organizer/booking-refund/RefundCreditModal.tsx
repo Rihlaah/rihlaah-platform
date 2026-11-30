@@ -50,9 +50,9 @@ function RetainedField({ state }: { state: RefundCreditFormState }) {
 
 function FormBody({
   state,
-  context,
   payments,
-}: Pick<RefundCreditModalProps, 'context' | 'payments'> & { state: RefundCreditFormState }) {
+}: Pick<RefundCreditModalProps, 'payments'> & { state: RefundCreditFormState }) {
+  const { context } = state;
   const left = amountLeftToSplit(state.form, context.credit);
   return (
     <div className="space-y-4" data-testid="refund-credit-form">
@@ -112,7 +112,7 @@ function ModalContent(props: Omit<RefundCreditModalProps, 'isOpen'>) {
   }
   return (
     <>
-      <FormBody state={state} context={props.context} payments={props.payments} />
+      <FormBody state={state} payments={props.payments} />
       <FormFooter state={state} onClose={props.onClose} />
     </>
   );

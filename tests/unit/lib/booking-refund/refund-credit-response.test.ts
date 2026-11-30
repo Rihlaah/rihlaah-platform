@@ -36,7 +36,12 @@ describe('classifyRefundResponse', () => {
   it('keeps the server text of a refusal', () => {
     expect(
       classifyRefundResponse(refused, { code: 'NOTHING_TO_REFUND', error: 'Er is geen tegoed.' }),
-    ).toEqual({ kind: 'refused', code: 'NOTHING_TO_REFUND', message: 'Er is geen tegoed.' });
+    ).toEqual({
+      kind: 'refused',
+      code: 'NOTHING_TO_REFUND',
+      message: 'Er is geen tegoed.',
+      refundableOnline: null,
+    });
   });
 
   it('shows the card text for ONLINE_EXCEEDS_REFUNDABLE', () => {
@@ -45,6 +50,20 @@ describe('classifyRefundResponse', () => {
       error: 'x',
     });
     expect(outcome).toMatchObject({ kind: 'refused', message: ONLINE_EXCEEDS_REFUNDABLE_TEXT });
+  });
+
+  it('reads refundable_online from an ONLINE_EXCEEDS_REFUNDABLE refusal only', () => {
+    const exceeds = { code: 'ONLINE_EXCEEDS_REFUNDABLE', error: 'x', refundable_online: 150 };
+    expect(classifyRefundResponse(refused, exceeds)).toMatchObject({ refundableOnline: 150 });
+    const other = { code: 'AMOUNTS_MUST_EQUAL_CREDIT', error: 'x', credit: 200 };
+    expect(classifyRefundResponse(refused, other)).toMatchObject({ refundableOnline: null });
+  });
+
+  it('only a boolean true counts as refunds_pending', () => {
+    const body = { success: true, online_refunded: 1, refunds_pending: 2 };
+    expect(classifyRefundResponse({ ok: true, status: 200 }, body)).toMatchObject({
+      result: { refunds_pending: false },
+    });
   });
 
   it('REFUND_PARTIALLY_FAILED carries what succeeded', () => {
@@ -73,6 +92,7 @@ describe('classifyRefundResponse', () => {
       kind: 'refused',
       code: null,
       message: GENERIC_REFUND_ERROR,
+      refundableOnline: null,
     });
   });
 });

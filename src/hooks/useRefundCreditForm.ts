@@ -25,6 +25,8 @@ export type RefundModalOutcome = Exclude<RefundCreditOutcome, { kind: 'unreachab
 export interface RefundCreditFormState {
   form: RefundCreditForm;
   setForm: (form: RefundCreditForm) => void;
+  /** The context with the server's online maximum applied when it is lower than the page's. */
+  context: RefundCreditContext;
   problem: string | null;
   canConfirm: boolean;
   isSubmitting: boolean;
@@ -61,6 +63,7 @@ function useRequestId() {
 
 function useSendRefund(handlers: {
   onError: (text: string) => void;
+  onRefundableOnline: (amount: number) => void;
   onDone: (outcome: RefundModalOutcome) => void;
   forgetRequest: () => void;
 }) {
@@ -74,6 +77,9 @@ function useSendRefund(handlers: {
         }
         handlers.forgetRequest();
         if (answer.kind === 'refused') {
+          if (answer.refundableOnline !== null) {
+            handlers.onRefundableOnline(answer.refundableOnline);
+          }
           handlers.onError(answer.message);
           return;
         }
@@ -82,6 +88,18 @@ function useSendRefund(handlers: {
     });
   };
   return { send, isPending: refund.isPending };
+}
+
+function withServerMaximum(
+  context: RefundCreditContext,
+  serverMaxOnline: number | null,
+): RefundCreditContext {
+  if (serverMaxOnline === null) {
+    return context;
+  }
+  const maxOnline =
+    context.maxOnline === null ? serverMaxOnline : Math.min(context.maxOnline, serverMaxOnline);
+  return { ...context, maxOnline };
 }
 
 /** State and confirm of the "Terugbetalen" modal (card #648). */
@@ -93,9 +111,12 @@ export function useRefundCreditForm({
   const [form, setFormState] = useState<RefundCreditForm>(initialForm);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<RefundModalOutcome | null>(null);
+  const [serverMaxOnline, setServerMaxOnline] = useState<number | null>(null);
   const requestId = useRequestId();
+  const effectiveContext = withServerMaximum(context, serverMaxOnline);
   const sender = useSendRefund({
     onError: setErrorText,
+    onRefundableOnline: setServerMaxOnline,
     onDone: setOutcome,
     forgetRequest: requestId.forget,
   });
@@ -120,8 +141,9 @@ export function useRefundCreditForm({
       setFormState(next);
       setErrorText(null);
     },
-    problem: isFormUntouched(form) ? null : refundCreditProblem(form, context),
-    canConfirm: canConfirmRefund(form, context) && !sender.isPending,
+    context: effectiveContext,
+    problem: isFormUntouched(form) ? null : refundCreditProblem(form, effectiveContext),
+    canConfirm: canConfirmRefund(form, effectiveContext) && !sender.isPending,
     isSubmitting: sender.isPending,
     errorText,
     outcome,

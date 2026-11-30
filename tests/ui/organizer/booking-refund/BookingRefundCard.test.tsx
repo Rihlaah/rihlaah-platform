@@ -241,6 +241,22 @@ describe('server answers', () => {
     expect(await modal.findByTestId('refund-credit-error')).toHaveTextContent(ONLY_CASH);
   });
 
+  it('caps online at the server refundable_online after ONLINE_EXCEEDS_REFUNDABLE', async () => {
+    backend.detail = detail({ refundable_online: undefined });
+    backend.refundReplies.push({
+      status: 409,
+      body: { code: 'ONLINE_EXCEEDS_REFUNDABLE', error: 'x', refundable_online: 150 },
+    });
+    const user = renderRefundPage();
+    const modal = within(await openModal(user));
+    await typeAmount(user, ONLINE, '200');
+    await user.click(modal.getByTestId('refund-credit-confirm'));
+    await modal.findByTestId('refund-credit-error');
+    expect(modal.getByText(/Waarvan maximaal €\s150,00 online/)).toBeInTheDocument();
+    expect(modal.getByTestId('refund-credit-problem')).toHaveTextContent(ONLY_CASH);
+    expect(modal.getByTestId('refund-credit-confirm')).toBeDisabled();
+  });
+
   it('REFUND_PARTIALLY_FAILED shows what succeeded and that the rest is still open', async () => {
     backend.refundReplies.push({
       status: 502,

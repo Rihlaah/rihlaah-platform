@@ -18,7 +18,7 @@ export interface RefundCreditResult {
   online_refunded: number;
   cash_refunded: number;
   retained: number;
-  /** Truthy when online refunds are still being processed (count, amount or flag). */
+  /** True when an online refund is not yet settled (B33: always a boolean). */
   refunds_pending: boolean;
   invoice_id: string | null;
   credit_note_id: string | null;
@@ -27,7 +27,13 @@ export interface RefundCreditResult {
 export type RefundCreditOutcome =
   | { kind: 'success'; result: RefundCreditResult }
   | { kind: 'partial'; result: RefundCreditResult; message: string }
-  | { kind: 'refused'; code: string | null; message: string }
+  | {
+      kind: 'refused';
+      code: string | null;
+      message: string;
+      /** The server's online maximum (ONLINE_EXCEEDS_REFUNDABLE), when it sent one. */
+      refundableOnline: number | null;
+    }
   /** No usable answer (network error, 5xx without a body): the same confirm may be retried. */
   | { kind: 'unreachable' };
 
@@ -43,16 +49,12 @@ function idOf(value: unknown): string | null {
   return typeof value === 'string' && value ? value : null;
 }
 
-function isPending(value: unknown): boolean {
-  return value === true || amountOf(value) > 0;
-}
-
 export function parseRefundResult(body: Record<string, unknown>): RefundCreditResult {
   return {
     online_refunded: amountOf(body.online_refunded),
     cash_refunded: amountOf(body.cash_refunded),
     retained: amountOf(body.retained),
-    refunds_pending: isPending(body.refunds_pending),
+    refunds_pending: body.refunds_pending === true,
     invoice_id: idOf(body.invoice_id),
     credit_note_id: idOf(body.credit_note_id),
   };
@@ -71,9 +73,19 @@ function refusalOf(body: Record<string, unknown> | null): RefusalParts {
   return { code: textOf(body?.code), message: textOf(body?.error) };
 }
 
-function refusedOutcome({ code, message }: RefusalParts): RefundCreditOutcome {
+function refundableOnlineOf(body: Record<string, unknown> | null): number | null {
+  const value = body?.refundable_online;
+  const amount = typeof value === 'string' ? Number(value) : value;
+  return typeof amount === 'number' && Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+
+function refusedOutcome(
+  { code, message }: RefusalParts,
+  body: Record<string, unknown> | null,
+): RefundCreditOutcome {
   const text = code === 'ONLINE_EXCEEDS_REFUNDABLE' ? ONLINE_EXCEEDS_REFUNDABLE_TEXT : message;
-  return { kind: 'refused', code, message: text ?? GENERIC_REFUND_ERROR };
+  const refundableOnline = code === 'ONLINE_EXCEEDS_REFUNDABLE' ? refundableOnlineOf(body) : null;
+  return { kind: 'refused', code, message: text ?? GENERIC_REFUND_ERROR, refundableOnline };
 }
 
 /** Sorts an HTTP answer (`ok` = 2xx) into success / partial failure / refusal / unreachable. */
@@ -92,5 +104,5 @@ export function classifyRefundResponse(
   const isBlank = !refusal.code && !refusal.message;
   return isBlank && response.status >= SERVER_ERROR_FROM
     ? { kind: 'unreachable' }
-    : refusedOutcome(refusal);
+    : refusedOutcome(refusal, body);
 }
