@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
 import { personTypeByName, roomPlacesFor } from '@/lib/services/booking/pricing/person-type-lookup';
+import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
+import { validateUploadSize } from '@/lib/utils/prepare-upload-file';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 
@@ -387,11 +389,15 @@ async function uploadSinglePassport(
   formDataToSend.append('token', token);
   formDataToSend.append('booking_pilgrim_id', bookingPilgrim.id);
   formDataToSend.append('file', passportFile);
-  const res = await fetch('/api/booking/upload-draft', { method: 'POST', body: formDataToSend });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Upload mislukt');
+  const tooLargeMessage = validateUploadSize(passportFile);
+  if (tooLargeMessage) {
+    throw new Error(tooLargeMessage);
   }
+  const res = await fetch('/api/booking/upload-draft', { method: 'POST', body: formDataToSend });
+  if (!res.ok) {
+    throw new Error(await readUploadErrorMessage(res, 'Upload mislukt'));
+  }
+  const data = await res.json();
   return { bookingPilgrimId: bookingPilgrim.id, url: data.url };
 }
 
@@ -1113,14 +1119,18 @@ async function uploadInBackground(input: {
   upload: BackgroundUpload;
 }): Promise<void> {
   try {
+    const tooLargeMessage = validateUploadSize(input.file);
+    if (tooLargeMessage) {
+      throw new Error(tooLargeMessage);
+    }
     const res = await fetch(input.upload.endpoint, {
       method: 'POST',
       body: buildUploadFormData(input.token, input.pilgrimId, input.file),
     });
-    const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Upload mislukt');
+      throw new Error(await readUploadErrorMessage(res, 'Upload mislukt'));
     }
+    const data = await res.json();
     applyUploadResultToPilgrim(
       input.setFormData,
       input.pilgrimId,

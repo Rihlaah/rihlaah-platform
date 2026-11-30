@@ -40,4 +40,21 @@ describe('CreateGroupModal', () => {
 
     expect(onCreate).toHaveBeenCalledWith([]);
   });
+
+  it('opens without guides selected after the parent closed it', () => {
+    const props = {
+      groupName: 'Groep 2',
+      guides: GUIDES,
+      creating: false,
+      onClose: vi.fn(),
+      onCreate: vi.fn(),
+    };
+    const { rerender } = render(<CreateGroupModal isOpen {...props} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Amina Bakker' }));
+
+    rerender(<CreateGroupModal isOpen={false} {...props} />);
+    rerender(<CreateGroupModal isOpen {...props} />);
+
+    expect(screen.getByRole('checkbox', { name: 'Amina Bakker' })).not.toBeChecked();
+  });
 });

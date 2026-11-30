@@ -1,6 +1,6 @@
 import { DEFAULT_PAYMENT_REMINDER_DAYS } from '@/lib/helpers/payment-reminder-days';
 import { isTripEndDateInPast } from '@/lib/helpers/trip-archive';
-import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
+import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -52,8 +52,6 @@ const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
 
 const REISCODE_PREFIX = 'UMR';
 const MAX_REISCODE_ATTEMPTS = 3;
-const DUPLICATE_REISCODE_ERROR =
-  'duplicate key value violates unique constraint "trips_trip_code_key"';
 const UNIQUE_VIOLATION_CODE = '23505';
 // `trips_slug_key` is the old global constraint, the other the per-organisation
 // one (card #662); the platform must work before and after that migration.
@@ -210,7 +208,7 @@ async function insertTripWithRetry(
       return data as Trip;
     }
 
-    const isDuplicateTripCode = error.message?.includes(DUPLICATE_REISCODE_ERROR);
+    const isDuplicateTripCode = isDuplicateTripCodeError(error);
 
     if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
       attempts++;
