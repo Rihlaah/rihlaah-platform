@@ -74,7 +74,9 @@ export default function SecureDocumentDownloadButton({
         onClose={download.dismissStandaloneError}
         maxWidth="md"
       >
-        <p className="text-center text-gray-700">{download.standaloneErrorMessage}</p>
+        <p className="text-center whitespace-normal text-gray-700">
+          {download.standaloneErrorMessage}
+        </p>
       </StandardModal>
     </>
   );
