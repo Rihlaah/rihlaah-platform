@@ -24,8 +24,11 @@ interface TripRecord {
 interface GroupRecord {
   id: string;
   group_name: string;
-  guide_id: string | null;
   trip_id: string;
+}
+
+interface GroupWithGuidesRecord extends GroupRecord {
+  group_guides: { guide_id: string }[] | null;
 }
 
 interface AlertBuildParams {
@@ -52,17 +55,19 @@ async function fetchUpcomingTrips(
   return (data as TripRecord[]) ?? [];
 }
 
+// Card #610: a group is without a guide when it has no group_guides row.
 async function fetchGroupsWithoutGuide(tripId: string): Promise<GroupRecord[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('groups')
-    .select('id, group_name, guide_id, trip_id')
-    .eq('trip_id', tripId)
-    .is('guide_id', null);
+    .select('id, group_name, trip_id, group_guides(guide_id)')
+    .eq('trip_id', tripId);
 
   if (error) {
     return [];
   }
-  return (data as GroupRecord[]) ?? [];
+  return ((data as GroupWithGuidesRecord[]) ?? [])
+    .filter((group) => (group.group_guides ?? []).length === 0)
+    .map(({ group_guides: _guides, ...group }) => group);
 }
 
 function buildMissingGuideMessage(

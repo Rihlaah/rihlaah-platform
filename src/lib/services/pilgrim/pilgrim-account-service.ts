@@ -4,6 +4,7 @@
 // activation email once they're active.
 
 import { sendBrandedActivationEmail } from '@/lib/email';
+import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { BookingRpcError } from '@/lib/services/booking/booking-errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
@@ -329,7 +330,22 @@ export function buildPilgrimActivationEmailPayload(input: {
   };
 }
 
+// Card #618: the mail carries an /activeren token link (14 days, single use)
+// instead of a Supabase recovery link, and an account that can sign in
+// already gets no activation mail at all (same rule as the backend cron).
+export type ActivationMailOutcome = 'sent' | 'already_activated' | 'no_link';
+
+async function issueLinkSafely(userId: string) {
+  try {
+    return await issueActivationLink(userId);
+  } catch (error) {
+    console.error('[pilgrim-account] activation link failed:', error);
+    return null;
+  }
+}
+
 export async function sendActivationEmail(input: {
+  userId: string;
   email: string;
   firstName: string;
   tripName: string;
@@ -337,32 +353,17 @@ export async function sendActivationEmail(input: {
   tripEndDate?: string | null;
   organizationId: string;
   branding: EmailBranding;
-}): Promise<void> {
-  const activationLink = await generateActivationLink(input.email);
-  if (!activationLink) {
-    return;
+}): Promise<ActivationMailOutcome> {
+  const result = await issueLinkSafely(input.userId);
+  if (result?.kind === 'already_activated') {
+    return 'already_activated';
+  }
+  if (result?.kind !== 'issued') {
+    return 'no_link';
   }
 
   await sendBrandedActivationEmail(
-    buildPilgrimActivationEmailPayload({ ...input, activationLink }),
+    buildPilgrimActivationEmailPayload({ ...input, activationLink: result.link }),
   );
-}
-
-export async function generateActivationLink(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') ||
-    'https://rihlaah.com';
-
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo: `${siteUrl}/reset-password` },
-  });
-
-  if (error || !data?.properties?.action_link) {
-    return null;
-  }
-  return data.properties.action_link;
+  return 'sent';
 }

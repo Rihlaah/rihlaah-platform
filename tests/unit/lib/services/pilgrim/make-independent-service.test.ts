@@ -180,7 +180,7 @@ beforeEach(() => {
   accountMocks.findPilgrimUserRecord.mockResolvedValue({ id: 'user-1', status: 'inactive' });
   accountMocks.updatePilgrimStatus.mockResolvedValue(undefined);
   accountMocks.checkUserIsActive.mockResolvedValue(true);
-  accountMocks.sendActivationEmail.mockResolvedValue(undefined);
+  accountMocks.sendActivationEmail.mockResolvedValue('sent');
   rpcMock.mockResolvedValue({ data: { pilgrim_id: PILGRIM_ID }, error: null });
   deleteUserMock.mockResolvedValue({ data: {}, error: null });
   computeWindowStatusMock.mockResolvedValue({ isWindowOpen: false, availableFrom: '1 mei 2027' });
@@ -220,12 +220,23 @@ describe('makePilgrimIndependent', () => {
       p_country_code: 'BE',
     });
     expect(accountMocks.sendActivationEmail).toHaveBeenCalledWith({
+      userId: 'user-1',
       email: 'nieuw@example.test',
       firstName: 'Yusuf',
       tripName: 'Umrah Mei',
       organizationId: ORGANIZATION_ID,
       branding: BRANDING,
     });
+  });
+
+  it('says so when the account was already activated', async () => {
+    accountMocks.sendActivationEmail.mockResolvedValue('already_activated');
+    const { makePilgrimIndependent } = await importService();
+
+    const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
+
+    expect(result.success).toBe(true);
+    expect(result.message).toContain('al geactiveerd');
   });
 
   it('still reports success when the activation mail fails after the relink', async () => {
@@ -237,7 +248,7 @@ describe('makePilgrimIndependent', () => {
     expect(rpcMock).toHaveBeenCalledTimes(1);
     expect(result.success).toBe(true);
     expect(result.message).toContain('onafhankelijk gemaakt');
-    expect(result.message).toContain('Opnieuw uitnodigen');
+    expect(result.message).toContain('Activatielink opnieuw versturen');
     expect(deleteUserMock).not.toHaveBeenCalled();
     expect(sendAlertMock).toHaveBeenCalledWith(
       expect.objectContaining({ eventKey: 'actions.make-pilgrim-independent.activation-failed' }),

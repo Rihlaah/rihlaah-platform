@@ -4,7 +4,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import {
   makePilgrimIndependent,
-  reinvitePilgrim,
   resendPassportUpdateLink,
   resetPilgrimPassword,
   updatePilgrimDocumentStatus,
@@ -464,15 +463,6 @@ export function useUpdatePilgrimDocumentStatus() {
   return useMutation({
     mutationFn: (vars: { pilgrimId: string; status: 'Complete' | 'Incomplete' }) =>
       updatePilgrimDocumentStatus(vars.pilgrimId, vars.status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
-  });
-}
-
-/** Re-send a pilgrim invitation (changes pilgrim status via RPC). */
-export function useReinvitePilgrim() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (pilgrimId: string) => reinvitePilgrim(pilgrimId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
   });
 }

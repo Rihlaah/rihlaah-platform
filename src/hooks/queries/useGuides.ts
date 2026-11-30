@@ -65,12 +65,13 @@ function extractActiveGroupInfo(
 }
 
 interface GuideWithGroupsRow extends Omit<GuideListRow, 'activeGroupInfo'> {
-  groups: GuideGroupRecord[] | null;
+  group_guides: { group: GuideGroupRecord | null }[] | null;
 }
 
-// One request: the guide's groups (and their trips) are embedded via the
-// groups.guide_id FK instead of one groups query per guide. RLS applies to
-// the embedded rows exactly as to a direct groups/trips query.
+// One request: the guide's groups (and their trips) are embedded
+// through group_guides (card #610) instead of one groups query per guide. RLS applies to
+// the embedded rows exactly as to a direct groups/trips query. Not many-to-many
+// (groups!group_guides): see GROUP_GUIDES_EMBED.
 const GUIDES_WITH_GROUPS_SELECT = `
   id,
   first_name,
@@ -79,17 +80,20 @@ const GUIDES_WITH_GROUPS_SELECT = `
   mobile,
   profile_photo_url,
   group_id,
-  groups!groups_guide_id_fkey(
-    group_name,
-    trip_id,
-    trip:trips(
-      trip_name,
-      status
+  group_guides(
+    group:groups(
+      group_name,
+      trip_id,
+      trip:trips(
+        trip_name,
+        status
+      )
     )
   )
 `;
 
-function toGuideListRow({ groups, ...guide }: GuideWithGroupsRow): GuideListRow {
+function toGuideListRow({ group_guides: links, ...guide }: GuideWithGroupsRow): GuideListRow {
+  const groups = (links ?? []).map((link) => link.group).filter((group) => group !== null);
   return { ...guide, activeGroupInfo: extractActiveGroupInfo(groups) };
 }
 
@@ -102,7 +106,7 @@ async function fetchEnrichedGuides(organizationId: string): Promise<GuideListRow
   if (error) {
     throw error;
   }
-  return ((data ?? []) as GuideWithGroupsRow[]).map(toGuideListRow);
+  return ((data ?? []) as unknown as GuideWithGroupsRow[]).map(toGuideListRow);
 }
 
 // --- Query hooks ---
@@ -200,6 +204,19 @@ async function overwriteGuideDocument(vars: OverwriteGuideDocumentVars): Promise
   }
 }
 
+/** Server-side: auth.users is only writable with the service role. Runs before the guides update so a conflict saves nothing. */
+async function updateGuideLoginEmail(guideId: string, email: string): Promise<void> {
+  const response = await fetch(`/api/guides/${guideId}/email`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) {
+    const errorData = (await response.json()) as { error?: string };
+    throw new Error(errorData.error ?? 'Inlog-e-mailadres bijwerken mislukt');
+  }
+}
+
 async function deleteGuideDocument(documentId: string): Promise<void> {
   const response = await fetch(`/api/guides/documents/${documentId}`, { method: 'DELETE' });
   if (!response.ok) {
@@ -214,8 +231,12 @@ async function deleteGuideDocument(documentId: string): Promise<void> {
 export function useUpdateGuide() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { guideId: string; formData: UpdateGuideData }) =>
-      guideService.update(vars.guideId, vars.formData),
+    mutationFn: async (vars: { guideId: string; formData: UpdateGuideData }) => {
+      if (vars.formData.email) {
+        await updateGuideLoginEmail(vars.guideId, vars.formData.email);
+      }
+      return guideService.update(vars.guideId, vars.formData);
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.guides.root }),
   });
 }

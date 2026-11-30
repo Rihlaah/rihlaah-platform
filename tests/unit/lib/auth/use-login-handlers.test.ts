@@ -248,6 +248,26 @@ describe('TC-AUTH-001: handleLogin for a single-organization organizer', () => {
   });
 });
 
+// Card #186: a marketer logs in on the web and lands on the analytics page.
+describe('handleLogin for a marketer account', () => {
+  it('completes login and lands on the booking analytics page', async () => {
+    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    usersTableRows = [{ role: ['marketer'] }];
+    getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
+    getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'active', role: ['marketer'] });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.error).toBe('');
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(setCurrentRoleMock).toHaveBeenCalledWith('marketer');
+    expect(router.push).toHaveBeenCalledWith('/dashboard/organisator/boekingen/analytics');
+  });
+});
+
 describe('TC-AUTH-004 & TC-AUTH-005: multi-organization login', () => {
   function primeMultiOrgModal() {
     signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });

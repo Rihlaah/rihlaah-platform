@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ code: 'FORBIDDEN', error: 'Geen toegang.' }, { status: 403 });
     }
 
-    const result = await sendOrganizerActivation(email, firstName);
+    const result = await sendOrganizerActivation(email, firstName, caller.organizationId);
 
     if (!result.success) {
       console.error('[send-organizer-activation] failed:', result.error);

@@ -1,3 +1,6 @@
+import { normalizeDocumentType } from '@/lib/passport-photo/document-types';
+import { isPassportPhotoType } from '@/lib/passport-photo/passport-photo-rules';
+import { validatePassportPhotoFile } from '@/lib/passport-photo/validate-passport-photo';
 import {
   assertValidUploadFile,
   buildDocumentFileName,
@@ -8,6 +11,7 @@ import {
   IMAGE_TYPES,
   TEN_MB,
   uploadFileToStorage,
+  UploadValidationError,
 } from '@/lib/services/upload/file-upload-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -43,6 +47,18 @@ interface PilgrimDocumentInsertParams {
 interface PilgrimDocumentOverwriteParams {
   documentId: string;
   file: File;
+}
+
+/** Card #605: a Pasfoto must be the 200 x 200 JPEG of 5-100 KB, also when an organizer uploads it. */
+async function assertValidDocumentForType(file: File, documentType: string | null): Promise<void> {
+  await assertValidUploadFile(file, PILGRIM_DOCUMENT_VALIDATION);
+  if (!isPassportPhotoType(normalizeDocumentType(documentType))) {
+    return;
+  }
+  const rejection = await validatePassportPhotoFile(file);
+  if (rejection) {
+    throw new UploadValidationError(rejection);
+  }
 }
 
 async function fetchPilgrimPhotoUrl(pilgrimId: string): Promise<string | null> {
@@ -137,12 +153,13 @@ export async function uploadPilgrimDocument(
 ): Promise<{ result: UploadResult; document: unknown }> {
   const { pilgrimId, documentName, documentType, file } = params;
 
-  await assertValidUploadFile(file, PILGRIM_DOCUMENT_VALIDATION);
+  await assertValidDocumentForType(file, documentType);
 
   const fileName = buildDocumentFileName(pilgrimId, documentName, file.name);
   const result = await uploadFileToStorage(file, {
     bucketName: 'pilgrim-documents',
     filePath: `pilgrim-documents/${fileName}`,
+    documentType: normalizeDocumentType(documentType),
   });
 
   try {
@@ -163,7 +180,7 @@ async function fetchPilgrimDocumentById(documentId: string) {
   const supabaseAdmin = getSupabaseAdmin();
   const { data, error } = await supabaseAdmin
     .from('pilgrim_documents')
-    .select('id, pilgrim_id, document_name, document_url')
+    .select('id, pilgrim_id, document_name, document_url, document_type')
     .eq('id', documentId);
 
   if (error) {
@@ -204,9 +221,8 @@ export async function overwritePilgrimDocument(
 ): Promise<{ result: UploadResult; document: unknown }> {
   const { documentId, file } = params;
 
-  await assertValidUploadFile(file, PILGRIM_DOCUMENT_VALIDATION);
-
   const existingDocument = await fetchPilgrimDocumentById(documentId);
+  await assertValidDocumentForType(file, existingDocument.document_type);
   const fileName = buildDocumentFileName(
     existingDocument.pilgrim_id,
     existingDocument.document_name,
@@ -216,6 +232,7 @@ export async function overwritePilgrimDocument(
   const result = await uploadFileToStorage(file, {
     bucketName: 'pilgrim-documents',
     filePath: `pilgrim-documents/${fileName}`,
+    documentType: normalizeDocumentType(existingDocument.document_type),
   });
 
   try {

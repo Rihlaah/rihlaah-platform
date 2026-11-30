@@ -81,7 +81,11 @@ describe('TC-ONBOARD-003: POST /api/auth/send-organizer-activation', () => {
 
     expect(response.status).toBe(200);
     expect(body).toEqual({ success: true, message: 'Activation email sent successfully' });
-    expect(sendOrganizerActivationMock).toHaveBeenCalledWith('ahmed@testreisbureau.nl', 'Ahmed');
+    expect(sendOrganizerActivationMock).toHaveBeenCalledWith(
+      'ahmed@testreisbureau.nl',
+      'Ahmed',
+      'org-1',
+    );
   });
 
   it('returns 400 when the email is missing', async () => {

@@ -5,6 +5,7 @@ import { BookingConfirmationEmail, type BookingLine } from '@/emails/BookingConf
 import { logEmailToDB, resend } from './client';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { OfficeDeposit } from '@/lib/utils/office-payment-deposit';
 
 interface SendConfirmationParams {
   to: string;
@@ -93,16 +94,25 @@ interface SendBrandedBookingConfirmationParams {
   depositAmount?: number;
   outstandingAmount?: number;
   isCashPayment?: boolean;
+  officeDeposit?: OfficeDeposit | null;
   portalLink: string;
   branding: EmailBranding;
   ccOrganization?: boolean;
   organizationId?: string | null;
+  attachments?: BookingConfirmationAttachment[];
+}
+
+export interface BookingConfirmationAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
 }
 
 export const sendBrandedBookingConfirmation = async (
   params: SendBrandedBookingConfirmationParams,
 ) => {
-  const { to, bookingNumber, tripName, branding, organizationId } = params;
+  const { to, bookingNumber, tripName, branding, organizationId, attachments, ...emailProps } =
+    params;
   const ccOrganization = params.ccOrganization ?? true;
   const subject = `Boeking Bevestigd: ${tripName} (${bookingNumber})`;
 
@@ -114,9 +124,13 @@ export const sendBrandedBookingConfirmation = async (
       replyTo: branding.companyEmail,
       subject,
       react: BookingConfirmationEmail({
-        ...params,
+        ...emailProps,
+        bookingNumber,
+        tripName,
+        branding,
         isCashPayment: params.isCashPayment ?? false,
       }),
+      ...(attachments?.length ? { attachments } : {}),
     });
 
     if (data?.error) {
