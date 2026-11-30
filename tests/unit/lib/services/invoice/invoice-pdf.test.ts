@@ -14,6 +14,7 @@ vi.mock('@/lib/services/invoice/invoice-pdf-model', () => ({
 
 const SAMPLE_DIRECTORY = path.join(tmpdir(), 'rihlaah-invoice-pdf-samples');
 const MINIMUM_PDF_BYTES = 1024;
+const PDF_HEADER_LENGTH = 5;
 
 const organization = {
   name: 'Celebrity Hajj',
@@ -65,7 +66,7 @@ const creditNoteModel: InvoicePdfModel = {
 };
 
 function startsWithPdfHeader(buffer: Buffer): boolean {
-  return buffer.subarray(0, 5).toString('latin1') === '%PDF-';
+  return buffer.subarray(0, PDF_HEADER_LENGTH).toString('latin1') === '%PDF-';
 }
 
 describe('renderInvoicePdf', () => {

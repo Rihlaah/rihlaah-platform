@@ -5,6 +5,7 @@ import {
   diffAmendmentSnapshots,
 } from '@/lib/services/booking/amendment/amendment-snapshot-diff';
 
+const TOTAL_WITH_FEE = 3240;
 const OMAR = {
   booking_pilgrim_id: 'p-omar',
   first_name: 'Omar',
@@ -108,7 +109,7 @@ describe('diffAmendmentSnapshots', () => {
     ]);
     const fee = diff.rows.at(-1);
     expect(fee?.now.replace(/\s/g, ' ')).toBe('€ 90,00');
-    expect(diff.total.to).toBe(3240);
+    expect(diff.total.to).toBe(TOTAL_WITH_FEE);
   });
 
   it('B1: a room type change shows was and now', () => {
