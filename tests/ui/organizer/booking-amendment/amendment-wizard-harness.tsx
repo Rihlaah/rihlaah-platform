@@ -19,6 +19,8 @@ export interface ApiReply {
 
 export interface FakeApi {
   options: AmendmentOptions;
+  /** Options answered for `?trip_id=` (trip change). */
+  targetOptions?: AmendmentOptions;
   preview: () => ApiReply;
   apply: () => ApiReply;
   calls: Array<{ url: string; method: string; body: unknown }>;
@@ -38,7 +40,8 @@ export function installFakeApi(api: FakeApi) {
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : null;
     api.calls.push({ url, method, body });
     if (url.includes('/amendments/options')) {
-      return reply({ status: 200, body: api.options });
+      const isTarget = url.includes('trip_id=') && api.targetOptions;
+      return reply({ status: 200, body: isTarget ? api.targetOptions : api.options });
     }
     if (url.endsWith('/amendments/preview')) {
       return reply(api.preview());
