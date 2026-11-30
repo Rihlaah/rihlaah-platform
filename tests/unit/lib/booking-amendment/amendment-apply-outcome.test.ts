@@ -13,8 +13,18 @@ describe('classifyApplyResponse', () => {
     expect(
       classifyApplyResponse(200, {
         success: true,
-        booking: { total_amount: 5240 },
+        booking: {
+          id: 'b-1',
+          booking_number: 'A-1',
+          total_amount: 5240,
+          version: 3,
+          trip_id: 't-1',
+        },
+        balance: 4295,
         payment_status: 'deposit_paid',
+        invoice_id: 'inv-1',
+        credit_note_id: null,
+        refund: { online_refunded: 100, cash_refunded: 20, retained: 5, refunds_pending: true },
         payment_link: { url: 'https://pay', amount: 4295 },
         completion_link_sent: true,
         mail_sent: true,
@@ -23,11 +33,28 @@ describe('classifyApplyResponse', () => {
       kind: 'success',
       result: {
         newTotal: 5240,
+        balance: 4295,
         paymentStatus: 'deposit_paid',
+        refund: { onlineRefunded: 100, cashRefunded: 20, retained: 5, refundsPending: true },
         mailSent: true,
         paymentLinkSent: true,
+        paymentLinkAmount: 4295,
         completionLinkSent: true,
       },
+    });
+  });
+
+  it('reads null refund and payment_link as absent', () => {
+    const outcome = classifyApplyResponse(200, {
+      success: true,
+      booking: { total_amount: 100 },
+      balance: -50,
+      refund: null,
+      payment_link: null,
+    });
+    expect(outcome).toMatchObject({
+      kind: 'success',
+      result: { refund: null, balance: -50, paymentLinkSent: false, paymentLinkAmount: null },
     });
   });
 

@@ -12,11 +12,23 @@ import type { AmendmentIssue } from '@/lib/services/booking/amendment/amendment-
  * in the terms the wizard acts on.
  */
 
+export interface AmendmentRefundSummary {
+  onlineRefunded: number;
+  cashRefunded: number;
+  retained: number;
+  refundsPending: boolean;
+}
+
 export interface AmendmentResult {
   newTotal: number | null;
+  /** Open amount: > 0 still to pay, < 0 credit. */
+  balance: number | null;
   paymentStatus: string | null;
+  /** What the backend refunded; null when the body carries no `refund`. */
+  refund: AmendmentRefundSummary | null;
   mailSent: boolean;
   paymentLinkSent: boolean;
+  paymentLinkAmount: number | null;
   completionLinkSent: boolean;
 }
 
@@ -48,15 +60,31 @@ function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' && value ? value : null;
 }
 
-/** The success body of booking-amend: `{ booking, balance, payment_status, payment_link, mail_sent, … }`. */
+function parseRefund(value: unknown): AmendmentRefundSummary | null {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+  const refund = asRecord(value);
+  return {
+    onlineRefunded: numberOrNull(refund.online_refunded) ?? 0,
+    cashRefunded: numberOrNull(refund.cash_refunded) ?? 0,
+    retained: numberOrNull(refund.retained) ?? 0,
+    refundsPending: refund.refunds_pending === true,
+  };
+}
+
+/** The success body of booking-amend (B29): `{ booking, balance, payment_status, refund, payment_link, … }`. */
 export function parseAmendmentResult(body: Body): AmendmentResult {
   const booking = asRecord(body.booking);
-  const balance = asRecord(body.balance);
+  const paymentLink = body.payment_link ? asRecord(body.payment_link) : null;
   return {
-    newTotal: numberOrNull(booking.total_amount) ?? numberOrNull(balance.total_amount),
-    paymentStatus: stringOrNull(body.payment_status) ?? stringOrNull(booking.payment_status),
+    newTotal: numberOrNull(booking.total_amount),
+    balance: numberOrNull(body.balance),
+    paymentStatus: stringOrNull(body.payment_status),
+    refund: parseRefund(body.refund),
     mailSent: body.mail_sent === true,
-    paymentLinkSent: Boolean(body.payment_link),
+    paymentLinkSent: paymentLink !== null,
+    paymentLinkAmount: paymentLink ? numberOrNull(paymentLink.amount) : null,
     completionLinkSent: body.completion_link_sent === true,
   };
 }

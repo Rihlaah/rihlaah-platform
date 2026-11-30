@@ -47,7 +47,9 @@ beforeEach(() => {
       body: {
         success: true,
         booking: { total_amount: 5240 },
+        balance: 4295,
         payment_status: 'deposit_paid',
+        refund: { online_refunded: 200, cash_refunded: 30, retained: 10, refunds_pending: true },
         payment_link: { url: 'https://pay.test', amount: 4295 },
         completion_link_sent: true,
         mail_sent: true,
@@ -100,7 +102,16 @@ describe('BookingAmendmentWizard — A1 through every step', () => {
     expect(linkBox).toBeChecked();
 
     await user.click(await waitForConfirmable());
-    expect(await screen.findByTestId('amendment-result')).toHaveTextContent('Mail verstuurd');
+    const result = await screen.findByTestId('amendment-result');
+    expect(result).toHaveTextContent('Mail verstuurd');
+    expect(result).toHaveTextContent('Betaallink verstuurd (€ 4.295,00)');
+    expect(result).toHaveTextContent('Invullink verstuurd');
+    expect(result).toHaveTextContent('Online terugbetaald: € 200,00 (in behandeling)');
+    expect(result).toHaveTextContent('Contant / per overboeking terugbetaald: € 30,00');
+    expect(result).toHaveTextContent('Ingehouden als wijzigingskosten: € 10,00');
+    expect(screen.getByTestId('amendment-result-balance')).toHaveTextContent(
+      'Nog te betalen € 4.295,00',
+    );
     expect(screen.getByTestId('amendment-result-status')).toHaveTextContent('Deels betaald');
 
     const [apply] = callsTo('/amendments');
@@ -163,6 +174,10 @@ describe('BookingAmendmentWizard — overview', () => {
         credit_after: 2090,
       }),
     });
+    api.apply = () => ({
+      status: 200,
+      body: { success: true, booking: { total_amount: 3150 }, balance: -20, refund: null },
+    });
     const { user } = renderWizard();
     await goToOverview(user);
     await user.click(await screen.findByLabelText(/Deels terugbetalen/));
@@ -170,7 +185,11 @@ describe('BookingAmendmentWizard — overview', () => {
     expect(screen.getByTestId('amendment-retained')).toHaveTextContent('90,00');
     expect(screen.queryByLabelText('Stuur betaallink voor het openstaande bedrag')).toBeNull();
     await user.click(await waitForConfirmable());
-    await screen.findByTestId('amendment-result');
+    const result = await screen.findByTestId('amendment-result');
+    // No `refund` in the answer: falls back to the sent credit_choice.
+    expect(result).toHaveTextContent('Online terugbetaald: € 2.000,00');
+    expect(result).not.toHaveTextContent('(in behandeling)');
+    expect(screen.getByTestId('amendment-result-balance')).toHaveTextContent('Tegoed € 20,00');
     expect(callsTo('/amendments')[0].body).toMatchObject({
       credit_choice: { type: 'partial', online_amount: 2000, cash_amount: 0, retained_amount: 90 },
       send_payment_link: false,
