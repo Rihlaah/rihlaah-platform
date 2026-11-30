@@ -262,13 +262,19 @@ describe('resolvePublicPaymentView — expired organizer link (card #646, B11)',
     expect(resolvePublicPaymentView(input({ payment }))).toBe('form');
   });
 
-  it('still says cancelled first for a cancelled booking', () => {
+  it('says link_expired for a closed organizer link even when the booking is cancelled (G5)', () => {
     const payment = {
       amount: 500,
       stripe_status: 'expired',
       payment_provider: 'link',
       external_status: 'closed_by_rihlaah',
     };
+    const booking = { booking_status: 'cancelled', payment_status: 'unpaid' };
+    expect(resolvePublicPaymentView(input({ payment, booking }))).toBe('link_expired');
+  });
+
+  it('keeps the cancelled view for other rows of a cancelled booking', () => {
+    const payment = { amount: 500, stripe_status: 'expired', payment_provider: 'link' };
     const booking = { booking_status: 'cancelled', payment_status: 'unpaid' };
     expect(resolvePublicPaymentView(input({ payment, booking }))).toBe('cancelled');
   });

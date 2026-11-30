@@ -90,11 +90,12 @@ function isExpiredOrganizerLink(input: PublicPaymentViewInput): boolean {
 
 export function resolvePublicPaymentView(input: PublicPaymentViewInput): PublicPaymentView {
   const justPaid = hasJustPaid(input);
-  if (input.booking.booking_status === 'cancelled') {
-    return 'cancelled';
-  }
+  // A link closed by Rihlaah wins over "cancelled": the backend refuses in the same order.
   if (isExpiredOrganizerLink(input)) {
     return 'link_expired';
+  }
+  if (input.booking.booking_status === 'cancelled') {
+    return 'cancelled';
   }
   if (isAlreadyPaid(input, justPaid)) {
     return 'already_paid';
