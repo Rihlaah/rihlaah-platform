@@ -10,7 +10,7 @@ import {
   parseBookingResultQuery,
   serializeBookingResultQuery,
 } from '@/lib/services/booking/authorize-booking-result';
-import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
+import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import { resolveBookingResultState } from '@/lib/services/booking/booking-result-state';
 import { buildResultPageUrl } from '@/lib/services/booking/booking-result-urls';
 import { fetchTravelerCount } from '@/lib/services/booking/booking-traveler-count';
@@ -19,6 +19,7 @@ import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { claimPurchaseEventIfDue } from '@/lib/services/booking/purchase-event-claim';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { type BookingBalance, summarizeBalanceOrUnpaid } from '@/lib/utils/booking-balance-summary';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { getSuccessVariant } from '@/lib/utils/booking-success-variant';
 import { buildDateRange } from '@/lib/utils/date-utils';
@@ -149,6 +150,8 @@ interface BookingData {
   faviconUrl: string | null;
   cspNonce: string | undefined;
   travelersCount: number;
+  // public.booking_balance; null when it could not be read.
+  balance?: BookingBalance | null;
 }
 
 async function loadBookingRecords(
@@ -217,10 +220,11 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     return null;
   }
   const { booking } = records;
-  return {
-    ...records,
-    travelersCount: await fetchTravelerCount(booking.id, booking.pilgrims_count),
-  };
+  const [travelersCount, balance] = await Promise.all([
+    fetchTravelerCount(booking.id, booking.pilgrims_count),
+    fetchBookingBalance(booking.id),
+  ]);
+  return { ...records, travelersCount, balance };
 }
 
 function resultQueryOf(params: Awaited<PageProps['searchParams']>): string {
@@ -313,7 +317,7 @@ function buildCelebrityHolidaysHadjOrgInfo(
 export function buildSuccessViewProps(data: BookingData, method?: string) {
   const { booking, trip, organization, orgSettings, analyticsConfig, cspNonce } = data;
   const branding = extractBranding(orgSettings);
-  const paidAmount = calculatePaidAmount(booking);
+  const summary = summarizeBalanceOrUnpaid(data.balance, booking.total_amount || 0);
 
   return {
     booking,
@@ -324,8 +328,8 @@ export function buildSuccessViewProps(data: BookingData, method?: string) {
     tripStartDate: trip.start_date,
     dateRange: buildDateRange(trip.start_date, trip.end_date),
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
-    paidAmount,
-    outstandingAmount: (booking.total_amount || 0) - paidAmount,
+    paidAmount: summary.paid,
+    outstandingAmount: summary.outstanding,
     travelersCount: data.travelersCount,
     resultState: resolveBookingResultState(booking),
     organizationEmail: organization.email || null,

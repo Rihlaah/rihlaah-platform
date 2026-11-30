@@ -106,3 +106,24 @@ describe('resolvePaymentProviders', () => {
     expect(resolvePaymentProviders(null, null)).toEqual({});
   });
 });
+
+describe('resolveAmountDue with booking_balance', () => {
+  const OPEN_PART = 400;
+  const DEPOSIT = 250;
+  const CREDIT = -50;
+  const booking = { payment_method: 'full', total_amount: 1000, deposit_amount: null };
+
+  it('never charges more than the open balance', () => {
+    expect(resolveAmountDue(booking, { balance: OPEN_PART })).toBe(OPEN_PART);
+  });
+
+  it('charges nothing when settled or in credit', () => {
+    expect(resolveAmountDue(booking, { balance: 0 })).toBe(0);
+    expect(resolveAmountDue(booking, { balance: CREDIT })).toBe(0);
+  });
+
+  it('keeps the deposit when that is smaller than the open balance', () => {
+    const deposit = { payment_method: 'deposit', total_amount: 1000, deposit_amount: DEPOSIT };
+    expect(resolveAmountDue(deposit, { balance: 1000 })).toBe(DEPOSIT);
+  });
+});

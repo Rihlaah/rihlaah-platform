@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { Roboto } from 'next/font/google';
 
+import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import { fetchPaymentStatus } from '@/lib/services/payment/payment-status-client';
 import {
   isProcessorReturn,
@@ -81,7 +82,8 @@ interface PaymentPageData {
   booking: BookingRecord;
   organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
-  totalPaid: number;
+  // What is still open according to public.booking_balance (never negative).
+  outstandingBalance: number;
 }
 
 interface BrandingValues {
@@ -174,7 +176,7 @@ async function fetchRelatedData(
 ): Promise<PaymentPageData | null> {
   const supabase = getSupabaseAdmin();
 
-  const [orgResult, settingsResult, paymentsResult] = await Promise.all([
+  const [orgResult, settingsResult, bookingBalance] = await Promise.all([
     supabase
       .from('organizations')
       .select('id, company_name, address, postal_code, city, phone, email')
@@ -187,28 +189,20 @@ async function fetchRelatedData(
       )
       .eq('organization_id', booking.organization_id)
       .maybeSingle(),
-    supabase
-      .from('booking_payments')
-      .select('amount')
-      .eq('booking_id', booking.id)
-      .in('stripe_status', ['paid', 'succeeded'])
-      .neq('payment_type', 'refund')
-      .gt('amount', 0),
+    fetchBookingBalance(booking.id),
   ]);
 
-  if (orgResult.error || !orgResult.data) {
+  // Without a readable balance the page cannot tell whether a payment is due.
+  if (orgResult.error || !orgResult.data || !bookingBalance) {
     return null;
   }
-
-  const totalPaid =
-    paymentsResult.data?.reduce((sum, row) => sum + (Number(row.amount) || 0), 0) || 0;
 
   return {
     payment: paymentData as unknown as PaymentRecord,
     booking,
     organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
-    totalPaid,
+    outstandingBalance: Math.max(0, bookingBalance.balance),
   };
 }
 
@@ -253,12 +247,12 @@ export default async function PublicPaymentPage({ params, searchParams }: PagePr
     return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const { payment, booking, organization, orgSettings, totalPaid } = data;
+  const { payment, booking, organization, orgSettings, outstandingBalance } = data;
   const branding = extractBranding(orgSettings);
   const viewInput = {
     booking,
     payment,
-    outstandingBalance: Math.max(0, (booking.total_amount || 0) - totalPaid),
+    outstandingBalance,
     searchParams: query,
     pulledStatus: await pullStatusOnReturn(payment, query),
   };

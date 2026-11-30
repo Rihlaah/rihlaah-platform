@@ -10,13 +10,13 @@ import {
   parseBookingResultQuery,
   serializeBookingResultQuery,
 } from '@/lib/services/booking/authorize-booking-result';
+import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import {
   buildTripPackageDescription,
   resolveAmountDue,
   resolvePaymentProviders,
   resolveRoomTypeLabel,
 } from '@/lib/services/booking/booking-cancel-view-model';
-import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { resolveBookingResultState } from '@/lib/services/booking/booking-result-state';
 import { buildResultPageUrl } from '@/lib/services/booking/booking-result-urls';
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
@@ -25,6 +25,7 @@ import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { type BookingBalance, summarizeBalanceOrUnpaid } from '@/lib/utils/booking-balance-summary';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
@@ -266,8 +267,11 @@ async function loadAuthorizedBookingData(bookingId: string, serializedQuery: str
   if (!data) {
     return null;
   }
-  const travelersCount = await fetchTravelerCount(data.booking.id, data.booking.pilgrims_count);
-  return { ...data, travelersCount };
+  const [travelersCount, balance] = await Promise.all([
+    fetchTravelerCount(data.booking.id, data.booking.pilgrims_count),
+    fetchBookingBalance(data.booking.id),
+  ]);
+  return { ...data, travelersCount, balance };
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -370,6 +374,8 @@ export interface LoadedBookingData {
   processorSettings: ProcessorMethodSettings | null;
   // Every traveller incl. bedless children (card #451); pilgrims_count otherwise.
   travelersCount?: number;
+  // public.booking_balance; null when it could not be read.
+  balance?: BookingBalance | null;
 }
 
 interface CelebrityHolidaysHadjCancelContentProps {
@@ -378,10 +384,11 @@ interface CelebrityHolidaysHadjCancelContentProps {
 }
 
 // "Openstaand" is what a retry would charge (resolveAmountDue); "Betaald" is
-// the real payment state, the same calculation the success page uses.
+// the real payment state (net_paid from booking_balance), like the success page.
 function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBookingSummary {
   const { booking, trip } = data;
-  const amountDue = resolveAmountDue(booking);
+  const amountDue = resolveAmountDue(booking, data.balance);
+  const summary = summarizeBalanceOrUnpaid(data.balance, booking.total_amount);
 
   return {
     bookingNumber: booking.booking_number,
@@ -389,7 +396,7 @@ function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBooki
     dateRange: buildDateRange(trip.start_date, trip.end_date),
     travelersCount: data.travelersCount ?? booking.pilgrims_count,
     totalAmount: booking.total_amount,
-    paidAmount: calculatePaidAmount(booking),
+    paidAmount: summary.paid,
     outstandingAmount: amountDue,
     paymentMethodLabel: resolveDisplayPaymentMethod(booking),
   };
@@ -430,7 +437,7 @@ export function buildCustomCancelTemplateProps(
       endDate: trip.end_date,
       roomTypeLabel: resolveRoomTypeLabel(booking.room_selection),
     }),
-    amountDue: resolveAmountDue(booking),
+    amountDue: resolveAmountDue(booking, data.balance),
     paymentProviders: resolveRetryPaymentProviders(data),
     initialProvider: normalizePaymentProviderKey(booking.payment_provider),
     paymentMethod: booking.payment_method,
