@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 
+const HTTP_BAD_REQUEST = 400;
+const HTTP_CONFLICT = 409;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
 const TOKEN_ROW = {
   booking_id: 'booking-1',
   expires_at: '2999-01-01T00:00:00Z',
@@ -74,27 +78,27 @@ describe('known completion RPC errors', () => {
   it.each([
     [
       'Token has already been used',
-      400,
+      HTTP_BAD_REQUEST,
       'VALIDATION_FAILED',
       'Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.',
     ],
     [
       'Version mismatch: expected 1, got 2',
-      409,
+      HTTP_CONFLICT,
       'CONFLICT',
       'Uw boeking is intussen gewijzigd. Ververs de pagina en probeer het opnieuw.',
     ],
-    ['BOOKING_PILGRIM_COUNT_MISMATCH', 400, 'VALIDATION_FAILED', COUNT_SENTENCE],
+    ['BOOKING_PILGRIM_COUNT_MISMATCH', HTTP_BAD_REQUEST, 'VALIDATION_FAILED', COUNT_SENTENCE],
     [
       'Number of provided pilgrims (1) does not match the booking records (2).',
-      400,
+      HTTP_BAD_REQUEST,
       'VALIDATION_FAILED',
       COUNT_SENTENCE,
     ],
-    ['Booking pilgrim not found: bp-9', 400, 'VALIDATION_FAILED', COUNT_SENTENCE],
+    ['Booking pilgrim not found: bp-9', HTTP_BAD_REQUEST, 'VALIDATION_FAILED', COUNT_SENTENCE],
     [
       'ROOM_TYPE_BOOKED_MISMATCH',
-      400,
+      HTTP_BAD_REQUEST,
       'VALIDATION_FAILED',
       'Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie.',
     ],
@@ -107,7 +111,7 @@ describe('unknown completion RPC errors', () => {
   it('names the marker the backend raised, without its detail', async () => {
     const answer = await answerFor({ message: 'SOME_NEW_CHECK: secret detail', code: 'P0001' });
     expect(answer).toEqual({
-      status: 500,
+      status: HTTP_INTERNAL_SERVER_ERROR,
       code: 'INTERNAL',
       error: unknownSentence('SOME_NEW_CHECK'),
     });
@@ -115,7 +119,10 @@ describe('unknown completion RPC errors', () => {
 
   it('names the SQLSTATE when there is no marker, without the backend text', async () => {
     const answer = await answerFor({ message: 'null value in column "secret"', code: '23502' });
-    expect(answer).toMatchObject({ status: 500, error: unknownSentence('23502') });
+    expect(answer).toMatchObject({
+      status: HTTP_INTERNAL_SERVER_ERROR,
+      error: unknownSentence('23502'),
+    });
   });
 
   it('still names a code when the backend sent none', async () => {
