@@ -49,6 +49,8 @@ export interface WizardBooking {
 export interface ConfirmedAmendment extends AmendmentResult {
   creditChoice: AmendmentCreditChoice;
   previewTotal: number;
+  /** Credit the overview showed before the choice (0 = none). */
+  credit: number;
 }
 
 const PREVIEW_DEBOUNCE_MS = 400;
@@ -128,7 +130,9 @@ function applyRequestOf(input: ConfirmInput) {
     return null;
   }
   const request = buildApplyRequest({ state: input.state, context: input.context, preview });
-  return request ? { request, previewTotal: preview.new_total } : null;
+  return request
+    ? { request, previewTotal: preview.new_total, credit: preview.credit_after }
+    : null;
 }
 
 function useWizardConfirm(input: ConfirmInput) {
@@ -146,7 +150,12 @@ function useWizardConfirm(input: ConfirmInput) {
     const outcome = await apply.mutateAsync(request).catch(() => null);
     if (outcome?.kind === 'success') {
       const previewTotal = prepared.previewTotal + request.credit_choice.retained_amount;
-      input.onConfirmed({ ...outcome.result, creditChoice: request.credit_choice, previewTotal });
+      input.onConfirmed({
+        ...outcome.result,
+        creditChoice: request.credit_choice,
+        previewTotal,
+        credit: prepared.credit,
+      });
       return;
     }
     setNotice(outcome ? outcome.message : GENERIC_AMENDMENT_ERROR);
