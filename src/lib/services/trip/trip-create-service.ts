@@ -5,7 +5,11 @@ import { subscriptionPlanService } from '@/lib/repositories/subscription-reposit
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
-import { TRIP_END_DATE_IN_PAST_MESSAGE, TRIP_GUIDE_NOT_FOUND_MESSAGE } from './trip-refusals';
+import {
+  TRIP_END_DATE_IN_PAST_MESSAGE,
+  TRIP_GUIDE_NOT_FOUND_MESSAGE,
+  TRIP_NAME_ALREADY_EXISTS_MESSAGE,
+} from './trip-refusals';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -22,6 +26,8 @@ export interface CreateTripResult {
   authError?: string;
   authStatus?: number;
   validationError?: string;
+  /** HTTP status for `validationError`; the route defaults to 400. */
+  validationStatus?: number;
 }
 
 interface TripDefaultSettings {
@@ -48,6 +54,11 @@ const REISCODE_PREFIX = 'UMR';
 const MAX_REISCODE_ATTEMPTS = 3;
 const DUPLICATE_REISCODE_ERROR =
   'duplicate key value violates unique constraint "trips_trip_code_key"';
+const UNIQUE_VIOLATION_CODE = '23505';
+// `trips_slug_key` is the old global constraint, the other the per-organisation
+// one (card #662); the platform must work before and after that migration.
+const SLUG_CONSTRAINT_NAMES = ['trips_slug_key', 'trips_organization_id_slug_key'];
+const HTTP_CONFLICT = 409;
 const DEFAULT_AUTO_DEACTIVATE_DAYS = 14;
 const REISCODE_RANDOM_BASE = 36;
 const REISCODE_RANDOM_START = 2;
@@ -166,6 +177,21 @@ function generateUniqueTripCode(): string {
   return `${REISCODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
 }
 
+class TripSlugConflictError extends Error {
+  constructor() {
+    super(TRIP_NAME_ALREADY_EXISTS_MESSAGE);
+    this.name = 'TripSlugConflictError';
+  }
+}
+
+function isSlugConflict(error: { code?: string; message?: string; details?: string }): boolean {
+  if (error.code !== UNIQUE_VIOLATION_CODE) {
+    return false;
+  }
+  const text = `${error.message ?? ''} ${error.details ?? ''}`;
+  return SLUG_CONSTRAINT_NAMES.some((constraint) => text.includes(`"${constraint}"`));
+}
+
 async function insertTripWithRetry(
   tripData: Record<string, unknown>,
   initialTripCode: string,
@@ -190,6 +216,10 @@ async function insertTripWithRetry(
       attempts++;
       trip_code = generateUniqueTripCode();
       continue;
+    }
+
+    if (isSlugConflict(error)) {
+      throw new TripSlugConflictError();
     }
 
     throw new Error(`Database error: ${error.message}`);
@@ -256,6 +286,22 @@ async function findCreateTripRefusal(
   return limitError ? { limitError } : null;
 }
 
+/** Inserts the trip; a duplicate trip name becomes a 409 validation result. */
+async function insertOrReportNameConflict(
+  tripData: Record<string, unknown>,
+  creatorColumns: Record<string, unknown>,
+  initialTripCode: string,
+): Promise<CreateTripResult> {
+  try {
+    return { trip: await insertTripWithCreator(tripData, creatorColumns, initialTripCode) };
+  } catch (error: unknown) {
+    if (error instanceof TripSlugConflictError) {
+      return { validationError: error.message, validationStatus: HTTP_CONFLICT };
+    }
+    throw error;
+  }
+}
+
 export async function createTrip(params: {
   authHeader: string | null;
   organizationId: string;
@@ -307,6 +353,5 @@ export async function createTrip(params: {
     created_by_auth_user_id: authResult.user.authUserId,
     created_on_behalf_by_admin: authResult.user.actingAsAdmin === true,
   };
-  const trip = await insertTripWithCreator(tripData, creatorColumns, formData.trip_code);
-  return { trip };
+  return insertOrReportNameConflict(tripData, creatorColumns, formData.trip_code);
 }
