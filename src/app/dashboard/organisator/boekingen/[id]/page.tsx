@@ -168,6 +168,10 @@ interface Invoice {
   invoice_number: string;
   type: string;
   created_at: string;
+  invoice_date?: string | null;
+  total_amount?: number | null;
+  credits_invoice_id?: string | null;
+  is_current?: boolean;
   isVirtual?: boolean;
 }
 
@@ -657,6 +661,29 @@ function buildDocumentItems(booking: BookingDetail['booking'], invoices: Invoice
   ];
 }
 
+function describeDocument(invoice: Invoice, invoices: Invoice[]): string | null {
+  if (invoice.type === 'credit_note') {
+    const credited = invoices.find((candidate) => candidate.id === invoice.credits_invoice_id);
+    return credited ? `Creditnota bij ${credited.invoice_number}` : 'Creditnota';
+  }
+  if (invoice.is_current) {
+    return 'Geldend';
+  }
+  const isCredited = invoices.some((candidate) => candidate.credits_invoice_id === invoice.id);
+  return isCredited ? 'Gecrediteerd' : null;
+}
+
+function DocumentLabel({ text }: { text: string | null }) {
+  if (!text) {
+    return null;
+  }
+  return (
+    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+      {text}
+    </span>
+  );
+}
+
 function DocumentsCard({ booking, invoices, bookingId, onNavigate }: DocumentsCardProps) {
   const allItems = buildDocumentItems(booking, invoices);
 
@@ -697,9 +724,13 @@ function DocumentsCard({ booking, invoices, bookingId, onNavigate }: DocumentsCa
                       : invoice.invoice_number}
                   </div>
                   <div className="text-sm text-gray-500">
-                    {invoice.isVirtual ? 'Concept' : formatDate(invoice.created_at)}
+                    {invoice.isVirtual
+                      ? 'Concept'
+                      : formatDate(invoice.invoice_date ?? invoice.created_at)}
+                    {invoice.total_amount != null && ` · ${formatCurrency(invoice.total_amount)}`}
                   </div>
                 </div>
+                <DocumentLabel text={describeDocument(invoice, allItems)} />
               </div>
               <button
                 type="button"

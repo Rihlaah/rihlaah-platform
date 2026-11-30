@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as UseBookingsModule from '@/hooks/queries/useBookings';
@@ -16,9 +16,10 @@ import BookingDetailPage from '@/app/dashboard/organisator/boekingen/[id]/page';
 // the pilgrim being priced as a default adult.
 
 const BOOKING_ID = '33333333-3333-3333-3333-333333333333';
+const pushMock = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: pushMock, replace: vi.fn() }),
   usePathname: () => `/dashboard/organisator/boekingen/${BOOKING_ID}`,
   useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ id: BOOKING_ID }),
@@ -118,12 +119,13 @@ const bookingFixture = {
 // mutations BookingNotesSection etc. pull in transitively — stays real,
 // which is why the render below needs a real QueryClientProvider.
 const useBookingMock = vi.fn();
+const useBookingInvoicesMock = vi.fn();
 vi.mock('@/hooks/queries/useBookings', async (importOriginal) => {
   const actual = await importOriginal<typeof UseBookingsModule>();
   return {
     ...actual,
     useBooking: (...args: unknown[]) => useBookingMock(...args),
-    useBookingInvoices: () => ({ data: [], isPending: false }),
+    useBookingInvoices: (...args: unknown[]) => useBookingInvoicesMock(...args),
   };
 });
 
@@ -153,6 +155,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  useBookingInvoicesMock.mockReset().mockReturnValue({ data: [], isPending: false });
   useBookingMock.mockReset().mockReturnValue({
     data: { booking: bookingFixture },
     isPending: false,
@@ -346,5 +349,68 @@ describe('Card #632: booking detail page shows the balance from booking_balance'
     expect(within(summary).getByText(formatCurrency(1000))).toBeInTheDocument();
     expect(within(summary).getByText(formatCurrency(2300))).toBeInTheDocument();
     expect(within(summary).getByText('Openstaand')).toBeInTheDocument();
+  });
+});
+
+// Card #634: every invoice and credit note is listed (oldest first) with its
+// number, date, amount and label, each opening its own page via ?invoice_id.
+function invoiceListItem(fields: Record<string, unknown>) {
+  return {
+    type: 'invoice',
+    created_at: '2026-01-01T00:00:00.000Z',
+    invoice_date: null,
+    total_amount: 1000,
+    credits_invoice_id: null,
+    is_current: false,
+    ...fields,
+  };
+}
+
+describe('Card #634: documents card lists every invoice and credit note', () => {
+  beforeEach(() => {
+    useBookingInvoicesMock.mockReturnValue({
+      isPending: false,
+      data: [
+        invoiceListItem({ id: 'inv-1', invoice_number: 'F-1' }),
+        invoiceListItem({
+          id: 'cn-1',
+          invoice_number: 'C-1',
+          type: 'credit_note',
+          credits_invoice_id: 'inv-1',
+          total_amount: -1000,
+        }),
+        invoiceListItem({
+          id: 'inv-2',
+          invoice_number: 'F-2',
+          total_amount: 1090,
+          is_current: true,
+        }),
+      ],
+    });
+  });
+
+  it('shows number, amount and the Gecrediteerd / Creditnota bij / Geldend labels in order', async () => {
+    renderPage();
+
+    await screen.findByText('Boeking #BK-0001');
+    const numbers = ['F-1', 'C-1', 'F-2'].map((number) => screen.getByText(number));
+    expect(numbers[0].compareDocumentPosition(numbers[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(numbers[1].compareDocumentPosition(numbers[2])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByText('Gecrediteerd')).toBeInTheDocument();
+    expect(screen.getByText('Creditnota bij F-1')).toBeInTheDocument();
+    expect(screen.getByText('Geldend')).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(formatCurrency(1090)))).toBeInTheDocument();
+  });
+
+  it('opens each document through its own invoice_id', async () => {
+    renderPage();
+
+    await screen.findByText('Boeking #BK-0001');
+    const buttons = screen.getAllByRole('button', { name: 'Bekijk' });
+    fireEvent.click(buttons[1]);
+
+    expect(pushMock).toHaveBeenCalledWith(
+      `/dashboard/organisator/boekingen/${BOOKING_ID}/invoice?invoice_id=cn-1`,
+    );
   });
 });
