@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers -- test-plan amounts are the fixtures */
 import { describe, expect, it } from 'vitest';
 
 import {
