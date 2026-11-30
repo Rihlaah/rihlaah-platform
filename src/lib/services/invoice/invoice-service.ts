@@ -21,7 +21,7 @@ export interface EmailInvoiceResult {
   email?: string;
 }
 
-interface InvoiceData {
+export interface InvoiceData {
   id: string;
   invoice_number: string;
   total_amount: number;
@@ -32,7 +32,7 @@ interface InvoiceData {
   credits_invoice_id: string | null;
 }
 
-interface BookingData {
+export interface BookingData {
   id: string;
   booking_number: string;
   organization_id: string;
@@ -120,7 +120,7 @@ async function fetchTripName(bookingId: string): Promise<string> {
   return trip?.trip_name ?? '';
 }
 
-interface BuildInvoiceLinesInput {
+export interface BuildInvoiceLinesInput {
   invoice: InvoiceData;
   booking: BookingData;
   pilgrims: { person_type_label: string | null; preferred_roomtype: string | null }[];
@@ -184,7 +184,7 @@ async function buildSnapshotLines(
   });
 }
 
-async function buildInvoiceLines({
+export async function buildInvoiceLines({
   invoice,
   booking,
   pilgrims,
