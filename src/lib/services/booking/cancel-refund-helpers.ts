@@ -1,3 +1,5 @@
+import { parseBookingBalance } from '@/lib/utils/booking-balance-summary';
+
 export interface PaymentRecord {
   stripe_status: string;
   payment_type: string;
@@ -13,6 +15,16 @@ export type RefundAction = 'full_refund' | 'partial_refund' | 'no_refund';
 
 export type OnlineProcessor = 'stripe' | 'mollie';
 
+/**
+ * What can still be refunded: booking_balance.net_paid (refunds already
+ * subtracted), or the paid rows when the backend sends no balance yet.
+ */
+export function resolveTotalPaid(balance: unknown, payments: PaymentRecord[]): number {
+  const parsedBalance = parseBookingBalance(balance);
+  return parsedBalance ? Math.max(0, parsedBalance.net_paid) : calculateTotalPaid(payments);
+}
+
+// Fallback for a backend without booking_balance; resolveTotalPaid is the entry point.
 export function calculateTotalPaid(payments: PaymentRecord[]): number {
   return payments
     .filter((pm) => pm.stripe_status === 'paid' && pm.payment_type !== 'refund')
