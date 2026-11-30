@@ -17,13 +17,17 @@ import {
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
-  BookingConflictError,
   BookingNotFoundError,
   BookingRefusalError,
   BookingRpcError,
   BookingTokenError,
   BookingValidationError,
 } from './booking-errors';
+import {
+  assertPersonsWithinScope,
+  bookingPilgrimIdsOf,
+  fetchCompletionTokenScope,
+} from './completion-token-scope';
 
 import type {
   PilgrimCompletionData,
@@ -41,6 +45,7 @@ export async function processCompletion(
   validateCompletionInput(params);
 
   const context = await fetchTokenContext(params.token);
+  await assertSubmissionMatchesToken(params);
 
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
@@ -50,7 +55,7 @@ export async function processCompletion(
   const rpcResult = await callCompletionRpc({
     token: params.token,
     enrichedPilgrims,
-    expectedVersion: context.bookingVersion,
+    expectedVersion: params.expectedVersion ?? context.bookingVersion,
   });
 
   await runPostCompletionTasks({
@@ -72,6 +77,17 @@ function validateCompletionInput(params: ProcessCompletionParams): void {
   if (!params.pilgrims?.length) {
     throw new BookingValidationError('Pilgrims array is required and must not be empty');
   }
+}
+
+// A partial token (card #647) completes only its own persons; the backend
+// enforces it too (BOOKING_PILGRIM_NOT_IN_TOKEN, count check on the list).
+async function assertSubmissionMatchesToken(params: ProcessCompletionParams): Promise<void> {
+  const scope = await fetchCompletionTokenScope(params.token);
+  assertPersonsWithinScope({
+    scope,
+    submittedIds: bookingPilgrimIdsOf(params.pilgrims as unknown as Array<Record<string, unknown>>),
+    requireAll: true,
+  });
 }
 
 // --- Token & context ---
@@ -352,12 +368,19 @@ const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: st
   [
     { marker: 'PASSPORT_PHOTO_MISSING', build: passportPhotoMissingError },
     { marker: 'Token', build: (message) => new BookingTokenError(message) },
+    // Backend ticket 13: stable code; older backends only send "Version mismatch".
+    {
+      marker: 'BOOKING_VERSION_CONFLICT',
+      build: () => new BookingRefusalError('BOOKING_VERSION_CONFLICT'),
+    },
     {
       marker: 'Version mismatch',
+      build: () => new BookingRefusalError('BOOKING_VERSION_CONFLICT'),
+    },
+    {
+      marker: 'BOOKING_PILGRIM_NOT_IN_TOKEN',
       build: () =>
-        new BookingConflictError(
-          'Booking was modified concurrently. Please refresh and try again.',
-        ),
+        new BookingValidationError('Deze link geldt niet voor alle ingevulde reizigers.'),
     },
     {
       marker: 'BOOKING_EXTRAS_UNASSIGNED',

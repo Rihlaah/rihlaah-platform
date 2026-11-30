@@ -3,10 +3,16 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
   BookingNotFoundError,
+  BookingRefusalError,
   BookingRpcError,
   BookingTokenError,
   BookingValidationError,
 } from './booking-errors';
+import {
+  assertPersonsWithinScope,
+  bookingPilgrimIdsOf,
+  fetchCompletionTokenScope,
+} from './completion-token-scope';
 
 import type {
   SaveDraftParams,
@@ -18,6 +24,12 @@ import type {
 // --- Save Draft ---
 
 export async function saveDraft(params: SaveDraftParams): Promise<SaveDraftResult> {
+  const scope = await fetchCompletionTokenScope(params.token);
+  assertPersonsWithinScope({
+    scope,
+    submittedIds: bookingPilgrimIdsOf(params.pilgrims),
+    requireAll: false,
+  });
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.rpc('rpc_save_booking_draft', {
     p_token: params.token,
@@ -34,9 +46,27 @@ export async function saveDraft(params: SaveDraftParams): Promise<SaveDraftResul
   return buildSaveDraftResult(data[0]);
 }
 
+const DRAFT_RPC_ERRORS: ReadonlyArray<{ markers: string[]; build: () => Error }> = [
+  {
+    markers: ['TOKEN_NOT_FOUND', 'TOKEN_EXPIRED'],
+    build: () => new BookingTokenError('Ongeldige of verlopen link'),
+  },
+  {
+    markers: ['BOOKING_VERSION_CONFLICT', 'Version mismatch'],
+    build: () => new BookingRefusalError('BOOKING_VERSION_CONFLICT'),
+  },
+  {
+    markers: ['BOOKING_PILGRIM_NOT_IN_TOKEN'],
+    build: () => new BookingValidationError('Deze link geldt niet voor alle ingevulde reizigers.'),
+  },
+];
+
 function throwDraftRpcError(message: string | undefined): never {
-  if (message?.includes('TOKEN_NOT_FOUND') || message?.includes('TOKEN_EXPIRED')) {
-    throw new BookingTokenError('Ongeldige of verlopen link');
+  const known = DRAFT_RPC_ERRORS.find((entry) =>
+    entry.markers.some((marker) => message?.includes(marker)),
+  );
+  if (known) {
+    throw known.build();
   }
   throw new BookingRpcError('Er is een fout opgetreden bij het opslaan van de gegevens');
 }
@@ -145,6 +175,8 @@ export async function validateTokenAndPilgrimOwnership(input: {
   if (pilgrimError || !pilgrim) {
     throw new BookingNotFoundError('Booking pilgrim niet gevonden');
   }
+  const scope = await fetchCompletionTokenScope(input.token);
+  assertPersonsWithinScope({ scope, submittedIds: [input.bookingPilgrimId], requireAll: false });
 }
 
 function validateFileType(file: File): void {
