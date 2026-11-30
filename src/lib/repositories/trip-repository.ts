@@ -1,5 +1,10 @@
 import { isArchivedTripUpdateAllowed } from '@/lib/helpers/archived-trip-edits';
-import { formatTripGuideNames } from '@/lib/helpers/group-guides';
+import {
+  formatTripGuideNames,
+  GROUP_GUIDES_EMBED,
+  type GroupGuideLink,
+  toGroupsWithGuides,
+} from '@/lib/helpers/group-guides';
 import {
   assertValidPaymentReminderDays,
   DEFAULT_PAYMENT_REMINDER_DAYS,
@@ -24,7 +29,6 @@ import { tripSettingsService } from './trip-settings-repository';
 
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
 import type {
-  GroupGuide,
   Trip,
   TripAccommodation,
   TripFlight,
@@ -322,7 +326,7 @@ export const tripService = {
         end_date,
         status,
         lead_guide_id,
-        groups(id, guides:guides!group_guides(id, first_name, last_name)),
+        groups(id, ${GROUP_GUIDES_EMBED}),
         trip_pilgrims(count),
         trip_accommodations(id, city, check_in_date, check_out_date)
       `,
@@ -335,17 +339,19 @@ export const tripService = {
     }
 
     type SummaryRow = {
-      groups: { id: string; guides: GroupGuide[] | null }[] | null;
+      groups: { id: string; group_guides: GroupGuideLink[] | null }[] | null;
       trip_pilgrims: { count: number }[] | null;
       [key: string]: unknown;
     };
 
     return (data || []).map((row) => {
       const trip = row as unknown as SummaryRow;
+      const groups = toGroupsWithGuides(trip.groups);
       return {
         ...trip,
         // Card #610: every guide linked to a group of the trip, not the lead guide.
-        guides_info: formatTripGuideNames(trip.groups),
+        groups,
+        guides_info: formatTripGuideNames(groups),
         pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
         groups_count: trip.groups?.length ?? 0,
       };

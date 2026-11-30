@@ -1,5 +1,22 @@
 import type { GroupGuide } from '@/lib/types';
 
+/**
+ * The guides of a group, embedded through the group_guides table itself. Never embed them
+ * many-to-many (guides!group_guides): every app_vN contract schema has a group_guides view, so
+ * PostgREST finds more than one many-to-many path and answers 300 (PGRST201).
+ */
+export const GROUP_GUIDES_EMBED = 'group_guides(guide:guides(id, first_name, last_name))';
+
+/** One row of GROUP_GUIDES_EMBED; the guide is null when RLS hides it. */
+export interface GroupGuideLink {
+  guide: GroupGuide | null;
+}
+
+/** The guides out of the rows of GROUP_GUIDES_EMBED. */
+export function guidesFromLinks(links: GroupGuideLink[] | null | undefined): GroupGuide[] {
+  return (links ?? []).map((link) => link.guide).filter((guide) => guide !== null);
+}
+
 export const NO_GROUP_GUIDE_LABEL = 'Geen begeleider toegewezen';
 
 /** "Voornaam Achternaam" of one guide. */
@@ -26,6 +43,21 @@ export function toggleGuideId(selectedIds: string[], guideId: string): string[] 
 }
 
 type GroupWithGuides = { guides?: GroupGuide[] | null };
+
+interface GroupWithLinks {
+  id: string;
+  group_guides?: GroupGuideLink[] | null;
+}
+
+/** The groups of a trip, with the GROUP_GUIDES_EMBED rows turned into plain guides. */
+export function toGroupsWithGuides(
+  groups: GroupWithLinks[] | null | undefined,
+): { id: string; guides: GroupGuide[] }[] {
+  return (groups ?? []).map((group) => ({
+    id: group.id,
+    guides: guidesFromLinks(group.group_guides),
+  }));
+}
 
 /**
  * The trips list "Begeleiders" cell: every distinct guide linked to any group of the trip

@@ -1,3 +1,9 @@
+import {
+  formatGuideName,
+  GROUP_GUIDES_EMBED,
+  type GroupGuideLink,
+  guidesFromLinks,
+} from '@/lib/helpers/group-guides';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
@@ -31,12 +37,7 @@ const DUTCH_MONTH_NAMES = [
 
 type GroupData = {
   group_name: string | null;
-  guides:
-    | {
-        first_name: string | null;
-        last_name: string | null;
-      }[]
-    | null;
+  group_guides: GroupGuideLink[] | null;
 };
 
 type OrgRecord = { id: string; company_name: string };
@@ -707,11 +708,7 @@ async function findGroupForPilgrim(
       group:groups(
         id,
         group_name,
-        guides:guides!group_guides(
-          id,
-          first_name,
-          last_name
-        )
+        ${GROUP_GUIDES_EMBED}
       )
     `,
     )
@@ -727,8 +724,8 @@ async function findGroupForPilgrim(
 
 // Card #610: every guide of the group, comma-separated (null when none).
 function buildGuideNameFromGroup(group: GroupData): string | null {
-  const names = (group.guides ?? [])
-    .map((guide) => `${guide.first_name ?? ''} ${guide.last_name ?? ''}`.trim())
+  const names = guidesFromLinks(group.group_guides)
+    .map(formatGuideName)
     .filter((name) => name.length > 0)
     .sort((first, second) => first.localeCompare(second));
   return names.length > 0 ? names.join(', ') : null;

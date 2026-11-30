@@ -1,3 +1,8 @@
+import {
+  GROUP_GUIDES_EMBED,
+  type GroupGuideLink,
+  guidesFromLinks,
+} from '@/lib/helpers/group-guides';
 import { reportRepositoryError } from '@/lib/observability/report-error';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
@@ -92,7 +97,8 @@ interface RawGroupPilgrimRow {
   pilgrim: Pilgrim | null;
 }
 
-interface RawGroupRow extends Group {
+interface RawGroupRow extends Omit<Group, 'guides'> {
+  group_guides?: GroupGuideLink[] | null;
   group_pilgrims?: RawGroupPilgrimRow[];
 }
 
@@ -205,10 +211,6 @@ function selectClient(useAdmin: boolean) {
 // Helpers — data mapping
 // ============================================================
 
-// Card #610: a group has zero or more guides, embedded many-to-many through
-// the group_guides join table.
-const GROUP_GUIDES_EMBED = 'guides:guides!group_guides(id, first_name, last_name)';
-
 const GROUP_PILGRIM_DETAIL_QUERY = `
   *,
   ${GROUP_GUIDES_EMBED},
@@ -239,7 +241,8 @@ const GROUP_SUMMARY_QUERY = `
   group_pilgrims(count)
 `;
 
-interface RawGroupSummaryRow extends Omit<Group, 'pilgrims' | 'pilgrim_count'> {
+interface RawGroupSummaryRow extends Omit<Group, 'guides' | 'pilgrims' | 'pilgrim_count'> {
+  group_guides?: GroupGuideLink[] | null;
   group_pilgrims?: { count: number }[];
 }
 
@@ -247,27 +250,30 @@ function isPilgrimPresent(pilgrim: Pilgrim | null): pilgrim is Pilgrim {
   return pilgrim !== null;
 }
 
-function sortGuidesByName(guides: GroupGuide[] | null | undefined): GroupGuide[] {
-  return [...(guides ?? [])].sort((first, second) =>
+function sortedGuides(links: GroupGuideLink[] | null | undefined): GroupGuide[] {
+  return guidesFromLinks(links).sort((first, second) =>
     `${first.first_name} ${first.last_name}`.localeCompare(
       `${second.first_name} ${second.last_name}`,
     ),
   );
 }
 
-function mapRawGroupToGroup(raw: RawGroupRow): Group {
+function mapRawGroupToGroup({ group_guides: guideLinks, ...raw }: RawGroupRow): Group {
   return {
     ...raw,
-    guides: sortGuidesByName(raw.guides),
+    guides: sortedGuides(guideLinks),
     pilgrims: raw.group_pilgrims?.map((gp) => gp.pilgrim).filter(isPilgrimPresent) ?? [],
     pilgrim_count: raw.group_pilgrims?.length ?? 0,
   };
 }
 
-function mapRawGroupSummaryToGroup(raw: RawGroupSummaryRow): Group {
+function mapRawGroupSummaryToGroup({
+  group_guides: guideLinks,
+  ...raw
+}: RawGroupSummaryRow): Group {
   return {
     ...raw,
-    guides: sortGuidesByName(raw.guides),
+    guides: sortedGuides(guideLinks),
     pilgrim_count: raw.group_pilgrims?.[0]?.count ?? 0,
   };
 }
