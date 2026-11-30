@@ -34,6 +34,7 @@ import type {
   ProcessCompletionParams,
   ProcessCompletionResult,
 } from './booking-types';
+import type { CompletionTokenScope } from './completion-token-scope';
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
@@ -45,7 +46,7 @@ export async function processCompletion(
   validateCompletionInput(params);
 
   const context = await fetchTokenContext(params.token);
-  await assertSubmissionMatchesToken(params);
+  const scope = await assertSubmissionMatchesToken(params);
 
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
@@ -63,6 +64,7 @@ export async function processCompletion(
     organizationId: context.organizationId,
     tripId: context.tripId,
     bookingId: rpcResult.booking_id,
+    scopedBookingPilgrimIds: scope.isPartial ? scope.bookingPilgrimIds : null,
   });
 
   return buildCompletionResult(rpcResult);
@@ -81,13 +83,16 @@ function validateCompletionInput(params: ProcessCompletionParams): void {
 
 // A partial token (card #647) completes only its own persons; the backend
 // enforces it too (BOOKING_PILGRIM_NOT_IN_TOKEN, count check on the list).
-async function assertSubmissionMatchesToken(params: ProcessCompletionParams): Promise<void> {
+async function assertSubmissionMatchesToken(
+  params: ProcessCompletionParams,
+): Promise<CompletionTokenScope> {
   const scope = await fetchCompletionTokenScope(params.token);
   assertPersonsWithinScope({
     scope,
     submittedIds: bookingPilgrimIdsOf(params.pilgrims as unknown as Array<Record<string, unknown>>),
     requireAll: true,
   });
+  return scope;
 }
 
 // --- Token & context ---
@@ -415,11 +420,16 @@ interface PostCompletionInput {
   organizationId: string;
   tripId: string;
   bookingId: string;
+  /** Partial token (card #647): the only persons the post-completion steps may act on. */
+  scopedBookingPilgrimIds?: string[] | null;
 }
 
 interface PostCompletionContext {
   input: PostCompletionInput;
+  /** The persons the steps act on: everyone, or only the token's persons. */
   bookingPilgrims: BookingPilgrimRecord[];
+  /** Main booker's name, taken from the whole booking (dependents are mailed on their behalf). */
+  mainBookerName: string | null;
   tripName: string;
   tripId: string | null;
   tripStartDate: string | null;
@@ -477,9 +487,14 @@ function assemblePostCompletionContext(args: {
   brandingResult: BrandingResult;
 }): PostCompletionContext {
   const tripInfo = extractTripInfo(args.bookingData);
+  const everyone = (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [];
+  const scopedIds = args.input.scopedBookingPilgrimIds;
   return {
     input: args.input,
-    bookingPilgrims: (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
+    bookingPilgrims: scopedIds
+      ? everyone.filter((entry) => scopedIds.includes(entry.id))
+      : everyone,
+    mainBookerName: findMainBookerName(everyone),
     tripName: tripInfo.name,
     tripId: tripInfo.id,
     tripStartDate: tripInfo.startDate,
@@ -701,7 +716,7 @@ async function activatePilgrims(
     return [];
   }
 
-  const mainBookerName = findMainBookerName(context.bookingPilgrims);
+  const mainBookerName = context.mainBookerName;
   return Promise.all(
     context.bookingPilgrims.map((pilgrim) =>
       processSinglePilgrimActivation({
