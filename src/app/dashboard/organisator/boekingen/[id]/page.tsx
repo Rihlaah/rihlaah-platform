@@ -45,6 +45,7 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
+import PilgrimsCard from '@/components/organizer/PilgrimsCard';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import {
   BookingNotFoundError,
@@ -120,6 +121,8 @@ interface BookingDetail {
       type: string;
       person_type_label: string | null;
       preferred_roomtype: string | null;
+      // Card #636: 0 = no room place. Optional until the backend deploy lands.
+      room_places?: number | null;
       pilgrim: {
         id: string;
         email: string | null;
@@ -578,53 +581,6 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
         />
       ) : (
         <div className="py-4 text-center text-base text-gray-500">Geen betalingen gevonden</div>
-      )}
-    </div>
-  );
-}
-
-interface PilgrimsCardProps {
-  pilgrims: BookingDetail['booking']['pilgrims'];
-  onPilgrimClick: (pilgrimId: string) => void;
-}
-
-function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
-  type Pilgrim = BookingDetail['booking']['pilgrims'][0];
-
-  const columns: Column<Pilgrim>[] = [
-    {
-      header: 'Voornaam',
-      render: (pilgrim) => pilgrim.first_name ?? '-',
-      className: 'text-left',
-    },
-    {
-      header: 'Achternaam',
-      render: (pilgrim) => pilgrim.last_name ?? '-',
-      className: 'text-left',
-    },
-    {
-      header: 'E-mailadres',
-      render: (pilgrim) => pilgrim.pilgrim?.email ?? pilgrim.email ?? '-',
-      className: 'text-left',
-    },
-  ];
-
-  return (
-    <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Pelgrims" className="mb-4" />
-      {pilgrims && pilgrims.length > 0 ? (
-        <DashboardTable
-          columns={columns}
-          data={pilgrims}
-          scrollRegionLabel="Pelgrims"
-          onRowClick={(pilgrim) => {
-            if (pilgrim.pilgrim_id) {
-              onPilgrimClick(pilgrim.pilgrim_id);
-            }
-          }}
-        />
-      ) : (
-        <div className="py-4 text-gray-900">Geen pelgrims gevonden</div>
       )}
     </div>
   );
@@ -1623,6 +1579,7 @@ function BookingDetailContent() {
 
         <PilgrimsCard
           pilgrims={booking.pilgrims}
+          personTypes={booking.person_types}
           onPilgrimClick={(pilgrimId) =>
             router.push(`/dashboard/organisator/pelgrims/${pilgrimId}`)
           }
