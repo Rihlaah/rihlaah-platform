@@ -4,7 +4,11 @@ import {
   DISCOUNT_ERROR_CODES,
   GENERIC_AMENDMENT_ERROR,
 } from '@/lib/booking-amendment/amendment-copy';
-import { WIZARD_STEPS, type WizardStep } from '@/lib/booking-amendment/amendment-wizard-state';
+import {
+  isWizardDirty,
+  WIZARD_STEPS,
+  type WizardStep,
+} from '@/lib/booking-amendment/amendment-wizard-state';
 import StandardModal from '@/components/modals/StandardModal';
 import { AmendmentApiError } from '@/hooks/queries/useBookingAmendment';
 import {
@@ -167,18 +171,33 @@ function WizardBody({ wizard, onClose }: { wizard: Wizard; onClose: () => void }
   );
 }
 
+export const DISCARD_CHANGES_TEXT =
+  'Wijzigingen verwerpen? Wat je in deze wizard hebt ingevuld gaat verloren.';
+
+// Backdrop, close button and "Annuleren" all ask first once something was changed.
+function useGuardedClose(wizard: Wizard, onClose: () => void) {
+  return () => {
+    const dirty = isWizardDirty(wizard.state) && !wizard.result;
+    if (dirty && !window.confirm(DISCARD_CHANGES_TEXT)) {
+      return;
+    }
+    onClose();
+  };
+}
+
 function WizardModal({ booking, onClose }: { booking: WizardBooking; onClose: () => void }) {
   const wizard = useBookingAmendmentWizard(booking);
+  const requestClose = useGuardedClose(wizard, onClose);
   return (
     <StandardModal
       isOpen
       title="Boeking wijzigen"
-      onClose={onClose}
+      onClose={requestClose}
       showCloseButton={false}
       maxWidth="custom"
     >
       <div data-testid="amendment-wizard">
-        <WizardBody wizard={wizard} onClose={onClose} />
+        <WizardBody wizard={wizard} onClose={requestClose} />
       </div>
     </StandardModal>
   );

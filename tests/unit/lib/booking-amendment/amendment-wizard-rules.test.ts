@@ -199,3 +199,31 @@ describe('discount step', () => {
     expect(stepProblem('discount', state, context(base))).toBe('Vul een kortingscode in.');
   });
 });
+
+describe('isWizardDirty', () => {
+  it('is clean at the start, after moving between steps and after credit defaults', async () => {
+    const { isWizardDirty } = await import('@/lib/booking-amendment/amendment-wizard-state');
+    expect(isWizardDirty(run())).toBe(false);
+    expect(
+      isWizardDirty(
+        run(
+          { type: 'goTo', step: 'overview' },
+          { type: 'setCredit', credit: { type: 'full', online: '10', cash: '0' } },
+          { type: 'setSendPaymentLink', value: false },
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it('is dirty after any change the request carries', async () => {
+    const { isWizardDirty } = await import('@/lib/booking-amendment/amendment-wizard-state');
+    expect(isWizardDirty(run({ type: 'selectTrip', tripId: TRIP2 }))).toBe(true);
+    expect(
+      isWizardDirty(run({ type: 'removePerson', bookingPilgrimId: omar.booking_pilgrim_id })),
+    ).toBe(true);
+    expect(isWizardDirty(run({ type: 'setDiscount', action: 'remove', code: '' }))).toBe(true);
+    expect(
+      isWizardDirty(run({ type: 'setExtra', ownerKey: null, code: BAGGAGE, quantity: 1 })),
+    ).toBe(true);
+  });
+});

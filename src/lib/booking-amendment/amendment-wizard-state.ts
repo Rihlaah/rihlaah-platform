@@ -242,3 +242,25 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
   const handler = HANDLERS[action.type] as Handler;
   return handler(state, action);
 }
+
+const CHANGE_FIELDS = [
+  'tripId',
+  'added',
+  'removed',
+  'replaced',
+  'mainBooker',
+  'rooms',
+  'extras',
+  'discount',
+] as const;
+
+/**
+ * The organizer changed something the request carries. The step, the credit
+ * split (defaulted from the preview) and the payment-link box do not count.
+ */
+export function isWizardDirty(state: WizardState): boolean {
+  const initial = initialWizardState();
+  return CHANGE_FIELDS.some(
+    (field) => JSON.stringify(state[field]) !== JSON.stringify(initial[field]),
+  );
+}
