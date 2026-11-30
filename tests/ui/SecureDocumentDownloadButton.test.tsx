@@ -141,6 +141,7 @@ describe('SecureDocumentDownloadButton', () => {
     expect(
       screen.getByText('Voer je wachtwoord in om dit document te downloaden.'),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText('Wachtwoord').closest('.whitespace-normal')).not.toBeNull();
     expect(downloads).toEqual([]);
   });
 
@@ -202,8 +203,10 @@ describe('SecureDocumentDownloadButton', () => {
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Wachtwoord')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Het document kon niet worden gedownload. Probeer het later opnieuw.'),
-    ).toHaveClass('whitespace-normal');
+      screen
+        .getByText('Het document kon niet worden gedownload. Probeer het later opnieuw.')
+        .closest('.whitespace-normal'),
+    ).not.toBeNull();
     await userEvent.click(screen.getAllByRole('button', { name: 'Sluiten' })[0]);
     expect(
       screen.queryByText('Het document kon niet worden gedownload. Probeer het later opnieuw.'),

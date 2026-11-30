@@ -60,24 +60,24 @@ export default function SecureDocumentDownloadButton({
       >
         {children}
       </button>
-      <ReauthPasswordModal
-        action="download"
-        isOpen={download.isModalOpen}
-        isVerifying={download.isVerifying}
-        errorMessage={download.errorMessage}
-        onSubmit={(password) => void download.handlePasswordSubmit(password)}
-        onClose={download.closeModal}
-      />
-      <StandardModal
-        isOpen={download.standaloneErrorMessage !== null}
-        title="Downloaden mislukt"
-        onClose={download.dismissStandaloneError}
-        maxWidth="md"
-      >
-        <p className="text-center whitespace-normal text-gray-700">
-          {download.standaloneErrorMessage}
-        </p>
-      </StandardModal>
+      <div className="contents whitespace-normal">
+        <ReauthPasswordModal
+          action="download"
+          isOpen={download.isModalOpen}
+          isVerifying={download.isVerifying}
+          errorMessage={download.errorMessage}
+          onSubmit={(password) => void download.handlePasswordSubmit(password)}
+          onClose={download.closeModal}
+        />
+        <StandardModal
+          isOpen={download.standaloneErrorMessage !== null}
+          title="Downloaden mislukt"
+          onClose={download.dismissStandaloneError}
+          maxWidth="md"
+        >
+          <p className="text-center text-gray-700">{download.standaloneErrorMessage}</p>
+        </StandardModal>
+      </div>
     </>
   );
 }
