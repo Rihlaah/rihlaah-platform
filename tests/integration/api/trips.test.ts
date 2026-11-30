@@ -94,6 +94,11 @@ vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
   resolveActingContext: async () => ({ kind: 'organizer', roles: ['organizer'] }),
 }));
 
+const sendAlertMock = vi.fn(() => Promise.resolve());
+vi.mock('@/lib/monitoring/alert', () => ({
+  sendAlert: (...args: unknown[]) => sendAlertMock(...(args as [])),
+}));
+
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => anonClient,
 }));
@@ -376,5 +381,68 @@ describe('POST /api/trips — past end date', () => {
 
     expect(response.status).toBe(400);
     expect(body.error).toBe('De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.');
+  });
+});
+
+// Card #662: a duplicate trip name is a 409 with a clear sentence; any other
+// failure keeps HTTP 500 and alerting but never shows "Internal server error".
+describe('POST /api/trips — insert failures', () => {
+  function arrangeInsertFailure(error: unknown) {
+    anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
+    adminResponses.users = {
+      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      error: null,
+    };
+    adminResponses.trips = { data: [], single: { data: null, error }, error: null };
+    adminResponses.trip_settings = {
+      data: {
+        max_group_size: 15,
+        notify_on_schedule_change: true,
+        show_schedule_days_before_departure: 7,
+        send_survey_days_after_trip: 1,
+        auto_deactivate_pilgrims_days_after_trip: 14,
+      },
+      error: null,
+    };
+    adminResponses.organization_subscriptions = {
+      data: [
+        {
+          plan_id: 'plan-1',
+          status: 'active',
+          subscription_plans: { organizers: 10, active_trips: -1 },
+        },
+      ],
+      error: null,
+    };
+  }
+
+  it('returns 409 with the duplicate-name sentence on a slug unique violation', async () => {
+    arrangeInsertFailure({
+      code: '23505',
+      message: 'duplicate key value violates unique constraint "trips_organization_id_slug_key"',
+    });
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
+    const body = (await response.json()) as { error?: string };
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe('Er bestaat al een reis met deze naam. Kies een andere naam.');
+  });
+
+  it('returns 500 with the friendly sentence and still alerts on an unexpected failure', async () => {
+    sendAlertMock.mockClear();
+    arrangeInsertFailure({ code: 'XX000', message: 'boom' });
+
+    const response = await POST(buildPostRequest(buildValidBody(ORG_ALPHA)));
+    const body = (await response.json()) as { error?: string };
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe(
+      'De reis kon niet worden aangemaakt. Probeer het opnieuw. Blijft het misgaan, neem dan contact op met support.',
+    );
+    expect(body.error).not.toContain('Internal server error');
+    expect(sendAlertMock).toHaveBeenCalledWith(
+      expect.objectContaining({ eventKey: 'api.trips.create.unhandled' }),
+    );
   });
 });

@@ -9,6 +9,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { centeredPassportPhoto } from '@/lib/passport-photo/centered-passport-photo';
+import {
+  documentTypeLabel,
+  normalizeDocumentType,
+  PILGRIM_DOCUMENT_TYPE_OPTIONS,
+} from '@/lib/passport-photo/document-types';
+import { isPassportPhotoType } from '@/lib/passport-photo/passport-photo-rules';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   clearPilgrimPhotoUpload,
@@ -43,6 +50,7 @@ import MakeIndependentModal from '@/components/modals/MakeIndependentModal';
 import NoteCreateModal from '@/components/modals/NoteCreateModal';
 import NoteEditModal from '@/components/modals/NoteEditModal';
 import StandardModal from '@/components/modals/StandardModal';
+import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -60,7 +68,6 @@ import {
   usePilgrimNotes,
   usePilgrimRelationships,
   usePilgrimTrips,
-  useReinvitePilgrim,
   useResendPassportUpdateLink,
   useResetPilgrimPassword,
   useUpdatePilgrim,
@@ -120,6 +127,7 @@ interface BookingRecord {
 interface DocumentRecord {
   id: string;
   document_name: string;
+  document_type?: string | null;
   document_url: string;
   upload_date: string;
 }
@@ -1473,11 +1481,11 @@ function DocumentUploadForm({
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Selecteer type</option>
-            <option value="paspoort">Paspoort</option>
-            <option value="visum">Visum</option>
-            <option value="certificaat">Certificaat</option>
-            <option value="verzekering">Verzekering</option>
-            <option value="overig">Overig</option>
+            {PILGRIM_DOCUMENT_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
         <div>
@@ -1601,6 +1609,12 @@ function DocumentenTable({
               scope="col"
               className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
             >
+              Type
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+            >
               Uploaddatum
             </th>
             <th scope="col" className="relative px-6 py-3"></th>
@@ -1609,7 +1623,7 @@ function DocumentenTable({
         <tbody className="divide-y divide-gray-200 bg-white">
           {documents.length === 0 ? (
             <tr>
-              <td colSpan={3} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
+              <td colSpan={4} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
                 Geen documenten gevonden.
               </td>
             </tr>
@@ -1649,6 +1663,9 @@ function DocumentRow({
   return (
     <tr className="hover:bg-gray-50">
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">{doc.document_name}</td>
+      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+        {documentTypeLabel(doc.document_type)}
+      </td>
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
         {formatDateTime(doc.upload_date)}
       </td>
@@ -2053,6 +2070,20 @@ function NotesSubsection({
   );
 }
 
+type PreparedDocumentFile = { file: File; error: null } | { file: null; error: string };
+
+/** Card #605: a Pasfoto is cropped to its centred 200 x 200 JPEG; other types are checked as before. */
+async function prepareDocumentFileForType(
+  file: File,
+  documentType: string | null | undefined,
+): Promise<PreparedDocumentFile> {
+  if (isPassportPhotoType(normalizeDocumentType(documentType))) {
+    return centeredPassportPhoto(file);
+  }
+  const validationError = validateDocumentFile(file);
+  return validationError ? { file: null, error: validationError } : { file, error: null };
+}
+
 function validateDocumentFile(file: File): string | null {
   const allowedTypes = [
     'application/pdf',
@@ -2122,14 +2153,11 @@ interface BeheerSectionProps {
   saving: boolean;
   isResettingPassword: boolean;
   resetPasswordMessage: { type: 'success' | 'error'; message: string } | null;
-  isReinviting: boolean;
-  reinviteMessage: { type: 'success' | 'error'; message: string } | null;
   reinviteAvailableFrom: string | null;
   isWindowOpen: boolean;
   dependentInfo: PilgrimDependentInfo | null;
   makeIndependentMessage: { type: 'success' | 'error'; message: string } | null;
   onResetPassword: () => void;
-  onReinvite: () => void;
   onStatusToggle: () => void;
   onDeleteClick: () => void;
   onMakeIndependent: () => void;
@@ -2146,19 +2174,6 @@ function ActionMessageBanner({ message }: { message: StatusMessage | null }) {
   return <div className={`mb-4 rounded-lg p-3 ${colorClasses}`}>{message.message}</div>;
 }
 
-function getReinviteTooltipText(args: {
-  hasAuthAccount: boolean;
-  availableFrom: string | null;
-}): string {
-  if (!args.hasAuthAccount) {
-    return 'Pelgrim heeft geen gekoppeld account';
-  }
-  if (args.availableFrom) {
-    return `Beschikbaar vanaf ${args.availableFrom}`;
-  }
-  return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
-}
-
 function getActivationWindowTooltipText(availableFrom: string | null): string {
   if (availableFrom) {
     return `Beschikbaar vanaf ${availableFrom}`;
@@ -2166,49 +2181,16 @@ function getActivationWindowTooltipText(availableFrom: string | null): string {
   return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
 }
 
+// Activation only makes sense while the trip window is open: outside it the
+// pilgrim's account is inactive, so they could not sign in yet (as before #618).
+function resendDisabledReason(isWindowOpen: boolean, availableFrom: string | null): string | null {
+  return isWindowOpen ? null : getActivationWindowTooltipText(availableFrom);
+}
+
 function TooltipText({ children }: { children: React.ReactNode }) {
   return (
     <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-52 -translate-x-1/2 rounded bg-gray-800 px-2 py-1 text-center text-xs text-white group-hover:block">
       {children}
-    </span>
-  );
-}
-
-interface ReinviteButtonProps {
-  pilgrim: Pilgrim;
-  isReinviting: boolean;
-  isWindowOpen: boolean;
-  reinviteAvailableFrom: string | null;
-  onReinvite: () => void;
-}
-
-function ReinviteButton({
-  pilgrim,
-  isReinviting,
-  isWindowOpen,
-  reinviteAvailableFrom,
-  onReinvite,
-}: ReinviteButtonProps) {
-  const hasAuthAccount = Boolean(pilgrim?.auth_user_id);
-  const hasEmail = Boolean(pilgrim?.email);
-  const disabled = isReinviting || !hasEmail || !hasAuthAccount || !isWindowOpen;
-  const showTooltip = !hasAuthAccount || !isWindowOpen;
-
-  return (
-    <span className="group relative inline-block">
-      <button
-        type="button"
-        onClick={onReinvite}
-        disabled={disabled}
-        className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isReinviting ? 'Bezig...' : 'Opnieuw uitnodigen'}
-      </button>
-      {showTooltip && (
-        <TooltipText>
-          {getReinviteTooltipText({ hasAuthAccount, availableFrom: reinviteAvailableFrom })}
-        </TooltipText>
-      )}
     </span>
   );
 }
@@ -2255,14 +2237,11 @@ function BeheerSection({
   saving,
   isResettingPassword,
   resetPasswordMessage,
-  isReinviting,
-  reinviteMessage,
   reinviteAvailableFrom,
   isWindowOpen,
   dependentInfo,
   makeIndependentMessage,
   onResetPassword,
-  onReinvite,
   onStatusToggle,
   onDeleteClick,
   onMakeIndependent,
@@ -2273,7 +2252,6 @@ function BeheerSection({
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title="Beheer" className="mb-4" />
       <ActionMessageBanner message={resetPasswordMessage} />
-      <ActionMessageBanner message={reinviteMessage} />
       <ActionMessageBanner message={makeIndependentMessage} />
       <div className="flex flex-wrap gap-3">
         <button
@@ -2285,12 +2263,10 @@ function BeheerSection({
         >
           {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
         </button>
-        <ReinviteButton
-          pilgrim={pilgrim}
-          isReinviting={isReinviting}
-          isWindowOpen={isWindowOpen}
-          reinviteAvailableFrom={reinviteAvailableFrom}
-          onReinvite={onReinvite}
+        <AccountActivationResendButton
+          userId={pilgrimUser?.id ?? null}
+          organizationId={pilgrim.organization_id}
+          disabledReason={resendDisabledReason(isWindowOpen, reinviteAvailableFrom)}
         />
         <StatusToggleButton
           pilgrimUser={pilgrimUser}
@@ -2511,10 +2487,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     type: 'success' | 'error';
     message: string;
   } | null>(null);
-  const [reinviteMessage, setReinviteMessage] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
   const [passportUpdateMessage, setPassportUpdateMessage] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -2576,7 +2548,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const updateNoteMutation = useUpdatePilgrimNote();
   const deleteNoteMutation = useDeletePilgrimNote();
   const updateUserStatusMutation = useUpdatePilgrimUserStatus();
-  const reinviteMutation = useReinvitePilgrim();
   const resendPassportUpdateLinkMutation = useResendPassportUpdateLink();
   const resetPasswordMutation = useResetPilgrimPassword();
   const overwriteDocumentMutation = useOverwritePilgrimDocument();
@@ -2600,7 +2571,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const uploadingPhoto = photoUploadMutation.isPending;
   const uploadingDocument = documentUploadMutation.isPending;
   const isResettingPassword = resetPasswordMutation.isPending;
-  const isReinviting = reinviteMutation.isPending;
   const isResendingPassportLink = resendPassportUpdateLinkMutation.isPending;
 
   useDashboardGuard();
@@ -2821,26 +2791,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     }
   };
 
-  const handleReinvite = async () => {
-    if (!pilgrimId) {
-      return;
-    }
-
-    setReinviteMessage(null);
-
-    try {
-      const result = await reinviteMutation.mutateAsync(pilgrimId);
-
-      if (result.success) {
-        setReinviteMessage({ type: 'success', message: result.message });
-      } else {
-        setReinviteMessage({ type: 'error', message: result.message });
-      }
-    } catch {
-      setReinviteMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
-    }
-  };
-
   const handleResendPassportUpdateLink = async () => {
     if (!pilgrimId) {
       return;
@@ -2892,8 +2842,8 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = await pickPreparedFile(event.target, setError);
-    if (!file || !pilgrim) {
+    const picked = await pickPreparedFile(event.target, setError);
+    if (!picked || !pilgrim) {
       return;
     }
 
@@ -2905,9 +2855,12 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       return;
     }
 
-    const validationError = validateDocumentFile(file);
-    if (validationError) {
-      setError(validationError);
+    const { file, error: preparationError } = await prepareDocumentFileForType(
+      picked,
+      documentType,
+    );
+    if (!file) {
+      setError(preparationError);
       return;
     }
 
@@ -2949,14 +2902,18 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     documentId: string,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = await pickPreparedFile(event.target, setError);
-    if (!file || !pilgrim) {
+    const picked = await pickPreparedFile(event.target, setError);
+    if (!picked || !pilgrim) {
       return;
     }
 
-    const validationError = validateDocumentFile(file);
-    if (validationError) {
-      setError(validationError);
+    const existingType = documents.find((doc) => doc.id === documentId)?.document_type;
+    const { file, error: preparationError } = await prepareDocumentFileForType(
+      picked,
+      existingType,
+    );
+    if (!file) {
+      setError(preparationError);
       return;
     }
 
@@ -3233,14 +3190,11 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
             saving={saving}
             isResettingPassword={isResettingPassword}
             resetPasswordMessage={resetPasswordMessage}
-            isReinviting={isReinviting}
-            reinviteMessage={reinviteMessage}
             reinviteAvailableFrom={reinviteAvailableFrom}
             isWindowOpen={isWindowOpen}
             dependentInfo={dependentInfo}
             makeIndependentMessage={makeIndependentFlow.message}
             onResetPassword={() => void handleResetPassword()}
-            onReinvite={() => void handleReinvite()}
             onStatusToggle={() => void handleStatusToggle()}
             onDeleteClick={handleDeleteClick}
             onMakeIndependent={makeIndependentFlow.onOpen}

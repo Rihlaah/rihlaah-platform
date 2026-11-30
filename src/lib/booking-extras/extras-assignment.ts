@@ -1,0 +1,153 @@
+import type { ApiErrorCode } from '@/lib/helpers/api-error';
+
+/**
+ * Pure logic for card #612: the main booker assigns booked extras to the
+ * pilgrims of the booking in complete-profile. The backend (card #611) holds
+ * the authoritative rules; this mirrors them so the form can guide the user.
+ */
+
+export interface ExtraAssignmentEntry {
+  booking_pilgrim_id: string;
+  quantity: number;
+}
+
+/** One booked extra, as read through `get_booking_extras_assignment`. */
+export interface BookedExtraAssignment {
+  extra_code: string;
+  extra_name: string;
+  booked_quantity: number;
+  assigned_quantity: number;
+  assignments: ExtraAssignmentEntry[];
+}
+
+/** Entered amounts: extra code -> booking pilgrim id -> quantity. */
+export type ExtraQuantities = Record<string, Record<string, number>>;
+
+export interface ExtraAssignmentPayload {
+  extra_code: string;
+  assignments: ExtraAssignmentEntry[];
+}
+
+export interface AutoAssignedExtraSummary {
+  extraCode: string;
+  text: string;
+}
+
+/** Backend rule: one pilgrim gets everything, or quantity == pilgrim count gives 1 each. */
+export function isAutoAssignmentRule(bookedQuantity: number, pilgrimCount: number): boolean {
+  return pilgrimCount === 1 || bookedQuantity === pilgrimCount;
+}
+
+/**
+ * An extra needs a question unless the backend already auto-assigned it.
+ * If the rule applies but the rows are missing (legacy booking), the booker
+ * is asked after all so completion cannot fail on it.
+ */
+export function needsManualAssignment(extra: BookedExtraAssignment, pilgrimCount: number): boolean {
+  const autoAssigned =
+    isAutoAssignmentRule(extra.booked_quantity, pilgrimCount) &&
+    extra.assigned_quantity === extra.booked_quantity;
+  return !autoAssigned;
+}
+
+export function splitExtras(extras: BookedExtraAssignment[], pilgrimCount: number) {
+  return {
+    manual: extras.filter((extra) => needsManualAssignment(extra, pilgrimCount)),
+    automatic: extras.filter((extra) => !needsManualAssignment(extra, pilgrimCount)),
+  };
+}
+
+export function describeAutoAssignedExtra(
+  extra: BookedExtraAssignment,
+  pilgrimCount: number,
+): AutoAssignedExtraSummary {
+  const text =
+    pilgrimCount === 1
+      ? `${extra.extra_name} (${extra.booked_quantity}×) is aan u toegewezen.`
+      : `${extra.extra_name} (${extra.booked_quantity}×) is automatisch toegewezen: één per persoon.`;
+  return { extraCode: extra.extra_code, text };
+}
+
+export function buildInitialQuantities(extras: BookedExtraAssignment[]): ExtraQuantities {
+  const quantities: ExtraQuantities = {};
+  for (const extra of extras) {
+    quantities[extra.extra_code] = Object.fromEntries(
+      extra.assignments.map((entry) => [entry.booking_pilgrim_id, entry.quantity]),
+    );
+  }
+  return quantities;
+}
+
+export function assignedTotal(pilgrimQuantities: Record<string, number> | undefined): number {
+  return Object.values(pilgrimQuantities ?? {}).reduce((sum, quantity) => sum + quantity, 0);
+}
+
+/** "Nog toe te wijzen: n". Negative when over-assigned. */
+export function remainingToAssign(
+  bookedQuantity: number,
+  pilgrimQuantities: Record<string, number> | undefined,
+): number {
+  return bookedQuantity - assignedTotal(pilgrimQuantities);
+}
+
+export function changeQuantity(
+  quantities: ExtraQuantities,
+  change: { extraCode: string; pilgrimId: string; delta: 1 | -1; bookedQuantity: number },
+): ExtraQuantities {
+  const current = quantities[change.extraCode] ?? {};
+  const previous = current[change.pilgrimId] ?? 0;
+  const remaining = remainingToAssign(change.bookedQuantity, current);
+  const next = previous + change.delta;
+  if (next < 0 || (change.delta > 0 && remaining <= 0)) {
+    return quantities;
+  }
+  return { ...quantities, [change.extraCode]: { ...current, [change.pilgrimId]: next } };
+}
+
+/** Codes of the extras whose entered total differs from the booked quantity. */
+export function findIncompleteExtras(
+  extras: BookedExtraAssignment[],
+  quantities: ExtraQuantities,
+): string[] {
+  return extras
+    .filter((extra) => remainingToAssign(extra.booked_quantity, quantities[extra.extra_code]) !== 0)
+    .map((extra) => extra.extra_code);
+}
+
+export function buildAssignmentPayloads(
+  extras: BookedExtraAssignment[],
+  quantities: ExtraQuantities,
+): ExtraAssignmentPayload[] {
+  return extras.map((extra) => ({
+    extra_code: extra.extra_code,
+    assignments: Object.entries(quantities[extra.extra_code] ?? {})
+      .filter(([, quantity]) => quantity > 0)
+      .map(([bookingPilgrimId, quantity]) => ({
+        booking_pilgrim_id: bookingPilgrimId,
+        quantity,
+      })),
+  }));
+}
+
+const EXTRAS_ERROR_CODES = [
+  'BOOKING_NOT_FOUND',
+  'BOOKING_CANCELLED',
+  'COMPLETION_TOKEN_INVALID',
+  'EXTRAS_ASSIGNMENT_FORBIDDEN',
+  'EXTRAS_ASSIGNMENT_LOCKED',
+  'EXTRA_NOT_IN_BOOKING',
+  'INVALID_ASSIGNMENTS',
+  'INVALID_QUANTITY',
+  'DUPLICATE_PILGRIM',
+  'PILGRIM_NOT_IN_BOOKING',
+  'QUANTITY_SUM_MISMATCH',
+  'BOOKING_EXTRAS_UNASSIGNED',
+] as const satisfies readonly ApiErrorCode[];
+
+/** PostgREST puts the backend code in `message`; anything else is not ours. */
+export function extractExtrasErrorCode(rpcMessage: string | undefined): ApiErrorCode | null {
+  if (!rpcMessage) {
+    return null;
+  }
+  return EXTRAS_ERROR_CODES.find((code) => rpcMessage.includes(code)) ?? null;
+}

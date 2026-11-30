@@ -5,7 +5,12 @@ import { useRouter } from 'next/navigation';
 
 import { fetchAdminGrant } from '@/lib/admin-org-session/client';
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
-import { ADMIN_ORG_PICKER_PATH, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import {
+  ADMIN_ORG_PICKER_PATH,
+  MARKETER_HOME_PATH,
+  MARKETER_ROLE,
+  resolvePlatformAccess,
+} from '@/lib/auth/platform-access';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
@@ -23,6 +28,7 @@ import type { User } from '@supabase/supabase-js';
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
   organizer: '/dashboard/organisator',
   pilgrim: '/dashboard/pilgrim',
+  [MARKETER_ROLE]: MARKETER_HOME_PATH,
 };
 
 function getDashboardPathForRole(role: string): string {

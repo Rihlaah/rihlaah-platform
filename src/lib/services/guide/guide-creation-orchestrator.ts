@@ -96,6 +96,7 @@ export async function createGuide(
 
     const message = await sendGuideEmail({
       organizationId,
+      authUserId,
       email: formData.email,
       firstName: formData.first_name,
       shouldSendActivation,
