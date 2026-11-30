@@ -6,8 +6,11 @@
 
 export const PAYMENT_CHECKOUT_FALLBACK = 'Fout bij het aanmaken van betaalsessie';
 
+export const PAYMENT_LINK_EXPIRED_TEXT =
+  'Deze betaallink is niet meer geldig. Neem contact op met de organisatie.';
+
 const CODE_TEXTS: Record<string, string> = {
-  PAYMENT_LINK_EXPIRED: 'Deze betaallink is niet meer geldig. Neem contact op met de organisatie.',
+  PAYMENT_LINK_EXPIRED: PAYMENT_LINK_EXPIRED_TEXT,
   AMENDMENT_IN_PROGRESS:
     'Deze boeking wordt op dit moment gewijzigd. Probeer het over een paar minuten opnieuw.',
   AMOUNT_EXCEEDS_OPEN:

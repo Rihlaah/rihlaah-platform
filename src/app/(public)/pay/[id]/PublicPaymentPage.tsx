@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { Roboto } from 'next/font/google';
 
 import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
+import { PAYMENT_LINK_EXPIRED_TEXT } from '@/lib/services/payment/payment-checkout-error';
 import { fetchPaymentStatus } from '@/lib/services/payment/payment-status-client';
 import {
   isProcessorReturn,
@@ -74,6 +75,7 @@ interface PaymentRecord {
   description: string | null;
   booking_id: string;
   payment_processor: string | null;
+  payment_provider: string | null;
   external_payment_id: string | null;
 }
 
@@ -153,7 +155,7 @@ async function loadPaymentData(paymentId: string): Promise<PaymentPageData | nul
     .from('booking_payments')
     .select(
       `id, amount, currency, payment_type, stripe_status, description, booking_id,
-      payment_processor, external_payment_id,
+      payment_processor, payment_provider, external_payment_id,
       booking:bookings!inner(
         id, booking_number, organization_id, booking_status, payment_status, total_amount,
         trip:trips!inner(id, trip_name)
@@ -317,32 +319,6 @@ function PaymentViewContent({
 }: PaymentViewContentProps) {
   const { payment, booking, organization } = data;
   switch (view) {
-    case 'cancelled':
-      return (
-        <BlockingContent
-          title="Betaling niet mogelijk"
-          message="Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten."
-          organization={organization}
-        />
-      );
-    case 'already_paid':
-      return (
-        <BlockingContent
-          title="Betaling reeds voldaan"
-          message="Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer."
-          organization={organization}
-        />
-      );
-    case 'overpaid':
-      return (
-        <BlockingContent
-          title="Openstaand saldo gewijzigd"
-          message={`Het bedrag van deze betaallink (${formatCurrency(Number(payment.amount))}) is hoger dan het huidige openstaande saldo (${formatCurrency(outstandingBalance)}).`}
-          extraInfo="Vraag een nieuwe betaallink aan voor het correcte restbedrag."
-          showWarning
-          organization={organization}
-        />
-      );
     case 'success':
       return <SuccessContent amount={payment.amount} bookingNumber={booking.booking_number} />;
     case 'form':
@@ -355,7 +331,48 @@ function PaymentViewContent({
           notice={notice}
         />
       );
+    default:
+      return (
+        <BlockingViewContent view={view} data={data} outstandingBalance={outstandingBalance} />
+      );
   }
+}
+
+type BlockingView = Exclude<PublicPaymentView, 'success' | 'form'>;
+
+function blockingCopy(view: BlockingView, data: PaymentPageData, outstandingBalance: number) {
+  const copies: Record<BlockingView, Omit<BlockingContentProps, 'organization'>> = {
+    cancelled: {
+      title: 'Betaling niet mogelijk',
+      message: 'Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten.',
+    },
+    // Card #646: an organizer link closed by an amendment (B11).
+    link_expired: {
+      title: 'Betaallink niet meer geldig',
+      message: PAYMENT_LINK_EXPIRED_TEXT,
+      showWarning: true,
+    },
+    already_paid: {
+      title: 'Betaling reeds voldaan',
+      message: 'Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer.',
+    },
+    overpaid: {
+      title: 'Openstaand saldo gewijzigd',
+      message: `Het bedrag van deze betaallink (${formatCurrency(Number(data.payment.amount))}) is hoger dan het huidige openstaande saldo (${formatCurrency(outstandingBalance)}).`,
+      extraInfo: 'Vraag een nieuwe betaallink aan voor het correcte restbedrag.',
+      showWarning: true,
+    },
+  };
+  return copies[view];
+}
+
+function BlockingViewContent(props: {
+  view: BlockingView;
+  data: PaymentPageData;
+  outstandingBalance: number;
+}) {
+  const copy = blockingCopy(props.view, props.data, props.outstandingBalance);
+  return <BlockingContent {...copy} organization={props.data.organization} />;
 }
 
 interface BlockingContentProps {

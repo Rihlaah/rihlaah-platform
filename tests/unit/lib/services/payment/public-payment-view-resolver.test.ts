@@ -228,3 +228,31 @@ describe('an expired Checkout row', () => {
     );
   });
 });
+
+describe('resolvePublicPaymentView — expired organizer link (card #646, B11)', () => {
+  it('shows link_expired for an organizer link row in expired', () => {
+    const payment = { amount: 4295, stripe_status: 'expired', payment_provider: 'link' };
+    expect(resolvePublicPaymentView(input({ payment, outstandingBalance: 4295 }))).toBe(
+      'link_expired',
+    );
+  });
+
+  it('keeps the retry form for an ordinary checkout row in expired', () => {
+    const payment = { amount: 500, stripe_status: 'expired', payment_provider: 'stripe' };
+    expect(resolvePublicPaymentView(input({ payment }))).toBe('form');
+    expect(
+      resolvePublicPaymentView(input({ payment: { amount: 500, stripe_status: 'expired' } })),
+    ).toBe('form');
+  });
+
+  it('keeps an open organizer link payable', () => {
+    const payment = { amount: 500, stripe_status: 'pending', payment_provider: 'link' };
+    expect(resolvePublicPaymentView(input({ payment }))).toBe('form');
+  });
+
+  it('still says cancelled first for a cancelled booking', () => {
+    const payment = { amount: 500, stripe_status: 'expired', payment_provider: 'link' };
+    const booking = { booking_status: 'cancelled', payment_status: 'unpaid' };
+    expect(resolvePublicPaymentView(input({ payment, booking }))).toBe('cancelled');
+  });
+});

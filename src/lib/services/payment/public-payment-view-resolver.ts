@@ -8,7 +8,8 @@ import type { PaymentStatusResult } from './payment-status-client';
 // wordt verwerkt…" and polls. ?status=failed is where that polling ends when
 // no payment arrived: the form with the failed notice.
 
-export type PublicPaymentView = 'cancelled' | 'already_paid' | 'overpaid' | 'success' | 'form';
+export type PublicPaymentView =
+  'cancelled' | 'link_expired' | 'already_paid' | 'overpaid' | 'success' | 'form';
 export type PublicPaymentFormNotice = 'failed' | 'processing' | null;
 
 export interface PublicPaymentSearchParams {
@@ -19,7 +20,7 @@ export interface PublicPaymentSearchParams {
 
 export interface PublicPaymentViewInput {
   booking: { booking_status: string; payment_status: string };
-  payment: { amount: number | string; stripe_status: string };
+  payment: { amount: number | string; stripe_status: string; payment_provider?: string | null };
   outstandingBalance: number;
   searchParams: PublicPaymentSearchParams;
   pulledStatus: PaymentStatusResult | null;
@@ -71,10 +72,19 @@ function isOverpaid(input: PublicPaymentViewInput): boolean {
   return paymentAmount > input.outstandingBalance && input.outstandingBalance > 0;
 }
 
+// Card #646 / B11: an organizer payment link closed by an amendment (or cancel) is
+// `expired`. Ordinary checkout rows in `expired` keep their retry behaviour.
+function isExpiredOrganizerLink(input: PublicPaymentViewInput): boolean {
+  return input.payment.payment_provider === 'link' && input.payment.stripe_status === 'expired';
+}
+
 export function resolvePublicPaymentView(input: PublicPaymentViewInput): PublicPaymentView {
   const justPaid = hasJustPaid(input);
   if (input.booking.booking_status === 'cancelled') {
     return 'cancelled';
+  }
+  if (isExpiredOrganizerLink(input)) {
+    return 'link_expired';
   }
   if (isAlreadyPaid(input, justPaid)) {
     return 'already_paid';
