@@ -14,7 +14,9 @@ import { SuccessToast } from '@/components/ui/SuccessToast';
 
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
 import ExtrasAssignmentSection from './ExtrasAssignmentSection';
+import PartialTokenHeading from './PartialTokenHeading';
 import { useExtrasAssignment } from './useExtrasAssignment';
+import VersionConflictNotice from './VersionConflictNotice';
 
 import type { BookingPilgrim, PilgrimFormData, Settings } from './CompleteProfilePilgrimCard';
 import type { ExtrasAssignmentState } from './useExtrasAssignment';
@@ -48,6 +50,10 @@ interface Booking {
     end_date: string | null;
   } | null;
   booking_pilgrims: BookingPilgrim[] | null;
+  /** Booking version at page load; sent back so a changed booking is detected (card #647). */
+  version?: number | null;
+  /** Partial link: the main booker, not shown, so "same as main booker" still copies. */
+  main_booker_context?: BookingPilgrim | null;
 }
 
 interface Organization {
@@ -67,6 +73,8 @@ interface CompleteProfileFormProps {
   organization: Organization;
   personTypes: PersonTypeConfig[];
   extras?: BookedExtraAssignment[];
+  /** Card #647: the link covers only the persons in `booking.booking_pilgrims`. */
+  isPartial?: boolean;
 }
 
 /** A person type with `room_places === 0` (e.g. a baby) shares the main
@@ -814,23 +822,39 @@ function findMainBookerId(booking: Booking): string | undefined {
   return booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main')?.id;
 }
 
+function resolveContextMainBookerData(booking: Booking): PilgrimFormData | null {
+  const context = booking.main_booker_context;
+  return context ? initializePilgrimFormData(context, []) : null;
+}
+
 function prepareSubmissionData(
   formData: Record<string, PilgrimFormData>,
   booking: Booking,
 ): Record<string, PilgrimFormData> {
   const mainId = findMainBookerId(booking);
-  const mainBookerData = mainId ? formData[mainId] : null;
-  if (!mainBookerData || !mainId) {
+  const mainBookerData = mainId ? formData[mainId] : resolveContextMainBookerData(booking);
+  if (!mainBookerData) {
     return { ...formData };
   }
-  return applyMainBookerDataToSubmission(formData, mainBookerData, mainId);
+  return applyMainBookerDataToSubmission(formData, mainBookerData, mainId ?? '');
 }
 
-async function postToApi(url: string, token: string, cleanedPilgrims: unknown[]) {
+interface PostToApiInput {
+  url: string;
+  token: string;
+  pilgrims: unknown[];
+  expectedVersion?: number | null;
+}
+
+async function postToApi({ url, token, pilgrims, expectedVersion }: PostToApiInput) {
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, pilgrims: cleanedPilgrims }),
+    body: JSON.stringify({
+      token,
+      pilgrims,
+      ...(typeof expectedVersion === 'number' ? { expected_version: expectedVersion } : {}),
+    }),
   });
   return { response, responseData: await response.json() };
 }
@@ -849,6 +873,7 @@ interface SubmitHandlerInput {
   /** Card order, used to name pilgrims in the missing-photo error. */
   sortedPilgrims: BookingPilgrim[];
   expandPilgrims: (pilgrimIds: string[]) => void;
+  onVersionConflict: () => void;
 }
 
 /** Saves the booked-extras assignment first; returns false (values kept) on failure. */
@@ -869,6 +894,8 @@ async function saveExtrasAssignment(token: string, payloads: ExtraAssignmentPayl
   return false;
 }
 
+const VERSION_CONFLICT_CODE = 'BOOKING_VERSION_CONFLICT';
+
 interface CompletionRefusal {
   code?: string;
   error?: string;
@@ -877,6 +904,10 @@ interface CompletionRefusal {
 }
 
 function reportCompletionRefusal(deps: SubmitHandlerInput, responseData: CompletionRefusal) {
+  if (responseData.code === VERSION_CONFLICT_CODE) {
+    deps.onVersionConflict();
+    return;
+  }
   if (responseData.code === 'PASSPORT_PHOTO_MISSING') {
     const ids = responseData.booking_pilgrim_ids ?? [];
     reportMissingPhotos(deps, ids.length ? ids : findPilgrimsWithoutPhoto(deps.formData));
@@ -885,6 +916,29 @@ function reportCompletionRefusal(deps: SubmitHandlerInput, responseData: Complet
   toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
     duration: 5000,
   });
+}
+
+/**
+ * Card #647: the booking changed under the open form. The entered data is
+ * saved as a draft (best effort) so it comes back after the reload.
+ */
+async function keepEnteredDataOnConflict(
+  deps: SubmitHandlerInput,
+  entered: { pilgrims: BookingPilgrim[]; submissionData: Record<string, PilgrimFormData> },
+  responseData: CompletionRefusal,
+): Promise<void> {
+  if (responseData.code !== VERSION_CONFLICT_CODE) {
+    return;
+  }
+  try {
+    await postToApi({
+      url: '/api/booking/save-draft',
+      token: deps.token,
+      pilgrims: buildCleanedPilgrimsForDraft(entered.pilgrims, entered.submissionData),
+    });
+  } catch (error) {
+    console.error('[complete-profile] draft save after version conflict failed', error);
+  }
 }
 
 async function executeSubmit(deps: SubmitHandlerInput): Promise<void> {
@@ -908,12 +962,14 @@ async function executeSubmit(deps: SubmitHandlerInput): Promise<void> {
     setIsSubmitting(false);
     return;
   }
-  const { response, responseData } = await postToApi(
-    '/api/booking/process-completion',
+  const { response, responseData } = await postToApi({
+    url: '/api/booking/process-completion',
     token,
-    cleanedPilgrims,
-  );
+    pilgrims: cleanedPilgrims,
+    expectedVersion: booking.version,
+  });
   if (!response.ok) {
+    await keepEnteredDataOnConflict(deps, { pilgrims, submissionData }, responseData);
     reportCompletionRefusal(deps, responseData);
     setIsSubmitting(false);
     return;
@@ -933,6 +989,17 @@ interface DraftHandlerInput {
   setFormData: (
     updater: (prev: Record<string, PilgrimFormData>) => Record<string, PilgrimFormData>,
   ) => void;
+  onVersionConflict: () => void;
+}
+
+function reportDraftFailure(responseData: CompletionRefusal, onVersionConflict: () => void) {
+  if (responseData.code === VERSION_CONFLICT_CODE) {
+    onVersionConflict();
+    return;
+  }
+  toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
+    duration: 5000,
+  });
 }
 
 async function executeSaveDraft({
@@ -941,6 +1008,7 @@ async function executeSaveDraft({
   formData,
   setIsSavingDraft,
   setFormData,
+  onVersionConflict,
 }: DraftHandlerInput): Promise<void> {
   const uploadResults = await uploadPassportFilesForPilgrims(
     booking.booking_pilgrims || [],
@@ -955,15 +1023,13 @@ async function executeSaveDraft({
     throw new Error('No pilgrims data to save');
   }
   const cleanedPilgrims = buildCleanedPilgrimsForDraft(pilgrims, submissionData);
-  const { response, responseData } = await postToApi(
-    '/api/booking/save-draft',
+  const { response, responseData } = await postToApi({
+    url: '/api/booking/save-draft',
     token,
-    cleanedPilgrims,
-  );
+    pilgrims: cleanedPilgrims,
+  });
   if (!response.ok) {
-    toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
-      duration: 5000,
-    });
+    reportDraftFailure(responseData, onVersionConflict);
     setIsSavingDraft(false);
     return;
   }
@@ -979,7 +1045,9 @@ async function executeSaveDraft({
 }
 
 function resolveCustomerName(booking: Booking): string {
-  const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
+  const mainBooker =
+    booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main') ??
+    booking.main_booker_context;
   if (!mainBooker) {
     return 'Geachte klant';
   }
@@ -997,6 +1065,7 @@ interface UseCompleteProfileFormResult {
   isSubmitting: boolean;
   isSavingDraft: boolean;
   isAnyUploading: boolean;
+  isVersionConflict: boolean;
   expandedPilgrims: Set<string>;
   formData: Record<string, PilgrimFormData>;
   showTooltip: string | null;
@@ -1210,6 +1279,8 @@ function useCompleteProfileForm({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isVersionConflict, setIsVersionConflict] = useState(false);
+  const onVersionConflict = useCallback(() => setIsVersionConflict(true), []);
   const expansion = usePilgrimExpansion(booking, personTypes);
   const [formData, setFormData] = useState(() =>
     buildInitialFormData(booking.booking_pilgrims || [], personTypes),
@@ -1223,18 +1294,20 @@ function useCompleteProfileForm({
   const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, token), [token]);
   const submitDeps = { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData };
   const handleSubmit = useSubmitCallback(
-    { ...submitDeps, sortedPilgrims, expandPilgrims: expansion.expandPilgrims },
+    { ...submitDeps, sortedPilgrims, expandPilgrims: expansion.expandPilgrims, onVersionConflict },
     extrasState,
   );
   const handleSaveDraft = useCallback(
-    () => runSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData }),
-    [booking, token, formData],
+    () =>
+      runSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData, onVersionConflict }),
+    [booking, token, formData, onVersionConflict],
   );
   return {
     isSubmitted,
     isSubmitting,
     isSavingDraft,
     isAnyUploading,
+    isVersionConflict,
     expandedPilgrims: expansion.expandedPilgrims,
     formData,
     showTooltip,
@@ -1384,6 +1457,7 @@ interface ProfileFormProps {
   isSavingDraft: boolean;
   isAnyUploading: boolean;
   sections: React.ReactNode;
+  notices: React.ReactNode;
   incompleteExtraNames: string[];
   personTypes: PersonTypeConfig[];
   onToggle: (pilgrimId: string) => void;
@@ -1455,6 +1529,10 @@ function useRoomSection({
   });
 }
 
+function tripNameOf(booking: Booking): string {
+  return booking.trip?.trip_name || 'Reis';
+}
+
 function ProfileForm({
   booking,
   settings,
@@ -1466,6 +1544,7 @@ function ProfileForm({
   isSavingDraft,
   isAnyUploading,
   sections,
+  notices,
   incompleteExtraNames,
   personTypes,
   onToggle,
@@ -1477,10 +1556,8 @@ function ProfileForm({
   return (
     <div className="p-8">
       <form onSubmit={onSubmit}>
-        <WelcomeCard
-          customerName={resolveCustomerName(booking)}
-          tripName={booking.trip?.trip_name || 'Reis'}
-        />
+        <WelcomeCard customerName={resolveCustomerName(booking)} tripName={tripNameOf(booking)} />
+        {notices}
         <PilgrimCardList
           sortedPilgrims={sortedPilgrims}
           expandedPilgrims={expandedPilgrims}
@@ -1529,6 +1606,29 @@ function renderExtrasSection(
   );
 }
 
+/** The persons' stored names, placeholders such as "Mede-reiziger" included. */
+function describePartialNames(formState: UseCompleteProfileFormResult): string[] {
+  return formState.sortedPilgrims.map((pilgrim, index) => {
+    const name = `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.trim();
+    return name || `Pelgrim ${index + 1}`;
+  });
+}
+
+function renderNotices(input: {
+  formState: UseCompleteProfileFormResult;
+  settings: Settings;
+  isPartial: boolean;
+}): React.ReactNode {
+  return (
+    <>
+      {input.formState.isVersionConflict && (
+        <VersionConflictNotice buttonColor={input.settings.buttonColor} />
+      )}
+      {input.isPartial && <PartialTokenHeading names={describePartialNames(input.formState)} />}
+    </>
+  );
+}
+
 export default function CompleteProfileForm({
   booking,
   token,
@@ -1536,6 +1636,7 @@ export default function CompleteProfileForm({
   organization,
   personTypes,
   extras = NO_EXTRAS,
+  isPartial = false,
 }: CompleteProfileFormProps) {
   const extrasState = useExtrasAssignment(extras, booking.booking_pilgrims?.length ?? 0);
   const formState = useCompleteProfileForm({ booking, token, personTypes, extrasState });
@@ -1547,13 +1648,6 @@ export default function CompleteProfileForm({
     personTypes,
     onUpdate: formState.updatePilgrimData,
   });
-
-  const sections = (
-    <>
-      {roomSection}
-      {renderExtrasSection(extrasState, formState, settings)}
-    </>
-  );
 
   if (formState.isSubmitted) {
     return <SuccessView email={organization.email} phone={organization.phone} />;
@@ -1570,7 +1664,13 @@ export default function CompleteProfileForm({
       isSubmitting={formState.isSubmitting}
       isSavingDraft={formState.isSavingDraft}
       isAnyUploading={formState.isAnyUploading}
-      sections={sections}
+      sections={
+        <>
+          {roomSection}
+          {renderExtrasSection(extrasState, formState, settings)}
+        </>
+      }
+      notices={renderNotices({ formState, settings, isPartial })}
       incompleteExtraNames={extrasState.incompleteExtras.map((extra) => extra.extra_name)}
       personTypes={personTypes}
       onToggle={formState.togglePilgrim}
