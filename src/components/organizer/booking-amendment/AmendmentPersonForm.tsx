@@ -101,6 +101,33 @@ function ChoiceFields(props: {
   );
 }
 
+function PersonFields(props: {
+  idPrefix: string;
+  values: PersonFormValues;
+  personTypes: AmendmentOptionPersonType[] | null;
+  set: (field: FieldName) => (value: string) => void;
+}) {
+  const { idPrefix, values, set } = props;
+  const field = (name: FieldName, label: string, type = 'text') => (
+    <TextField
+      id={`${idPrefix}-${name}`}
+      label={label}
+      type={type}
+      value={values[name]}
+      onChange={set(name)}
+    />
+  );
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {field('first_name', 'Voornaam')}
+      {field('last_name', 'Achternaam')}
+      <ChoiceFields {...props} />
+      {field('date_of_birth', 'Geboortedatum', 'date')}
+      {field('email', 'E-mailadres (optioneel, verplicht voor de hoofdboeker)', 'email')}
+    </div>
+  );
+}
+
 /** Card #646 step 1: the add / replace form (e-mail optional, required for a main booker). */
 export default function AmendmentPersonForm(props: AmendmentPersonFormProps) {
   const idPrefix = useId();
@@ -119,40 +146,7 @@ export default function AmendmentPersonForm(props: AmendmentPersonFormProps) {
       data-testid="amendment-person-form"
     >
       <legend className="px-1 font-medium text-gray-900">{props.title}</legend>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField
-          id={`${idPrefix}-first`}
-          label="Voornaam"
-          value={values.first_name}
-          onChange={set('first_name')}
-        />
-        <TextField
-          id={`${idPrefix}-last`}
-          label="Achternaam"
-          value={values.last_name}
-          onChange={set('last_name')}
-        />
-        <ChoiceFields
-          idPrefix={idPrefix}
-          values={values}
-          personTypes={props.personTypes}
-          set={set}
-        />
-        <TextField
-          id={`${idPrefix}-birth`}
-          label="Geboortedatum"
-          type="date"
-          value={values.date_of_birth}
-          onChange={set('date_of_birth')}
-        />
-        <TextField
-          id={`${idPrefix}-email`}
-          label="E-mailadres (optioneel, verplicht voor de hoofdboeker)"
-          type="email"
-          value={values.email}
-          onChange={set('email')}
-        />
-      </div>
+      <PersonFields idPrefix={idPrefix} values={values} personTypes={props.personTypes} set={set} />
       {problem && <WizardNotice tone="error">{problem}</WizardNotice>}
       <div className="flex gap-3">
         <WizardButton variant="primary" onClick={save}>
