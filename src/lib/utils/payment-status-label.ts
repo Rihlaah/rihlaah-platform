@@ -23,6 +23,7 @@ const PAID: PaymentStatusBadge = { label: 'Betaald', tone: 'green' };
 const IN_PROGRESS: PaymentStatusBadge = { label: 'In behandeling', tone: 'amber' };
 const FAILED: PaymentStatusBadge = { label: 'Mislukt', tone: 'red' };
 const EXPIRED: PaymentStatusBadge = { label: 'Verlopen', tone: 'gray' };
+const CLOSED: PaymentStatusBadge = { label: 'Gesloten', tone: 'gray' };
 const CANCELED: PaymentStatusBadge = { label: 'Geannuleerd', tone: 'gray' };
 const REFUNDED: PaymentStatusBadge = { label: 'Terugbetaald', tone: 'green' };
 const REFUND_IN_PROGRESS: PaymentStatusBadge = { label: 'Terugbetaling', tone: 'amber' };
@@ -62,6 +63,9 @@ export function getPaymentStatusBadge(row: PaymentStatusSource): PaymentStatusBa
       return REFUND_QUEUED;
     }
     return getRefundBadge(row.external_refund_status);
+  }
+  if (row.stripe_status === 'expired') {
+    return row.external_status === 'closed_by_rihlaah' ? CLOSED : EXPIRED;
   }
   const normalisedBadge = NORMALISED_STATUS_BADGES[row.stripe_status ?? ''];
   if (normalisedBadge === FAILED) {

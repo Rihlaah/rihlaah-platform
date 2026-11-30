@@ -33,6 +33,13 @@ describe('getPaymentStatusBadge', () => {
     expect(getPaymentStatusBadge(canceled)).toEqual({ label: 'Geannuleerd', tone: 'gray' });
   });
 
+  it('labels an expired row Verlopen, and Gesloten when closed by Rihlaah', () => {
+    const expired = { ...baseRow, stripe_status: 'expired' };
+    expect(getPaymentStatusBadge(expired)).toEqual({ label: 'Verlopen', tone: 'gray' });
+    const closed = { ...expired, external_status: 'closed_by_rihlaah' };
+    expect(getPaymentStatusBadge(closed)).toEqual({ label: 'Gesloten', tone: 'gray' });
+  });
+
   it('treats an open Mollie status as in progress', () => {
     const row = { ...baseRow, stripe_status: 'initiated', external_status: 'open' };
     expect(getPaymentStatusBadge(row).label).toBe('In behandeling');
