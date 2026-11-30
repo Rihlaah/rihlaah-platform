@@ -81,6 +81,45 @@ commit_version_bump() {
   git commit -q -am "release: $1"
 }
 
+commit_file() {
+  echo "$1" > "$1"
+  git add "$1"
+  git commit -q -m "$2"
+}
+
+# Merges develop into staging and tags the result as a release candidate.
+promote_to_staging() {
+  git checkout -q staging
+  git merge -q --no-ff -m "Merge branch 'develop' into staging" develop
+  git tag -a "$1" -m "Release candidate"
+}
+
+# 1.0.0 is final on main; develop carries a breaking change bumped to 2.0.0.
+enter_repo_with_breaking_change() {
+  enter_new_repo 1.0.0
+  git tag -a app-v1.0.0 -m "Release 1.0.0"
+  git branch staging
+  git checkout -q -b develop
+  commit_file breaking.txt "feat!: remove v1 endpoints"
+  commit_version_bump 2.0.0
+}
+
+enter_squash_promoted_repo() {
+  enter_repo_with_breaking_change
+  promote_to_staging app-v2.0.0-rc.1
+  git checkout -q main
+  git merge -q --squash staging > /dev/null
+  git commit -q -m "release: promote staging to main"
+  git tag -a app-v2.0.0 -m "Release 2.0.0"
+  git checkout -q develop
+}
+
+assert_plan() {
+  assert_eq "$1" "$(next_field last_final)" "last_final"
+  assert_eq "$2" "$(next_field level)" "level"
+  assert_eq "$3" "$(next_field next)" "next"
+}
+
 # ----------------------------------------------------------------------- cases
 
 case_file_version_reads_all_three_files() {
@@ -164,6 +203,81 @@ case_next_counts_commits_inside_merges() {
   git merge -q --no-ff -m "Merge branch 'topic'" topic
   assert_eq "minor" "$(next_field level)" "level"
   assert_eq "1.3.0" "$(next_field next)" "next"
+}
+
+case_next_after_squash_promotion_skips_released_rc() {
+  enter_squash_promoted_repo
+  assert_plan 2.0.0 none 2.0.0
+  commit_empty "chore: tidy up"
+  assert_plan 2.0.0 patch 2.0.1
+}
+
+case_next_counts_rc_replaced_by_hotfix_final() {
+  enter_new_repo 1.0.0
+  git tag -a app-v1.0.0 -m "Release 1.0.0"
+  git branch staging
+  git checkout -q -b develop
+  commit_file feature.txt "feat: add seat map"
+  promote_to_staging app-v1.0.1-rc.1
+  git checkout -q main
+  commit_version_bump 1.0.1
+  git tag -a app-v1.0.1 -m "Release 1.0.1"
+  git checkout -q develop
+  assert_plan 1.0.1 minor 1.1.0
+}
+
+case_next_counts_rc_newer_than_the_released_one() {
+  enter_squash_promoted_repo
+  commit_file feature.txt "feat: add seat map"
+  promote_to_staging app-v2.0.0-rc.2
+  assert_plan 2.0.0 minor 2.1.0
+  git checkout -q develop
+  assert_plan 2.0.0 minor 2.1.0
+}
+
+case_next_counts_rc_without_final() {
+  enter_repo_with_breaking_change
+  promote_to_staging app-v2.0.0-rc.1
+  git checkout -q develop
+  assert_plan 1.0.0 major 2.0.0
+}
+
+case_next_after_merge_promotion() {
+  enter_repo_with_breaking_change
+  promote_to_staging app-v2.0.0-rc.1
+  git checkout -q main
+  git merge -q --no-ff -m "Merge branch 'staging'" staging
+  git tag -a app-v2.0.0 -m "Release 2.0.0"
+  git checkout -q develop
+  assert_plan 2.0.0 none 2.0.0
+  commit_empty "chore: tidy up"
+  assert_plan 2.0.0 patch 2.0.1
+}
+
+case_next_fails_when_a_tag_is_unreadable() {
+  enter_squash_promoted_repo
+  echo "1234567890123456789012345678901234567890" > .git/refs/tags/app-v2.0.0-rc.1
+  assert_fails run_script next
+  assert_fails run_script guard-staging
+}
+
+case_next_fails_when_history_is_unreadable() {
+  enter_squash_promoted_repo
+  commit_empty "feat: add seat map"
+  local lost_commit
+  lost_commit="$(git rev-parse HEAD)"
+  commit_empty "chore: tidy up"
+  rm -f ".git/objects/${lost_commit:0:2}/${lost_commit:2}"
+  assert_fails run_script next
+  assert_fails run_script guard-staging
+}
+
+case_guard_staging_after_squash_promotion() {
+  enter_squash_promoted_repo
+  commit_empty "chore: tidy up"
+  assert_contains "$(output_of_failing_run guard-staging)" 'release: 2.0.1' "2.0.0 is too low"
+  commit_version_bump 2.0.1
+  run_script guard-staging > /dev/null || fail_test "guard-staging should pass at 2.0.1"
 }
 
 case_last_final_ignores_other_tags() {
