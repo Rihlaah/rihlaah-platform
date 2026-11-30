@@ -10,12 +10,7 @@ import {
 import { refusalText } from '@/lib/booking-amendment/amendment-copy';
 import { queryKeys } from '@/lib/query-keys';
 
-import {
-  authHeaders,
-  BOOKING_WRITE_CASCADE,
-  fetchAccessToken,
-  invalidateRoots,
-} from './useBookings';
+import { authHeaders, BOOKING_WRITE_CASCADE, fetchAccessToken } from './useBookings';
 
 import type { AmendmentApplyRequest } from '@/lib/services/booking/amendment/amendment-apply-schema';
 import type { AmendmentOptions } from '@/lib/services/booking/amendment/amendment-options';
@@ -41,6 +36,8 @@ const amendmentOptionsKey = (bookingId: string, tripId: string | null) =>
   [...queryKeys.bookings.detail(bookingId), 'amendment-options', tripId ?? 'current'] as const;
 const amendmentPreviewKey = (bookingId: string, body: string | null) =>
   [...queryKeys.bookings.detail(bookingId), 'amendment-preview', body ?? ''] as const;
+
+const isPreviewQuery = (queryKey: readonly unknown[]) => queryKey.includes('amendment-preview');
 
 function amendmentsUrl(bookingId: string, path = ''): string {
   return `/api/organizer/bookings/${bookingId}/amendments${path}`;
@@ -126,10 +123,18 @@ export function useApplyAmendment(bookingId: string) {
   return useMutation({
     mutationFn: (request: AmendmentApplyRequest) => submitAmendment(bookingId, request),
     onSuccess: (outcome) => {
-      if (outcomeChangesBooking(outcome)) {
-        return invalidateRoots(queryClient, BOOKING_WRITE_CASCADE);
-      }
-      return invalidateRoots(queryClient, [queryKeys.bookings.detail(bookingId)]);
+      // Never refetch the preview of the booking that was just changed: it carries the old version.
+      const roots = outcomeChangesBooking(outcome)
+        ? BOOKING_WRITE_CASCADE
+        : [queryKeys.bookings.detail(bookingId)];
+      return Promise.all(
+        roots.map((queryKey) =>
+          queryClient.invalidateQueries({
+            queryKey,
+            predicate: (query) => !isPreviewQuery(query.queryKey),
+          }),
+        ),
+      );
     },
   });
 }

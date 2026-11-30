@@ -139,7 +139,17 @@ describe('BookingAmendmentWizard — A1 through every step', () => {
       credit_choice: { type: 'keep', online_amount: 0, cash_amount: 0, retained_amount: 0 },
       send_payment_link: true,
     });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['bookings'] });
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['bookings'] }));
+  });
+
+  it('makes no preview call after a successful apply', async () => {
+    const { user } = renderWizard();
+    await goToOverview(user);
+    await user.click(await waitForConfirmable());
+    await screen.findByTestId('amendment-result');
+    const previewsAtResult = callsTo('/amendments/preview').length;
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(callsTo('/amendments/preview')).toHaveLength(previewsAtResult);
   });
 });
 
@@ -266,6 +276,6 @@ describe('BookingAmendmentWizard — confirm answers', () => {
     await goToOverview(user);
     await user.click(await waitForConfirmable());
     expect(await screen.findByTestId('amendment-notice')).toHaveTextContent(text);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['bookings'] });
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['bookings'] }));
   });
 });

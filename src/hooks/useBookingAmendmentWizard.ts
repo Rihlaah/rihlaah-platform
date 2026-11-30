@@ -122,6 +122,8 @@ interface ConfirmInput {
   context: WizardContext | null;
   preview: WizardPreview;
   onConfirmed: (result: ConfirmedAmendment) => void;
+  /** true from the moment "Bevestigen" is pressed until the apply failed (previews stay off). */
+  setSealed: (sealed: boolean) => void;
 }
 
 function applyRequestOf(input: ConfirmInput) {
@@ -147,6 +149,7 @@ function useWizardConfirm(input: ConfirmInput) {
     const { request } = prepared;
     setNotice(null);
     setApplyErrors([]);
+    input.setSealed(true);
     const outcome = await apply.mutateAsync(request).catch(() => null);
     if (outcome?.kind === 'success') {
       const previewTotal = prepared.previewTotal + request.credit_choice.retained_amount;
@@ -158,6 +161,7 @@ function useWizardConfirm(input: ConfirmInput) {
       });
       return;
     }
+    input.setSealed(false);
     setNotice(outcome ? outcome.message : GENERIC_AMENDMENT_ERROR);
     setApplyErrors(outcome?.kind === 'invalid' ? outcome.errors : []);
   };
@@ -186,11 +190,12 @@ export function useBookingAmendmentWizard(booking: WizardBooking) {
   const data = useWizardData(booking.id, state, booking.version ?? null);
   useRoomSuggestions(dispatch, data.context);
   const [result, setResult] = useState<ConfirmedAmendment | null>(null);
+  const [sealed, setSealed] = useState(false);
   const preview = useWizardPreview({
     bookingId: booking.id,
     state,
     context: data.context,
-    enabled: data.targetReady && result === null,
+    enabled: data.targetReady && result === null && !sealed,
   });
   useReloadOnStaleVersion(booking.id, preview.query.error);
   const creditContext: CreditContext = {
@@ -204,6 +209,7 @@ export function useBookingAmendmentWizard(booking: WizardBooking) {
     context: data.context,
     preview,
     onConfirmed: setResult,
+    setSealed,
   });
   const creditProblem = creditChoiceProblem(state.credit, creditContext);
   return {
