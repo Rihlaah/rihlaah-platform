@@ -76,6 +76,7 @@ interface PaymentRecord {
   booking_id: string;
   payment_processor: string | null;
   payment_provider: string | null;
+  external_status: string | null;
   external_payment_id: string | null;
 }
 
@@ -155,7 +156,7 @@ async function loadPaymentData(paymentId: string): Promise<PaymentPageData | nul
     .from('booking_payments')
     .select(
       `id, amount, currency, payment_type, stripe_status, description, booking_id,
-      payment_processor, payment_provider, external_payment_id,
+      payment_processor, payment_provider, external_status, external_payment_id,
       booking:bookings!inner(
         id, booking_number, organization_id, booking_status, payment_status, total_amount,
         trip:trips!inner(id, trip_name)

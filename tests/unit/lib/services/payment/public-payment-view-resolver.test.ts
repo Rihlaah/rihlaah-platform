@@ -230,11 +230,23 @@ describe('an expired Checkout row', () => {
 });
 
 describe('resolvePublicPaymentView — expired organizer link (card #646, B11)', () => {
-  it('shows link_expired for an organizer link row in expired', () => {
-    const payment = { amount: 4295, stripe_status: 'expired', payment_provider: 'link' };
+  it('shows link_expired for an organizer link closed by Rihlaah', () => {
+    const payment = {
+      amount: 4295,
+      stripe_status: 'expired',
+      payment_provider: 'link',
+      external_status: 'closed_by_rihlaah',
+    };
     expect(resolvePublicPaymentView(input({ payment, outstandingBalance: 4295 }))).toBe(
       'link_expired',
     );
+  });
+
+  it('keeps the retry form for an organizer link that merely timed out', () => {
+    const payment = { amount: 500, stripe_status: 'expired', payment_provider: 'link' };
+    expect(resolvePublicPaymentView(input({ payment }))).toBe('form');
+    const withNull = { ...payment, external_status: null };
+    expect(resolvePublicPaymentView(input({ payment: withNull }))).toBe('form');
   });
 
   it('keeps the retry form for an ordinary checkout row in expired', () => {
@@ -251,7 +263,12 @@ describe('resolvePublicPaymentView — expired organizer link (card #646, B11)',
   });
 
   it('still says cancelled first for a cancelled booking', () => {
-    const payment = { amount: 500, stripe_status: 'expired', payment_provider: 'link' };
+    const payment = {
+      amount: 500,
+      stripe_status: 'expired',
+      payment_provider: 'link',
+      external_status: 'closed_by_rihlaah',
+    };
     const booking = { booking_status: 'cancelled', payment_status: 'unpaid' };
     expect(resolvePublicPaymentView(input({ payment, booking }))).toBe('cancelled');
   });

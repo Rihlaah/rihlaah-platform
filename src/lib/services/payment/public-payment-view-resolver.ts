@@ -20,7 +20,12 @@ export interface PublicPaymentSearchParams {
 
 export interface PublicPaymentViewInput {
   booking: { booking_status: string; payment_status: string };
-  payment: { amount: number | string; stripe_status: string; payment_provider?: string | null };
+  payment: {
+    amount: number | string;
+    stripe_status: string;
+    payment_provider?: string | null;
+    external_status?: string | null;
+  };
   outstandingBalance: number;
   searchParams: PublicPaymentSearchParams;
   pulledStatus: PaymentStatusResult | null;
@@ -73,9 +78,14 @@ function isOverpaid(input: PublicPaymentViewInput): boolean {
 }
 
 // Card #646 / B11: an organizer payment link closed by an amendment (or cancel) is
-// `expired`. Ordinary checkout rows in `expired` keep their retry behaviour.
+// `expired` + `external_status = 'closed_by_rihlaah'` (B31). Links that merely timed out
+// and ordinary checkout rows in `expired` keep their retry behaviour.
 function isExpiredOrganizerLink(input: PublicPaymentViewInput): boolean {
-  return input.payment.payment_provider === 'link' && input.payment.stripe_status === 'expired';
+  return (
+    input.payment.payment_provider === 'link' &&
+    input.payment.stripe_status === 'expired' &&
+    input.payment.external_status === 'closed_by_rihlaah'
+  );
 }
 
 export function resolvePublicPaymentView(input: PublicPaymentViewInput): PublicPaymentView {

@@ -53,6 +53,7 @@ function row(overrides: Record<string, unknown>) {
     booking_id: 'b-1',
     payment_processor: 'stripe',
     payment_provider: 'link',
+    external_status: null,
     external_payment_id: null,
     booking: {
       id: 'b-1',
@@ -80,13 +81,22 @@ describe('PublicPaymentPage', () => {
     paymentRow.mockReset();
   });
 
-  it('A3: an expired organizer link shows the plain text and no pay button', async () => {
-    paymentRow.mockReturnValue(row({ stripe_status: 'expired' }));
+  it('A3: a link closed by Rihlaah shows the plain text and no pay button', async () => {
+    paymentRow.mockReturnValue(
+      row({ stripe_status: 'expired', external_status: 'closed_by_rihlaah' }),
+    );
     await renderPage();
     expect(
       screen.getByText('Deze betaallink is niet meer geldig. Neem contact op met de organisatie.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Betalen' })).toBeNull();
+  });
+
+  it('keeps the pay form for an organizer link that merely timed out', async () => {
+    paymentRow.mockReturnValue(row({ stripe_status: 'expired', external_status: null }));
+    await renderPage();
+    expect(screen.getByRole('button', { name: 'Betalen' })).toBeInTheDocument();
+    expect(screen.queryByText(/niet meer geldig/)).toBeNull();
   });
 
   it('keeps the pay form for an ordinary expired checkout row', async () => {
