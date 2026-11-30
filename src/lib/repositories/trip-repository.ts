@@ -10,7 +10,7 @@ import {
   isTripEndDateInPast,
   withEffectiveTripStatus,
 } from '@/lib/helpers/trip-archive';
-import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
+import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
 import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   TRIP_END_DATE_IN_PAST_MESSAGE,
@@ -146,9 +146,7 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
       return data as Trip;
     }
 
-    const isDuplicateTripCode = error.message?.includes(
-      'duplicate key value violates unique constraint "trips_trip_code_key"',
-    );
+    const isDuplicateTripCode = isDuplicateTripCodeError(error);
 
     if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
       attempts++;

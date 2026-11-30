@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mirrors the trips_trip_code_key unique-constraint message that
+// Mirrors the (still reiscode-named) trips_reiscode_key unique-constraint message that
 // insertTripWithRetry() pattern-matches on in src/lib/services/trip/trip-create-service.ts.
 const DUPLICATE_TRIP_CODE_ERROR =
-  'duplicate key value violates unique constraint "trips_trip_code_key"';
+  'duplicate key value violates unique constraint "trips_reiscode_key"';
+const UNIQUE_VIOLATION_CODE = '23505';
 
 interface AdminCall {
   table: string;
@@ -242,7 +243,10 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
     responses[TRIPS_INSERT] = (call) => {
       attempt += 1;
       if (attempt < MAX_REISCODE_ATTEMPTS) {
-        return { data: null, error: { message: DUPLICATE_TRIP_CODE_ERROR } };
+        return {
+          data: null,
+          error: { code: UNIQUE_VIOLATION_CODE, message: DUPLICATE_TRIP_CODE_ERROR },
+        };
       }
       return { data: { id: 'trip-1', ...call.payload }, error: null };
     };
@@ -261,6 +265,29 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
     expect(result.trip?.trip_code).not.toBe(formData.trip_code);
   });
 
+  it('does not retry on a different database error', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({
+      data: { max_group_size: DEFAULT_MAX_GROUP_SIZE },
+      error: null,
+    });
+    responses[TRIPS_INSERT] = () => ({
+      data: null,
+      error: { code: '23503', message: 'violates foreign key constraint "trips_org_fkey"' },
+    });
+
+    const { createTrip } = await importService();
+    await expect(
+      createTrip({
+        authHeader: 'Bearer test-token',
+        organizationId: ORG_ID,
+        formData: baseFormData(),
+      }),
+    ).rejects.toThrow('Database error:');
+
+    const tripInsertCalls = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
+    expect(tripInsertCalls).toHaveLength(1);
+  });
+
   it('throws after 3 consecutive duplicate-key failures', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
       data: {
@@ -274,7 +301,7 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
     });
     responses[TRIPS_INSERT] = () => ({
       data: null,
-      error: { message: DUPLICATE_TRIP_CODE_ERROR },
+      error: { code: UNIQUE_VIOLATION_CODE, message: DUPLICATE_TRIP_CODE_ERROR },
     });
 
     const { createTrip } = await importService();
