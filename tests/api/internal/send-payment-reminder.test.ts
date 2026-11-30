@@ -162,6 +162,13 @@ async function loadRealRoute(
   return import('@/app/api/internal/send-payment-reminder/route');
 }
 
+// A booking whose organization can take an online payment (card #608).
+const ONLINE_BOOKING = {
+  id: 'b-1',
+  payment_provider: 'ideal',
+  organization: { stripe_account_id: 'acct_1', stripe_charges_enabled: true },
+};
+
 describe('POST /api/internal/send-payment-reminder (organization cross-check)', () => {
   afterEach(async () => {
     vi.doMock('@/lib/services/internal/internal-payment-reminder-service', () => ({
@@ -189,7 +196,7 @@ describe('POST /api/internal/send-payment-reminder (organization cross-check)', 
     vi.doMock('@/lib/email', () => ({ sendBrandedPaymentReminder: sendEmailMock }));
 
     const { POST } = await loadRealRoute(
-      { bookings: { data: { id: 'b-1' }, error: null } },
+      { bookings: { data: ONLINE_BOOKING, error: null } },
       RESOLVED_PAYMENT_LINK,
     );
     const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));
@@ -205,7 +212,7 @@ describe('POST /api/internal/send-payment-reminder (organization cross-check)', 
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const { POST } = await loadRealRoute(
-      { bookings: { data: { id: 'b-1' }, error: null } },
+      { bookings: { data: ONLINE_BOOKING, error: null } },
       undefined,
     );
     const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));

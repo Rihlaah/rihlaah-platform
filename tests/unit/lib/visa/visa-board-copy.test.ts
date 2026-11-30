@@ -36,13 +36,12 @@ describe('getApproveBlockedReason', () => {
     mode: 'new' as const,
     hasVisaSelected: false,
     isChecked: false,
-    expiryDate: '',
     dateError: null,
     isUploading: false,
   };
   it('explains each blocker and returns null when valid', () => {
-    expect(getApproveBlockedReason(base)).toMatch(/vervaldatum/);
-    expect(getApproveBlockedReason({ ...base, expiryDate: '2030-01-01' })).toBeNull();
+    expect(getApproveBlockedReason(base)).toBeNull();
+    expect(getApproveBlockedReason({ ...base, dateError: 'fout' })).toMatch(/na de terugreis/);
     expect(getApproveBlockedReason({ ...base, isUploading: true })).toMatch(/geüpload/);
     expect(getApproveBlockedReason({ ...base, mode: 'existing' })).toMatch(/Kies/);
     expect(getApproveBlockedReason({ ...base, mode: 'existing', hasVisaSelected: true })).toMatch(

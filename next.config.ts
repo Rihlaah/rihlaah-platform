@@ -132,6 +132,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Card #618: /activeren?token=<raw> must not leak through a Referer,
+        // not even to our own static assets, which load before the page's
+        // <meta name="referrer"> is parsed. Declared after the catch-all so
+        // this value wins.
+        source: '/activeren',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+      {
         // ZAP baseline rule 10098: Vercel serves prerendered pages and
         // /_next/static output with `Access-Control-Allow-Origin: *`. Nothing
         // reads this app cross-origin (the partner proxies forward /_next on

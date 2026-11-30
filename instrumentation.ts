@@ -1,5 +1,10 @@
 import * as Sentry from '@sentry/nextjs';
 
+import {
+  scrubSentryBreadcrumb,
+  scrubSentryEvent,
+} from '@/lib/observability/scrub-activation-token';
+
 /**
  * Server/edge Sentry bootstrap (card #156). A silent no-op when SENTRY_DSN
  * is unset — local dev and CI stay completely unaffected. No source-map
@@ -14,7 +19,12 @@ export async function register(): Promise<void> {
   }
 
   if (process.env.NEXT_RUNTIME === 'nodejs' || process.env.NEXT_RUNTIME === 'edge') {
-    Sentry.init({ dsn, tracesSampleRate: TRACES_SAMPLE_RATE });
+    Sentry.init({
+      dsn,
+      tracesSampleRate: TRACES_SAMPLE_RATE,
+      beforeSend: scrubSentryEvent,
+      beforeBreadcrumb: scrubSentryBreadcrumb,
+    });
   }
 }
 

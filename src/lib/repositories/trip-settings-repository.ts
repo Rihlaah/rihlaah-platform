@@ -1,3 +1,8 @@
+import {
+  assertValidPaymentReminderDays,
+  DEFAULT_PAYMENT_REMINDER_DAYS,
+  toSettingsWriteError,
+} from '@/lib/helpers/payment-reminder-days';
 import { supabase } from '@/lib/supabase/client';
 
 import type { TripSettings } from '@/lib/types';
@@ -15,6 +20,7 @@ function buildDefaultSettings(organizationId: string) {
     show_schedule_days_before_departure: DEFAULT_SHOW_SCHEDULE_DAYS_BEFORE_DEPARTURE,
     send_survey_days_after_trip: DEFAULT_SEND_SURVEY_DAYS_AFTER_TRIP,
     auto_deactivate_pilgrims_days_after_trip: DEFAULT_AUTO_DEACTIVATE_PILGRIMS_DAYS_AFTER_TRIP,
+    payment_reminder_days_before_departure: DEFAULT_PAYMENT_REMINDER_DAYS,
   };
 }
 
@@ -71,6 +77,7 @@ export const tripSettingsService = {
       Omit<TripSettings, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
     >,
   ): Promise<TripSettings> {
+    assertValidPaymentReminderDays(settingsData);
     const { data, error } = await supabase
       .from('trip_settings')
       .update({
@@ -82,7 +89,7 @@ export const tripSettingsService = {
       .single();
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toSettingsWriteError(error.message);
     }
 
     return data as TripSettings;

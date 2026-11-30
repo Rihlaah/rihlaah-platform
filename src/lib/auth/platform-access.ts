@@ -15,6 +15,15 @@ import { hasRole } from '@/lib/helpers/role-utils';
 
 export const ADMIN_ORG_PICKER_PATH = '/select-organization';
 
+/**
+ * Card #186: a `marketer` (marketing partner of one organization) may use only
+ * the booking analytics page of that organization, read-only. The middleware
+ * keeps such an account on {@link MARKETER_HOME_PATH}; the data is scoped by
+ * RLS and the `get_booking_analytics_*` RPCs.
+ */
+export const MARKETER_ROLE = 'marketer';
+export const MARKETER_HOME_PATH = '/dashboard/organisator/boekingen/analytics';
+
 /** No account is turned away outright today; kept so new reasons slot in. */
 export type PlatformAccessDenialReason = never;
 
@@ -50,4 +59,19 @@ export function canActAsOrganizer(roles: string[] | null | undefined): boolean {
     return false;
   }
   return hasRole(roles, 'organizer');
+}
+
+/**
+ * Whether the account may only see the booking analytics page: it holds
+ * `marketer` and neither `organizer` nor `admin` on any of its rows. An
+ * account that is also an organizer elsewhere keeps its organizer access; the
+ * database still gives its marketer rows nothing but analytics.
+ */
+export function isAnalyticsOnlyAccount(roles: readonly string[]): boolean {
+  return roles.includes(MARKETER_ROLE) && !roles.includes('organizer') && !roles.includes('admin');
+}
+
+/** Whether `pathname` is the booking analytics page an analytics-only account may open. */
+export function isAnalyticsOnlyPath(pathname: string): boolean {
+  return pathname === MARKETER_HOME_PATH || pathname === `${MARKETER_HOME_PATH}/`;
 }

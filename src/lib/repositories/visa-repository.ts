@@ -28,7 +28,7 @@ function toStatusRpcArguments(input: SetTripPilgrimVisaStatusInput) {
 function toSaveVisaRpcArguments(input: SavePilgrimVisaInput) {
   return {
     p_pilgrim_id: input.pilgrimId,
-    p_expiry_date: input.expiryDate,
+    p_expiry_date: input.expiryDate ?? null,
     p_visa_number: input.visaNumber ?? null,
     p_document_id: input.documentId ?? null,
     p_visa_id: input.visaId ?? null,

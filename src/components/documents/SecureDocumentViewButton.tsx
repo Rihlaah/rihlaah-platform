@@ -52,20 +52,14 @@ function openDecryptedDocument(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), OBJECT_URL_LIFETIME_MS);
 }
 
-/**
- * Opens an encrypted pilgrim/guide document behind a password re-auth gate
- * (card #157). There is deliberately no grace period: every click asks for
- * the password again.
- */
-export default function SecureDocumentViewButton({
-  source,
-  documentId,
-  children,
-  className,
-  title,
-}: SecureDocumentViewButtonProps) {
+function isReauthRequired(error: unknown): boolean {
+  return error instanceof SecureDocumentError && error.code === 'reauth_required';
+}
+
+function useSecureDocumentView(source: SecureDocumentSource, documentId: string) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   function closeModal() {
@@ -73,12 +67,31 @@ export default function SecureDocumentViewButton({
     setErrorMessage(null);
   }
 
+  async function openDocument(password?: string) {
+    const { blob, filename } = await viewDocument({ source, documentId, password });
+    openDecryptedDocument(blob, filename);
+  }
+
+  async function handleClick() {
+    setErrorMessage(null);
+    setIsOpening(true);
+    try {
+      await openDocument();
+    } catch (error) {
+      if (!isReauthRequired(error)) {
+        setErrorMessage(resolveErrorMessage(error));
+      }
+      setIsModalOpen(true);
+    } finally {
+      setIsOpening(false);
+    }
+  }
+
   async function handlePasswordSubmit(password: string) {
     setIsVerifying(true);
     setErrorMessage(null);
     try {
-      const { blob, filename } = await viewDocument({ source, documentId, password });
-      openDecryptedDocument(blob, filename);
+      await openDocument(password);
       closeModal();
     } catch (error) {
       setErrorMessage(resolveErrorMessage(error));
@@ -87,25 +100,52 @@ export default function SecureDocumentViewButton({
     }
   }
 
+  return {
+    isModalOpen,
+    isVerifying,
+    isOpening,
+    errorMessage,
+    closeModal,
+    handleClick,
+    handlePasswordSubmit,
+  };
+}
+
+/**
+ * Opens an encrypted pilgrim/guide document behind a password re-auth gate
+ * (cards #157, #607). A click first tries to open the document without a
+ * password; the server decides whether the caller's 60-minute window still
+ * covers it (platform passports and visas only). Only when the server answers
+ * `reauth_required` is the password asked, and a correct password then
+ * performs the original open/download.
+ */
+export default function SecureDocumentViewButton({
+  source,
+  documentId,
+  children,
+  className,
+  title,
+}: SecureDocumentViewButtonProps) {
+  const view = useSecureDocumentView(source, documentId);
+
   return (
     <>
       <button
         type="button"
-        onClick={() => {
-          setErrorMessage(null);
-          setIsModalOpen(true);
-        }}
+        onClick={() => void view.handleClick()}
+        disabled={view.isOpening}
+        aria-busy={view.isOpening}
         className={className}
         title={title}
       >
         {children}
       </button>
       <ReauthPasswordModal
-        isOpen={isModalOpen}
-        isVerifying={isVerifying}
-        errorMessage={errorMessage}
-        onSubmit={(password) => void handlePasswordSubmit(password)}
-        onClose={closeModal}
+        isOpen={view.isModalOpen}
+        isVerifying={view.isVerifying}
+        errorMessage={view.errorMessage}
+        onSubmit={(password) => void view.handlePasswordSubmit(password)}
+        onClose={view.closeModal}
       />
     </>
   );
