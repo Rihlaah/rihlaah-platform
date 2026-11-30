@@ -1,5 +1,7 @@
-const GENERIC_SUBMIT_ERROR =
-  'Er is een fout opgetreden bij het aanmaken van de reis. Probeer het opnieuw.';
+import { TRIP_CREATE_FAILED_MESSAGE } from '@/lib/services/trip/trip-refusals';
+
+const GENERIC_SUBMIT_ERROR = TRIP_CREATE_FAILED_MESSAGE;
+const OPAQUE_SERVER_MESSAGES = ['Failed to create trip', 'Internal server error'];
 
 export function resolveSubmitError(message: string): string {
   if (message.includes('duplicate key value violates unique constraint')) {
@@ -8,7 +10,7 @@ export function resolveSubmitError(message: string): string {
   if (message.includes('Database error')) {
     return `Database fout: ${message}`;
   }
-  if (!message || message === 'Failed to create trip') {
+  if (!message || OPAQUE_SERVER_MESSAGES.includes(message)) {
     return GENERIC_SUBMIT_ERROR;
   }
   return message;

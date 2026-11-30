@@ -585,3 +585,77 @@ describe('TC-TRIP-604: trip without a guide', () => {
     expect(calls.some((c) => c.table === 'guides')).toBe(false);
   });
 });
+
+const HTTP_CONFLICT = 409;
+
+describe('card #662: trip name (slug) conflicts', () => {
+  const SETTINGS = {
+    max_group_size: DEFAULT_MAX_GROUP_SIZE,
+    notify_on_schedule_change: true,
+    show_schedule_days_before_departure: 7,
+    send_survey_days_after_trip: 1,
+    auto_deactivate_pilgrims_days_after_trip: 14,
+  };
+  const DUPLICATE_NAME_MESSAGE = 'Er bestaat al een reis met deze naam. Kies een andere naam.';
+
+  async function createWithInsertError(error: Record<string, unknown>) {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: SETTINGS, error: null });
+    responses[TRIPS_INSERT] = () => ({ data: null, error });
+    const { createTrip } = await importService();
+    return createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+  }
+
+  it.each(['trips_slug_key', 'trips_organization_id_slug_key'])(
+    'returns a 409 validation error for a unique violation on %s',
+    async (constraint) => {
+      const result = await createWithInsertError({
+        code: '23505',
+        message: `duplicate key value violates unique constraint "${constraint}"`,
+      });
+
+      expect(result.validationError).toBe(DUPLICATE_NAME_MESSAGE);
+      expect(result.validationStatus).toBe(HTTP_CONFLICT);
+      expect(result.trip).toBeUndefined();
+      expect(calls.filter((c) => c.table === 'trips' && c.op === 'insert')).toHaveLength(1);
+    },
+  );
+
+  it('still throws for an unknown database error', async () => {
+    await expect(
+      createWithInsertError({ code: '42P01', message: 'relation "trips" does not exist' }),
+    ).rejects.toThrow('Database error: relation "trips" does not exist');
+  });
+
+  it('does not treat a unique violation on another constraint as a name conflict', async () => {
+    await expect(
+      createWithInsertError({
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "trips_pkey"',
+      }),
+    ).rejects.toThrow('Database error');
+  });
+
+  it('keeps retrying with a new trip code on a trip_code conflict', async () => {
+    let attempt = 0;
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: SETTINGS, error: null });
+    responses[TRIPS_INSERT] = (call) => {
+      attempt++;
+      return attempt === 1
+        ? { data: null, error: { code: '23505', message: DUPLICATE_TRIP_CODE_ERROR } }
+        : { data: { id: 'trip-1', ...call.payload }, error: null };
+    };
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+
+    expect(result.trip?.id).toBe('trip-1');
+    expect(calls.filter((c) => c.table === 'trips' && c.op === 'insert')).toHaveLength(2);
+  });
+});
