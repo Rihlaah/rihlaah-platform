@@ -6,6 +6,11 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { Check, FileText, Link2, Wallet } from 'lucide-react';
 
+import {
+  formatPaymentDeadline,
+  MAX_DEADLINE_AMOUNT,
+  validateCustomDeadlineAmount,
+} from '@/lib/email/payment-deadline';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
@@ -45,6 +50,7 @@ import {
 } from '@/hooks/queries/useBookings';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { PaymentDeadlineUnit } from '@/lib/email/payment-deadline';
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 
 interface RoomSelectionItem {
@@ -351,7 +357,7 @@ function TripCard({ trip }: TripCardProps) {
           </div>
           <div className="flex items-center gap-2">
             <Image src="/icons/Guide_icon.png" alt="Begeleider" width={40} height={40} />
-            <span>{trip.guide_name ?? 'Geen begeleider'}</span>
+            <span>{trip.guide_name || '-'}</span>
           </div>
         </div>
       </div>
@@ -760,11 +766,11 @@ interface PaymentReminderModalProps {
   isOpen: boolean;
   selectedDeadline: string;
   customDeadlineValue: string;
-  customDeadlineUnit: 'dagen' | 'uur';
+  customDeadlineUnit: PaymentDeadlineUnit;
   isSendingReminder: boolean;
   onDeadlineChange: (value: string) => void;
   onCustomValueChange: (value: string) => void;
-  onCustomUnitChange: (value: 'dagen' | 'uur') => void;
+  onCustomUnitChange: (value: PaymentDeadlineUnit) => void;
   onClose: () => void;
   onSend: () => void;
 }
@@ -784,6 +790,10 @@ function PaymentReminderModal({
   const handleClose = () => {
     onClose();
   };
+  const customDeadlineError =
+    selectedDeadline === 'Anders' && customDeadlineValue
+      ? validateCustomDeadlineAmount(customDeadlineValue, customDeadlineUnit)
+      : null;
 
   return (
     <StandardModal
@@ -825,11 +835,18 @@ function PaymentReminderModal({
               <input
                 type="number"
                 min="1"
+                max={MAX_DEADLINE_AMOUNT[customDeadlineUnit]}
                 value={customDeadlineValue}
                 onChange={(e) => onCustomValueChange(e.target.value)}
                 placeholder="Bijv. 5"
+                aria-invalid={customDeadlineError !== null}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
               />
+              {customDeadlineError && (
+                <p role="alert" className="mt-1 text-sm text-red-600">
+                  {customDeadlineError}
+                </p>
+              )}
             </div>
             <div className="flex-1">
               <label
@@ -841,11 +858,12 @@ function PaymentReminderModal({
               <select
                 id="deadline-unit"
                 value={customDeadlineUnit}
-                onChange={(e) => onCustomUnitChange(e.target.value as 'dagen' | 'uur')}
+                onChange={(e) => onCustomUnitChange(e.target.value as PaymentDeadlineUnit)}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
               >
                 <option value="dagen">Dagen</option>
                 <option value="uur">Uur</option>
+                <option value="weken">Weken</option>
               </select>
             </div>
           </div>
@@ -864,7 +882,9 @@ function PaymentReminderModal({
             onClick={onSend}
             disabled={
               isSendingReminder ||
-              (selectedDeadline === 'Anders' && (!customDeadlineValue || !customDeadlineUnit))
+              (selectedDeadline === 'Anders' &&
+                (!customDeadlineValue ||
+                  validateCustomDeadlineAmount(customDeadlineValue, customDeadlineUnit) !== null))
             }
             className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -1220,7 +1240,7 @@ interface BookingActionsState {
   isPaymentReminderModalOpen: boolean;
   selectedDeadline: string;
   customDeadlineValue: string;
-  customDeadlineUnit: 'dagen' | 'uur';
+  customDeadlineUnit: PaymentDeadlineUnit;
   isSendingReminder: boolean;
   handleResendCompletionEmail: () => Promise<void>;
   handleSendPaymentReminder: () => Promise<void>;
@@ -1228,7 +1248,7 @@ interface BookingActionsState {
   setIsPaymentReminderModalOpen: (v: boolean) => void;
   setSelectedDeadline: (v: string) => void;
   setCustomDeadlineValue: (v: string) => void;
-  setCustomDeadlineUnit: (v: 'dagen' | 'uur') => void;
+  setCustomDeadlineUnit: (v: PaymentDeadlineUnit) => void;
 }
 
 interface UseBookingActionsParams {
@@ -1249,7 +1269,7 @@ function useBookingActions({
   const [isPaymentReminderModalOpen, setIsPaymentReminderModalOpen] = useState(false);
   const [selectedDeadline, setSelectedDeadline] = useState<string>('48 uur');
   const [customDeadlineValue, setCustomDeadlineValue] = useState<string>('');
-  const [customDeadlineUnit, setCustomDeadlineUnit] = useState<'dagen' | 'uur'>('dagen');
+  const [customDeadlineUnit, setCustomDeadlineUnit] = useState<PaymentDeadlineUnit>('dagen');
   const resendEmailMutation = useResendBookingCompletionEmail();
   const reminderMutation = useSendManualPaymentReminder();
 
@@ -1278,7 +1298,7 @@ function useBookingActions({
     try {
       const deadlineString =
         selectedDeadline === 'Anders' && customDeadlineValue && customDeadlineUnit
-          ? `${customDeadlineValue} ${customDeadlineUnit}`
+          ? formatPaymentDeadline(Number(customDeadlineValue), customDeadlineUnit)
           : selectedDeadline;
       const result = await reminderMutation.mutateAsync({ bookingId, deadline: deadlineString });
       if (result.success) {

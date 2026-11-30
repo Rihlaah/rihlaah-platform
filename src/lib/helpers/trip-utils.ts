@@ -82,3 +82,19 @@ export function countNonArchivedTrips(trips: TripDateRange[]): number {
   return trips.filter((trip) => calculateTripStatus(trip.start_date, trip.end_date) !== 'archived')
     .length;
 }
+
+const UNIQUE_VIOLATION_CODE = '23505';
+const TRIP_CODE_CONSTRAINT_NAMES = ['trips_reiscode_key', 'trips_trip_code_key'];
+
+/**
+ * True when an insert error is a unique violation on the trip code. The column
+ * was renamed reiscode -> trip_code but the constraint kept its old name, so
+ * both names are accepted.
+ */
+export function isDuplicateTripCodeError(error: { code?: string; message?: string }): boolean {
+  const message = error.message ?? '';
+  return (
+    error.code === UNIQUE_VIOLATION_CODE &&
+    TRIP_CODE_CONSTRAINT_NAMES.some((name) => message.includes(name))
+  );
+}

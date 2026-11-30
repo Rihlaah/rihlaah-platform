@@ -23,6 +23,12 @@ import {
   tripService,
 } from '@/lib/database';
 import { buildArchivedTripNameUpdate } from '@/lib/helpers/archived-trip-edits';
+import { formatGroupGuideNames } from '@/lib/helpers/group-guides';
+import {
+  PAYMENT_REMINDER_DAYS_ERROR,
+  PAYMENT_REMINDER_DAYS_FIELD,
+  stepPaymentReminderDays,
+} from '@/lib/helpers/payment-reminder-days';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import {
@@ -74,18 +80,22 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
+import PaymentReminderDaysRow from '@/components/organizer/PaymentReminderDaysRow';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
+import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useCreateGroup } from '@/hooks/queries/useGroups';
+import { useGuides } from '@/hooks/queries/useGuides';
 import {
   useActiveAccommodations,
   useActiveAirlines,
@@ -421,6 +431,13 @@ const WINDOW_AFFECTING_TRIP_SETTINGS = new Set([
   'auto_deactivate_pilgrims_days_after_trip',
 ]);
 
+function tripSettingErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === PAYMENT_REMINDER_DAYS_ERROR) {
+    return PAYMENT_REMINDER_DAYS_ERROR;
+  }
+  return 'Er is een fout opgetreden bij het bijwerken van de instelling';
+}
+
 // Fire-and-forget: asks the Edge Function to re-check this trip's pilgrims
 // after a manual change that could move the activation window. Never blocks
 // the UI and never surfaces an error — the nightly cron self-heals anything
@@ -563,6 +580,7 @@ function TripDetailContent() {
   const deleteTrip = useDeleteTrip();
   const refreshGroups = useRefreshGroups(tripId);
   const createGroup = useCreateGroup(tripId);
+  const guidesQuery = useGuides(trip?.organization_id ?? undefined);
 
   // Sub-resource reads (error-UX preserved by branching, not try/catch).
   const roomOccupancyQuery = useRoomOccupancy(tripId);
@@ -598,6 +616,7 @@ function TripDetailContent() {
   const [saving, setSaving] = useState(false);
   const [refreshingGroups, setRefreshingGroups] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
+  const [showCreateGroupModal, setShowCreateGroupModal] = useState(false);
 
   // Accommodation deletion modal state
   const [showDeleteAccommodationModal, setShowDeleteAccommodationModal] = useState(false);
@@ -1893,6 +1912,7 @@ function TripDetailContent() {
       start_date: trip.start_date,
       end_date: trip.end_date,
       city_count: trip.city_count,
+      lead_guide_id: trip.lead_guide_id ?? null,
       accommodations: trip.accommodations.map((acc) => ({
         id: acc.id,
         city: acc.city,
@@ -2375,7 +2395,7 @@ function TripDetailContent() {
     setShowRefreshGroupsModal(true);
   };
 
-  const handleCreateGroup = async () => {
+  const handleCreateGroup = async (guideIds: string[]) => {
     if (!trip) {
       return;
     }
@@ -2394,10 +2414,11 @@ function TripDetailContent() {
         {
           trip_id: trip.id,
           group_name: groupName,
-          guide_id: null,
+          guide_ids: guideIds,
           max_pilgrims: trip.max_group_size || 15,
         },
       ]);
+      setShowCreateGroupModal(false);
     } catch {
       setError('Er is een fout opgetreden bij het aanmaken van de groep');
     } finally {
@@ -2551,8 +2572,8 @@ function TripDetailContent() {
 
       // Refetch the cached trip data
       await refreshTrip();
-    } catch {
-      setError('Er is een fout opgetreden bij het bijwerken van de instelling');
+    } catch (error: unknown) {
+      setError(tripSettingErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -2571,7 +2592,10 @@ function TripDetailContent() {
 
     // Calculate new value
     const currentValue = (trip[field as keyof typeof trip] as number) || 15;
-    const newValue = Math.max(1, Math.min(365, currentValue + delta));
+    const newValue =
+      field === PAYMENT_REMINDER_DAYS_FIELD
+        ? stepPaymentReminderDays(trip.payment_reminder_days_before_departure, delta)
+        : Math.max(1, Math.min(365, currentValue + delta));
 
     // Update trip state immediately for UI responsiveness
     setTrip((prev) =>
@@ -3771,6 +3795,16 @@ function TripDetailContent() {
                   />
                 </div>
               </div>
+              {editingSection === 'trip-basic' && (
+                <div className="mt-4 w-1/4">
+                  <TripLeadGuideField
+                    organizationId={trip.organization_id}
+                    leadGuideId={editData.lead_guide_id}
+                    disabled={tripIsArchived}
+                    onChange={(change) => setEditData({ ...editData, ...change })}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Vlucht Section */}
@@ -4287,7 +4321,7 @@ function TripDetailContent() {
                 {trip?.status !== 'archived' && (
                   <div className="flex items-center space-x-4">
                     <button
-                      onClick={handleCreateGroup}
+                      onClick={() => setShowCreateGroupModal(true)}
                       disabled={creatingGroup}
                       className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -4337,11 +4371,7 @@ function TripDetailContent() {
                       <div>
                         <SectionTitle title={group.group_name} className="mb-2" />
                         <div className="mb-4 space-y-1 text-lg text-gray-600">
-                          <p>
-                            {group.guide
-                              ? `${group.guide.first_name} ${group.guide.last_name}`
-                              : 'Geen begeleider toegewezen'}
-                          </p>
+                          <p>{formatGroupGuideNames(group.guides)}</p>
                           <p>{group.pilgrim_count || 0} pelgrims</p>
                         </div>
                       </div>
@@ -5042,7 +5072,10 @@ function TripDetailContent() {
                     </div>
 
                     {/* Auto deactiveer pelgrims aantal dagen na reis */}
-                    <div className="flex items-center justify-between">
+                    <div
+                      className="flex items-center justify-between pb-4"
+                      style={{ borderBottom: '1px solid #c2c2c2' }}
+                    >
                       <label className="text-lg font-medium text-gray-700">
                         Auto deactiveer pelgrims (dagen na reis)
                       </label>
@@ -5094,6 +5127,15 @@ function TripDetailContent() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Card #608: Betaalherinnering (dagen voor vertrek) */}
+                    <PaymentReminderDaysRow
+                      value={trip.payment_reminder_days_before_departure}
+                      saving={saving}
+                      onChange={(delta) =>
+                        handleTripSettingChange(PAYMENT_REMINDER_DAYS_FIELD, delta)
+                      }
+                    />
                   </div>
                 </div>
               </div>
@@ -6805,6 +6847,15 @@ function TripDetailContent() {
           </>
         )}
       </StandardModal>
+
+      <CreateGroupModal
+        isOpen={showCreateGroupModal}
+        groupName={`Groep ${(trip?.groups ?? []).length + 1}`}
+        guides={guidesQuery.data ?? []}
+        creating={creatingGroup}
+        onClose={() => setShowCreateGroupModal(false)}
+        onCreate={handleCreateGroup}
+      />
 
       {/* Refresh Groups Confirmation Modal */}
       {showRefreshGroupsModal && (

@@ -14,6 +14,8 @@ export const folderStructureConfig = createFolderStructure({
   ignorePatterns: [
     // Next.js app router — naming dictated by framework
     'src/app/**',
+    // The glob above skips dot-folders; /.well-known is a Next.js route too (card #618)
+    'src/app/.well-known/**',
     // Build artifacts & dependencies
     '.next/**',
     'node_modules/**',

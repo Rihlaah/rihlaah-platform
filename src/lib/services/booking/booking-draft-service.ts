@@ -98,7 +98,7 @@ export async function uploadDraft(params: UploadDraftParams): Promise<UploadDraf
   };
 }
 
-function validateUploadInput(params: UploadDraftParams): void {
+export function validateUploadInput(params: UploadDraftParams): void {
   if (!params.token) {
     throw new BookingValidationError('Token is required');
   }
@@ -116,7 +116,7 @@ function assertTokenNotUsed(usedAt: string | null): void {
   }
 }
 
-async function validateTokenAndPilgrimOwnership(input: {
+export async function validateTokenAndPilgrimOwnership(input: {
   token: string;
   bookingPilgrimId: string;
 }): Promise<void> {

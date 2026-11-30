@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email';
+import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import {
   checkPassportEarlyWarning,
   createVisaApplicationAlert,
@@ -299,21 +300,14 @@ async function updateAndGetUserStatus(
   return { userId: userRecord.id, status: updated.status as string };
 }
 
-async function generateAndSendActivation(params: SendActivationParams): Promise<void> {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') ||
-    'https://rihlaah.com';
-
-  const redirectUrl = `${siteUrl}/reset-password`;
-
-  const { data: linkData, error: linkError } = await params.supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email: params.email,
-    options: { redirectTo: redirectUrl },
-  });
-
-  if (linkError || !linkData?.properties?.action_link) {
+// Card #618: an /activeren token link instead of a Supabase recovery link,
+// and no mail for an account that can sign in already.
+async function generateAndSendActivation(
+  params: SendActivationParams,
+  userId: string,
+): Promise<void> {
+  const link = await issueActivationLink(userId);
+  if (link.kind !== 'issued') {
     return;
   }
 
@@ -323,7 +317,7 @@ async function generateAndSendActivation(params: SendActivationParams): Promise<
     to: params.email,
     firstName: params.pilgrim.first_name || 'Beste klant',
     tripName: params.tripName,
-    activationLink: linkData.properties.action_link,
+    activationLink: link.link,
     branding,
     ccOrganization: true,
     organizationId: params.organizationId,
@@ -345,7 +339,7 @@ async function processActivationForPilgrim(params: SendActivationParams): Promis
     return;
   }
 
-  await generateAndSendActivation(params);
+  await generateAndSendActivation(params, result.userId);
 }
 
 // ---------------------------------------------------------------------------

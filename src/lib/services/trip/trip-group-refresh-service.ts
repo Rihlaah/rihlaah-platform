@@ -161,6 +161,25 @@ async function deleteExistingGroups(tripId: string): Promise<void> {
   }
 }
 
+// Group 1 gets the trip's lead guide (card #610: through group_guides); the
+// other groups start without guides and are staffed on the group page.
+async function linkLeadGuideToFirstGroup(
+  groupId: string,
+  groupNumber: number,
+  guideId: string | null,
+): Promise<void> {
+  if (groupNumber !== 1 || !guideId) {
+    return;
+  }
+  const { error } = await getSupabaseAdmin()
+    .from('group_guides')
+    .insert({ group_id: groupId, guide_id: guideId });
+
+  if (error) {
+    throw new Error(`Failed to link lead guide to group: ${error.message}`);
+  }
+}
+
 async function createGroup(params: {
   tripId: string;
   guideId: string | null;
@@ -174,7 +193,6 @@ async function createGroup(params: {
     .insert({
       trip_id: tripId,
       group_name: `Groep ${groupNumber}`,
-      guide_id: groupNumber === 1 ? guideId : null,
       max_pilgrims: maxPilgrims,
     })
     .select()
@@ -183,6 +201,8 @@ async function createGroup(params: {
   if (createError || !newGroup) {
     throw new Error(`Failed to create group: ${createError?.message ?? 'Unknown error'}`);
   }
+
+  await linkLeadGuideToFirstGroup(newGroup.id, groupNumber, guideId);
 
   return {
     id: newGroup.id,
