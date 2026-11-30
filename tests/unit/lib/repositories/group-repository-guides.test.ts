@@ -60,7 +60,9 @@ describe('groupService reads', () => {
 
     const [group] = await groupService.getByTripId(TRIP_ID);
 
-    expect(String(selectMock.mock.calls[0][0])).toContain('guides:guides!group_guides(');
+    expect(String(selectMock.mock.calls[0][0])).toContain(
+      'guides:group_guides(...guides!inner(id, first_name, last_name))',
+    );
     expect(group.guides?.map((guide) => guide.id)).toEqual(['g-1', 'g-2']);
   });
 

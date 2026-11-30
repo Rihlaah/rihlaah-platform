@@ -20,7 +20,7 @@ const DASHBOARD_TRIPS_SELECT = `
   end_date,
   status,
   lead_guide_id,
-  groups(id, guides:guides!group_guides(id, first_name, last_name)),
+  groups(id, guides:group_guides(...guides!inner(id, first_name, last_name))),
   trip_pilgrims(count),
   trip_accommodations(id, city, check_in_date, check_out_date)
 `;

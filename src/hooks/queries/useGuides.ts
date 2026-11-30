@@ -79,12 +79,14 @@ const GUIDES_WITH_GROUPS_SELECT = `
   mobile,
   profile_photo_url,
   group_id,
-  groups:groups!group_guides(
-    group_name,
-    trip_id,
-    trip:trips(
-      trip_name,
-      status
+  groups:group_guides(
+    ...groups!inner(
+      group_name,
+      trip_id,
+      trip:trips(
+        trip_name,
+        status
+      )
     )
   )
 `;

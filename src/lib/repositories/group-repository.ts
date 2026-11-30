@@ -207,7 +207,7 @@ function selectClient(useAdmin: boolean) {
 
 // Card #610: a group has zero or more guides, embedded many-to-many through
 // the group_guides join table.
-const GROUP_GUIDES_EMBED = 'guides:guides!group_guides(id, first_name, last_name)';
+const GROUP_GUIDES_EMBED = 'guides:group_guides(...guides!inner(id, first_name, last_name))';
 
 const GROUP_PILGRIM_DETAIL_QUERY = `
   *,

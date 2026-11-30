@@ -707,10 +707,12 @@ async function findGroupForPilgrim(
       group:groups(
         id,
         group_name,
-        guides:guides!group_guides(
-          id,
-          first_name,
-          last_name
+        guides:group_guides(
+          ...guides!inner(
+            id,
+            first_name,
+            last_name
+          )
         )
       )
     `,
