@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createTrip } from '@/lib/services/trip/trip-create-service';
+import { TRIP_CREATE_FAILED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { createTripSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -35,7 +36,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (result.validationError) {
-      return NextResponse.json({ error: result.validationError }, { status: 400 });
+      return NextResponse.json(
+        { error: result.validationError },
+        { status: result.validationStatus ?? 400 },
+      );
     }
 
     return NextResponse.json({ trip: result.trip }, { status: 201 });
@@ -46,6 +50,6 @@ export async function POST(req: NextRequest) {
       title: 'Unhandled error creating a trip',
       organizationId,
     });
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'trips' });
+    return apiError(TRIP_CREATE_FAILED_MESSAGE, 500, { error: error, context: 'trips' });
   }
 }

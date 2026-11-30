@@ -51,6 +51,7 @@ describe('BookingExtrasEditor', () => {
     mutateAsync.mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderEditor('2999-01-01');
+    await user.click(screen.getByRole('button', { name: 'Bewerken' }));
 
     await user.click(screen.getByRole('button', { name: 'Minder: Diner voor Aisha Jansen' }));
     expect(screen.getByTestId('extra-remaining-dinner')).toHaveTextContent('Nog toe te wijzen: 1');
@@ -71,10 +72,35 @@ describe('BookingExtrasEditor', () => {
     expect(await screen.findByText(/opgeslagen/)).toBeInTheDocument();
   });
 
+  it('opens in a read-only summary without steppers', () => {
+    renderEditor('2999-01-01');
+
+    expect(screen.getByRole('columnheader', { name: 'Extra' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Aantal' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Pelgrim' })).toBeInTheDocument();
+    const dataRow = screen.getByRole('cell', { name: 'Aisha Jansen (×2)' }).closest('tr');
+    expect(dataRow).toHaveTextContent('Diner');
+    expect(dataRow).toHaveTextContent('2');
+    expect(screen.queryByRole('button', { name: /Meer:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Opslaan' })).toBeNull();
+  });
+
+  it('discards changes on Annuleren and returns to the summary', async () => {
+    const user = userEvent.setup();
+    renderEditor('2999-01-01');
+    await user.click(screen.getByRole('button', { name: 'Bewerken' }));
+    await user.click(screen.getByRole('button', { name: 'Minder: Diner voor Aisha Jansen' }));
+    await user.click(screen.getByRole('button', { name: 'Annuleren' }));
+
+    expect(screen.queryByRole('button', { name: /Meer:/ })).toBeNull();
+    expect(screen.getByRole('cell', { name: 'Aisha Jansen (×2)' })).toBeInTheDocument();
+  });
+
   it('shows the Dutch message when the backend rejects the save', async () => {
     mutateAsync.mockRejectedValue(new Error('QUANTITY_SUM_MISMATCH'));
     const user = userEvent.setup();
     renderEditor('2999-01-01');
+    await user.click(screen.getByRole('button', { name: 'Bewerken' }));
 
     await user.click(screen.getByRole('button', { name: 'Minder: Diner voor Aisha Jansen' }));
     await user.click(screen.getByRole('button', { name: 'Meer: Diner voor Bilal Jansen' }));
@@ -89,6 +115,7 @@ describe('BookingExtrasEditor', () => {
     expect(screen.getByText(EXTRAS_LOCKED_NOTICE)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Opslaan' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Meer:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bewerken' })).toBeNull();
   });
 
   it('is read-only for a cancelled booking', () => {

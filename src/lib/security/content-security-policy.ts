@@ -130,7 +130,10 @@ function styleSources(nonce: string): string {
   // The dev overlay and Turbopack's HMR inject unnonced <style> elements, so
   // development keeps a bare 'unsafe-inline'. Adding a nonce or hash there
   // would make browsers ignore it and leave the overlay unstyled.
-  if (isDev) {
+  // The Vercel toolbar (feedback.js) does the same on preview deployments, one
+  // un-nonced <style> per injection. Style elements cannot execute script, and
+  // production never takes this branch, so it keeps nonce + hashes.
+  if (isDev || isVercelPreview) {
     return `style-src 'self' 'unsafe-inline'${vercelToolbarHost}`;
   }
   return `style-src 'self' 'nonce-${nonce}' ${SONNER_STYLE_HASHES}${vercelToolbarHost}`;
