@@ -37,7 +37,9 @@ import {
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
+import DocumentDownloadIcon from '@/components/documents/DocumentDownloadIcon';
 import DocumentUploadForm from '@/components/documents/DocumentUploadForm';
+import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -1630,6 +1632,14 @@ function DocumentRow({
               />
             </svg>
           </SecureDocumentViewButton>
+          <SecureDocumentDownloadButton
+            source="pilgrim_documents"
+            documentId={doc.id}
+            className="text-yellow-400 transition-colors hover:text-yellow-500"
+            title="Document downloaden"
+          >
+            <DocumentDownloadIcon />
+          </SecureDocumentDownloadButton>
           <div className="relative">
             <input
               type="file"
