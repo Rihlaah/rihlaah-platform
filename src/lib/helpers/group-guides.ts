@@ -7,6 +7,13 @@ import type { GroupGuide } from '@/lib/types';
  */
 export const GROUP_GUIDES_EMBED = 'group_guides(guide:guides(id, first_name, last_name))';
 
+/**
+ * The lead guide of a trip. Keep the FK hint: without it PostgREST finds more than one path from
+ * trips to guides and answers 300 (PGRST201).
+ */
+export const LEAD_GUIDE_EMBED =
+  'lead_guide:guides!trips_lead_guide_id_fkey(id, first_name, last_name)';
+
 /** One row of GROUP_GUIDES_EMBED; the guide is null when RLS hides it. */
 export interface GroupGuideLink {
   guide: GroupGuide | null;
@@ -60,11 +67,14 @@ export function toGroupsWithGuides(
 }
 
 /**
- * The trips list "Begeleiders" cell: every distinct guide linked to any group of the trip
- * (not the lead guide). One guide shows the full name, several show first names to save
- * space. Null when no group has a guide.
+ * The trips list "Begeleiders" cell: every distinct guide linked to any group of the trip, or
+ * the lead guide when no group has one. One guide shows the full name, several show first names
+ * to save space. Null when the trip has neither.
  */
-export function formatTripGuideNames(groups: GroupWithGuides[] | null | undefined): string | null {
+export function formatTripGuideNames(
+  groups: GroupWithGuides[] | null | undefined,
+  leadGuide?: GroupGuide | null,
+): string | null {
   const guidesById = new Map<string, GroupGuide>();
   for (const group of groups ?? []) {
     for (const guide of group.guides ?? []) {
@@ -73,7 +83,7 @@ export function formatTripGuideNames(groups: GroupWithGuides[] | null | undefine
   }
   const guides = [...guidesById.values()];
   if (guides.length === 0) {
-    return null;
+    return leadGuide ? formatGuideName(leadGuide) : null;
   }
   if (guides.length === 1) {
     return formatGuideName(guides[0]);
