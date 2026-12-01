@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import ReauthPasswordModal from '@/components/modals/ReauthPasswordModal';
+import ReauthDialog from '@/components/modals/ReauthDialog';
 
-function renderModal(overrides: Partial<React.ComponentProps<typeof ReauthPasswordModal>> = {}) {
+function renderModal(overrides: Partial<React.ComponentProps<typeof ReauthDialog>> = {}) {
   const props = {
     isOpen: true,
     isVerifying: false,
@@ -13,10 +13,10 @@ function renderModal(overrides: Partial<React.ComponentProps<typeof ReauthPasswo
     onClose: vi.fn(),
     ...overrides,
   };
-  return { props, ...render(<ReauthPasswordModal {...props} />) };
+  return { props, ...render(<ReauthDialog {...props} />) };
 }
 
-describe('ReauthPasswordModal', () => {
+describe('ReauthDialog', () => {
   it('asks the user to confirm their identity when open', () => {
     renderModal();
     expect(screen.getByText('Bevestig je identiteit')).toBeInTheDocument();
@@ -69,8 +69,8 @@ describe('ReauthPasswordModal', () => {
     const { rerender, props } = renderModal();
     await userEvent.type(screen.getByLabelText('Wachtwoord'), 'hunter2');
 
-    rerender(<ReauthPasswordModal {...props} isOpen={false} />);
-    rerender(<ReauthPasswordModal {...props} isOpen />);
+    rerender(<ReauthDialog {...props} isOpen={false} />);
+    rerender(<ReauthDialog {...props} isOpen />);
 
     expect(screen.getByLabelText('Wachtwoord')).toHaveValue('');
   });
@@ -80,5 +80,18 @@ describe('ReauthPasswordModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuleren' }));
     expect(props.onClose).toHaveBeenCalled();
     expect(props.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('asks for the own password before a login e-mail change, without the document notice', async () => {
+    const { props } = renderModal({ action: 'change-email' });
+    expect(
+      screen.getByText('Voer je eigen wachtwoord in om het inlog-e-mailadres te wijzigen.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.'),
+    ).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Wachtwoord'), 'hunter2');
+    await userEvent.click(screen.getByRole('button', { name: 'E-mailadres wijzigen' }));
+    expect(props.onSubmit).toHaveBeenCalledWith('hunter2');
   });
 });

@@ -6,22 +6,36 @@ import { TriangleAlert } from 'lucide-react';
 
 import StandardModal from './StandardModal';
 
-const WINDOW_NOTICE = 'Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.';
+const DOCUMENT_WINDOW_NOTICE = 'Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.';
 
-export type ReauthAction = 'view' | 'download';
+export type ReauthAction = 'view' | 'download' | 'change-email';
 
-const ACTION_COPY: Record<ReauthAction, { instruction: string; submitLabel: string }> = {
+interface ReauthCopy {
+  instruction: string;
+  submitLabel: string;
+  notice?: string;
+}
+
+const ACTION_COPY: Record<ReauthAction, ReauthCopy> = {
   view: {
     instruction: 'Voer je wachtwoord in om dit document te bekijken.',
     submitLabel: 'Bekijken',
+    notice: DOCUMENT_WINDOW_NOTICE,
   },
   download: {
     instruction: 'Voer je wachtwoord in om dit document te downloaden.',
     submitLabel: 'Downloaden',
+    notice: DOCUMENT_WINDOW_NOTICE,
+  },
+  'change-email': {
+    instruction: 'Voer je eigen wachtwoord in om het inlog-e-mailadres te wijzigen.',
+    submitLabel: 'E-mailadres wijzigen',
+    notice:
+      'Na de wijziging wordt deze persoon overal uitgelogd en krijgen beide adressen een melding.',
   },
 };
 
-interface ReauthPasswordModalProps {
+interface ReauthDialogProps {
   action?: ReauthAction;
   isOpen: boolean;
   isVerifying: boolean;
@@ -134,7 +148,7 @@ function ReauthPasswordForm({
       }}
     >
       <p className="mb-2 text-center text-gray-700">{ACTION_COPY[action].instruction}</p>
-      <p className="mb-6 text-center text-sm text-gray-600">{WINDOW_NOTICE}</p>
+      <p className="mb-6 text-center text-sm text-gray-600">{ACTION_COPY[action].notice}</p>
 
       {errorMessage && <ReauthErrorNotice message={errorMessage} />}
 
@@ -155,19 +169,20 @@ function ReauthPasswordForm({
 }
 
 /**
- * Re-authentication gate shown before an encrypted document is opened
- * (card #157), and since card #607 only when the server-side 60-minute
- * window does not cover the document. The password is handed to the caller once and is never
- * stored, cached or logged.
+ * Asks the actor's own password for a sensitive action and hands it to the
+ * caller once; it is never stored, cached or logged. Used before an encrypted
+ * document is opened (cards #157, #607: only when the server-side 60-minute
+ * window does not cover it) and before an organizer changes someone's login
+ * e-mail address (card #587), where the password travels in the same request.
  */
-export default function ReauthPasswordModal({
+export default function ReauthDialog({
   action = 'view',
   isOpen,
   isVerifying,
   errorMessage,
   onSubmit,
   onClose,
-}: ReauthPasswordModalProps) {
+}: ReauthDialogProps) {
   return (
     <StandardModal
       isOpen={isOpen}
