@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers -- boundaries and scores are the test data */
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { parseServerProblems, passwordStrengthLabel } from '@/lib/auth-policy/password-messages';

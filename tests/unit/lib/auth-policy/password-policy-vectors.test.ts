@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers -- boundaries and scores are the test data */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

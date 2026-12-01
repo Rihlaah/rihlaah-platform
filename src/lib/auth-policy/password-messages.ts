@@ -46,18 +46,12 @@ export function passwordRequirementLabel(problem: PasswordProblem): string {
   return REQUIREMENT_LABELS[problem];
 }
 
+const STRENGTH_LABELS = ['Zwak', 'Zwak', 'Matig', 'Goed', 'Sterk'];
+
 /** A short word for the strength meter, for a zxcvbn score of 0 to 4. */
 export function passwordStrengthLabel(score: number): string {
-  if (score <= 1) {
-    return 'Zwak';
-  }
-  if (score === 2) {
-    return 'Matig';
-  }
-  if (score === 3) {
-    return 'Goed';
-  }
-  return 'Sterk';
+  const index = Math.min(Math.max(score, 0), STRENGTH_LABELS.length - 1);
+  return STRENGTH_LABELS[index];
 }
 
 const KNOWN_PROBLEMS = new Set<string>(Object.keys(PROBLEM_MESSAGES));
