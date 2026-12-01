@@ -21,6 +21,12 @@ import {
 } from '@/lib/auth/session-guard';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import {
+  type CrossSiteRequestFacts,
+  decideCrossSiteRequest,
+  hasSessionCookie,
+  requestHostOf,
+} from '@/lib/security/cross-site-request';
+import {
   BOOKING_ORG_SLUG_HEADER,
   bookingOrgSlugFromPath,
 } from '@/lib/services/booking/booking-org-slug-header';
@@ -136,6 +142,29 @@ function handleBookingHost(request: NextRequest, host: string) {
     return emptyNotFound();
   }
   return NextResponse.next();
+}
+
+function crossSiteFactsOf(request: NextRequest): CrossSiteRequestFacts {
+  const { headers } = request;
+  return {
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    origin: headers.get('origin'),
+    secFetchSite: headers.get('sec-fetch-site'),
+    requestHost: requestHostOf(headers.get('x-forwarded-host'), headers.get('host')),
+    hasSessionCookie: hasSessionCookie(request.cookies.getAll().map((cookie) => cookie.name)),
+  };
+}
+
+// Card #587 (M3): a state-changing API call that rides on the session cookie
+// must come from this host. Answered before the session is even read.
+function refuseCrossSiteRequest(request: NextRequest): NextResponse | null {
+  const decision = decideCrossSiteRequest(crossSiteFactsOf(request));
+  if (decision.allowed) {
+    return null;
+  }
+  const body = { code: decision.code, error: 'Dit verzoek is geweigerd.' };
+  return NextResponse.json(body, { status: 403 });
 }
 
 function createLoginRedirect(request: NextRequest, params?: Record<string, string>) {
@@ -443,6 +472,11 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
 
   if (isInternalRoute(request.nextUrl.pathname)) {
     return NextResponse.next();
+  }
+
+  const crossSiteRefusal = refuseCrossSiteRequest(request);
+  if (crossSiteRefusal) {
+    return crossSiteRefusal;
   }
 
   const responseRef = { current: NextResponse.next({ request: { headers: request.headers } }) };
