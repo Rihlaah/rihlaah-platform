@@ -6,14 +6,8 @@ import {
   useEmailChangeLink,
 } from '@/hooks/useEmailChangeLink';
 
-import {
-  AuthLinkShell,
-  FormErrorBanner,
-  LinkNotice,
-  LinkPageLink,
-  LoadingNotice,
-  PrimaryButton,
-} from './AuthLinkShell';
+import { FormErrorBanner, PrimaryButton } from './AuthFormParts';
+import { AuthLinkShell, LinkNotice, LinkPageLink, LoadingNotice } from './AuthLinkShell';
 
 interface ModeCopy {
   title: string;

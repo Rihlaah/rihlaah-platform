@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { FormErrorBanner, PrimaryButton } from '@/components/auth/AuthLinkShell';
+import { FormErrorBanner, PrimaryButton } from '@/components/auth/AuthFormParts';
 import NewPasswordFields, { type NewPasswordValue } from '@/components/forms/NewPasswordFields';
 
 import type { ResetPasswordFlow } from './useResetPasswordFlow';
