@@ -1,4 +1,3 @@
-import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -8,9 +7,18 @@ import {
   assertRoomsBookable,
   assertTripBookable,
   type BookabilityContext,
-  fetchBookabilityContext,
+  buildBookabilityContext,
+  fetchOrganizationProcessor,
 } from './creation/bookability-guard';
 import { refusalFromRpcMessage } from './creation/booking-rpc-refusals';
+import {
+  type BookingSettings,
+  depositFromSettings,
+  type DepositSettings,
+  fetchBookingSettings,
+  personTypesFromSettings,
+  rawExtrasConfigFromSettings,
+} from './creation/booking-settings';
 import { assertPaymentMethodOffered } from './creation/payment-method-guard';
 import {
   assertExpectedTotal,
@@ -92,33 +100,47 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
   return buildCreateResult(booking);
 }
 
-interface DepositSettings {
-  enabled: boolean;
-  percentage: number;
-}
-
 interface BookingContext {
   tripCode: string;
   personTypes: PersonTypeConfig[];
   deposit: DepositSettings;
+  extrasConfig: Map<string, ExtraConfig>;
   bookability: BookabilityContext;
 }
 
+// Load-gate PR 8 (P3.2): the trip is verified against the organization first;
+// only then are its settings read, once per request (one organization row,
+// one trip row) and passed down.
 async function loadBookingContext(params: CreateBookingParams): Promise<BookingContext> {
-  const tripCode = await fetchTripCode({
+  const trip = await fetchVerifiedTrip({
     tripId: params.trip_id,
     organizationId: params.organization_id,
   });
-  const [personTypes, deposit, bookability] = await Promise.all([
-    fetchPersonTypesForTrip(getSupabaseAdmin(), params.organization_id, params.trip_id),
-    fetchDepositSettings(params.organization_id, params.trip_id),
-    fetchBookabilityContext({ organizationId: params.organization_id, tripId: params.trip_id }),
+  const [settings, organization] = await Promise.all([
+    fetchBookingSettings({ organizationId: params.organization_id, tripId: params.trip_id }),
+    fetchOrganizationProcessor(params.organization_id),
   ]);
-  return { tripCode, personTypes, deposit, bookability };
+  return {
+    tripCode: trip.trip_code || '',
+    ...contextFromSettings(settings),
+    bookability: buildBookabilityContext({
+      settings,
+      startDate: trip.start_date ?? null,
+      organization,
+    }),
+  };
+}
+
+function contextFromSettings(settings: BookingSettings) {
+  return {
+    personTypes: personTypesFromSettings(settings),
+    deposit: depositFromSettings(settings),
+    extrasConfig: buildExtrasConfigMap(rawExtrasConfigFromSettings(settings)),
+  };
 }
 
 async function enrichAndValidateSelections(params: CreateBookingParams, context: BookingContext) {
-  const { enrichedRooms, enrichedExtras } = await enrichSelections(params);
+  const { enrichedRooms, enrichedExtras } = await enrichSelections(params, context.extrasConfig);
   validateEnrichedData({ rooms: enrichedRooms, extras: enrichedExtras });
   validateBookedPlaces({
     travelers: params.travelers,
@@ -151,42 +173,11 @@ async function priceDiscountAndCheckTotal(
   return discount;
 }
 
-// Same precedence the booking page uses client-side: the trip override wins
-// over the organization default, and no configuration means no deposit.
-async function fetchDepositSettings(
-  organizationId: string,
-  tripId: string,
-): Promise<DepositSettings> {
-  const supabase = getSupabaseAdmin();
-  const [organizationSettings, tripSettings] = await Promise.all([
-    supabase
-      .from('organization_booking_settings')
-      .select('deposit_enabled_default, deposit_percentage_default')
-      .eq('organization_id', organizationId)
-      .maybeSingle(),
-    supabase
-      .from('trip_booking_settings')
-      .select('deposit_enabled, deposit_percentage')
-      .eq('trip_id', tripId)
-      .maybeSingle(),
-  ]);
-  return {
-    enabled:
-      tripSettings.data?.deposit_enabled ??
-      organizationSettings.data?.deposit_enabled_default ??
-      false,
-    percentage:
-      tripSettings.data?.deposit_percentage ??
-      organizationSettings.data?.deposit_percentage_default ??
-      0,
-  };
-}
-
-async function enrichSelections(params: CreateBookingParams) {
-  const [roomTypeCountsMap, extrasConfigMap] = await Promise.all([
-    fetchRoomTypeCounts(params.room_selection),
-    fetchExtrasConfig({ organizationId: params.organization_id, tripId: params.trip_id }),
-  ]);
+async function enrichSelections(
+  params: CreateBookingParams,
+  extrasConfigMap: Map<string, ExtraConfig>,
+) {
+  const roomTypeCountsMap = await fetchRoomTypeCounts(params.room_selection);
   assertRoomsBookable(roomTypeCountsMap.values());
   return {
     enrichedRooms: enrichRoomSelection({
@@ -200,11 +191,20 @@ async function enrichSelections(params: CreateBookingParams) {
   };
 }
 
-async function fetchTripCode(input: { tripId: string; organizationId: string }): Promise<string> {
+interface VerifiedTrip {
+  trip_code: string | null;
+  start_date: string | null;
+}
+
+// The trip code and the start date in one read, scoped to the organization.
+async function fetchVerifiedTrip(input: {
+  tripId: string;
+  organizationId: string;
+}): Promise<VerifiedTrip> {
   const supabase = getSupabaseAdmin();
   const { data: trip, error } = await supabase
     .from('trips')
-    .select('trip_code')
+    .select('trip_code, start_date')
     .eq('id', input.tripId)
     .eq('organization_id', input.organizationId)
     .single();
@@ -213,7 +213,7 @@ async function fetchTripCode(input: { tripId: string; organizationId: string }):
     console.warn('[booking/create] trip not found for organization', input);
     throw new BookingRefusalError('TRIP_NOT_BOOKABLE');
   }
-  return trip.trip_code || '';
+  return trip as VerifiedTrip;
 }
 
 function transformMainBooker(input: CreateBookingParams['main_booker']): TransformedMainBooker {
@@ -348,53 +348,6 @@ function buildRoomTypeCountsMap(data: RoomTypeCount[]): Map<string, RoomTypeCoun
     map.set(item.id, item);
   }
   return map;
-}
-
-async function fetchExtrasConfig(input: {
-  organizationId: string;
-  tripId: string;
-}): Promise<Map<string, ExtraConfig>> {
-  const supabase = getSupabaseAdmin();
-
-  const tripOverride = await fetchTripExtrasOverride(supabase, input.tripId);
-  if (tripOverride) {
-    return buildExtrasConfigMap(tripOverride);
-  }
-
-  const orgConfig = await fetchOrgExtrasConfig(supabase, input.organizationId);
-  return buildExtrasConfigMap(orgConfig);
-}
-
-async function fetchTripExtrasOverride(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  tripId: string,
-): Promise<unknown[] | null> {
-  const { data } = await supabase
-    .from('trip_booking_settings')
-    .select('extras_config_override')
-    .eq('trip_id', tripId)
-    .single();
-
-  if (!data?.extras_config_override) {
-    return null;
-  }
-  return Array.isArray(data.extras_config_override) ? data.extras_config_override : null;
-}
-
-async function fetchOrgExtrasConfig(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  organizationId: string,
-): Promise<unknown[]> {
-  const { data } = await supabase
-    .from('organization_booking_settings')
-    .select('extras_config')
-    .eq('organization_id', organizationId)
-    .single();
-
-  if (!data?.extras_config) {
-    return [];
-  }
-  return Array.isArray(data.extras_config) ? data.extras_config : [];
 }
 
 interface RawExtraConfig {
