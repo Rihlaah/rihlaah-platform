@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
+import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import { supabase } from '@/lib/supabase/client';
 import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
@@ -24,6 +25,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import ReauthDialog from '@/components/modals/ReauthDialog';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -40,6 +42,7 @@ import {
   useUploadGuideDocument,
 } from '@/hooks/queries/useGuides';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLoginEmailChange } from '@/hooks/useLoginEmailChange';
 
 import type { DocumentUploadInput } from '@/components/documents/DocumentUploadForm';
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
@@ -1455,6 +1458,19 @@ function resolveGuide(params: {
   return params.organizationId ? buildNewGuideStub(params.organizationId) : null;
 }
 
+// Card #587: the backend owns the e-mail address of a guide with a login, so
+// the browser never writes it for such a row (a database trigger refuses it).
+function withoutLoginEmail(
+  guide: GuideWithAuthUserId,
+  data: Partial<GuideFormData>,
+): Partial<GuideFormData> {
+  if (!guide.auth_user_id) {
+    return data;
+  }
+  const { email: _email, ...rest } = data;
+  return rest;
+}
+
 function isSaving(updatePending: boolean, statusPending: boolean): boolean {
   return updatePending || statusPending;
 }
@@ -1645,6 +1661,7 @@ export default function GuideProfilePage() {
     guideUser,
   );
 
+  const loginEmailChange = useLoginEmailChange();
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -1696,29 +1713,35 @@ export default function GuideProfilePage() {
     setEditingSection(section);
   };
 
-  const handleSaveSection = async (_section: string) => {
-    if (!guide) {
-      return;
-    }
-
+  const saveGuide = async (guideId: string, dataToSave: Partial<GuideFormData>) => {
     try {
       setActionError(null);
-
-      const dataToSave: Partial<GuideFormData> = {
-        ...formData,
-        profile_photo_url: guide.profile_photo_url || formData.profile_photo_url || undefined,
-        gender: (formData.gender as 'male' | 'female' | 'other' | undefined) || undefined,
-      };
-
-      const updatedGuide = await updateGuideMutation.mutateAsync({
-        guideId: guide.id,
-        formData: dataToSave,
-      });
+      const updatedGuide = await updateGuideMutation.mutateAsync({ guideId, formData: dataToSave });
       setEditingSection(null);
       updateFormDataFromGuide(updatedGuide);
     } catch {
       setActionError('Er is een fout opgetreden bij het opslaan van de begeleider');
     }
+  };
+
+  const handleSaveSection = async (_section: string) => {
+    if (!guide) {
+      return;
+    }
+    const dataToSave: Partial<GuideFormData> = {
+      ...formData,
+      profile_photo_url: guide.profile_photo_url || formData.profile_photo_url || undefined,
+      gender: (formData.gender as 'male' | 'female' | 'other' | undefined) || undefined,
+    };
+    const rowData = withoutLoginEmail(guide as GuideWithAuthUserId, dataToSave);
+    if (needsLoginEmailChange(guide as GuideWithAuthUserId, dataToSave.email)) {
+      loginEmailChange.request(
+        { table: 'guides', id: guide.id, newEmail: dataToSave.email as string },
+        () => saveGuide(guide.id, rowData),
+      );
+      return;
+    }
+    await saveGuide(guide.id, rowData);
   };
 
   const handleDeleteGuide = async () => {
@@ -2103,6 +2126,8 @@ export default function GuideProfilePage() {
           cancelButtonText="Annuleren"
           isLoading={deleting}
         />
+
+        <ReauthDialog {...loginEmailChange.dialogProps} />
       </PageContainer>
     </div>
   );
