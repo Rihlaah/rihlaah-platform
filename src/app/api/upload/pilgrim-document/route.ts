@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 
+import {
+  DOCUMENT_TYPE_REQUIRED_MESSAGE,
+  isDocumentTypeMissing,
+} from '@/lib/documents/document-type-required';
 import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
@@ -61,6 +65,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Pelgrim niet gevonden' }, { status: 404 });
     }
     await assertOrgMembership(organizationId);
+
+    if (isDocumentTypeMissing(documentType)) {
+      return NextResponse.json({ error: DOCUMENT_TYPE_REQUIRED_MESSAGE }, { status: 400 });
+    }
 
     const { result, document } = await uploadPilgrimDocument({
       pilgrimId,
