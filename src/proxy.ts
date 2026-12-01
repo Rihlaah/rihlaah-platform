@@ -48,6 +48,9 @@ const PUBLIC_PATHS = [
   // Card #618: the activation page and the app-link files (iOS/Android fetch
   // them without a session; a redirect to /login breaks the association).
   '/activeren',
+  // Card #587: the mailed e-mail change links (confirm, and undo).
+  '/e-mail-bevestigen',
+  '/e-mail-herstellen',
   '/.well-known',
 ];
 
