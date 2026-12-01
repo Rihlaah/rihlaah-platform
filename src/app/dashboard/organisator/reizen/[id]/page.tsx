@@ -29,6 +29,7 @@ import {
   PAYMENT_REMINDER_DAYS_FIELD,
   stepPaymentReminderDays,
 } from '@/lib/helpers/payment-reminder-days';
+import { hasRole } from '@/lib/helpers/role-utils';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import {
@@ -81,6 +82,8 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
+import ExportsCard from '@/components/organizer/exports/ExportsCard';
+import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
@@ -5139,6 +5142,17 @@ function TripDetailContent() {
                   </div>
                 </div>
               </div>
+
+              {/* Exports (card #624): organizer only */}
+              {hasRole(user?.role, 'organizer') && (
+                <ExportsCard
+                  rows={buildExportRows({
+                    tripId,
+                    flights: trip?.flights ?? [],
+                    pilgrimCount: trip?.pilgrims?.length ?? 0,
+                  })}
+                />
+              )}
             </div>
           </div>
         )}
