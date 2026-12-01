@@ -7,7 +7,6 @@ import {
   resendActivationByToken,
   validateActivationToken,
 } from '@/lib/activation/activation-api';
-import { validateActivationPassword } from '@/lib/activation/activation-messages';
 import {
   type ActivationPageState,
   type ActivationTransition,
@@ -15,13 +14,18 @@ import {
   stateFromValidation,
   transitionAfterActivation,
   transitionAfterResend,
+  weakPasswordProblems,
 } from '@/lib/activation/activation-page-state';
+
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 export interface ActivationFlow {
   state: ActivationPageState;
   error: string | null;
   busy: boolean;
-  submitPassword: (password: string, confirmation: string) => Promise<void>;
+  /** From a `weak_password` answer: the named problems, `[]` when none were named. */
+  weakProblems: PasswordProblem[] | null;
+  submitPassword: (password: string) => Promise<void>;
   requestNewLink: () => Promise<void>;
 }
 
@@ -57,6 +61,7 @@ export function useActivationFlow(): ActivationFlow {
   const { state, setState } = useInitialValidation(tokenRef);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [weakProblems, setWeakProblems] = useState<PasswordProblem[] | null>(null);
 
   const run = useCallback(
     async (action: (token: string) => Promise<ActivationTransition>) => {
@@ -78,16 +83,12 @@ export function useActivationFlow(): ActivationFlow {
   );
 
   const submitPassword = useCallback(
-    async (password: string, confirmation: string) => {
-      const inputError = validateActivationPassword(password, confirmation);
-      if (inputError) {
-        setError(inputError);
-        return;
-      }
-      await run(async (token) =>
-        transitionAfterActivation(state, await activateAccount(token, password)),
-      );
-    },
+    (password: string) =>
+      run(async (token) => {
+        const result = await activateAccount(token, password);
+        setWeakProblems(weakPasswordProblems(result));
+        return transitionAfterActivation(state, result);
+      }),
     [run, state],
   );
 
@@ -96,5 +97,5 @@ export function useActivationFlow(): ActivationFlow {
     [run, state],
   );
 
-  return { state, error, busy, submitPassword, requestNewLink };
+  return { state, error, busy, weakProblems, submitPassword, requestNewLink };
 }
