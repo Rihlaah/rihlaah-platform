@@ -6,7 +6,6 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import { supabase } from '@/lib/supabase/client';
-import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
@@ -26,6 +25,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import ReauthDialog from '@/components/modals/ReauthDialog';
+import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -43,6 +43,7 @@ import {
 } from '@/hooks/queries/useGuides';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useLoginEmailChange } from '@/hooks/useLoginEmailChange';
+import { useStaffPasswordReset } from '@/hooks/useStaffPasswordReset';
 
 import type { DocumentUploadInput } from '@/components/documents/DocumentUploadForm';
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
@@ -1662,6 +1663,7 @@ export default function GuideProfilePage() {
   );
 
   const loginEmailChange = useLoginEmailChange();
+  const passwordReset = useStaffPasswordReset(guide ? { table: 'guides', id: guide.id } : null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -1761,35 +1763,6 @@ export default function GuideProfilePage() {
       setActionError(message);
     } finally {
       setDeleteConfirmation(null);
-    }
-  };
-
-  const handleResetPassword = async () => {
-    if (!guide || !guide.email) {
-      return;
-    }
-
-    if (
-      !confirm(
-        `Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${guide.first_name} ${guide.last_name}?`,
-      )
-    ) {
-      return;
-    }
-
-    try {
-      const { error: supabaseError } = await supabase.functions.invoke('forgot-password', {
-        body: { email: guide.email, platform: 'web' },
-        region: SUPABASE_FUNCTION_INVOKE_REGION,
-      });
-
-      if (supabaseError) {
-        throw supabaseError;
-      }
-
-      alert(`Er is een herstelmail verzonden naar ${guide.email}.`);
-    } catch {
-      alert('Er is iets misgegaan bij het versturen van de mail.');
     }
   };
 
@@ -2100,7 +2073,7 @@ export default function GuideProfilePage() {
           guide={guide}
           guideUser={guideUser}
           saving={saving}
-          onResetPassword={handleResetPassword}
+          onResetPassword={passwordReset.open}
           onToggleStatus={handleToggleStatus}
           onDeleteConfirm={(guideIdToDelete) => setDeleteConfirmation(guideIdToDelete)}
         />
@@ -2128,6 +2101,10 @@ export default function GuideProfilePage() {
         />
 
         <ReauthDialog {...loginEmailChange.dialogProps} />
+        <StaffPasswordResetModal
+          reset={passwordReset}
+          personLabel={`${guide.first_name} ${guide.last_name}`}
+        />
       </PageContainer>
     </div>
   );
