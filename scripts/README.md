@@ -10,8 +10,8 @@ scripts have been moved to `rihlaah-backend/scripts/`.
 Validates folder structure rules: max files per folder and naming conventions.
 
 ```bash
-python3 scripts/check-folder-limits.py           # warn mode (default)
-python3 scripts/check-folder-limits.py --strict  # exit 1 on violations (Phase 5+)
+python3 scripts/check-folder-limits.py          # strict mode (default, exit 1 on violations)
+python3 scripts/check-folder-limits.py --warn   # warning-only mode
 ```
 
 Rules checked:
@@ -20,15 +20,30 @@ Rules checked:
 - `.tsx` component files in `components/` → PascalCase
 - `.ts` utility files in `lib/` and `utils/` → kebab-case
 
-### folderStructure.mjs
+### ../folder-structure.mjs
 
-ESLint plugin config for `eslint-plugin-project-structure`. Imported by
-`eslint.config.mjs`. Enforces naming conventions across components/, lib/,
-utils/, hooks/, emails/.
+ESLint plugin config for `eslint-plugin-project-structure` (repo root).
+Imported by `eslint.config.mjs`; `eslint.structure.config.mjs` runs it alone
+via `pnpm check:structure`. Enforces naming conventions across components/,
+lib/, utils/, hooks/, emails/.
 
-### check-coverage.mjs
+### check-coverage.py
 
-Test coverage reporting helper. Used in CI to validate coverage thresholds.
+Coverage threshold gate. Used by `pnpm test:ci`.
+
+### check-mcdc.mjs
+
+MC/DC coverage gate for the room matcher. Used by `pnpm test:matcher`.
+
+### route-health-sweep.mjs
+
+Playwright script that logs in, visits each route and reports load time,
+console errors and HTTP 5xx responses. Run with `node scripts/route-health-sweep.mjs`.
+
+### ci/next-version.sh
+
+Computes the next version from commit titles (used by `version-pr.yml` and the
+staging and main version guards); `next-version.test.sh` tests it.
 
 ---
 
