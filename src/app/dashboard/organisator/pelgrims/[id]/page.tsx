@@ -30,14 +30,15 @@ import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-label
 import { formatPhoneForDisplay } from '@/lib/utils/phone';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
 import {
-  DOCUMENT_UPLOAD_HINT,
   pickPreparedFile,
+  tryPrepareUploadFile,
   validateUploadSize,
 } from '@/lib/utils/prepare-upload-file';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DocumentDownloadIcon from '@/components/documents/DocumentDownloadIcon';
+import DocumentUploadForm from '@/components/documents/DocumentUploadForm';
 import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
@@ -82,6 +83,7 @@ import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import PilgrimVisasSection from './PilgrimVisasSection';
 
+import type { DocumentUploadInput } from '@/components/documents/DocumentUploadForm';
 import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
 
@@ -326,12 +328,6 @@ async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Prom
 
   const { url } = (await response.json()) as { url: string };
   return url;
-}
-
-function resetDocumentForm(): void {
-  (document.getElementById('documentName') as HTMLInputElement).value = '';
-  (document.getElementById('documentType') as HTMLSelectElement).value = '';
-  (document.getElementById('documentFile') as HTMLInputElement).value = '';
 }
 
 function getPasswordResetButtonTitle(pilgrim: Pilgrim): string {
@@ -1441,6 +1437,9 @@ function RelatedPilgrimsSection({
   );
 }
 
+const PILGRIM_DOCUMENT_ACCEPT = '.pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif';
+const UPLOAD_FAILED_MESSAGE = 'Er is een fout opgetreden bij het uploaden van het document';
+
 interface DocumentenSectionProps {
   documents: DocumentRecord[];
   documentsLoading: boolean;
@@ -1451,75 +1450,7 @@ interface DocumentenSectionProps {
   onToggleUploadForm: () => void;
   onDocumentOverwrite: (documentId: string, event: React.ChangeEvent<HTMLInputElement>) => void;
   onDeleteDocument: (documentId: string) => void;
-  onTriggerUpload: () => void;
-}
-
-function DocumentUploadForm({
-  uploadingDocument,
-  onCancel,
-  onTriggerUpload,
-}: {
-  uploadingDocument: boolean;
-  onCancel: () => void;
-  onTriggerUpload: () => void;
-}) {
-  return (
-    <div className="mb-6 rounded-lg border bg-gray-50 p-4">
-      <h3 className="text-md mb-4 font-medium text-gray-900">Nieuw document uploaden</h3>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Document naam</label>
-          <input
-            type="text"
-            id="documentName"
-            placeholder="bijv. Paspoort, Visum, Certificaat"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Document type</label>
-          <select
-            id="documentType"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          >
-            <option value="">Selecteer type</option>
-            {PILGRIM_DOCUMENT_TYPE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Bestand</label>
-          <input
-            type="file"
-            id="documentFile"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif"
-            className="w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
-          />
-          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
-        </div>
-      </div>
-      <div className="mt-4 flex justify-end space-x-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
-        >
-          Annuleren
-        </button>
-        <button
-          type="button"
-          onClick={onTriggerUpload}
-          disabled={uploadingDocument}
-          className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
-        >
-          {uploadingDocument ? 'Uploaden...' : 'Uploaden'}
-        </button>
-      </div>
-    </div>
-  );
+  onUploadDocument: (input: DocumentUploadInput) => Promise<string | null>;
 }
 
 function DocumentsLoadingSkeleton() {
@@ -1542,7 +1473,7 @@ function DocumentenSection({
   onToggleUploadForm,
   onDocumentOverwrite,
   onDeleteDocument,
-  onTriggerUpload,
+  onUploadDocument,
 }: DocumentenSectionProps) {
   return (
     <div className="rounded-lg bg-white p-6 shadow">
@@ -1558,9 +1489,11 @@ function DocumentenSection({
       </div>
       {showDocumentUpload && (
         <DocumentUploadForm
-          uploadingDocument={uploadingDocument}
+          typeOptions={PILGRIM_DOCUMENT_TYPE_OPTIONS}
+          accept={PILGRIM_DOCUMENT_ACCEPT}
+          uploading={uploadingDocument}
+          onUpload={onUploadDocument}
           onCancel={onToggleUploadForm}
-          onTriggerUpload={onTriggerUpload}
         />
       )}
       {uploadingDocument && (
@@ -2851,32 +2784,27 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     }
   };
 
-  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = await pickPreparedFile(event.target, setError);
-    if (!picked || !pilgrim) {
-      return;
+  const handleDocumentUpload = async ({
+    documentName,
+    documentType,
+    file: pickedFile,
+  }: DocumentUploadInput): Promise<string | null> => {
+    if (!pilgrim) {
+      return UPLOAD_FAILED_MESSAGE;
     }
-
-    const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value;
-    const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
-
-    if (!documentName) {
-      setError('Document naam is vereist');
-      return;
+    const picked = await tryPrepareUploadFile(pickedFile);
+    if (!picked.file) {
+      return picked.error;
     }
-
     const { file, error: preparationError } = await prepareDocumentFileForType(
-      picked,
+      picked.file,
       documentType,
     );
     if (!file) {
-      setError(preparationError);
-      return;
+      return preparationError;
     }
 
     try {
-      setError(null);
-
       // The mutation invalidates the documents query on success, so the UI
       // only shows documents that actually persisted (no optimistic append).
       const uploadedDocumentId = await documentUploadMutation.mutateAsync({
@@ -2886,26 +2814,11 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         documentType,
       });
       setUploadedVisaDocumentId(getVisaDocumentIdToPrompt(documentType, uploadedDocumentId));
-
-      resetDocumentForm();
       setShowDocumentUpload(false);
+      return null;
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van het document',
-      );
+      return err instanceof Error ? err.message : UPLOAD_FAILED_MESSAGE;
     }
-  };
-
-  const handleTriggerDocumentUpload = () => {
-    const fileInput = document.getElementById('documentFile') as HTMLInputElement;
-    if (!fileInput?.files?.[0]) {
-      setError('Kies eerst een bestand');
-      return;
-    }
-    const event = { target: fileInput } as React.ChangeEvent<HTMLInputElement>;
-    void handleDocumentUpload(event);
   };
 
   const handleDocumentOverwrite = async (
@@ -3130,7 +3043,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
               onToggleUploadForm={() => setShowDocumentUpload(!showDocumentUpload)}
               onDocumentOverwrite={(id, e) => void handleDocumentOverwrite(id, e)}
               onDeleteDocument={(id) => void handleDeleteDocument(id)}
-              onTriggerUpload={handleTriggerDocumentUpload}
+              onUploadDocument={handleDocumentUpload}
             />
           </div>
 

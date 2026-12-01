@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 
+import {
+  DOCUMENT_TYPE_REQUIRED_MESSAGE,
+  isDocumentTypeMissing,
+} from '@/lib/documents/document-type-required';
 import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
 import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
 import { uploadGuideDocument } from '@/lib/services/upload/upload-guide-service';
@@ -41,6 +45,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Gids niet gevonden' }, { status: 404 });
     }
     await assertOrgMembership(organizationId);
+
+    if (isDocumentTypeMissing(documentType)) {
+      return NextResponse.json({ error: DOCUMENT_TYPE_REQUIRED_MESSAGE }, { status: 400 });
+    }
 
     const { result, document } = await uploadGuideDocument({
       guideId,

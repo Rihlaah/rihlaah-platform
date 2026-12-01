@@ -10,11 +10,12 @@ import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import {
-  DOCUMENT_UPLOAD_HINT,
   pickPreparedFile,
+  tryPrepareUploadFile,
   validateUploadSize,
 } from '@/lib/utils/prepare-upload-file';
 import DocumentDownloadIcon from '@/components/documents/DocumentDownloadIcon';
+import DocumentUploadForm from '@/components/documents/DocumentUploadForm';
 import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
@@ -40,6 +41,7 @@ import {
 } from '@/hooks/queries/useGuides';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { DocumentUploadInput } from '@/components/documents/DocumentUploadForm';
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
 
 // Guide may have auth_user_id that is not in the public Guide type
@@ -985,6 +987,16 @@ function TravelRow({ travel, onNavigate }: TravelRowProps) {
   );
 }
 
+const UPLOAD_FAILED_MESSAGE = 'Er is een fout opgetreden bij het uploaden van het document';
+const GUIDE_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx';
+const GUIDE_DOCUMENT_TYPE_OPTIONS = [
+  { value: 'paspoort', label: 'Paspoort' },
+  { value: 'visum', label: 'Visum' },
+  { value: 'certificaat', label: 'Certificaat' },
+  { value: 'verzekering', label: 'Verzekering' },
+  { value: 'overig', label: 'Overig' },
+];
+
 interface DocumentenSectionProps {
   documents: GuideDocument[];
   showDocumentUpload: boolean;
@@ -992,7 +1004,7 @@ interface DocumentenSectionProps {
   overwritingDocument: string | null;
   deletingDocument: string | null;
   onToggleUpload: () => void;
-  onDocumentUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onDocumentUpload: (input: DocumentUploadInput) => Promise<string | null>;
   onDocumentOverwrite: (documentId: string, event: React.ChangeEvent<HTMLInputElement>) => void;
   onDocumentDelete: (documentId: string) => void;
 }
@@ -1022,8 +1034,11 @@ function DocumentenSection({
         </div>
         {showDocumentUpload && (
           <DocumentUploadForm
-            uploadingDocument={uploadingDocument}
-            onDocumentUpload={onDocumentUpload}
+            typeOptions={GUIDE_DOCUMENT_TYPE_OPTIONS}
+            accept={GUIDE_DOCUMENT_ACCEPT}
+            uploading={uploadingDocument}
+            onUpload={onDocumentUpload}
+            onCancel={onToggleUpload}
           />
         )}
         <DocumentTable
@@ -1034,59 +1049,6 @@ function DocumentenSection({
           onDocumentDelete={onDocumentDelete}
         />
       </div>
-    </div>
-  );
-}
-
-interface DocumentUploadFormProps {
-  uploadingDocument: boolean;
-  onDocumentUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
-}
-
-function DocumentUploadForm({ uploadingDocument, onDocumentUpload }: DocumentUploadFormProps) {
-  return (
-    <div className="mb-6 rounded-lg border bg-gray-50 p-4">
-      <h3 className="text-md mb-4 font-medium text-gray-900">Nieuw document uploaden</h3>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Document naam</label>
-          <input
-            type="text"
-            id="documentName"
-            placeholder="bijv. Paspoort, Visum, Certificaat"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Document type</label>
-          <select
-            id="documentType"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          >
-            <option value="">Selecteer type</option>
-            <option value="paspoort">Paspoort</option>
-            <option value="visum">Visum</option>
-            <option value="certificaat">Certificaat</option>
-            <option value="verzekering">Verzekering</option>
-            <option value="overig">Overig</option>
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Bestand</label>
-          <input
-            type="file"
-            id="documentFile"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx"
-            onChange={onDocumentUpload}
-            disabled={uploadingDocument}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          />
-          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
-        </div>
-      </div>
-      {uploadingDocument && (
-        <div className="mt-3 text-sm text-gray-600">Document wordt ge&uuml;pload...</div>
-      )}
     </div>
   );
 }
@@ -1892,34 +1854,24 @@ export default function GuideProfilePage() {
     return validateUploadSize(file);
   };
 
-  const resetDocumentForm = () => {
-    (document.getElementById('documentName') as HTMLInputElement).value = '';
-    (document.getElementById('documentType') as HTMLSelectElement).value = '';
-    (document.getElementById('documentFile') as HTMLInputElement).value = '';
-  };
-
-  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = await pickPreparedFile(event.target, setActionError);
-    if (!file || !guide) {
-      return;
+  const handleDocumentUpload = async ({
+    documentName,
+    documentType,
+    file: pickedFile,
+  }: DocumentUploadInput): Promise<string | null> => {
+    if (!guide) {
+      return UPLOAD_FAILED_MESSAGE;
     }
-
-    const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value;
-    const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
-
-    if (!documentName) {
-      setActionError('Document naam is vereist');
-      return;
+    const { file, error: preparationError } = await tryPrepareUploadFile(pickedFile);
+    if (!file) {
+      return preparationError;
     }
-
     const validationError = validateDocumentFile(file);
     if (validationError) {
-      setActionError(validationError);
-      return;
+      return validationError;
     }
 
     try {
-      setActionError(null);
       await uploadGuideDocumentMutation.mutateAsync({
         guideId: guide.id,
         file,
@@ -1927,13 +1879,9 @@ export default function GuideProfilePage() {
         documentType,
       });
       setShowDocumentUpload(false);
-      resetDocumentForm();
+      return null;
     } catch (err: unknown) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van het document',
-      );
+      return err instanceof Error ? err.message : UPLOAD_FAILED_MESSAGE;
     }
   };
 
