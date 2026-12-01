@@ -8,7 +8,7 @@ import {
   MARKETER_ROLE,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
-import { resolveSafeNextPath } from '@/lib/auth/session-guard';
+import { resolveSafeNextPath, WEB_ACCESS_DENIED_MESSAGE } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -61,11 +61,7 @@ async function validateWebAccess(userId: string): Promise<WebAccessResult> {
 
   if (!roles.has('organizer') && !roles.has(MARKETER_ROLE)) {
     await supabase.auth.signOut();
-    return {
-      allowed: false,
-      error:
-        'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.',
-    };
+    return { allowed: false, error: WEB_ACCESS_DENIED_MESSAGE };
   }
 
   return { allowed: true };
