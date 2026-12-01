@@ -728,6 +728,8 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
 // --- Load-gate PR 8 (P3.2): settings precedence, characterised before the
 // settings reads were combined. The customer-facing outcome must not change.
 
+const TRIP_VISA_PRICE = 250;
+const ORG_VISA_PRICE = 100;
 const VISA_EXTRA = { code: 'visum', name: 'Visum', price_type: 'per_person', is_active: true };
 
 function tablesRead(): string[] {
@@ -784,14 +786,14 @@ describe('createBooking settings precedence (load-gate PR 8)', () => {
   });
 
   it.each([
-    ['the trip override', [{ ...VISA_EXTRA, unit_price: 250 }], 250],
-    ['the organization extras without a trip override', null, 100],
+    ['the trip override', [{ ...VISA_EXTRA, unit_price: TRIP_VISA_PRICE }], TRIP_VISA_PRICE],
+    ['the organization extras without a trip override', null, ORG_VISA_PRICE],
   ])('prices an extra from %s', async (_label, tripExtras, expectedUnitPrice) => {
     fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
     fixtures.orgSettings = {
       ...fixtures.orgSettings,
       persons_config: CARD_240_PERSON_TYPES,
-      extras_config: [{ ...VISA_EXTRA, unit_price: 100 }],
+      extras_config: [{ ...VISA_EXTRA, unit_price: ORG_VISA_PRICE }],
     };
     fixtures.tripSettings = { ...fixtures.tripSettings, extras_config_override: tripExtras };
     const { createBooking } = await importService();

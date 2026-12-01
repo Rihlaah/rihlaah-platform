@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Load-gate PR 8 (P3.1): counts the organization_booking_settings reads one
 // public page render makes (template + favicon + analytics for one org).
 
+const TTL_MS = 60_000;
 let settingsReads = 0;
 
 vi.mock('@/lib/supabase/admin', () => ({
@@ -50,7 +51,7 @@ describe('page-settings reads per public page render', () => {
   it('reads nothing for a second render within 60 s', async () => {
     vi.useFakeTimers();
     await renderPageSettings('org-1');
-    vi.advanceTimersByTime(59_999);
+    vi.advanceTimersByTime(TTL_MS - 1);
 
     await renderPageSettings('org-1');
 
@@ -60,7 +61,7 @@ describe('page-settings reads per public page render', () => {
   it('reads the settings row again for a render after 60 s', async () => {
     vi.useFakeTimers();
     await renderPageSettings('org-1');
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(TTL_MS);
 
     await renderPageSettings('org-1');
 
