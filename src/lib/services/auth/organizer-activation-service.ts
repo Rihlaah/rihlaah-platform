@@ -34,6 +34,12 @@ export async function sendOrganizerActivationToUser(input: {
   return sendActivationEmail(input.email, input.firstName, activationLink);
 }
 
+// Card #587 (F5): `_` and `%` in an address are wildcards for ilike, so the
+// address is escaped; ilike then only ignores case, as before.
+function exactEmailPattern(email: string): string {
+  return email.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
 async function findOrganizationUserId(
   email: string,
   organizationId: string,
@@ -42,7 +48,7 @@ async function findOrganizationUserId(
     .from('users')
     .select('id')
     .eq('organization_id', organizationId)
-    .ilike('email', email)
+    .ilike('email', exactEmailPattern(email))
     .limit(1);
   if (error) {
     return null;
@@ -134,7 +140,7 @@ export async function isOrganizerOfOrganization(
     .from('users')
     .select('id')
     .eq('organization_id', organizationId)
-    .ilike('email', email)
+    .ilike('email', exactEmailPattern(email))
     .limit(1);
   return !error && (data?.length ?? 0) > 0;
 }
