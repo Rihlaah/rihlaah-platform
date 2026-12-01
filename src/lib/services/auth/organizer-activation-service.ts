@@ -21,6 +21,19 @@ export async function sendOrganizerActivation(
   return sendActivationEmail(email, firstName, activationLink);
 }
 
+/** Same mail for a users row the caller just created or linked (card #587). */
+export async function sendOrganizerActivationToUser(input: {
+  userId: string;
+  email: string;
+  firstName: string | undefined;
+}): Promise<ActivationResult> {
+  const activationLink = await issueLinkForUser(input.userId);
+  if (!activationLink) {
+    return { success: false, error: 'Failed to generate activation link' };
+  }
+  return sendActivationEmail(input.email, input.firstName, activationLink);
+}
+
 async function findOrganizationUserId(
   email: string,
   organizationId: string,
@@ -44,9 +57,10 @@ async function generateActivationLink(
   organizationId: string,
 ): Promise<string | null> {
   const userId = await findOrganizationUserId(email, organizationId);
-  if (!userId) {
-    return null;
-  }
+  return userId ? issueLinkForUser(userId) : null;
+}
+
+async function issueLinkForUser(userId: string): Promise<string | null> {
   try {
     const result = await issueActivationLink(userId);
     return result.kind === 'issued' ? result.link : null;

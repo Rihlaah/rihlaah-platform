@@ -1,0 +1,61 @@
+import { z } from 'zod';
+
+import { emailSchema, uuidSchema } from './common.schema';
+
+// Card #587: bodies of the two server calls that add a person with a login
+// (organizer, pilgrim). Unknown keys are dropped, so a browser can never set
+// auth_user_id, organization_id or role through them.
+
+const MAX_TEXT_LENGTH = 200;
+const MAX_LONG_TEXT_LENGTH = 2000;
+
+const text = z.string().max(MAX_TEXT_LENGTH);
+const optionalText = text.optional();
+
+export const addOrganizerSchema = z.object({
+  organization_id: uuidSchema,
+  first_name: text,
+  last_name: text,
+  email: emailSchema,
+  mobile: z.string().max(MAX_TEXT_LENGTH).default(''),
+  status: z.enum(['active', 'inactive', 'pending']).default('active'),
+});
+
+export type AddOrganizerInput = z.infer<typeof addOrganizerSchema>;
+
+export const newPilgrimSchema = z.object({
+  first_name: text,
+  last_name: text,
+  date_of_birth: text,
+  nationality: text,
+  gender: text,
+  preferred_language: text,
+  profile_photo_url: optionalText,
+  email: emailSchema,
+  mobile: text,
+  country_code: text,
+  address: text,
+  postal_code: text,
+  city: text,
+  emergency_contact_relationship: text,
+  emergency_contact_name: text,
+  emergency_contact_mobile: text,
+  passport_number: text,
+  passport_expiry_date: text,
+  medical_conditions: z.string().max(MAX_LONG_TEXT_LENGTH).optional(),
+  wheelchair: z.boolean().default(false),
+  registration_date: text,
+  preferred_contact_method: optionalText,
+  document_verification_status: z.enum(['Complete', 'Incomplete']),
+  app_version: text,
+});
+
+export type NewPilgrimInput = z.infer<typeof newPilgrimSchema>;
+
+export const addPilgrimSchema = z.object({
+  organization_id: uuidSchema,
+  status: z.enum(['active', 'inactive']).default('inactive'),
+  pilgrim: newPilgrimSchema,
+});
+
+export type AddPilgrimInput = z.infer<typeof addPilgrimSchema>;
