@@ -4,7 +4,8 @@ The web app Rihlaah's customers use: the organization dashboard for managing
 trips, bookings and pilgrims, plus the public booking flow their own travellers
 go through.
 
-**Stack:** Next.js 15 (App Router, Turbopack) · pnpm · Supabase
+**Stack:** Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · pnpm · Supabase
+(Node >= 26, `pnpm@10.33.0`; do not use npm or yarn)
 
 ## Environments
 
@@ -30,10 +31,13 @@ pnpm install
 pnpm dev            # -> Supabase develop  (.env.dev)
 pnpm dev:local      # -> local Supabase    (.env.localdb)
 pnpm dev:staging    # -> Supabase staging  (.env.staging)
+pnpm dev:prod       # -> Supabase production (.env.prod), use with care
 ```
 
-Runs on http://localhost:3000. Environment files are not in the repo — pull
-them from Vercel or ask a maintainer.
+Runs on http://localhost:3000. Environment files (`.env*`) are git-ignored; only
+`.env.example` is in the repo. Pull the real ones from Vercel or ask a
+maintainer. `pnpm dev:ci` runs the dev server on the ambient environment with
+no env file (CI and Playwright).
 
 To point the app at a backend branch you are testing, start the local Supabase
 stack in `rihlaah-backend` first, then use `pnpm dev:local`.
@@ -42,18 +46,65 @@ stack in `rihlaah-backend` first, then use `pnpm dev:local`.
 
 ```bash
 pnpm lint                # eslint, zero warnings allowed
-pnpm format:check
+pnpm format:check        # prettier
 pnpm type-check
-pnpm test                # vitest
+pnpm check:folders       # folder-size limits (python) + structure lint
+pnpm test                # vitest (also test:unit, test:ui, test:api, test:integration)
+pnpm test:coverage       # vitest with coverage
 pnpm test:e2e            # playwright
-pnpm check:folders       # folder-size and structure limits
 pnpm build
+pnpm validate            # lint + type-check + build
 ```
 
-CI runs the same set per branch (`ci-pr.yml`, `ci-develop.yml`,
-`ci-staging.yml`, `ci-main.yml`). Note that PRs which do not target `main`,
-`develop` or `staging` — stacked PRs, for instance — run no quality workflow,
-so gate those locally.
+Pull requests to `develop`, `staging` or `main` run `ci-pr.yml`: lint, format,
+type-check and folder checks, unit tests with coverage, the room-matcher MC/DC
+suite, gitleaks, Semgrep, a dependency audit (osv-scanner) and a test of
+`scripts/ci/next-version.sh`. Pushes to a mapped branch run that branch's
+pipeline (`ci-develop.yml`, `ci-staging.yml`, `ci-main.yml`): security and SAST
+scans, a smoke test and DAST. A PR to `main` also needs the `qa-signoff.yml`
+check (ticked QA checkbox plus evidence in the PR description), and PR titles
+are checked by `pr-title.yml`. PRs that target any other branch — stacked PRs,
+for instance — run no quality workflow, so gate those locally.
+
+## Versioning and app contracts
+
+- **Version file and tags:** `package.json` `version`; tags are `platform-v`
+  (`platform-vX.Y.Z-rc.N` on staging, `platform-vX.Y.Z` on main). `-rc.N` is a
+  git tag only.
+- **Bump from the PR title:** `!` (or a `BREAKING CHANGE:` footer) is MAJOR,
+  `feat` is MINOR, anything else is PATCH (`release:` never bumps). The squash
+  commit takes the PR title, so use the highest-impact type in the PR. Titles
+  follow `<type>(<optional scope>)!: <subject>`, at most 72 characters.
+- **Bot PR:** after each merge to `develop`, `version-pr.yml` opens or updates a
+  `release: X.Y.Z` PR. Merge it before promoting `develop` to staging, or the
+  "Version guard" in `ci-staging.yml` fails. Nobody edits `version` by hand,
+  except a hotfix PR to `main`, which bumps PATCH.
+- **Contracts:** the mobile app reads versioned contracts (contract 0 = schema
+  `public` for mobile 1.x, contract 1 = `app_v1` for mobile >= 2.0.0, registry
+  `public.app_contracts`). This platform is a web app: it reads `public`
+  directly, sends no `x-app-*` headers and is not behind the forced-update gate.
+  It must stay compatible with the live `public` schema. The backend never
+  drops or changes anything a live contract uses, so a platform build keeps
+  working against the backend that is already deployed. Realtime stays on
+  `public` tables and is used only as a "something changed" signal.
+- **Deploy order, per environment:** backend, then admin/platform, then mobile.
+  Each step starts after the previous deploy is green. When a change needs a new
+  backend column or RPC, merge and deploy the backend first.
+- **Protection** lives in the backend (view dependencies, `deno task
+  contract:check` snapshots, the retire gate `contract_retire_readiness`, 426
+  for retired contracts); the platform only has to follow the order above.
+
+Example: `groups.guide_id` becomes the many-to-many `group_guides`. The backend
+migration changes `public`, adds `app_v1` and keeps a trigger-synced `guide_id`
+compat column for contract 0. It reaches production first; phones on 1.x keep
+reading `public`. Mobile 2.0.0 ships later and uses `app_v1`. Contract 0 is
+retired only after both stores have released 2.0.0, the minimum version on both
+platforms is 2.0.0 and no user is left on it. Platform code switches to
+`group_guides` in a PR deployed after the backend.
+
+Recipes, the full worked timeline and the forced-update policy
+(`app_version_policy`) are in `docs/versioning-and-compatibility.md` in the
+Rihlaah workspace docs.
 
 ## Related repos
 
