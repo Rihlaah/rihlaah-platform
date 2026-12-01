@@ -6,7 +6,13 @@ import { sendOrganizerActivationToUser } from '@/lib/services/auth/organizer-act
 import { assertOrganizerLimitNotReached } from '@/lib/services/organization/organizer-manage-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { AccountRowConflictError, isUniqueViolation, withLoginRollback } from './provisioned-login';
+import {
+  AccountRowConflictError,
+  type ExistingUserRow,
+  findOrganizationUserRow,
+  isUniqueViolation,
+  withLoginRollback,
+} from './provisioned-login';
 
 import type { AuthenticatedUser } from '@/lib/services/trip/trip-auth-guard';
 import type { AddOrganizerInput } from '@/lib/validations/account.schema';
@@ -21,31 +27,10 @@ import type { AddOrganizerInput } from '@/lib/validations/account.schema';
 const DUPLICATE_ORGANIZER_MESSAGE =
   'Er bestaat al een organisator met dit e-mailadres. Update het profiel van de huidige organisator, of gebruik een nieuw e-mailadres.';
 
-interface ExistingUserRow {
-  id: string;
-  role: string[] | null;
-}
-
 interface OrganizerRowCommand {
   input: AddOrganizerInput;
   authUserId: string;
   createdBy: string | null;
-}
-
-async function findExistingUserRow(
-  authUserId: string,
-  organizationId: string,
-): Promise<ExistingUserRow | null> {
-  const { data, error } = await getSupabaseAdmin()
-    .from('users')
-    .select('id, role')
-    .eq('auth_user_id', authUserId)
-    .eq('organization_id', organizationId)
-    .maybeSingle();
-  if (error) {
-    throw new Error(`Failed to look up the users row: ${error.message}`);
-  }
-  return data as ExistingUserRow | null;
 }
 
 function organizerProfileFields(input: AddOrganizerInput) {
@@ -95,7 +80,7 @@ async function insertOrganizerRow(command: OrganizerRowCommand): Promise<string>
 }
 
 async function upsertOrganizerRow(command: OrganizerRowCommand): Promise<string> {
-  const existing = await findExistingUserRow(command.authUserId, command.input.organization_id);
+  const existing = await findOrganizationUserRow(command.authUserId, command.input.organization_id);
   return existing ? addOrganizerRole(existing, command.input) : insertOrganizerRow(command);
 }
 
