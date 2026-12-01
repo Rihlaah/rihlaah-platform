@@ -1,15 +1,5 @@
-export type {
-  CreateUserInput,
-  DeleteUserByEmailInput,
-  DeleteUserByIdOrEmailInput,
-  ForgotPasswordInput,
-} from './auth.schema';
-export {
-  createUserSchema,
-  deleteUserByEmailSchema,
-  deleteUserByIdOrEmailSchema,
-  forgotPasswordSchema,
-} from './auth.schema';
+export type { ForgotPasswordInput } from './auth.schema';
+export { forgotPasswordSchema } from './auth.schema';
 export type {
   CheckoutInput,
   CreateBookingInput,

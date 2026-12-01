@@ -275,22 +275,6 @@ async function createPilgrimRecord(
   return pilgrimRecord as Pilgrim;
 }
 
-async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
-  try {
-    const response = await fetch('/api/auth/delete-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: authUserId }),
-    });
-
-    if (!response.ok) {
-      await response.json();
-    }
-  } catch {
-    // intentionally ignored
-  }
-}
-
 async function removePilgrimFromRoomsBeforeDeletion(pilgrimId: string): Promise<void> {
   try {
     const removedAssignments = await roomAssignmentService.removePilgrimFromAllRooms(pilgrimId);
@@ -784,9 +768,9 @@ export const pilgrimService = {
   },
 
   async delete(pilgrimId: string): Promise<void> {
-    const { data: pilgrim, error: fetchError } = await supabase
+    const { error: fetchError } = await supabase
       .from('pilgrims')
-      .select('auth_user_id')
+      .select('id')
       .eq('id', pilgrimId)
       .single();
 
@@ -800,10 +784,6 @@ export const pilgrimService = {
 
     if (deleteError) {
       throw new Error(`Database error: ${deleteError.message}`);
-    }
-
-    if (pilgrim?.auth_user_id) {
-      await deleteAuthUserViaApi(pilgrim.auth_user_id);
     }
   },
 

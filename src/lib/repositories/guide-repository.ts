@@ -322,22 +322,6 @@ async function createNewGuideRecord(params: CreateWithUserParams): Promise<Guide
   return newGuide as Guide;
 }
 
-async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
-  try {
-    const response = await fetch('/api/auth/delete-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: authUserId }),
-    });
-
-    if (!response.ok) {
-      await response.json();
-    }
-  } catch {
-    // intentionally ignored
-  }
-}
-
 async function applyGuideUpdate(id: string, formData: Partial<GuideFormData>): Promise<Guide> {
   const updateData = {
     ...buildGuideFields(formData),
@@ -478,11 +462,7 @@ export const guideService = {
   },
 
   async delete(id: string): Promise<null> {
-    const { data: guide, error: fetchError } = await supabase
-      .from('guides')
-      .select('auth_user_id')
-      .eq('id', id)
-      .single();
+    const { error: fetchError } = await supabase.from('guides').select('id').eq('id', id).single();
 
     if (fetchError) {
       throw new Error(`Failed to find guide: ${fetchError.message}`);
@@ -492,10 +472,6 @@ export const guideService = {
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
-    }
-
-    if (guide?.auth_user_id) {
-      await deleteAuthUserViaApi(guide.auth_user_id);
     }
 
     return null;

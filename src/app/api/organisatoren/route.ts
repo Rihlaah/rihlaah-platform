@@ -11,7 +11,7 @@ import type { NextRequest } from 'next/server';
 
 /**
  * Card #587: adds an organizer to the caller's organization. Replaces the
- * browser flow that called /api/auth/create-user and wrote the users row with
+ * browser flow that called the old create-user route and wrote the users row with
  * the browser client. The answer is `{ success: true }` whether or not the
  * address already had a login; no account id leaves the server.
  */

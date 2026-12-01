@@ -2,11 +2,25 @@ import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPasswordResetEmail } from '@/lib/email';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { findUserByEmail } from './auth-user-service';
+import type { User } from '@supabase/supabase-js';
 
 interface PasswordResetResult {
   success: boolean;
   error?: string;
+}
+
+// Card #587: the only lookup of a login by address is the backend's exact
+// rpc_auth_user_id_by_email (service role), never a listUsers scan.
+async function findUserByEmail(email: string): Promise<User | null> {
+  const supabase = getSupabaseAdmin();
+  const { data: authUserId, error } = await supabase.rpc('rpc_auth_user_id_by_email', {
+    p_email: email,
+  });
+  if (error || typeof authUserId !== 'string') {
+    return null;
+  }
+  const { data } = await supabase.auth.admin.getUserById(authUserId);
+  return data.user ?? null;
 }
 
 export async function processPasswordReset(email: string): Promise<PasswordResetResult> {

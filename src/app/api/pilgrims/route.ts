@@ -11,8 +11,8 @@ import type { NextRequest } from 'next/server';
 
 /**
  * Card #587: "Nieuwe pelgrim". Replaces the browser flow that called
- * /api/auth/create-user, wrote users/pilgrims with the browser client and
- * rolled back through /api/auth/delete-user. The answer is the same whether
+ * the old create-user route, wrote users/pilgrims with the browser client and
+ * rolled back through the old delete-user route. The answer is the same whether
  * or not the address already had a login; it carries the new pilgrims.id
  * (a row of the caller's own organization), never an account id.
  */
