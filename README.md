@@ -79,14 +79,16 @@ for instance — run no quality workflow, so gate those locally.
   `release: X.Y.Z` PR. Merge it before promoting `develop` to staging, or the
   "Version guard" in `ci-staging.yml` fails. Nobody edits `version` by hand,
   except a hotfix PR to `main`, which bumps PATCH.
-- **Contracts:** the mobile app reads versioned contracts (contract 0 = schema
-  `public` for mobile 1.x, contract 1 = `app_v1` for mobile >= 2.0.0, registry
-  `public.app_contracts`). This platform is a web app: it reads `public`
-  directly, sends no `x-app-*` headers and is not behind the forced-update gate.
-  It must stay compatible with the live `public` schema. The backend never
-  drops or changes anything a live contract uses, so a platform build keeps
-  working against the backend that is already deployed. Realtime stays on
-  `public` tables and is used only as a "something changed" signal.
+- **Contracts:** the mobile app reads versioned contracts. Contract 0 (schema
+  `public`, mobile 1.x) is retired (backend migration
+  `20261201033826_retire_app_contract_0.sql`): mobile 1.x gets 426 and the
+  update screen. Only contract 1 (`app_v1`, mobile >= 2.0.0) is live; the
+  registry is `public.app_contracts`. This platform is a web app: it reads
+  `public` directly, sends no `x-app-*` headers and is not behind the
+  forced-update gate, so the retirement does not affect it. It must stay
+  compatible with the live `public` schema: the backend never drops or changes
+  anything a live contract uses. Realtime stays on `public` tables and is used
+  only as a "something changed" signal.
 - **Deploy order, per environment:** backend, then admin/platform, then mobile.
   Each step starts after the previous deploy is green. When a change needs a new
   backend column or RPC, merge and deploy the backend first.
@@ -94,13 +96,14 @@ for instance — run no quality workflow, so gate those locally.
   contract:check` snapshots, the retire gate `contract_retire_readiness`, 426
   for retired contracts); the platform only has to follow the order above.
 
-Example: `groups.guide_id` becomes the many-to-many `group_guides`. The backend
-migration changes `public`, adds `app_v1` and keeps a trigger-synced `guide_id`
-compat column for contract 0. It reaches production first; phones on 1.x keep
-reading `public`. Mobile 2.0.0 ships later and uses `app_v1`. Contract 0 is
-retired only after both stores have released 2.0.0, the minimum version on both
-platforms is 2.0.0 and no user is left on it. Platform code switches to
-`group_guides` in a PR deployed after the backend.
+Worked example (how contract 0 was retired): `groups.guide_id` became the
+many-to-many `group_guides`. The backend migration changed `public`, added
+`app_v1` and kept a trigger-synced `guide_id` compat column for contract 0. It
+reached production first; phones on 1.x kept reading `public`. Mobile 2.0.0 then
+shipped on `app_v1`. Contract 0 was retired only after both stores had
+released 2.0.0, the minimum version on both platforms was 2.0.0 and no user was
+left on it. Platform code switched to `group_guides` in a PR deployed after the
+backend.
 
 Recipes, the full worked timeline and the forced-update policy
 (`app_version_policy`) are in `docs/versioning-and-compatibility.md` in the
