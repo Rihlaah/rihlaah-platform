@@ -1,5 +1,3 @@
-export type { ForgotPasswordInput } from './auth.schema';
-export { forgotPasswordSchema } from './auth.schema';
 export type {
   CheckoutInput,
   CreateBookingInput,
