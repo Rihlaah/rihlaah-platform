@@ -6,6 +6,7 @@ import {
   BookingConflictError,
   BookingNotFoundError,
   BookingRefusalError,
+  BookingRpcError,
   BookingTokenError,
   BookingUpstreamError,
   BookingValidationError,
@@ -38,6 +39,14 @@ function mapPilgrimFacingError(error: unknown): NextResponse | null {
   return null;
 }
 
+// Card #663: a failed save names the error code, so support can find the cause.
+function referenceMessage(error: unknown): string | undefined {
+  if (!(error instanceof BookingRpcError) || !error.reference) {
+    return undefined;
+  }
+  return `De gegevens konden niet worden opgeslagen. Probeer het later opnieuw of neem contact op met uw reisorganisatie en vermeld foutcode ${error.reference}.`;
+}
+
 export function mapBookingErrorToResponse(
   error: unknown,
   context: string,
@@ -51,6 +60,7 @@ export function mapBookingErrorToResponse(
     return apiErrorCode('BOOKING_NOT_FOUND', { error, context, bookingId });
   }
   // BookingConfigError, BookingRpcError and anything unknown: internal detail
-  // stays in the log, the browser gets the generic sentence.
-  return apiErrorCode('INTERNAL', { error, context, bookingId });
+  // stays in the log, the browser gets the generic sentence (with the code of
+  // an RPC error when there is one).
+  return apiErrorCode('INTERNAL', { error, context, bookingId, message: referenceMessage(error) });
 }

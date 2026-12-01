@@ -25,6 +25,16 @@ describe('ReauthPasswordModal', () => {
     ).toBeInTheDocument();
   });
 
+  it('uses download wording when the action is download', async () => {
+    const { props } = renderModal({ action: 'download' });
+    expect(
+      screen.getByText('Voer je wachtwoord in om dit document te downloaden.'),
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Wachtwoord'), 'hunter2');
+    await userEvent.click(screen.getByRole('button', { name: 'Downloaden' }));
+    expect(props.onSubmit).toHaveBeenCalledWith('hunter2');
+  });
+
   it('states that the password is valid for 60 minutes', () => {
     renderModal();
     expect(
