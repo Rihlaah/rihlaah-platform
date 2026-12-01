@@ -8,6 +8,8 @@ import { parseBookingCsv, type ParsedCsvRow } from './csv-booking-parser';
 import { csvBookingRowSchema, type ValidatedCsvBookingRow } from './csv-booking-row-schema';
 import { type GroupValidationIssue, validateGroups } from './csv-booking-validator';
 
+import type { ImportScope } from './csv-booking-pilgrim-attacher';
+
 const MAX_ROWS = 1000;
 
 export interface RowError {
@@ -28,6 +30,8 @@ export interface CsvImportInput {
   fileBuffer: Buffer;
   organizationId: string;
   userId: string;
+  /** Auth user id of the organizer running the import (card #587). */
+  actorAuthUserId: string;
   dryRun: boolean;
 }
 
@@ -106,11 +110,11 @@ function deriveReportStatus(
 
 async function runGroupImports(
   groups: BookingGroup[],
-  organizationId: string,
+  scope: ImportScope,
 ): Promise<ImportedBookingResult[]> {
   const results: ImportedBookingResult[] = [];
   for (const group of groups) {
-    results.push(await importBookingGroup(group, organizationId));
+    results.push(await importBookingGroup(group, scope));
   }
   return results;
 }
@@ -184,7 +188,8 @@ export async function runCsvImport(input: CsvImportInput): Promise<CsvImportOutc
   const groupIssues = validateGroups(groups);
 
   const canImport = !input.dryRun && rowErrors.length === 0 && groupIssues.length === 0;
-  const results = canImport ? await runGroupImports(groups, input.organizationId) : [];
+  const scope = { organizationId: input.organizationId, actorAuthUserId: input.actorAuthUserId };
+  const results = canImport ? await runGroupImports(groups, scope) : [];
 
   const report = buildReport({
     totalRows: parsed.length,
