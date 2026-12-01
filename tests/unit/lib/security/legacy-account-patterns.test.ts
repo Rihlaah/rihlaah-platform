@@ -50,6 +50,10 @@ describe('card #587: legacy account creation patterns stay out of src/', () => {
     ["generateLink({ type: 'magiclink' })", /type:\s*['"]magiclink['"]/],
     ['the removed /api/auth/create-user route', /\/api\/auth\/create-user/],
     ['the removed /api/auth/delete-user route', /\/api\/auth\/delete-user/],
+    ['the removed /api/auth/forgot-password route', /\/api\/auth\/forgot-password/],
+    ['a GoTrue recovery link generateLink', /\bgenerateLink\b/],
+    ['a browser-side auth.updateUser(', /auth\.updateUser\(/],
+    ['a browser-side auth.signUp(', /auth\.signUp\(/],
   ])('finds no %s', (_label, pattern) => {
     expect(filesMatching(pattern)).toEqual([]);
   });
