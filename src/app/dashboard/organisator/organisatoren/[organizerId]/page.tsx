@@ -45,17 +45,16 @@ function withoutLoginEmail(
   return rest;
 }
 
+const SAVE_FAILED_MESSAGE = 'Er is een fout opgetreden bij het opslaan van de organisator';
+const RAW_DATABASE_ERROR_PREFIX = 'Database error';
+
+// The repository wraps raw database text in "Database error: ..." and keeps
+// its own Dutch limit message; only the Dutch one is shown (card #587, F19).
 function extractErrorMessage(err: unknown): string {
-  if (err instanceof Error) {
+  if (err instanceof Error && !err.message.startsWith(RAW_DATABASE_ERROR_PREFIX)) {
     return err.message;
   }
-  if (typeof err === 'string') {
-    return err;
-  }
-  if (err && typeof err === 'object' && 'message' in err) {
-    return String((err as Record<string, unknown>).message);
-  }
-  return 'Er is een fout opgetreden bij het opslaan van de organisator';
+  return SAVE_FAILED_MESSAGE;
 }
 
 function resolveLoadError(

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { queryKeys } from '@/lib/query-keys';
+import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import { describeMollieConnectReason } from '@/lib/utils/mollie-connect-error-copy';
@@ -174,17 +175,19 @@ async function requestAddOrganizer(
     body: JSON.stringify({ organization_id: organizationId, ...organizer }),
   });
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? ADD_ORGANIZER_FAILED_MESSAGE);
+    const body = (await response.json().catch(() => ({}))) as { code?: string; error?: string };
+    throw new Error(
+      describeAccountCreationRefusal(
+        { status: response.status, body },
+        ADD_ORGANIZER_FAILED_MESSAGE,
+      ),
+    );
   }
 }
 
 function resolveErrorMessage(err: unknown): string {
   if (err instanceof Error) {
     return err.message;
-  }
-  if (err && typeof err === 'object' && 'message' in err) {
-    return String((err as Record<string, unknown>).message);
   }
   return 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator';
 }

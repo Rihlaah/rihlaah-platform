@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { isUnauthorizedFailure, UnauthorizedError } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
 import { queryKeys } from '@/lib/query-keys';
+import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
 import {
   clearPilgrimPhotoUpload,
   markPilgrimPhotoFailed,
@@ -104,9 +105,15 @@ async function requestAddPilgrim(input: {
   if (response.status === 401) {
     throw new UnauthorizedError();
   }
-  const body = (await response.json().catch(() => ({}))) as { pilgrim_id?: string; error?: string };
+  const body = (await response.json().catch(() => ({}))) as {
+    pilgrim_id?: string;
+    code?: string;
+    error?: string;
+  };
   if (!response.ok || !body.pilgrim_id) {
-    throw new Error(body.error ?? CREATE_FAILED_MESSAGE);
+    throw new Error(
+      describeAccountCreationRefusal({ status: response.status, body }, CREATE_FAILED_MESSAGE),
+    );
   }
   return body.pilgrim_id;
 }
