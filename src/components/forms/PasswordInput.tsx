@@ -15,6 +15,8 @@ interface PasswordInputProps {
   describedBy?: string;
   invalid?: boolean;
   disabled?: boolean;
+  /** `new-password` (default) for a chosen password, `current-password` for the one in use. */
+  autoComplete?: 'new-password' | 'current-password';
 }
 
 /** A password field with a show/hide button. Paste is allowed. */
@@ -26,6 +28,7 @@ export default function PasswordInput({
   describedBy,
   invalid = false,
   disabled = false,
+  autoComplete = 'new-password',
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
   return (
@@ -37,7 +40,7 @@ export default function PasswordInput({
         <input
           id={id}
           type={visible ? 'text' : 'password'}
-          autoComplete="new-password"
+          autoComplete={autoComplete}
           value={value}
           disabled={disabled}
           aria-describedby={describedBy}
