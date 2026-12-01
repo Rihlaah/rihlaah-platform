@@ -8,8 +8,8 @@ import type { GroupGuide } from '@/lib/types';
 export const GROUP_GUIDES_EMBED = 'group_guides(guide:guides(id, first_name, last_name))';
 
 /**
- * The lead guide of a trip. Keep the FK hint: without it PostgREST finds more than one path from
- * trips to guides and answers 300 (PGRST201).
+ * The lead guide of a trip. The FK hint names trips.lead_guide_id, so a second relation from
+ * trips to guides can never make the embed ambiguous.
  */
 export const LEAD_GUIDE_EMBED =
   'lead_guide:guides!trips_lead_guide_id_fkey(id, first_name, last_name)';
