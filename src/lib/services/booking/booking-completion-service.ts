@@ -9,8 +9,8 @@ import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-l
 import {
   checkUserIsActive,
   ensurePublicUser,
-  findOrCreateAuthUser,
   findPilgrimUserRecord,
+  provisionPilgrimLogin,
   sendActivationEmail,
   updatePilgrimStatus,
 } from '@/lib/services/pilgrim/pilgrim-account-service';
@@ -148,8 +148,6 @@ export async function enrichPilgrimsWithAuth(input: {
   pilgrims: PilgrimCompletionData[];
   organizationId: string;
 }): Promise<PilgrimCompletionData[]> {
-  const emails = collectDistinctEmails(input.pilgrims);
-  const authIdByEmail = await batchFindAuthUserIds(emails);
   const mainBookerBookingPilgrimId = await findMainBookerBookingPilgrimId(input.pilgrims);
 
   // Pass 1: create/find auth users and public users for every pilgrim that
@@ -160,7 +158,6 @@ export async function enrichPilgrimsWithAuth(input: {
       enrichSinglePilgrim({
         pilgrim,
         organizationId: input.organizationId,
-        authIdByEmail,
       }),
     ),
   );
@@ -226,46 +223,9 @@ function applyDependentAuthId(
   return { ...pilgrim, auth_user_id: mainBookerAuthId };
 }
 
-function collectDistinctEmails(pilgrims: PilgrimCompletionData[]): string[] {
-  const set = new Set<string>();
-  for (const pilgrim of pilgrims) {
-    const email = pilgrim.email?.trim();
-    if (email) {
-      set.add(email.toLowerCase());
-    }
-  }
-  return Array.from(set);
-}
-
-async function batchFindAuthUserIds(emails: string[]): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  if (!emails.length) {
-    return result;
-  }
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('email, auth_user_id')
-    .in('email', emails)
-    .not('auth_user_id', 'is', null);
-
-  if (error || !data) {
-    return result;
-  }
-  for (const row of data) {
-    const email = (row.email as string | null)?.toLowerCase();
-    const authId = row.auth_user_id as string | null;
-    if (email && authId && !result.has(email)) {
-      result.set(email, authId);
-    }
-  }
-  return result;
-}
-
 async function enrichSinglePilgrim(input: {
   pilgrim: PilgrimCompletionData;
   organizationId: string;
-  authIdByEmail: Map<string, string>;
 }): Promise<PilgrimCompletionData> {
   const enriched = { ...input.pilgrim };
   const email = input.pilgrim.email?.trim() || null;
@@ -275,7 +235,6 @@ async function enrichSinglePilgrim(input: {
       enriched,
       email,
       organizationId: input.organizationId,
-      prefetchedAuthId: input.authIdByEmail.get(email.toLowerCase()) || null,
     });
   } else {
     enriched.auth_user_id = null;
@@ -301,9 +260,8 @@ async function enrichPilgrimWithAuthUser(input: {
   enriched: PilgrimCompletionData;
   email: string;
   organizationId: string;
-  prefetchedAuthId: string | null;
 }): Promise<void> {
-  const authUserId = await findOrCreateAuthUser(input.email, input.prefetchedAuthId);
+  const authUserId = await provisionPilgrimLogin(input.email, input.organizationId);
   input.enriched.auth_user_id = authUserId;
   await ensurePublicUser({
     authUserId,

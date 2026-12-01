@@ -63,7 +63,7 @@ const sendActivationEmailMock = vi.fn();
 vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
   checkUserIsActive: vi.fn(async () => true),
   ensurePublicUser: vi.fn(),
-  findOrCreateAuthUser: vi.fn(),
+  provisionPilgrimLogin: vi.fn(),
   findPilgrimUserRecord: vi.fn(async () => ({ id: 'user-main' })),
   sendActivationEmail: (input: unknown) => sendActivationEmailMock(input),
   updatePilgrimStatus: vi.fn(),
