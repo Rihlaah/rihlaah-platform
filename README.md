@@ -93,7 +93,7 @@ for instance — run no quality workflow, so gate those locally.
   Each step starts after the previous deploy is green. When a change needs a new
   backend column or RPC, merge and deploy the backend first.
 - **Protection** lives in the backend (view dependencies, `deno task
-  contract:check` snapshots, the retire gate `contract_retire_readiness`, 426
+contract:check` snapshots, the retire gate `contract_retire_readiness`, 426
   for retired contracts); the platform only has to follow the order above.
 
 Worked example (how contract 0 was retired): `groups.guide_id` became the
