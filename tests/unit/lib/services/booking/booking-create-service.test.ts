@@ -724,3 +724,114 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
     expect(await refusalCodeOf(baseParams({ expected_total_cents: BASE_TOTAL_CENTS }))).toBeNull();
   });
 });
+
+// --- Load-gate PR 8 (P3.2): settings precedence, characterised before the
+// settings reads were combined. The customer-facing outcome must not change.
+
+const VISA_EXTRA = { code: 'visum', name: 'Visum', price_type: 'per_person', is_active: true };
+
+function tablesRead(): string[] {
+  return fromMock.mock.calls.map(([table]) => table);
+}
+
+describe('createBooking settings precedence (load-gate PR 8)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  it('takes the trip deposit over the organization default', async () => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      persons_config: CARD_240_PERSON_TYPES,
+      deposit_enabled_default: false,
+      deposit_percentage_default: 50,
+    };
+    fixtures.tripSettings = {
+      ...fixtures.tripSettings,
+      deposit_enabled: true,
+      deposit_percentage: 25,
+    };
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params());
+
+    expect(lastRpcAmounts().deposit_amount).toBe(EXPECTED_DEPOSIT);
+  });
+
+  it('charges no deposit when neither the trip nor the organization configures one', async () => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = { ...fixtures.orgSettings, persons_config: CARD_240_PERSON_TYPES };
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params());
+
+    expect(lastRpcAmounts().deposit_amount).toBe(0);
+  });
+
+  it('takes the trip person types over the organization ones', async () => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.tripSettings = {
+      ...fixtures.tripSettings,
+      persons_config_override: CARD_240_PERSON_TYPES,
+    };
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params({ payment_method: 'full' }));
+
+    expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
+    expect(lastRpcArgs().p_pilgrims_count).toBe(EXPECTED_PILGRIMS);
+  });
+
+  it.each([
+    ['the trip override', [{ ...VISA_EXTRA, unit_price: 250 }], 250],
+    ['the organization extras without a trip override', null, 100],
+  ])('prices an extra from %s', async (_label, tripExtras, expectedUnitPrice) => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      persons_config: CARD_240_PERSON_TYPES,
+      extras_config: [{ ...VISA_EXTRA, unit_price: 100 }],
+    };
+    fixtures.tripSettings = { ...fixtures.tripSettings, extras_config_override: tripExtras };
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({ extras_selection: [{ extra_code: 'visum', quantity: 2 }] }),
+    );
+
+    const extras = lastRpcArgs().p_extras_selection as Array<Record<string, unknown>>;
+    expect(extras[0]).toMatchObject({ unit_price: expectedUnitPrice, quantity: 2 });
+  });
+
+  it('takes the trip payment providers over the organization default', async () => {
+    fixtures.tripSettings = { ...fixtures.tripSettings, payment_providers: { cash: true } };
+
+    expect(await refusalCodeOf(baseParams({ payment_provider: 'ideal' }))).toBe(
+      'PAYMENT_METHOD_UNAVAILABLE',
+    );
+  });
+
+  it('refuses a trip without a settings row', async () => {
+    fixtures.tripSettings = null;
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+  });
+
+  it('books with the defaults when the organization has no settings row', async () => {
+    fixtures.orgSettings = null;
+    fixtures.tripSettings = { ...fixtures.tripSettings, payment_providers: { ideal: true } };
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams());
+
+    expect(lastRpcAmounts()).toMatchObject({ total_amount: 1500, deposit_amount: null });
+  });
+
+  it('refuses a trip of another organization before reading any settings', async () => {
+    fixtures.trip = null;
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+    expect(tablesRead()).toEqual(['trips']);
+  });
+});
