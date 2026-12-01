@@ -69,6 +69,7 @@ describe('TC-PROFILE-02: POST /api/upload/pilgrim-document field validation', ()
     const formData = new FormData();
     formData.append('pilgrimId', 'p1');
     formData.append('documentName', 'Paspoort');
+    formData.append('documentType', 'paspoort');
 
     const { POST } = await import('@/app/api/upload/pilgrim-document/route');
     const res = await POST(makeRequest(formData));
@@ -83,6 +84,7 @@ describe('TC-PROFILE-02: POST /api/upload/pilgrim-document field validation', ()
     const formData = new FormData();
     formData.append('file', makeFile());
     formData.append('documentName', 'Paspoort');
+    formData.append('documentType', 'paspoort');
 
     const { POST } = await import('@/app/api/upload/pilgrim-document/route');
     const res = await POST(makeRequest(formData));
@@ -117,6 +119,7 @@ describe('TC-PROFILE-02: POST /api/upload/pilgrim-document field validation', ()
     formData.append('file', makeFile());
     formData.append('pilgrimId', 'p1');
     formData.append('documentName', 'Paspoort');
+    formData.append('documentType', 'paspoort');
 
     const { POST } = await import('@/app/api/upload/pilgrim-document/route');
     const res = await POST(makeRequest(formData));
@@ -140,6 +143,7 @@ describe('TC-PROFILE-02: POST /api/upload/pilgrim-document field validation', ()
     formData.append('file', makeFile());
     formData.append('pilgrimId', 'unknown');
     formData.append('documentName', 'Paspoort');
+    formData.append('documentType', 'paspoort');
 
     const { POST } = await import('@/app/api/upload/pilgrim-document/route');
     const res = await POST(makeRequest(formData));
@@ -156,6 +160,7 @@ describe('TC-PROFILE-02: POST /api/upload/pilgrim-document field validation', ()
     formData.append('file', makeFile());
     formData.append('pilgrimId', 'p1');
     formData.append('documentName', 'Paspoort');
+    formData.append('documentType', 'paspoort');
 
     const { POST } = await import('@/app/api/upload/pilgrim-document/route');
     const res = await POST(makeRequest(formData));
@@ -163,5 +168,56 @@ describe('TC-PROFILE-02: POST /api/upload/pilgrim-document field validation', ()
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: 'Geen toegang' });
     expect(uploadPilgrimDocumentMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/upload/pilgrim-document requires a document type', () => {
+  const missingTypeCases: Array<[string, string | null]> = [
+    ['missing', null],
+    ['empty', ''],
+    ['whitespace', '   '],
+  ];
+
+  function buildForm(documentType: string | null): FormData {
+    const formData = new FormData();
+    formData.append('file', makeFile());
+    formData.append('pilgrimId', 'p1');
+    formData.append('documentName', 'Paspoort');
+    if (documentType !== null) {
+      formData.append('documentType', documentType);
+    }
+    return formData;
+  }
+
+  it.each(missingTypeCases)(
+    'returns 400 and stores nothing when the type is %s',
+    async (_, type) => {
+      const { POST } = await import('@/app/api/upload/pilgrim-document/route');
+      const res = await POST(makeRequest(buildForm(type)));
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'Kies een documenttype' });
+      expect(uploadPilgrimDocumentMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('checks access before the type: a foreign org without a type still gets 403', async () => {
+    const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
+    assertOrgMembershipMock.mockRejectedValue(new OrgAccessError('Geen toegang', 403));
+
+    const { POST } = await import('@/app/api/upload/pilgrim-document/route');
+    const res = await POST(makeRequest(buildForm(null)));
+
+    expect(res.status).toBe(403);
+    expect(uploadPilgrimDocumentMock).not.toHaveBeenCalled();
+  });
+
+  it('checks the pilgrim exists before the type (404 for an unknown pilgrim)', async () => {
+    pilgrimOrganizationId.value = null;
+
+    const { POST } = await import('@/app/api/upload/pilgrim-document/route');
+    const res = await POST(makeRequest(buildForm(null)));
+
+    expect(res.status).toBe(404);
   });
 });

@@ -28,10 +28,15 @@ export class BookingTokenError extends Error {
   }
 }
 
+// `reference` is a stable error code (marker or SQLSTATE) that is safe to show
+// to the pilgrim; the message is internal and only logged.
 export class BookingRpcError extends Error {
-  constructor(message: string) {
+  readonly reference?: string;
+
+  constructor(message: string, reference?: string) {
     super(message);
     this.name = 'BookingRpcError';
+    this.reference = reference;
   }
 }
 
