@@ -297,7 +297,9 @@ function mapRelatedPilgrimRecord(
   return buildRelatedPilgrimPayload({ item, relatedPilgrimId, storedRelationships, relationType });
 }
 
-const NON_UPDATABLE_PILGRIM_FIELDS = ['id', 'created_at', 'search_text'] as const;
+// `auth_user_id` is the login link: only the backend (provision-account, the
+// make-independent RPC) sets it, never an edit form (card #587).
+const NON_UPDATABLE_PILGRIM_FIELDS = ['id', 'created_at', 'search_text', 'auth_user_id'] as const;
 
 function stripNonUpdatablePilgrimFields(
   data: Partial<PilgrimCreateInput>,

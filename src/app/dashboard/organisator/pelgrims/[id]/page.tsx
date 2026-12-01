@@ -2554,6 +2554,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     try {
       const { fields: updateData, errors } = normalizePilgrimContactFields({ ...editData });
       delete updateData.email;
+      delete updateData.auth_user_id;
       const contactError = firstContactError(errors);
       if (contactError) {
         setError(contactError);
