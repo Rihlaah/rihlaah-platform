@@ -4,6 +4,11 @@ import { issueActivationLinkForAuthUser } from '@/lib/services/auth/account-acti
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+// Card #587 (F16): one message whichever mail went out, so the organizer
+// cannot tell from the answer whether the address already had a login.
+export const GUIDE_ADDED_MESSAGE =
+  'Begeleider toegevoegd. Er is een e-mail verstuurd naar het opgegeven adres.';
+
 interface GuideEmailInput {
   organizationId: string;
   authUserId: string;
@@ -83,7 +88,7 @@ async function sendGuideAddedEmail(
     });
   }
 
-  return 'Begeleider toegevoegd en geïnformeerd per e-mail.';
+  return GUIDE_ADDED_MESSAGE;
 }
 
 interface SendActivationEmailParams {
@@ -108,7 +113,7 @@ async function sendActivationEmail({
       title: 'Unhandled error generating a guide activation link',
       organizationId,
     });
-    return 'Begeleider aangemaakt, maar activatiemail kon niet verstuurd worden.';
+    return GUIDE_ADDED_MESSAGE;
   }
 
   const result = await sendBrandedGuideActivationEmail({
@@ -127,5 +132,5 @@ async function sendActivationEmail({
     });
   }
 
-  return 'Begeleider aangemaakt en activatiemail verstuurd.';
+  return GUIDE_ADDED_MESSAGE;
 }

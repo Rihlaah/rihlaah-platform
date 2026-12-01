@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { sendGuideEmail } from '@/lib/services/guide/guide-email-handler';
+import { GUIDE_ADDED_MESSAGE, sendGuideEmail } from '@/lib/services/guide/guide-email-handler';
 
 const mocks = vi.hoisted(() => ({
   issueActivationLinkForAuthUser: vi.fn(),
@@ -55,7 +55,7 @@ describe('sendGuideEmail (card #618)', () => {
 
     const message = await sendGuideEmail(INPUT);
 
-    expect(message).toBe('Begeleider aangemaakt en activatiemail verstuurd.');
+    expect(message).toBe(GUIDE_ADDED_MESSAGE);
     expect(mocks.issueActivationLinkForAuthUser).toHaveBeenCalledWith('auth-1', 'org-1');
     const mail = mocks.sendBrandedGuideActivationEmail.mock.calls[0][0];
     expect(mail.activationLink).toBe(LINK);
@@ -67,18 +67,18 @@ describe('sendGuideEmail (card #618)', () => {
 
     const message = await sendGuideEmail(INPUT);
 
-    expect(message).toBe('Begeleider toegevoegd en geïnformeerd per e-mail.');
+    expect(message).toBe(GUIDE_ADDED_MESSAGE);
     expect(mocks.sendBrandedGuideActivationEmail).not.toHaveBeenCalled();
     expect(mocks.sendBrandedGuideAddedEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('reports a failed token issue instead of sending a mail without a link', async () => {
+  it('alerts on a failed token issue and still answers the neutral message', async () => {
     mocks.issueActivationLinkForAuthUser.mockRejectedValue(new Error('rpc failed'));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const message = await sendGuideEmail(INPUT);
 
-    expect(message).toBe('Begeleider aangemaakt, maar activatiemail kon niet verstuurd worden.');
+    expect(message).toBe(GUIDE_ADDED_MESSAGE);
     expect(mocks.sendBrandedGuideActivationEmail).not.toHaveBeenCalled();
     expect(mocks.sendAlert).toHaveBeenCalledTimes(1);
   });
