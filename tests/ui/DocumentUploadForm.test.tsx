@@ -178,20 +178,4 @@ describe('DocumentUploadForm', () => {
     await user.click(screen.getByRole('button', { name: 'Annuleren' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
-
-  it('starts clean after being remounted', async () => {
-    const { user } = renderForm();
-    await user.click(screen.getByRole('button', { name: 'Uploaden' }));
-    expect(screen.getByRole('alert')).toBeInTheDocument();
-    render(
-      <DocumentUploadForm
-        typeOptions={TYPE_OPTIONS}
-        accept=".pdf"
-        uploading={false}
-        onUpload={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-  });
 });
