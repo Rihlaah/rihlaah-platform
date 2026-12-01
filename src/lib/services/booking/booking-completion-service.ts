@@ -33,6 +33,10 @@ import type {
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
+/** Card #663: shown to the main booker for every unusable completion token. */
+const TOKEN_UNUSABLE_MESSAGE =
+  'Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.';
+
 // --- Main entry point ---
 
 export async function processCompletion(
@@ -97,7 +101,7 @@ async function fetchTokenContext(token: string): Promise<TokenContext> {
     .single();
 
   if (error || !data) {
-    throw new BookingTokenError('Invalid or expired token');
+    throw new BookingTokenError(TOKEN_UNUSABLE_MESSAGE);
   }
   validateTokenNotUsed(data.used_at);
   validateTokenNotExpired(data.expires_at);
@@ -107,13 +111,13 @@ async function fetchTokenContext(token: string): Promise<TokenContext> {
 
 function validateTokenNotUsed(usedAt: string | null): void {
   if (usedAt) {
-    throw new BookingTokenError('Token has already been used');
+    throw new BookingTokenError(TOKEN_UNUSABLE_MESSAGE);
   }
 }
 
 function validateTokenNotExpired(expiresAt: string): void {
   if (new Date(expiresAt) < new Date()) {
-    throw new BookingTokenError('Token has expired');
+    throw new BookingTokenError(TOKEN_UNUSABLE_MESSAGE);
   }
 }
 
@@ -332,7 +336,7 @@ async function callCompletionRpc(input: {
   });
 
   if (error) {
-    throwCompletionRpcError(error.message);
+    throwCompletionRpcError(error);
   }
   if (!data || data.length === 0) {
     throw new BookingRpcError('No result returned from completion RPC');
@@ -348,41 +352,63 @@ function passportPhotoMissingError(message: string): BookingRefusalError {
   return new BookingRefusalError('PASSPORT_PHOTO_MISSING', { booking_pilgrim_ids: ids });
 }
 
+const PILGRIM_COUNT_MESSAGE =
+  'Het aantal pelgrims komt niet overeen met uw boeking. Ververs de pagina en probeer het opnieuw.';
+
+/** Card #663: every known RPC error as a Dutch sentence for the main booker. */
 const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
   [
     { marker: 'PASSPORT_PHOTO_MISSING', build: passportPhotoMissingError },
-    { marker: 'Token', build: (message) => new BookingTokenError(message) },
+    {
+      marker: 'Token',
+      build: () => new BookingTokenError(TOKEN_UNUSABLE_MESSAGE),
+    },
     {
       marker: 'Version mismatch',
       build: () =>
         new BookingConflictError(
-          'Booking was modified concurrently. Please refresh and try again.',
+          'Uw boeking is intussen gewijzigd. Ververs de pagina en probeer het opnieuw.',
         ),
     },
     {
       marker: 'BOOKING_EXTRAS_UNASSIGNED',
       build: () => new BookingRefusalError('BOOKING_EXTRAS_UNASSIGNED'),
     },
-    {
-      marker: 'BOOKING_PILGRIM_COUNT_MISMATCH',
-      build: () =>
-        new BookingValidationError(
-          'Number of provided pilgrims does not match the booking. Please provide data for all pilgrims.',
-        ),
-    },
+    ...[
+      'BOOKING_PILGRIM_COUNT_MISMATCH',
+      'Number of provided pilgrims',
+      'Booking pilgrim not found',
+    ].map((marker) => ({ marker, build: () => new BookingValidationError(PILGRIM_COUNT_MESSAGE) })),
     {
       marker: 'ROOM_TYPE_BOOKED_MISMATCH',
       build: () =>
-        new BookingValidationError('Room type mismatch detected. Please contact support.'),
+        new BookingValidationError(
+          'Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie.',
+        ),
     },
   ];
 
-function throwCompletionRpcError(message: string | undefined): never {
-  const known = COMPLETION_RPC_ERRORS.find((entry) => message?.includes(entry.marker));
+interface RpcFailure {
+  message?: string;
+  code?: string;
+}
+
+const ERROR_MARKER = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+/;
+
+/** The marker the backend raised (`SOME_CHECK_FAILED: ...`), else the SQLSTATE. */
+function errorReference({ message, code }: RpcFailure): string {
+  return ERROR_MARKER.exec(message ?? '')?.[0] ?? (code || 'ONBEKEND');
+}
+
+function throwCompletionRpcError(failure: RpcFailure): never {
+  const known = COMPLETION_RPC_ERRORS.find((entry) => failure.message?.includes(entry.marker));
   if (known) {
-    throw known.build(message ?? '');
+    throw known.build(failure.message ?? '');
   }
-  throw new BookingRpcError(`Failed to complete booking: ${message || 'Unknown error'}`);
+  throw new BookingRpcError(
+    `Failed to complete booking: ${failure.message || 'Unknown error'}`,
+    errorReference(failure),
+  );
 }
 
 // --- Post-completion tasks ---

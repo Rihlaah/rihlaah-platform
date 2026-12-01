@@ -122,6 +122,20 @@ last_final_version() {
   final_tag_versions | sort -V | tail -n1
 }
 
+rc_tag_pattern() {
+  echo "^$(regex_escape "${TAG_PREFIX}$1")-rc\.[0-9]+$"
+}
+
+rc_tags() {
+  local pattern
+  pattern="$(rc_tag_pattern "$1")"
+  git tag --list "${TAG_PREFIX}$1-rc.*" | { grep -E "$pattern" || true; }
+}
+
+tag_tree() {
+  git rev-parse --verify "refs/tags/$1^{tree}"
+}
+
 head_has_tag() {
   git tag --points-at HEAD | grep -qxE "$1"
 }
@@ -157,12 +171,34 @@ level_rank() {
   esac
 }
 
-commit_records() {
-  local range="HEAD"
-  [ -z "$1" ] || range="${TAG_PREFIX}$1..HEAD"
-  git log --format='%x1e%s%x1f%b' "$range"
+# A squash-merged promotion leaves the rc outside the final tag's history; an
+# equal tree proves that this rc is what was released.
+released_rc_tags() {
+  local final_tree candidates candidate candidate_tree
+  final_tree="$(tag_tree "${TAG_PREFIX}$1")"
+  candidates="$(rc_tags "$1")"
+  for candidate in $candidates; do
+    candidate_tree="$(tag_tree "$candidate")"
+    [ "$candidate_tree" != "$final_tree" ] || echo "$candidate"
+  done
 }
 
+released_tags() {
+  local versions version
+  versions="$(final_tag_versions)"
+  for version in $versions; do
+    echo "${TAG_PREFIX}${version}"
+    released_rc_tags "$version"
+  done
+}
+
+unreleased_commit_records() {
+  local released
+  released="$(released_tags)"
+  sed '/./s|^|^refs/tags/|' <<< "$released" | git log --format='%x1e%s%x1f%b' HEAD --stdin
+}
+
+# Takes the records as text: a git failure inside < <(...) would go unnoticed.
 highest_bump_level() {
   local highest=none record level
   while IFS= read -r -d $'\x1e' record || [ -n "$record" ]; do
@@ -171,7 +207,7 @@ highest_bump_level() {
     if [ "$(level_rank "$level")" -gt "$(level_rank "$highest")" ]; then
       highest="$level"
     fi
-  done < <(commit_records "$1")
+  done < <(printf '%s' "$1")
   echo "$highest"
 }
 
@@ -187,8 +223,10 @@ bump_version() {
 }
 
 compute_release_plan() {
+  local records
   LAST_FINAL="$(last_final_version)"
-  LEVEL="$(highest_bump_level "$LAST_FINAL")"
+  records="$(unreleased_commit_records)"
+  LEVEL="$(highest_bump_level "$records")"
   if [ -z "$LAST_FINAL" ]; then
     NEXT="$(file_version)"
   else
@@ -216,10 +254,9 @@ guard_staging() {
 }
 
 tag_release_candidate() {
-  local current prefix_pattern rc_pattern count
+  local current rc_pattern count
   current="$(file_version)"
-  prefix_pattern="$(regex_escape "${TAG_PREFIX}${current}")"
-  rc_pattern="^${prefix_pattern}-rc\.[0-9]+$"
+  rc_pattern="$(rc_tag_pattern "$current")"
   if head_has_tag "$rc_pattern"; then
     echo "::notice::HEAD already carries a ${TAG_PREFIX}${current}-rc.N tag; skipping"
     return 0
