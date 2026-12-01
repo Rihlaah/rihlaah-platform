@@ -1,4 +1,7 @@
+import { parseServerProblems } from '@/lib/auth-policy/password-messages';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
+
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 // Browser client for the three public activation edge functions (card #616
 // contract, .frugal-fable/pilot-20261126/activation-contract.md). Called from
@@ -27,7 +30,13 @@ export type ActivationErrorCode =
 
 export type ActivationApiResult<T> =
   | { ok: true; data: T }
-  | { ok: false; errorCode: ActivationErrorCode; tokenStatus?: ActivationTokenStatus };
+  | {
+      ok: false;
+      errorCode: ActivationErrorCode;
+      tokenStatus?: ActivationTokenStatus;
+      /** `weak_password` only: the rule's problems the server named (empty: none named). */
+      problems?: PasswordProblem[];
+    };
 
 export interface TokenValidation {
   status: ActivationTokenStatus;
@@ -90,7 +99,14 @@ function toErrorResult(body: JsonObject): ActivationApiResult<never> {
     typeof code === 'string' && KNOWN_ERROR_CODES.has(code)
       ? (code as ActivationErrorCode)
       : 'internal_error';
-  return { ok: false, errorCode, tokenStatus: toTokenStatus(body.status) };
+  const result: ActivationApiResult<never> = {
+    ok: false,
+    errorCode,
+    tokenStatus: toTokenStatus(body.status),
+  };
+  return errorCode === 'weak_password'
+    ? { ...result, problems: parseServerProblems(body.problems) }
+    : result;
 }
 
 interface FunctionCall<T> {
