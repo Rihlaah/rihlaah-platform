@@ -835,3 +835,33 @@ describe('createBooking settings precedence (load-gate PR 8)', () => {
     expect(tablesRead()).toEqual(['trips']);
   });
 });
+
+const SETTINGS_TABLES = ['organization_booking_settings', 'trip_booking_settings'];
+
+describe('createBooking settings reads (load-gate PR 8)', () => {
+  it('reads one organization-settings row, one trip-settings row and the trip once', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams());
+
+    const reads = tablesRead();
+    expect(reads.filter((table) => SETTINGS_TABLES.includes(table)).sort()).toEqual(
+      SETTINGS_TABLES,
+    );
+    expect(reads.filter((table) => table === 'trips')).toHaveLength(1);
+  });
+
+  it.each(SETTINGS_TABLES)(
+    'throws instead of booking with defaults when %s cannot be read',
+    async (table) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      readErrors[table] = { message: 'connection refused' };
+      const { createBooking } = await importService();
+      const { BookingRpcError } = await import('@/lib/services/booking/booking-errors');
+
+      await expect(createBooking(baseParams())).rejects.toBeInstanceOf(BookingRpcError);
+      expect(supersedeMock).not.toHaveBeenCalled();
+      expect(createRpcCalls()).toHaveLength(0);
+    },
+  );
+});
