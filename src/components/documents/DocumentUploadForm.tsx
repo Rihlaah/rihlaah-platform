@@ -47,28 +47,26 @@ function validateUploadFields(
   return isDocumentTypeMissing(documentType) ? DOCUMENT_TYPE_REQUIRED_MESSAGE : null;
 }
 
-export default function DocumentUploadForm({
-  typeOptions,
-  accept,
-  uploading,
-  onUpload,
-  onCancel,
-}: DocumentUploadFormProps) {
+function readFields(form: HTMLFormElement) {
+  const values = new FormData(form);
+  const fileInput = form.elements.namedItem('documentFile') as HTMLInputElement | null;
+  return {
+    file: fileInput?.files?.[0],
+    documentName: String(values.get('documentName') ?? '').trim(),
+    documentType: String(values.get('documentType') ?? ''),
+  };
+}
+
+function useDocumentUploadSubmit(onUpload: DocumentUploadFormProps['onUpload']) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const typeRef = useRef<HTMLSelectElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const busy = uploading || submitting;
 
-  const handleSubmit = async () => {
+  const submit = async (form: HTMLFormElement) => {
     if (submittingRef.current) {
       return;
     }
-    const file = fileRef.current?.files?.[0];
-    const documentName = (nameRef.current?.value ?? '').trim();
-    const documentType = typeRef.current?.value ?? '';
+    const { file, documentName, documentType } = readFields(form);
     const validationMessage = validateUploadFields(file, documentName, documentType);
     setErrorMessage(validationMessage);
     if (validationMessage || !file) {
@@ -86,48 +84,86 @@ export default function DocumentUploadForm({
     }
   };
 
+  return { errorMessage, submitting, submit };
+}
+
+function NameField() {
   return (
-    <div className="mb-6 rounded-lg border bg-gray-50 p-4">
+    <div>
+      <label htmlFor="documentName" className={LABEL_CLASS}>
+        Document naam
+      </label>
+      <input
+        type="text"
+        id="documentName"
+        name="documentName"
+        placeholder="bijv. Paspoort, Visum, Certificaat"
+        className={INPUT_CLASS}
+      />
+    </div>
+  );
+}
+
+function TypeField({ typeOptions }: { typeOptions: DocumentUploadFormProps['typeOptions'] }) {
+  return (
+    <div>
+      <label htmlFor="documentType" className={LABEL_CLASS}>
+        Document type <span className="text-red-500">*</span>
+      </label>
+      <select id="documentType" name="documentType" className={INPUT_CLASS}>
+        <option value="">Selecteer type</option>
+        {typeOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function FileField({ accept }: { accept: string }) {
+  return (
+    <div>
+      <label htmlFor="documentFile" className={LABEL_CLASS}>
+        Bestand
+      </label>
+      <input
+        type="file"
+        id="documentFile"
+        name="documentFile"
+        accept={accept}
+        className={FILE_INPUT_CLASS}
+      />
+      <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
+    </div>
+  );
+}
+
+export default function DocumentUploadForm({
+  typeOptions,
+  accept,
+  uploading,
+  onUpload,
+  onCancel,
+}: DocumentUploadFormProps) {
+  const { errorMessage, submitting, submit } = useDocumentUploadSubmit(onUpload);
+  const busy = uploading || submitting;
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit(event.currentTarget);
+      }}
+      className="mb-6 rounded-lg border bg-gray-50 p-4"
+    >
       <h3 className="text-md mb-4 font-medium text-gray-900">Nieuw document uploaden</h3>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div>
-          <label htmlFor="documentName" className={LABEL_CLASS}>
-            Document naam
-          </label>
-          <input
-            ref={nameRef}
-            type="text"
-            id="documentName"
-            placeholder="bijv. Paspoort, Visum, Certificaat"
-            className={INPUT_CLASS}
-          />
-        </div>
-        <div>
-          <label htmlFor="documentType" className={LABEL_CLASS}>
-            Document type <span className="text-red-500">*</span>
-          </label>
-          <select ref={typeRef} id="documentType" required className={INPUT_CLASS}>
-            <option value="">Selecteer type</option>
-            {typeOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="documentFile" className={LABEL_CLASS}>
-            Bestand
-          </label>
-          <input
-            ref={fileRef}
-            type="file"
-            id="documentFile"
-            accept={accept}
-            className={FILE_INPUT_CLASS}
-          />
-          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
-        </div>
+        <NameField />
+        <TypeField typeOptions={typeOptions} />
+        <FileField accept={accept} />
       </div>
       {errorMessage && (
         <p role="alert" className="mt-3 text-sm text-red-600">
@@ -143,14 +179,13 @@ export default function DocumentUploadForm({
           Annuleren
         </button>
         <button
-          type="button"
-          onClick={() => void handleSubmit()}
+          type="submit"
           disabled={busy}
           className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
         >
           {busy ? 'Uploaden...' : 'Uploaden'}
         </button>
       </div>
-    </div>
+    </form>
   );
 }
