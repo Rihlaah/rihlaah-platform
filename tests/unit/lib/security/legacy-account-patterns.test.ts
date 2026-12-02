@@ -54,6 +54,7 @@ describe('card #587: legacy account creation patterns stay out of src/', () => {
     ['a GoTrue recovery link generateLink', /\bgenerateLink\b/],
     ['a browser-side auth.updateUser(', /auth\.updateUser\(/],
     ['a browser-side auth.signUp(', /auth\.signUp\(/],
+    ['a direct signInWithPassword( (sign in goes through auth-sign-in)', /signInWithPassword\(/],
   ])('finds no %s', (_label, pattern) => {
     expect(filesMatching(pattern)).toEqual([]);
   });
