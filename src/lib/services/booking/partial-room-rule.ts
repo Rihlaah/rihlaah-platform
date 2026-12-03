@@ -121,6 +121,6 @@ export function buildPartialRoomMessage(input: PartialRoomMessageInput): string 
     `Boeking ${bookingNumber} bevat een ${gap.roomType}kamer die niet volledig gevuld is: ` +
     `${gap.remainder} van de ${gap.places} plekken is geboekt (${gap.names.join(', ')}). ` +
     `Neem contact op met hoofdboeker ${mainBookerName} over een mogelijke kameraanpassing. ` +
-    'Pas de boeking aan, annuleer, of deel de pelgrim(en) handmatig in bij een andere boeking.';
+    'Pas de boeking aan, annuleer, of deel de pelgrim(s) handmatig in bij een andere boeking.';
   return deadline ? `${base} Uiterste datum: ${deadline}.` : base;
 }

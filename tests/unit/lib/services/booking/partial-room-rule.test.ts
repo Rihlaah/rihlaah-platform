@@ -129,7 +129,7 @@ describe('buildPartialRoomMessage', () => {
     expect(message).toBe(
       'Boeking BK-1 bevat een 3-persoonskamer die niet volledig gevuld is: 1 van de 3 plekken is geboekt (Mohammed Test). ' +
         'Neem contact op met hoofdboeker Mohammed Test over een mogelijke kameraanpassing. ' +
-        'Pas de boeking aan, annuleer, of deel de pelgrim(en) handmatig in bij een andere boeking. Uiterste datum: 04-12-2026.',
+        'Pas de boeking aan, annuleer, of deel de pelgrim(s) handmatig in bij een andere boeking. Uiterste datum: 04-12-2026.',
     );
   });
 
