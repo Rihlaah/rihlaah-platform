@@ -3,6 +3,7 @@ import {
   formatTripGuideNames,
   GROUP_GUIDES_EMBED,
   type GroupGuideLink,
+  LEAD_GUIDE_EMBED,
   toGroupsWithGuides,
 } from '@/lib/helpers/group-guides';
 import {
@@ -30,6 +31,7 @@ import { tripSettingsService } from './trip-settings-repository';
 
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
 import type {
+  GroupGuide,
   Trip,
   TripAccommodation,
   TripFlight,
@@ -353,6 +355,7 @@ export const tripService = {
         end_date,
         status,
         lead_guide_id,
+        ${LEAD_GUIDE_EMBED},
         groups(id, ${GROUP_GUIDES_EMBED}),
         trip_pilgrims(count),
         trip_accommodations(id, city, check_in_date, check_out_date)
@@ -367,6 +370,7 @@ export const tripService = {
 
     type SummaryRow = {
       groups: { id: string; group_guides: GroupGuideLink[] | null }[] | null;
+      lead_guide: GroupGuide | null;
       trip_pilgrims: { count: number }[] | null;
       [key: string]: unknown;
     };
@@ -376,9 +380,9 @@ export const tripService = {
       const groups = toGroupsWithGuides(trip.groups);
       return {
         ...trip,
-        // Card #610: every guide linked to a group of the trip, not the lead guide.
+        // Card #610: every guide linked to a group of the trip, else the lead guide (card #604).
         groups,
-        guides_info: formatTripGuideNames(groups),
+        guides_info: formatTripGuideNames(groups, trip.lead_guide),
         pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
         groups_count: trip.groups?.length ?? 0,
       };

@@ -167,13 +167,10 @@ async function buildPilgrimsWithGroups(
     return [];
   }
 
-  const pilgrimIds = tripPilgrims.map((tp) => tp.pilgrim.id);
-
   const { data: groupPilgrims, error } = await client
     .from('group_pilgrims')
     .select('pilgrim_id, group:groups(id, group_name, trip_id)')
-    .eq('trip_id', tripId)
-    .in('pilgrim_id', pilgrimIds);
+    .eq('trip_id', tripId);
 
   if (error) {
     throw new Error(`Database error: ${error.message}`);
