@@ -1,5 +1,14 @@
 'use client';
 
+import {
+  applyCategoryChange,
+  deviatesFromIata,
+  IATA_DEVIATION_WARNING,
+  isPersonTypeCategory,
+  parseAgeInput,
+  PERSON_TYPE_CATEGORY_OPTIONS,
+  validatePersonTypeCategoryFields,
+} from '@/lib/booking-settings/booking-categories';
 import { PRICE_RULE_KINDS, validatePersonType } from '@/lib/types/person-type';
 import InputField from '@/components/forms/InputField';
 
@@ -75,6 +84,88 @@ function VolgordeCell({
   );
 }
 
+function CategoryCell({
+  person,
+  onChange,
+}: {
+  person: PersonTypeConfigInput;
+  onChange: OnChangePatch;
+}) {
+  return (
+    <select
+      aria-label="Categorie"
+      value={isPersonTypeCategory(person.category) ? person.category : ''}
+      onChange={(evt) =>
+        onChange(applyCategoryChange(person, evt.target.value as '' | 'adult' | 'child' | 'infant'))
+      }
+      className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
+    >
+      <option value="">Kies categorie…</option>
+      {PERSON_TYPE_CATEGORY_OPTIONS.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function AgeCell({
+  label,
+  value,
+  placeholder,
+  onValueChange,
+}: {
+  label: string;
+  value: number | null | undefined;
+  placeholder?: string;
+  onValueChange: (value: number | undefined) => void;
+}) {
+  return (
+    <input
+      type="number"
+      min={0}
+      step={1}
+      aria-label={label}
+      value={value ?? ''}
+      placeholder={placeholder}
+      onChange={(evt) => onValueChange(parseAgeInput(evt.target.value))}
+      className="w-24 rounded-lg border border-yellow-400 px-3 py-2 transition-colors focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
+    />
+  );
+}
+
+function CategoryAgeCells({
+  person,
+  onChange,
+}: {
+  person: PersonTypeConfigInput;
+  onChange: OnChangePatch;
+}) {
+  return (
+    <>
+      <td className="px-4 py-2">
+        <CategoryCell person={person} onChange={onChange} />
+      </td>
+      <td className="px-4 py-2">
+        <AgeCell
+          label="Minimumleeftijd"
+          value={person.min_age}
+          onValueChange={(value) => onChange({ min_age: value })}
+        />
+      </td>
+      <td className="px-4 py-2">
+        <AgeCell
+          label="Maximumleeftijd"
+          value={person.max_age}
+          placeholder="geen maximum"
+          onValueChange={(value) => onChange({ max_age: value ?? null })}
+        />
+      </td>
+    </>
+  );
+}
+
 function PriceRuleKindSelect({
   kind,
   onKindChange,
@@ -84,6 +175,7 @@ function PriceRuleKindSelect({
 }) {
   return (
     <select
+      aria-label="Prijsregel"
       value={kind}
       onChange={(evt) => onKindChange(evt.target.value as PriceRuleKind)}
       className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
@@ -208,6 +300,7 @@ function PersonTypeIdentityCells({
           onChange={(value) => onChange({ description: value })}
         />
       </td>
+      <CategoryAgeCells person={person} onChange={onChange} />
       <td className="px-4 py-2">
         <PriceRuleKindSelect
           kind={kind}
@@ -274,6 +367,21 @@ function RowErrors({ errors, columnCount }: { errors: string[]; columnCount: num
   );
 }
 
+function IataWarning({ columnCount }: { columnCount: number }) {
+  return (
+    <tr className="border-b border-gray-100 bg-yellow-50">
+      <td
+        colSpan={columnCount}
+        role="status"
+        data-testid="iata-deviation-warning"
+        className="px-4 py-1 text-xs text-yellow-800"
+      >
+        {IATA_DEVIATION_WARNING}
+      </td>
+    </tr>
+  );
+}
+
 export interface PersonTypeEditRowProps {
   person: PersonTypeConfigInput;
   index: number;
@@ -291,9 +399,9 @@ export default function PersonTypeEditRow({
   onChange,
   onRemove,
 }: PersonTypeEditRowProps) {
-  const errors = validatePersonType(person);
+  const errors = [...validatePersonType(person), ...validatePersonTypeCategoryFields(person)];
   const kind = person.price_rule?.kind ?? 'none';
-  const columnCount = 8 + (showActiveColumn ? 1 : 0);
+  const columnCount = 11 + (showActiveColumn ? 1 : 0);
 
   return (
     <>
@@ -308,6 +416,7 @@ export default function PersonTypeEditRow({
         />
       </tr>
       <RowErrors errors={errors} columnCount={columnCount} />
+      {deviatesFromIata(person) && <IataWarning columnCount={columnCount} />}
     </>
   );
 }
