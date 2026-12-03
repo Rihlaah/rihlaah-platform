@@ -26,25 +26,30 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 const { fetchOrgFavicon } = await import('@/lib/services/booking/fetch-org-favicon');
+const { clearOrgPageSettingsCache } =
+  await import('@/lib/services/booking/fetch-org-page-settings');
 
 const ORG_ID = '00000000-0000-0000-0000-00000000000a';
 
 beforeEach(() => {
+  clearOrgPageSettingsCache();
   queryResult = { data: null, error: null };
   selectedColumns.length = 0;
   filteredOrganizationIds.length = 0;
 });
 
 describe('fetchOrgFavicon', () => {
-  it('returns the favicon url from a single-column query on the org', async () => {
+  it('returns the favicon url from the shared page-settings read on the org', async () => {
     queryResult = { data: { favicon_url: '/favicons/demo-travels.svg' }, error: null };
 
     expect(await fetchOrgFavicon(ORG_ID)).toBe('/favicons/demo-travels.svg');
-    expect(selectedColumns).toEqual(['favicon_url']);
+    expect(selectedColumns).toEqual([
+      'checkout_template, favicon_url, ga_measurement_id, gtm_container_id, meta_pixel_id',
+    ]);
     expect(filteredOrganizationIds).toEqual([ORG_ID]);
   });
 
-  it('fails open to null when the column does not exist yet', async () => {
+  it('fails open to null when the read fails', async () => {
     queryResult = { data: null, error: { message: 'column does not exist' } };
 
     expect(await fetchOrgFavicon(ORG_ID)).toBeNull();

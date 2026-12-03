@@ -8,7 +8,21 @@ import StandardModal from './StandardModal';
 
 const WINDOW_NOTICE = 'Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.';
 
+export type ReauthAction = 'view' | 'download';
+
+const ACTION_COPY: Record<ReauthAction, { instruction: string; submitLabel: string }> = {
+  view: {
+    instruction: 'Voer je wachtwoord in om dit document te bekijken.',
+    submitLabel: 'Bekijken',
+  },
+  download: {
+    instruction: 'Voer je wachtwoord in om dit document te downloaden.',
+    submitLabel: 'Downloaden',
+  },
+};
+
 interface ReauthPasswordModalProps {
+  action?: ReauthAction;
   isOpen: boolean;
   isVerifying: boolean;
   errorMessage: string | null;
@@ -58,12 +72,18 @@ function ReauthPasswordField({
 }
 
 interface ReauthActionsProps {
+  submitLabel: string;
   isVerifying: boolean;
   isSubmitDisabled: boolean;
   onCancel: () => void;
 }
 
-function ReauthActions({ isVerifying, isSubmitDisabled, onCancel }: ReauthActionsProps) {
+function ReauthActions({
+  submitLabel,
+  isVerifying,
+  isSubmitDisabled,
+  onCancel,
+}: ReauthActionsProps) {
   return (
     <div className="flex justify-center space-x-4">
       <button
@@ -79,13 +99,14 @@ function ReauthActions({ isVerifying, isSubmitDisabled, onCancel }: ReauthAction
         disabled={isSubmitDisabled}
         className="min-w-[140px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600 disabled:opacity-50"
       >
-        {isVerifying ? 'Bezig...' : 'Bekijken'}
+        {isVerifying ? 'Bezig...' : submitLabel}
       </button>
     </div>
   );
 }
 
 interface ReauthPasswordFormProps {
+  action: ReauthAction;
   isVerifying: boolean;
   errorMessage: string | null;
   onSubmit: (password: string) => void;
@@ -97,6 +118,7 @@ interface ReauthPasswordFormProps {
  * (and never re-shown) the moment the modal closes.
  */
 function ReauthPasswordForm({
+  action,
   isVerifying,
   errorMessage,
   onSubmit,
@@ -111,9 +133,7 @@ function ReauthPasswordForm({
         onSubmit(password);
       }}
     >
-      <p className="mb-2 text-center text-gray-700">
-        Voer je wachtwoord in om dit document te bekijken.
-      </p>
+      <p className="mb-2 text-center text-gray-700">{ACTION_COPY[action].instruction}</p>
       <p className="mb-6 text-center text-sm text-gray-600">{WINDOW_NOTICE}</p>
 
       {errorMessage && <ReauthErrorNotice message={errorMessage} />}
@@ -125,6 +145,7 @@ function ReauthPasswordForm({
       />
 
       <ReauthActions
+        submitLabel={ACTION_COPY[action].submitLabel}
         isVerifying={isVerifying}
         isSubmitDisabled={isVerifying || password.length === 0}
         onCancel={onCancel}
@@ -140,6 +161,7 @@ function ReauthPasswordForm({
  * stored, cached or logged.
  */
 export default function ReauthPasswordModal({
+  action = 'view',
   isOpen,
   isVerifying,
   errorMessage,
@@ -155,6 +177,7 @@ export default function ReauthPasswordModal({
       maxWidth="md"
     >
       <ReauthPasswordForm
+        action={action}
         isVerifying={isVerifying}
         errorMessage={errorMessage}
         onSubmit={onSubmit}
