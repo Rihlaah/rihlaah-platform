@@ -1,26 +1,12 @@
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { fetchOrgPageSettings } from '@/lib/services/booking/fetch-org-page-settings';
 import { BASIC_CHECKOUT_TEMPLATE } from '@/lib/utils/checkout-templates';
 
-interface CheckoutTemplateRow {
-  checkout_template?: string | null;
-}
-
-// Queried separately from each page's main settings select so an environment
-// where the checkout_template migration has not landed yet keeps serving the
-// basic page instead of failing the whole request. Shared by every public
-// booking page (success, cancel, the booking page itself) that needs to pick
-// a custom checkout template for an organization.
+// Fail-open: a failed read, a missing settings row or an empty template keeps
+// serving the basic page instead of failing the request. Shared by every
+// public booking page (success, cancel, the booking page itself) that needs to
+// pick a custom checkout template for an organization. The read is the shared
+// page-settings read (one select, cached for at most 60 s).
 export async function fetchCheckoutTemplate(organizationId: string): Promise<string> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('organization_booking_settings')
-    .select('checkout_template')
-    .eq('organization_id', organizationId)
-    .maybeSingle();
-
-  if (error || !data) {
-    return BASIC_CHECKOUT_TEMPLATE;
-  }
-
-  return (data as CheckoutTemplateRow).checkout_template ?? BASIC_CHECKOUT_TEMPLATE;
+  const settings = await fetchOrgPageSettings(organizationId);
+  return settings?.checkoutTemplate ?? BASIC_CHECKOUT_TEMPLATE;
 }

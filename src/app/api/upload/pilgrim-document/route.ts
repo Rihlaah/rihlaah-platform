@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 
+import {
+  DOCUMENT_TYPE_REQUIRED_MESSAGE,
+  isDocumentTypeMissing,
+} from '@/lib/documents/document-type-required';
 import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
@@ -26,6 +30,15 @@ async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string |
     .eq('id', pilgrimId)
     .maybeSingle();
   return data?.organization_id ?? null;
+}
+
+async function refuseUnlessOrganizationMember(pilgrimId: string): Promise<NextResponse | null> {
+  const organizationId = await resolvePilgrimOrganizationId(pilgrimId);
+  if (!organizationId) {
+    return NextResponse.json({ error: 'Pelgrim niet gevonden' }, { status: 404 });
+  }
+  await assertOrgMembership(organizationId);
+  return null;
 }
 
 function isExpectedUploadRejection(error: unknown): boolean {
@@ -56,11 +69,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Document naam is vereist' }, { status: 400 });
     }
 
-    const organizationId = await resolvePilgrimOrganizationId(pilgrimId);
-    if (!organizationId) {
-      return NextResponse.json({ error: 'Pelgrim niet gevonden' }, { status: 404 });
+    const accessRefusal = await refuseUnlessOrganizationMember(pilgrimId);
+    if (accessRefusal) {
+      return accessRefusal;
     }
-    await assertOrgMembership(organizationId);
+
+    if (isDocumentTypeMissing(documentType)) {
+      return NextResponse.json({ error: DOCUMENT_TYPE_REQUIRED_MESSAGE }, { status: 400 });
+    }
 
     const { result, document } = await uploadPilgrimDocument({
       pilgrimId,

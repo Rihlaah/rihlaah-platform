@@ -12,20 +12,16 @@ import type { CreateBookingParams, RoomTypeCount } from '@/lib/services/booking/
 interface Fixtures {
   trip: { trip_code: string; start_date?: string } | null;
   roomTypeCounts: RoomTypeCount[];
-  tripExtrasOverride: { extras_config_override: unknown } | null;
-  orgExtrasConfig: { extras_config: unknown } | null;
-  orgPersonsConfig: unknown;
-  tripPersonsConfigOverride: unknown;
-  depositEnabled: boolean | null;
-  depositPercentage: number | null;
-  tripBookability: Record<string, unknown> | null;
-  paymentProvidersDefault: Record<string, boolean>;
+  orgSettings: Record<string, unknown> | null;
+  tripSettings: Record<string, unknown> | null;
   organization: Record<string, unknown> | null;
   discountCode: Record<string, unknown> | null;
 }
 
 let fixtures: Fixtures;
 let rpcResult: { data: unknown[] | null; error: { message: string } | null };
+// A table listed here answers every read with this error.
+let readErrors: Record<string, { message: string }>;
 
 const insertMock = vi.fn();
 const supersedeMock = vi.fn(async (_lookup: unknown) => undefined);
@@ -40,19 +36,26 @@ const rpcMock = vi.fn(async (procedure: string, _args: Record<string, unknown>) 
   procedure === 'fn_apply_discount_code' ? discountRpcResult : rpcResult,
 );
 
-function resolveSingle(table: string) {
-  if (table === 'trips') {
-    return fixtures.trip
-      ? { data: fixtures.trip, error: null }
-      : { data: null, error: { message: 'not found' } };
+// Each table answers with its whole fixture row, whatever columns were
+// selected, so the harness does not depend on how the service splits or
+// combines its selects.
+const ROWS_BY_TABLE: Record<string, () => unknown> = {
+  trips: () => fixtures.trip,
+  organization_booking_settings: () => fixtures.orgSettings,
+  trip_booking_settings: () => fixtures.tripSettings,
+  organizations: () => fixtures.organization,
+  discount_codes: () => fixtures.discountCode,
+};
+
+function resolveRow(table: string) {
+  if (readErrors[table]) {
+    return { data: null, error: readErrors[table] };
   }
-  if (table === 'trip_booking_settings') {
-    return { data: fixtures.tripExtrasOverride, error: null };
+  const row = ROWS_BY_TABLE[table]?.() ?? null;
+  if (table === 'trips' && !row) {
+    return { data: null, error: { message: 'not found' } };
   }
-  if (table === 'organization_booking_settings') {
-    return { data: fixtures.orgExtrasConfig, error: null };
-  }
-  return { data: null, error: null };
+  return { data: row, error: null };
 }
 
 function resolveAwait(table: string) {
@@ -62,62 +65,13 @@ function resolveAwait(table: string) {
   return { data: null, error: null };
 }
 
-// fetchPersonTypesForTrip and fetchDepositSettings read the same two settings
-// tables, so the mock answers by the selected columns.
-function resolveBookabilityMaybeSingle(table: string, columns: string) {
-  if (table === 'trip_booking_settings' && columns.includes('trip_is_bookable')) {
-    return { data: fixtures.tripBookability, error: null };
-  }
-  if (table === 'organization_booking_settings' && columns.includes('payment_providers_default')) {
-    return { data: { payment_providers_default: fixtures.paymentProvidersDefault }, error: null };
-  }
-  if (table === 'organizations') {
-    return { data: fixtures.organization, error: null };
-  }
-  if (table === 'trips' && columns.includes('start_date')) {
-    return { data: fixtures.trip, error: null };
-  }
-  if (table === 'discount_codes') {
-    return { data: fixtures.discountCode, error: null };
-  }
-  return null;
-}
-
-function resolveMaybeSingle(table: string, columns: string) {
-  const bookability = resolveBookabilityMaybeSingle(table, columns);
-  if (bookability) {
-    return bookability;
-  }
-  if (table === 'organization_booking_settings') {
-    return columns.includes('persons_config')
-      ? { data: { persons_config: fixtures.orgPersonsConfig }, error: null }
-      : {
-          data: {
-            deposit_enabled_default: fixtures.depositEnabled,
-            deposit_percentage_default: fixtures.depositPercentage,
-          },
-          error: null,
-        };
-  }
-  if (table === 'trip_booking_settings') {
-    return columns.includes('persons_config_override')
-      ? { data: { persons_config_override: fixtures.tripPersonsConfigOverride }, error: null }
-      : { data: { deposit_enabled: null, deposit_percentage: null }, error: null };
-  }
-  return { data: null, error: null };
-}
-
 function makeQueryBuilder(table: string) {
-  let columns = '';
   const builder = {
-    select: (selected: string) => {
-      columns = selected ?? '';
-      return builder;
-    },
+    select: () => builder,
     eq: () => builder,
     in: () => builder,
-    single: () => Promise.resolve(resolveSingle(table)),
-    maybeSingle: () => Promise.resolve(resolveMaybeSingle(table, columns)),
+    single: () => Promise.resolve(resolveRow(table)),
+    maybeSingle: () => Promise.resolve(resolveRow(table)),
     insert: (row: unknown) => {
       insertMock(table, row);
       return Promise.resolve({ data: null, error: null });
@@ -197,22 +151,27 @@ beforeEach(() => {
         price_label: '',
       },
     ],
-    tripExtrasOverride: null,
-    orgExtrasConfig: { extras_config: [] },
-    orgPersonsConfig: null,
-    tripPersonsConfigOverride: null,
-    depositEnabled: null,
-    depositPercentage: null,
-    tripBookability: {
+    orgSettings: {
+      persons_config: null,
+      deposit_enabled_default: null,
+      deposit_percentage_default: null,
+      payment_providers_default: { ideal: true, bancontact: true, cash: true },
+      extras_config: [],
+    },
+    tripSettings: {
+      persons_config_override: null,
+      deposit_enabled: null,
+      deposit_percentage: null,
       enable_booking_url: true,
       trip_is_bookable: true,
       is_sold_out: false,
       payment_providers: null,
+      extras_config_override: null,
     },
-    paymentProvidersDefault: { ideal: true, bancontact: true, cash: true },
     organization: { payment_processor: null, stripe_account_id: 'acct_1' },
     discountCode: null,
   };
+  readErrors = {};
   supersedeMock.mockClear();
   rpcResult = { data: [RPC_SUCCESS_ROW], error: null };
   discountRpcResult = { data: [], error: null };
@@ -429,9 +388,12 @@ function lastRpcAmounts(): Record<string, number | null> {
 describe('createBooking server-side recompute (card #240 §8)', () => {
   beforeEach(() => {
     fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
-    fixtures.orgPersonsConfig = CARD_240_PERSON_TYPES;
-    fixtures.depositEnabled = true;
-    fixtures.depositPercentage = 25;
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      persons_config: CARD_240_PERSON_TYPES,
+      deposit_enabled_default: true,
+      deposit_percentage_default: 25,
+    };
   });
 
   it('stores the §8 amounts and pilgrims count from the configured price rules', async () => {
@@ -620,7 +582,7 @@ describe('createBooking refusals before any write (card #297, #448)', () => {
   });
 
   it('refuses a trip that is not bookable', async () => {
-    fixtures.tripBookability = { ...fixtures.tripBookability, trip_is_bookable: false };
+    fixtures.tripSettings = { ...fixtures.tripSettings, trip_is_bookable: false };
 
     expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
     expect(supersedeMock).not.toHaveBeenCalled();
@@ -635,7 +597,7 @@ describe('createBooking refusals before any write (card #297, #448)', () => {
   });
 
   it('refuses a sold-out trip', async () => {
-    fixtures.tripBookability = { ...fixtures.tripBookability, is_sold_out: true };
+    fixtures.tripSettings = { ...fixtures.tripSettings, is_sold_out: true };
 
     expect(await refusalCodeOf(baseParams())).toBe('TRIP_SOLD_OUT');
   });
@@ -761,4 +723,147 @@ describe('createBooking discount and total (card #297, #437/#447/#478)', () => {
   it('books when the displayed total matches the server total', async () => {
     expect(await refusalCodeOf(baseParams({ expected_total_cents: BASE_TOTAL_CENTS }))).toBeNull();
   });
+});
+
+// --- Load-gate PR 8 (P3.2): settings precedence, characterised before the
+// settings reads were combined. The customer-facing outcome must not change.
+
+const TRIP_VISA_PRICE = 250;
+const ORG_VISA_PRICE = 100;
+const VISA_EXTRA = { code: 'visum', name: 'Visum', price_type: 'per_person', is_active: true };
+
+function tablesRead(): string[] {
+  return fromMock.mock.calls.map(([table]) => table);
+}
+
+describe('createBooking settings precedence (load-gate PR 8)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  it('takes the trip deposit over the organization default', async () => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      persons_config: CARD_240_PERSON_TYPES,
+      deposit_enabled_default: false,
+      deposit_percentage_default: 50,
+    };
+    fixtures.tripSettings = {
+      ...fixtures.tripSettings,
+      deposit_enabled: true,
+      deposit_percentage: 25,
+    };
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params());
+
+    expect(lastRpcAmounts().deposit_amount).toBe(EXPECTED_DEPOSIT);
+  });
+
+  it('charges no deposit when neither the trip nor the organization configures one', async () => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = { ...fixtures.orgSettings, persons_config: CARD_240_PERSON_TYPES };
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params());
+
+    expect(lastRpcAmounts().deposit_amount).toBe(0);
+  });
+
+  it('takes the trip person types over the organization ones', async () => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.tripSettings = {
+      ...fixtures.tripSettings,
+      persons_config_override: CARD_240_PERSON_TYPES,
+    };
+    const { createBooking } = await importService();
+
+    await createBooking(card240Params({ payment_method: 'full' }));
+
+    expect(lastRpcAmounts().total_amount).toBe(EXPECTED_TOTAL);
+    expect(lastRpcArgs().p_pilgrims_count).toBe(EXPECTED_PILGRIMS);
+  });
+
+  it.each([
+    ['the trip override', [{ ...VISA_EXTRA, unit_price: TRIP_VISA_PRICE }], TRIP_VISA_PRICE],
+    ['the organization extras without a trip override', null, ORG_VISA_PRICE],
+  ])('prices an extra from %s', async (_label, tripExtras, expectedUnitPrice) => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      persons_config: CARD_240_PERSON_TYPES,
+      extras_config: [{ ...VISA_EXTRA, unit_price: ORG_VISA_PRICE }],
+    };
+    fixtures.tripSettings = { ...fixtures.tripSettings, extras_config_override: tripExtras };
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({ extras_selection: [{ extra_code: 'visum', quantity: 2 }] }),
+    );
+
+    const extras = lastRpcArgs().p_extras_selection as Array<Record<string, unknown>>;
+    expect(extras[0]).toMatchObject({ unit_price: expectedUnitPrice, quantity: 2 });
+  });
+
+  it('takes the trip payment providers over the organization default', async () => {
+    fixtures.tripSettings = { ...fixtures.tripSettings, payment_providers: { cash: true } };
+
+    expect(await refusalCodeOf(baseParams({ payment_provider: 'ideal' }))).toBe(
+      'PAYMENT_METHOD_UNAVAILABLE',
+    );
+  });
+
+  it('refuses a trip without a settings row', async () => {
+    fixtures.tripSettings = null;
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+  });
+
+  it('books with the defaults when the organization has no settings row', async () => {
+    fixtures.orgSettings = null;
+    fixtures.tripSettings = { ...fixtures.tripSettings, payment_providers: { ideal: true } };
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams());
+
+    expect(lastRpcAmounts()).toMatchObject({ total_amount: 1500, deposit_amount: null });
+  });
+
+  it('refuses a trip of another organization before reading any settings', async () => {
+    fixtures.trip = null;
+
+    expect(await refusalCodeOf(baseParams())).toBe('TRIP_NOT_BOOKABLE');
+    expect(tablesRead()).toEqual(['trips']);
+  });
+});
+
+const SETTINGS_TABLES = ['organization_booking_settings', 'trip_booking_settings'];
+
+describe('createBooking settings reads (load-gate PR 8)', () => {
+  it('reads one organization-settings row, one trip-settings row and the trip once', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams());
+
+    const reads = tablesRead();
+    expect(reads.filter((table) => SETTINGS_TABLES.includes(table)).sort()).toEqual(
+      SETTINGS_TABLES,
+    );
+    expect(reads.filter((table) => table === 'trips')).toHaveLength(1);
+  });
+
+  it.each(SETTINGS_TABLES)(
+    'throws instead of booking with defaults when %s cannot be read',
+    async (table) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      readErrors[table] = { message: 'connection refused' };
+      const { createBooking } = await importService();
+      const { BookingRpcError } = await import('@/lib/services/booking/booking-errors');
+
+      await expect(createBooking(baseParams())).rejects.toBeInstanceOf(BookingRpcError);
+      expect(supersedeMock).not.toHaveBeenCalled();
+      expect(createRpcCalls()).toHaveLength(0);
+    },
+  );
 });
