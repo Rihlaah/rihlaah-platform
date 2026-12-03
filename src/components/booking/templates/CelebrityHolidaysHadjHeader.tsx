@@ -70,7 +70,8 @@ function AnnouncementBar() {
 }
 
 function OrgLogo({ org }: { org: CelebrityHolidaysHadjOrgInfo }) {
-  const home = org.website ?? '#';
+  // The template is the Celebrity Hajj one, so the logo always goes to its homepage.
+  const home = HOME_LINK.href;
   if (org.logoUrl) {
     return (
       <a href={home} className="flex items-center">
