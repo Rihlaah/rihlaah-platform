@@ -91,7 +91,7 @@ describe('PersonTypeReadRow', () => {
         </tbody>
       </table>,
     );
-    // 6 columns: Volgorde, Naam, Omschrijving, Prijsregel, Plaatsen, Actief.
-    expect(container.querySelectorAll('td')).toHaveLength(6);
+    // 8 columns: Volgorde, Naam, Omschrijving, Categorie, Leeftijd, Prijsregel, Plaatsen, Actief.
+    expect(container.querySelectorAll('td')).toHaveLength(8);
   });
 });
