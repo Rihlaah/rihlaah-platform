@@ -55,7 +55,8 @@ describe('normalizePersons', () => {
 
 describe('personsAreValid', () => {
   it('is true once normalized', () => {
-    expect(personsAreValid(normalizePersons([{ name: 'Volwassenen' }]))).toBe(true);
+    const persons = normalizePersons([{ name: 'Volwassenen', category: 'adult', min_age: 12 }]);
+    expect(personsAreValid(persons)).toBe(true);
   });
 
   it('is false when a discount row has 0 room places', () => {
@@ -64,5 +65,55 @@ describe('personsAreValid', () => {
         { name: 'Kind', price_rule: { kind: 'discount', amount: 10 }, room_places: 0 },
       ]),
     ).toBe(false);
+  });
+});
+
+// Card #622: category + age bounds survive the org page's normalizers and save payload.
+describe('category and age bounds (Card #622)', () => {
+  it('normalizePersons keeps category, min_age and max_age', async () => {
+    const { normalizePersons } =
+      await import('@/app/dashboard/organisator/boekingen/instellingen/page');
+    const [normalized] = normalizePersons([
+      { id: 'p1', name: 'Kinderen', category: 'child', min_age: 2, max_age: 17 },
+    ]);
+
+    expect(normalized).toMatchObject({ category: 'child', min_age: 2, max_age: 17 });
+  });
+
+  it('normalizeExtras keeps category and code, and leaves a legacy extra without category', async () => {
+    const { normalizeExtras, extrasAreValid } =
+      await import('@/app/dashboard/organisator/boekingen/instellingen/page');
+    const [withCategory, legacy] = normalizeExtras([
+      { id: 'e1', code: 'diner', name: 'Diner', category: 'dinner' },
+      { id: 'e2', name: 'Oud' },
+    ]);
+
+    expect(withCategory).toMatchObject({ code: 'diner', category: 'dinner' });
+    expect(legacy.category).toBeNull();
+    expect(extrasAreValid([withCategory, legacy])).toBe(false);
+  });
+
+  it('personsAreValid blocks a person type without category', async () => {
+    const { personsAreValid } =
+      await import('@/app/dashboard/organisator/boekingen/instellingen/page');
+
+    expect(personsAreValid([{ name: 'Kind', min_age: 2, max_age: 11 }])).toBe(false);
+    expect(personsAreValid([{ name: 'Kind', category: 'child', min_age: 2, max_age: 11 }])).toBe(
+      true,
+    );
+  });
+
+  it('buildPayload always sends category, min_age and max_age (null = no maximum)', async () => {
+    const { buildPayload } =
+      await import('@/app/dashboard/organisator/boekingen/instellingen/page');
+    const payload = buildPayload({
+      persons_config: [{ id: 'p1', name: 'Volwassenen', category: 'adult', min_age: 12 }],
+      extras_config: [{ id: 'e1', name: 'Diner', category: 'dinner' }],
+    });
+
+    expect(payload.persons_config).toEqual([
+      { name: 'Volwassenen', category: 'adult', min_age: 12, max_age: null },
+    ]);
+    expect(payload.extras_config).toEqual([{ name: 'Diner', category: 'dinner' }]);
   });
 });
