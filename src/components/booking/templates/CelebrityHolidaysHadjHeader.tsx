@@ -137,20 +137,24 @@ function UmrahDropdown() {
         Umrah
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
-      <div className="invisible absolute top-full left-0 z-10 mt-2 min-w-[200px] rounded-[5px] bg-white opacity-0 shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)] transition-opacity group-hover:visible group-hover:opacity-100">
-        {UMRAH_DROPDOWN_LINKS.map((item, index) => (
-          <a
-            key={item.href}
-            href={item.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`block px-4 py-3 text-[18px] font-medium text-[#6A6965] hover:bg-[#F2ECD7] hover:text-[#231F20] ${
-              index > 0 ? 'border-t border-[#231F201A]' : ''
-            }`}
-          >
-            {item.label}
-          </a>
-        ))}
+      {/* The 14px reference submenu offset is padding, not margin, so the
+          transparent gap stays inside the hover area. */}
+      <div className="invisible absolute top-full left-0 z-10 pt-[14px] opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+        <div className="min-w-[200px] rounded-[5px] bg-white shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)]">
+          {UMRAH_DROPDOWN_LINKS.map((item, index) => (
+            <a
+              key={item.href}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`block px-4 py-3 text-[18px] font-medium text-[#6A6965] hover:bg-[#F2ECD7] hover:text-[#231F20] ${
+                index > 0 ? 'border-t border-[#231F201A]' : ''
+              }`}
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
       </div>
     </div>
   );
