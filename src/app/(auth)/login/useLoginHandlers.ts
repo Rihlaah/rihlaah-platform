@@ -8,14 +8,13 @@ import {
   MARKETER_ROLE,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
-import { resolveSafeNextPath } from '@/lib/auth/session-guard';
+import { resolveSafeNextPath, WEB_ACCESS_DENIED_MESSAGE } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import {
   ACCOUNT_INACTIVE_MESSAGE,
   signInThroughGateway,
-  WEB_ROLE_REFUSED_MESSAGE,
 } from '@/lib/services/auth/flows/sign-in-client';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
@@ -66,10 +65,7 @@ async function validateWebAccess(userId: string): Promise<WebAccessResult> {
 
   if (!roles.has('organizer') && !roles.has(MARKETER_ROLE)) {
     await supabase.auth.signOut();
-    return {
-      allowed: false,
-      error: WEB_ROLE_REFUSED_MESSAGE,
-    };
+    return { allowed: false, error: WEB_ACCESS_DENIED_MESSAGE };
   }
 
   return { allowed: true };

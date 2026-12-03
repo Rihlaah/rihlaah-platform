@@ -24,6 +24,19 @@ export const ADMIN_ORG_PICKER_PATH = '/select-organization';
 export const MARKETER_ROLE = 'marketer';
 export const MARKETER_HOME_PATH = '/dashboard/organisator/boekingen/analytics';
 
+/**
+ * Card #587 (F14): the roles that work on the platform. `admin` only through
+ * the org-grant flow above, `marketer` only read-only on analytics. A login
+ * whose active rows hold none of these (guide-only, pilgrim-only) is refused
+ * by the proxy, not only by the login form.
+ */
+export const WEB_ROLES: readonly string[] = ['organizer', MARKETER_ROLE, 'admin'];
+
+/** Whether any of the given roles (taken from active rows) works on the platform. */
+export function holdsWebRole(activeRoles: readonly string[]): boolean {
+  return activeRoles.some((role) => WEB_ROLES.includes(role));
+}
+
 /** No account is turned away outright today; kept so new reasons slot in. */
 export type PlatformAccessDenialReason = never;
 

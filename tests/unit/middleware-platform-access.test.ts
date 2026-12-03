@@ -14,7 +14,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 type CookieAdapter = { setAll: (cookies: CookieToSet[]) => void };
 
-let roleRows: { role: string[] | string | null }[] = [];
+let roleRows: { role: string[] | string | null; status: string }[] = [];
 let authUser: { id: string } | null = null;
 const signOut = vi.fn();
 let actingOrgRpcResult: { data: string | null; error: { code: string } | null } = {
@@ -67,7 +67,7 @@ function grantActingOrg(organizationId: string) {
 
 function signInWith(...rows: string[][]) {
   authUser = { id: 'auth-user-1' };
-  roleRows = rows.map((role) => ({ role }));
+  roleRows = rows.map((role) => ({ role, status: 'active' }));
 }
 
 beforeEach(() => {
@@ -228,13 +228,18 @@ describe('middleware — non-admin accounts are unchanged', () => {
     expect(auditRpc).not.toHaveBeenCalled();
   });
 
-  it('leaves a guide-only session to the login gate, as before', async () => {
+  // Card #587 (F14): the proxy refuses a guide-only session itself now;
+  // middleware-account-gate.test.ts covers the whole rule.
+  it('signs a guide-only session out to the login page', async () => {
     signInWith(['guide']);
 
     const response = await middleware(requestFor('/dashboard'));
 
-    expect(response.headers.get('x-middleware-next')).toBe('1');
-    expect(signOut).not.toHaveBeenCalled();
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(
+      'https://app.rihlaah.com/login?error=web_access_denied',
+    );
+    expect(signOut).toHaveBeenCalled();
   });
 
   it('still answers an unauthenticated API call with 401', async () => {
