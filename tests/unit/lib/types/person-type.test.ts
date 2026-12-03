@@ -25,6 +25,9 @@ describe('DEFAULT_PERSON_TYPES', () => {
         price_rule: { kind: 'none' },
         room_places: 1,
         label_singular: 'Volwassene',
+        category: 'adult',
+        min_age: 12,
+        max_age: null,
       },
       {
         name: 'Kinderen',
@@ -34,6 +37,9 @@ describe('DEFAULT_PERSON_TYPES', () => {
         price_rule: { kind: 'none' },
         room_places: 1,
         label_singular: 'Kind',
+        category: 'child',
+        min_age: 2,
+        max_age: 11,
       },
       {
         name: "Baby's",
@@ -43,6 +49,9 @@ describe('DEFAULT_PERSON_TYPES', () => {
         price_rule: { kind: 'none' },
         room_places: 0,
         label_singular: 'Baby',
+        category: 'infant',
+        min_age: 0,
+        max_age: 1,
       },
     ]);
   });

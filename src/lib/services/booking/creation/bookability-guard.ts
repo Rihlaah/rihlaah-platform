@@ -5,6 +5,7 @@ import { resolvePaymentProviders } from '../booking-cancel-view-model';
 import { BookingRefusalError } from '../booking-errors';
 
 import type { RoomTypeCount } from '../booking-types';
+import type { BookingSettings, TripBookingSettings } from './booking-settings';
 import type { ProcessorOrganization } from '@/lib/services/payments/resolve-processor';
 import type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
 
@@ -59,15 +60,6 @@ export function assertRoomsBookable(rooms: Iterable<RoomTypeCount>): void {
   }
 }
 
-async function fetchTripSettings(tripId: string) {
-  const { data } = await getSupabaseAdmin()
-    .from('trip_booking_settings')
-    .select('enable_booking_url, trip_is_bookable, is_sold_out, payment_providers')
-    .eq('trip_id', tripId)
-    .maybeSingle();
-  return data as (TripBookability & { payment_providers: PaymentProviders | null }) | null;
-}
-
 async function fetchTripStartDate(tripId: string): Promise<string | null> {
   const { data } = await getSupabaseAdmin()
     .from('trips')
@@ -85,24 +77,24 @@ export async function assertTripNotDeparted(tripId: string, now: Date = new Date
   }
 }
 
-function withStartDate(
-  tripSettings: (TripBookability & { payment_providers: PaymentProviders | null }) | null,
+function toTripBookability(
+  tripSettings: TripBookingSettings | null,
   startDate: string | null,
 ): TripBookability | null {
-  return tripSettings ? { ...tripSettings, start_date: startDate } : null;
+  if (!tripSettings) {
+    return null;
+  }
+  return {
+    enable_booking_url: tripSettings.enable_booking_url,
+    trip_is_bookable: tripSettings.trip_is_bookable,
+    is_sold_out: tripSettings.is_sold_out,
+    start_date: startDate,
+  };
 }
 
-async function fetchOrganizationProviders(organizationId: string) {
-  const { data } = await getSupabaseAdmin()
-    .from('organization_booking_settings')
-    .select('payment_providers_default')
-    .eq('organization_id', organizationId)
-    .maybeSingle();
-  return (data as { payment_providers_default: PaymentProviders | null } | null)
-    ?.payment_providers_default;
-}
-
-async function fetchOrganizationProcessor(organizationId: string) {
+export async function fetchOrganizationProcessor(
+  organizationId: string,
+): Promise<ProcessorOrganization | null> {
   const { data } = await getSupabaseAdmin()
     .from('organizations')
     .select(ORGANIZATION_PROCESSOR_COLUMNS)
@@ -111,22 +103,19 @@ async function fetchOrganizationProcessor(organizationId: string) {
   return (data as ProcessorOrganization | null) ?? null;
 }
 
-export async function fetchBookabilityContext(input: {
-  organizationId: string;
-  tripId: string;
-}): Promise<BookabilityContext> {
-  const [tripSettings, startDate, organizationProviders, organization] = await Promise.all([
-    fetchTripSettings(input.tripId),
-    fetchTripStartDate(input.tripId),
-    fetchOrganizationProviders(input.organizationId),
-    fetchOrganizationProcessor(input.organizationId),
-  ]);
+// Load-gate PR 8 (P3.2): built from the request's settings rows (read once in
+// booking-settings.ts) and the verified trip's start date; no reads of its own.
+export function buildBookabilityContext(input: {
+  settings: BookingSettings;
+  startDate: string | null;
+  organization: ProcessorOrganization | null;
+}): BookabilityContext {
   return {
-    trip: withStartDate(tripSettings, startDate),
+    trip: toTripBookability(input.settings.trip, input.startDate),
     configuredProviders: resolvePaymentProviders(
-      tripSettings?.payment_providers ?? null,
-      organizationProviders ?? null,
+      input.settings.trip?.payment_providers ?? null,
+      input.settings.organization?.payment_providers_default ?? null,
     ) as PaymentProviders,
-    organization,
+    organization: input.organization,
   };
 }
