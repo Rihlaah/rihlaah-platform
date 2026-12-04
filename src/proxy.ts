@@ -5,6 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { fetchActingOrgId } from '@/lib/auth/acting-org';
 import {
   ADMIN_ORG_PICKER_PATH,
+  holdsWebRole,
   isAnalyticsOnlyAccount,
   isAnalyticsOnlyPath,
   MARKETER_HOME_PATH,
@@ -16,8 +17,15 @@ import {
   isUnreachableError,
   SERVER_UNREACHABLE_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
+  WEB_ACCESS_DENIED_NOTICE,
 } from '@/lib/auth/session-guard';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
+import {
+  type CrossSiteRequestFacts,
+  decideCrossSiteRequest,
+  hasSessionCookie,
+  requestHostOf,
+} from '@/lib/security/cross-site-request';
 import {
   BOOKING_ORG_SLUG_HEADER,
   bookingOrgSlugFromPath,
@@ -48,6 +56,9 @@ const PUBLIC_PATHS = [
   // Card #618: the activation page and the app-link files (iOS/Android fetch
   // them without a session; a redirect to /login breaks the association).
   '/activeren',
+  // Card #587: the mailed e-mail change links (confirm, and undo).
+  '/e-mail-bevestigen',
+  '/e-mail-herstellen',
   '/.well-known',
 ];
 
@@ -136,6 +147,29 @@ function handleBookingHost(request: NextRequest, host: string) {
   return NextResponse.next();
 }
 
+function crossSiteFactsOf(request: NextRequest): CrossSiteRequestFacts {
+  const { headers } = request;
+  return {
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    origin: headers.get('origin'),
+    secFetchSite: headers.get('sec-fetch-site'),
+    requestHost: requestHostOf(headers.get('x-forwarded-host'), headers.get('host')),
+    hasSessionCookie: hasSessionCookie(request.cookies.getAll().map((cookie) => cookie.name)),
+  };
+}
+
+// Card #587 (M3): a state-changing API call that rides on the session cookie
+// must come from this host. Answered before the session is even read.
+function refuseCrossSiteRequest(request: NextRequest): NextResponse | null {
+  const decision = decideCrossSiteRequest(crossSiteFactsOf(request));
+  if (decision.allowed) {
+    return null;
+  }
+  const body = { code: decision.code, error: 'Dit verzoek is geweigerd.' };
+  return NextResponse.json(body, { status: 403 });
+}
+
 function createLoginRedirect(request: NextRequest, params?: Record<string, string>) {
   const url = request.nextUrl.clone();
   url.pathname = '/login';
@@ -199,19 +233,37 @@ function normalizeRoleField(role: string | string[] | null): string[] {
   return [];
 }
 
-async function fetchUserRoles(supabase: SupabaseClient, authUserId: string): Promise<string[]> {
+interface AccountRoleRow {
+  role: string | string[] | null;
+  status: string | null;
+}
+
+/** Roles over all of the login's rows, and over its active rows only. */
+interface AccountRoles {
+  all: string[];
+  active: string[];
+}
+
+function rolesOf(rows: AccountRoleRow[]): string[] {
+  return rows.flatMap((row) => normalizeRoleField(row.role)).filter(Boolean);
+}
+
+// Card #587 (F14): null when the query fails, so the caller fails closed
+// instead of reading "no roles" as "nothing to check".
+async function fetchAccountRoles(
+  supabase: SupabaseClient,
+  authUserId: string,
+): Promise<AccountRoles | null> {
   const { data, error } = await supabase
     .from('users')
-    .select('role')
+    .select('role, status')
     .eq('auth_user_id', authUserId);
-
   if (error || !data) {
-    return [];
+    console.error('[proxy] account roles query failed:', error?.code ?? 'no data');
+    return null;
   }
-
-  return data
-    .flatMap((row: { role: string | string[] | null }) => normalizeRoleField(row.role))
-    .filter(Boolean);
+  const rows = data as AccountRoleRow[];
+  return { all: rolesOf(rows), active: rolesOf(rows.filter((row) => row.status === 'active')) };
 }
 
 // The Supabase client writes refreshed (or, after signOut, cleared) auth
@@ -334,12 +386,45 @@ function handleAnalyticsOnlyRequest({ request, responseRef }: AuthenticatedReque
   return withSessionCookies(createPathRedirect(request, MARKETER_HOME_PATH), responseRef.current);
 }
 
+// Fail closed (card #587): when the account checks cannot be answered, the
+// request stops with the same 503 as an unreachable auth server. Refreshed
+// session cookies still go back, so a rotated refresh token is not lost.
+function handleAccountCheckFailed({ request, responseRef }: AuthenticatedRequest) {
+  return withSessionCookies(handleAuthServerUnreachable(request), responseRef.current);
+}
+
+// Card #587 (F14): a guide-only or pilgrim-only login. API callers get a 403;
+// page visitors are signed out on this device only (their app session stays)
+// and see the login form's own "use the mobile app" message.
+async function handleNoWebRole({ request, supabase, responseRef }: AuthenticatedRequest) {
+  if (isApiRoute(request.nextUrl.pathname)) {
+    const body = { code: 'WEB_ACCESS_DENIED', error: 'Geen toegang.' };
+    return withSessionCookies(NextResponse.json(body, { status: 403 }), responseRef.current);
+  }
+  await supabase.auth.signOut({ scope: 'local' });
+  const redirect = createLoginRedirect(request, { error: WEB_ACCESS_DENIED_NOTICE });
+  return withSessionCookies(redirect, responseRef.current);
+}
+
 async function routeAuthenticatedAccount(
   context: AuthenticatedRequest,
   authUserId: string,
 ): Promise<NextResponse> {
+  const roles = await fetchAccountRoles(context.supabase, authUserId);
+  if (!roles) {
+    return handleAccountCheckFailed(context);
+  }
+  if (!holdsWebRole(roles.active)) {
+    return handleNoWebRole(context);
+  }
+  return routeByPlatformAccess(context, roles.all);
+}
+
+async function routeByPlatformAccess(
+  context: AuthenticatedRequest,
+  roles: string[],
+): Promise<NextResponse> {
   const { request, supabase, responseRef } = context;
-  const roles = await fetchUserRoles(supabase, authUserId);
   const access = resolvePlatformAccess(roles);
   if (!access.allowed) {
     return handlePlatformAccessDenied({ request, supabase, responseRef, reason: access.reason });
@@ -392,6 +477,11 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  const crossSiteRefusal = refuseCrossSiteRequest(request);
+  if (crossSiteRefusal) {
+    return crossSiteRefusal;
+  }
+
   const responseRef = { current: NextResponse.next({ request: { headers: request.headers } }) };
   const supabase = createSupabaseMiddlewareClient(request, responseRef);
 
@@ -410,15 +500,40 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     return handleUnauthenticated(request);
   }
 
-  const { data: isActive } = await supabase.rpc('is_user_active', { p_user_id: user.id });
-  if (isActive === false) {
-    await supabase.auth.signOut();
-    responseRef.current.cookies.delete('sb-access-token');
-    responseRef.current.cookies.delete('sb-refresh-token');
-    return createLoginRedirect(request, { error: 'account_deactivated' });
-  }
+  return routeSignedInUser({ request, supabase, responseRef }, user.id);
+}
 
-  return routeAuthenticatedAccount({ request, supabase, responseRef }, user.id);
+type ActiveCheck = 'active' | 'inactive' | 'unknown';
+
+// Only an explicit boolean counts; an RPC error or an odd answer is unknown.
+async function checkAccountActive(supabase: SupabaseClient, userId: string): Promise<ActiveCheck> {
+  const { data, error } = await supabase.rpc('is_user_active', { p_user_id: userId });
+  if (error || typeof data !== 'boolean') {
+    console.error('[proxy] is_user_active failed:', error?.code ?? typeof data);
+    return 'unknown';
+  }
+  return data ? 'active' : 'inactive';
+}
+
+async function handleDeactivatedAccount({ request, supabase, responseRef }: AuthenticatedRequest) {
+  await supabase.auth.signOut();
+  responseRef.current.cookies.delete('sb-access-token');
+  responseRef.current.cookies.delete('sb-refresh-token');
+  return createLoginRedirect(request, { error: 'account_deactivated' });
+}
+
+async function routeSignedInUser(
+  context: AuthenticatedRequest,
+  userId: string,
+): Promise<NextResponse> {
+  const activeCheck = await checkAccountActive(context.supabase, userId);
+  if (activeCheck === 'unknown') {
+    return handleAccountCheckFailed(context);
+  }
+  if (activeCheck === 'inactive') {
+    return handleDeactivatedAccount(context);
+  }
+  return routeAuthenticatedAccount(context, userId);
 }
 
 export async function proxy(request: NextRequest) {

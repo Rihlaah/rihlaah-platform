@@ -5,7 +5,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   makePilgrimIndependent,
   resendPassportUpdateLink,
-  resetPilgrimPassword,
   updatePilgrimDocumentStatus,
   updatePilgrimUserStatus,
 } from '@/lib/actions/pilgrims';
@@ -495,12 +494,5 @@ export function useMakePilgrimIndependent() {
 export function useResendPassportUpdateLink() {
   return useMutation({
     mutationFn: (pilgrimId: string) => resendPassportUpdateLink(pilgrimId),
-  });
-}
-
-/** Send a password-reset email (no queried data written → no invalidation). */
-export function useResetPilgrimPassword() {
-  return useMutation({
-    mutationFn: (pilgrimId: string) => resetPilgrimPassword(pilgrimId),
   });
 }

@@ -13,3 +13,4 @@ docs
 .github
 *.generated.*
 pnpm-lock.yaml
+src/lib/auth-policy/*.vectors.json

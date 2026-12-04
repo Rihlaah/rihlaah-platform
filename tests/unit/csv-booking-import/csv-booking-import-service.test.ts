@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BookingGroup } from '@/lib/services/import/csv-booking-grouper';
 import type { ImportedBookingResult } from '@/lib/services/import/csv-booking-importer';
+import type { ImportScope } from '@/lib/services/import/csv-booking-pilgrim-attacher';
 
 const importBookingGroupMock =
-  vi.fn<(group: BookingGroup, organizationId: string) => Promise<ImportedBookingResult>>();
+  vi.fn<(group: BookingGroup, scope: ImportScope) => Promise<ImportedBookingResult>>();
 vi.mock('@/lib/services/import/csv-booking-importer', () => ({
   importBookingGroup: importBookingGroupMock,
 }));
@@ -102,6 +103,7 @@ function importInput(overrides: { fileBuffer: Buffer; dryRun: boolean }) {
   return {
     organizationId: 'org-1',
     userId: 'user-1',
+    actorAuthUserId: 'auth-actor-1',
     fileBuffer: overrides.fileBuffer,
     dryRun: overrides.dryRun,
   };
@@ -173,6 +175,10 @@ describe('runCsvImport', () => {
     const outcome = await runCsvImport(importInput({ fileBuffer: csv, dryRun: false }));
 
     expect(outcome.report.status).toBe('succeeded');
+    expect(importBookingGroupMock).toHaveBeenCalledWith(expect.anything(), {
+      organizationId: 'org-1',
+      actorAuthUserId: 'auth-actor-1',
+    });
   });
 
   it('TC-IMPORT-008: derives partial status when some groups fail and others succeed', async () => {

@@ -8,8 +8,8 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { isUnauthorizedFailure, UnauthorizedError } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
-import { pilgrimService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
+import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
 import {
   clearPilgrimPhotoUpload,
   markPilgrimPhotoFailed,
@@ -57,10 +57,6 @@ interface PilgrimFormData {
   app_version: string;
 }
 
-function generateTemporaryPassword(): string {
-  return `${crypto.randomUUID().replace(/-/g, '')}A1!`;
-}
-
 const INITIAL_FORM_DATA: PilgrimFormData = {
   first_name: '',
   last_name: '',
@@ -88,25 +84,38 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   app_version: '1.0.1',
 };
 
-async function createAuthUser(
-  email: string,
-  password: string,
-): Promise<{ userId: string; wasAlreadyCreated: boolean }> {
-  const response = await fetch('/api/auth/create-user', {
+const CREATE_FAILED_MESSAGE = 'Er is een fout opgetreden bij het aanmaken van de pelgrim';
+
+// Card #587: one server call creates the login, the users row and the
+// pilgrims row (and undoes a login it created when a row fails). The answer
+// is the same whether or not the address already had a login.
+async function requestAddPilgrim(input: {
+  formData: PilgrimFormData;
+  organizationId: string;
+}): Promise<string> {
+  const response = await fetch('/api/pilgrims', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({
+      organization_id: input.organizationId,
+      status: input.formData.status,
+      pilgrim: buildPilgrimData(input.formData),
+    }),
   });
-
   if (response.status === 401) {
     throw new UnauthorizedError();
   }
-  if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error || 'Failed to create auth user');
+  const body = (await response.json().catch(() => ({}))) as {
+    pilgrim_id?: string;
+    code?: string;
+    error?: string;
+  };
+  if (!response.ok || !body.pilgrim_id) {
+    throw new Error(
+      describeAccountCreationRefusal({ status: response.status, body }, CREATE_FAILED_MESSAGE),
+    );
   }
-
-  return response.json() as Promise<{ userId: string; wasAlreadyCreated: boolean }>;
+  return body.pilgrim_id;
 }
 
 async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void> {
@@ -127,64 +136,14 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
   }
 }
 
-async function rollbackAuthUser(userId: string): Promise<void> {
-  try {
-    await fetch('/api/auth/delete-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId }),
-    });
-  } catch {
-    // intentionally ignored
-  }
-}
-
-async function rollbackNewAuthUser(authUserId: string | undefined, wasNew: boolean) {
-  if (wasNew && authUserId) {
-    await rollbackAuthUser(authUserId);
-  }
-}
-
 function describeCreateFailure(err: unknown): string {
-  return err instanceof Error
-    ? err.message
-    : 'Er is een fout opgetreden bij het aanmaken van de pelgrim';
-}
-
-async function createPilgrimWithAuth(
-  formData: PilgrimFormData,
-  creatorUserId: string,
-  organizationId: string,
-): Promise<{ pilgrimId: string; authUserId: string; authUserWasNewlyCreated: boolean }> {
-  const temporaryPassword = generateTemporaryPassword();
-  const { userId, wasAlreadyCreated } = await createAuthUser(
-    normalizeEmailAddress(formData.email),
-    temporaryPassword,
-  );
-  if (!userId) {
-    throw new Error('Failed to get user ID from auth creation');
-  }
-  const pilgrimData = buildPilgrimData(formData, organizationId);
-  const result = await pilgrimService.createWithUser(
-    pilgrimData,
-    temporaryPassword,
-    userId,
-    creatorUserId,
-    formData.status,
-  );
-  return {
-    pilgrimId: result.pilgrim.id,
-    authUserId: userId,
-    authUserWasNewlyCreated: !wasAlreadyCreated,
-  };
+  return err instanceof Error ? err.message : CREATE_FAILED_MESSAGE;
 }
 
 function buildPilgrimData(
   formData: PilgrimFormData,
-  organizationId: string,
-): Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> {
+): Omit<Pilgrim, 'id' | 'organization_id' | 'created_at' | 'updated_at'> {
   return {
-    organization_id: organizationId,
     first_name: formData.first_name,
     last_name: formData.last_name,
     date_of_birth: formData.date_of_birth,
@@ -298,31 +257,24 @@ export default function NieuwePelgrimPage() {
 
     setSaving(true);
 
-    let authUserId: string | undefined = undefined;
-    let authUserWasNewlyCreated = false;
-
     try {
-      const created = await createPilgrimWithAuth(
-        normalizedFormData,
-        user.id,
-        user.organization_id,
-      );
-      authUserId = created.authUserId;
-      authUserWasNewlyCreated = created.authUserWasNewlyCreated;
+      const pilgrimId = await requestAddPilgrim({
+        formData: normalizedFormData,
+        organizationId: user.organization_id,
+      });
 
       if (profilePhoto) {
-        markPilgrimPhotoUploading(created.pilgrimId);
-        uploadProfilePhoto(created.pilgrimId, profilePhoto)
-          .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
+        markPilgrimPhotoUploading(pilgrimId);
+        uploadProfilePhoto(pilgrimId, profilePhoto)
+          .then(() => clearPilgrimPhotoUpload(pilgrimId))
           .catch((_uploadErr: unknown) => {
-            markPilgrimPhotoFailed(created.pilgrimId);
+            markPilgrimPhotoFailed(pilgrimId);
           });
       }
 
       await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root });
-      router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
+      router.push(`/dashboard/organisator/pelgrims/${pilgrimId}`);
     } catch (err: unknown) {
-      await rollbackNewAuthUser(authUserId, authUserWasNewlyCreated);
       if (isUnauthorizedFailure(err)) {
         sessionGuard.handleSessionExpired();
         return;
