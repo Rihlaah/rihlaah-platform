@@ -47,7 +47,7 @@ export const newPilgrimSchema = z.object({
   registration_date: text,
   preferred_contact_method: optionalText,
   document_verification_status: z.enum(['Complete', 'Incomplete']),
-  app_version: text,
+  app_version: optionalText,
 });
 
 export type NewPilgrimInput = z.infer<typeof newPilgrimSchema>;

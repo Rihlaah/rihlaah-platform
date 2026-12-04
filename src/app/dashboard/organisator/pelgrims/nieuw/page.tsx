@@ -54,7 +54,6 @@ interface PilgrimFormData {
   preferred_contact_method: string;
   status: 'active' | 'inactive';
   document_verification_status: 'Complete' | 'Incomplete';
-  app_version: string;
 }
 
 const INITIAL_FORM_DATA: PilgrimFormData = {
@@ -81,7 +80,6 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   preferred_contact_method: '',
   status: 'inactive',
   document_verification_status: 'Incomplete',
-  app_version: '1.0.1',
 };
 
 const CREATE_FAILED_MESSAGE = 'Er is een fout opgetreden bij het aanmaken van de pelgrim';
@@ -167,7 +165,6 @@ function buildPilgrimData(
     registration_date: new Date().toISOString().split('T')[0],
     preferred_contact_method: formData.preferred_contact_method || undefined,
     document_verification_status: formData.document_verification_status,
-    app_version: formData.app_version,
   };
 }
 

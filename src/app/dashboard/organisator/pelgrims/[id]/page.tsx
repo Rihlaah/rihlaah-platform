@@ -22,6 +22,7 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
@@ -2082,7 +2083,7 @@ function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
             />
           </div>
         </div>
-        <DataField label="Appversie" value={pilgrim.app_version} />
+        <DataField label="Appversie" value={formatAppVersion(pilgrim.app_version)} />
       </div>
     </div>
   );
