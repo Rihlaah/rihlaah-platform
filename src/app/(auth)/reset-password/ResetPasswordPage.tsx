@@ -1,5 +1,6 @@
 'use client';
 
+import { type SignInClient, signInLinkFor } from '@/lib/auth/sign-in-link';
 import {
   AuthLinkShell,
   LinkNotice,
@@ -23,14 +24,16 @@ function UnusableLink({ message, title }: { message: string; title: string }) {
   );
 }
 
-function PasswordChanged() {
+function PasswordChanged({ signInClient }: { signInClient: SignInClient | null }) {
   return (
     <>
       <LinkNotice tone="success" title="Wachtwoord gewijzigd">
         <p>Je wachtwoord is gewijzigd. Log opnieuw in.</p>
         <p>Gebruik je de app? Open de app en log in met je nieuwe wachtwoord.</p>
       </LinkNotice>
-      <LinkPageLink href="/login">Naar inloggen</LinkPageLink>
+      <LinkPageLink href={signInLinkFor(signInClient, process.env.NEXT_PUBLIC_ADMIN_URL)}>
+        Naar inloggen
+      </LinkPageLink>
     </>
   );
 }
@@ -45,7 +48,7 @@ function ResetPasswordView({ flow }: { flow: ResetPasswordFlow }) {
     case 'error':
       return <UnusableLink title="Er ging iets mis" message={view.message} />;
     case 'done':
-      return <PasswordChanged />;
+      return <PasswordChanged signInClient={view.signInClient} />;
     default:
       return <LoadingNotice />;
   }

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ResetPasswordPage from '@/app/(auth)/reset-password/ResetPasswordPage';
 
@@ -33,6 +33,10 @@ async function fillAndSubmit() {
   await userEvent.click(screen.getByRole('button', { name: 'Wachtwoord wijzigen' }));
 }
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.validateResetToken.mockResolvedValue({ ok: true, data: 'valid' });
@@ -60,7 +64,7 @@ describe('/reset-password on own tokens', () => {
   });
 
   it('resets on submit and shows the success state without signing anyone in', async () => {
-    api.resetPassword.mockResolvedValue({ ok: true, data: undefined });
+    api.resetPassword.mockResolvedValue({ ok: true, data: 'platform' });
     open(`/reset-password?token=${TOKEN}`);
     await fillAndSubmit();
 
@@ -71,6 +75,43 @@ describe('/reset-password on own tokens', () => {
     expect(
       screen.getByText('Gebruik je de app? Open de app en log in met je nieuwe wachtwoord.'),
     ).toBeVisible();
+  });
+
+  it('sends an admin to the admin app login after the reset', async () => {
+    vi.stubEnv('NEXT_PUBLIC_ADMIN_URL', 'https://admin.rihlaah.test/');
+    api.resetPassword.mockResolvedValue({ ok: true, data: 'admin' });
+    open(`/reset-password?token=${TOKEN}`);
+    await fillAndSubmit();
+
+    expect(await screen.findByText('Je wachtwoord is gewijzigd. Log opnieuw in.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Naar inloggen' })).toHaveAttribute(
+      'href',
+      'https://admin.rihlaah.test/login',
+    );
+  });
+
+  it('keeps the platform login for an admin when the admin app URL is not set', async () => {
+    vi.stubEnv('NEXT_PUBLIC_ADMIN_URL', '');
+    api.resetPassword.mockResolvedValue({ ok: true, data: 'admin' });
+    open(`/reset-password?token=${TOKEN}`);
+    await fillAndSubmit();
+
+    expect(await screen.findByRole('link', { name: 'Naar inloggen' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+  });
+
+  it.each(['platform', 'app', null])('keeps the platform login for %s', async (signInClient) => {
+    vi.stubEnv('NEXT_PUBLIC_ADMIN_URL', 'https://admin.rihlaah.test');
+    api.resetPassword.mockResolvedValue({ ok: true, data: signInClient });
+    open(`/reset-password?token=${TOKEN}`);
+    await fillAndSubmit();
+
+    expect(await screen.findByRole('link', { name: 'Naar inloggen' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
   });
 
   it.each([

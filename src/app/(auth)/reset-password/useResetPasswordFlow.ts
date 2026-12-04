@@ -10,6 +10,7 @@ import {
 import { resetPassword, validateResetToken } from '@/lib/services/auth/flows/password-reset-client';
 import { useLinkToken } from '@/hooks/useLinkToken';
 
+import type { SignInClient } from '@/lib/auth/sign-in-link';
 import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 export type ResetPasswordView =
@@ -17,7 +18,7 @@ export type ResetPasswordView =
   | { kind: 'form' }
   | { kind: 'unusable'; message: string }
   | { kind: 'error'; message: string }
-  | { kind: 'done' };
+  | { kind: 'done'; signInClient: SignInClient | null };
 
 const LOADING: ResetPasswordView = { kind: 'loading' };
 
@@ -77,7 +78,7 @@ export function useResetPasswordFlow(): ResetPasswordFlow {
       const result = await resetPassword(token, password);
       setSubmitting(false);
       if (result.ok) {
-        setChecked({ kind: 'done' });
+        setChecked({ kind: 'done', signInClient: result.data ?? null });
       } else if (result.errorCode === 'token_not_usable') {
         setChecked(unusable(result.status ?? 'invalid'));
       } else if (result.errorCode === 'weak_password') {
