@@ -1,3 +1,5 @@
+import { type SignInClient, toSignInClient } from '@/lib/auth/sign-in-link';
+
 import {
   INVALID_EMAIL_MESSAGE,
   type LinkTokenStatus,
@@ -24,7 +26,14 @@ export async function validateResetToken(token: string): Promise<FlowResult<Link
   return answer.ok ? { ok: true, data: toLinkTokenStatus(answer.data.status) } : answer;
 }
 
-/** Sets the new password and uses up the token. Only ever called on submit. */
-export function resetPassword(token: string, password: string): Promise<FlowResult> {
-  return callAuthAction({ name: 'reset-password', body: { token, password } });
+/**
+ * Sets the new password and uses up the token. Only ever called on submit.
+ * On success `data` names the app the login signs in to (null: not named).
+ */
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<FlowResult<SignInClient | null>> {
+  const answer = await callAuthFunction({ name: 'reset-password', body: { token, password } });
+  return answer.ok ? { ok: true, data: toSignInClient(answer.data.sign_in_client) } : answer;
 }

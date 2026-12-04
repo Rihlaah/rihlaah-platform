@@ -125,6 +125,15 @@ describe('password reset client', () => {
     expect(lastRequest().body).toEqual({ token: 'tok' });
   });
 
+  it('reset-password: success carries the app the login signs in to, nothing else is trusted', async () => {
+    answer(200, { success: true, sign_in_client: 'admin' });
+    expect(await resetPassword('tok', 'pw')).toEqual({ ok: true, data: 'admin' });
+    answer(200, { success: true });
+    expect(await resetPassword('tok', 'pw')).toEqual({ ok: true, data: null });
+    answer(200, { success: true, sign_in_client: 'root' });
+    expect(await resetPassword('tok', 'pw')).toEqual({ ok: true, data: null });
+  });
+
   it('reset-password: 400 weak_password carries the problems', async () => {
     answer(400, { success: false, error_code: 'weak_password', problems: ['too_short', 'nope'] });
     expect(await resetPassword('tok', 'pw')).toMatchObject({
