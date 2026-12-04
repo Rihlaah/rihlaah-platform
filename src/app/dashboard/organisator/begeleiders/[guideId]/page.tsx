@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import { supabase } from '@/lib/supabase/client';
+import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
@@ -1291,7 +1292,7 @@ function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Appversie</label>
-              <p className="text-gray-900">{guide.app_version || '1.0.1'}</p>
+              <p className="text-gray-900">{formatAppVersion(guide.app_version)}</p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
