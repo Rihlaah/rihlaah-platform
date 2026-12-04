@@ -77,6 +77,7 @@ async function sendGuideAddedEmail(
     firstName: input.firstName,
     organizationName: orgName,
     branding,
+    organizationId: input.organizationId,
   });
 
   if (!result.success) {
@@ -121,6 +122,7 @@ async function sendActivationEmail({
     firstName,
     activationLink,
     branding,
+    organizationId,
   });
 
   if (!result.success) {
