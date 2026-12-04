@@ -2,7 +2,7 @@
 
 import { AccountActivationEmail } from '@/emails/AccountActivationEmail';
 
-import { resend } from './client';
+import { logEmailToDB, resend } from './client';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -11,6 +11,7 @@ interface SendBrandedGuideActivationEmailParams {
   firstName: string;
   activationLink: string;
   branding: EmailBranding;
+  organizationId?: string | null;
 }
 
 export const sendBrandedGuideActivationEmail = async ({
@@ -18,6 +19,7 @@ export const sendBrandedGuideActivationEmail = async ({
   firstName,
   activationLink,
   branding,
+  organizationId,
 }: SendBrandedGuideActivationEmailParams) => {
   try {
     const subject = 'Activeer je Rihlaah account';
@@ -33,6 +35,17 @@ export const sendBrandedGuideActivationEmail = async ({
         activationLink,
         branding,
       }),
+    });
+
+    if (data?.error) {
+      return { success: false, error: data.error };
+    }
+
+    await logEmailToDB({
+      email: to,
+      subject,
+      category: 'guide_activation',
+      organizationId: organizationId || null,
     });
 
     return { success: true, data };
