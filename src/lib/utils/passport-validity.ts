@@ -1,7 +1,7 @@
 import { parseDateOnly } from './date-time';
 import { formatDateDutch } from './date-utils';
 
-export const PASSPORT_VALIDITY_MONTHS_AFTER_TRIP = 6;
+export const PASSPORT_VALIDITY_MONTHS_AFTER_TRIP_START = 6;
 
 const CALENDAR_DAY_ANCHOR_HOUR_UTC = 12;
 
@@ -30,18 +30,21 @@ function addMonthsKeepingZone(day: Date, months: number): Date {
   return result;
 }
 
-export function requiredPassportExpiryDate(tripEndDate: string | Date): Date {
-  return addMonthsKeepingZone(toCalendarDay(tripEndDate), PASSPORT_VALIDITY_MONTHS_AFTER_TRIP);
+export function requiredPassportExpiryDate(tripStartDate: string | Date): Date {
+  return addMonthsKeepingZone(
+    toCalendarDay(tripStartDate),
+    PASSPORT_VALIDITY_MONTHS_AFTER_TRIP_START,
+  );
 }
 
 export function isPassportValidForTrip(input: {
   passportExpiryDate: string | Date | null | undefined;
-  tripEndDate: string | Date;
+  tripStartDate: string | Date;
 }): boolean {
   if (!input.passportExpiryDate) {
     return false;
   }
-  const required = requiredPassportExpiryDate(input.tripEndDate);
+  const required = requiredPassportExpiryDate(input.tripStartDate);
   return toCalendarDay(input.passportExpiryDate) > required;
 }
 
@@ -63,7 +66,7 @@ export function findFutureTripsWithInsufficientPassport<T extends TripDateRange>
       (trip) =>
         !isPassportValidForTrip({
           passportExpiryDate: input.passportExpiryDate,
-          tripEndDate: trip.end_date,
+          tripStartDate: trip.start_date,
         }),
     )
     .sort(

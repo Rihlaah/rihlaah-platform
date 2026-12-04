@@ -144,7 +144,7 @@ export async function sendPassportUpdateEmail(params: {
     mainBookerName: params.mainBookerName ?? null,
     tripName: params.trip.trip_name,
     passportExpiryDate: formatExpiry(params.pilgrim.passport_expiry_date),
-    requiredExpiryDate: formatDutchDate(requiredPassportExpiryDate(params.trip.end_date)),
+    requiredExpiryDate: formatDutchDate(requiredPassportExpiryDate(params.trip.start_date)),
     branding,
     organizationId: params.pilgrim.organization_id,
     updateLink: buildPassportUpdateLink(params.token),

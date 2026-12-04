@@ -17,7 +17,7 @@ function toIsoDate(date: Date): string {
 }
 
 describe('requiredPassportExpiryDate', () => {
-  it('adds 6 calendar months to the trip end date', () => {
+  it('adds 6 calendar months to the trip start date', () => {
     const required = requiredPassportExpiryDate('2026-06-10');
     expect(toIsoDate(required)).toBe('2026-12-10');
   });
@@ -30,9 +30,9 @@ describe('requiredPassportExpiryDate', () => {
   });
 
   it('accepts a Date instance without mutating it', () => {
-    const tripEnd = new Date('2026-06-10T00:00:00');
-    const required = requiredPassportExpiryDate(tripEnd);
-    expect(toIsoDate(tripEnd)).toBe('2026-06-10'); // untouched
+    const tripStart = new Date('2026-06-10T00:00:00');
+    const required = requiredPassportExpiryDate(tripStart);
+    expect(toIsoDate(tripStart)).toBe('2026-06-10'); // untouched
     expect(toIsoDate(required)).toBe('2026-12-10');
   });
 });
@@ -42,7 +42,7 @@ describe('isPassportValidForTrip', () => {
     expect(
       isPassportValidForTrip({
         passportExpiryDate: '2026-12-10',
-        tripEndDate: '2026-06-10',
+        tripStartDate: '2026-06-10',
       }),
     ).toBe(false);
   });
@@ -51,7 +51,7 @@ describe('isPassportValidForTrip', () => {
     expect(
       isPassportValidForTrip({
         passportExpiryDate: '2026-12-11',
-        tripEndDate: '2026-06-10',
+        tripStartDate: '2026-06-10',
       }),
     ).toBe(true);
   });
@@ -60,22 +60,32 @@ describe('isPassportValidForTrip', () => {
     expect(
       isPassportValidForTrip({
         passportExpiryDate: '2026-12-09',
-        tripEndDate: '2026-06-10',
+        tripStartDate: '2026-06-10',
       }),
     ).toBe(false);
+  });
+
+  it('is valid past start + 6 months even when not past end + 6 months', () => {
+    // trip 10 June - 30 June 2026: start + 6 = 10 Dec, end + 6 = 30 Dec
+    expect(
+      isPassportValidForTrip({
+        passportExpiryDate: '2026-12-15',
+        tripStartDate: '2026-06-10',
+      }),
+    ).toBe(true);
   });
 
   it('is false when the expiry is missing', () => {
     expect(
       isPassportValidForTrip({
         passportExpiryDate: null,
-        tripEndDate: '2026-06-10',
+        tripStartDate: '2026-06-10',
       }),
     ).toBe(false);
     expect(
       isPassportValidForTrip({
         passportExpiryDate: undefined,
-        tripEndDate: '2026-06-10',
+        tripStartDate: '2026-06-10',
       }),
     ).toBe(false);
   });
@@ -88,7 +98,7 @@ describe('findFutureTripsWithInsufficientPassport', () => {
     { id: 'past', start_date: '2025-06-01', end_date: '2025-06-10' },
     { id: 'future-late', start_date: '2026-08-01', end_date: '2026-08-10' },
     { id: 'future-early-insufficient', start_date: '2026-03-01', end_date: '2026-03-10' },
-    { id: 'future-valid', start_date: '2026-02-01', end_date: '2025-08-01' },
+    { id: 'future-valid', start_date: '2026-02-01', end_date: '2027-08-01' },
   ];
 
   it('excludes past trips and trips with a sufficiently valid passport, sorted ascending', () => {
@@ -99,6 +109,17 @@ describe('findFutureTripsWithInsufficientPassport', () => {
     });
 
     expect(result.map((trip) => trip.id)).toEqual(['future-early-insufficient', 'future-late']);
+  });
+
+  it('counts the 6 months from the start date, not the end date', () => {
+    // start + 6 = 2026-09-01 (valid), end + 6 = 2027-02-10 (would be invalid)
+    const result = findFutureTripsWithInsufficientPassport({
+      trips: [{ id: 'long-trip', start_date: '2026-03-01', end_date: '2026-08-10' }],
+      passportExpiryDate: '2026-09-02',
+      now,
+    });
+
+    expect(result).toEqual([]);
   });
 
   it('treats a missing passport expiry as insufficient for every future trip', () => {

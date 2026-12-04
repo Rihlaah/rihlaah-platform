@@ -240,7 +240,7 @@ describe('sendPassportUpdateLink', () => {
     expect(params.pilgrimName).toBe('Aisha Junior');
     expect(params.mainBookerName).toBe('Bilal Booker');
     expect(params.passportExpiryDate).toBe('1 februari 2030');
-    expect(params.requiredExpiryDate).toBe('10 juli 2030');
+    expect(params.requiredExpiryDate).toBe('1 juli 2030');
   });
 
   it('marks no main booker when the pilgrim has an own email', async () => {
@@ -294,7 +294,7 @@ describe('sendPassportUpdateLink', () => {
     expect(params.organizationId).toBe('org-1');
     expect(params.variant).toBe('reminder');
     expect(params.updateLink).toBe(`${SITE_URL}/pelgrim/update-passport?token=${TOKEN}`);
-    expect(params.requiredExpiryDate).toBe('10 juli 2030');
+    expect(params.requiredExpiryDate).toBe('1 juli 2030');
   });
 
   it('uses the requested trip as the context trip when it is among the failing trips', async () => {
