@@ -15,7 +15,7 @@ export type HajjApiErrorCode =
 
 // Decision #28 (hajj-contract.md §3): the exact wording of the duplicate message.
 export const HAJJ_DUPLICATE_MESSAGE =
-  'Je hebt je al geregistreerd. Wil je je registratie wijzigen? Neem dan contact met ons op.';
+  'U heeft zich al geregistreerd. Wilt u uw registratie wijzigen? Neem dan contact met ons op.';
 
 const RESPONSES: Record<HajjApiErrorCode, { status: number; message: string }> = {
   NOT_FOUND: { status: 404, message: 'Deze hadj-aanmelding bestaat niet (meer).' },
