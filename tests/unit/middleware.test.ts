@@ -59,6 +59,17 @@ describe('middleware on a booking host — serve', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
+  it('forwards the org slug header on a served Hajj path, for its not-found page', async () => {
+    const response = await middleware(
+      requestFor('https://staging.book.rihlaah.com/hadj/celebrity-holidays-hajj/does-not-exist'),
+    );
+
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+    expect(response.headers.get('x-middleware-request-x-booking-org-slug')).toBe(
+      'celebrity-holidays-hajj',
+    );
+  });
+
   it('serves the api routes as-is', async () => {
     const response = await middleware(requestFor('https://book.rihlaah.com/api/booking/create'));
 

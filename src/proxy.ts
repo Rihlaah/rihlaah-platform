@@ -146,7 +146,7 @@ function handleBookingHost(request: NextRequest, host: string) {
   if (action.kind === 'not-found') {
     return emptyNotFound();
   }
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: request.headers } });
 }
 
 function crossSiteFactsOf(request: NextRequest): CrossSiteRequestFacts {
