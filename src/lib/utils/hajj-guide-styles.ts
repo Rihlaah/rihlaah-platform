@@ -13,25 +13,26 @@ export const SECONDARY_BUTTON = `${TAP_TARGET} ${FOCUS_RING} inline-flex items-c
 
 export const CARD = 'rounded-[10px] bg-white shadow-[0_0_93px_10px_rgba(0,0,0,0.05)]';
 
-// The step card, as the booking page draws "Gegevens Hoofdboeker": white, radius 10, the soft
-// checkout glow, 20 px padding on a phone and up to 50 px (70 px at the bottom) on a wide screen.
-export const STEP_CARD =
-  'rounded-[10px] bg-white p-5 shadow-[0_0_75px_-10px_rgba(0,0,0,0.07)] md:px-[30px] md:pt-[30px] md:pb-10 xl:px-[50px] xl:pt-[50px] xl:pb-[60px]';
+// The white panel of the booking page ("Uw selectie", also "Gegevens Hoofdboeker"): white, radius 10,
+// the soft checkout glow, 20 px padding on a phone and up to 50 px (70 px at the bottom) on a wide
+// screen. Holds the step list on the right and the registration form in step 1.
+export const PANEL_CARD =
+  'rounded-[10px] bg-white p-5 shadow-[0_0_75px_-10px_rgba(0,0,0,0.07)] md:px-[30px] md:pt-[30px] md:pb-10 lg:px-[50px] lg:pt-[50px] lg:pb-[60px]';
 
 // The dashed "Controleer je gegevens en bevestig je boeking" box of the booking page, holding the
 // consent checkbox: white, radius 10, a 2 px dashed outline at 48% of the ink colour.
 export const CONSENT_BOX =
   'flex min-h-11 cursor-pointer items-start gap-4 rounded-[10px] border-2 border-dashed border-[color-mix(in_srgb,var(--hajj-ink)_48%,transparent)] bg-white px-5 py-5 text-base leading-6 text-[var(--hajj-ink)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--hajj-ink)] has-[[aria-invalid=true]]:border-red-700';
 
-// A row inside the white step card (needs, how-to steps, requirements): the cream box of the
-// booking page's "Subtotaal / Totaal", radius 10, no border.
+// A cream block on the page (video box, requirements): the cream box of the booking page's
+// "Subtotaal / Totaal", radius 10, no border.
 export const CREAM_ROW = 'rounded-[10px] bg-[var(--hajj-surface)]';
 
 // The cream info box with the round "i" of the booking page ("Op Nusuk ziet u dit als", "Let op").
 export const INFO_BOX =
   'flex items-start gap-4 rounded-[10px] bg-[var(--hajj-surface-deep)] px-5 py-4 md:gap-5';
 
-// Small gold heading above a block of the step card ("Dit heeft u nodig").
+// Small gold label above a block of the step ("Dit heeft u nodig").
 export const BLOCK_HEADING =
   'text-[15px] font-bold text-[var(--hajj-accent-dark)] [[data-hajj-skin=celebrity]_&]:font-medium';
 
@@ -44,6 +45,15 @@ export const NUSUK_CHIP =
 // accent colour). The width never shifts.
 export const CHOICE_CARD =
   'rounded-[10px] border-r-[13px] border-transparent bg-white shadow-[4px_4px_93px_10px_rgba(0,0,0,0.05)]';
+
+// A booking row ("Volwassenen / Vanaf 12 jaar"): the choice card with the content left and the
+// control right. A row whose checkbox is ticked gets the accent bar, as a chosen booking row does.
+export const ROW_CARD = `${CHOICE_CARD} flex items-center gap-4 py-5 pr-5 pl-6 md:py-6 md:pl-9`;
+export const ROW_CARD_CHECKABLE = `${ROW_CARD} cursor-pointer has-[:checked]:border-[var(--hajj-accent)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--hajj-ink)]`;
+// Title and small second line of a booking row (name 22 px medium, description muted).
+export const ROW_TITLE =
+  'block text-[19px] leading-tight text-[var(--hajj-ink)] md:text-[22px] font-bold [[data-hajj-skin=celebrity]_&]:font-medium';
+export const ROW_TEXT = 'block text-base leading-snug text-[var(--hajj-muted)]';
 
 // The booking page's checkbox and radio: a 24 px square with radius 8, pale while idle, solid accent
 // with a light dot once chosen. Still a real input (keyboard, screen reader), drawn with

@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
+import { PANEL_TITLE } from '@/lib/utils/hajj-landing-styles';
 
 import type { HajjStep } from '@/lib/types/hajj';
 import type { KeyboardEvent } from 'react';
@@ -13,6 +14,8 @@ interface GuideStepListProps {
   currentKey: string;
   done: Record<string, boolean>;
   onSelect: (stepKey: string) => void;
+  // The side panel on a wide screen shows "Stap n van N" as its title, like "Uw selectie".
+  hasPanelTitle?: boolean;
 }
 
 // Steps grouped by phase as a vertical timeline: numbered circles joined by a thin line (accent
@@ -23,6 +26,7 @@ export default function GuideStepList({
   currentKey,
   done,
   onSelect,
+  hasPanelTitle = false,
 }: GuideStepListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const phases = [...new Set(steps.map((step) => step.phase))];
@@ -42,7 +46,8 @@ export default function GuideStepList({
 
   return (
     <nav aria-label="Stappen van de inschrijving">
-      <div ref={listRef} onKeyDown={moveFocus} className="flex flex-col gap-5">
+      {hasPanelTitle && <PanelTitle steps={steps} currentKey={currentKey} />}
+      <div ref={listRef} onKeyDown={moveFocus} className="flex flex-col gap-4">
         {phases.map((phase, index) => (
           <section key={phase} aria-label={phaseLabels[index]}>
             <h3 className="mb-2 px-2 text-[15px] font-bold text-[var(--hajj-accent-dark)] [[data-hajj-skin=celebrity]_&]:font-medium">
@@ -121,4 +126,15 @@ function badgeColor(isDone: boolean, isCurrent: boolean): string {
   return isDone || isCurrent
     ? 'bg-[var(--hajj-accent)] text-[var(--hajj-accent-text)]'
     : 'bg-[var(--hajj-surface-deep)] text-[var(--hajj-ink)]';
+}
+
+// "Stap n van N" in the title style of the booking page's "Uw selectie". The phase bar already
+// announces it, so screen readers skip this copy.
+function PanelTitle({ steps, currentKey }: { steps: HajjStep[]; currentKey: string }) {
+  const current = steps.find((step) => step.key === currentKey);
+  return (
+    <p aria-hidden="true" className={`${PANEL_TITLE} mb-5`}>
+      Stap {current?.number} van {steps.length}
+    </p>
+  );
 }

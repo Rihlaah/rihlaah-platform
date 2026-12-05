@@ -48,6 +48,11 @@ export const HEADING_WEIGHT = 'font-bold [[data-hajj-skin=celebrity]_&]:font-med
 // step title > section title > person title > slot title. Page-level headings keep their own roles.
 const CARD_TITLE_BASE = 'font-bold leading-[1.1] tracking-[-0.36px] text-[var(--hajj-ink)]';
 export const CARD_TITLE_STEP = `${CARD_TITLE_BASE} text-[23px] md:text-[32px] xl:text-[40px]`;
+// Title of the open guide step, on the page like the booking page's "1. Aantal personen": 26 px on
+// a phone, 40 px from 768 px, the lighter weight on the Celebrity site.
+export const STEP_TITLE = `${CARD_TITLE_BASE} text-[26px] md:text-[40px] [[data-hajj-skin=celebrity]_&]:font-medium`;
+// Title of the step panel ("Stap 2 van 11"), as "Uw selectie" of the booking page.
+export const PANEL_TITLE = `${CARD_TITLE_BASE} text-[23px] md:text-[32px] lg:text-[40px]`;
 export const CARD_TITLE_SECTION = `${CARD_TITLE_BASE} text-[20px] md:text-[26px]`;
 export const CARD_TITLE_PERSON = `${CARD_TITLE_BASE} text-[18px] md:text-[21px]`;
 export const CARD_TITLE_SLOT = `${CARD_TITLE_BASE} text-base md:text-[17px]`;

@@ -8,10 +8,10 @@ import {
   CREAM_ROW,
   INFO_BOX,
   NUSUK_CHIP,
+  ROW_CARD,
   SECONDARY_BUTTON,
-  STEP_CARD,
 } from '@/lib/utils/hajj-guide-styles';
-import { CARD_TITLE_STEP, HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { HEADING_WEIGHT, STEP_TITLE } from '@/lib/utils/hajj-landing-styles';
 import HajjInfoIcon from '@/components/hajj/shell/HajjInfoIcon';
 
 import { StepCtaLink, StepHelpLink, StepNavigation } from './StepActions';
@@ -55,8 +55,8 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
   function GuideStepCard(props, headingRef) {
     const { step } = props;
     return (
-      <article className={`${STEP_CARD} flex flex-col gap-6`} aria-labelledby="guide-step-title">
-        <header className="flex flex-col gap-3">
+      <article className="flex flex-col gap-8" aria-labelledby="guide-step-title">
+        <header className="flex flex-col gap-4">
           <StepBadges
             place={step.place}
             durationLabel={step.durationLabel}
@@ -66,12 +66,12 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
             id="guide-step-title"
             ref={headingRef}
             tabIndex={-1}
-            className={`${CARD_TITLE_STEP} outline-none`}
+            className={`${STEP_TITLE} outline-none`}
           >
             {step.number}. {step.title}
           </h3>
           {!props.hidesIntro && (
-            <p className="text-base leading-relaxed">
+            <p className="max-w-[760px] text-base leading-relaxed">
               <StepText text={step.intro} />
             </p>
           )}
@@ -117,7 +117,7 @@ function StepBody(props: GuideStepCardProps) {
 function StepExplanation(props: GuideStepCardProps) {
   const { step } = props;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {step.nusukLabel && (
         <div className={`${INFO_BOX} items-center`}>
           <HajjInfoIcon />
@@ -163,16 +163,16 @@ function StepHowList({ stepKey, lines }: { stepKey: string; lines: string[] }) {
       <h4 id={`how-${stepKey}`} className={`${BLOCK_HEADING} mb-3`}>
         Zo doet u het
       </h4>
-      <ol className="flex flex-col gap-2.5 text-[15px] leading-relaxed">
+      <ol className="flex flex-col gap-4">
         {lines.map((line, index) => (
-          <li key={line} className={`${CREAM_ROW} flex items-start gap-3 px-4 py-3`}>
+          <li key={line} className={ROW_CARD}>
             <span
               aria-hidden="true"
-              className="mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--hajj-accent)] text-sm font-medium text-[var(--hajj-accent-text)]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--hajj-accent)] text-sm font-medium text-[var(--hajj-accent-text)]"
             >
               {index + 1}
             </span>
-            <span className="pt-0.5">
+            <span className="text-base leading-snug">
               <StepText text={line} />
             </span>
           </li>

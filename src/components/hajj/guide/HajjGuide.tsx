@@ -21,7 +21,7 @@ import {
   stepHash,
 } from '@/lib/services/hajj/guide-state';
 import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
-import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
+import { FOCUS_RING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
 
@@ -189,16 +189,8 @@ export default function HajjGuide(props: HajjGuideProps) {
     isRestored,
     shouldMoveFocus,
   });
-  const selectStep = useSelectStep(act, setIsDrawerOpen);
-  const stepList = (
-    <GuideStepList
-      steps={steps}
-      phaseLabels={props.phaseLabels}
-      currentKey={currentStep.key}
-      done={progress.done}
-      onSelect={selectStep}
-    />
-  );
+  const onSelect = useSelectStep(act, setIsDrawerOpen);
+  const listProps = listPropsOf({ props, progress, currentKey: currentStep.key, onSelect });
 
   return (
     <section id="stappen" aria-labelledby="guide-title" className="scroll-mt-4">
@@ -209,7 +201,11 @@ export default function HajjGuide(props: HajjGuideProps) {
         onChoose={(stepKey) => act({ type: 'whereAmI', stepKey })}
         onOpenDrawer={() => setIsDrawerOpen(true)}
       />
-      <GuideColumns stepList={stepList} cardRef={cardRef} anchorId={stepHash(currentStep).slice(1)}>
+      <GuideColumns
+        stepList={<GuideStepList {...listProps} hasPanelTitle />}
+        cardRef={cardRef}
+        anchorId={stepHash(currentStep).slice(1)}
+      >
         <OpenStep
           guide={props}
           step={currentStep}
@@ -220,7 +216,7 @@ export default function HajjGuide(props: HajjGuideProps) {
         />
       </GuideColumns>
       <GuideDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)}>
-        {stepList}
+        <GuideStepList {...listProps} />
       </GuideDrawer>
     </section>
   );
@@ -234,19 +230,41 @@ interface GuideColumnsProps {
   children: ReactNode;
 }
 
-// Desktop: sticky step list left, card right. Mobile: the card only (the list
-// lives in the drawer).
+// Desktop (from the booking page's own breakpoint, 1024 px): the step on the page at the left, the
+// step list in a white panel at the right ("Uw selectie" of the booking page: 793 / 529 columns,
+// 18 px gap). The step comes first in the reading and tab order. The panel is sticky and scrolls
+// inside itself when the window is lower than the list. Below that: the step only (the list lives
+// in the drawer).
 function GuideColumns({ stepList, cardRef, anchorId, children }: GuideColumnsProps) {
   return (
-    <div className="mt-6 grid gap-6 md:grid-cols-[300px_1fr] md:items-start lg:grid-cols-[340px_1fr]">
-      <div className="hidden max-h-[calc(100vh-9rem)] overflow-y-auto md:sticky md:top-32 md:block">
-        {stepList}
-      </div>
+    <div className="mt-6 grid gap-[18px] lg:grid-cols-[793fr_529fr] lg:items-start">
       <div ref={cardRef} id={anchorId} className="min-w-0 scroll-mt-32">
         {children}
       </div>
+      <div
+        className={`${PANEL_CARD} hidden lg:sticky lg:top-32 lg:block lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:!p-9`}
+      >
+        {stepList}
+      </div>
     </div>
   );
+}
+
+interface ListPropsInput {
+  props: HajjGuideProps;
+  progress: GuideProgress;
+  currentKey: string;
+  onSelect: (stepKey: string) => void;
+}
+
+function listPropsOf({ props, progress, currentKey, onSelect }: ListPropsInput) {
+  return {
+    steps: props.steps,
+    phaseLabels: props.phaseLabels,
+    currentKey,
+    done: progress.done,
+    onSelect,
+  };
 }
 
 function cardHandlers(act: (action: GuideAction) => void) {
@@ -322,7 +340,7 @@ function StepListToggle({ currentStep, stepCount, onOpen }: StepListToggleProps)
     <button
       type="button"
       onClick={onOpen}
-      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-[10px] border-r-[8px] border-[var(--hajj-accent)] bg-white px-4 text-left text-[15px] font-bold text-[var(--hajj-ink)] shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)] md:hidden`}
+      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-[10px] border-r-[8px] border-[var(--hajj-accent)] bg-white px-4 text-left text-[15px] font-bold text-[var(--hajj-ink)] shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)] lg:hidden`}
     >
       <span className="truncate">
         Stap {currentStep.number} van {stepCount} · {currentStep.title}

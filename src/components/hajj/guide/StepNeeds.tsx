@@ -1,4 +1,10 @@
-import { BLOCK_HEADING, CREAM_ROW, GOLD_CHECKBOX } from '@/lib/utils/hajj-guide-styles';
+import {
+  BLOCK_HEADING,
+  GOLD_CHECKBOX,
+  ROW_CARD_CHECKABLE,
+  ROW_TEXT,
+  ROW_TITLE,
+} from '@/lib/utils/hajj-guide-styles';
 
 import type { HajjStepNeed } from '@/lib/types/hajj';
 
@@ -9,7 +15,7 @@ interface StepNeedsProps {
   onToggle: (checkKey: string) => void;
 }
 
-// "Dit heeft u nodig": one small white card per item (bold term, one line). The check box inside
+// "Dit heeft u nodig": one booking row per item (term and one line left). The check box inside
 // each card ticks it off; the ticks are remembered.
 export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeedsProps) {
   if (needs.length === 0) {
@@ -20,23 +26,21 @@ export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeed
       <h4 id={`needs-${stepKey}`} className={`${BLOCK_HEADING} mb-3`}>
         Dit heeft u nodig
       </h4>
-      <ul className="flex flex-col gap-2.5">
+      <ul className="flex flex-col gap-4">
         {needs.map((need, index) => {
           const checkKey = `${stepKey}:${index}`;
           return (
             <li key={checkKey}>
-              <label
-                className={`${CREAM_ROW} flex min-h-11 cursor-pointer items-start gap-3 px-4 py-3`}
-              >
+              <label className={`${ROW_CARD_CHECKABLE} min-h-11`}>
                 <input
                   type="checkbox"
                   checked={!!checks[checkKey]}
                   onChange={() => onToggle(checkKey)}
                   className={`${GOLD_CHECKBOX} order-last ml-auto`}
                 />
-                <span className="text-[15px] leading-snug">
-                  <strong className="block font-bold text-[var(--hajj-ink)]">{need.term}</strong>
-                  {need.text}
+                <span className="min-w-0">
+                  <strong className={ROW_TITLE}>{need.term}</strong>
+                  <span className={ROW_TEXT}>{need.text}</span>
                 </span>
               </label>
             </li>
