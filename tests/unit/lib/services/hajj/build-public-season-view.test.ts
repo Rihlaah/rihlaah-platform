@@ -52,6 +52,31 @@ describe('buildPublicHajjSeasonView', () => {
     expect(JSON.stringify(build())).not.toMatch(/season-id|org-id/);
   });
 
+  it('passes the cover picture of the booking page to the public view', () => {
+    const settings = {
+      checkout_template: null,
+      favicon_url: null,
+      branding_logo_url: null,
+      branding_header_background_color: null,
+      branding_background_color: null,
+      branding_button_color: null,
+      branding_text_color: null,
+      branding_header_image_url: 'https://example.test/cover.jpg',
+      ga_measurement_id: null,
+      gtm_container_id: null,
+      meta_pixel_id: null,
+    };
+    const view = buildPublicHajjSeasonView({
+      organization: ORGANIZATION,
+      settings,
+      season: SEASON,
+      basePath: '/hadj/test-org/2027',
+      isPreview: false,
+    });
+    expect(view.organization.headerImageUrl).toBe('https://example.test/cover.jpg');
+    expect(build().organization.headerImageUrl).toBeNull();
+  });
+
   it('turns empty contact values into null so the elements hide', () => {
     const { season } = build();
     expect(season.whatsappNumber).toBeNull();
