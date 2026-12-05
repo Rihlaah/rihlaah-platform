@@ -63,9 +63,9 @@ export const ROW_CARD = `${CHOICE_CARD} flex items-center gap-4 p-6 [[data-hajj-
 export const ROW_CARD_CHECKABLE = `${ROW_CARD} cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-[var(--hajj-accent)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--hajj-ink)] has-[:checked]:[[data-hajj-skin=celebrity]_&]:ring-0 has-[:checked]:[[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)]`;
 // Title and small second line of a booking row (name text-2xl bold, description text-lg).
 export const ROW_TITLE =
-  'block text-2xl leading-tight font-bold text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:text-[19px] md:[[data-hajj-skin=celebrity]_&]:text-[22px] [[data-hajj-skin=celebrity]_&]:font-medium';
+  'block text-xl leading-tight font-bold text-[var(--hajj-ink)] md:text-2xl [[data-hajj-skin=celebrity]_&]:text-[19px] md:[[data-hajj-skin=celebrity]_&]:text-[22px] [[data-hajj-skin=celebrity]_&]:font-medium';
 export const ROW_TEXT =
-  'block text-lg leading-snug text-[var(--hajj-muted)] [[data-hajj-skin=celebrity]_&]:text-base';
+  'block text-base leading-snug text-[var(--hajj-muted)] md:text-lg [[data-hajj-skin=celebrity]_&]:text-base md:[[data-hajj-skin=celebrity]_&]:text-base';
 
 // The booking page's checkbox and radio: a 24 px square with radius 8, pale while idle, solid accent
 // with a light dot once chosen. Still a real input (keyboard, screen reader), drawn with

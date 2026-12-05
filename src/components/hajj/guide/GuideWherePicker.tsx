@@ -24,7 +24,7 @@ export default function GuideWherePicker({ steps, currentKey, onChoose }: GuideW
     <div role="group" aria-labelledby="guide-where-title" className="flex flex-col gap-3">
       <p
         id="guide-where-title"
-        className={`text-[15px] ${HEADING_WEIGHT} text-[var(--hajj-accent-dark)]`}
+        className={`text-[18px] ${HEADING_WEIGHT} text-[var(--hajj-ink-page)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:text-[var(--hajj-accent-dark)]`}
       >
         Waar bent u nu?
       </p>
