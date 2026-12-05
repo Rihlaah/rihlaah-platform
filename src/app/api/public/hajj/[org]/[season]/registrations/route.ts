@@ -106,7 +106,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     }
     const body = await readJsonBody(req);
     if (isHoneypotFilled(body)) {
-      const fake = { registration_number: honeypotRegistrationNumber(gate.season.slug) };
+      const fake = { registration_number: honeypotRegistrationNumber(gate.season.expected_start_date) };
       return NextResponse.json(fake, { status: HTTP_CREATED });
     }
     if (gate.registrationState !== 'open') {

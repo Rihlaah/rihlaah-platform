@@ -5,6 +5,7 @@ import { randomInt } from 'node:crypto';
 
 const NUMBER_RANGE = 10_000;
 const NUMBER_DIGITS = 4;
+const YEAR_LENGTH = 4;
 
 export function isHoneypotFilled(body: unknown): boolean {
   if (!body || typeof body !== 'object') {
@@ -14,7 +15,9 @@ export function isHoneypotFilled(body: unknown): boolean {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-export function honeypotRegistrationNumber(seasonSlug: string): string {
+// Same shape as a real number: HAJ-<year of the season's expected start>-<4 digits>.
+export function honeypotRegistrationNumber(expectedStartDate: string): string {
+  const year = expectedStartDate.slice(0, YEAR_LENGTH);
   const sequence = String(randomInt(1, NUMBER_RANGE)).padStart(NUMBER_DIGITS, '0');
-  return `HAJ-${seasonSlug.toUpperCase()}-${sequence}`;
+  return `HAJ-${year}-${sequence}`;
 }

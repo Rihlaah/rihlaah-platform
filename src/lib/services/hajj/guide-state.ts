@@ -36,8 +36,8 @@ export type GuideAction =
   | ({ type: 'registered' } & DeviceRegistration);
 
 const HASH_PATTERN = /^#stap-(\d+)(?:-.+)?$/;
-// HAJ-<upper(season slug)>-<sequence>, e.g. HAJ-2027-0001 (schema-final.md).
-const REGISTRATION_NUMBER_PATTERN = /^HAJ-[A-Z0-9-]{1,100}-\d{4,6}$/;
+// HAJ-<year>-<sequence>, e.g. HAJ-2027-0001 (schema-final.md, update 5).
+const REGISTRATION_NUMBER_PATTERN = /^HAJ-\d{4}-\d{4,6}$/;
 // Far above any season's max_persons; only guards against a tampered entry.
 const MAX_STORED_COMPANIONS = 99;
 

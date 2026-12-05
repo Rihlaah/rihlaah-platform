@@ -188,7 +188,8 @@ describe('guide state', () => {
     );
     expect(parseStoredProgress(stored('<img src=x>'), STEPS).registrationNumber).toBeNull();
     expect(parseStoredProgress(stored(true), STEPS).registrationNumber).toBeNull();
-    expect(readStoredRegistrationNumber(stored('HAJ-HADJ-2027-0012'))).toBe('HAJ-HADJ-2027-0012');
+    expect(readStoredRegistrationNumber(stored('HAJ-2027-0012'))).toBe('HAJ-2027-0012');
+    expect(readStoredRegistrationNumber(stored('HAJ-HADJ-2027-0012'))).toBeNull();
     expect(readStoredRegistrationNumber('{broken')).toBeNull();
     expect(readStoredRegistrationNumber(null)).toBeNull();
   });

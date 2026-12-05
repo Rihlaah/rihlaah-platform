@@ -54,7 +54,8 @@ function gate(overrides: Record<string, unknown> = {}) {
     organization: { id: 'org-1', slug: 'umrah-travel', name: 'Demo', email: 'org@example.com' },
     season: {
       id: 'season-1',
-      slug: '2027',
+      slug: 'hadj-mei-2027',
+      expected_start_date: '2027-05-01',
       max_persons: 10,
       passport_copy_requirement: 'required',
       photo_requirement: 'required',
