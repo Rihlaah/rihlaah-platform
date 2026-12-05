@@ -19,6 +19,7 @@ import {
   REGISTER_STEP_KEY,
   stepHash,
 } from '@/lib/services/hajj/guide-state';
+import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
@@ -31,7 +32,7 @@ import GuideStepList from './GuideStepList';
 import GuideWherePicker from './GuideWherePicker';
 import RegisteredNotice from './RegisteredNotice';
 
-import type { HajjStep } from '@/lib/types/hajj';
+import type { HajjRegistrationState, HajjStep } from '@/lib/types/hajj';
 
 export interface HajjGuideProps {
   steps: HajjStep[];
@@ -46,9 +47,10 @@ export interface HajjGuideProps {
   // The registration form of step 1 (or the closed notice). It reads and reports the
   // registration through GuideRegistrationContext.
   registrationSlot?: ReactNode;
-  // The season takes registrations now (open and published): until this device registered, step 1
-  // then has no "Gelukt, volgende stap".
-  isRegistrationOpen?: boolean;
+  // Whether the season takes registrations: step 1 then leaves out its next button (open) or its
+  // intro (closed / not yet open) until this device registered. See register-step-view.ts.
+  registrationState?: HajjRegistrationState;
+  isPreview?: boolean;
   // The photo tool for step 2. Without it step 2 shows the explanation and a
   // link to <basePath>/fotos.
   photoToolSlot?: ReactNode;
@@ -142,11 +144,13 @@ interface OpenStepProps {
 function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenStepProps) {
   const { justRegistered } = registration;
   const isStepAfterRegistering = step.key === stepAfter(guide.steps, REGISTER_STEP_KEY);
-  const hidesNext =
-    step.key === REGISTER_STEP_KEY &&
-    !!guide.registrationSlot &&
-    !!guide.isRegistrationOpen &&
-    !registration.registrationNumber;
+  const { hidesIntro, hidesNext } = registerStepViewOf({
+    stepKey: step.key,
+    hasRegistrationSlot: !!guide.registrationSlot,
+    registrationState: guide.registrationState,
+    isPreview: !!guide.isPreview,
+    registrationNumber: registration.registrationNumber,
+  });
   return (
     <>
       {justRegistered && isStepAfterRegistering && (
@@ -158,6 +162,7 @@ function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenSt
           step={step}
           isFirst={step.number === 1}
           isLast={step.number === guide.steps.length}
+          hidesIntro={hidesIntro}
           hidesNext={hidesNext}
           {...cardPropsFrom(guide, checks)}
           {...cardHandlers(act)}

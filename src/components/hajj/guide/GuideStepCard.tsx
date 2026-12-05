@@ -27,8 +27,9 @@ export interface GuideStepCardProps {
   whatsappNumber: string | null;
   checks: Record<string, boolean>;
   registrationSlot?: ReactNode;
-  // Step 1 while this device has not registered and the form can be sent: the form's own button
-  // is the only way on, so "Gelukt, volgende stap" stays away.
+  // Step 1 before registering (register-step-view.ts): no intro while registration is closed or
+  // not yet open; no "Gelukt, volgende stap" while the form can be sent.
+  hidesIntro?: boolean;
   hidesNext?: boolean;
   photoToolSlot?: ReactNode;
   onToggleCheck: (checkKey: string) => void;
@@ -65,9 +66,11 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
           >
             {step.number}. {step.title}
           </h3>
-          <p className="text-base leading-relaxed">
-            <StepText text={step.intro} />
-          </p>
+          {!props.hidesIntro && (
+            <p className="text-base leading-relaxed">
+              <StepText text={step.intro} />
+            </p>
+          )}
         </header>
         <StepBody {...props} />
         <StepNavigation

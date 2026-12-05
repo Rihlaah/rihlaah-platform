@@ -42,7 +42,8 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
           basePath={view.basePath}
           whatsappNumber={season.whatsappNumber}
           registrationSlot={registrationSlot}
-          isRegistrationOpen={view.registrationState === 'open' && !view.isPreview}
+          registrationState={view.registrationState}
+          isPreview={view.isPreview}
           photoToolSlot={photoToolSlot}
         />
       </div>
