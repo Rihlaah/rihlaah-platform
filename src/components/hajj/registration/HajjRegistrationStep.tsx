@@ -29,7 +29,8 @@ export default function HajjRegistrationStep({ config, notice }: HajjRegistratio
     );
   }
   if (!config.isOpen) {
-    return notice;
+    // The notice carries its own top margin for the hero; inside the step the card's gap is enough.
+    return <div className="*:mt-0 md:*:mt-0">{notice}</div>;
   }
   return <HajjRegistrationForm config={config} onRegistered={onRegistered} />;
 }
