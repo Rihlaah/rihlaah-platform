@@ -1,15 +1,24 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
 import { hajjFieldId } from '@/lib/utils/hajj-registration-ui';
 
 import type { FieldErrors } from '@/lib/services/hajj-registration-form/registration-step-validation';
 
-/** Lists the errors of the current step with links to their fields; announced on appearance. */
-export default function ErrorSummary({ errors }: { errors: FieldErrors }) {
-  const entries = Object.entries(errors);
-  if (!entries.length) {
-    return null;
-  }
+function SummaryBox({ entries }: { entries: Array<[string, string]> }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Mounted when a check fails: move the keyboard focus here so the links come next.
+  useEffect(() => {
+    boxRef.current?.focus();
+  }, []);
   return (
-    <div role="alert" className="rounded-[14px] border border-red-300 bg-red-50 p-4 text-red-900">
+    <div
+      ref={boxRef}
+      tabIndex={-1}
+      role="alert"
+      className="rounded-[14px] border border-red-300 bg-red-50 p-4 text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+    >
       <p className="font-bold">
         Controleer de volgende {entries.length === 1 ? 'vraag' : 'vragen'}:
       </p>
@@ -24,4 +33,10 @@ export default function ErrorSummary({ errors }: { errors: FieldErrors }) {
       </ul>
     </div>
   );
+}
+
+/** Lists the errors of the current step with links to their fields; focused and announced. */
+export default function ErrorSummary({ errors }: { errors: FieldErrors }) {
+  const entries = Object.entries(errors);
+  return entries.length ? <SummaryBox entries={entries} /> : null;
 }
