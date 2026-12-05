@@ -14,10 +14,15 @@ import CelebrityHolidaysHadjBookingPage, {
 import CelebrityHolidaysHadjCancelPage, {
   type CelebrityHolidaysHadjCancelPageProps,
 } from './CelebrityHolidaysHadjCancelPage';
+import CelebrityHolidaysHadjFooter from './CelebrityHolidaysHadjFooter';
+import CelebrityHolidaysHadjHeader from './CelebrityHolidaysHadjHeader';
 import CelebrityHolidaysHadjNotFound from './CelebrityHolidaysHadjNotFound';
 import CelebrityHolidaysHadjSuccess from './CelebrityHolidaysHadjSuccess';
+import { CHH_COLORS } from './CelebrityHolidaysHadjTheme';
+import { metropolis } from './MetropolisFont';
 
 import type { CelebrityHolidaysHadjOrgInfo } from './CelebrityHolidaysHadjHeader';
+import type { HajjTheme } from '@/lib/utils/hajj-theme';
 import type { ComponentType } from 'react';
 
 // Every custom checkout template implements the same props contract.
@@ -121,4 +126,43 @@ export function resolveCustomNotFoundTemplate(
   templateKey: string | null | undefined,
 ): ComponentType<CustomNotFoundTemplateProps> | null {
   return resolveFromRegistry(CUSTOM_NOT_FOUND_TEMPLATES, templateKey);
+}
+
+// Card #683: the skin of the public Hajj pages (information page, guide,
+// photo tool, registration). Organizations without an entry here get the
+// generic shell built from their branding_* values.
+export interface CustomHajjTemplate {
+  fontClassName: string;
+  theme: HajjTheme;
+  Header: ComponentType<{ org: CustomTemplateOrgInfo }>;
+  Footer: ComponentType<{ org: CustomTemplateOrgInfo }>;
+}
+
+const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
+  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: {
+    fontClassName: metropolis.className,
+    theme: {
+      '--hajj-accent': CHH_COLORS.gold,
+      '--hajj-accent-dark': CHH_COLORS.goldDark,
+      '--hajj-on-accent': CHH_COLORS.white,
+      '--hajj-ink': CHH_COLORS.dark,
+      '--hajj-muted': CHH_COLORS.muted,
+      '--hajj-page': CHH_COLORS.white,
+      '--hajj-surface': CHH_COLORS.cream,
+      '--hajj-surface-deep': CHH_COLORS.creamDeep,
+      '--hajj-line': '#231F201A',
+    },
+    Header: CelebrityHolidaysHadjHeader,
+    Footer: CelebrityHolidaysHadjFooter,
+  },
+};
+
+export function resolveCustomHajjTemplate(
+  templateKey: string | null | undefined,
+): CustomHajjTemplate | null {
+  const normalizedKey = normalizeCheckoutTemplateKey(templateKey);
+  if (!normalizedKey || normalizedKey === BASIC_CHECKOUT_TEMPLATE) {
+    return null;
+  }
+  return CUSTOM_HAJJ_TEMPLATES[normalizedKey] ?? null;
 }
