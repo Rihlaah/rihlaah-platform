@@ -67,16 +67,6 @@ function asCompanionCount(value: unknown): number | null {
   return isCount ? value : null;
 }
 
-/** The registration number stored on this device, without needing the steps. */
-export function readStoredRegistrationNumber(raw: string | null): string | null {
-  try {
-    const parsed = raw ? (JSON.parse(raw) as Partial<GuideProgress> | null) : null;
-    return asRegistrationNumber(parsed?.registrationNumber);
-  } catch {
-    return null;
-  }
-}
-
 function indexOfStep(steps: GuideStepRef[], stepKey: string): number {
   return steps.findIndex((step) => step.key === stepKey);
 }

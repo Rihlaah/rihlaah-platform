@@ -1,12 +1,12 @@
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
-import { BODY_TEXT, REGISTER_ANCHOR, SKIN_ATTRIBUTE } from '@/lib/utils/hajj-landing-styles';
+import { BODY_TEXT, SKIN_ATTRIBUTE } from '@/lib/utils/hajj-landing-styles';
 import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
+import FloatingWhatsApp from './FloatingWhatsApp';
 import { resolveHajjSkin, toTemplateOrg } from './HajjSkin';
 import HajjViewTracker from './HajjViewTracker';
-import StickyActions from './StickyActions';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 import type { ReactNode } from 'react';
@@ -40,15 +40,7 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       <skin.Header org={org} />
       <div className={`flex-1 ${BODY_TEXT}`}>{children}</div>
       <skin.Footer org={org} />
-      <StickyActions
-        orgSlug={view.organization.slug}
-        seasonSlug={view.season.slug}
-        registerHref={
-          view.registrationState === 'open' ? `${view.basePath}${REGISTER_ANCHOR}` : null
-        }
-        registerLabel={`Aanmelden voor ${view.season.label}`}
-        whatsappHref={whatsappLink(view.season.whatsappNumber)}
-      />
+      <FloatingWhatsApp whatsappHref={whatsappLink(view.season.whatsappNumber)} />
     </div>
   );
 }

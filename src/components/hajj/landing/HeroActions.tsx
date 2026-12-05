@@ -1,4 +1,4 @@
-import { HERO_ACTIONS_ID, REGISTER_ANCHOR } from '@/lib/utils/hajj-landing-styles';
+import { REGISTER_ANCHOR } from '@/lib/utils/hajj-landing-styles';
 import WhatsAppIcon from '@/components/hajj/shell/WhatsAppIcon';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
@@ -16,7 +16,7 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
     return null;
   }
   return (
-    <div id={HERO_ACTIONS_ID} className="mt-[30px] flex flex-wrap gap-[15px] md:mt-11">
+    <div className="mt-[30px] flex flex-wrap gap-[15px] md:mt-11">
       {canRegister && (
         <a href={REGISTER_ANCHOR} className={FILLED}>
           Aanmelden

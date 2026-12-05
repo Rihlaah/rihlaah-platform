@@ -56,9 +56,6 @@ export const CARD_TITLE_SLOT = `${CARD_TITLE_BASE} text-base md:text-[17px]`;
 export const CARD_RADIUS = 'rounded-[10px]';
 export const CARD_SHADOW = 'shadow-[0_0_93px_10px_rgba(0,0,0,0.05)]';
 
-// Id of the hero buttons: the sticky register pill appears once they scrolled away.
-export const HERO_ACTIONS_ID = 'hajj-hero-actions';
-
 // Anchor of guide step 1 ("aanmelden"): the hash that opens it.
 export const REGISTER_ANCHOR = '#stap-1-aanmelden';
 // Anchor of guide step 2, where a booker continues after registering (the mail links here) and
