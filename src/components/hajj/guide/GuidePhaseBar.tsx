@@ -21,7 +21,7 @@ export default function GuidePhaseBar({
       role="group"
       aria-label="Voortgang"
     >
-      <div className="grid flex-1 grid-cols-3 gap-4">
+      <div className="grid flex-1 grid-cols-3 gap-3 md:gap-4">
         {phases.map((phase, index) => (
           <PhaseSegment key={phase.phase} phase={phase} label={phaseLabels[index]} />
         ))}
@@ -39,8 +39,8 @@ export default function GuidePhaseBar({
 function PhaseSegment({ phase, label }: { phase: PhaseProgress; label: string | undefined }) {
   const percentage = phase.total === 0 ? 0 : Math.round((phase.done / phase.total) * 100);
   return (
-    <div className="min-w-0">
-      <p className="mb-1.5 text-xs leading-tight text-[var(--hajj-ink)] md:text-sm">{label}</p>
+    <div className="flex min-w-0 flex-col justify-end">
+      <p className="mb-1.5 text-[11px] leading-tight text-[var(--hajj-ink)] md:text-sm">{label}</p>
       <div className="h-1.5 overflow-hidden rounded-full bg-[var(--hajj-surface-deep)]">
         <div
           className="h-full rounded-full bg-[var(--hajj-accent)] transition-[width] duration-300 motion-reduce:transition-none"
