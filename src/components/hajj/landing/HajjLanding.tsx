@@ -13,7 +13,7 @@ interface HajjLandingProps {
   view: PublicHajjSeasonView;
   // The registration form of guide step 1 (or the closed / not-yet-open notice).
   registrationSlot?: ReactNode;
-  // The photo tool for guide step 2 (tab "Foto's klaarmaken").
+  // The photos per person for guide step 2, under its explanation.
   photoToolSlot?: ReactNode;
 }
 

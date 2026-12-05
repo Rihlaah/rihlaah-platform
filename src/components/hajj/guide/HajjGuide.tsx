@@ -52,8 +52,8 @@ export interface HajjGuideProps {
   // intro (closed / not yet open) until this device registered. See register-step-view.ts.
   registrationState?: HajjRegistrationState;
   isPreview?: boolean;
-  // The photo tool for step 2. Without it step 2 shows the explanation and a
-  // link to <basePath>/fotos.
+  // The photos per person for step 2, under its explanation. Without it step 2 is only the
+  // explanation.
   photoToolSlot?: ReactNode;
 }
 

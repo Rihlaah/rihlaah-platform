@@ -3,9 +3,9 @@ import {
   requirePublicHajjSeason,
 } from '@/lib/services/hajj/require-public-season';
 import { toHajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
+import TravellerPhotos from '@/components/hajj/device-photos/TravellerPhotos';
 import HajjLanding from '@/components/hajj/landing/HajjLanding';
 import RegistrationNotice from '@/components/hajj/landing/RegistrationNotice';
-import HajjPhotoToolSuite from '@/components/hajj/photo-tool/HajjPhotoToolSuite';
 import HajjRegistrationStep from '@/components/hajj/registration/HajjRegistrationStep';
 
 interface HajjLandingPageProps {
@@ -24,7 +24,14 @@ export default async function HajjLandingPage({ params }: HajjLandingPageProps) 
           notice={<RegistrationNotice view={view} />}
         />
       }
-      photoToolSlot={<HajjPhotoToolSuite />}
+      photoToolSlot={
+        <TravellerPhotos
+          orgSlug={view.organization.slug}
+          seasonSlug={view.season.slug}
+          organizationName={view.organization.name}
+          maxPersons={view.season.maxPersons}
+        />
+      }
     />
   );
 }

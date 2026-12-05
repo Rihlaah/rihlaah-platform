@@ -1,0 +1,81 @@
+'use client';
+
+import {
+  MAIN_BOOKER_PERSON_INDEX,
+  nusukPersonFileName,
+  type NusukPhotoKind,
+} from '@/lib/hajj-photo/nusuk-photo-rules';
+import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { FIELD_HINT } from '@/lib/utils/hajj-registration-ui';
+
+import PhotoPair from './PhotoPair';
+import PhotoSlot from './PhotoSlot';
+import PhotoSlotHeading from './PhotoSlotHeading';
+
+import type { DevicePhoto } from '@/lib/hajj-photo/device-photo-store';
+import type { ReactNode } from 'react';
+
+const KINDS: NusukPhotoKind[] = ['pasfoto', 'passport'];
+const KIND_LABELS: Record<NusukPhotoKind, string> = {
+  pasfoto: 'Pasfoto',
+  passport: 'Paspoortkopie',
+};
+
+export interface PersonPhotosProps {
+  personIndex: number;
+  title: string;
+  intro?: string | null;
+  files: Partial<Record<NusukPhotoKind, File>>;
+  editingNote?: string | null;
+  onSave: (photo: DevicePhoto) => Promise<void>;
+  // For instance "Medereiziger 3 verwijderen" on a block added by hand.
+  action?: ReactNode;
+}
+
+function imageAltOf(kind: NusukPhotoKind, personIndex: number): string {
+  if (personIndex === MAIN_BOOKER_PERSON_INDEX) {
+    return `Uw ${KIND_LABELS[kind].toLowerCase()}`;
+  }
+  return `${KIND_LABELS[kind]} van medereiziger ${personIndex}`;
+}
+
+/** One person's pasfoto and passport copy in guide step 2, kept only on this device. */
+export default function PersonPhotos(props: PersonPhotosProps) {
+  const { personIndex, files, onSave } = props;
+  const titleId = `hajj-person-photos-${personIndex}`;
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-3 border-t border-[var(--hajj-line)] pt-5"
+      data-testid={`hajj-person-photos-${personIndex}`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h5 id={titleId} className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
+            {props.title}
+          </h5>
+          {props.intro && <p className={FIELD_HINT}>{props.intro}</p>}
+        </div>
+        {props.action}
+      </div>
+      <PhotoPair>
+        {KINDS.map((kind) => (
+          <PhotoSlot
+            key={kind}
+            kind={kind}
+            fileName={nusukPersonFileName(kind, personIndex)}
+            imageAlt={imageAltOf(kind, personIndex)}
+            file={files[kind] ?? null}
+            isAdded={!!files[kind]}
+            header={<PhotoSlotHeading kind={kind} level="h6" />}
+            editingNote={props.editingNote}
+            onUse={async (file) => {
+              await onSave({ personIndex, kind, file });
+              return true;
+            }}
+          />
+        ))}
+      </PhotoPair>
+    </section>
+  );
+}

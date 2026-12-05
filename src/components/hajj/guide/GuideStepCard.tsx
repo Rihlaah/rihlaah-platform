@@ -9,7 +9,6 @@ import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 import { StepCtaLink, StepHelpLink, StepNavigation } from './StepActions';
 import StepBadges from './StepBadges';
 import StepNeeds from './StepNeeds';
-import StepPhotoTabs from './StepPhotoTabs';
 import StepText from './StepText';
 
 import type { HajjStep } from '@/lib/types/hajj';
@@ -87,7 +86,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
 export default GuideStepCard;
 
 function StepBody(props: GuideStepCardProps) {
-  const { step, registrationSlot, photoToolSlot, basePath } = props;
+  const { step, registrationSlot, photoToolSlot } = props;
   const explanation = <StepExplanation {...props} />;
   if (step.key === REGISTER_STEP_KEY && registrationSlot) {
     // Registering comes first: the form directly under the intro, the rest of the step below it.
@@ -99,10 +98,12 @@ function StepBody(props: GuideStepCardProps) {
     );
   }
   if (step.key === PHOTO_STEP_KEY && photoToolSlot) {
+    // Round 3: no tabs and no separate page: the explanation, then the photos per person.
     return (
-      <StepPhotoTabs photoToolSlot={photoToolSlot} standaloneHref={`${basePath}/fotos`}>
+      <div className="flex flex-col gap-8">
         {explanation}
-      </StepPhotoTabs>
+        {photoToolSlot}
+      </div>
     );
   }
   return explanation;
