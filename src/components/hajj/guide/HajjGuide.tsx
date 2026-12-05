@@ -242,7 +242,7 @@ function GuideColumns({ stepList, cardRef, anchorId, children }: GuideColumnsPro
         {children}
       </div>
       <div
-        className={`${PANEL_CARD} hidden lg:sticky lg:top-32 lg:block lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:!p-9`}
+        className={`${PANEL_CARD} hidden lg:sticky lg:top-32 lg:block lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:[[data-hajj-skin=celebrity]_&]:!p-9`}
       >
         {stepList}
       </div>
@@ -340,7 +340,7 @@ function StepListToggle({ currentStep, stepCount, onOpen }: StepListToggleProps)
     <button
       type="button"
       onClick={onOpen}
-      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-[10px] border-r-[8px] border-[var(--hajj-accent)] bg-white px-4 text-left text-[15px] font-bold text-[var(--hajj-ink)] shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)] lg:hidden`}
+      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-gray-100/50 bg-white px-4 text-left text-[16px] font-bold text-[var(--hajj-ink)] shadow-sm lg:hidden [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:border-r-[8px] [[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]`}
     >
       <span className="truncate">
         Stap {currentStep.number} van {stepCount} · {currentStep.title}

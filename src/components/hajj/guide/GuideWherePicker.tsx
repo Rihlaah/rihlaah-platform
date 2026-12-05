@@ -35,7 +35,7 @@ export default function GuideWherePicker({ steps, currentKey, onChoose }: GuideW
             type="button"
             onClick={() => onChoose(choice.stepKey)}
             aria-pressed={choice.stepKey === currentKey}
-            className={`${FOCUS_RING} ${CHOICE_CARD} flex w-[78%] shrink-0 snap-start flex-col justify-center py-5 pr-5 pl-6 text-left transition-colors hover:border-[var(--hajj-surface-deep)] aria-pressed:border-[var(--hajj-accent)] aria-pressed:hover:border-[var(--hajj-accent)] md:w-auto md:py-[30px] md:pl-9`}
+            className={`${FOCUS_RING} ${CHOICE_CARD} flex w-[78%] shrink-0 snap-start flex-col justify-center p-6 text-left transition-colors aria-pressed:ring-2 aria-pressed:ring-[var(--hajj-accent)] md:w-auto [[data-hajj-skin=celebrity]_&]:py-5 [[data-hajj-skin=celebrity]_&]:pr-5 [[data-hajj-skin=celebrity]_&]:pl-6 hover:[[data-hajj-skin=celebrity]_&]:border-[var(--hajj-surface-deep)] aria-pressed:[[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] aria-pressed:[[data-hajj-skin=celebrity]_&]:ring-0 aria-pressed:hover:[[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] md:[[data-hajj-skin=celebrity]_&]:py-[30px] md:[[data-hajj-skin=celebrity]_&]:pl-9`}
           >
             <span
               className={`text-lg leading-[1.1] ${HEADING_WEIGHT} text-[var(--hajj-ink)] md:text-2xl`}

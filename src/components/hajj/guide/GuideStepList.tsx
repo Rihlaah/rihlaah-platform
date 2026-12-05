@@ -50,7 +50,7 @@ export default function GuideStepList({
       <div ref={listRef} onKeyDown={moveFocus} className="flex flex-col gap-4">
         {phases.map((phase, index) => (
           <section key={phase} aria-label={phaseLabels[index]}>
-            <h3 className="mb-2 px-2 text-[15px] font-bold text-[var(--hajj-accent-dark)] [[data-hajj-skin=celebrity]_&]:font-medium">
+            <h3 className="mb-2 px-2 text-[18px] font-bold text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:font-medium [[data-hajj-skin=celebrity]_&]:text-[var(--hajj-accent-dark)]">
               {phaseLabels[index]}
             </h3>
             <ol className="relative flex flex-col gap-1 before:absolute before:top-5 before:bottom-5 before:left-[23px] before:w-px before:bg-[var(--hajj-surface-deep)]">
@@ -82,7 +82,7 @@ interface StepListItemProps {
 
 function StepListItem({ step, isCurrent, isDone, onSelect }: StepListItemProps) {
   const rowClass = isCurrent
-    ? 'border-[var(--hajj-accent)] bg-white shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]'
+    ? 'border-[var(--hajj-accent)] bg-white ring-1 ring-[var(--hajj-accent)] [[data-hajj-skin=celebrity]_&]:ring-0 [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]'
     : 'border-transparent hover:bg-[var(--hajj-surface)]';
   return (
     <li className="relative">
@@ -90,7 +90,7 @@ function StepListItem({ step, isCurrent, isDone, onSelect }: StepListItemProps) 
         type="button"
         onClick={() => onSelect(step.key)}
         aria-current={isCurrent ? 'step' : undefined}
-        className={`${FOCUS_RING} flex min-h-11 w-full items-center gap-3 rounded-[10px] border-r-[8px] px-2 py-2 text-left text-[15px] leading-snug text-[var(--hajj-ink)] ${rowClass}`}
+        className={`${FOCUS_RING} flex min-h-11 w-full items-center gap-3 rounded-xl border px-2 py-2 text-left text-base leading-snug text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:border-r-[8px] [[data-hajj-skin=celebrity]_&]:text-[15px] ${rowClass}`}
       >
         <StepBadge number={step.number} isDone={isDone} isCurrent={isCurrent} />
         <span>
