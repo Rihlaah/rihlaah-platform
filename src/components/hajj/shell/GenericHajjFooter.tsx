@@ -1,30 +1,29 @@
 import type { CustomTemplateOrgInfo } from '@/components/booking/templates/TemplateRegistry';
 
+const LINK = 'hover:underline';
+
+// Footer of an organization without a custom Hajj template: the band of its default booking page,
+// centred copyright with the contact links under it. The booking page's two terms / privacy links
+// have no address on the Hajj page, so they are left out.
 export default function GenericHajjFooter({ org }: { org: CustomTemplateOrgInfo }) {
   return (
-    <footer
-      className="mt-16 border-t"
-      style={{ backgroundColor: 'var(--hajj-surface-deep)', borderColor: 'var(--hajj-line)' }}
-    >
-      <div
-        className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-8 text-sm lg:px-10"
-        style={{ color: 'var(--hajj-muted)' }}
-      >
-        <span>
+    <footer className="mt-auto w-full bg-[var(--hajj-band)] px-4 py-8 text-[var(--hajj-band-text)]">
+      <div className="container mx-auto text-center">
+        <p className="mb-4 font-medium">
           &copy; {new Date().getFullYear()} {org.companyName}
-        </span>
-        <span className="flex flex-wrap gap-x-6 gap-y-2">
+        </p>
+        <div className="flex flex-wrap justify-center gap-6 text-sm">
           {org.email && (
-            <a className="underline" href={`mailto:${org.email}`}>
-              {org.email}
+            <a className={LINK} href={`mailto:${org.email}`}>
+              Contact
             </a>
           )}
           {org.phone && (
-            <a className="underline" href={`tel:${org.phone.replace(/\s/g, '')}`}>
+            <a className={LINK} href={`tel:${org.phone.replace(/\s/g, '')}`}>
               {org.phone}
             </a>
           )}
-        </span>
+        </div>
       </div>
     </footer>
   );

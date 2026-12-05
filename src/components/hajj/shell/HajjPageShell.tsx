@@ -38,7 +38,7 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       <HajjViewTracker seasonSlug={view.season.slug} isPreview={view.isPreview} />
       {view.isPreview && <PreviewBanner />}
       <skin.Header org={org} />
-      <div className={`flex-1 ${BODY_TEXT}`}>{children}</div>
+      <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>{children}</div>
       <skin.Footer org={org} />
       <FloatingWhatsApp whatsappHref={whatsappLink(view.season.whatsappNumber)} />
     </div>

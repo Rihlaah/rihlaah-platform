@@ -137,10 +137,13 @@ export interface CustomHajjTemplate {
   // Value of data-hajj-skin on the page root; hajj-landing-styles.ts keys its overrides on it.
   skinId: string;
   fontClassName: string;
+  // Classes of the box around the page content; the generic skin pulls it up over the header band,
+  // as the booking page does.
+  contentClassName: string;
   // Photos of the information page; the generic skin has none.
   photos: HajjLandingPhotos | null;
-  // Cream band with a slanted edge behind the hero; the generic skin has none. The guide sits on
-  // the plain white page, as the booking page does.
+  // Cream band with a slanted edge behind the hero; the generic skin has none (its header band
+  // runs behind the hero instead). The guide sits on the plain page, as the booking page does.
   heroBandStyle: CSSProperties | null;
   theme: HajjTheme;
   Header: ComponentType<{ org: CustomTemplateOrgInfo }>;
@@ -151,6 +154,7 @@ const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
   [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: {
     skinId: CELEBRITY_SKIN_ID,
     fontClassName: metropolis.className,
+    contentClassName: '',
     photos: CHH_HAJJ_PHOTOS,
     heroBandStyle: CHH_HAJJ_HERO_BAND,
     theme: {
@@ -159,6 +163,10 @@ const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
       // White, as on the buttons of celebrityhajj.nl (measured). White on this gold is only 2:1.
       '--hajj-accent-text': CHH_COLORS.white,
       '--hajj-ink': CHH_COLORS.dark,
+      '--hajj-ink-page': CHH_COLORS.dark,
+      // Unused by the Celebrity header and footer, which paint their own bands.
+      '--hajj-band': CHH_COLORS.creamPale,
+      '--hajj-band-text': CHH_COLORS.dark,
       '--hajj-muted': CHH_COLORS.muted,
       '--hajj-page': CHH_COLORS.white,
       '--hajj-surface': CHH_COLORS.cream,
