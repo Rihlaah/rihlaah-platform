@@ -14,6 +14,7 @@ import {
   storageKeyFor,
 } from '@/lib/services/hajj/guide-state';
 
+import { publishOpenGuideStep } from './useOpenGuideStep';
 import { HAJJ_REGISTERED_EVENT } from './useRegisteredOnDevice';
 
 import type { HajjStep } from '@/lib/types/hajj';
@@ -80,6 +81,24 @@ function useFollowHash(
   }, [steps, dispatch, userAction]);
 }
 
+// Tells the page shell (outside the guide) about a registration and about the open step.
+function useAnnounceProgress(
+  isRestored: boolean,
+  registrationNumber: string | null,
+  openStepKey: string,
+) {
+  useEffect(() => {
+    if (isRestored && registrationNumber) {
+      window.dispatchEvent(new Event(HAJJ_REGISTERED_EVENT));
+    }
+  }, [isRestored, registrationNumber]);
+  useEffect(() => {
+    if (isRestored) {
+      publishOpenGuideStep(openStepKey);
+    }
+  }, [isRestored, openStepKey]);
+}
+
 /**
  * Progress of the guide. The first render is always the start state (no
  * hydration mismatch); after mount the stored progress and the hash apply.
@@ -103,13 +122,8 @@ export function useGuideProgress({ steps, orgSlug, seasonSlug }: GuideProgressOp
     }
   }, [isRestored, storageKey, progress]);
 
-  useEffect(() => {
-    if (isRestored && progress.registrationNumber) {
-      window.dispatchEvent(new Event(HAJJ_REGISTERED_EVENT));
-    }
-  }, [isRestored, progress.registrationNumber]);
-
   const currentStep = steps.find((step) => step.key === progress.current) ?? steps[0];
+  useAnnounceProgress(isRestored, progress.registrationNumber, currentStep.key);
 
   useEffect(() => {
     const isHashStale = window.location.hash !== stepHash(currentStep);

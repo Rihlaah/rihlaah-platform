@@ -1,7 +1,11 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
+
+import { REGISTER_STEP_KEY } from '@/lib/services/hajj/guide-state';
 import { HERO_ACTIONS_ID } from '@/lib/utils/hajj-landing-styles';
 import { useHasScrolledPastElement } from '@/hooks/useHasScrolledPastElement';
+import { useOpenGuideStep } from '@/hooks/useOpenGuideStep';
 import { useRegisteredOnDevice } from '@/hooks/useRegisteredOnDevice';
 
 import WhatsAppIcon from './WhatsAppIcon';
@@ -25,16 +29,27 @@ interface StickyActionsSeason {
 // Below 768 px: a full-width bar fixed to the bottom with the register button and a
 // WhatsApp icon, plus a spacer so the footer never hides behind it. From 768 px: the
 // round WhatsApp bubble bottom right, with the pill (only after the hero buttons scrolled
-// away, because it duplicates the hero button) directly left of it. Once this device registered
-// the register button is gone; the WhatsApp button stays.
+// away, because it duplicates the hero button) directly left of it. The register button is gone
+// once this device registered, and while guide step 1 (the form itself) is open; the WhatsApp
+// button stays.
+function useShowsRegisterButton(season: StickyActionsSeason): boolean {
+  const isRegistered = useRegisteredOnDevice(season.orgSlug, season.seasonSlug);
+  const openStepKey = useOpenGuideStep();
+  // The season page (…/<season>, also on a custom domain) holds the guide; it opens on step 1
+  // until the guide has restored its progress.
+  const isGuidePage = usePathname().replace(/\/$/, '').endsWith(`/${season.seasonSlug}`);
+  const isFormOpen = isGuidePage && (openStepKey ?? REGISTER_STEP_KEY) === REGISTER_STEP_KEY;
+  return !isRegistered && !isFormOpen;
+}
+
 export default function StickyActions({
   orgSlug,
   seasonSlug,
   ...props
 }: StickyActionsProps & StickyActionsSeason) {
   const pastHeroActions = useHasScrolledPastElement(HERO_ACTIONS_ID);
-  const isRegistered = useRegisteredOnDevice(orgSlug, seasonSlug);
-  const registerHref = isRegistered ? null : props.registerHref;
+  const showsRegister = useShowsRegisterButton({ orgSlug, seasonSlug });
+  const registerHref = showsRegister ? props.registerHref : null;
   if (!registerHref && !props.whatsappHref) {
     return null;
   }
