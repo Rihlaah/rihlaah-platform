@@ -16,14 +16,19 @@ export const FIELD_CONTROL = 'flex min-w-0 flex-col';
 const FIELD_FILL = 'rounded-lg border-2 border-transparent bg-[var(--hajj-surface-deep)]';
 const INPUT_BASE = `${FOCUS} min-h-12 ${FIELD_FILL} px-4 py-3 text-base text-[var(--hajj-ink)] placeholder:text-gray-400 aria-[invalid=true]:border-red-700`;
 export const FIELD_INPUT = `${INPUT_BASE} block w-full`;
-export const STEPPER_INPUT = `${INPUT_BASE} w-20 text-center`;
 export const FIELD_HINT = 'mt-1 text-sm text-[var(--hajj-muted)]';
 export const FIELD_ERROR = 'mt-1.5 text-sm font-medium text-red-700';
 export const FIELD_WARNING =
   'rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950';
 export const LINK_BUTTON = `${FOCUS} text-[15px] font-medium text-[var(--hajj-ink)] underline underline-offset-2`;
-// A square - / + button of the co-traveller stepper: 48 px, above the 44 px touch minimum.
-export const STEPPER_BUTTON = `${FOCUS} inline-flex h-12 w-12 shrink-0 items-center justify-center ${FIELD_FILL} text-2xl leading-none text-[var(--hajj-ink)] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40`;
+// The number input of the booking page (Stepper in CelebrityHolidaysHadjUi): an 85 x 66 box in the
+// page cream with radius 20, the number bold at 24 px on the left and the up / down chevrons stacked
+// at the right edge. The input stays a real number input; its own spin buttons are hidden.
+export const STEPPER_BOX =
+  'relative h-[66px] w-[85px] shrink-0 select-none rounded-[20px] bg-[var(--hajj-surface)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[var(--hajj-ink)] has-[input[aria-invalid=true]]:outline-2 has-[input[aria-invalid=true]]:outline-red-700';
+export const STEPPER_INPUT =
+  'h-full w-[56px] rounded-[20px] bg-transparent pl-3 text-[24px] leading-9 font-bold text-[var(--hajj-ink)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+export const STEPPER_CHEVRON = `${FOCUS} absolute right-[9px] flex h-[25px] w-[25px] items-center justify-center rounded-[8px] text-[var(--hajj-ink)] transition-opacity hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-30`;
 // The consent and the intro share the field fill.
 export const FIELD_BOX = `${FIELD_FILL} px-4 py-3`;
 export const RADIO_OPTION =

@@ -1,3 +1,5 @@
+import { ChevronDown, ChevronUp } from 'lucide-react';
+
 import {
   FIELD_CONTROL,
   FIELD_ERROR,
@@ -6,9 +8,12 @@ import {
   FIELD_ROW,
   hajjErrorId,
   hajjFieldId,
-  STEPPER_BUTTON,
+  STEPPER_BOX,
+  STEPPER_CHEVRON,
   STEPPER_INPUT,
 } from '@/lib/utils/hajj-registration-ui';
+
+import type { ReactNode } from 'react';
 
 interface CompanionStepperProps {
   value: number;
@@ -21,22 +26,23 @@ const PATH = 'companion_count';
 
 interface StepButtonProps {
   label: string;
-  symbol: string;
+  position: 'top-[7px]' | 'top-[34px]';
   isDisabled: boolean;
   onClick: () => void;
+  children: ReactNode;
 }
 
-function StepButton({ label, symbol, isDisabled, onClick }: StepButtonProps) {
+function StepButton({ label, position, isDisabled, onClick, children }: StepButtonProps) {
   return (
     <button
       type="button"
-      className={STEPPER_BUTTON}
+      className={`${STEPPER_CHEVRON} ${position}`}
       onClick={onClick}
       disabled={isDisabled}
       aria-label={label}
       aria-controls={hajjFieldId(PATH)}
     >
-      {symbol}
+      {children}
     </button>
   );
 }
@@ -72,20 +78,24 @@ export default function CompanionStepper(props: CompanionStepperProps) {
         Aantal medereizigers
       </label>
       <div className={FIELD_CONTROL}>
-        <div className="flex items-center gap-2">
-          <StepButton
-            label="Eén medereiziger minder"
-            symbol="−"
-            isDisabled={value <= 0}
-            onClick={() => onChange(value - 1)}
-          />
+        <div className={STEPPER_BOX}>
           <CountInput {...props} />
           <StepButton
             label="Eén medereiziger meer"
-            symbol="+"
+            position="top-[7px]"
             isDisabled={value >= maximum}
             onClick={() => onChange(value + 1)}
-          />
+          >
+            <ChevronUp className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+          </StepButton>
+          <StepButton
+            label="Eén medereiziger minder"
+            position="top-[34px]"
+            isDisabled={value <= 0}
+            onClick={() => onChange(value - 1)}
+          >
+            <ChevronDown className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+          </StepButton>
         </div>
         <p id={`${id}-hint`} className={FIELD_HINT}>
           Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van
