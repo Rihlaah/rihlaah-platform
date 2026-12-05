@@ -54,6 +54,7 @@ export interface NavLinkItem {
 // its value, and a runtime import from a client module is only a reference.
 export const HOME_LINK: NavLinkItem = { label: 'Home', href: 'https://celebrityhajj.nl/' };
 
+// Asset folder keeps its old name on purpose: renaming it would break cached asset URLs.
 export const CHH_ASSETS = '/checkout-templates/celebrity-holidays-hadj';
 
 // Photos of the Hajj page (card #683): the same pictures as the "Over ons" hero and
