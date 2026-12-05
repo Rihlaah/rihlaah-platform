@@ -16,11 +16,11 @@ export default function StepBadges({ place, durationLabel, organizationName }: S
   const placeLabel = place === 'organization' ? `Bij ${organizationName}` : PLACE_LABELS[place];
   return (
     <div className="flex flex-wrap gap-2">
-      <span className="rounded-full border border-[var(--hajj-line)] bg-white px-3 py-1 text-xs font-medium text-[var(--hajj-ink)]">
+      <span className="rounded-full bg-[var(--hajj-surface-deep)] px-3 py-1 text-xs font-medium text-[var(--hajj-ink)]">
         {placeLabel}
       </span>
       {durationLabel && (
-        <span className="rounded-full border border-[var(--hajj-line)] bg-white px-3 py-1 text-xs font-medium text-[var(--hajj-ink)]">
+        <span className="rounded-full bg-[var(--hajj-surface-deep)] px-3 py-1 text-xs font-medium text-[var(--hajj-ink)]">
           <span aria-hidden="true">⏱ </span>
           {durationLabel}
         </span>

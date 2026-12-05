@@ -1,5 +1,5 @@
-import { GOLD_CHECKBOX } from '@/lib/utils/hajj-guide-styles';
-import { FIELD_BOX, FIELD_ERROR, hajjErrorId, hajjFieldId } from '@/lib/utils/hajj-registration-ui';
+import { CONSENT_BOX, GOLD_CHECKBOX } from '@/lib/utils/hajj-guide-styles';
+import { FIELD_ERROR, hajjErrorId, hajjFieldId } from '@/lib/utils/hajj-registration-ui';
 
 interface ConsentFieldProps {
   checked: boolean;
@@ -13,9 +13,7 @@ interface ConsentFieldProps {
 export default function ConsentField(props: ConsentFieldProps) {
   return (
     <div>
-      <label
-        className={`${FIELD_BOX} flex min-h-11 cursor-pointer items-start gap-3 text-[15px] text-[var(--hajj-ink)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--hajj-ink)] has-[[aria-invalid=true]]:border-red-700`}
-      >
+      <label className={CONSENT_BOX}>
         <input
           id={hajjFieldId('consent')}
           type="checkbox"

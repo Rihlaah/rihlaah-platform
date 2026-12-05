@@ -1,3 +1,5 @@
+import { CARD } from '@/lib/utils/hajj-guide-styles';
+
 import type { PhaseProgress } from '@/lib/services/hajj/guide-state';
 
 interface GuidePhaseBarProps {
@@ -17,7 +19,7 @@ export default function GuidePhaseBar({
 }: GuidePhaseBarProps) {
   return (
     <div
-      className="flex flex-col gap-3 rounded-[20px] bg-white/70 px-5 py-4 md:flex-row md:items-end md:gap-6"
+      className={`${CARD} flex flex-col gap-3 px-5 py-4 md:flex-row md:items-end md:gap-6`}
       role="group"
       aria-label="Voortgang"
     >

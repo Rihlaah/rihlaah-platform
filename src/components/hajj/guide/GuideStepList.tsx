@@ -77,15 +77,15 @@ interface StepListItemProps {
 
 function StepListItem({ step, isCurrent, isDone, onSelect }: StepListItemProps) {
   const rowClass = isCurrent
-    ? 'border-[var(--hajj-accent)] bg-white shadow-[0_0_30px_2px_rgba(0,0,0,0.06)]'
-    : 'border-transparent hover:bg-white/70';
+    ? 'border-[var(--hajj-accent)] bg-white shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]'
+    : 'border-transparent hover:bg-[var(--hajj-surface)]';
   return (
     <li className="relative">
       <button
         type="button"
         onClick={() => onSelect(step.key)}
         aria-current={isCurrent ? 'step' : undefined}
-        className={`${FOCUS_RING} flex min-h-11 w-full items-center gap-3 rounded-[12px] border px-2 py-2 text-left text-[15px] leading-snug text-[var(--hajj-ink)] ${rowClass}`}
+        className={`${FOCUS_RING} flex min-h-11 w-full items-center gap-3 rounded-[10px] border-r-[8px] px-2 py-2 text-left text-[15px] leading-snug text-[var(--hajj-ink)] ${rowClass}`}
       >
         <StepBadge number={step.number} isDone={isDone} isCurrent={isCurrent} />
         <span>

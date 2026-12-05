@@ -10,8 +10,7 @@ const BUTTON_BASE =
 
 export const PRIMARY_BUTTON = `${BUTTON_BASE} bg-[color:var(--hajj-accent,#1f2937)] text-[color:var(--hajj-accent-text,#ffffff)] hover:opacity-90`;
 export const SECONDARY_BUTTON = `${BUTTON_BASE} border border-[color:var(--hajj-line,#d1d5db)] bg-[color:var(--hajj-surface,#ffffff)] text-[color:var(--hajj-ink,#1f2937)] hover:bg-black/5`;
-export const CARD =
-  'rounded-[14px] border border-[color:var(--hajj-line,#e5e7eb)] bg-[color:var(--hajj-surface,#ffffff)] p-4 md:p-6';
+export const CARD = 'rounded-[10px] bg-white p-4 md:p-6';
 export const ERROR_TEXT = 'text-sm font-medium text-red-700';
 export const WARNING_BOX =
   'rounded-[10px] border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900';

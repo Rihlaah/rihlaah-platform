@@ -18,8 +18,10 @@ export const CARD = 'rounded-[10px] bg-white shadow-[0_0_93px_10px_rgba(0,0,0,0.
 export const STEP_CARD =
   'rounded-[10px] bg-white p-5 shadow-[0_0_75px_-10px_rgba(0,0,0,0.07)] md:px-[30px] md:pt-[30px] md:pb-10 xl:px-[50px] xl:pt-[50px] xl:pb-[60px]';
 
-// Legacy row: kept until the step content moves to CREAM_ROW.
-export const WHITE_ROW = 'rounded-[12px] border border-[var(--hajj-line)] bg-white';
+// The dashed "Controleer je gegevens en bevestig je boeking" box of the booking page, holding the
+// consent checkbox: white, radius 10, a 2 px dashed outline at 48% of the ink colour.
+export const CONSENT_BOX =
+  'flex min-h-11 cursor-pointer items-start gap-4 rounded-[10px] border-2 border-dashed border-[color-mix(in_srgb,var(--hajj-ink)_48%,transparent)] bg-white px-5 py-5 text-base leading-6 text-[var(--hajj-ink)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--hajj-ink)] has-[[aria-invalid=true]]:border-red-700';
 
 // A row inside the white step card (needs, how-to steps, requirements): the cream box of the
 // booking page's "Subtotaal / Totaal", radius 10, no border.

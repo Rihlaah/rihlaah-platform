@@ -1,4 +1,4 @@
-import { BLOCK_HEADING, GOLD_CHECKBOX, WHITE_ROW } from '@/lib/utils/hajj-guide-styles';
+import { BLOCK_HEADING, CREAM_ROW, GOLD_CHECKBOX } from '@/lib/utils/hajj-guide-styles';
 
 import type { HajjStepNeed } from '@/lib/types/hajj';
 
@@ -26,7 +26,7 @@ export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeed
           return (
             <li key={checkKey}>
               <label
-                className={`${WHITE_ROW} flex min-h-11 cursor-pointer items-start gap-3 px-4 py-3`}
+                className={`${CREAM_ROW} flex min-h-11 cursor-pointer items-start gap-3 px-4 py-3`}
               >
                 <input
                   type="checkbox"

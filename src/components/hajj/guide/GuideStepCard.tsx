@@ -5,12 +5,14 @@ import { forwardRef, type ReactNode } from 'react';
 import { REGISTER_STEP_KEY } from '@/lib/services/hajj/guide-state';
 import {
   BLOCK_HEADING,
+  CREAM_ROW,
+  INFO_BOX,
   NUSUK_CHIP,
   SECONDARY_BUTTON,
   STEP_CARD,
-  WHITE_ROW,
 } from '@/lib/utils/hajj-guide-styles';
 import { CARD_TITLE_STEP, HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import HajjInfoIcon from '@/components/hajj/shell/HajjInfoIcon';
 
 import { StepCtaLink, StepHelpLink, StepNavigation } from './StepActions';
 import StepBadges from './StepBadges';
@@ -117,9 +119,12 @@ function StepExplanation(props: GuideStepCardProps) {
   return (
     <div className="flex flex-col gap-6">
       {step.nusukLabel && (
-        <p className={`${WHITE_ROW} px-4 py-3 text-[15px]`}>
-          Op Nusuk ziet u dit als <kbd className={NUSUK_CHIP}>{step.nusukLabel}</kbd>
-        </p>
+        <div className={`${INFO_BOX} items-center`}>
+          <HajjInfoIcon />
+          <p className="text-base leading-6">
+            Op Nusuk ziet u dit als <kbd className={NUSUK_CHIP}>{step.nusukLabel}</kbd>
+          </p>
+        </div>
       )}
       {step.videoUrl && <StepVideo url={step.videoUrl} />}
       <StepNeeds
@@ -141,7 +146,7 @@ function StepExplanation(props: GuideStepCardProps) {
 
 function StepVideo({ url }: { url: string }) {
   return (
-    <div className={`${WHITE_ROW} p-4`}>
+    <div className={`${CREAM_ROW} p-4`}>
       <a href={url} target="_blank" rel="noopener noreferrer" className={SECONDARY_BUTTON}>
         <span aria-hidden="true">▷</span> Bekijk de uitlegvideo
       </a>
@@ -160,7 +165,7 @@ function StepHowList({ stepKey, lines }: { stepKey: string; lines: string[] }) {
       </h4>
       <ol className="flex flex-col gap-2.5 text-[15px] leading-relaxed">
         {lines.map((line, index) => (
-          <li key={line} className={`${WHITE_ROW} flex items-start gap-3 px-4 py-3`}>
+          <li key={line} className={`${CREAM_ROW} flex items-start gap-3 px-4 py-3`}>
             <span
               aria-hidden="true"
               className="mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--hajj-accent)] text-sm font-medium text-[var(--hajj-accent-text)]"
@@ -182,7 +187,7 @@ function StepRequirements({ lines }: { lines: string[] }) {
     return null;
   }
   return (
-    <section className={`${WHITE_ROW} px-4 py-3`}>
+    <section className={`${CREAM_ROW} px-5 py-4`}>
       <h4 className={`${BLOCK_HEADING} mb-2`}>Wat Nusuk eist</h4>
       <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px]">
         {lines.map((line) => (
@@ -198,16 +203,16 @@ function StepNotes({ lines }: { lines: string[] }) {
     return null;
   }
   return (
-    <aside
-      className="rounded-l-[4px] rounded-r-[12px] border-l-4 border-[var(--hajj-accent)] bg-[var(--hajj-accent)]/10 px-5 py-4"
-      aria-label="Let op"
-    >
-      <p className={`mb-2 text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>Let op</p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
+    <aside className={INFO_BOX} aria-label="Let op">
+      <HajjInfoIcon />
+      <div>
+        <p className={`mb-2 text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>Let op</p>
+        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
     </aside>
   );
 }

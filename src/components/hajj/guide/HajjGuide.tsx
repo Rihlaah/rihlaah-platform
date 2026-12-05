@@ -322,7 +322,7 @@ function StepListToggle({ currentStep, stepCount, onOpen }: StepListToggleProps)
     <button
       type="button"
       onClick={onOpen}
-      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-[12px] bg-white px-4 text-left text-[15px] font-bold text-[var(--hajj-ink)] shadow-[0_0_40px_4px_rgba(0,0,0,0.05)] md:hidden`}
+      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-[10px] border-r-[8px] border-[var(--hajj-accent)] bg-white px-4 text-left text-[15px] font-bold text-[var(--hajj-ink)] shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)] md:hidden`}
     >
       <span className="truncate">
         Stap {currentStep.number} van {stepCount} · {currentStep.title}
