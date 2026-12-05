@@ -1,11 +1,7 @@
 'use client';
 
 import { describePhotoResult } from '@/lib/hajj-photo/describe-photo-result';
-import {
-  NUSUK_PASFOTO_RULES,
-  NUSUK_PASSPORT_RULES,
-  nusukFileName,
-} from '@/lib/hajj-photo/nusuk-photo-rules';
+import { NUSUK_PASFOTO_RULES, NUSUK_PASSPORT_RULES } from '@/lib/hajj-photo/nusuk-photo-rules';
 import {
   MUTED,
   PRIMARY_BUTTON,
@@ -21,7 +17,9 @@ import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 interface PhotoReviewStepProps {
   kind: NusukPhotoKind;
   result: NusukPhotoResult;
+  fileName: string;
   showDownload: boolean;
+  isUsing: boolean;
   onUse?: () => void;
   onBack: () => void;
   onStartOver: () => void;
@@ -49,9 +47,10 @@ interface PhotoReviewActionsProps extends Omit<PhotoReviewStepProps, 'result'> {
 }
 
 function PhotoReviewActions({
-  kind,
+  fileName,
   previewUrl,
   showDownload,
+  isUsing,
   onUse,
   onBack,
   onStartOver,
@@ -59,14 +58,14 @@ function PhotoReviewActions({
   return (
     <div className="flex flex-wrap justify-center gap-3">
       {onUse && (
-        <button type="button" className={PRIMARY_BUTTON} onClick={onUse}>
-          Deze foto gebruiken
+        <button type="button" className={PRIMARY_BUTTON} disabled={isUsing} onClick={onUse}>
+          {isUsing ? 'Bezig…' : 'Deze foto gebruiken'}
         </button>
       )}
       {showDownload && (
         <a
           href={previewUrl}
-          download={nusukFileName(kind)}
+          download={fileName}
           className={onUse ? SECONDARY_BUTTON : PRIMARY_BUTTON}
         >
           Opslaan op mijn apparaat
@@ -85,7 +84,9 @@ function PhotoReviewActions({
 export default function PhotoReviewStep({
   kind,
   result,
+  fileName,
   showDownload,
+  isUsing,
   onUse,
   onBack,
   onStartOver,
@@ -115,13 +116,15 @@ export default function PhotoReviewStep({
       )}
       <PhotoReviewActions
         kind={kind}
+        fileName={fileName}
         previewUrl={result.previewUrl}
         showDownload={showDownload}
+        isUsing={isUsing}
         onUse={onUse}
         onBack={onBack}
         onStartOver={onStartOver}
       />
-      <p className={`text-xs ${MUTED}`}>Bestand: {nusukFileName(kind)}</p>
+      <p className={`text-xs ${MUTED}`}>Bestand: {fileName}</p>
     </div>
   );
 }

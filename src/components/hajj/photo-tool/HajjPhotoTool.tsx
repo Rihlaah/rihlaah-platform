@@ -1,6 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
+import { downloadFile, withFileName } from '@/lib/hajj-photo/download-file';
 import { fullRect } from '@/lib/hajj-photo/free-rect-geometry';
+import { nusukFileName } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { CARD, ERROR_TEXT, PRIMARY_BUTTON } from '@/lib/hajj-photo/photo-tool-classes';
 import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
@@ -10,14 +14,46 @@ import PhotoChooseStep from './PhotoChooseStep';
 import PhotoReviewStep from './PhotoReviewStep';
 import PhotoToolSteps from './PhotoToolSteps';
 
+import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
+import type { NusukPhotoResult } from '@/lib/hajj-photo/build-nusuk-result';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
 export interface HajjPhotoToolProps {
   kind: NusukPhotoKind;
-  /** Receives the finished file when the pilgrim presses "Deze foto gebruiken". */
-  onReady?: (file: File) => void;
+  /**
+   * Receives the finished file when the pilgrim presses "Deze foto gebruiken". The same press also
+   * saves the file on the device (round 3), so the pilgrim has it for Nusuk.
+   */
+  onReady?: (file: File) => unknown;
   /** Offer "Opslaan op mijn apparaat". Defaults to true when no onReady is given. */
   showDownload?: boolean;
+  /** The name the file is saved under; defaults to the plain Nusuk name of this kind. */
+  fileName?: string;
+  /** Tells the caller which screen is open (a crop needs more room than the choice). */
+  onStepChange?: (step: PhotoToolStep) => void;
+}
+
+// "Deze foto gebruiken": one press is one download and one hand-over; a second press waits until the
+// caller is done (an upload can take a moment).
+function useUsePhoto(onReady: HajjPhotoToolProps['onReady'], fileName: string) {
+  const [isUsing, setIsUsing] = useState(false);
+  if (!onReady) {
+    return { isUsing, use: undefined };
+  }
+  const use = async (result: NusukPhotoResult) => {
+    if (isUsing) {
+      return;
+    }
+    const file = withFileName(result.file, fileName);
+    downloadFile(file, fileName);
+    setIsUsing(true);
+    try {
+      await onReady(file);
+    } finally {
+      setIsUsing(false);
+    }
+  };
+  return { isUsing, use };
 }
 
 function CropScreen({
@@ -57,22 +93,34 @@ function CropScreen({
 }
 
 /** One Nusuk photo: Foto kiezen, Bijsnijden, Controle, Opslaan. Everything stays in the browser. */
-export default function HajjPhotoTool({ kind, onReady, showDownload }: HajjPhotoToolProps) {
+export default function HajjPhotoTool({
+  kind,
+  onReady,
+  showDownload,
+  fileName = nusukFileName(kind),
+  onStepChange,
+}: HajjPhotoToolProps) {
   const flow = useNusukPhotoFlow(kind);
-  const { result } = flow;
+  const { result, step } = flow;
+  const { isUsing, use } = useUsePhoto(onReady, fileName);
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [step, onStepChange]);
   return (
     <section className={`${CARD} flex flex-col gap-4`} data-testid={`hajj-photo-tool-${kind}`}>
-      <PhotoToolSteps current={flow.step} />
-      {flow.step === 'choose' && (
+      <PhotoToolSteps current={step} />
+      {step === 'choose' && (
         <PhotoChooseStep kind={kind} error={flow.error} isBusy={flow.isBusy} onPick={flow.choose} />
       )}
-      {flow.step === 'crop' && <CropScreen kind={kind} flow={flow} />}
-      {flow.step === 'review' && result && (
+      {step === 'crop' && <CropScreen kind={kind} flow={flow} />}
+      {step === 'review' && result && (
         <PhotoReviewStep
           kind={kind}
           result={result}
+          fileName={fileName}
           showDownload={showDownload ?? onReady === undefined}
-          onUse={onReady ? () => onReady(result.file) : undefined}
+          isUsing={isUsing}
+          onUse={use ? () => void use(result) : undefined}
           onBack={flow.backToCrop}
           onStartOver={flow.startOver}
         />
