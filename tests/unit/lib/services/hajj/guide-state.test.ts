@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  completeStep,
+  createInitialProgress,
+  firstOpenStepKey,
+  guideReducer,
+  markEarlierStepsDone,
+  parseStepHash,
+  parseStoredProgress,
+  phaseProgressOf,
+  previousStep,
+  resolveStartStep,
+  stepHash,
+  toggleCheck,
+} from '@/lib/services/hajj/guide-state';
+
+const STEPS = [
+  { key: 'aanmelden', number: 1, phase: 1 },
+  { key: 'documenten', number: 2, phase: 1 },
+  { key: 'account', number: 3, phase: 2 },
+  { key: 'wallet', number: 4, phase: 3 },
+];
+
+describe('guide state', () => {
+  it('starts on the first step with nothing done', () => {
+    expect(createInitialProgress(STEPS)).toEqual({ current: 'aanmelden', done: {}, checks: {} });
+  });
+
+  it('Gelukt marks the open step done and opens the next', () => {
+    const next = completeStep(STEPS, createInitialProgress(STEPS));
+    expect(next.current).toBe('documenten');
+    expect(next.done).toEqual({ aanmelden: true });
+  });
+
+  it('Gelukt on the last step marks it done and stays there', () => {
+    const last = { ...createInitialProgress(STEPS), current: 'wallet' };
+    const next = completeStep(STEPS, last);
+    expect(next.current).toBe('wallet');
+    expect(next.done.wallet).toBe(true);
+  });
+
+  it('Vorige stops at the first step', () => {
+    expect(previousStep(STEPS, createInitialProgress(STEPS)).current).toBe('aanmelden');
+    const second = { ...createInitialProgress(STEPS), current: 'documenten' };
+    expect(previousStep(STEPS, second).current).toBe('aanmelden');
+  });
+
+  it('Waar bent u nu? checks every earlier step and opens the chosen one', () => {
+    const next = markEarlierStepsDone(STEPS, createInitialProgress(STEPS), 'account');
+    expect(next.current).toBe('account');
+    expect(next.done).toEqual({ aanmelden: true, documenten: true });
+  });
+
+  it('ignores an unknown step in the picker and in goto', () => {
+    const start = createInitialProgress(STEPS);
+    expect(markEarlierStepsDone(STEPS, start, 'nope')).toBe(start);
+    expect(guideReducer(STEPS, start, { type: 'goto', stepKey: 'nope' })).toBe(start);
+  });
+
+  it('toggles a check on and off', () => {
+    const on = toggleCheck(createInitialProgress(STEPS), 'aanmelden:0');
+    expect(on.checks).toEqual({ 'aanmelden:0': true });
+    expect(toggleCheck(on, 'aanmelden:0').checks).toEqual({});
+  });
+
+  it('round-trips the hash and accepts the short form', () => {
+    expect(stepHash(STEPS[2])).toBe('#stap-3-account');
+    expect(parseStepHash('#stap-3-account', STEPS)).toBe('account');
+    expect(parseStepHash('#stap-3', STEPS)).toBe('account');
+    expect(parseStepHash('#stap-9', STEPS)).toBeNull();
+    expect(parseStepHash('#iets', STEPS)).toBeNull();
+  });
+
+  it('restores stored progress and drops unknown keys', () => {
+    const raw = JSON.stringify({
+      current: 'account',
+      done: { aanmelden: true, weg: true, documenten: false },
+      checks: { 'account:1': true, 'weg:0': true },
+    });
+    expect(parseStoredProgress(raw, STEPS)).toEqual({
+      current: 'account',
+      done: { aanmelden: true },
+      checks: { 'account:1': true },
+    });
+  });
+
+  it('falls back to the start on broken storage', () => {
+    expect(parseStoredProgress('{nope', STEPS)).toEqual(createInitialProgress(STEPS));
+    expect(parseStoredProgress(null, STEPS)).toEqual(createInitialProgress(STEPS));
+    expect(parseStoredProgress('{"current":"x"}', STEPS).current).toBe('aanmelden');
+  });
+
+  it('opens the hash step first, then the stored step, then the first open step', () => {
+    const stored = { current: 'account', done: { aanmelden: true }, checks: {} };
+    expect(resolveStartStep(STEPS, stored, 'wallet', true)).toBe('wallet');
+    expect(resolveStartStep(STEPS, stored, null, true)).toBe('account');
+    expect(resolveStartStep(STEPS, stored, null, false)).toBe('documenten');
+    expect(
+      firstOpenStepKey(STEPS, {
+        ...stored,
+        done: { aanmelden: true, documenten: true, account: true, wallet: true },
+      }),
+    ).toBe('wallet');
+  });
+
+  it('counts done steps per phase', () => {
+    const progress = { current: 'account', done: { aanmelden: true, account: true }, checks: {} };
+    expect(phaseProgressOf(STEPS, progress)).toEqual([
+      { phase: 1, total: 2, done: 1 },
+      { phase: 2, total: 1, done: 1 },
+      { phase: 3, total: 1, done: 0 },
+    ]);
+  });
+
+  it('reducer restore replaces the state', () => {
+    const restored = { current: 'wallet', done: {}, checks: {} };
+    expect(
+      guideReducer(STEPS, createInitialProgress(STEPS), { type: 'restore', progress: restored }),
+    ).toBe(restored);
+  });
+});
