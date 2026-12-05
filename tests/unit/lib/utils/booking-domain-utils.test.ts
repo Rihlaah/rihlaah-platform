@@ -619,7 +619,7 @@ describe('Hajj pages (card #683)', () => {
 
   it('serves /hadj/** as it is on a shared booking host', () => {
     expect(bookingHostAction('/hadj/ch-org/2027', 'book.rihlaah.com')).toEqual({ kind: 'serve' });
-    expect(bookingHostAction('/hadj/ch-org/2027/aanmelden', 'staging.book.rihlaah.com')).toEqual({
+    expect(bookingHostAction('/hadj/ch-org/2027/fotos', 'staging.book.rihlaah.com')).toEqual({
       kind: 'serve',
     });
   });
@@ -629,9 +629,9 @@ describe('Hajj pages (card #683)', () => {
       kind: 'rewrite',
       path: '/hadj/ch-org/2027',
     });
-    expect(bookingHostAction('/hadj/2027/aanmelden', 'celebrityhajj.nl')).toEqual({
+    expect(bookingHostAction('/hadj/2027/fotos', 'celebrityhajj.nl')).toEqual({
       kind: 'rewrite',
-      path: '/hadj/ch-org/2027/aanmelden',
+      path: '/hadj/ch-org/2027/fotos',
     });
     expect(bookingHostAction('/hadj/2027/', 'celebrityhajj.nl')).toEqual({
       kind: 'rewrite',
