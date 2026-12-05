@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { clearDevicePhotos } from '@/lib/hajj-photo/device-photo-store';
 import { bindField } from '@/lib/services/hajj-registration-form/field-binding';
 import { hajjRegistrationStorageKey } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
@@ -127,7 +128,7 @@ function SendPart({ controller, config }: FormPartProps) {
 
 function ClearDataLine({ onClear }: { onClear: () => void }) {
   const confirmAndClear = () => {
-    if (window.confirm('Wilt u alle ingevulde gegevens wissen?')) {
+    if (window.confirm('Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?')) {
       onClear();
     }
   };
@@ -185,7 +186,12 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
       <MainBookerDocuments controller={controller} config={config} />
       <Honeypot value={honeypot} onChange={setHoneypot} />
       <SendPart controller={controller} config={config} />
-      <ClearDataLine onClear={state.clear} />
+      <ClearDataLine
+        onClear={() => {
+          state.clear();
+          void clearDevicePhotos(config);
+        }}
+      />
     </form>
   );
 }
