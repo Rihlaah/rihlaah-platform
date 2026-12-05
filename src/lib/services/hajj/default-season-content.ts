@@ -66,12 +66,12 @@ export const DEFAULT_SEASON_CONTENT: HajjSeasonContent = {
     {
       question: 'Wat heb ik nodig om te beginnen?',
       answer:
-        'Een geldig paspoort (na aankomst nog minimaal 6 maanden geldig), een pasfoto en een eigen e-mailadres per reiziger.',
+        'Een geldig paspoort (na aankomst nog minimaal 6 maanden geldig), een pasfoto en een e-mailadres. Reist u met anderen, dan heeft u van elke medereiziger ook een paspoort, een pasfoto en een e-mailadres nodig.',
     },
     {
       question: 'Kan ik met mijn gezin of reisgezelschap meedoen?',
       answer:
-        'Ja. Bij uw aanmelding geeft u op met hoeveel personen u meereist; hun gegevens vragen wij later. Elke reiziger krijgt een eigen Nusuk-account.',
+        'Ja. Bij uw aanmelding geeft u op met hoeveel personen u meereist; hun gegevens vragen wij later. Alleen u maakt een Nusuk-account; uw medereizigers voegt u later in Nusuk toe als familielid.',
     },
     {
       question: 'Wanneer weet ik wat het kost?',

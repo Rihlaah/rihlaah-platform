@@ -32,19 +32,25 @@ export const PREPARE_STEPS: StepTemplate[] = [
     durationLabel: '10 min p.p.',
     nusukLabel: null,
     intro:
-      'Nusuk accepteert alleen heel kleine bestanden in een vaste vorm. Uw eigen twee bestanden maakte u al bij uw aanmelding in stap 1. Maak hier dezelfde twee bestanden voor elke medereiziger, voordat u op Nusuk begint.',
+      'Nusuk accepteert alleen heel kleine bestanden in een vaste vorm. Uw eigen pasfoto en paspoortkopie maakte u al bij uw aanmelding in stap 1; u vindt ze hieronder terug. Maak hier dezelfde twee bestanden voor elke medereiziger, voordat u op Nusuk begint.',
     how: [
       'Fotografeer per medereiziger de gegevenspagina van het paspoort recht van boven, zonder flits, met beide regels onderaan goed leesbaar.',
       'Maak per medereiziger een pasfoto: recht van voren, schouders in beeld en een lichte, effen achtergrond.',
-      'Gebruik de fototool om beide foto’s in het juiste formaat te zetten. De foto’s blijven op uw eigen apparaat.',
-      'Bewaar de bestanden als {passportFile} en {pasfotoFile}.',
-      'Heeft u uw eigen bestanden bij de aanmelding niet opgeslagen? Maak ze dan hier opnieuw.',
+      'Zet beide foto’s hieronder met de fototool in het juiste formaat. Met ‘Deze foto gebruiken’ wordt het bestand op uw apparaat opgeslagen.',
+      'Staan uw eigen foto’s hieronder niet klaar, bijvoorbeeld op een ander apparaat? Maak ze dan hier opnieuw.',
+      'Alleen u maakt een Nusuk-account. Uw medereizigers voegt u later in Nusuk toe als familielid. Per medereiziger heeft u dan een paspoort, een pasfoto en een e-mailadres nodig.',
     ],
     needs: [
-      { term: 'Paspoort', text: 'Nog minimaal 6 maanden geldig na aankomst in Saoedi-Arabië.' },
-      { term: 'Pasfoto', text: 'Een foto van uzelf, recht van voren.' },
-      { term: 'Paspoortfoto', text: 'Een foto van de gegevenspagina van het paspoort.' },
-      { term: 'Eigen e-mailadres', text: 'Per persoon een eigen adres, voor het Nusuk-account.' },
+      {
+        term: 'Paspoort',
+        text: 'Van uzelf en van elke medereiziger, nog minimaal 6 maanden geldig na aankomst in Saoedi-Arabië.',
+      },
+      { term: 'Pasfoto', text: 'Van uzelf en van elke medereiziger, recht van voren.' },
+      { term: 'Paspoortfoto', text: 'Een foto van de gegevenspagina van elk paspoort.' },
+      {
+        term: 'E-mailadres',
+        text: 'Uw eigen adres voor uw Nusuk-account, en een e-mailadres per medereiziger.',
+      },
       { term: 'Mobiel nummer', text: 'Om sms-codes te ontvangen.' },
     ],
     nusukRequirements: [
@@ -53,7 +59,8 @@ export const PREPARE_STEPS: StepTemplate[] = [
     ],
     notes: ['Elke medereiziger heeft eigen bestanden nodig, ook kinderen.'],
     videoUrl: null,
-    cta: { label: 'Foto’s klaarmaken', target: 'photo_tool' },
+    // The photos are made right under this explanation, so the step has no button to them.
+    cta: null,
     nextLabel: null,
   },
   {
@@ -64,7 +71,7 @@ export const PREPARE_STEPS: StepTemplate[] = [
     durationLabel: '10 min',
     nusukLabel: null,
     intro:
-      'Nusuk is het officiële platform van Saoedi-Arabië voor de hadj. Voor elke reiziger is een eigen account nodig.',
+      'Nusuk is het officiële platform van Saoedi-Arabië voor de hadj. Als hoofdboeker maakt u één account aan. Uw medereizigers voegt u later in Nusuk toe als familielid.',
     how: [
       'Ga naar hajj.nusuk.sa en kies [[Start Registration]].',
       'Kies bij het land het land waar u woont, niet uw nationaliteit.',
@@ -72,14 +79,14 @@ export const PREPARE_STEPS: StepTemplate[] = [
       'Bedenk een sterk wachtwoord en bewaar uw inloggegevens veilig.',
     ],
     needs: [
-      {
-        term: 'E-mailadres',
-        text: 'Een eigen e-mailadres per reiziger, voor het Nusuk-account.',
-      },
+      { term: 'E-mailadres', text: 'Uw eigen e-mailadres, voor uw Nusuk-account.' },
       { term: 'Wachtwoord', text: 'Een combinatie van letters, cijfers en een speciaal teken.' },
     ],
-    nusukRequirements: ['Een eigen account en e-mailadres per reiziger.'],
-    notes: ['Zonder Nusuk-account kunt u de hadj niet boeken.'],
+    nusukRequirements: [],
+    notes: [
+      'Zonder Nusuk-account kunt u de hadj niet boeken.',
+      'Uw medereizigers maken geen eigen account. Per medereiziger heeft u later in Nusuk een paspoort, een pasfoto en een e-mailadres nodig.',
+    ],
     videoUrl: null,
     cta: { label: 'Naar Nusuk', target: 'url', url: 'https://hajj.nusuk.sa' },
     nextLabel: null,
@@ -131,7 +138,7 @@ export const PREPARE_STEPS: StepTemplate[] = [
       { term: 'Gezondheid', text: 'Bloedgroep en medische gegevens, voor zorg onderweg.' },
     ],
     nusukRequirements: [],
-    notes: ['Reist u met gezin? Familieleden kunt u op Nusuk ook later toevoegen.'],
+    notes: ['Reist u met medereizigers? Die voegt u later in Nusuk toe als familielid.'],
     videoUrl: null,
     cta: null,
     nextLabel: null,
