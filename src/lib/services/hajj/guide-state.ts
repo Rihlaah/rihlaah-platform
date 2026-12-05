@@ -39,7 +39,9 @@ function keepKnown(record: unknown, isKnown: (key: string) => boolean): Record<s
     return {};
   }
   const entries = Object.entries(record as Record<string, unknown>);
-  return Object.fromEntries(entries.filter(([key, value]) => value === true && isKnown(key)));
+  return Object.fromEntries(
+    entries.filter(([key, value]) => value === true && isKnown(key)),
+  ) as Record<string, boolean>;
 }
 
 /** Reads what localStorage held; anything unexpected falls back to the start. */
@@ -76,17 +78,21 @@ export function firstOpenStepKey(steps: GuideStepRef[], progress: GuideProgress)
   return steps.find((step) => !progress.done[step.key])?.key ?? steps[steps.length - 1]?.key ?? '';
 }
 
+export interface StartStepInput {
+  steps: GuideStepRef[];
+  stored: GuideProgress;
+  hashStepKey: string | null;
+  hasStoredProgress: boolean;
+}
+
 /** On load: the hash step, else the stored step, else the first step not done. */
-export function resolveStartStep(
-  steps: GuideStepRef[],
-  stored: GuideProgress,
-  hashStepKey: string | null,
-  hasStoredProgress: boolean,
-): string {
-  if (hashStepKey) {
-    return hashStepKey;
+export function resolveStartStep(input: StartStepInput): string {
+  if (input.hashStepKey) {
+    return input.hashStepKey;
   }
-  return hasStoredProgress ? stored.current : firstOpenStepKey(steps, stored);
+  return input.hasStoredProgress
+    ? input.stored.current
+    : firstOpenStepKey(input.steps, input.stored);
 }
 
 function moveTo(progress: GuideProgress, stepKey: string): GuideProgress {

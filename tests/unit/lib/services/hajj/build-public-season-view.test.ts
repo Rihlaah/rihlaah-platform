@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers -- test fixtures use literal step numbers */
 import { describe, expect, it } from 'vitest';
 
 import { buildPublicHajjSeasonView } from '@/lib/services/hajj/build-public-season-view';

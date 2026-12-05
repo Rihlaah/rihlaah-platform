@@ -93,9 +93,15 @@ describe('guide state', () => {
 
   it('opens the hash step first, then the stored step, then the first open step', () => {
     const stored = { current: 'account', done: { aanmelden: true }, checks: {} };
-    expect(resolveStartStep(STEPS, stored, 'wallet', true)).toBe('wallet');
-    expect(resolveStartStep(STEPS, stored, null, true)).toBe('account');
-    expect(resolveStartStep(STEPS, stored, null, false)).toBe('documenten');
+    expect(
+      resolveStartStep({ steps: STEPS, stored, hashStepKey: 'wallet', hasStoredProgress: true }),
+    ).toBe('wallet');
+    expect(
+      resolveStartStep({ steps: STEPS, stored, hashStepKey: null, hasStoredProgress: true }),
+    ).toBe('account');
+    expect(
+      resolveStartStep({ steps: STEPS, stored, hashStepKey: null, hasStoredProgress: false }),
+    ).toBe('documenten');
     expect(
       firstOpenStepKey(STEPS, {
         ...stored,
