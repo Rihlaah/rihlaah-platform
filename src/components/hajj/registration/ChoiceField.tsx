@@ -5,13 +5,16 @@ import {
   hajjFieldId,
 } from '@/lib/utils/hajj-registration-ui';
 
-import type { SelectOption } from './SelectField';
+export interface ChoiceOption {
+  value: string;
+  label: string;
+}
 
 interface ChoiceFieldProps {
   path: string;
   legend: string;
   value: string;
-  options: SelectOption[];
+  options: ChoiceOption[];
   onChange: (value: string) => void;
   error?: string;
 }
@@ -29,7 +32,7 @@ export default function ChoiceField(props: ChoiceFieldProps) {
         {props.options.map((option, index) => (
           <label
             key={option.value}
-            className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border border-[var(--hajj-line)] bg-white px-4 text-base text-[var(--hajj-ink)] has-[:checked]:border-[var(--hajj-ink)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--hajj-ink)]"
+            className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[10px] border border-[var(--hajj-line)] bg-white px-4 text-base text-[var(--hajj-ink)] has-[:checked]:border-[var(--hajj-ink)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--hajj-ink)]"
           >
             <input
               id={index === 0 ? id : `${id}-${option.value}`}

@@ -1,122 +1,114 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clampCompanionCount,
   createEmptyForm,
+  type HajjRegistrationForm,
   isDraftReusable,
   parseStoredForm,
-  prefillMainApplicant,
   toRegistrationPayload,
-  withCounts,
   withDocumentPath,
-  withFieldValue,
+  withField,
   withoutDocuments,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
-import { locateFirstError } from '@/lib/services/hajj-registration-form/registration-step-validation';
+import { validateRegistrationForm } from '@/lib/services/hajj-registration-form/registration-form-validation';
 
-// Card #683: the wizard state (localStorage, typed data only) and how it becomes the payload.
+import {
+  HAJJ_DRAFT_ID,
+  HAJJ_DRAFT_TOKEN,
+  HAJJ_REQUIRED_RULES,
+} from '../../../../stubs/hajj-registration-payload';
 
+// Card #683 (round 2): the state of the short registration form and how it becomes the payload.
+
+const DRAFT = { id: HAJJ_DRAFT_ID, token: HAJJ_DRAFT_TOKEN, createdAt: 0 };
 const HOUR = 3_600_000;
-const HOURS_JUST_UNDER_LIMIT = 22;
-const HOURS_AT_LIMIT = 23;
-const JUST_UNDER_REUSE_LIMIT = HOURS_JUST_UNDER_LIMIT * HOUR;
-const REUSE_LIMIT = HOURS_AT_LIMIT * HOUR;
+const SEASON_MAXIMUM = 9;
+const HOURS_JUST_UNDER_REUSE_LIMIT = 22;
+const HOURS_REUSE_LIMIT = 23;
+const BELOW_ZERO = -2;
+const FRACTION = 2.7;
+const ABOVE_MAXIMUM = 12;
 
-describe('wizard form state', () => {
-  it('orders adults, children and babies and keeps person 0 as the main applicant', () => {
-    const form = withCounts(createEmptyForm(), { adult: 2, child: 1, baby: 1 });
-    expect(form.persons.map((person) => person.person_type)).toEqual([
-      'adult',
-      'adult',
-      'child',
-      'baby',
-    ]);
-    expect(form.persons[0].relationship).toBe('self');
-    expect(form.persons[1].relationship).toBe('');
+function filledForm(): HajjRegistrationForm {
+  return {
+    ...createEmptyForm(),
+    first_name: 'Ahmed',
+    last_name: 'Testboeker',
+    gender: 'male',
+    email: 'hoofd@example.com',
+    phone: '0612345678',
+    passport_number: 'nx 001 1234',
+    companion_count: 2,
+    consent: true,
+  };
+}
+
+describe('registration form state', () => {
+  it('starts empty with no co-travellers', () => {
+    expect(createEmptyForm()).toMatchObject({ companion_count: 0, consent: false, draft: null });
   });
 
-  it('keeps what was typed when the counts change', () => {
-    const typed = withFieldValue(
-      withCounts(createEmptyForm(), { adult: 1, child: 1, baby: 0 }),
-      'persons.1.first_name',
-      'Yusuf',
-    );
-    const resized = withCounts(typed, { adult: 2, child: 1, baby: 0 });
-    expect(resized.persons[2].first_name).toBe('Yusuf');
+  it('builds the short payload and sends no draft without a photo', () => {
+    const payload = toRegistrationPayload({ ...filledForm(), draft: DRAFT }, '');
+    expect(payload).toMatchObject({ first_name: 'Ahmed', companion_count: 2, draft_id: null });
+    expect(Object.keys(payload)).not.toContain('persons');
   });
 
-  it('copies the contact details into the main applicant only where empty', () => {
-    let form = withFieldValue(createEmptyForm(), 'contact.first_name', 'Amina');
-    form = withFieldValue(form, 'persons.0.last_name', 'Eigen');
-    form = withFieldValue(form, 'contact.last_name', 'Contact');
-    const prefilled = prefillMainApplicant(form);
-    expect(prefilled.persons[0].first_name).toBe('Amina');
-    expect(prefilled.persons[0].last_name).toBe('Eigen');
-  });
-
-  it('builds the payload: own e-mail as Nusuk e-mail, no contact data for children, no draft without photos', () => {
-    let form = withCounts(createEmptyForm(), { adult: 1, child: 1, baby: 0 });
-    form = withFieldValue(form, 'persons.0.email', 'a@example.com');
-    form = withFieldValue(form, 'persons.1.email', 'kind@example.com');
-    form = { ...form, draft: { id: 'd', token: 't', createdAt: Date.now() } };
-    const payload = toRegistrationPayload(form, '');
-    expect(payload.persons[0]).toMatchObject({
-      person_key: 0,
-      is_main_applicant: true,
-      nusuk_account_email: 'a@example.com',
+  it('sends the draft once a photo is added and drops it together with the photos', () => {
+    const withPhoto = withDocumentPath({ ...filledForm(), draft: DRAFT }, 'pasfoto', 'p.png');
+    expect(toRegistrationPayload(withPhoto, 'bot')).toMatchObject({
+      photo_path: 'p.png',
+      draft_id: DRAFT.id,
+      draft_token: DRAFT.token,
+      website: 'bot',
     });
-    expect(payload.persons[1]).toMatchObject({
-      email: null,
-      nusuk_account_email: null,
-      is_main_applicant: false,
-    });
-    expect(payload.draft_id).toBeNull();
+    expect(withoutDocuments(withPhoto)).toMatchObject({ photo_path: null, draft: null });
   });
 
-  it('sends the draft once a document is added, and a different Nusuk e-mail when asked', () => {
-    let form = withDocumentPath(createEmptyForm(), {
-      personIndex: 0,
-      kind: 'pasfoto',
-      path: 'drafts/hajj/d/0/pasfoto_1.png',
-    });
-    form = { ...form, draft: { id: 'd', token: 't', createdAt: Date.now() } };
-    form = withFieldValue(form, 'persons.0.nusuk_email_differs', true);
-    form = withFieldValue(form, 'persons.0.nusuk_account_email', 'nusuk@example.com');
-    const payload = toRegistrationPayload(form, 'bot');
-    expect(payload).toMatchObject({ draft_id: 'd', draft_token: 't', website: 'bot' });
-    expect(payload.persons[0].nusuk_account_email).toBe('nusuk@example.com');
-  });
-
-  it('drops every document together with the draft', () => {
-    const form = withDocumentPath(createEmptyForm(), {
-      personIndex: 0,
-      kind: 'passport',
-      path: 'x',
-    });
-    const cleared = withoutDocuments({ ...form, draft: { id: 'd', token: 't', createdAt: 1 } });
-    expect(cleared.draft).toBeNull();
-    expect(cleared.persons[0].passport_path).toBeNull();
+  it('keeps the co-traveller count a whole number within the season', () => {
+    const cases: Array<[number, number]> = [
+      [BELOW_ZERO, 0],
+      [FRACTION, 2],
+      [ABOVE_MAXIMUM, SEASON_MAXIMUM],
+      [Number.NaN, 0],
+    ];
+    cases.forEach(([typed, kept]) => expect(clampCompanionCount(typed, SEASON_MAXIMUM)).toBe(kept));
   });
 
   it('reuses a draft for under 23 hours only', () => {
-    const now = 100 * HOUR;
-    expect(
-      isDraftReusable({ id: 'd', token: 't', createdAt: now - JUST_UNDER_REUSE_LIMIT }, now),
-    ).toBe(true);
-    expect(isDraftReusable({ id: 'd', token: 't', createdAt: now - REUSE_LIMIT }, now)).toBe(false);
-    expect(isDraftReusable(null, now)).toBe(false);
+    expect(isDraftReusable(DRAFT, HOURS_JUST_UNDER_REUSE_LIMIT * HOUR)).toBe(true);
+    expect(isDraftReusable(DRAFT, HOURS_REUSE_LIMIT * HOUR)).toBe(false);
+    expect(isDraftReusable(null)).toBe(false);
   });
 
-  it('restores only a stored form of this version', () => {
-    expect(parseStoredForm(JSON.stringify(createEmptyForm()))).not.toBeNull();
-    expect(parseStoredForm(JSON.stringify({ ...createEmptyForm(), version: 0 }))).toBeNull();
+  it('restores only a stored form of this version, with known fields only', () => {
+    const stored = { ...withField(filledForm(), 'first_name', 'Fatima'), extra: 'x' };
+    expect(parseStoredForm(JSON.stringify(stored))).toMatchObject({ first_name: 'Fatima' });
+    expect(parseStoredForm(JSON.stringify(stored))).not.toHaveProperty('extra');
+    expect(parseStoredForm(JSON.stringify({ ...stored, version: 1 }))).toBeNull();
+    expect(parseStoredForm(JSON.stringify({ ...stored, companion_count: 'twee' }))).toBeNull();
     expect(parseStoredForm('{broken')).toBeNull();
-    expect(parseStoredForm(null)).toBeNull();
   });
 
-  it('sends the visitor to the step of the first error', () => {
-    expect(locateFirstError({ 'persons.2.email': 'x' })).toEqual({ step: 3, personIndex: 2 });
-    expect(locateFirstError({ 'address.city': 'x' })).toEqual({ step: 2, personIndex: 0 });
-    expect(locateFirstError({ consent: 'x' })).toEqual({ step: 4, personIndex: 0 });
-    expect(locateFirstError({})).toBeNull();
+  it('checks the whole form in the order of the fields', () => {
+    const errors = validateRegistrationForm(createEmptyForm(), HAJJ_REQUIRED_RULES);
+    expect(Object.keys(errors)).toEqual([
+      'first_name',
+      'last_name',
+      'gender',
+      'email',
+      'phone',
+      'passport_number',
+      'photo_path',
+      'passport_path',
+      'consent',
+    ]);
+    const complete = withDocumentPath(
+      withDocumentPath({ ...filledForm(), draft: DRAFT }, 'pasfoto', 'p.png'),
+      'passport',
+      'q.jpg',
+    );
+    expect(validateRegistrationForm(complete, HAJJ_REQUIRED_RULES)).toEqual({});
   });
 });

@@ -5,13 +5,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createEmptyForm,
   type HajjRegistrationForm,
+  hasDocuments,
   isDraftReusable,
   parseStoredForm,
   withoutDocuments,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 
-// Card #683: the wizard's state, autosaved in localStorage (typed data and upload paths only; the
-// files themselves are never kept in the browser storage). An expired draft drops its photos.
+// Card #683: the registration form's state, autosaved in localStorage until it is sent (typed data
+// and upload paths only; the files themselves are never kept in the browser storage). An expired
+// draft drops its photos.
 
 export interface HajjRegistrationFormState {
   form: HajjRegistrationForm;
@@ -39,12 +41,8 @@ function writeStored(storageKey: string, form: HajjRegistrationForm | null): voi
       window.localStorage.removeItem(storageKey);
     }
   } catch {
-    // Private mode or a full storage: the wizard still works, it just does not survive a reload.
+    // Private mode or a full storage: the form still works, it just does not survive a reload.
   }
-}
-
-function hasDocuments(form: HajjRegistrationForm): boolean {
-  return form.persons.some((person) => person.passport_path || person.photo_path);
 }
 
 export function useHajjRegistrationForm(storageKey: string): HajjRegistrationFormState {

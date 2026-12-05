@@ -6,6 +6,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -15,6 +16,8 @@ import {
   type GuideAction,
   type GuideProgress,
   phaseProgressOf,
+  REGISTER_STEP_KEY,
+  stepHash,
 } from '@/lib/services/hajj/guide-state';
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
@@ -22,9 +25,11 @@ import { useGuideProgress } from '@/hooks/useGuideProgress';
 
 import GuideDrawer from './GuideDrawer';
 import GuidePhaseBar from './GuidePhaseBar';
+import { type GuideRegistration, GuideRegistrationProvider } from './GuideRegistrationContext';
 import GuideStepCard from './GuideStepCard';
 import GuideStepList from './GuideStepList';
 import GuideWherePicker from './GuideWherePicker';
+import RegisteredNotice from './RegisteredNotice';
 
 import type { HajjStep } from '@/lib/types/hajj';
 
@@ -38,7 +43,9 @@ export interface HajjGuideProps {
   seasonSlug: string;
   basePath: string;
   whatsappNumber: string | null;
-  canRegister: boolean;
+  // The registration form of step 1 (or the closed notice). It reads and reports the
+  // registration through GuideRegistrationContext.
+  registrationSlot?: ReactNode;
   // The photo tool for step 2. Without it step 2 shows the explanation and a
   // link to <basePath>/fotos.
   photoToolSlot?: ReactNode;
@@ -94,6 +101,63 @@ function useSelectStep(
   );
 }
 
+function stepAfter(steps: HajjStep[], stepKey: string): string | null {
+  const index = steps.findIndex((step) => step.key === stepKey);
+  return index < 0 ? null : (steps[index + 1]?.key ?? null);
+}
+
+// A registration from the form of step 1: it is stored in the guide progress (step 1 done, the
+// next step opens) and announced above that next step during this visit.
+function useGuideRegistrationValue(
+  progress: GuideProgress,
+  act: (action: GuideAction) => void,
+): GuideRegistration & { justRegistered: string | null } {
+  const [justRegistered, setJustRegistered] = useState<string | null>(null);
+  const onRegistered = useCallback(
+    (registrationNumber: string) => {
+      setJustRegistered(registrationNumber);
+      act({ type: 'registered', registrationNumber });
+    },
+    [act],
+  );
+  return useMemo(
+    () => ({ registrationNumber: progress.registrationNumber, onRegistered, justRegistered }),
+    [progress.registrationNumber, onRegistered, justRegistered],
+  );
+}
+
+interface OpenStepProps {
+  guide: HajjGuideProps;
+  step: HajjStep;
+  checks: GuideProgress['checks'];
+  act: (action: GuideAction) => void;
+  registration: ReturnType<typeof useGuideRegistrationValue>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}
+
+// The open step's card. Right after registering, the number shows above the step that follows.
+function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenStepProps) {
+  const { justRegistered } = registration;
+  const isStepAfterRegistering = step.key === stepAfter(guide.steps, REGISTER_STEP_KEY);
+  return (
+    <>
+      {justRegistered && isStepAfterRegistering && (
+        <RegisteredNotice registrationNumber={justRegistered} />
+      )}
+      <GuideRegistrationProvider value={registration}>
+        <GuideStepCard
+          ref={headingRef}
+          step={step}
+          isFirst={step.number === 1}
+          isLast={step.number === guide.steps.length}
+          {...cardPropsFrom(guide, checks)}
+          {...cardHandlers(act)}
+        />
+      </GuideRegistrationProvider>
+    </>
+  );
+}
+
 export default function HajjGuide(props: HajjGuideProps) {
   const { steps } = props;
   const { progress, act, currentStep, isRestored, shouldMoveFocus } = useGuideProgress({
@@ -101,6 +165,7 @@ export default function HajjGuide(props: HajjGuideProps) {
     orgSlug: props.orgSlug,
     seasonSlug: props.seasonSlug,
   });
+  const registration = useGuideRegistrationValue(progress, act);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { headingRef, cardRef } = useStepFocus({
     stepKey: currentStep.key,
@@ -128,14 +193,14 @@ export default function HajjGuide(props: HajjGuideProps) {
         onChoose={(stepKey) => act({ type: 'whereAmI', stepKey })}
         onOpenDrawer={() => setIsDrawerOpen(true)}
       />
-      <GuideColumns stepList={stepList} cardRef={cardRef}>
-        <GuideStepCard
-          ref={headingRef}
+      <GuideColumns stepList={stepList} cardRef={cardRef} anchorId={stepHash(currentStep).slice(1)}>
+        <OpenStep
+          guide={props}
           step={currentStep}
-          isFirst={currentStep.number === 1}
-          isLast={currentStep.number === steps.length}
-          {...cardPropsFrom(props, progress.checks)}
-          {...cardHandlers(act)}
+          checks={progress.checks}
+          act={act}
+          registration={registration}
+          headingRef={headingRef}
         />
       </GuideColumns>
       <GuideDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)}>
@@ -148,18 +213,20 @@ export default function HajjGuide(props: HajjGuideProps) {
 interface GuideColumnsProps {
   stepList: ReactNode;
   cardRef: RefObject<HTMLDivElement | null>;
+  // Id of the open step (stap-1-aanmelden): a link to the hash it already has still scrolls here.
+  anchorId: string;
   children: ReactNode;
 }
 
 // Desktop: sticky step list left, card right. Mobile: the card only (the list
 // lives in the drawer).
-function GuideColumns({ stepList, cardRef, children }: GuideColumnsProps) {
+function GuideColumns({ stepList, cardRef, anchorId, children }: GuideColumnsProps) {
   return (
     <div className="mt-5 grid gap-6 md:grid-cols-[300px_1fr] md:items-start lg:grid-cols-[340px_1fr]">
       <div className="hidden max-h-[calc(100vh-9rem)] overflow-y-auto md:sticky md:top-32 md:block">
         {stepList}
       </div>
-      <div ref={cardRef} className="min-w-0 scroll-mt-32">
+      <div ref={cardRef} id={anchorId} className="min-w-0 scroll-mt-32">
         {children}
       </div>
     </div>
@@ -178,8 +245,8 @@ function cardPropsFrom(props: HajjGuideProps, checks: Record<string, boolean>) {
   return {
     organizationName: props.organizationName,
     basePath: props.basePath,
-    canRegister: props.canRegister,
     whatsappNumber: props.whatsappNumber,
+    registrationSlot: props.registrationSlot,
     photoToolSlot: props.photoToolSlot,
     checks,
   };

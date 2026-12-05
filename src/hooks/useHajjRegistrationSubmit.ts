@@ -3,7 +3,6 @@
 import { useCallback, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
-import { markRegisteredInGuide } from '@/lib/services/hajj-registration-form/guide-progress-after-registration';
 import {
   type HajjApiFailure,
   submitHajjRegistrationRequest,
@@ -13,7 +12,7 @@ import {
   toRegistrationPayload,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 
-// Card #683: sends the registration and turns every answer into what the wizard shows next.
+// Card #683: sends the registration and turns every answer into what the form shows next.
 
 export type SubmitError =
   | { kind: 'duplicate'; message: string }
@@ -23,7 +22,6 @@ export type SubmitError =
 
 export interface SubmitTarget {
   apiBase: string;
-  orgSlug: string;
   seasonSlug: string;
   onSuccess: (registrationNumber: string) => void;
   onPhotosExpired: () => void;
@@ -57,12 +55,7 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
       if (result.ok) {
         trackGaEvent('hajj_registration_submit', {
           season: target.seasonSlug,
-          persons: form.persons.length,
-        });
-        markRegisteredInGuide({
-          storage: window.localStorage,
-          orgSlug: target.orgSlug,
-          seasonSlug: target.seasonSlug,
+          companions: form.companion_count,
         });
         target.onSuccess(result.registration_number);
         return null;

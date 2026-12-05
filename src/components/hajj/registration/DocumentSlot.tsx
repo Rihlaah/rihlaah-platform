@@ -3,21 +3,22 @@
 import { useEffect, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { nusukFileName, type NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
+import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 import {
   FIELD_ERROR,
   FIELD_HINT,
   hajjErrorId,
   hajjFieldId,
-  SECONDARY_BUTTON,
 } from '@/lib/utils/hajj-registration-ui';
 import HajjPhotoTool from '@/components/hajj/photo-tool/HajjPhotoTool';
 
 import type { DocumentUploadStatus } from '@/hooks/useHajjDocumentUpload';
-import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { HajjDocumentRequirement } from '@/lib/types/hajj';
 
 const TITLES: Record<NusukPhotoKind, string> = {
-  passport: 'Foto van het paspoort',
+  passport: 'Paspoortkopie',
   pasfoto: 'Pasfoto',
 };
 
@@ -55,26 +56,33 @@ function useObjectUrl(file: File | null): string | null {
   return url;
 }
 
-function AddedState({
-  previewUrl,
-  onReplace,
-}: {
+interface AddedStateProps {
+  kind: NusukPhotoKind;
   previewUrl: string | null;
   onReplace: () => void;
-}) {
+}
+
+// The sent photo: thumbnail, "Toegevoegd", the same file to keep for Nusuk, and a way to redo it.
+// After a reload the file itself is gone from the browser, so only "Toegevoegd" remains.
+function AddedState({ kind, previewUrl, onReplace }: AddedStateProps) {
   return (
     <div className="flex flex-wrap items-center gap-4">
       {previewUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- a local blob preview, not a page image
         <img
           src={previewUrl}
-          alt=""
+          alt={kind === 'pasfoto' ? 'Uw pasfoto' : 'Uw paspoortkopie'}
           className="h-24 w-auto rounded-md border border-[var(--hajj-line)]"
         />
       )}
       <p role="status" className="font-medium text-green-800">
         ✓ Toegevoegd
       </p>
+      {previewUrl && (
+        <a href={previewUrl} download={nusukFileName(kind)} className={SECONDARY_BUTTON}>
+          Opslaan op mijn apparaat
+        </a>
+      )}
       <button type="button" className={SECONDARY_BUTTON} onClick={onReplace}>
         Andere foto kiezen
       </button>
@@ -104,10 +112,10 @@ function SlotIntro(props: DocumentSlotProps) {
   const isOptional = props.requirement === 'optional';
   return (
     <>
-      <h4 className="text-base font-bold text-[var(--hajj-ink)]">
+      <h5 className={`text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
         {TITLES[props.kind]}
         {isOptional && <span className="font-normal text-[var(--hajj-muted)]"> (optioneel)</span>}
-      </h4>
+      </h5>
       <p className={FIELD_HINT}>{DESCRIPTIONS[props.kind]}</p>
       {isOptional && !props.hasDocument && (
         <p className={FIELD_HINT}>
@@ -123,7 +131,10 @@ function SlotIntro(props: DocumentSlotProps) {
   );
 }
 
-/** One document of one person: the photo tool, which here sends its result to the draft. */
+/**
+ * One document of the main booker: the photo tool, which here sends its result to the draft and
+ * also offers the file for download, because the booker uploads the same file on Nusuk.
+ */
 export default function DocumentSlot(props: DocumentSlotProps) {
   const [isEditing, setIsEditing] = useState(!props.hasDocument);
   const [sentFile, setSentFile] = useState<File | null>(null);
@@ -143,17 +154,21 @@ export default function DocumentSlot(props: DocumentSlotProps) {
       id={hajjFieldId(props.path)}
       tabIndex={-1}
       aria-describedby={props.error ? hajjErrorId(props.path) : undefined}
-      className="flex flex-col gap-3 rounded-[16px] border border-[var(--hajj-line)] p-4 md:p-5"
+      className="flex flex-col gap-3 rounded-[10px] border border-[var(--hajj-line)] p-4 md:p-5"
     >
       <SlotIntro {...props} />
       {props.isPreview ? (
         <p className={FIELD_HINT}>In de voorbeeldweergave worden geen foto’s verstuurd.</p>
       ) : (
         <>
-          {!showTool && <AddedState previewUrl={previewUrl} onReplace={() => setIsEditing(true)} />}
-          {showTool && (
-            <HajjPhotoTool kind={props.kind} onReady={handleReady} showDownload={false} />
+          {!showTool && (
+            <AddedState
+              kind={props.kind}
+              previewUrl={previewUrl}
+              onReplace={() => setIsEditing(true)}
+            />
           )}
+          {showTool && <HajjPhotoTool kind={props.kind} onReady={handleReady} showDownload />}
           <UploadFeedback status={props.status} />
         </>
       )}

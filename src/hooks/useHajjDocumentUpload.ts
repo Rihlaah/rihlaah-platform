@@ -10,37 +10,29 @@ import {
 import {
   type HajjDraftRef,
   type HajjRegistrationForm,
+  hasDocuments,
   isDraftReusable,
   withDocumentPath,
   withoutDocuments,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
+import { HAJJ_MAIN_BOOKER_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
-// Card #683: sends a finished Nusuk photo to the registration draft. The draft is created on the
-// first upload and replaced when the server says it expired; a new draft starts empty, so the
-// photos of the old one are dropped and the visitor is told to add them again.
+// Card #683: sends the main booker's finished Nusuk photo to the registration draft. The draft is
+// created on the first upload and replaced when the server says it expired; a new draft starts
+// empty, so the photo of the old one is dropped and the visitor is told to add it again.
 
 export type DocumentUploadStatus =
   { state: 'idle' } | { state: 'uploading' } | { state: 'error'; message: string };
 
-export const PHOTOS_RESET_NOTICE =
-  'Uw eerder toegevoegde foto’s waren verlopen. Voeg ze opnieuw toe bij iedere reiziger.';
+export const PHOTOS_RESET_NOTICE = 'Uw eerder toegevoegde foto was verlopen. Voeg hem opnieuw toe.';
 
 type FormUpdate = (change: (form: HajjRegistrationForm) => HajjRegistrationForm) => void;
 
 interface UploadInput {
-  personIndex: number;
   kind: NusukPhotoKind;
   file: File;
-}
-
-export function documentStatusKey(personIndex: number, kind: NusukPhotoKind): string {
-  return `${personIndex}:${kind}`;
-}
-
-function hasDocuments(form: HajjRegistrationForm): boolean {
-  return form.persons.some((person) => person.passport_path || person.photo_path);
 }
 
 interface DraftSourceInput {
@@ -85,38 +77,44 @@ export function useHajjDocumentUpload(input: {
   update: FormUpdate;
 }) {
   const { apiBase, update } = input;
-  const [statuses, setStatuses] = useState<Record<string, DocumentUploadStatus>>({});
+  const [statuses, setStatuses] = useState<Partial<Record<NusukPhotoKind, DocumentUploadStatus>>>(
+    {},
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const onPhotosReset = useCallback(() => setNotice(PHOTOS_RESET_NOTICE), []);
   const { currentDraft, startNewDraft } = useUploadDraft({ ...input, onPhotosReset });
 
-  const setStatus = useCallback((key: string, status: DocumentUploadStatus) => {
-    setStatuses((current) => ({ ...current, [key]: status }));
+  const setStatus = useCallback((kind: NusukPhotoKind, status: DocumentUploadStatus) => {
+    setStatuses((current) => ({ ...current, [kind]: status }));
   }, []);
 
   const sendTo = useCallback(
     async (draft: HajjDraftRef | HajjApiFailure, upload: UploadInput) =>
       'ok' in draft
         ? draft
-        : uploadHajjDocumentRequest({ apiBase, draft, personKey: upload.personIndex, ...upload }),
+        : uploadHajjDocumentRequest({
+            apiBase,
+            draft,
+            personKey: HAJJ_MAIN_BOOKER_PERSON_KEY,
+            ...upload,
+          }),
     [apiBase],
   );
 
   const upload = useCallback(
     async (upload: UploadInput): Promise<boolean> => {
-      const key = documentStatusKey(upload.personIndex, upload.kind);
-      setStatus(key, { state: 'uploading' });
+      setStatus(upload.kind, { state: 'uploading' });
       let result = await sendTo(await currentDraft(), upload);
       if (!result.ok && result.code === 'DRAFT_EXPIRED') {
         result = await sendTo(await startNewDraft(), upload);
       }
       if (!result.ok) {
-        setStatus(key, { state: 'error', message: result.message });
+        setStatus(upload.kind, { state: 'error', message: result.message });
         return false;
       }
-      const target = { personIndex: upload.personIndex, kind: upload.kind, path: result.path };
-      update((form) => withDocumentPath(form, target));
-      setStatus(key, { state: 'idle' });
+      const { path } = result;
+      update((form) => withDocumentPath(form, upload.kind, path));
+      setStatus(upload.kind, { state: 'idle' });
       return true;
     },
     [currentDraft, sendTo, setStatus, startNewDraft, update],

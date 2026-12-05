@@ -8,20 +8,11 @@ interface CtaTarget {
   isExternal: boolean;
 }
 
-interface CtaContext {
-  basePath: string;
-  canRegister: boolean;
-}
-
 /** Where a step's call-to-action goes; null hides it (status page: phase 2). */
-export function resolveCtaTarget(cta: HajjStepCta, context: CtaContext): CtaTarget | null {
+export function resolveCtaTarget(cta: HajjStepCta, basePath: string): CtaTarget | null {
   switch (cta.target) {
-    case 'register':
-      return context.canRegister
-        ? { href: `${context.basePath}/aanmelden`, isExternal: false }
-        : null;
     case 'photo_tool':
-      return { href: `${context.basePath}/fotos`, isExternal: false };
+      return { href: `${basePath}/fotos`, isExternal: false };
     case 'url':
       return cta.url ? { href: cta.url, isExternal: true } : null;
     default:
@@ -29,8 +20,8 @@ export function resolveCtaTarget(cta: HajjStepCta, context: CtaContext): CtaTarg
   }
 }
 
-export function StepCtaLink({ cta, context }: { cta: HajjStepCta | null; context: CtaContext }) {
-  const target = cta ? resolveCtaTarget(cta, context) : null;
+export function StepCtaLink({ cta, basePath }: { cta: HajjStepCta | null; basePath: string }) {
+  const target = cta ? resolveCtaTarget(cta, basePath) : null;
   if (!cta || !target) {
     return null;
   }

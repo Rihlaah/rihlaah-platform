@@ -1,6 +1,5 @@
 import type { HajjDraftRef } from './registration-form-state';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
-import type { HajjRegistrationWarning } from '@/lib/services/hajj-registration/registration-warnings';
 
 // Card #683: the browser side of the public Hajj API. Every failure becomes a Dutch sentence; the
 // server already only sends generic ones.
@@ -101,7 +100,7 @@ export function uploadHajjDocumentRequest(input: {
 export function submitHajjRegistrationRequest(
   apiBase: string,
   payload: unknown,
-): Promise<HajjApiResult<{ registration_number: string; warnings: HajjRegistrationWarning[] }>> {
+): Promise<HajjApiResult<{ registration_number: string }>> {
   return send(`${apiBase}/registrations`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

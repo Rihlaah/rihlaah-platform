@@ -11,13 +11,15 @@ import type { ReactNode } from 'react';
 
 interface HajjLandingProps {
   view: PublicHajjSeasonView;
+  // The registration form of guide step 1 (or the closed / not-yet-open notice).
+  registrationSlot?: ReactNode;
   // The photo tool for guide step 2 (tab "Foto's klaarmaken").
   photoToolSlot?: ReactNode;
 }
 
 // The public information page of a season: hero, "Zo helpt ... u", the step
 // guide and the FAQ. It renders inside HajjPageShell.
-export default function HajjLanding({ view, photoToolSlot }: HajjLandingProps) {
+export default function HajjLanding({ view, registrationSlot, photoToolSlot }: HajjLandingProps) {
   const { season, organization, content } = view;
   const photos = resolveHajjSkin(organization).photos;
   return (
@@ -39,7 +41,7 @@ export default function HajjLanding({ view, photoToolSlot }: HajjLandingProps) {
           seasonSlug={season.slug}
           basePath={view.basePath}
           whatsappNumber={season.whatsappNumber}
-          canRegister={view.registrationState === 'open'}
+          registrationSlot={registrationSlot}
           photoToolSlot={photoToolSlot}
         />
       </div>

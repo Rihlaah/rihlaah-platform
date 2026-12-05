@@ -11,29 +11,27 @@ export const PREPARE_STEPS: StepTemplate[] = [
     phase: 1,
     title: 'Aanmelden bij {orgName}',
     place: 'organization',
-    durationLabel: '2 min',
+    durationLabel: '10 min',
     nusukLabel: null,
     intro:
-      'U begint met een gratis vooraanmelding bij {orgName}. Zo weten wij dat u mee wilt en kunnen wij u straks helpen bij elke stap.',
+      'U begint met een gratis vooraanmelding bij {orgName}, in het korte formulier hieronder. Zo weten wij dat u mee wilt en kunnen wij u straks helpen bij elke stap.',
     how: [
-      'Kies hieronder «Aanmelden» en vul de gegevens in van alle personen die meegaan.',
-      'U krijgt een bevestiging per e-mail met uw aanmeldnummer.',
-      'Daarna volgt u de stappen op deze pagina, op uw eigen tempo.',
+      'Vul uw naam zoals in uw paspoort, uw e-mailadres, uw telefoonnummer en uw paspoortnummer in.',
+      'Geef op met hoeveel personen u meereist. Hun gegevens vragen wij later.',
+      'Maak met de fototool uw pasfoto en een foto van uw paspoort klaar, als het formulier daarom vraagt.',
+      'Verstuur de aanmelding. U krijgt een bevestiging per e-mail met uw aanmeldnummer.',
     ],
     needs: [
       {
-        term: 'Gegevens',
-        text: 'Naam, e-mailadres, mobiel nummer en adres van de hoofdaanmelder.',
+        term: 'Paspoort',
+        text: 'Voor uw paspoortnummer en een foto van de pagina met uw gegevens.',
       },
-      {
-        term: 'Reisgezelschap',
-        text: 'Per persoon de naam zoals in het paspoort, geboortedatum, nationaliteit, paspoortnummer en vervaldatum.',
-      },
+      { term: 'Pasfoto', text: 'Een recente foto van uzelf, recht van voren.' },
     ],
     nusukRequirements: [],
     notes: ['De vooraanmelding is gratis en u zit nergens aan vast.'],
     videoUrl: null,
-    cta: { label: 'Aanmelden voor {seasonLabel}', target: 'register' },
+    cta: null,
     nextLabel: null,
   },
   {
@@ -44,12 +42,13 @@ export const PREPARE_STEPS: StepTemplate[] = [
     durationLabel: '10 min p.p.',
     nusukLabel: null,
     intro:
-      'Nusuk accepteert alleen heel kleine bestanden in een vaste vorm. Maak daarom per persoon twee bestanden klaar voordat u op Nusuk begint.',
+      'Nusuk accepteert alleen heel kleine bestanden in een vaste vorm. Uw eigen twee bestanden maakte u al bij uw aanmelding in stap 1. Maak hier dezelfde twee bestanden voor elke medereiziger, voordat u op Nusuk begint.',
     how: [
-      'Fotografeer de gegevenspagina van het paspoort recht van boven, zonder flits, met beide regels onderaan goed leesbaar.',
-      'Maak een pasfoto: recht van voren, schouders in beeld en een lichte, effen achtergrond.',
+      'Fotografeer per medereiziger de gegevenspagina van het paspoort recht van boven, zonder flits, met beide regels onderaan goed leesbaar.',
+      'Maak per medereiziger een pasfoto: recht van voren, schouders in beeld en een lichte, effen achtergrond.',
       'Gebruik de fototool om beide foto’s in het juiste formaat te zetten. De foto’s blijven op uw eigen apparaat.',
       'Bewaar de bestanden als {passportFile} en {pasfotoFile}.',
+      'Heeft u uw eigen bestanden bij de aanmelding niet opgeslagen? Maak ze dan hier opnieuw.',
     ],
     needs: [
       { term: 'Paspoort', text: 'Nog minimaal 6 maanden geldig na aankomst in Saoedi-Arabië.' },
@@ -62,7 +61,7 @@ export const PREPARE_STEPS: StepTemplate[] = [
       'Pasfoto: {pasfotoSpec}.',
       'Paspoort: {passportSpec}. Een pdf wordt niet geaccepteerd.',
     ],
-    notes: ['Elke reiziger heeft eigen bestanden nodig, ook kinderen.'],
+    notes: ['Elke medereiziger heeft eigen bestanden nodig, ook kinderen.'],
     videoUrl: null,
     cta: { label: 'Foto’s klaarmaken', target: 'photo_tool' },
     nextLabel: null,
@@ -85,7 +84,7 @@ export const PREPARE_STEPS: StepTemplate[] = [
     needs: [
       {
         term: 'E-mailadres',
-        text: 'Het adres dat u bij uw aanmelding bij {orgName} als Nusuk-e-mailadres opgeeft.',
+        text: 'Een eigen e-mailadres per reiziger, voor het Nusuk-account.',
       },
       { term: 'Wachtwoord', text: 'Een combinatie van letters, cijfers en een speciaal teken.' },
     ],

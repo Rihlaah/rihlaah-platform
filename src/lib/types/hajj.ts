@@ -5,7 +5,7 @@ export type HajjSeasonStatus = 'draft' | 'published' | 'archived';
 export type HajjDocumentRequirement = 'required' | 'optional' | 'hidden';
 export type HajjRegistrationState = 'not_yet_open' | 'open' | 'closed';
 export type HajjStepPlace = 'organization' | 'nusuk' | 'wait';
-export type HajjStepCtaTarget = 'register' | 'photo_tool' | 'status' | 'url';
+export type HajjStepCtaTarget = 'photo_tool' | 'status' | 'url';
 
 export interface HajjStepNeed {
   term: string;

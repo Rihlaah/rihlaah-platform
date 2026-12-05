@@ -2,6 +2,7 @@
 
 import { forwardRef, type ReactNode } from 'react';
 
+import { REGISTER_STEP_KEY } from '@/lib/services/hajj/guide-state';
 import { CARD } from '@/lib/utils/hajj-guide-styles';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
@@ -23,9 +24,9 @@ export interface GuideStepCardProps {
   isLast: boolean;
   organizationName: string;
   basePath: string;
-  canRegister: boolean;
   whatsappNumber: string | null;
   checks: Record<string, boolean>;
+  registrationSlot?: ReactNode;
   photoToolSlot?: ReactNode;
   onToggleCheck: (checkKey: string) => void;
   onPrevious: () => void;
@@ -80,8 +81,16 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
 export default GuideStepCard;
 
 function StepBody(props: GuideStepCardProps) {
-  const { step, photoToolSlot, basePath } = props;
+  const { step, registrationSlot, photoToolSlot, basePath } = props;
   const explanation = <StepExplanation {...props} />;
+  if (step.key === REGISTER_STEP_KEY && registrationSlot) {
+    return (
+      <div className="flex flex-col gap-8">
+        {explanation}
+        {registrationSlot}
+      </div>
+    );
+  }
   if (step.key === PHOTO_STEP_KEY && photoToolSlot) {
     return (
       <StepPhotoTabs photoToolSlot={photoToolSlot} standaloneHref={`${basePath}/fotos`}>
@@ -114,10 +123,7 @@ function StepExplanation(props: GuideStepCardProps) {
       <StepRequirements lines={step.nusukRequirements} />
       <StepNotes lines={step.notes} />
       <div className="flex flex-wrap gap-3">
-        <StepCtaLink
-          cta={step.cta}
-          context={{ basePath: props.basePath, canRegister: props.canRegister }}
-        />
+        <StepCtaLink cta={step.cta} basePath={props.basePath} />
         <StepHelpLink step={step} whatsappNumber={props.whatsappNumber} />
       </div>
     </div>

@@ -1,9 +1,9 @@
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 
 import type { SubmitError } from '@/hooks/useHajjRegistrationSubmit';
-import type { HajjWizardConfig } from '@/lib/services/hajj-registration-form/wizard-config';
+import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
 
-function ContactLinks({ config }: { config: HajjWizardConfig }) {
+function ContactLinks({ config }: { config: HajjRegistrationFormConfig }) {
   const whatsapp = whatsappLink(config.whatsappNumber);
   const links = [
     config.organizationEmail
@@ -37,7 +37,7 @@ export default function SubmitFeedback({
   config,
 }: {
   error: SubmitError | null;
-  config: HajjWizardConfig;
+  config: HajjRegistrationFormConfig;
 }) {
   if (!error) {
     return null;

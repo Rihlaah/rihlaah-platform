@@ -4,11 +4,12 @@ import { useEffect, useRef } from 'react';
 
 import { hajjFieldId } from '@/lib/utils/hajj-registration-ui';
 
-import type { FieldErrors } from '@/lib/services/hajj-registration-form/registration-step-validation';
+import type { FieldErrors } from '@/lib/services/hajj-registration-form/registration-form-validation';
 
 function SummaryBox({ entries }: { entries: Array<[string, string]> }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  // Mounted when a check fails: move the keyboard focus here so the links come next.
+  // Mounted on every failed send (keyed on the attempt): move the keyboard focus here so the links
+  // come next.
   useEffect(() => {
     boxRef.current?.focus();
   }, []);
@@ -35,8 +36,14 @@ function SummaryBox({ entries }: { entries: Array<[string, string]> }) {
   );
 }
 
-/** Lists the errors of the current step with links to their fields; focused and announced. */
-export default function ErrorSummary({ errors }: { errors: FieldErrors }) {
+/** Lists the errors of the form with links to their fields; focused and announced. */
+export default function ErrorSummary({
+  errors,
+  attempt,
+}: {
+  errors: FieldErrors;
+  attempt: number;
+}) {
   const entries = Object.entries(errors);
-  return entries.length ? <SummaryBox entries={entries} /> : null;
+  return entries.length ? <SummaryBox key={attempt} entries={entries} /> : null;
 }
