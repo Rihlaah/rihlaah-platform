@@ -1,12 +1,12 @@
 'use client';
 
-import { PASFOTO_TARGET } from '@/lib/hajj-photo/use-finish-photo';
 import {
   cropRectForTarget,
   nudgeCropForTarget,
   panCropForTarget,
   zoomCropForTarget,
 } from '@/lib/passport-photo/target-crop-geometry';
+import { PASFOTO_TARGET } from '@/hooks/hajj-photo/useFinishPhoto';
 
 import CropNudgeButtons from './CropNudgeButtons';
 import PasfotoLivePreview from './PasfotoLivePreview';

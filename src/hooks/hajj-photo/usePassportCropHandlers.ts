@@ -4,9 +4,9 @@
 
 import { useRef } from 'react';
 
-import { moveRect, resizeRect } from './free-rect-geometry';
+import { moveRect, resizeRect } from '@/lib/hajj-photo/free-rect-geometry';
 
-import type { RectCorner } from './free-rect-geometry';
+import type { RectCorner } from '@/lib/hajj-photo/free-rect-geometry';
 import type { ImageDimensions } from '@/lib/passport-photo/jpeg-dimensions';
 import type { TargetCropRect } from '@/lib/passport-photo/target-crop-geometry';
 

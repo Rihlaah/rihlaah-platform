@@ -2,7 +2,7 @@
 
 import { fullRect } from '@/lib/hajj-photo/free-rect-geometry';
 import { CARD, ERROR_TEXT, PRIMARY_BUTTON } from '@/lib/hajj-photo/photo-tool-classes';
-import { useNusukPhotoFlow } from '@/lib/hajj-photo/use-nusuk-photo-flow';
+import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
 import PasfotoCropStep from './PasfotoCropStep';
 import PassportCropStep from './PassportCropStep';

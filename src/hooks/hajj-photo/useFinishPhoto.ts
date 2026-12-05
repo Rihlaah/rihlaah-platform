@@ -4,14 +4,16 @@
 
 import { useCallback } from 'react';
 
+import { buildNusukResult } from '@/lib/hajj-photo/build-nusuk-result';
+import {
+  NUSUK_ENCODING_FAILED_MESSAGE,
+  NUSUK_PASFOTO_RULES,
+} from '@/lib/hajj-photo/nusuk-photo-rules';
 import { cropRectForTarget } from '@/lib/passport-photo/target-crop-geometry';
 
-import { buildNusukResult } from './build-nusuk-result';
-import { NUSUK_ENCODING_FAILED_MESSAGE, NUSUK_PASFOTO_RULES } from './nusuk-photo-rules';
-
-import type { NusukPhotoResult } from './build-nusuk-result';
-import type { NusukPhotoKind } from './nusuk-photo-rules';
-import type { useCropState } from './use-crop-state';
+import type { useCropState } from './useCropState';
+import type { NusukPhotoResult } from '@/lib/hajj-photo/build-nusuk-result';
+import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { CropTarget } from '@/lib/passport-photo/target-crop-geometry';
 
 export const PASFOTO_TARGET: CropTarget = {

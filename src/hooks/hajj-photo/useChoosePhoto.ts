@@ -4,9 +4,9 @@
 
 import { useCallback } from 'react';
 
-import { loadNusukSource } from './load-nusuk-source';
+import { loadNusukSource } from '@/lib/hajj-photo/load-nusuk-source';
 
-import type { NusukPhotoKind } from './nusuk-photo-rules';
+import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
 
 interface ChoosePhotoInput {

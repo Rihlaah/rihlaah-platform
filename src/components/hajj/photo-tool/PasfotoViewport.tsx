@@ -1,6 +1,6 @@
 'use client';
 
-import { usePointerDrag } from '@/lib/hajj-photo/use-pointer-drag';
+import { usePointerDrag } from '@/hooks/hajj-photo/usePointerDrag';
 
 import PasfotoFaceOverlay from './PasfotoFaceOverlay';
 

@@ -5,13 +5,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { rotateSourceClockwise } from './rotate-source';
-import { useChoosePhoto } from './use-choose-photo';
-import { useCropState } from './use-crop-state';
-import { useFinishPhoto } from './use-finish-photo';
+import { rotateSourceClockwise } from '@/lib/hajj-photo/rotate-source';
 
-import type { NusukPhotoResult } from './build-nusuk-result';
-import type { NusukPhotoKind } from './nusuk-photo-rules';
+import { useChoosePhoto } from './useChoosePhoto';
+import { useCropState } from './useCropState';
+import { useFinishPhoto } from './useFinishPhoto';
+
+import type { NusukPhotoResult } from '@/lib/hajj-photo/build-nusuk-result';
+import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
 
 export type PhotoToolStep = 'choose' | 'crop' | 'review';

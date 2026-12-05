@@ -1,6 +1,6 @@
 import { MUTED } from '@/lib/hajj-photo/photo-tool-classes';
 
-import type { PhotoToolStep } from '@/lib/hajj-photo/use-nusuk-photo-flow';
+import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
 const STEPS: Array<{ key: PhotoToolStep | 'save'; label: string }> = [
   { key: 'choose', label: 'Foto kiezen' },

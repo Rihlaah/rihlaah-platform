@@ -5,9 +5,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { fullRect } from '@/lib/hajj-photo/free-rect-geometry';
 import { initialCrop } from '@/lib/passport-photo/crop-geometry';
-
-import { fullRect } from './free-rect-geometry';
 
 import type { CropState } from '@/lib/passport-photo/crop-geometry';
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';

@@ -1,6 +1,6 @@
 'use client';
 
-import { usePointerDrag } from '@/lib/hajj-photo/use-pointer-drag';
+import { usePointerDrag } from '@/hooks/hajj-photo/usePointerDrag';
 
 import type { RectCorner } from '@/lib/hajj-photo/free-rect-geometry';
 

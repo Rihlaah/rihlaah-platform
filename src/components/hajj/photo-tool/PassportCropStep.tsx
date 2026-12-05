@@ -1,7 +1,7 @@
 'use client';
 
 import { MUTED, SECONDARY_BUTTON } from '@/lib/hajj-photo/photo-tool-classes';
-import { usePassportCropHandlers } from '@/lib/hajj-photo/use-passport-crop-handlers';
+import { usePassportCropHandlers } from '@/hooks/hajj-photo/usePassportCropHandlers';
 
 import PassportCropOverlay from './PassportCropOverlay';
 
