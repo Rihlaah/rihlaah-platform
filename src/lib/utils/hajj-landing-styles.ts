@@ -1,4 +1,4 @@
-export const PAGE_CONTAINER = 'mx-auto w-full max-w-[1200px] px-5 lg:px-10';
+export const PAGE_CONTAINER = 'mx-auto w-full max-w-[1500px] px-5 lg:px-[50px]';
 export const SECTION_SPACING = 'py-10 md:py-16';
 export const SECTION_TITLE =
   'text-[28px] leading-[1.1] font-bold tracking-[-0.01em] text-[var(--hajj-ink)] md:text-[40px]';

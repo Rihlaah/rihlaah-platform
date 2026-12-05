@@ -82,7 +82,7 @@ export default function ActionTiles({ view }: { view: PublicHajjSeasonView }) {
             {...(tile.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             className={`flex h-full min-h-11 flex-col gap-3 rounded-[20px] bg-white p-5 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:p-6 ${CARD_SHADOW}`}
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--hajj-accent)] text-[var(--hajj-on-accent)]">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--hajj-accent)] text-[var(--hajj-accent-text)]">
               {tile.icon}
             </span>
             <span className="text-xl font-bold text-[var(--hajj-ink)]">{tile.title}</span>

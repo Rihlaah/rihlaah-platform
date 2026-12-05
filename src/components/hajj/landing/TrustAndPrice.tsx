@@ -15,7 +15,7 @@ export function TrustBlock({ trust }: { trust: HajjSeasonContent['trust'] }) {
             <p className="flex items-start gap-3 text-lg font-bold text-[var(--hajj-ink)]">
               <span
                 aria-hidden="true"
-                className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--hajj-accent)] text-sm text-[var(--hajj-on-accent)]"
+                className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--hajj-accent)] text-sm text-[var(--hajj-accent-text)]"
               >
                 ✓
               </span>

@@ -18,7 +18,7 @@ export default function StickyActions({ view }: { view: PublicHajjSeasonView }) 
       {isOpen ? (
         <a
           href={`${view.basePath}/aanmelden`}
-          className={`${FOCUS} pointer-events-auto inline-flex min-h-12 items-center justify-center rounded-[15px] bg-[var(--hajj-accent)] px-5 py-3 text-base font-medium text-[var(--hajj-on-accent)] shadow-lg md:text-lg`}
+          className={`${FOCUS} pointer-events-auto inline-flex min-h-12 items-center justify-center rounded-[15px] bg-[var(--hajj-accent)] px-5 py-3 text-base font-medium text-[var(--hajj-accent-text)] shadow-lg md:text-lg`}
         >
           Aanmelden voor {view.season.label}
         </a>

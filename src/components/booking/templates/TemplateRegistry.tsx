@@ -144,7 +144,8 @@ const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
     theme: {
       '--hajj-accent': CHH_COLORS.gold,
       '--hajj-accent-dark': CHH_COLORS.goldDark,
-      '--hajj-on-accent': CHH_COLORS.white,
+      // White on the gold is only 2:1; the dark brand colour reads at 8:1.
+      '--hajj-accent-text': CHH_COLORS.dark,
       '--hajj-ink': CHH_COLORS.dark,
       '--hajj-muted': CHH_COLORS.muted,
       '--hajj-page': CHH_COLORS.white,
