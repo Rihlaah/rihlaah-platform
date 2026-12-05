@@ -98,7 +98,7 @@ function StepExplanation(props: GuideStepCardProps) {
       {step.nusukLabel && (
         <p className="rounded-xl bg-[var(--hajj-surface)] px-4 py-3 text-[15px]">
           Op Nusuk ziet u dit als{' '}
-          <kbd className="rounded-md bg-[var(--hajj-ink)] px-2 py-0.5 font-sans text-[0.9em] font-medium text-white">
+          <kbd className="inline-block rounded-md bg-[var(--hajj-ink)] px-2 py-0.5 font-sans text-[0.9em] font-medium whitespace-nowrap text-white">
             {step.nusukLabel}
           </kbd>
         </p>

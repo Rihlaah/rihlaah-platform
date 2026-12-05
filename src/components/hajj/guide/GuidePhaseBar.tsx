@@ -34,7 +34,7 @@ function PhaseSegment({ phase, label }: { phase: PhaseProgress; label: string | 
     <div>
       <div className="h-2 overflow-hidden rounded-full bg-[var(--hajj-surface-deep)]">
         <div
-          className="h-full rounded-full bg-[var(--hajj-accent)] transition-[width] duration-300 motion-reduce:transition-none"
+          className="h-full rounded-full bg-[var(--hajj-ink)] transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${percentage}%` }}
         />
       </div>
