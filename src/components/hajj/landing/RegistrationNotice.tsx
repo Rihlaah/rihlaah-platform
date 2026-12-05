@@ -1,4 +1,5 @@
 import { formatDutchTimestampDate } from '@/lib/services/hajj/hajj-season-dates';
+import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
@@ -15,10 +16,10 @@ export default function RegistrationNotice({ view }: { view: PublicHajjSeasonVie
   return (
     <div
       role="status"
-      className="rounded-[20px] border border-[var(--hajj-line)] bg-white p-5 md:p-6"
+      className="mt-[30px] rounded-[10px] bg-[var(--hajj-surface-deep)] p-5 md:mt-11 md:p-[25px]"
     >
-      <p className="text-lg font-bold text-[var(--hajj-ink)] md:text-xl">{title}</p>
-      <p className="mt-1 text-[15px] md:text-base">
+      <p className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)] md:text-xl`}>{title}</p>
+      <p className="mt-1">
         {isClosed
           ? `Heeft u een vraag? Neem contact op met ${organization.name}.`
           : 'U kunt de stappen hieronder alvast doorlopen.'}
@@ -33,7 +34,7 @@ function ContactLines({ email, phone }: { email: string | null; phone: string | 
     return null;
   }
   return (
-    <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px] font-medium text-[var(--hajj-ink)]">
+    <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-medium text-[var(--hajj-ink)]">
       {email && (
         <a className="underline" href={`mailto:${email}`}>
           {email}

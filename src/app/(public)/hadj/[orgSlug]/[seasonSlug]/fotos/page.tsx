@@ -2,7 +2,7 @@ import {
   type HajjRouteParams,
   requirePublicHajjSeason,
 } from '@/lib/services/hajj/require-public-season';
-import { PAGE_CONTAINER } from '@/lib/utils/hajj-landing-styles';
+import { HERO_TITLE, PAGE_CONTAINER } from '@/lib/utils/hajj-landing-styles';
 import HajjPhotoToolSuite from '@/components/hajj/photo-tool/HajjPhotoToolSuite';
 
 import type { Metadata } from 'next';
@@ -27,10 +27,8 @@ export default async function HajjPhotosPage({ params }: HajjPhotosPageProps) {
       >
         ← Terug naar stap 2 van de inschrijving
       </a>
-      <h1 className="mt-4 text-[32px] leading-tight font-bold text-[var(--hajj-ink)] md:text-5xl">
-        Foto’s klaarmaken voor Nusuk
-      </h1>
-      <p className="mt-3 mb-8 max-w-[640px] text-base leading-relaxed md:text-lg">
+      <h1 className={`mt-4 ${HERO_TITLE}`}>Foto’s klaarmaken voor Nusuk</h1>
+      <p className="mt-5 mb-8 max-w-[640px]">
         Nusuk accepteert alleen foto’s in een vaste vorm. Kies uw foto, zet hem in het juiste
         formaat en bewaar het bestand om op Nusuk te uploaden.
       </p>

@@ -1,32 +1,87 @@
-import { PAGE_CONTAINER, SECTION_SPACING, SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
+'use client';
+
+import { useState } from 'react';
+
+import { ChevronDown, ChevronUp } from 'lucide-react';
+
+import {
+  BODY_TEXT,
+  CARD_RADIUS,
+  CARD_SHADOW,
+  FAQ_QUESTION,
+  FAQ_TITLE,
+  PAGE_CONTAINER,
+  SECTION_SPACING,
+} from '@/lib/utils/hajj-landing-styles';
 
 import type { HajjFaqItem } from '@/lib/types/hajj';
 
+const ROW_BUTTON = `relative z-10 flex w-full cursor-pointer items-center justify-between gap-4 bg-white p-5 text-left md:p-[25px] ${CARD_RADIUS} ${CARD_SHADOW} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)]`;
+const ANSWER_PANEL =
+  'relative -mt-2.5 rounded-b-[20px] bg-[var(--hajj-surface-deep)] px-5 pt-[30px] pb-[15px] md:px-10 md:pt-10 md:pb-[25px]';
+
+// Soft white rows, a gold chevron, the answer in a cream panel tucked under the row.
+// One row open at a time; every row is a button with aria-expanded / aria-controls.
 export default function FaqBlock({ items }: { items: HajjFaqItem[] }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   if (items.length === 0) {
     return null;
   }
   return (
     <section aria-labelledby="faq-title" className={`${PAGE_CONTAINER} ${SECTION_SPACING}`}>
-      <h2 id="faq-title" className={SECTION_TITLE}>
+      <h2 id="faq-title" className={FAQ_TITLE}>
         Veelgestelde vragen
       </h2>
-      <div className="mt-6 max-w-[860px] divide-y divide-[var(--hajj-line)] border-y border-[var(--hajj-line)]">
-        {items.map((item) => (
-          <details key={item.question} className="group">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-bold text-[var(--hajj-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)] [&::-webkit-details-marker]:hidden">
-              {item.question}
-              <span
-                aria-hidden="true"
-                className="text-2xl transition-transform group-open:rotate-45 motion-reduce:transition-none"
-              >
-                +
-              </span>
-            </summary>
-            <p className="pb-4 text-base leading-relaxed">{item.answer}</p>
-          </details>
+      <div className="mt-10 flex flex-col gap-2.5 md:mt-[70px]">
+        {items.map((item, index) => (
+          <FaqRow
+            key={item.question}
+            item={item}
+            index={index}
+            isOpen={openIndex === index}
+            onToggle={() => setOpenIndex(openIndex === index ? null : index)}
+          />
         ))}
       </div>
     </section>
+  );
+}
+
+interface FaqRowProps {
+  item: HajjFaqItem;
+  index: number;
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
+function FaqRow({ item, index, isOpen, onToggle }: FaqRowProps) {
+  const Chevron = isOpen ? ChevronDown : ChevronUp;
+  return (
+    <div>
+      <button
+        type="button"
+        id={`faq-question-${index}`}
+        aria-expanded={isOpen}
+        aria-controls={`faq-answer-${index}`}
+        onClick={onToggle}
+        className={ROW_BUTTON}
+      >
+        <span className={FAQ_QUESTION}>{item.question}</span>
+        <Chevron
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-[var(--hajj-accent)]"
+          strokeWidth={3.5}
+        />
+      </button>
+      <div
+        id={`faq-answer-${index}`}
+        role="region"
+        aria-labelledby={`faq-question-${index}`}
+        hidden={!isOpen}
+        className={`${ANSWER_PANEL} ${BODY_TEXT}`}
+      >
+        {item.answer}
+      </div>
+    </div>
   );
 }

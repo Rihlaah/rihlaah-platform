@@ -1,11 +1,10 @@
-import { ACTION_TILES_ID, PAGE_CONTAINER, SECTION_SPACING } from '@/lib/utils/hajj-landing-styles';
+import { PAGE_CONTAINER, SECTION_SPACING } from '@/lib/utils/hajj-landing-styles';
 import HajjGuide from '@/components/hajj/guide/HajjGuide';
+import { resolveHajjSkin } from '@/components/hajj/shell/HajjSkin';
 
-import ActionTiles from './ActionTiles';
 import FaqBlock from './FaqBlock';
 import HajjHero from './HajjHero';
-import RegistrationNotice from './RegistrationNotice';
-import { PriceBlock, TrustBlock } from './TrustAndPrice';
+import HelpBlock from './HelpBlock';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 import type { ReactNode } from 'react';
@@ -16,21 +15,19 @@ interface HajjLandingProps {
   photoToolSlot?: ReactNode;
 }
 
-// The public information page of a season: hero, tiles, trust, price, the
-// step guide, FAQ and the sticky actions. It renders inside HajjPageShell.
+// The public information page of a season: hero, "Zo helpt ... u", the step
+// guide and the FAQ. It renders inside HajjPageShell.
 export default function HajjLanding({ view, photoToolSlot }: HajjLandingProps) {
   const { season, organization, content } = view;
+  const photos = resolveHajjSkin(organization).photos;
   return (
-    <main className="pb-8 md:pb-28">
-      <HajjHero view={view} />
-      <div className={`${PAGE_CONTAINER} -mt-2 flex flex-col gap-4 pb-4`}>
-        <RegistrationNotice view={view} />
-        <div id={ACTION_TILES_ID}>
-          <ActionTiles view={view} />
-        </div>
-      </div>
-      <TrustBlock trust={content.trust} />
-      <PriceBlock price={content.price} />
+    <main className="pb-[70px] md:pb-[130px]">
+      <HajjHero view={view} photos={photos} />
+      <HelpBlock
+        trust={content.trust}
+        priceText={content.price.text}
+        photo={photos?.help ?? null}
+      />
       <div className={`${PAGE_CONTAINER} ${SECTION_SPACING}`}>
         <HajjGuide
           steps={view.steps}
