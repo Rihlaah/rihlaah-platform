@@ -87,6 +87,23 @@ export function nusukFileName(kind: NusukPhotoKind): string {
   return kind === 'pasfoto' ? NUSUK_PASFOTO_RULES.fileName : NUSUK_PASSPORT_RULES.fileName;
 }
 
+/** Person 0 is the main booker; co-travellers are numbered from 1. */
+export const MAIN_BOOKER_PERSON_INDEX = 0;
+
+/**
+ * The file name of one person's Nusuk file. The main booker keeps the plain name; co-traveller n gets
+ * a suffix, so files of several persons made on one device do not overwrite each other.
+ */
+export function nusukPersonFileName(kind: NusukPhotoKind, personIndex: number): string {
+  const fileName = nusukFileName(kind);
+  if (personIndex <= MAIN_BOOKER_PERSON_INDEX) {
+    return fileName;
+  }
+  const extensionStart = fileName.lastIndexOf('.');
+  const base = fileName.slice(0, extensionStart);
+  return `${base}-medereiziger-${personIndex}${fileName.slice(extensionStart)}`;
+}
+
 export function nusukMinSource(kind: NusukPhotoKind) {
   return kind === 'pasfoto' ? NUSUK_PASFOTO_MIN_SOURCE : NUSUK_PASSPORT_MIN_SOURCE;
 }

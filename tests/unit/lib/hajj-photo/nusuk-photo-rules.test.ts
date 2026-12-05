@@ -5,6 +5,7 @@ import {
   NUSUK_PASFOTO_RULES,
   NUSUK_PASSPORT_RULES,
   nusukFileName,
+  nusukPersonFileName,
   validateNusukSourceSize,
 } from '@/lib/hajj-photo/nusuk-photo-rules';
 
@@ -26,6 +27,13 @@ describe('nusuk photo rules', () => {
   it('names the download files', () => {
     expect(nusukFileName('pasfoto')).toBe('nusuk-pasfoto.png');
     expect(nusukFileName('passport')).toBe('nusuk-paspoort.jpg');
+  });
+
+  it('keeps the plain names for the main booker and numbers the co-travellers', () => {
+    expect(nusukPersonFileName('pasfoto', 0)).toBe('nusuk-pasfoto.png');
+    expect(nusukPersonFileName('passport', 0)).toBe('nusuk-paspoort.jpg');
+    expect(nusukPersonFileName('pasfoto', 1)).toBe('nusuk-pasfoto-medereiziger-1.png');
+    expect(nusukPersonFileName('passport', 12)).toBe('nusuk-paspoort-medereiziger-12.jpg');
   });
 
   it('refuses a tiny source and accepts a phone photo, in either orientation', () => {
