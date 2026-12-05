@@ -16,7 +16,7 @@ export default function RegistrationNotice({ view }: { view: PublicHajjSeasonVie
   return (
     <div
       role="status"
-      className="mt-[30px] rounded-[10px] bg-[var(--hajj-surface-deep)] p-5 md:mt-11 md:p-[25px]"
+      className="mt-[30px] rounded-xl bg-[var(--hajj-surface-deep)] p-6 md:mt-11 [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:p-5 md:[[data-hajj-skin=celebrity]_&]:p-[25px]"
     >
       <p className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)] md:text-xl`}>{title}</p>
       <p className="mt-1">

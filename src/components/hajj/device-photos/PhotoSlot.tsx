@@ -11,7 +11,7 @@ import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
 export const PHOTO_SLOT_BOX =
-  'flex min-w-0 flex-col gap-3 rounded-[10px] bg-white p-4 shadow-[4px_4px_93px_10px_rgba(0,0,0,0.05)] md:p-5';
+  'flex min-w-0 flex-col gap-3 rounded-2xl border border-gray-100/50 bg-white p-4 shadow-sm md:p-5 [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_93px_10px_rgba(0,0,0,0.05)]';
 
 // The crop and check screens need the room of both columns of a PhotoPair.
 const WIDE_STEPS: PhotoToolStep[] = ['crop', 'review'];
