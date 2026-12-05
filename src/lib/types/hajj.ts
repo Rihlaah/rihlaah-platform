@@ -1,0 +1,111 @@
+// Public Hajj information page (card #683). Hand-written: the repository has no
+// generated database types. Nothing here carries a database id.
+
+export type HajjSeasonStatus = 'draft' | 'published' | 'archived';
+export type HajjDocumentRequirement = 'required' | 'optional' | 'hidden';
+export type HajjRegistrationState = 'not_yet_open' | 'open' | 'closed';
+export type HajjStepPlace = 'organization' | 'nusuk' | 'wait';
+export type HajjStepCtaTarget = 'register' | 'photo_tool' | 'status' | 'url';
+
+export interface HajjStepNeed {
+  term: string;
+  text: string;
+}
+
+export interface HajjStepCta {
+  label: string;
+  target: HajjStepCtaTarget;
+  url?: string;
+}
+
+// One resolved step of the Nusuk guide: every placeholder is already filled in.
+// Text may contain [[Chip label]] markers, rendered as Nusuk button chips.
+export interface HajjStep {
+  key: string;
+  number: number;
+  phase: number;
+  title: string;
+  place: HajjStepPlace;
+  durationLabel: string | null;
+  nusukLabel: string | null;
+  intro: string;
+  how: string[];
+  needs: HajjStepNeed[];
+  nusukRequirements: string[];
+  notes: string[];
+  videoUrl: string | null;
+  cta: HajjStepCta | null;
+  nextLabel: string | null;
+}
+
+export interface HajjTrustItem {
+  title: string;
+  text: string;
+}
+
+export interface HajjFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface HajjSeasonContent {
+  heroTitle: string;
+  heroIntro: string;
+  trust: { title: string; intro: string; items: HajjTrustItem[] };
+  price: { title: string; text: string };
+  phases: string[];
+  guideTitle: string;
+  guideIntro: string;
+  faq: HajjFaqItem[];
+  ritualGuideUrl: string | null;
+}
+
+export interface PublicHajjOrganization {
+  name: string;
+  slug: string;
+  email: string | null;
+  phone: string | null;
+  checkoutTemplate: string | null;
+  logoUrl: string | null;
+  headerBackgroundColor: string | null;
+  backgroundColor: string | null;
+  buttonColor: string | null;
+  textColor: string | null;
+  faviconUrl: string | null;
+  analytics: {
+    gaMeasurementId: string | null;
+    gtmContainerId: string | null;
+    metaPixelId: string | null;
+  };
+}
+
+export interface PublicHajjSeason {
+  label: string;
+  slug: string;
+  hijriYear: number;
+  expectedStartDate: string;
+  expectedEndDate: string;
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+  status: HajjSeasonStatus;
+  minAge: number | null;
+  maxPersons: number;
+  privacyUrl: string | null;
+  whatsappNumber: string | null;
+  communityUrl: string | null;
+  saudiPartnerNames: string[];
+  passportCopyRequirement: HajjDocumentRequirement;
+  photoRequirement: HajjDocumentRequirement;
+}
+
+export interface PublicHajjSeasonView {
+  organization: PublicHajjOrganization;
+  season: PublicHajjSeason;
+  registrationState: HajjRegistrationState;
+  content: HajjSeasonContent;
+  steps: HajjStep[];
+  // Public URL prefix of this season, without a trailing slash: /hadj/<season>
+  // on a custom domain or behind a proxy, /hadj/<org>/<season> elsewhere.
+  basePath: string;
+  isPreview: boolean;
+}
