@@ -1,9 +1,11 @@
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
 import { resolveHajjSkin, toTemplateOrg } from './HajjSkin';
 import HajjViewTracker from './HajjViewTracker';
+import StickyActions from './StickyActions';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 import type { ReactNode } from 'react';
@@ -36,6 +38,12 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       <skin.Header org={org} />
       <div className="flex-1">{children}</div>
       <skin.Footer org={org} />
+      <div aria-hidden="true" className="h-[calc(5rem+env(safe-area-inset-bottom))] md:hidden" />
+      <StickyActions
+        registerHref={view.registrationState === 'open' ? `${view.basePath}/aanmelden` : null}
+        registerLabel={`Aanmelden voor ${view.season.label}`}
+        whatsappHref={whatsappLink(view.season.whatsappNumber)}
+      />
     </div>
   );
 }

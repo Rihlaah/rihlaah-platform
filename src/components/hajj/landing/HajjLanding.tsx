@@ -1,11 +1,10 @@
-import { PAGE_CONTAINER, SECTION_SPACING } from '@/lib/utils/hajj-landing-styles';
+import { ACTION_TILES_ID, PAGE_CONTAINER, SECTION_SPACING } from '@/lib/utils/hajj-landing-styles';
 import HajjGuide from '@/components/hajj/guide/HajjGuide';
 
 import ActionTiles from './ActionTiles';
 import FaqBlock from './FaqBlock';
 import HajjHero from './HajjHero';
 import RegistrationNotice from './RegistrationNotice';
-import StickyActions from './StickyActions';
 import { PriceBlock, TrustBlock } from './TrustAndPrice';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
@@ -22,11 +21,13 @@ interface HajjLandingProps {
 export default function HajjLanding({ view, photoToolSlot }: HajjLandingProps) {
   const { season, organization, content } = view;
   return (
-    <main className="pb-28">
+    <main className="pb-8 md:pb-28">
       <HajjHero view={view} />
       <div className={`${PAGE_CONTAINER} -mt-2 flex flex-col gap-4 pb-4`}>
         <RegistrationNotice view={view} />
-        <ActionTiles view={view} />
+        <div id={ACTION_TILES_ID}>
+          <ActionTiles view={view} />
+        </div>
       </div>
       <TrustBlock trust={content.trust} />
       <PriceBlock price={content.price} />
@@ -46,7 +47,6 @@ export default function HajjLanding({ view, photoToolSlot }: HajjLandingProps) {
         />
       </div>
       <FaqBlock items={content.faq} />
-      <StickyActions view={view} />
     </main>
   );
 }
