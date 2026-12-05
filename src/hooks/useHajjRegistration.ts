@@ -30,6 +30,14 @@ import { useHajjRegistrationSubmit } from './useHajjRegistrationSubmit';
 
 type SetErrors = (change: (current: FieldErrors) => FieldErrors) => void;
 
+// A photo added after a failed send answers its error: drop it from the fields and the summary
+// (filtered, so the summary keeps the order of the form).
+function withoutAnsweredDocumentErrors(errors: FieldErrors, form: HajjRegistrationForm) {
+  const isAnswered = (field: string) =>
+    (field === 'photo_path' || field === 'passport_path') && !!form[field];
+  return Object.fromEntries(Object.entries(errors).filter(([field]) => !isAnswered(field)));
+}
+
 /** Reports the start of a registration once, at the first thing the visitor fills in. */
 function useRegistrationStartEvent(config: HajjRegistrationFormConfig) {
   const hasStarted = useRef(false);
@@ -81,16 +89,25 @@ function useSubmitTarget(
   );
 }
 
+function useFormErrors() {
+  const [errors, setErrorState] = useState<FieldErrors>({});
+  // Counts the sends that ended in field errors: each one moves the focus to the summary again.
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const setErrors: SetErrors = useCallback((change) => setErrorState(change), []);
+  const showErrors = useCallback((found: FieldErrors) => {
+    setErrorState(found);
+    setFailedAttempts((count) => count + 1);
+  }, []);
+  return { errors, failedAttempts, setErrors, showErrors };
+}
+
 export function useHajjRegistration(
   config: HajjRegistrationFormConfig,
   state: HajjRegistrationFormState,
   onRegistered: (registrationNumber: string) => void,
 ) {
   const { form, update } = state;
-  const [errors, setErrorState] = useState<FieldErrors>({});
-  // Counts the sends that ended in field errors: each one moves the focus to the summary again.
-  const [failedAttempts, setFailedAttempts] = useState(0);
-  const setErrors: SetErrors = useCallback((change) => setErrorState(change), []);
+  const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
   const setField = useFieldSetter(config, update, setErrors);
   const uploads = useHajjDocumentUpload({
     apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
@@ -98,11 +115,6 @@ export function useHajjRegistration(
     update,
   });
   const submission = useHajjRegistrationSubmit(useSubmitTarget(config, state, onRegistered));
-
-  const showErrors = useCallback((found: FieldErrors) => {
-    setErrorState(found);
-    setFailedAttempts((count) => count + 1);
-  }, []);
 
   const submit = useCallback(
     async (honeypot: string) => {
@@ -125,7 +137,17 @@ export function useHajjRegistration(
     [config, setField],
   );
 
-  return { form, errors, failedAttempts, setField, setCompanionCount, submit, submission, uploads };
+  const visibleErrors = useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
+  return {
+    form,
+    errors: visibleErrors,
+    failedAttempts,
+    setField,
+    setCompanionCount,
+    submit,
+    submission,
+    uploads,
+  };
 }
 
 export type HajjRegistrationController = ReturnType<typeof useHajjRegistration>;
