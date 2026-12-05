@@ -56,6 +56,29 @@ export const HOME_LINK: NavLinkItem = { label: 'Home', href: 'https://celebrityh
 
 export const CHH_ASSETS = '/checkout-templates/celebrity-holidays-hadj';
 
+// Photos of the Hajj page (card #683): the same pictures as the "Over ons" hero and
+// the "Celebrity Hajj 25 jaar pelgrimsreizen" block on celebrityhajj.nl.
+export const CHH_HAJJ_PHOTOS = {
+  hero: [
+    {
+      src: `${CHH_ASSETS}/hajj-hero-1.jpg`,
+      alt: 'Minaret met een groene spits tegen een blauwe lucht',
+    },
+    {
+      src: `${CHH_ASSETS}/hajj-hero-2.jpg`,
+      alt: 'Binnenkant van een moskee met een koepel en een kroonluchter',
+    },
+    {
+      src: `${CHH_ASSETS}/hajj-hero-3.jpg`,
+      alt: 'Geborduurd sierwerk met Arabische kalligrafie',
+    },
+  ],
+  help: {
+    src: `${CHH_ASSETS}/hajj-help.jpg`,
+    alt: 'Pelgrim in witte ihram-kleding voor de Kaaba',
+  },
+} as const;
+
 export const CHH_GALLERY = [1, 2, 3, 4, 5, 6].map((index) => `${CHH_ASSETS}/gallery-${index}.jpg`);
 
 export const CHH_ROOM_FALLBACKS = [

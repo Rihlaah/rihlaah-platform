@@ -1,3 +1,4 @@
+import { GENERIC_SKIN_ID } from '@/lib/utils/hajj-landing-styles';
 import { genericHajjTheme } from '@/lib/utils/hajj-theme';
 import {
   type CustomHajjTemplate,
@@ -26,6 +27,8 @@ export function toTemplateOrg(organization: PublicHajjOrganization): CustomTempl
 export function resolveHajjSkin(organization: PublicHajjOrganization): CustomHajjTemplate {
   return (
     resolveCustomHajjTemplate(organization.checkoutTemplate) ?? {
+      skinId: GENERIC_SKIN_ID,
+      photos: null,
       fontClassName: GENERIC_FONT_CLASS,
       theme: genericHajjTheme(organization),
       Header: GenericHajjHeader,

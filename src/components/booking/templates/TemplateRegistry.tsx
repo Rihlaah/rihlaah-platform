@@ -3,6 +3,7 @@ import {
   CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE,
   normalizeCheckoutTemplateKey,
 } from '@/lib/utils/checkout-templates';
+import { CELEBRITY_SKIN_ID } from '@/lib/utils/hajj-landing-styles';
 import DemoTravelsBookingPage from '@/components/booking/templates-demo-travels/DemoTravelsBookingPage';
 import DemoTravelsCancelPage from '@/components/booking/templates-demo-travels/DemoTravelsCancelPage';
 import DemoTravelsNotFoundPage from '@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage';
@@ -18,10 +19,11 @@ import CelebrityHolidaysHadjFooter from './CelebrityHolidaysHadjFooter';
 import CelebrityHolidaysHadjHeader from './CelebrityHolidaysHadjHeader';
 import CelebrityHolidaysHadjNotFound from './CelebrityHolidaysHadjNotFound';
 import CelebrityHolidaysHadjSuccess from './CelebrityHolidaysHadjSuccess';
-import { CHH_COLORS } from './CelebrityHolidaysHadjTheme';
+import { CHH_COLORS, CHH_HAJJ_PHOTOS } from './CelebrityHolidaysHadjTheme';
 import { metropolis } from './MetropolisFont';
 
 import type { CelebrityHolidaysHadjOrgInfo } from './CelebrityHolidaysHadjHeader';
+import type { HajjLandingPhotos } from '@/lib/types/hajj';
 import type { HajjTheme } from '@/lib/utils/hajj-theme';
 import type { ComponentType } from 'react';
 
@@ -132,7 +134,11 @@ export function resolveCustomNotFoundTemplate(
 // photo tool, registration). Organizations without an entry here get the
 // generic shell built from their branding_* values.
 export interface CustomHajjTemplate {
+  // Value of data-hajj-skin on the page root; hajj-landing-styles.ts keys its overrides on it.
+  skinId: string;
   fontClassName: string;
+  // Photos of the information page; the generic skin has none.
+  photos: HajjLandingPhotos | null;
   theme: HajjTheme;
   Header: ComponentType<{ org: CustomTemplateOrgInfo }>;
   Footer: ComponentType<{ org: CustomTemplateOrgInfo }>;
@@ -140,12 +146,14 @@ export interface CustomHajjTemplate {
 
 const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
   [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: {
+    skinId: CELEBRITY_SKIN_ID,
     fontClassName: metropolis.className,
+    photos: CHH_HAJJ_PHOTOS,
     theme: {
       '--hajj-accent': CHH_COLORS.gold,
       '--hajj-accent-dark': CHH_COLORS.goldDark,
-      // White on the gold is only 2:1; the dark brand colour reads at 8:1.
-      '--hajj-accent-text': CHH_COLORS.dark,
+      // White, as on the buttons of celebrityhajj.nl (measured). White on this gold is only 2:1.
+      '--hajj-accent-text': CHH_COLORS.white,
       '--hajj-ink': CHH_COLORS.dark,
       '--hajj-muted': CHH_COLORS.muted,
       '--hajj-page': CHH_COLORS.white,
