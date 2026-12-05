@@ -25,6 +25,11 @@ vi.mock('@/components/booking/templates/CelebrityHolidaysHadjNotFound', () => ({
   },
 }));
 
+// The Hajj skin uses the Metropolis next/font loader.
+vi.mock('@/components/booking/templates/MetropolisFont', () => ({
+  metropolis: { className: 'metropolis-mock' },
+}));
+
 // The demotravel.nl template's pages (they load next/font/google fonts).
 vi.mock('@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage', () => ({
   default: function DemoTravelsNotFoundPageMock() {

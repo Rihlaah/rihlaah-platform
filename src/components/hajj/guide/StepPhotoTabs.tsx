@@ -39,7 +39,7 @@ export default function StepPhotoTabs({
           href={standaloneHref}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${FOCUS_RING} self-end text-sm font-medium text-[var(--hajj-accent-dark)] underline`}
+          className={`${FOCUS_RING} self-end text-sm font-medium text-[var(--hajj-ink)] underline`}
         >
           Apart openen ↗
         </a>
