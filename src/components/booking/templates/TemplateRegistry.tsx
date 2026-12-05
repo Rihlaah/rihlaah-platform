@@ -164,6 +164,7 @@ const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
       '--hajj-surface': CHH_COLORS.cream,
       '--hajj-surface-deep': CHH_COLORS.creamDeep,
       '--hajj-line': '#231F201A',
+      '--hajj-check-idle': CHH_COLORS.checkIdle,
     },
     Header: CelebrityHolidaysHadjHeader,
     Footer: CelebrityHolidaysHadjFooter,

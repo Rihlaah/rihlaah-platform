@@ -23,3 +23,9 @@ export const BLOCK_HEADING =
 // A Nusuk button name: a bordered chip in the ink colour.
 export const NUSUK_CHIP =
   'inline-block rounded-md border border-[var(--hajj-accent)]/60 bg-[var(--hajj-surface)] px-2 py-0.5 align-baseline font-sans text-[0.85em] leading-snug font-bold whitespace-nowrap text-[var(--hajj-ink)]';
+
+// A card the way the booking page draws its persons rows: radius 10, a soft offset shadow, and a
+// 13 px bar on the right edge that is transparent until the card is chosen (the bar then takes the
+// accent colour). The width never shifts.
+export const CHOICE_CARD =
+  'rounded-[10px] border-r-[13px] border-transparent bg-white shadow-[4px_4px_93px_10px_rgba(0,0,0,0.05)]';

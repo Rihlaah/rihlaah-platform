@@ -13,6 +13,7 @@ export interface HajjTheme {
   '--hajj-surface': string; // cards, tiles
   '--hajj-surface-deep': string; // callouts, badges
   '--hajj-line': string; // hairlines
+  '--hajj-check-idle': string; // unchecked checkbox / radio square
 }
 
 const LIGHT_TEXT = '#ffffff';
@@ -84,6 +85,7 @@ export function genericHajjTheme(branding: GenericBranding): HajjTheme {
     '--hajj-surface': branding.backgroundColor ?? '#f3f4f6',
     '--hajj-surface-deep': branding.headerBackgroundColor ?? '#e5e7eb',
     '--hajj-line': 'rgba(0, 0, 0, 0.1)',
+    '--hajj-check-idle': branding.headerBackgroundColor ?? '#e5e7eb',
   };
 }
 
