@@ -1,4 +1,4 @@
-import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { CARD_TITLE_SLOT } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_HINT } from '@/lib/utils/hajj-registration-ui';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
@@ -27,7 +27,7 @@ interface PhotoSlotHeadingProps {
 export default function PhotoSlotHeading({ kind, level: Heading, suffix }: PhotoSlotHeadingProps) {
   return (
     <div>
-      <Heading className={`text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
+      <Heading className={CARD_TITLE_SLOT}>
         {TITLES[kind]}
         {suffix}
       </Heading>

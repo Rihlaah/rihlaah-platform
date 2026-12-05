@@ -9,7 +9,7 @@ import {
   SECONDARY_BUTTON,
   WHITE_ROW,
 } from '@/lib/utils/hajj-guide-styles';
-import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { CARD_TITLE_STEP, HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
 import { StepCtaLink, StepHelpLink, StepNavigation } from './StepActions';
 import StepBadges from './StepBadges';
@@ -66,7 +66,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
             id="guide-step-title"
             ref={headingRef}
             tabIndex={-1}
-            className={`text-[25px] leading-[1.15] ${HEADING_WEIGHT} text-[var(--hajj-ink)] outline-none md:text-[32px]`}
+            className={`${CARD_TITLE_STEP} outline-none`}
           >
             {step.number}. {step.title}
           </h3>

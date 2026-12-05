@@ -2,7 +2,7 @@
 
 import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
-import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_WARNING } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 import { useGuideRegistration } from '@/components/hajj/guide/GuideRegistrationContext';
@@ -26,10 +26,7 @@ const NOT_KEPT_NOTICE =
 function SectionIntro({ isPersistent }: { isPersistent: boolean }) {
   return (
     <div className="flex flex-col gap-3">
-      <h4
-        id="hajj-traveller-photos-title"
-        className={`text-xl ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}
-      >
+      <h4 id="hajj-traveller-photos-title" className={CARD_TITLE_SECTION}>
         Foto’s per persoon
       </h4>
       <p className="text-[15px]">

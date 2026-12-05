@@ -43,6 +43,15 @@ export const FAQ_QUESTION =
 // Smaller headings inside the guide and the photo tool: medium weight on the Celebrity site.
 export const HEADING_WEIGHT = 'font-bold [[data-hajj-skin=celebrity]_&]:font-medium';
 
+// Titles inside a card, as the booking page of the Celebrity Hajj template draws "Gegevens
+// Hoofdboeker": bold, tight leading and tracking (-0.36px). Four levels in a clear order of sizes:
+// step title > section title > person title > slot title. Page-level headings keep their own roles.
+const CARD_TITLE_BASE = 'font-bold leading-[1.1] tracking-[-0.36px] text-[var(--hajj-ink)]';
+export const CARD_TITLE_STEP = `${CARD_TITLE_BASE} text-[23px] md:text-[32px]`;
+export const CARD_TITLE_SECTION = `${CARD_TITLE_BASE} text-[20px] md:text-[26px]`;
+export const CARD_TITLE_PERSON = `${CARD_TITLE_BASE} text-[18px] md:text-[21px]`;
+export const CARD_TITLE_SLOT = `${CARD_TITLE_BASE} text-base md:text-[17px]`;
+
 // Soft card of the site: radius 10, a wide faint shadow, no border.
 export const CARD_RADIUS = 'rounded-[10px]';
 export const CARD_SHADOW = 'shadow-[0_0_93px_10px_rgba(0,0,0,0.05)]';

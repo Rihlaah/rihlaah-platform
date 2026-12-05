@@ -5,7 +5,7 @@ import {
   nusukPersonFileName,
   type NusukPhotoKind,
 } from '@/lib/hajj-photo/nusuk-photo-rules';
-import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { CARD_TITLE_PERSON } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_HINT } from '@/lib/utils/hajj-registration-ui';
 
 import PhotoPair from './PhotoPair';
@@ -51,7 +51,7 @@ export default function PersonPhotos(props: PersonPhotosProps) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h5 id={titleId} className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
+          <h5 id={titleId} className={CARD_TITLE_PERSON}>
             {props.title}
           </h5>
           {props.intro && <p className={FIELD_HINT}>{props.intro}</p>}

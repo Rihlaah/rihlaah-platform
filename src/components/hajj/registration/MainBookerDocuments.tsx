@@ -2,7 +2,7 @@
 
 import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { documentFieldOf } from '@/lib/services/hajj-registration-form/registration-form-state';
-import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import PhotoPair from '@/components/hajj/device-photos/PhotoPair';
 import { useDevicePhotos } from '@/hooks/hajj-photo/useDevicePhotos';
 
@@ -26,7 +26,7 @@ function slotsOf(config: HajjRegistrationFormConfig) {
 function DocumentsHeading() {
   return (
     <div>
-      <h5 id="hajj-documents-title" className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
+      <h5 id="hajj-documents-title" className={CARD_TITLE_SECTION}>
         Uw foto’s voor Nusuk
       </h5>
       <p className="mt-1 text-[15px]">
