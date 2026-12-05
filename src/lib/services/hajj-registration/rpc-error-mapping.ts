@@ -7,7 +7,7 @@ export type CreateRegistrationFailure =
 const FAILURE_BY_RPC_MESSAGE: Record<string, CreateRegistrationFailure> = {
   DUPLICATE_NUSUK_EMAIL: 'duplicate',
   DUPLICATE_PASSPORT: 'duplicate',
-  // The same draft submitted twice (a double click or a retry): the family is already registered.
+  // The same draft submitted twice (a double click or a retry): the booker is already registered.
   DRAFT_ALREADY_USED: 'duplicate',
   DRAFT_NOT_FOUND: 'draft_expired',
   INVALID_PAYLOAD: 'invalid',

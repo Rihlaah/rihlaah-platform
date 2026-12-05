@@ -42,12 +42,18 @@ describe('draft paths', () => {
   it('puts a document under drafts/hajj/<draft>/<person>/', () => {
     const path = hajjDraftDocumentPath({
       draftId: DRAFT,
-      personKey: 2,
+      personKey: 0,
       kind: 'pasfoto',
       timestamp: 17,
     });
-    expect(path).toBe(`drafts/hajj/${DRAFT}/2/pasfoto_17.png`);
+    expect(path).toBe(`drafts/hajj/${DRAFT}/0/pasfoto_17.png`);
     expect(isOwnDraftDocumentPath(path, DRAFT, 'pasfoto')).toBe(true);
+  });
+
+  it('accepts only the main booker folder of the draft', () => {
+    expect(isOwnDraftDocumentPath(`drafts/hajj/${DRAFT}/1/pasfoto_17.png`, DRAFT, 'pasfoto')).toBe(
+      false,
+    );
   });
 
   it('refuses another draft, another kind and path tricks', () => {

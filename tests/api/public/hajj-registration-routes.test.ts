@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HAJJ_DRAFT_ID,
   HAJJ_DRAFT_TOKEN,
-  hajjFamilyPayload,
+  hajjShortPayload,
 } from '../../stubs/hajj-registration-payload';
 
 // Card #683: the public Hajj routes with mocked services: gate, rate limit, honeypot, status codes.
@@ -72,7 +72,7 @@ function postJson(body: unknown) {
   });
 }
 
-async function register(body: unknown = hajjFamilyPayload()) {
+async function register(body: unknown = hajjShortPayload()) {
   const response = await registrations.POST(postJson(body), PARAMS);
   return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 }
@@ -86,7 +86,6 @@ beforeEach(() => {
     kind: 'created',
     registrationId: 'reg-1',
     registrationNumber: 'HAJ-2027-0001',
-    warnings: [],
   });
 });
 
@@ -94,7 +93,7 @@ describe('POST registrations', () => {
   it('creates the registration, notifies and answers 201', async () => {
     const { status, body } = await register();
     expect(status).toBe(201);
-    expect(body).toEqual({ registration_number: 'HAJ-2027-0001', warnings: [] });
+    expect(body).toEqual({ registration_number: 'HAJ-2027-0001' });
     expect(mocks.notifyHajjRegistration).toHaveBeenCalledOnce();
     expect(mocks.consumeSharedRateLimit).toHaveBeenCalledWith(
       expect.objectContaining({ bucket: 'hajj-registrations', limit: 5, clientIp: '203.0.113.9' }),
@@ -119,11 +118,16 @@ describe('POST registrations', () => {
   });
 
   it('answers 422 INVALID with Dutch field errors before calling the service', async () => {
-    const payload = hajjFamilyPayload();
-    payload.address.city = '';
-    const { status, body } = await register(payload);
+    const { status, body } = await register(hajjShortPayload({ email: 'geen-mail' }));
     expect(status).toBe(422);
-    expect(body).toMatchObject({ code: 'INVALID', fields: { 'address.city': 'Vul de plaats in.' } });
+    expect(body).toMatchObject({ code: 'INVALID', fields: { email: 'Vul een geldig e-mailadres in.' } });
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+  });
+
+  it('answers 422 INVALID for more co-travellers than the season allows', async () => {
+    const { status, body } = await register(hajjShortPayload({ companion_count: 10 }));
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ code: 'INVALID', fields: { companion_count: expect.any(String) } });
     expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
   });
 
@@ -135,7 +139,7 @@ describe('POST registrations', () => {
   });
 
   it('fakes a 201 for a filled honeypot and stores nothing', async () => {
-    const { status, body } = await register(hajjFamilyPayload({ website: 'https://spam.test' }));
+    const { status, body } = await register(hajjShortPayload({ website: 'https://spam.test' }));
     expect(status).toBe(201);
     expect(body.registration_number).toMatch(/^HAJ-2027-\d{4}$/);
     expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
@@ -177,7 +181,7 @@ describe('POST drafts/[draftId]/upload', () => {
   function uploadRequest(fields: { kind?: string; personKey?: string; token?: string } = {}) {
     const form = new FormData();
     form.append('kind', fields.kind ?? 'pasfoto');
-    form.append('person_key', fields.personKey ?? '1');
+    form.append('person_key', fields.personKey ?? '0');
     form.append('file', new File([new Uint8Array([1, 2, 3])], 'pasfoto.png', { type: 'image/png' }));
     return new NextRequest(`${BASE}/drafts/${HAJJ_DRAFT_ID}/upload`, {
       method: 'POST',
@@ -188,14 +192,14 @@ describe('POST drafts/[draftId]/upload', () => {
 
   beforeEach(() => {
     mocks.isUsableHajjDraft.mockResolvedValue(true);
-    mocks.uploadHajjDraftDocument.mockResolvedValue({ ok: true, path: 'drafts/hajj/x/1/pasfoto_1.png' });
+    mocks.uploadHajjDraftDocument.mockResolvedValue({ ok: true, path: 'drafts/hajj/x/0/pasfoto_1.png' });
   });
 
   it('stores the photo in the caller’s draft', async () => {
     const response = await upload.POST(uploadRequest(), uploadParams);
     expect(response.status).toBe(200);
     expect(mocks.isUsableHajjDraft).toHaveBeenCalledWith({ seasonId: 'season-1', draftId: HAJJ_DRAFT_ID, token: HAJJ_DRAFT_TOKEN });
-    expect(mocks.uploadHajjDraftDocument).toHaveBeenCalledWith(expect.objectContaining({ personKey: 1, kind: 'pasfoto' }));
+    expect(mocks.uploadHajjDraftDocument).toHaveBeenCalledWith(expect.objectContaining({ personKey: 0, kind: 'pasfoto' }));
   });
 
   it('answers DRAFT_EXPIRED for another draft’s token', async () => {
@@ -206,12 +210,13 @@ describe('POST drafts/[draftId]/upload', () => {
     expect(mocks.uploadHajjDraftDocument).not.toHaveBeenCalled();
   });
 
-  it('refuses a hidden document, a person beyond max_persons and a malformed token', async () => {
+  it('refuses a hidden document, anyone but the main booker and a malformed token', async () => {
     mocks.loadPublishedHajjSeason.mockResolvedValueOnce(
       gate({ season: { ...gate().season, photo_requirement: 'hidden' } }),
     );
     expect((await upload.POST(uploadRequest(), uploadParams)).status).toBe(422);
-    expect((await upload.POST(uploadRequest({ personKey: '10' }), uploadParams)).status).toBe(422);
+    expect((await upload.POST(uploadRequest({ personKey: '1' }), uploadParams)).status).toBe(422);
+    expect((await upload.POST(uploadRequest({ personKey: '00' }), uploadParams)).status).toBe(422);
     expect((await upload.POST(uploadRequest({ token: 'nope' }), uploadParams)).status).toBe(422);
     expect(mocks.uploadHajjDraftDocument).not.toHaveBeenCalled();
   });

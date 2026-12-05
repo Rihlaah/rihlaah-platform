@@ -8,7 +8,7 @@ import {
 
 import { createDraftToken, draftExpiryFrom, matchesDraftToken } from './draft-token';
 
-// Card #683: a registration draft holds the uploads of one wizard session. It is valid 24 hours;
+// Card #683: a registration draft holds the uploads of one registration form session. It is valid 24 hours;
 // the RPC does not check that, so both the upload and the submit route verify it here.
 
 export interface CreatedHajjDraft {

@@ -6,111 +6,108 @@ import {
   toFieldErrors,
 } from '@/lib/validations/hajj-registration-rules';
 
-import {
-  HAJJ_REQUIRED_RULES,
-  hajjFamilyPayload,
-} from '../../../../stubs/hajj-registration-payload';
+import { HAJJ_REQUIRED_RULES, hajjShortPayload } from '../../../../stubs/hajj-registration-payload';
 
-// Card #683: the zod schema plus the season and family rules of the public pre-registration.
+// Card #683 (round 2): the zod schema plus the season rules of the short public pre-registration.
 
 function errorsOf(body: unknown, rules: HajjRegistrationRules = HAJJ_REQUIRED_RULES) {
   const result = parseHajjRegistration(body, rules);
   return result.success ? {} : toFieldErrors(result.issues);
 }
 
-function withPerson(index: number, change: Record<string, unknown>) {
-  const payload = hajjFamilyPayload();
-  payload.persons[index] = { ...payload.persons[index], ...change };
-  return payload;
-}
+const DUTCH_OR_EMPTY = /^(|.*\b(Vul|Kies|Geef|Deze|U kunt|Voeg|Dit)\b.*)$/;
 
 describe('parseHajjRegistration', () => {
-  it('accepts a family of two adults, a child and a baby', () => {
-    const result = parseHajjRegistration(hajjFamilyPayload(), HAJJ_REQUIRED_RULES);
-    expect(result.success).toBe(true);
+  it('accepts the main booker with two co-travellers', () => {
+    expect(parseHajjRegistration(hajjShortPayload(), HAJJ_REQUIRED_RULES).success).toBe(true);
   });
 
-  it('normalises the passport number and lower-cases e-mails', () => {
-    const payload = withPerson(0, { passport_number: 'nx 001 234' });
-    payload.contact.email = 'Hoofd@Example.COM';
-    const result = parseHajjRegistration(payload, HAJJ_REQUIRED_RULES);
-    expect(result.success && result.data.persons[0].passport_number).toBe('NX001234');
-    expect(result.success && result.data.contact.email).toBe('hoofd@example.com');
-  });
-
-  it('requires the address and the emergency contact', () => {
-    const payload = hajjFamilyPayload();
-    payload.address.street = ' ';
-    payload.emergency.phone = '';
-    const errors = errorsOf(payload);
-    expect(errors['address.street']).toBe('Vul de straat in.');
-    expect(errors['emergency.phone']).toBeDefined();
-  });
-
-  it('requires e-mail, mobile and Nusuk e-mail of every adult', () => {
-    const errors = errorsOf(withPerson(1, { email: null, phone: '', nusuk_account_email: null }));
-    expect(Object.keys(errors)).toEqual(
-      expect.arrayContaining([
-        'persons.1.email',
-        'persons.1.phone',
-        'persons.1.nusuk_account_email',
-      ]),
+  it('normalises the passport number and lower-cases the e-mail', () => {
+    const result = parseHajjRegistration(
+      hajjShortPayload({ passport_number: 'nx 001 1234', email: 'Hoofd@Example.COM' }),
+      HAJJ_REQUIRED_RULES,
     );
+    expect(result.success && result.data.passport_number).toBe('NX0011234');
+    expect(result.success && result.data.email).toBe('hoofd@example.com');
   });
 
-  it('does not ask a child for contact details', () => {
-    expect(errorsOf(hajjFamilyPayload())['persons.2.email']).toBeUndefined();
+  it('drops every field of the old family wizard', () => {
+    const result = parseHajjRegistration(
+      hajjShortPayload({ date_of_birth: '1980-01-01', address: { city: 'Utrecht' }, persons: [] }),
+      HAJJ_REQUIRED_RULES,
+    );
+    expect(result.success && Object.keys(result.data)).not.toContain('date_of_birth');
+    expect(result.success && Object.keys(result.data)).not.toContain('address');
+  });
+
+  it('requires every field of the short form', () => {
+    const empty = {
+      first_name: '',
+      last_name: '',
+      gender: '',
+      email: '',
+      phone: '',
+      passport_number: '',
+      companion_count: 0,
+      consent: false,
+    };
+    expect(Object.keys(errorsOf(empty))).toEqual([
+      'first_name',
+      'last_name',
+      'gender',
+      'email',
+      'phone',
+      'passport_number',
+      'consent',
+    ]);
+  });
+
+  it('answers in Dutch, also for a body of the wrong shape', () => {
+    const messages = [
+      ...Object.values(errorsOf(null)),
+      ...Object.values(errorsOf({ first_name: 1, companion_count: '2', draft_id: 'x' })),
+    ];
+    expect(messages.length).toBeGreaterThan(0);
+    messages.forEach((message) => expect(message).toMatch(DUTCH_OR_EMPTY));
+    expect(messages.join(' ')).not.toMatch(/Invalid|expected|received/);
+  });
+
+  it('refuses an invalid e-mail and phone number', () => {
+    const errors = errorsOf(hajjShortPayload({ email: 'geen-mail', phone: 'abc' }));
+    expect(errors.email).toBe('Vul een geldig e-mailadres in.');
+    expect(errors.phone).toMatch(/telefoonnummer/);
+  });
+
+  it.each([-1, '1.5', '2', null])('refuses %s co-travellers', (count) => {
+    expect(errorsOf(hajjShortPayload({ companion_count: count })).companion_count).toBeDefined();
+  });
+
+  it('allows at most max_persons - 1 co-travellers', () => {
+    const rules = { ...HAJJ_REQUIRED_RULES, maxPersons: 3 };
+    expect(errorsOf(hajjShortPayload({ companion_count: 2 }), rules)).toEqual({});
+    expect(errorsOf(hajjShortPayload({ companion_count: 3 }), rules)).toEqual({
+      companion_count: 'U kunt met maximaal 2 medereizigers aanmelden.',
+    });
+    expect(
+      errorsOf(hajjShortPayload({ companion_count: 1 }), { ...rules, maxPersons: 1 })
+        .companion_count,
+    ).toBe('Voor dit seizoen meldt u alleen uzelf aan.');
   });
 
   it('requires both documents when the season says required', () => {
-    const errors = errorsOf(withPerson(2, { passport_path: null, photo_path: null }));
-    expect(errors['persons.2.passport_path']).toBe(
-      'Voeg de foto van het paspoort van Reiziger2 toe.',
-    );
-    expect(errors['persons.2.photo_path']).toBe('Voeg de pasfoto van Reiziger2 toe.');
+    const errors = errorsOf(hajjShortPayload({ passport_path: null, photo_path: null }));
+    expect(errors).toEqual({
+      photo_path: 'Voeg uw pasfoto toe.',
+      passport_path: 'Voeg de foto van uw paspoort toe.',
+    });
   });
 
-  it('lets an optional document be missing', () => {
-    const rules = { ...HAJJ_REQUIRED_RULES, photoRequirement: 'optional' } as const;
-    expect(errorsOf(withPerson(2, { photo_path: null }), rules)).toEqual({});
-  });
-
-  it('refuses a document the season hides', () => {
-    const rules = { ...HAJJ_REQUIRED_RULES, passportCopyRequirement: 'hidden' } as const;
-    expect(errorsOf(hajjFamilyPayload(), rules)['persons.0.passport_path']).toBe(
+  it('lets an optional document be missing and refuses a hidden one', () => {
+    const optional = { ...HAJJ_REQUIRED_RULES, passportCopyRequirement: 'optional' as const };
+    expect(errorsOf(hajjShortPayload({ passport_path: null }), optional)).toEqual({});
+    const hidden = { ...HAJJ_REQUIRED_RULES, photoRequirement: 'hidden' as const };
+    expect(errorsOf(hajjShortPayload(), hidden).photo_path).toBe(
       'Dit document wordt niet gevraagd.',
     );
-  });
-
-  it('refuses the same passport number twice in one family', () => {
-    const errors = errorsOf(withPerson(1, { passport_number: 'NX0001234' }));
-    expect(errors['persons.1.passport_number']).toMatch(/al ingevuld/);
-  });
-
-  it('refuses the same Nusuk e-mail for two adults', () => {
-    const errors = errorsOf(withPerson(1, { nusuk_account_email: 'HOOFD@example.com' }));
-    expect(errors['persons.1.nusuk_account_email']).toMatch(/eigen Nusuk-account/);
-  });
-
-  it('refuses more persons than the season allows', () => {
-    expect(
-      errorsOf(hajjFamilyPayload(), { ...HAJJ_REQUIRED_RULES, maxPersons: 3 }).persons,
-    ).toMatch(/maximaal 3/);
-  });
-
-  it('needs exactly one adult main applicant', () => {
-    expect(errorsOf(withPerson(1, { is_main_applicant: true })).persons).toBe(
-      'De hoofdaanmelder moet een volwassene zijn.',
-    );
-  });
-
-  it('needs consent and a real, past date of birth', () => {
-    const payload = withPerson(2, { date_of_birth: '2015-02-30' });
-    const errors = errorsOf({ ...payload, consent: false });
-    expect(errors.consent).toBeDefined();
-    expect(errors['persons.2.date_of_birth']).toBe('Vul een geldige geboortedatum in.');
-    expect(
-      errorsOf(withPerson(2, { date_of_birth: '2999-01-01' }))['persons.2.date_of_birth'],
-    ).toBe('De geboortedatum ligt in de toekomst.');
   });
 });

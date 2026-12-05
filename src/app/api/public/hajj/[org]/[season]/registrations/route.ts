@@ -59,7 +59,6 @@ async function notifyQuietly(input: {
       registrationId: input.outcome.registrationId,
       registrationNumber: input.outcome.registrationNumber,
       registration: input.registration,
-      warnings: input.outcome.warnings,
       links: buildHajjMailLinks({
         headers: input.req.headers,
         orgSlug: input.gate.organization.slug,
@@ -87,12 +86,12 @@ async function register(req: NextRequest, gate: PublicHajjApiSeason, body: unkno
   }
   await notifyQuietly({ req, gate, registration: parsed.data, outcome });
   return NextResponse.json(
-    { registration_number: outcome.registrationNumber, warnings: outcome.warnings },
+    { registration_number: outcome.registrationNumber },
     { status: HTTP_CREATED },
   );
 }
 
-// Card #683: the public Hajj pre-registration. 201 {registration_number, warnings} |
+// Card #683: the short public Hajj pre-registration (guide step 1). 201 {registration_number} |
 // 409 {code:'DUPLICATE'} | 422 {code:'CLOSED'|'INVALID'|'DRAFT_EXPIRED', fields?}.
 export async function POST(req: NextRequest, { params }: RouteContext) {
   try {
@@ -107,7 +106,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     }
     const body = await readJsonBody(req);
     if (isHoneypotFilled(body)) {
-      const fake = { registration_number: honeypotRegistrationNumber(gate.season.slug), warnings: [] };
+      const fake = { registration_number: honeypotRegistrationNumber(gate.season.slug) };
       return NextResponse.json(fake, { status: HTTP_CREATED });
     }
     if (gate.registrationState !== 'open') {

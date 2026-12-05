@@ -14,7 +14,7 @@ import {
   loadPublishedHajjSeason,
   type PublicHajjApiSeason,
 } from '@/lib/services/hajj-registration/public-season-gate';
-import { HAJJ_MAX_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
+import { HAJJ_MAIN_BOOKER_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
 
 import type { NextRequest } from 'next/server';
 
@@ -25,11 +25,13 @@ interface RouteContext {
   params: Promise<{ org: string; season: string; draftId: string }>;
 }
 
+// The public flow takes only the main booker's own documents (person_key 0); the files of
+// co-travellers are made with the photo tool and never uploaded here.
 const uploadSchema = z.object({
   draftId: z.string().uuid(),
   token: z.string().regex(/^[0-9a-f]{48}$/),
   kind: z.enum(['passport', 'pasfoto']),
-  personKey: z.coerce.number().int().min(0).max(HAJJ_MAX_PERSON_KEY),
+  personKey: z.literal(String(HAJJ_MAIN_BOOKER_PERSON_KEY)),
   file: z.instanceof(File),
 });
 
@@ -63,7 +65,7 @@ async function parseUpload(req: NextRequest, draftId: string): Promise<UploadInp
 }
 
 async function storeUpload(gate: PublicHajjApiSeason, input: UploadInput): Promise<NextResponse> {
-  if (input.personKey >= gate.season.max_persons || requirementOf(gate, input.kind) === 'hidden') {
+  if (requirementOf(gate, input.kind) === 'hidden') {
     return hajjApiError('INVALID');
   }
   const usable = await isUsableHajjDraft({ seasonId: gate.season.id, draftId: input.draftId, token: input.token });
@@ -72,7 +74,7 @@ async function storeUpload(gate: PublicHajjApiSeason, input: UploadInput): Promi
   }
   const result = await uploadHajjDraftDocument({
     draftId: input.draftId,
-    personKey: input.personKey,
+    personKey: HAJJ_MAIN_BOOKER_PERSON_KEY,
     kind: input.kind,
     file: input.file,
   });
@@ -84,7 +86,8 @@ async function storeUpload(gate: PublicHajjApiSeason, input: UploadInput): Promi
     : hajjApiError('INTERNAL', { message: 'Het opslaan van de foto is niet gelukt. Probeer het opnieuw.' });
 }
 
-// Card #683: one Nusuk-ready photo into the caller's own draft (header x-draft-token).
+// Card #683: one Nusuk-ready photo of the main booker into the caller's own draft (header
+// x-draft-token).
 export async function POST(req: NextRequest, { params }: RouteContext) {
   try {
     const rateLimited = await refuseWhenHajjRateLimited(req, 'hajj-upload', UPLOADS_PER_WINDOW);

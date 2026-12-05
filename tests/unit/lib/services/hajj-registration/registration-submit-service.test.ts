@@ -6,7 +6,7 @@ import { hajjRegistrationSchema } from '@/lib/validations/hajj-registration.sche
 import {
   HAJJ_DRAFT_ID,
   HAJJ_DRAFT_TOKEN,
-  hajjFamilyPayload,
+  hajjShortPayload,
 } from '../../../../stubs/hajj-registration-payload';
 
 // Card #683: the submit service against a mocked repository. The RPC does not check the draft
@@ -25,12 +25,12 @@ vi.mock('@/lib/repositories/hajj-registration-repository', () => repository);
 const { submitHajjRegistration } =
   await import('@/lib/services/hajj-registration/registration-submit-service');
 
-const SEASON = { id: 'season-1', expected_start_date: '2027-05-01', min_age: null } as never;
+const SEASON = { id: 'season-1' } as never;
 const OTHER_TOKEN = 'b'.repeat(HAJJ_DRAFT_TOKEN.length);
 const NOW = new Date('2026-12-05T12:00:00Z');
 
 function registration(overrides: Record<string, unknown> = {}) {
-  return hajjRegistrationSchema.parse(hajjFamilyPayload(overrides));
+  return hajjRegistrationSchema.parse(hajjShortPayload(overrides));
 }
 
 function draftRow(overrides: Record<string, unknown> = {}) {
@@ -64,21 +64,53 @@ beforeEach(() => {
 });
 
 describe('submitHajjRegistration', () => {
-  it('stores the family and removes replaced uploads of the draft', async () => {
-    const kept = registration().persons.flatMap((person) => [
-      person.passport_path,
-      person.photo_path,
-    ]);
-    const replaced = `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1.png`;
-    repository.listHajjDraftFiles.mockResolvedValue([...kept, replaced]);
-
+  it('stores the main booker as contact and only person, with the co-traveller count', async () => {
     const outcome = await submit();
 
-    expect(outcome).toMatchObject({ kind: 'created', registrationNumber: 'HAJ-2027-0001' });
+    expect(outcome).toEqual({
+      kind: 'created',
+      registrationId: 'reg-1',
+      registrationNumber: 'HAJ-2027-0001',
+    });
     const call = repository.createHajjRegistration.mock.calls[0][0];
     expect(call).toMatchObject({ seasonId: 'season-1', draftId: HAJJ_DRAFT_ID });
-    expect(call.payload.persons[3]).toMatchObject({ person_type: 'baby', email: null });
-    expect(call.payload.consent_at).toBe(NOW.toISOString());
+    expect(call.payload).toEqual({
+      source: 'public',
+      contact: {
+        first_name: 'Ahmed',
+        last_name: 'Testboeker',
+        email: 'hoofd@example.com',
+        phone: '0612345678',
+      },
+      persons: [
+        {
+          sort_order: 0,
+          person_type: 'adult',
+          relationship: 'self',
+          is_main_applicant: true,
+          first_name: 'Ahmed',
+          last_name: 'Testboeker',
+          gender: 'male',
+          email: 'hoofd@example.com',
+          phone: '0612345678',
+          passport_number: 'NX0011234',
+          passport_path: `drafts/hajj/${HAJJ_DRAFT_ID}/0/passport_1700000000000.jpg`,
+          photo_path: `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1700000000000.png`,
+        },
+      ],
+      companion_count: 2,
+      consent_at: NOW.toISOString(),
+    });
+  });
+
+  it('removes replaced uploads of the draft', async () => {
+    const replaced = `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1.png`;
+    const kept = [
+      `drafts/hajj/${HAJJ_DRAFT_ID}/0/passport_1700000000000.jpg`,
+      `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1700000000000.png`,
+    ];
+    repository.listHajjDraftFiles.mockResolvedValue([...kept, replaced]);
+    await submit();
     expect(repository.removeHajjDraftFiles).toHaveBeenCalledWith([replaced]);
   });
 
@@ -92,33 +124,16 @@ describe('submitHajjRegistration', () => {
     expect(repository.createHajjRegistration).not.toHaveBeenCalled();
   });
 
-  it('refuses a path outside the caller’s own draft', async () => {
-    const payload = hajjFamilyPayload();
-    payload.persons[1] = {
-      ...payload.persons[1],
-      photo_path: 'drafts/hajj/11111111-2222-4333-8444-555555555555/1/pasfoto_1.png',
-    };
-    const outcome = await submitHajjRegistration({
-      season: SEASON,
-      registration: hajjRegistrationSchema.parse(payload),
-      now: NOW,
-    });
-    expect(outcome).toEqual({ kind: 'invalid' });
+  it.each([
+    ['another draft', 'drafts/hajj/11111111-2222-4333-8444-555555555555/0/pasfoto_1.png'],
+    ['a co-traveller folder', `drafts/hajj/${HAJJ_DRAFT_ID}/1/pasfoto_1.png`],
+  ])('refuses a photo path of %s', async (_label, photoPath) => {
+    expect(await submit({ photo_path: photoPath })).toEqual({ kind: 'invalid' });
     expect(repository.createHajjRegistration).not.toHaveBeenCalled();
   });
 
   it('needs no draft when nothing was uploaded', async () => {
-    const payload = hajjFamilyPayload({ draft_id: null, draft_token: null });
-    payload.persons = payload.persons.map((person) => ({
-      ...person,
-      passport_path: null,
-      photo_path: null,
-    }));
-    await submitHajjRegistration({
-      season: SEASON,
-      registration: hajjRegistrationSchema.parse(payload),
-      now: NOW,
-    });
+    await submit({ draft_id: null, draft_token: null, passport_path: null, photo_path: null });
     expect(repository.createHajjRegistration.mock.calls[0][0].draftId).toBeNull();
     expect(repository.findHajjDraft).not.toHaveBeenCalled();
   });

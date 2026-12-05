@@ -1,18 +1,12 @@
-import { z } from 'zod';
-
-import {
-  HAJJ_EMAIL_MESSAGE,
-  HAJJ_PHONE_MESSAGE,
-  type HajjPersonInput,
-  type HajjRegistrationInput,
-  hajjRegistrationSchema,
-} from './hajj-registration.schema';
+import { type HajjRegistrationInput, hajjRegistrationSchema } from './hajj-registration.schema';
 
 import type { HajjDocumentRequirement } from '@/lib/types/hajj';
+import type { z } from 'zod';
 
-// Card #683: the rules of a Hajj registration that depend on the season or on more than one person.
-// They return plain issues (dotted path + Dutch message), so the wizard can show them next to a
-// field and the public route can answer `422 {fields}` with the very same texts.
+// Card #683: the rules of a Hajj registration that depend on the season: how many co-travellers
+// may come along and which of the main booker's documents are asked. They return plain issues
+// (field + Dutch message), so the form shows them next to a field and the public route answers
+// `422 {fields}` with the very same texts.
 
 export interface HajjRegistrationRules {
   maxPersons: number;
@@ -25,160 +19,61 @@ export interface HajjFieldIssue {
   message: string;
 }
 
-type PersonFields = Pick<
-  HajjPersonInput,
-  | 'person_type'
-  | 'first_name'
-  | 'email'
-  | 'phone'
-  | 'nusuk_account_email'
-  | 'passport_path'
-  | 'photo_path'
+export type HajjRuleFields = Pick<
+  HajjRegistrationInput,
+  'companion_count' | 'passport_path' | 'photo_path'
 >;
 
-const PHONE_PATTERN = /^\+?[0-9][0-9\s()-]{5,19}$/;
-const emailFormat = z.string().email();
-
-function isEmail(value: string | null | undefined): boolean {
-  return !!value && emailFormat.safeParse(value.trim()).success;
+/** The main booker counts too: a season of max_persons leaves max_persons - 1 co-travellers. */
+export function maxCompanionsOf(rules: Pick<HajjRegistrationRules, 'maxPersons'>): number {
+  return Math.max(rules.maxPersons - 1, 0);
 }
 
-/** "Fatima" or "reiziger 2" when no first name is filled in yet. */
-export function personLabel(person: { first_name?: string | null }, index: number): string {
-  const name = person.first_name?.trim();
-  return name ? name : `reiziger ${index + 1}`;
-}
-
-function adultContactIssues(person: PersonFields, prefix: string): HajjFieldIssue[] {
-  if (person.person_type !== 'adult') {
+function companionIssues(count: number, rules: HajjRegistrationRules): HajjFieldIssue[] {
+  const maximum = maxCompanionsOf(rules);
+  if (count <= maximum) {
     return [];
   }
-  const issues: HajjFieldIssue[] = [];
-  if (!isEmail(person.email)) {
-    issues.push({ path: `${prefix}.email`, message: HAJJ_EMAIL_MESSAGE });
-  }
-  if (!person.phone || !PHONE_PATTERN.test(person.phone.trim())) {
-    issues.push({ path: `${prefix}.phone`, message: HAJJ_PHONE_MESSAGE });
-  }
-  if (!isEmail(person.nusuk_account_email)) {
-    issues.push({
-      path: `${prefix}.nusuk_account_email`,
-      message: 'Vul het e-mailadres van het Nusuk-account in.',
-    });
-  }
-  return issues;
+  const message =
+    maximum === 0
+      ? 'Voor dit seizoen meldt u alleen uzelf aan.'
+      : `U kunt met maximaal ${maximum} medereizigers aanmelden.`;
+  return [{ path: 'companion_count', message }];
 }
 
 function documentIssue(input: {
   requirement: HajjDocumentRequirement;
   path: string | null | undefined;
-  fieldPath: string;
+  field: 'passport_path' | 'photo_path';
   missingMessage: string;
-}): HajjFieldIssue | null {
+}): HajjFieldIssue[] {
   if (input.requirement === 'required' && !input.path) {
-    return { path: input.fieldPath, message: input.missingMessage };
+    return [{ path: input.field, message: input.missingMessage }];
   }
   if (input.requirement === 'hidden' && input.path) {
-    return { path: input.fieldPath, message: 'Dit document wordt niet gevraagd.' };
+    return [{ path: input.field, message: 'Dit document wordt niet gevraagd.' }];
   }
-  return null;
+  return [];
 }
 
-function documentIssues(
-  person: PersonFields,
-  index: number,
-  rules: HajjRegistrationRules,
-): HajjFieldIssue[] {
-  const label = personLabel(person, index);
-  const issues = [
-    documentIssue({
-      requirement: rules.passportCopyRequirement,
-      path: person.passport_path,
-      fieldPath: `persons.${index}.passport_path`,
-      missingMessage: `Voeg de foto van het paspoort van ${label} toe.`,
-    }),
-    documentIssue({
-      requirement: rules.photoRequirement,
-      path: person.photo_path,
-      fieldPath: `persons.${index}.photo_path`,
-      missingMessage: `Voeg de pasfoto van ${label} toe.`,
-    }),
-  ];
-  return issues.filter((issue): issue is HajjFieldIssue => issue !== null);
-}
-
-/** The rules of one person: adult contact details and the documents the season asks for. */
-export function personRuleIssues(
-  person: PersonFields,
-  index: number,
-  rules: HajjRegistrationRules,
-): HajjFieldIssue[] {
-  return [
-    ...adultContactIssues(person, `persons.${index}`),
-    ...documentIssues(person, index, rules),
-  ];
-}
-
-function compositionIssues(
-  persons: HajjRegistrationInput['persons'],
-  rules: HajjRegistrationRules,
-): HajjFieldIssue[] {
-  const issues: HajjFieldIssue[] = [];
-  if (persons.length > rules.maxPersons) {
-    issues.push({
-      path: 'persons',
-      message: `U kunt met maximaal ${rules.maxPersons} personen aanmelden.`,
-    });
-  }
-  if (!persons.some((person) => person.person_type === 'adult')) {
-    issues.push({ path: 'persons', message: 'Meld minimaal één volwassene aan.' });
-  }
-  const mainApplicants = persons.filter((person) => person.is_main_applicant);
-  if (mainApplicants.length !== 1 || mainApplicants[0].person_type !== 'adult') {
-    issues.push({ path: 'persons', message: 'De hoofdaanmelder moet een volwassene zijn.' });
-  }
-  const keys = new Set(persons.map((person) => person.person_key));
-  if (keys.size !== persons.length) {
-    issues.push({ path: 'persons', message: 'De reizigers zijn niet goed doorgegeven.' });
-  }
-  return issues;
-}
-
-function duplicateIssues(
-  persons: HajjRegistrationInput['persons'],
-  pick: (person: HajjPersonInput) => string | null | undefined,
-  field: { name: string; message: string },
-): HajjFieldIssue[] {
-  const seen = new Set<string>();
-  const issues: HajjFieldIssue[] = [];
-  persons.forEach((person, index) => {
-    const value = pick(person)?.trim().toLowerCase();
-    if (!value) {
-      return;
-    }
-    if (seen.has(value)) {
-      issues.push({ path: `persons.${index}.${field.name}`, message: field.message });
-    }
-    seen.add(value);
-  });
-  return issues;
-}
-
-/** Every season- and family-level rule of a complete registration. */
+/** Every season rule of a registration. */
 export function registrationRuleIssues(
-  input: HajjRegistrationInput,
+  input: HajjRuleFields,
   rules: HajjRegistrationRules,
 ): HajjFieldIssue[] {
   return [
-    ...compositionIssues(input.persons, rules),
-    ...input.persons.flatMap((person, index) => personRuleIssues(person, index, rules)),
-    ...duplicateIssues(input.persons, (person) => person.passport_number, {
-      name: 'passport_number',
-      message: 'Dit paspoortnummer is al ingevuld bij een andere reiziger.',
+    ...companionIssues(input.companion_count, rules),
+    ...documentIssue({
+      requirement: rules.photoRequirement,
+      path: input.photo_path,
+      field: 'photo_path',
+      missingMessage: 'Voeg uw pasfoto toe.',
     }),
-    ...duplicateIssues(input.persons, (person) => person.nusuk_account_email, {
-      name: 'nusuk_account_email',
-      message: 'Iedere volwassene heeft een eigen Nusuk-account met een eigen e-mailadres nodig.',
+    ...documentIssue({
+      requirement: rules.passportCopyRequirement,
+      path: input.passport_path,
+      field: 'passport_path',
+      missingMessage: 'Voeg de foto van uw paspoort toe.',
     }),
   ];
 }
@@ -200,7 +95,7 @@ export function toFieldErrors(issues: readonly HajjFieldIssue[]): Record<string,
 export type HajjRegistrationParseResult =
   { success: true; data: HajjRegistrationInput } | { success: false; issues: HajjFieldIssue[] };
 
-/** The whole payload: field shapes first, then the season and family rules. */
+/** The whole payload: field shapes first, then the season rules. */
 export function parseHajjRegistration(
   body: unknown,
   rules: HajjRegistrationRules,

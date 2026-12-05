@@ -1,3 +1,5 @@
+import { HAJJ_MAIN_BOOKER_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
+
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
 // Card #683: where the documents of a registration draft live in the pilgrim-documents bucket:
@@ -20,13 +22,18 @@ export function hajjDraftDocumentPath(input: {
   return `${hajjDraftFolder(input.draftId)}/${input.personKey}/${fileName}`;
 }
 
-/** True only for a path this flow itself hands out, of the right kind, inside the given draft. */
+/**
+ * True only for a path this flow itself hands out: of the right kind, in the main booker's folder of
+ * the given draft (the public flow takes no documents of anyone else).
+ */
 export function isOwnDraftDocumentPath(
   path: string,
   draftId: string,
   kind: NusukPhotoKind,
 ): boolean {
-  const pattern = new RegExp(`^\\d{1,2}/${FILE_STEM[kind]}_\\d{1,16}\\.${FILE_EXTENSION[kind]}$`);
+  const pattern = new RegExp(
+    `^${HAJJ_MAIN_BOOKER_PERSON_KEY}/${FILE_STEM[kind]}_\\d{1,16}\\.${FILE_EXTENSION[kind]}$`,
+  );
   const prefix = `${hajjDraftFolder(draftId)}/`;
   return path.startsWith(prefix) && pattern.test(path.slice(prefix.length));
 }

@@ -17,7 +17,7 @@ interface RouteContext {
   params: Promise<{ org: string; season: string }>;
 }
 
-// Card #683: a registration draft (the place the wizard's photos go). The body is `{}`.
+// Card #683: a registration draft (the place the registration form's photos go). The body is `{}`.
 export async function POST(req: NextRequest, { params }: RouteContext) {
   try {
     const rateLimited = await refuseWhenHajjRateLimited(req, 'hajj-drafts', DRAFTS_PER_WINDOW);
