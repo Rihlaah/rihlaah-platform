@@ -33,12 +33,18 @@ function decodeImage(objectUrl: string): Promise<HTMLImageElement> {
   });
 }
 
-async function openImage(file: File): Promise<LoadedPassportPhotoSource> {
+/** Dutch refusal for a source photo of this size, or null when it is big enough. */
+export type SourceSizeValidator = (width: number, height: number) => string | null;
+
+async function openImage(
+  file: File,
+  validateSize: SourceSizeValidator,
+): Promise<LoadedPassportPhotoSource> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const image = await decodeImage(objectUrl);
     const dimensions = { width: image.naturalWidth, height: image.naturalHeight };
-    const sizeError = validateSourceDimensions(dimensions.width, dimensions.height);
+    const sizeError = validateSize(dimensions.width, dimensions.height);
     if (sizeError) {
       URL.revokeObjectURL(objectUrl);
       return { source: null, error: sizeError };
@@ -50,8 +56,11 @@ async function openImage(file: File): Promise<LoadedPassportPhotoSource> {
   }
 }
 
-/** The decoded photo, or a Dutch message why it cannot be used. */
-export async function loadPassportPhotoSource(picked: File): Promise<LoadedPassportPhotoSource> {
+/** The decoded photo, or a Dutch message why it cannot be used, judged by the given size rule. */
+export async function loadPhotoSource(
+  picked: File,
+  validateSize: SourceSizeValidator,
+): Promise<LoadedPassportPhotoSource> {
   if (picked.size > PASSPORT_PHOTO_MAX_SOURCE_BYTES) {
     return { source: null, error: PASSPORT_PHOTO_SOURCE_TOO_LARGE_MESSAGE };
   }
@@ -62,5 +71,10 @@ export async function loadPassportPhotoSource(picked: File): Promise<LoadedPassp
   if (!isSupportedSourceType(prepared.file.type)) {
     return { source: null, error: PASSPORT_PHOTO_UNSUPPORTED_MESSAGE };
   }
-  return openImage(prepared.file);
+  return openImage(prepared.file, validateSize);
+}
+
+/** The decoded photo, or a Dutch message why it cannot be used. */
+export function loadPassportPhotoSource(picked: File): Promise<LoadedPassportPhotoSource> {
+  return loadPhotoSource(picked, validateSourceDimensions);
 }
