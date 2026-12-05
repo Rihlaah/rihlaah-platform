@@ -83,7 +83,7 @@ function personRows(person: HajjPersonForm, index: number, config: HajjWizardCon
     isAdult ? ['Nusuk-account', nusukEmail] : null,
     [
       'Paspoort',
-      `${person.passport_number.toUpperCase()} · geldig tot ${formatDutchDate(person.passport_expiry_date)}`,
+      `${person.passport_number.replace(/\s/g, '').toUpperCase()} · geldig tot ${formatDutchDate(person.passport_expiry_date)}`,
     ],
   ];
   const documents: Array<[string, string | null]> = [
