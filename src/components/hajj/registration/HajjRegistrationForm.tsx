@@ -83,7 +83,6 @@ function PersonalFields({ controller }: { controller: HajjRegistrationController
           type="email"
           autoComplete="email"
           inputMode="email"
-          hint="Hier sturen wij de bevestiging naartoe."
         />
         <TextField
           {...bind('phone')}
