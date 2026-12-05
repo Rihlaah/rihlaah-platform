@@ -71,7 +71,7 @@ export const DEFAULT_SEASON_CONTENT: HajjSeasonContent = {
     {
       question: 'Kan ik met mijn gezin of reisgezelschap meedoen?',
       answer:
-        'Ja. U geeft alle personen in één aanmelding door. Elke reiziger krijgt later een eigen Nusuk-account.',
+        'Ja. Bij uw aanmelding geeft u op met hoeveel personen u meereist; hun gegevens vragen wij later. Elke reiziger krijgt een eigen Nusuk-account.',
     },
     {
       question: 'Wanneer weet ik wat het kost?',

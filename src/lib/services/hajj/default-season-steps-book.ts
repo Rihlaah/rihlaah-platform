@@ -104,11 +104,11 @@ export const BOOK_STEPS: StepTemplate[] = [
     durationLabel: '5 min',
     nusukLabel: null,
     intro:
-      'Controleer uw reisschema op Nusuk en geef de bevestiging aan ons door. Dan kunnen wij de rest voor u regelen.',
+      'Controleer uw reisschema op Nusuk en bewaar de bevestiging. Die geeft u later aan ons door, dan kunnen wij de rest voor u regelen.',
     how: [
       'Bekijk uw boeking op Nusuk en controleer namen en data.',
-      'Download de boekingsbevestiging.',
-      'Stuur de bevestiging naar {orgName}, bij voorkeur via WhatsApp of e-mail.',
+      'Download de boekingsbevestiging en bewaar die goed.',
+      '{orgName} vraagt u later per e-mail om de overige gegevens en de bevestiging van Nusuk aan te vullen.',
     ],
     needs: [{ term: 'Bevestiging', text: 'De gedownloade boekingsbevestiging van Nusuk.' }],
     nusukRequirements: [],
