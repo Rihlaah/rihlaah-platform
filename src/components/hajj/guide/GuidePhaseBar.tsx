@@ -7,7 +7,8 @@ interface GuidePhaseBarProps {
   stepCount: number;
 }
 
-// Three segments, each filled by the DONE steps of its phase, and "Stap n van N".
+// One soft bar with three labelled segments, each filled by the DONE steps of its phase, and
+// "Stap n van N" at the right (under the bar on phones).
 export default function GuidePhaseBar({
   phases,
   phaseLabels,
@@ -15,15 +16,22 @@ export default function GuidePhaseBar({
   stepCount,
 }: GuidePhaseBarProps) {
   return (
-    <div className="flex flex-col gap-2" role="group" aria-label="Voortgang">
-      <p className="text-sm font-medium text-[var(--hajj-ink)]" aria-live="polite">
-        Stap {stepNumber} van {stepCount}
-      </p>
-      <div className="grid grid-cols-3 gap-2">
+    <div
+      className="flex flex-col gap-3 rounded-[20px] bg-white/70 px-5 py-4 md:flex-row md:items-end md:gap-6"
+      role="group"
+      aria-label="Voortgang"
+    >
+      <div className="grid flex-1 grid-cols-3 gap-4">
         {phases.map((phase, index) => (
           <PhaseSegment key={phase.phase} phase={phase} label={phaseLabels[index]} />
         ))}
       </div>
+      <p
+        className="text-center text-sm font-medium text-[var(--hajj-accent-dark)] md:pb-px md:text-right md:whitespace-nowrap"
+        aria-live="polite"
+      >
+        Stap {stepNumber} van {stepCount}
+      </p>
     </div>
   );
 }
@@ -31,14 +39,14 @@ export default function GuidePhaseBar({
 function PhaseSegment({ phase, label }: { phase: PhaseProgress; label: string | undefined }) {
   const percentage = phase.total === 0 ? 0 : Math.round((phase.done / phase.total) * 100);
   return (
-    <div>
-      <div className="h-2 overflow-hidden rounded-full bg-[var(--hajj-surface-deep)]">
+    <div className="min-w-0">
+      <p className="mb-1.5 truncate text-xs text-[var(--hajj-ink)] md:text-sm">{label}</p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--hajj-surface-deep)]">
         <div
-          className="h-full rounded-full bg-[var(--hajj-ink)] transition-[width] duration-300 motion-reduce:transition-none"
+          className="h-full rounded-full bg-[var(--hajj-accent)] transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${percentage}%` }}
         />
       </div>
-      <p className="mt-1 hidden truncate text-xs text-[var(--hajj-muted)] md:block">{label}</p>
     </div>
   );
 }

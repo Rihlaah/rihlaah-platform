@@ -238,7 +238,7 @@ interface GuideColumnsProps {
 // lives in the drawer).
 function GuideColumns({ stepList, cardRef, anchorId, children }: GuideColumnsProps) {
   return (
-    <div className="mt-5 grid gap-6 md:grid-cols-[300px_1fr] md:items-start lg:grid-cols-[340px_1fr]">
+    <div className="mt-6 grid gap-6 md:grid-cols-[300px_1fr] md:items-start lg:grid-cols-[340px_1fr]">
       <div className="hidden max-h-[calc(100vh-9rem)] overflow-y-auto md:sticky md:top-32 md:block">
         {stepList}
       </div>
@@ -276,20 +276,24 @@ interface GuideTopProps {
   onOpenDrawer: () => void;
 }
 
-// Title, "Waar bent u nu?" and the sticky progress bar.
+// Title, "Waar bent u nu?", the progress bar and, on phones, the row that opens the step list.
 function GuideTop({ props, progress, currentStep, onChoose, onOpenDrawer }: GuideTopProps) {
   return (
     <>
       <GuideIntro title={props.title} intro={props.intro} />
-      <div className="mb-5">
-        <GuideWherePicker currentKey={currentStep.key} onChoose={onChoose} />
+      <div className="mb-6">
+        <GuideWherePicker steps={props.steps} currentKey={currentStep.key} onChoose={onChoose} />
       </div>
-      <StickyProgress
-        steps={props.steps}
+      <GuidePhaseBar
+        phases={phaseProgressOf(props.steps, progress)}
         phaseLabels={props.phaseLabels}
-        progress={progress}
+        stepNumber={currentStep.number}
+        stepCount={props.steps.length}
+      />
+      <StepListToggle
         currentStep={currentStep}
-        onOpenDrawer={onOpenDrawer}
+        stepCount={props.steps.length}
+        onOpen={onOpenDrawer}
       />
     </>
   );
@@ -297,7 +301,7 @@ function GuideTop({ props, progress, currentStep, onChoose, onOpenDrawer }: Guid
 
 function GuideIntro({ title, intro }: { title: string; intro: string }) {
   return (
-    <div className="mb-5 max-w-[760px]">
+    <div className="mb-6 max-w-[760px]">
       <h2 id="guide-title" className={SECTION_TITLE}>
         {title}
       </h2>
@@ -306,41 +310,26 @@ function GuideIntro({ title, intro }: { title: string; intro: string }) {
   );
 }
 
-interface StickyProgressProps {
-  steps: HajjStep[];
-  phaseLabels: string[];
-  progress: GuideProgress;
+interface StepListToggleProps {
   currentStep: HajjStep;
-  onOpenDrawer: () => void;
+  stepCount: number;
+  onOpen: () => void;
 }
 
-// Sticky: the phase bar with "Stap n van N", and on mobile a compact bar with
-// the open step's title that opens the "Alle stappen" drawer.
-function StickyProgress({
-  steps,
-  phaseLabels,
-  progress,
-  currentStep,
-  onOpenDrawer,
-}: StickyProgressProps) {
+// Phones: "Stap 4 van 11 · title" opens the step list (the drawer).
+function StepListToggle({ currentStep, stepCount, onOpen }: StepListToggleProps) {
   return (
-    <div className="sticky top-0 z-30 -mx-5 border-b border-[var(--hajj-line)] bg-[var(--hajj-page)]/95 px-5 py-3 backdrop-blur md:mx-0 md:rounded-2xl md:border md:px-5">
-      <GuidePhaseBar
-        phases={phaseProgressOf(steps, progress)}
-        phaseLabels={phaseLabels}
-        stepNumber={currentStep.number}
-        stepCount={steps.length}
-      />
-      <button
-        type="button"
-        onClick={onOpenDrawer}
-        className={`${FOCUS_RING} mt-2 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-[var(--hajj-surface)] px-4 text-left text-sm font-bold text-[var(--hajj-ink)] md:hidden`}
-      >
-        <span className="truncate">
-          Alle stappen · {currentStep.number}. {currentStep.title}
-        </span>
-        <span aria-hidden="true">▾</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-[12px] bg-white px-4 text-left text-[15px] font-bold text-[var(--hajj-ink)] shadow-[0_0_40px_4px_rgba(0,0,0,0.05)] md:hidden`}
+    >
+      <span className="truncate">
+        Stap {currentStep.number} van {stepCount} · {currentStep.title}
+      </span>
+      <span aria-hidden="true" className="text-[var(--hajj-accent-dark)]">
+        ▾
+      </span>
+    </button>
   );
 }

@@ -15,8 +15,8 @@ interface GuideStepListProps {
   onSelect: (stepKey: string) => void;
 }
 
-// Steps grouped by phase: a numbered circle, a green check when done, a dark
-// pill for the open step. Every item is a button; arrow keys move between them.
+// Steps grouped by phase as a vertical timeline: numbered circles joined by a thin line (accent
+// when done or open, pale when later), the open step in a white card with an accent border. Every item is a button; arrow keys move between them.
 export default function GuideStepList({
   steps,
   phaseLabels,
@@ -45,10 +45,10 @@ export default function GuideStepList({
       <div ref={listRef} onKeyDown={moveFocus} className="flex flex-col gap-5">
         {phases.map((phase, index) => (
           <section key={phase} aria-label={phaseLabels[index]}>
-            <h3 className="mb-2 px-1 text-xs font-bold tracking-wide text-[var(--hajj-accent-dark)] uppercase">
-              {index + 1}. {phaseLabels[index]}
+            <h3 className="mb-2 px-2 text-[15px] font-bold text-[var(--hajj-accent-dark)] [[data-hajj-skin=celebrity]_&]:font-medium">
+              {phaseLabels[index]}
             </h3>
-            <ol className="flex flex-col gap-1">
+            <ol className="relative flex flex-col gap-1 before:absolute before:top-5 before:bottom-5 before:left-[23px] before:w-px before:bg-[var(--hajj-surface-deep)]">
               {steps
                 .filter((step) => step.phase === phase)
                 .map((step) => (
@@ -77,15 +77,15 @@ interface StepListItemProps {
 
 function StepListItem({ step, isCurrent, isDone, onSelect }: StepListItemProps) {
   const rowClass = isCurrent
-    ? 'bg-[var(--hajj-ink)] text-white'
-    : 'text-[var(--hajj-ink)] hover:bg-[var(--hajj-surface-deep)]';
+    ? 'border-[var(--hajj-accent)] bg-white shadow-[0_0_30px_2px_rgba(0,0,0,0.06)]'
+    : 'border-transparent hover:bg-white/70';
   return (
-    <li>
+    <li className="relative">
       <button
         type="button"
         onClick={() => onSelect(step.key)}
         aria-current={isCurrent ? 'step' : undefined}
-        className={`${FOCUS_RING} flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] leading-snug font-medium ${rowClass}`}
+        className={`${FOCUS_RING} flex min-h-11 w-full items-center gap-3 rounded-[12px] border px-2 py-2 text-left text-[15px] leading-snug text-[var(--hajj-ink)] ${rowClass}`}
       >
         <StepBadge number={step.number} isDone={isDone} isCurrent={isCurrent} />
         <span>
@@ -110,7 +110,7 @@ function StepBadge({
   return (
     <span
       aria-hidden="true"
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${color}`}
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-medium ${color}`}
     >
       {isDone ? '✓' : number}
     </span>
@@ -118,10 +118,7 @@ function StepBadge({
 }
 
 function badgeColor(isDone: boolean, isCurrent: boolean): string {
-  if (isDone) {
-    return 'bg-emerald-600 text-white';
-  }
-  return isCurrent
-    ? 'bg-white text-[var(--hajj-ink)]'
+  return isDone || isCurrent
+    ? 'bg-[var(--hajj-accent)] text-[var(--hajj-accent-text)]'
     : 'bg-[var(--hajj-surface-deep)] text-[var(--hajj-ink)]';
 }
