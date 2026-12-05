@@ -2,7 +2,11 @@ import {
   type HajjRouteParams,
   requirePublicHajjSeason,
 } from '@/lib/services/hajj/require-public-season';
-import { HERO_TITLE, PAGE_CONTAINER } from '@/lib/utils/hajj-landing-styles';
+import {
+  AFTER_REGISTRATION_ANCHOR,
+  HERO_TITLE,
+  PAGE_CONTAINER,
+} from '@/lib/utils/hajj-landing-styles';
 import HajjPhotoToolSuite from '@/components/hajj/photo-tool/HajjPhotoToolSuite';
 
 import type { Metadata } from 'next';
@@ -13,8 +17,6 @@ interface HajjPhotosPageProps {
 
 export const metadata: Metadata = { title: 'Foto’s klaarmaken voor Nusuk' };
 
-const BACK_TO_STEP_HASH = '#stap-2-documenten-klaarzetten';
-
 // The photo tool on its own page (also reachable from guide step 2). The tool
 // prints the privacy line itself, so this page does not repeat it.
 export default async function HajjPhotosPage({ params }: HajjPhotosPageProps) {
@@ -22,7 +24,7 @@ export default async function HajjPhotosPage({ params }: HajjPhotosPageProps) {
   return (
     <main className={`${PAGE_CONTAINER} max-w-[900px] py-10 md:py-14`}>
       <a
-        href={`${view.basePath}${BACK_TO_STEP_HASH}`}
+        href={`${view.basePath}${AFTER_REGISTRATION_ANCHOR}`}
         className="text-sm font-medium text-[var(--hajj-ink)] underline"
       >
         ← Terug naar stap 2 van de inschrijving

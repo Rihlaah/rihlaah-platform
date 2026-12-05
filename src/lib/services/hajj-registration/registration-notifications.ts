@@ -7,20 +7,19 @@ import {
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { formatDutchDateRange } from '@/lib/services/hajj/hajj-season-dates';
-import { HAJJ_PERSON_TYPE_LABELS } from '@/lib/services/hajj-registration-form/person-labels';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { AFTER_REGISTRATION_ANCHOR } from '@/lib/utils/hajj-landing-styles';
 
+import { companionsLabel } from './companion-label';
 import { type HajjMailLinks, hajjRegistrationDashboardPath } from './public-links';
 
-import type { HajjRegistrationWarning } from './registration-warnings';
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { HajjOrganizationRow, HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
 import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
 
 // Card #683 "On submit": the customer's confirmation, the organiser's alert and the organiser's
-// e-mail (D9). Each one is independent and none of them can fail the stored registration.
-
-export const HAJJ_NEXT_STEP_HASH = '#stap-3-nusuk-account';
+// e-mail (D9). Each one is independent and none of them can fail the stored registration. None of
+// them carries the passport number or a document.
 
 export interface HajjRegistrationNotice {
   organization: HajjOrganizationRow;
@@ -28,23 +27,22 @@ export interface HajjRegistrationNotice {
   registrationId: string;
   registrationNumber: string;
   registration: HajjRegistrationInput;
-  warnings: HajjRegistrationWarning[];
   links: HajjMailLinks;
 }
 
 function contactNameOf(notice: HajjRegistrationNotice): string {
-  const { contact } = notice.registration;
-  return `${contact.first_name} ${contact.last_name}`.trim();
+  const { registration } = notice;
+  return `${registration.first_name} ${registration.last_name}`.trim();
 }
 
-function personsLabel(count: number): string {
-  return count === 1 ? '1 persoon' : `${count} personen`;
+function companionsOf(notice: HajjRegistrationNotice): string {
+  return companionsLabel(notice.registration.companion_count);
 }
 
 function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBranding) {
   const { season, registration } = notice;
   return sendHajjRegistrationConfirmation({
-    to: registration.contact.email,
+    to: registration.email,
     organizationId: notice.organization.id,
     props: {
       branding,
@@ -53,13 +51,8 @@ function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBrandin
       seasonLabel: season.label,
       hijriYear: season.hijri_year,
       datesLabel: formatDutchDateRange(season.expected_start_date, season.expected_end_date),
-      persons: registration.persons.map((person) => ({
-        name: `${person.first_name} ${person.last_name}`,
-        typeLabel: HAJJ_PERSON_TYPE_LABELS[person.person_type],
-      })),
-      warnings: notice.warnings.map((warning) => warning.message),
-      nextStepUrl: `${notice.links.seasonUrl}${HAJJ_NEXT_STEP_HASH}`,
-      photoToolUrl: `${notice.links.seasonUrl}/fotos`,
+      companionsLabel: companionsOf(notice),
+      nextStepUrl: `${notice.links.seasonUrl}${AFTER_REGISTRATION_ANCHOR}`,
     },
   });
 }
@@ -77,20 +70,33 @@ async function sendOrganizationMail(notice: HajjRegistrationNotice, branding: Em
       registrationNumber: notice.registrationNumber,
       seasonLabel: notice.season.label,
       contactName: contactNameOf(notice),
-      personCount: notice.registration.persons.length,
+      contactEmail: notice.registration.email,
+      contactPhone: notice.registration.phone,
+      companionsLabel: companionsOf(notice),
       dashboardUrl: notice.links.dashboardUrl,
     },
   });
 }
 
+function alertMessageOf(notice: HajjRegistrationNotice): string {
+  const { registration } = notice;
+  return [
+    notice.registrationNumber,
+    notice.season.label,
+    contactNameOf(notice),
+    registration.email,
+    registration.phone,
+    companionsOf(notice),
+  ].join(' · ');
+}
+
 function raiseNewRegistrationAlert(notice: HajjRegistrationNotice) {
-  const count = notice.registration.persons.length;
   return raiseOrgAlert(getSupabaseAdmin(), {
     organizationId: notice.organization.id,
     category: 'operational',
     urgency: 'info',
     title: 'Nieuwe hadj-registratie',
-    message: `${notice.registrationNumber} · ${notice.season.label} · ${contactNameOf(notice)} · ${personsLabel(count)}`,
+    message: alertMessageOf(notice),
     actionLink: hajjRegistrationDashboardPath(notice.registrationId),
   });
 }

@@ -4,27 +4,25 @@ import { Section, Text } from '@react-email/components';
 
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
-// Card #683 (D9): to organizations.email for every new Hajj registration. Deliberately without
-// passport data, dates of birth, addresses or attachments: the details stay behind the login.
+// Card #683 (D9): to organizations.email for every new Hajj registration. Deliberately without the
+// passport number or attachments: the documents stay behind the login.
 
 export interface HajjRegistrationNotificationEmailProps {
   branding: EmailBranding;
   registrationNumber: string;
   seasonLabel: string;
   contactName: string;
-  personCount: number;
+  contactEmail: string;
+  contactPhone: string;
+  companionsLabel: string;
   dashboardUrl: string;
-}
-
-function personsLabel(count: number): string {
-  return count === 1 ? '1 persoon' : `${count} personen`;
 }
 
 export const HajjRegistrationNotificationEmail = (
   props: HajjRegistrationNotificationEmailProps,
 ) => (
   <EmailLayout
-    previewText={`Nieuwe hadj-registratie ${props.registrationNumber} (${personsLabel(props.personCount)})`}
+    previewText={`Nieuwe hadj-registratie ${props.registrationNumber} (${props.contactName})`}
     headerTitle="Nieuwe hadj-registratie"
     branding={props.branding}
     cta={{ text: 'Bekijk de registratie', link: props.dashboardUrl }}
@@ -35,10 +33,16 @@ export const HajjRegistrationNotificationEmail = (
     <Section style={styles.box}>
       <Text style={styles.label}>Aanmeldnummer</Text>
       <Text style={styles.value}>{props.registrationNumber}</Text>
-      <Text style={styles.label}>Contactpersoon</Text>
+      <Text style={styles.label}>Seizoen</Text>
+      <Text style={styles.value}>{props.seasonLabel}</Text>
+      <Text style={styles.label}>Hoofdboeker</Text>
       <Text style={styles.value}>{props.contactName}</Text>
-      <Text style={styles.label}>Aantal personen</Text>
-      <Text style={styles.value}>{personsLabel(props.personCount)}</Text>
+      <Text style={styles.label}>E-mailadres</Text>
+      <Text style={styles.value}>{props.contactEmail}</Text>
+      <Text style={styles.label}>Telefoonnummer</Text>
+      <Text style={styles.value}>{props.contactPhone}</Text>
+      <Text style={styles.label}>Medereizigers</Text>
+      <Text style={styles.value}>{props.companionsLabel}</Text>
     </Section>
     <Text style={styles.paragraph}>
       Log in op Rihlaah om de gegevens en documenten te bekijken.

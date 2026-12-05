@@ -52,3 +52,5 @@ export const HERO_ACTIONS_ID = 'hajj-hero-actions';
 
 // Anchor of guide step 1 ("aanmelden"): the hash that opens it.
 export const REGISTER_ANCHOR = '#stap-1-aanmelden';
+// Anchor of guide step 2, where a booker continues after registering (the mail links here).
+export const AFTER_REGISTRATION_ANCHOR = '#stap-2-documenten-klaarzetten';
