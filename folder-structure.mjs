@@ -128,6 +128,8 @@ export const folderStructureConfig = createFolderStructure({
             { name: 'use{PascalCase}.ts' },
             // React Query hooks: one file per entity (queries + mutations)
             { name: 'queries', children: [{ name: 'use{PascalCase}.ts' }] },
+            // Hajj photo tool hooks (card #683)
+            { name: 'hajj-photo', children: [{ name: 'use{PascalCase}.ts' }] },
           ],
         },
 

@@ -10,6 +10,7 @@ import {
   bookingServerActionOrigins,
   buildBookingUrl,
   customBookingDomainOrg,
+  hajjPublicBasePath,
   isBookingHost,
   isSharedBookingHost,
 } from '@/lib/utils/booking-domain-utils';
@@ -609,5 +610,140 @@ describe('custom booking domains', () => {
         }),
       ).toBe('/booking/return');
     });
+  });
+});
+
+describe('Hajj pages (card #683)', () => {
+  beforeEach(() => withCustomDomains('celebrityhajj.nl=ch-org'));
+  afterEach(() => withCustomDomains(undefined));
+
+  it('serves /hadj/** as it is on a shared booking host', () => {
+    expect(bookingHostAction('/hadj/ch-org/2027', 'book.rihlaah.com')).toEqual({ kind: 'serve' });
+    expect(bookingHostAction('/hadj/ch-org/2027/fotos', 'staging.book.rihlaah.com')).toEqual({
+      kind: 'serve',
+    });
+  });
+
+  it('rewrites /hadj/<season>/** to /hadj/<org>/<season>/** on a custom domain', () => {
+    expect(bookingHostAction('/hadj/2027', 'celebrityhajj.nl')).toEqual({
+      kind: 'rewrite',
+      path: '/hadj/ch-org/2027',
+    });
+    expect(bookingHostAction('/hadj/2027/fotos', 'celebrityhajj.nl')).toEqual({
+      kind: 'rewrite',
+      path: '/hadj/ch-org/2027/fotos',
+    });
+    expect(bookingHostAction('/hadj/2027/', 'celebrityhajj.nl')).toEqual({
+      kind: 'rewrite',
+      path: '/hadj/ch-org/2027/',
+    });
+  });
+
+  it('redirects the long form with the domain own org slug onto the short one', () => {
+    expect(bookingHostAction('/hadj/ch-org/2027/fotos', 'celebrityhajj.nl')).toEqual({
+      kind: 'redirect',
+      path: '/hadj/2027/fotos',
+    });
+  });
+
+  it('answers a bare /hadj on a custom domain with nothing', () => {
+    expect(bookingHostAction('/hadj', 'celebrityhajj.nl')).toEqual({ kind: 'not-found' });
+  });
+
+  it('leaves the booking behaviour of a custom domain unchanged', () => {
+    expect(bookingHostAction('/some-trip', 'celebrityhajj.nl')).toEqual({
+      kind: 'rewrite',
+      path: '/book/ch-org/some-trip',
+    });
+  });
+});
+
+describe('Hajj trip-style season slugs (card #683)', () => {
+  const SLUGS = ['hadj-mei-2027', 'hajj-premium-april-2028'];
+
+  beforeEach(() => withCustomDomains('celebrityhajj.nl=ch-org'));
+  afterEach(() => withCustomDomains(undefined));
+
+  it.each(SLUGS)('serves /hadj/<org>/%s as it is on shared booking hosts', (slug) => {
+    for (const host of ['book.rihlaah.com', 'staging.book.rihlaah.com']) {
+      expect(bookingHostAction(`/hadj/ch-org/${slug}`, host)).toEqual({ kind: 'serve' });
+      expect(bookingHostAction(`/hadj/ch-org/${slug}/fotos`, host)).toEqual({ kind: 'serve' });
+    }
+  });
+
+  it.each(SLUGS)('rewrites /hadj/%s onto the org on a custom domain, with sub-paths', (slug) => {
+    expect(bookingHostAction(`/hadj/${slug}`, 'celebrityhajj.nl')).toEqual({
+      kind: 'rewrite',
+      path: `/hadj/ch-org/${slug}`,
+    });
+    expect(bookingHostAction(`/hadj/${slug}/fotos`, 'celebrityhajj.nl')).toEqual({
+      kind: 'rewrite',
+      path: `/hadj/ch-org/${slug}/fotos`,
+    });
+  });
+
+  it.each(SLUGS)('redirects the long form of %s on a custom domain onto the short one', (slug) => {
+    expect(bookingHostAction(`/hadj/ch-org/${slug}/fotos`, 'celebrityhajj.nl')).toEqual({
+      kind: 'redirect',
+      path: `/hadj/${slug}/fotos`,
+    });
+  });
+
+  it.each(SLUGS)(
+    'builds the long base path of %s on a shared host and the short one on the own domain',
+    (slug) => {
+      const base = { orgSlug: 'ch-org', seasonSlug: slug };
+      expect(hajjPublicBasePath({ ...base, requestHosts: ['book.rihlaah.com'] })).toBe(
+        `/hadj/ch-org/${slug}`,
+      );
+      expect(hajjPublicBasePath({ ...base, requestHosts: ['celebrityhajj.nl'] })).toBe(
+        `/hadj/${slug}`,
+      );
+    },
+  );
+});
+
+describe('hajjPublicBasePath', () => {
+  beforeEach(() => withCustomDomains('celebrityhajj.nl=ch-org'));
+  afterEach(() => withCustomDomains(undefined));
+
+  it('is the long form on a shared host', () => {
+    expect(
+      hajjPublicBasePath({
+        orgSlug: 'ch-org',
+        seasonSlug: '2027',
+        requestHosts: ['book.rihlaah.com'],
+      }),
+    ).toBe('/hadj/ch-org/2027');
+  });
+
+  it('is the short form on the own custom domain', () => {
+    expect(
+      hajjPublicBasePath({
+        orgSlug: 'ch-org',
+        seasonSlug: '2027',
+        requestHosts: ['celebrityhajj.nl'],
+      }),
+    ).toBe('/hadj/2027');
+  });
+
+  it('is the short form behind a proxy that reports the public host', () => {
+    expect(
+      hajjPublicBasePath({
+        orgSlug: 'ch-org',
+        seasonSlug: '2027',
+        requestHosts: ['staging.book.rihlaah.com', 'celebrityhajj.nl'],
+      }),
+    ).toBe('/hadj/2027');
+  });
+
+  it('ignores a host that belongs to another organization or is unknown', () => {
+    expect(
+      hajjPublicBasePath({
+        orgSlug: 'other',
+        seasonSlug: '2027',
+        requestHosts: ['celebrityhajj.nl', null, 'evil.example'],
+      }),
+    ).toBe('/hadj/other/2027');
   });
 });
