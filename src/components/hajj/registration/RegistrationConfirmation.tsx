@@ -1,3 +1,4 @@
+import { PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
 interface RegistrationConfirmationProps {
@@ -11,10 +12,7 @@ export default function RegistrationConfirmation({
   organizationName,
 }: RegistrationConfirmationProps) {
   return (
-    <section
-      aria-labelledby="hajj-registered-title"
-      className="rounded-[10px] bg-[var(--hajj-surface-deep)] p-5 md:p-8"
-    >
+    <section aria-labelledby="hajj-registered-title" className={PANEL_CARD}>
       <h4
         id="hajj-registered-title"
         className={`text-[22px] leading-tight ${HEADING_WEIGHT} text-[var(--hajj-ink)] md:text-[26px]`}

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { clearDevicePhotos } from '@/lib/hajj-photo/device-photo-store';
 import { bindField } from '@/lib/services/hajj-registration-form/field-binding';
 import { hajjRegistrationStorageKey } from '@/lib/services/hajj-registration-form/registration-form-state';
-import { PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
+import { PANEL_CARD, PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { FIELD_WARNING, LINK_BUTTON } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 import { type HajjRegistrationController, useHajjRegistration } from '@/hooks/useHajjRegistration';
@@ -98,11 +98,12 @@ function ContactFields({ bind }: { bind: Bind }) {
   );
 }
 
-function PersonalFields({ controller }: { controller: HajjRegistrationController }) {
+// The fields in one white card, as the booking page's "Gegevens Hoofdboeker".
+function PersonalFields({ controller, config }: FormPartProps) {
   const bind: Bind = (field) => bindField(controller, field);
   const { form, errors, setField } = controller;
   return (
-    <>
+    <div className={`${PANEL_CARD} flex flex-col gap-6`}>
       <NameFields bind={bind} />
       <ChoiceField
         path="gender"
@@ -113,7 +114,28 @@ function PersonalFields({ controller }: { controller: HajjRegistrationController
         onChange={(value) => setField('gender', value === 'female' ? 'female' : 'male')}
       />
       <ContactFields bind={bind} />
-    </>
+      <CompanionField controller={controller} maximum={maxCompanionsOf(config)} />
+    </div>
+  );
+}
+
+function CompanionField({
+  controller,
+  maximum,
+}: {
+  controller: HajjRegistrationController;
+  maximum: number;
+}) {
+  if (maximum <= 0) {
+    return null;
+  }
+  return (
+    <CompanionStepper
+      value={controller.form.companion_count}
+      maximum={maximum}
+      error={controller.errors.companion_count}
+      onChange={controller.setCompanionCount}
+    />
   );
 }
 
@@ -177,7 +199,6 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
   if (!state.isRestored) {
     return <p role="status">Het formulier wordt geladen…</p>;
   }
-  const maximum = maxCompanionsOf(config);
   // The step title ("Aanmelden bij <org>") names the form; it comes right under the step intro.
   return (
     <form
@@ -187,22 +208,14 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
         event.preventDefault();
         void controller.submit(honeypot);
       }}
-      className="relative flex flex-col gap-6"
+      className="relative flex flex-col gap-8"
     >
       <FormIntro />
       <Notices
         messages={[state.photosExpired ? PHOTOS_EXPIRED_NOTICE : null, controller.uploads.notice]}
       />
       <ErrorSummary errors={controller.errors} attempt={controller.failedAttempts} />
-      <PersonalFields controller={controller} />
-      {maximum > 0 && (
-        <CompanionStepper
-          value={controller.form.companion_count}
-          maximum={maximum}
-          error={controller.errors.companion_count}
-          onChange={controller.setCompanionCount}
-        />
-      )}
+      <PersonalFields controller={controller} config={config} />
       <MainBookerDocuments controller={controller} config={config} />
       <Honeypot value={honeypot} onChange={setHoneypot} />
       <SendPart controller={controller} config={config} />
