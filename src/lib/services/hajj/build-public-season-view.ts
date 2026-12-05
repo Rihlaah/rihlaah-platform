@@ -27,26 +27,40 @@ export interface PublicSeasonViewInput {
   now?: Date;
 }
 
+const NO_SETTINGS: HajjOrganizationSettingsRow = {
+  checkout_template: null,
+  favicon_url: null,
+  branding_logo_url: null,
+  branding_header_background_color: null,
+  branding_background_color: null,
+  branding_button_color: null,
+  branding_text_color: null,
+  ga_measurement_id: null,
+  gtm_container_id: null,
+  meta_pixel_id: null,
+};
+
 function toPublicOrganization(
   organization: HajjOrganizationRow,
   settings: HajjOrganizationSettingsRow | null,
 ): PublicHajjOrganization {
+  const row = settings ?? NO_SETTINGS;
   return {
     name: organization.company_name ?? organization.slug,
     slug: organization.slug,
     email: organization.email,
     phone: organization.phone,
-    checkoutTemplate: settings?.checkout_template ?? null,
-    logoUrl: settings?.branding_logo_url ?? null,
-    headerBackgroundColor: settings?.branding_header_background_color ?? null,
-    backgroundColor: settings?.branding_background_color ?? null,
-    buttonColor: settings?.branding_button_color ?? null,
-    textColor: settings?.branding_text_color ?? null,
-    faviconUrl: settings?.favicon_url ?? null,
+    checkoutTemplate: row.checkout_template,
+    logoUrl: row.branding_logo_url,
+    headerBackgroundColor: row.branding_header_background_color,
+    backgroundColor: row.branding_background_color,
+    buttonColor: row.branding_button_color,
+    textColor: row.branding_text_color,
+    faviconUrl: row.favicon_url,
     analytics: {
-      gaMeasurementId: settings?.ga_measurement_id ?? null,
-      gtmContainerId: settings?.gtm_container_id ?? null,
-      metaPixelId: settings?.meta_pixel_id ?? null,
+      gaMeasurementId: row.ga_measurement_id,
+      gtmContainerId: row.gtm_container_id,
+      metaPixelId: row.meta_pixel_id,
     },
   };
 }
