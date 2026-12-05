@@ -38,7 +38,6 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       <skin.Header org={org} />
       <div className="flex-1">{children}</div>
       <skin.Footer org={org} />
-      <div aria-hidden="true" className="h-[calc(5rem+env(safe-area-inset-bottom))] md:hidden" />
       <StickyActions
         registerHref={view.registrationState === 'open' ? `${view.basePath}/aanmelden` : null}
         registerLabel={`Aanmelden voor ${view.season.label}`}
