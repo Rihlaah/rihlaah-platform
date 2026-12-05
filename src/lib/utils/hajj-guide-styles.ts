@@ -51,4 +51,9 @@ export const CHOICE_CARD =
 const GOLD_CHOICE_BASE =
   'relative h-6 w-6 shrink-0 cursor-pointer appearance-none rounded-[8px] bg-[var(--hajj-check-idle)] transition-colors checked:bg-[var(--hajj-accent)] checked:bg-[radial-gradient(circle_at_center,var(--hajj-accent-text)_0_4px,transparent_4.5px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)] aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-red-700';
 export const GOLD_CHECKBOX = GOLD_CHOICE_BASE;
-export const GOLD_RADIO = GOLD_CHOICE_BASE;
+
+// The round radio of the booking details form ("De heer / Mevrouw", BookingFormFields): a 20 px
+// circle with a 2 px grey border; chosen, the border and a 12 px dot take the accent colour. Only
+// one of a group can be chosen, so it must not look like a checkbox.
+export const GOLD_RADIO =
+  'h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-gray-300 bg-white transition-colors checked:border-[var(--hajj-accent)] checked:bg-[radial-gradient(circle_at_center,var(--hajj-accent)_0_6px,transparent_6.5px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)] aria-[invalid=true]:border-red-700';
