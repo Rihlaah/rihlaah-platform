@@ -6,7 +6,7 @@ export default function RegisteredNotice({ registrationNumber }: { registrationN
   return (
     <p
       role="status"
-      className="mb-4 rounded-[10px] bg-[var(--hajj-surface)] px-4 py-3 text-[15px] text-[var(--hajj-ink)]"
+      className="mb-4 rounded-[10px] bg-[var(--hajj-surface-deep)] px-4 py-3 text-[15px] text-[var(--hajj-ink)]"
     >
       <span className={HEADING_WEIGHT}>U bent aangemeld.</span> Uw aanmeldnummer is{' '}
       <span className={HEADING_WEIGHT}>{registrationNumber}</span>. U krijgt een bevestiging per

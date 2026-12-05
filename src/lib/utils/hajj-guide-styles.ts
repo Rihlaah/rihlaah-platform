@@ -13,8 +13,21 @@ export const SECONDARY_BUTTON = `${TAP_TARGET} ${FOCUS_RING} inline-flex items-c
 
 export const CARD = 'rounded-[10px] bg-white shadow-[0_0_93px_10px_rgba(0,0,0,0.05)]';
 
-// A white row inside the cream step card (needs, how-to steps, the Nusuk label box).
+// The step card, as the booking page draws "Gegevens Hoofdboeker": white, radius 10, the soft
+// checkout glow, 20 px padding on a phone and up to 50 px (70 px at the bottom) on a wide screen.
+export const STEP_CARD =
+  'rounded-[10px] bg-white p-5 shadow-[0_0_75px_-10px_rgba(0,0,0,0.07)] md:px-[30px] md:pt-[30px] md:pb-10 xl:px-[50px] xl:pt-[50px] xl:pb-[60px]';
+
+// Legacy row: kept until the step content moves to CREAM_ROW.
 export const WHITE_ROW = 'rounded-[12px] border border-[var(--hajj-line)] bg-white';
+
+// A row inside the white step card (needs, how-to steps, requirements): the cream box of the
+// booking page's "Subtotaal / Totaal", radius 10, no border.
+export const CREAM_ROW = 'rounded-[10px] bg-[var(--hajj-surface)]';
+
+// The cream info box with the round "i" of the booking page ("Op Nusuk ziet u dit als", "Let op").
+export const INFO_BOX =
+  'flex items-start gap-4 rounded-[10px] bg-[var(--hajj-surface-deep)] px-5 py-4 md:gap-5';
 
 // Small gold heading above a block of the step card ("Dit heeft u nodig").
 export const BLOCK_HEADING =
@@ -22,7 +35,7 @@ export const BLOCK_HEADING =
 
 // A Nusuk button name: a bordered chip in the ink colour.
 export const NUSUK_CHIP =
-  'inline-block rounded-md border border-[var(--hajj-accent)]/60 bg-[var(--hajj-surface)] px-2 py-0.5 align-baseline font-sans text-[0.85em] leading-snug font-bold whitespace-nowrap text-[var(--hajj-ink)]';
+  'inline-block rounded-md border border-[var(--hajj-accent)]/60 bg-white px-2 py-0.5 align-baseline font-sans text-[0.85em] leading-snug font-bold whitespace-nowrap text-[var(--hajj-ink)]';
 
 // A card the way the booking page draws its persons rows: radius 10, a soft offset shadow, and a
 // 13 px bar on the right edge that is transparent until the card is chosen (the bar then takes the

@@ -13,7 +13,7 @@ export default function RegistrationConfirmation({
   return (
     <section
       aria-labelledby="hajj-registered-title"
-      className="rounded-[10px] bg-[var(--hajj-surface)] p-5 md:p-8"
+      className="rounded-[10px] bg-[var(--hajj-surface-deep)] p-5 md:p-8"
     >
       <h4
         id="hajj-registered-title"

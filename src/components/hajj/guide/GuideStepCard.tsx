@@ -7,6 +7,7 @@ import {
   BLOCK_HEADING,
   NUSUK_CHIP,
   SECONDARY_BUTTON,
+  STEP_CARD,
   WHITE_ROW,
 } from '@/lib/utils/hajj-guide-styles';
 import { CARD_TITLE_STEP, HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
@@ -52,10 +53,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
   function GuideStepCard(props, headingRef) {
     const { step } = props;
     return (
-      <article
-        className="flex flex-col gap-6 rounded-[30px] bg-[var(--hajj-surface)] p-5 shadow-[0_0_60px_6px_rgba(0,0,0,0.04)] md:p-8"
-        aria-labelledby="guide-step-title"
-      >
+      <article className={`${STEP_CARD} flex flex-col gap-6`} aria-labelledby="guide-step-title">
         <header className="flex flex-col gap-3">
           <StepBadges
             place={step.place}
