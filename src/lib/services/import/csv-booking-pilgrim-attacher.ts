@@ -1,6 +1,5 @@
+import { provisionAccount } from '@/lib/auth/provision-account';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-
-import { findOrCreateAuthUserId } from './auth-user-finder';
 
 import type { ValidatedCsvBookingRow } from './csv-booking-row-schema';
 
@@ -9,9 +8,14 @@ export interface BookingPilgrimRef {
   row: ValidatedCsvBookingRow;
 }
 
-export interface AttachInput {
-  bookingId: string;
+/** Where the import runs and who runs it (the organizer's auth user id). */
+export interface ImportScope {
   organizationId: string;
+  actorAuthUserId: string;
+}
+
+export interface AttachInput extends ImportScope {
+  bookingId: string;
   pilgrimRefs: BookingPilgrimRef[];
 }
 
@@ -80,15 +84,27 @@ function buildPilgrimPayload(
   };
 }
 
-async function resolveAuthUserIds(refs: BookingPilgrimRef[]): Promise<Map<string, string>> {
+// Card #587: logins come from provision-account (no fixed password, F2).
+async function provisionPilgrimLogin(email: string, scope: ImportScope): Promise<string> {
+  const account = await provisionAccount({
+    email,
+    organizationId: scope.organizationId,
+    role: 'pilgrim',
+    actorAuthUserId: scope.actorAuthUserId,
+  });
+  return account.authUserId;
+}
+
+async function resolveAuthUserIds(
+  refs: BookingPilgrimRef[],
+  scope: ImportScope,
+): Promise<Map<string, string>> {
   const results = new Map<string, string>();
   for (const ref of refs) {
     const email = ref.row.pilgrim_email;
-    if (results.has(email)) {
-      continue;
+    if (!results.has(email)) {
+      results.set(email, await provisionPilgrimLogin(email, scope));
     }
-    const authUserId = await findOrCreateAuthUserId(email);
-    results.set(email, authUserId);
   }
   return results;
 }
@@ -106,7 +122,7 @@ async function callCompletionRpc(token: string, pilgrims: CompletionRpcPilgrim[]
 export async function attachPilgrimsToImportedBooking(input: AttachInput): Promise<AttachOutcome> {
   try {
     const token = await issueCompletionToken(input.bookingId);
-    const emailToAuthId = await resolveAuthUserIds(input.pilgrimRefs);
+    const emailToAuthId = await resolveAuthUserIds(input.pilgrimRefs, input);
     const payload = input.pilgrimRefs.map((ref) =>
       buildPilgrimPayload(ref, emailToAuthId.get(ref.row.pilgrim_email) ?? null),
     );

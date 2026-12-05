@@ -204,19 +204,6 @@ async function overwriteGuideDocument(vars: OverwriteGuideDocumentVars): Promise
   }
 }
 
-/** Server-side: auth.users is only writable with the service role. Runs before the guides update so a conflict saves nothing. */
-async function updateGuideLoginEmail(guideId: string, email: string): Promise<void> {
-  const response = await fetch(`/api/guides/${guideId}/email`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  });
-  if (!response.ok) {
-    const errorData = (await response.json()) as { error?: string };
-    throw new Error(errorData.error ?? 'Inlog-e-mailadres bijwerken mislukt');
-  }
-}
-
 async function deleteGuideDocument(documentId: string): Promise<void> {
   const response = await fetch(`/api/guides/documents/${documentId}`, { method: 'DELETE' });
   if (!response.ok) {
@@ -231,12 +218,10 @@ async function deleteGuideDocument(documentId: string): Promise<void> {
 export function useUpdateGuide() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (vars: { guideId: string; formData: UpdateGuideData }) => {
-      if (vars.formData.email) {
-        await updateGuideLoginEmail(vars.guideId, vars.formData.email);
-      }
-      return guideService.update(vars.guideId, vars.formData);
-    },
+    // Card #587: a login e-mail change goes through change-account-email
+    // (ReauthDialog) before this runs; this only writes the guides row.
+    mutationFn: (vars: { guideId: string; formData: UpdateGuideData }) =>
+      guideService.update(vars.guideId, vars.formData),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.guides.root }),
   });
 }

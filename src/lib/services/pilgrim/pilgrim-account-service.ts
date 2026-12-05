@@ -3,6 +3,7 @@
 // row for a pilgrim, flipping a pilgrim's status, and sending the
 // activation email once they're active.
 
+import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
 import { sendBrandedActivationEmail } from '@/lib/email';
 import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { BookingRpcError } from '@/lib/services/booking/booking-errors';
@@ -13,121 +14,29 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 
 // --- Auth user management ---
 
-export async function findOrCreateAuthUser(
+/**
+ * Card #587: the login of a booked pilgrim comes from the backend function
+ * `provision-account` (exact lookup, no usable password on a new login). The
+ * public completion flow has no signed-in actor, so `actorAuthUserId` is null.
+ */
+export async function provisionPilgrimLogin(
   email: string,
-  prefetchedAuthId: string | null,
+  organizationId: string,
 ): Promise<string> {
-  if (prefetchedAuthId) {
-    return prefetchedAuthId;
-  }
-  const existingId = await findAuthUserByEmail(email);
-  if (existingId) {
-    return existingId;
-  }
-  return createAuthUser(email);
-}
-
-export async function findAuthUserByEmail(email: string): Promise<string | null> {
-  const fastMatch = await findAuthUserIdViaUsersTable(email);
-  if (fastMatch) {
-    return fastMatch;
-  }
-  const slowMatch = await findAuthUserBySlowScan(email);
-  if (slowMatch) {
-    return slowMatch;
-  }
-  return findAuthUserViaMagicLink(email);
-}
-
-async function findAuthUserViaMagicLink(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'magiclink',
-    email,
-  });
-  if (error || !data?.user?.id) {
-    return null;
-  }
-  return data.user.id;
-}
-
-async function findAuthUserIdViaUsersTable(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('auth_user_id')
-    .ilike('email', email)
-    .not('auth_user_id', 'is', null)
-    .limit(1)
-    .maybeSingle();
-
-  if (error || !data) {
-    return null;
-  }
-  return (data.auth_user_id as string) || null;
-}
-
-async function findAuthUserBySlowScan(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const target = email.toLowerCase();
-  const perPage = 1000;
-  let page = 1;
-
-  while (true) {
-    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
-    if (error) {
-      break;
+  try {
+    const account = await provisionAccount({
+      email,
+      organizationId,
+      role: 'pilgrim',
+      actorAuthUserId: null,
+    });
+    return account.authUserId;
+  } catch (error) {
+    if (error instanceof ProvisionAccountError) {
+      throw new BookingRpcError(`Failed to provision the pilgrim login (${error.errorCode})`);
     }
-
-    const found = data.users.find((user) => (user.email || '').toLowerCase() === target);
-    if (found) {
-      return found.id;
-    }
-    if (data.users.length < perPage) {
-      break;
-    }
-    page++;
+    throw error;
   }
-  return null;
-}
-
-export async function createAuthUser(email: string): Promise<string> {
-  const supabase = getSupabaseAdmin();
-  const RADIX_BASE_36 = 36;
-  const PASSWORD_SUFFIX_LENGTH = -12;
-  const password = `Temp${Math.random().toString(RADIX_BASE_36).slice(PASSWORD_SUFFIX_LENGTH)}!`;
-
-  const { data, error } = await supabase.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-
-  if (error) {
-    return handleAuthUserCreationError(error, email);
-  }
-  if (!data.user?.id) {
-    throw new BookingRpcError('No user ID returned from auth user creation');
-  }
-  return data.user.id;
-}
-
-async function handleAuthUserCreationError(
-  error: { message: string },
-  email: string,
-): Promise<string> {
-  const isAlreadyExists =
-    error.message.includes('already exists') ||
-    error.message.includes('already registered') ||
-    error.message.includes('User already registered');
-
-  if (isAlreadyExists) {
-    const retryId = await findAuthUserByEmail(email);
-    if (retryId) {
-      return retryId;
-    }
-  }
-  throw new BookingRpcError(`Failed to create auth user: ${error.message}`);
 }
 
 // --- Public user management ---

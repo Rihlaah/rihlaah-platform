@@ -1,6 +1,5 @@
 import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
 import { supabase } from '@/lib/supabase/client';
-import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 
 import { roomAssignmentService } from './room-repository';
 
@@ -153,13 +152,6 @@ interface UpdateNoteParams {
   attachment_urls?: string[] | null;
 }
 
-interface CreateWithUserParams {
-  pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>;
-  authUserId: string;
-  createdBy?: string;
-  status?: 'active' | 'inactive';
-}
-
 type PilgrimCreateInput = Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>;
 
 function normalizeAttachmentUrls(note: PilgrimNote): string[] {
@@ -189,106 +181,6 @@ function enrichNoteWithMeta(note: PilgrimNote) {
     attachment_urls: normalizeAttachmentUrls(note),
     user_name: formatNoteName(note),
   };
-}
-
-async function createUserRecord(
-  pilgrimData: PilgrimCreateInput,
-  authUserId: string,
-  params: CreateWithUserParams,
-): Promise<{ id: string }> {
-  const { data: newUserData, error: userError } = await supabase
-    .from('users')
-    .insert({
-      auth_user_id: authUserId,
-      email: pilgrimData.email,
-      first_name: pilgrimData.first_name,
-      last_name: pilgrimData.last_name,
-      role: ['pilgrim'],
-      organization_id: pilgrimData.organization_id,
-      status: params.status ?? 'inactive',
-      created_by: params.createdBy ?? null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .select()
-    .single();
-
-  if (userError) {
-    throwDuplicatePilgrimEmailErrorIfApplicable(userError);
-    throw new Error(`Failed to create user record: ${userError.message}`);
-  }
-
-  return newUserData as { id: string };
-}
-
-function throwDuplicatePilgrimEmailErrorIfApplicable(error: {
-  code: string;
-  message: string;
-}): void {
-  const isDuplicateError =
-    error.code === '23505' ||
-    error.message.includes('unique_user_email_per_org') ||
-    error.message.includes('unique_pilgrim_email_per_org') ||
-    error.message.includes('duplicate key') ||
-    error.message.includes('unique constraint');
-
-  if (isDuplicateError) {
-    throw new Error(
-      'Er bestaat al een pelgrim met dit e-mailadres. Update het profiel van de huidige pelgrim, of gebruik een nieuw e-mailadres.',
-    );
-  }
-}
-
-async function rollbackUserCreation(userId: string): Promise<void> {
-  try {
-    await supabase.from('users').delete().eq('id', userId);
-  } catch {
-    // intentionally ignored
-  }
-}
-
-async function createPilgrimRecord(
-  pilgrimData: PilgrimCreateInput,
-  authUserId: string,
-  rollbackUserId?: string,
-): Promise<Pilgrim> {
-  const { data: pilgrimRecord, error: pilgrimError } = await supabase
-    .from('pilgrims')
-    .insert({
-      ...pilgrimData,
-      auth_user_id: authUserId,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .select()
-    .single();
-
-  if (pilgrimError) {
-    if (rollbackUserId) {
-      await rollbackUserCreation(rollbackUserId);
-    }
-
-    throwDuplicatePilgrimEmailErrorIfApplicable(pilgrimError);
-    throw new Error(`Failed to create pilgrim record: ${pilgrimError.message}`);
-  }
-
-  return pilgrimRecord as Pilgrim;
-}
-
-async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
-  try {
-    const response = await fetch('/api/auth/delete-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: authUserId }),
-    });
-
-    if (!response.ok) {
-      await response.json();
-    }
-  } catch {
-    // intentionally ignored
-  }
 }
 
 async function removePilgrimFromRoomsBeforeDeletion(pilgrimId: string): Promise<void> {
@@ -405,7 +297,9 @@ function mapRelatedPilgrimRecord(
   return buildRelatedPilgrimPayload({ item, relatedPilgrimId, storedRelationships, relationType });
 }
 
-const NON_UPDATABLE_PILGRIM_FIELDS = ['id', 'created_at', 'search_text'] as const;
+// `auth_user_id` is the login link: only the backend (provision-account, the
+// make-independent RPC) sets it, never an edit form (card #587).
+const NON_UPDATABLE_PILGRIM_FIELDS = ['id', 'created_at', 'search_text', 'auth_user_id'] as const;
 
 function stripNonUpdatablePilgrimFields(
   data: Partial<PilgrimCreateInput>,
@@ -739,24 +633,6 @@ export const pilgrimService = {
     return filterAvailablePilgrims(allPilgrims as Pilgrim[], tripId, organizationId);
   },
 
-  async create(pilgrimData: PilgrimCreateInput): Promise<Pilgrim> {
-    const { data, error } = await supabase
-      .from('pilgrims')
-      .insert({
-        ...pilgrimData,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(`Database error: ${error.message}`);
-    }
-
-    return data as Pilgrim;
-  },
-
   async update(pilgrimId: string, pilgrimData: Partial<PilgrimCreateInput>): Promise<Pilgrim> {
     const updatePayload = stripNonUpdatablePilgrimFields(pilgrimData);
     const { data, error } = await supabase
@@ -784,9 +660,9 @@ export const pilgrimService = {
   },
 
   async delete(pilgrimId: string): Promise<void> {
-    const { data: pilgrim, error: fetchError } = await supabase
+    const { error: fetchError } = await supabase
       .from('pilgrims')
-      .select('auth_user_id')
+      .select('id')
       .eq('id', pilgrimId)
       .single();
 
@@ -801,50 +677,6 @@ export const pilgrimService = {
     if (deleteError) {
       throw new Error(`Database error: ${deleteError.message}`);
     }
-
-    if (pilgrim?.auth_user_id) {
-      await deleteAuthUserViaApi(pilgrim.auth_user_id);
-    }
-  },
-
-  // eslint-disable-next-line max-params -- backward-compatible public API
-  async createWithUser(
-    rawPilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
-    _password: string,
-    authUserId: string,
-    createdBy?: string,
-    status?: 'active' | 'inactive',
-  ): Promise<{ pilgrim: Pilgrim; user: { id: string } }> {
-    const pilgrimData = { ...rawPilgrimData, email: normalizeEmailAddress(rawPilgrimData.email) };
-    const { data: existingUser } = await supabase
-      .from('users')
-      .select('*')
-      .eq('auth_user_id', authUserId)
-      .eq('organization_id', pilgrimData.organization_id)
-      .maybeSingle();
-
-    let userData: { id: string };
-    let userWasCreated = false;
-
-    if (existingUser) {
-      userData = existingUser as { id: string };
-    } else {
-      userData = await createUserRecord(pilgrimData, authUserId, {
-        pilgrimData,
-        authUserId,
-        createdBy,
-        status,
-      });
-      userWasCreated = true;
-    }
-
-    const pilgrimRecord = await createPilgrimRecord(
-      pilgrimData,
-      authUserId,
-      userWasCreated ? userData.id : undefined,
-    );
-
-    return { pilgrim: pilgrimRecord, user: userData };
   },
 
   async getTripsByPilgrimId(pilgrimId: string) {

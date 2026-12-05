@@ -54,6 +54,9 @@ describe('sendBrandedPassportExpiryAlert', () => {
     expect(call.replyTo).toBe('org@example.test');
     expect(call.subject).toBe('Actie vereist: paspoort verloopt te vroeg voor Umrah 2026');
     expect(call.react).toBeDefined();
+    const html = await render(call.react);
+    expect(html).toContain('geldig</strong> is na vertrek.');
+    expect(html).not.toContain('na terugkomst');
 
     expect(logEmailToDBMock).toHaveBeenCalledWith({
       email: 'pilgrim@example.test',

@@ -1,0 +1,353 @@
+'use client';
+
+import {
+  type MutableRefObject,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { trackGaEvent } from '@/lib/analytics/ga';
+import {
+  type DeviceRegistration,
+  type GuideAction,
+  type GuideProgress,
+  phaseProgressOf,
+  REGISTER_STEP_KEY,
+  stepHash,
+} from '@/lib/services/hajj/guide-state';
+import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
+import { FOCUS_RING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
+import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
+import { useGuideProgress } from '@/hooks/useGuideProgress';
+
+import GuideDrawer from './GuideDrawer';
+import GuidePhaseBar from './GuidePhaseBar';
+import { type GuideRegistration, GuideRegistrationProvider } from './GuideRegistrationContext';
+import GuideStepCard from './GuideStepCard';
+import GuideStepList from './GuideStepList';
+import GuideWherePicker from './GuideWherePicker';
+import RegisteredNotice from './RegisteredNotice';
+
+import type { HajjRegistrationState, HajjStep } from '@/lib/types/hajj';
+
+export interface HajjGuideProps {
+  steps: HajjStep[];
+  phaseLabels: string[];
+  title: string;
+  intro: string;
+  organizationName: string;
+  orgSlug: string;
+  seasonSlug: string;
+  basePath: string;
+  whatsappNumber: string | null;
+  // The registration form of step 1 (or the closed notice). It reads and reports the
+  // registration through GuideRegistrationContext.
+  registrationSlot?: ReactNode;
+  // Whether the season takes registrations: step 1 then leaves out its next button (open) or its
+  // intro (closed / not yet open) until this device registered. See register-step-view.ts.
+  registrationState?: HajjRegistrationState;
+  isPreview?: boolean;
+  // The photos per person for step 2, under its explanation. Without it step 2 is only the
+  // explanation.
+  photoToolSlot?: ReactNode;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+interface StepFocusOptions {
+  stepKey: string;
+  seasonSlug: string;
+  isRestored: boolean;
+  shouldMoveFocus: MutableRefObject<boolean>;
+}
+
+// After a visitor's action: focus to the card heading, bring the card into
+// view and report the step view. A deep link (#stap-4-...) also scrolls once.
+function useStepFocus({ stepKey, seasonSlug, isRestored, shouldMoveFocus }: StepFocusOptions) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const hasScrolledToHash = useRef(false);
+
+  useEffect(() => {
+    const isDeepLink = isRestored && !hasScrolledToHash.current && window.location.hash !== '';
+    if (!shouldMoveFocus.current && !isDeepLink) {
+      return;
+    }
+    hasScrolledToHash.current = true;
+    const wasUserAction = shouldMoveFocus.current;
+    shouldMoveFocus.current = false;
+    if (wasUserAction) {
+      headingRef.current?.focus({ preventScroll: true });
+      trackGaEvent('hajj_step_view', { season: seasonSlug, step_key: stepKey });
+    }
+    const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    cardRef.current?.scrollIntoView({ block: 'start', behavior });
+  }, [stepKey, seasonSlug, isRestored, shouldMoveFocus]);
+
+  return { headingRef, cardRef };
+}
+
+function useSelectStep(
+  act: (action: GuideAction) => void,
+  setIsDrawerOpen: (isOpen: boolean) => void,
+) {
+  return useCallback(
+    (stepKey: string) => {
+      setIsDrawerOpen(false);
+      act({ type: 'goto', stepKey });
+    },
+    [act, setIsDrawerOpen],
+  );
+}
+
+function stepAfter(steps: HajjStep[], stepKey: string): string | null {
+  const index = steps.findIndex((step) => step.key === stepKey);
+  return index < 0 ? null : (steps[index + 1]?.key ?? null);
+}
+
+// A registration from the form of step 1: it is stored in the guide progress (step 1 done, the
+// next step opens) and announced above that next step during this visit.
+function useGuideRegistrationValue(
+  progress: GuideProgress,
+  act: (action: GuideAction) => void,
+): GuideRegistration & { justRegistered: string | null } {
+  const [justRegistered, setJustRegistered] = useState<string | null>(null);
+  const onRegistered = useCallback(
+    (registration: DeviceRegistration) => {
+      setJustRegistered(registration.registrationNumber);
+      act({ type: 'registered', ...registration });
+    },
+    [act],
+  );
+  const { registrationNumber, companionCount } = progress;
+  return useMemo(
+    () => ({ registrationNumber, companionCount, onRegistered, justRegistered }),
+    [registrationNumber, companionCount, onRegistered, justRegistered],
+  );
+}
+
+interface OpenStepProps {
+  guide: HajjGuideProps;
+  step: HajjStep;
+  checks: GuideProgress['checks'];
+  act: (action: GuideAction) => void;
+  registration: ReturnType<typeof useGuideRegistrationValue>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}
+
+// The open step's card. Right after registering, the number shows above the step that follows.
+function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenStepProps) {
+  const { justRegistered } = registration;
+  const isStepAfterRegistering = step.key === stepAfter(guide.steps, REGISTER_STEP_KEY);
+  const { hidesIntro, hidesNext } = registerStepViewOf({
+    stepKey: step.key,
+    hasRegistrationSlot: !!guide.registrationSlot,
+    registrationState: guide.registrationState,
+    isPreview: !!guide.isPreview,
+    registrationNumber: registration.registrationNumber,
+  });
+  return (
+    <>
+      {justRegistered && isStepAfterRegistering && (
+        <RegisteredNotice registrationNumber={justRegistered} />
+      )}
+      <GuideRegistrationProvider value={registration}>
+        <GuideStepCard
+          ref={headingRef}
+          step={step}
+          isFirst={step.number === 1}
+          isLast={step.number === guide.steps.length}
+          hidesIntro={hidesIntro}
+          hidesNext={hidesNext}
+          {...cardPropsFrom(guide, checks)}
+          {...cardHandlers(act)}
+        />
+      </GuideRegistrationProvider>
+    </>
+  );
+}
+
+export default function HajjGuide(props: HajjGuideProps) {
+  const { steps } = props;
+  const { progress, act, currentStep, isRestored, shouldMoveFocus } = useGuideProgress({
+    steps,
+    orgSlug: props.orgSlug,
+    seasonSlug: props.seasonSlug,
+  });
+  const registration = useGuideRegistrationValue(progress, act);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const { headingRef, cardRef } = useStepFocus({
+    stepKey: currentStep.key,
+    seasonSlug: props.seasonSlug,
+    isRestored,
+    shouldMoveFocus,
+  });
+  const onSelect = useSelectStep(act, setIsDrawerOpen);
+  const listProps = listPropsOf({ props, progress, currentKey: currentStep.key, onSelect });
+
+  return (
+    <section id="stappen" aria-labelledby="guide-title" className="scroll-mt-4">
+      <GuideTop
+        props={props}
+        progress={progress}
+        currentStep={currentStep}
+        onChoose={(stepKey) => act({ type: 'whereAmI', stepKey })}
+        onOpenDrawer={() => setIsDrawerOpen(true)}
+      />
+      <GuideColumns
+        stepList={<GuideStepList {...listProps} hasPanelTitle />}
+        cardRef={cardRef}
+        anchorId={stepHash(currentStep).slice(1)}
+      >
+        <OpenStep
+          guide={props}
+          step={currentStep}
+          checks={progress.checks}
+          act={act}
+          registration={registration}
+          headingRef={headingRef}
+        />
+      </GuideColumns>
+      <GuideDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)}>
+        <GuideStepList {...listProps} />
+      </GuideDrawer>
+    </section>
+  );
+}
+
+interface GuideColumnsProps {
+  stepList: ReactNode;
+  cardRef: RefObject<HTMLDivElement | null>;
+  // Id of the open step (stap-1-aanmelden): a link to the hash it already has still scrolls here.
+  anchorId: string;
+  children: ReactNode;
+}
+
+// Desktop (from the booking page's own breakpoint, 1024 px): the step on the page at the left, the
+// step list in a white panel at the right ("Uw selectie" of the booking page: 793 / 529 columns,
+// 18 px gap). The step comes first in the reading and tab order. The panel is sticky and scrolls
+// inside itself when the window is lower than the list. Below that: the step only (the list lives
+// in the drawer).
+function GuideColumns({ stepList, cardRef, anchorId, children }: GuideColumnsProps) {
+  return (
+    <div className="mt-6 grid gap-[18px] lg:grid-cols-[793fr_529fr] lg:items-start">
+      <div ref={cardRef} id={anchorId} className="min-w-0 scroll-mt-32">
+        {children}
+      </div>
+      <div
+        className={`${PANEL_CARD} hidden lg:sticky lg:top-32 lg:block lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:[[data-hajj-skin=celebrity]_&]:!p-9`}
+      >
+        {stepList}
+      </div>
+    </div>
+  );
+}
+
+interface ListPropsInput {
+  props: HajjGuideProps;
+  progress: GuideProgress;
+  currentKey: string;
+  onSelect: (stepKey: string) => void;
+}
+
+function listPropsOf({ props, progress, currentKey, onSelect }: ListPropsInput) {
+  return {
+    steps: props.steps,
+    phaseLabels: props.phaseLabels,
+    currentKey,
+    done: progress.done,
+    onSelect,
+  };
+}
+
+function cardHandlers(act: (action: GuideAction) => void) {
+  return {
+    onToggleCheck: (checkKey: string) => act({ type: 'toggleCheck', checkKey }),
+    onPrevious: () => act({ type: 'previous' }),
+    onComplete: () => act({ type: 'complete' }),
+  };
+}
+
+function cardPropsFrom(props: HajjGuideProps, checks: Record<string, boolean>) {
+  return {
+    organizationName: props.organizationName,
+    basePath: props.basePath,
+    whatsappNumber: props.whatsappNumber,
+    registrationSlot: props.registrationSlot,
+    photoToolSlot: props.photoToolSlot,
+    checks,
+  };
+}
+
+interface GuideTopProps {
+  props: HajjGuideProps;
+  progress: GuideProgress;
+  currentStep: HajjStep;
+  onChoose: (stepKey: string) => void;
+  onOpenDrawer: () => void;
+}
+
+// Title, "Waar bent u nu?", the progress bar and, on phones, the row that opens the step list.
+function GuideTop({ props, progress, currentStep, onChoose, onOpenDrawer }: GuideTopProps) {
+  return (
+    <>
+      <GuideIntro title={props.title} intro={props.intro} />
+      <div className="mb-6">
+        <GuideWherePicker steps={props.steps} currentKey={currentStep.key} onChoose={onChoose} />
+      </div>
+      <GuidePhaseBar
+        phases={phaseProgressOf(props.steps, progress)}
+        phaseLabels={props.phaseLabels}
+        stepNumber={currentStep.number}
+        stepCount={props.steps.length}
+      />
+      <StepListToggle
+        currentStep={currentStep}
+        stepCount={props.steps.length}
+        onOpen={onOpenDrawer}
+      />
+    </>
+  );
+}
+
+function GuideIntro({ title, intro }: { title: string; intro: string }) {
+  return (
+    <div className="mb-6 max-w-[760px]">
+      <h2 id="guide-title" className={SECTION_TITLE}>
+        {title}
+      </h2>
+      <p className="mt-5">{intro}</p>
+    </div>
+  );
+}
+
+interface StepListToggleProps {
+  currentStep: HajjStep;
+  stepCount: number;
+  onOpen: () => void;
+}
+
+// Phones: "Stap 4 van 11 · title" opens the step list (the drawer).
+function StepListToggle({ currentStep, stepCount, onOpen }: StepListToggleProps) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-gray-100/50 bg-white px-4 text-left text-[16px] font-bold text-[var(--hajj-ink)] shadow-sm lg:hidden [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:border-r-[8px] [[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]`}
+    >
+      <span className="truncate">
+        Stap {currentStep.number} van {stepCount} · {currentStep.title}
+      </span>
+      <span aria-hidden="true" className="text-[var(--hajj-accent-dark)]">
+        ▾
+      </span>
+    </button>
+  );
+}

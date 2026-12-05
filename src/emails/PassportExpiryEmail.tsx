@@ -115,14 +115,14 @@ const ValidityRuleParagraph = ({ dependentName }: { dependentName?: string }) =>
   dependentName ? (
     <Text style={styles.paragraph}>
       Voor internationale reizen is het vereist dat het paspoort minimaal{' '}
-      <strong>6 maanden geldig</strong> is na terugkomst. Wij adviseren u zo spoedig mogelijk een
-      nieuw paspoort voor {dependentName} aan te vragen bij de gemeente.
+      <strong>6 maanden geldig</strong> is na vertrek. Wij adviseren u zo spoedig mogelijk een nieuw
+      paspoort voor {dependentName} aan te vragen bij de gemeente.
     </Text>
   ) : (
     <Text style={styles.paragraph}>
       Voor internationale reizen is het vereist dat uw paspoort minimaal{' '}
-      <strong>6 maanden geldig</strong> is na terugkomst. Wij adviseren u zo spoedig mogelijk een
-      nieuw paspoort aan te vragen bij de gemeente.
+      <strong>6 maanden geldig</strong> is na vertrek. Wij adviseren u zo spoedig mogelijk een nieuw
+      paspoort aan te vragen bij de gemeente.
     </Text>
   );
 

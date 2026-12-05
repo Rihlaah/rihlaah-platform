@@ -278,6 +278,13 @@ function checkOrganizerLimit(currentCount: number, maxOrganizers: number): void 
   }
 }
 
+/** Throws `LimitReachedError`/`NoSubscriptionError` when the plan has no room for another organizer. */
+export async function assertOrganizerLimitNotReached(organizationId: string): Promise<void> {
+  const currentCount = await countActiveOrganizers(organizationId);
+  const plan = await fetchSubscriptionPlan(organizationId);
+  checkOrganizerLimit(currentCount, plan.organizers ?? 0);
+}
+
 export async function checkCanAddOrganizer(params: {
   accessToken: string;
   requestedOrganizationId: string | null;

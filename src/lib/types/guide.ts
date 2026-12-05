@@ -30,7 +30,7 @@ export interface Guide {
 
   profile_photo_url?: string;
 
-  app_version?: string;
+  app_version?: string | null;
   document_verification_status?: 'pending' | 'complete' | 'rejected';
 
   created_at: string;

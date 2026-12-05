@@ -1,7 +1,7 @@
 'use client';
 
 import { downloadObjectUrl, revokeObjectUrlLater } from '@/lib/utils/document-delivery';
-import ReauthPasswordModal from '@/components/modals/ReauthPasswordModal';
+import ReauthDialog from '@/components/modals/ReauthDialog';
 import { useSecureDocumentAccess } from '@/hooks/useSecureDocumentAccess';
 
 import type { SecureDocumentSource } from '@/lib/repositories/secure-document-repository';
@@ -61,7 +61,7 @@ export default function SecureDocumentViewButton({
       >
         {children}
       </button>
-      <ReauthPasswordModal
+      <ReauthDialog
         isOpen={view.isModalOpen}
         isVerifying={view.isVerifying}
         errorMessage={view.errorMessage}

@@ -132,9 +132,14 @@ export function resolveSafeNextPath(candidate: string | null): string {
 }
 
 export const ACCOUNT_DEACTIVATED_MESSAGE = 'Je account is gedeactiveerd.';
+export const WEB_ACCESS_DENIED_MESSAGE =
+  'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.';
+/** `?error=` code the proxy sets when a login holds no web role (card #587). */
+export const WEB_ACCESS_DENIED_NOTICE = 'web_access_denied';
 
 const LOGIN_NOTICES: Record<string, string> = {
   account_deactivated: ACCOUNT_DEACTIVATED_MESSAGE,
+  [WEB_ACCESS_DENIED_NOTICE]: WEB_ACCESS_DENIED_MESSAGE,
   session_expired: SESSION_EXPIRED_MESSAGE,
 };
 

@@ -17,7 +17,7 @@ vi.mock('next/font/google', () => ({
 }));
 
 const TOKEN = 'T'.repeat(43);
-const PASSWORD = 'een-goed-wachtwoord';
+const PASSWORD = 'Paarse olifanten dansen op het dak';
 
 function openWithToken(token: string | null) {
   window.history.replaceState(null, '', token ? `/activeren?token=${token}` : '/activeren');
@@ -41,12 +41,12 @@ beforeEach(() => {
 });
 
 describe('/activeren page', () => {
-  it('shows the name and the password rule for a valid token, without consuming it', async () => {
+  it('shows the name and the checklist for a valid token, without consuming it', async () => {
     validToken();
     openWithToken(TOKEN);
 
     expect(await screen.findByText('Welkom, Fatima')).toBeInTheDocument();
-    expect(screen.getByText('Minimaal 12 tekens.')).toBeInTheDocument();
+    expect(screen.getByText('Minimaal 12 tekens')).toBeInTheDocument();
     expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
     expect(api.activateAccount).not.toHaveBeenCalled();
   });
@@ -69,14 +69,20 @@ describe('/activeren page', () => {
     expect(screen.getByText(/Open de app en log daar in/)).toBeInTheDocument();
   });
 
-  it('refuses a short password before calling the backend', async () => {
+  it('keeps the submit button disabled until the rule passes and the fields match', async () => {
     validToken();
     openWithToken(TOKEN);
+    const button = await screen.findByRole('button', { name: 'Account activeren' });
 
     await fillPassword('kort');
-    await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('minimaal 12 tekens');
+    expect(button).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Nieuw wachtwoord'));
+    await userEvent.clear(screen.getByLabelText('Wachtwoord bevestigen'));
+    await fillPassword(PASSWORD, 'iets anders');
+    expect(button).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Wachtwoord bevestigen'));
+    await userEvent.type(screen.getByLabelText('Wachtwoord bevestigen'), PASSWORD);
+    await waitFor(() => expect(button).toBeEnabled());
     expect(api.activateAccount).not.toHaveBeenCalled();
   });
 
@@ -110,16 +116,35 @@ describe('/activeren page', () => {
     expect(await screen.findByText('Account is al geactiveerd')).toBeInTheDocument();
   });
 
-  it('keeps the form with Dutch copy on weak_password', async () => {
+  it('lists the problems the server names on weak_password and keeps the form', async () => {
     validToken();
-    api.activateAccount.mockResolvedValue({ ok: false, errorCode: 'weak_password' });
+    api.activateAccount.mockResolvedValue({
+      ok: false,
+      errorCode: 'weak_password',
+      problems: ['leaked'],
+    });
     openWithToken(TOKEN);
 
     await fillPassword(PASSWORD);
     await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('niet geaccepteerd');
+    expect(await screen.findByTestId('password-server-problems')).toHaveTextContent(
+      'bekend datalek',
+    );
     expect(screen.getByLabelText('Nieuw wachtwoord')).toBeInTheDocument();
+  });
+
+  it('shows a Dutch fallback line when weak_password names no problem', async () => {
+    validToken();
+    api.activateAccount.mockResolvedValue({ ok: false, errorCode: 'weak_password', problems: [] });
+    openWithToken(TOKEN);
+
+    await fillPassword(PASSWORD);
+    await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
+
+    expect(await screen.findByTestId('password-server-problems')).toHaveTextContent(
+      'niet sterk genoeg',
+    );
   });
 
   it('offers a new link for an expired token and confirms it was sent', async () => {

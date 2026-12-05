@@ -21,6 +21,8 @@ describe('middleware — activation routes are public', () => {
   it.each([
     '/activeren',
     '/activeren?token=abc',
+    '/e-mail-bevestigen?token=abc',
+    '/e-mail-herstellen?token=abc',
     '/.well-known/apple-app-site-association',
     '/.well-known/assetlinks.json',
   ])('serves %s without redirecting to /login', async (path) => {
