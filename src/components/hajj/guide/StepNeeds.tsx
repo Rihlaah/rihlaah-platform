@@ -1,4 +1,4 @@
-import { BLOCK_HEADING, FOCUS_RING, WHITE_ROW } from '@/lib/utils/hajj-guide-styles';
+import { BLOCK_HEADING, GOLD_CHECKBOX, WHITE_ROW } from '@/lib/utils/hajj-guide-styles';
 
 import type { HajjStepNeed } from '@/lib/types/hajj';
 
@@ -32,7 +32,7 @@ export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeed
                   type="checkbox"
                   checked={!!checks[checkKey]}
                   onChange={() => onToggle(checkKey)}
-                  className={`${FOCUS_RING} order-last mt-0.5 ml-auto h-5 w-5 shrink-0 accent-[var(--hajj-accent)]`}
+                  className={`${GOLD_CHECKBOX} order-last ml-auto`}
                 />
                 <span className="text-[15px] leading-snug">
                   <strong className="block font-bold text-[var(--hajj-ink)]">{need.term}</strong>

@@ -29,3 +29,11 @@ export const NUSUK_CHIP =
 // accent colour). The width never shifts.
 export const CHOICE_CARD =
   'rounded-[10px] border-r-[13px] border-transparent bg-white shadow-[4px_4px_93px_10px_rgba(0,0,0,0.05)]';
+
+// The booking page's checkbox and radio: a 24 px square with radius 8, pale while idle, solid accent
+// with a light dot once chosen. Still a real input (keyboard, screen reader), drawn with
+// appearance-none, and with a visible keyboard focus ring.
+const GOLD_CHOICE_BASE =
+  'relative h-6 w-6 shrink-0 cursor-pointer appearance-none rounded-[8px] bg-[var(--hajj-check-idle)] transition-colors checked:bg-[var(--hajj-accent)] checked:bg-[radial-gradient(circle_at_center,var(--hajj-accent-text)_0_4px,transparent_4.5px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)] aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-red-700';
+export const GOLD_CHECKBOX = GOLD_CHOICE_BASE;
+export const GOLD_RADIO = GOLD_CHOICE_BASE;

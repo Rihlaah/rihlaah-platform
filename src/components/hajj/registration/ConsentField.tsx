@@ -1,3 +1,4 @@
+import { GOLD_CHECKBOX } from '@/lib/utils/hajj-guide-styles';
 import { FIELD_BOX, FIELD_ERROR, hajjErrorId, hajjFieldId } from '@/lib/utils/hajj-registration-ui';
 
 interface ConsentFieldProps {
@@ -22,7 +23,7 @@ export default function ConsentField(props: ConsentFieldProps) {
           onChange={(event) => props.onChange(event.target.checked)}
           aria-invalid={props.error ? true : undefined}
           aria-describedby={props.error ? hajjErrorId('consent') : undefined}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--hajj-accent-dark)]"
+          className={GOLD_CHECKBOX}
         />
         <span>
           Ik geef {props.organizationName} toestemming om deze gegevens en foto’s te gebruiken voor

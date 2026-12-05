@@ -1,3 +1,4 @@
+import { GOLD_RADIO } from '@/lib/utils/hajj-guide-styles';
 import {
   FIELD_CONTROL,
   FIELD_ERROR,
@@ -47,7 +48,7 @@ export default function ChoiceField(props: ChoiceFieldProps) {
                   value={option.value}
                   checked={props.value === option.value}
                   onChange={() => props.onChange(option.value)}
-                  className="h-5 w-5 accent-[var(--hajj-accent-dark)]"
+                  className={GOLD_RADIO}
                 />
                 {option.label}
               </label>
