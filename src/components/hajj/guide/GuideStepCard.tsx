@@ -27,6 +27,9 @@ export interface GuideStepCardProps {
   whatsappNumber: string | null;
   checks: Record<string, boolean>;
   registrationSlot?: ReactNode;
+  // Step 1 while this device has not registered and the form can be sent: the form's own button
+  // is the only way on, so "Gelukt, volgende stap" stays away.
+  hidesNext?: boolean;
   photoToolSlot?: ReactNode;
   onToggleCheck: (checkKey: string) => void;
   onPrevious: () => void;
@@ -69,7 +72,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
         <StepBody {...props} />
         <StepNavigation
           isFirst={props.isFirst}
-          nextLabel={nextLabelOf(step, props.isLast)}
+          nextLabel={props.hidesNext ? null : nextLabelOf(step, props.isLast)}
           onPrevious={props.onPrevious}
           onComplete={props.onComplete}
         />
@@ -84,10 +87,11 @@ function StepBody(props: GuideStepCardProps) {
   const { step, registrationSlot, photoToolSlot, basePath } = props;
   const explanation = <StepExplanation {...props} />;
   if (step.key === REGISTER_STEP_KEY && registrationSlot) {
+    // Registering comes first: the form directly under the intro, the rest of the step below it.
     return (
       <div className="flex flex-col gap-8">
-        {explanation}
         {registrationSlot}
+        {explanation}
       </div>
     );
   }

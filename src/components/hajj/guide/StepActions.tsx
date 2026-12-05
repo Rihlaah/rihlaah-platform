@@ -58,7 +58,8 @@ export function StepHelpLink({
 
 interface StepNavigationProps {
   isFirst: boolean;
-  nextLabel: string;
+  // Null hides the next button; on the first step the whole row then goes (nothing to press).
+  nextLabel: string | null;
   onPrevious: () => void;
   onComplete: () => void;
 }
@@ -69,6 +70,9 @@ export function StepNavigation({
   onPrevious,
   onComplete,
 }: StepNavigationProps) {
+  if (isFirst && !nextLabel) {
+    return null;
+  }
   return (
     <div className="flex flex-col-reverse gap-3 border-t border-[var(--hajj-line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
       <button
@@ -79,9 +83,11 @@ export function StepNavigation({
       >
         ← Vorige
       </button>
-      <button type="button" onClick={onComplete} className={PRIMARY_BUTTON}>
-        {nextLabel} →
-      </button>
+      {nextLabel && (
+        <button type="button" onClick={onComplete} className={PRIMARY_BUTTON}>
+          {nextLabel} →
+        </button>
+      )}
     </div>
   );
 }

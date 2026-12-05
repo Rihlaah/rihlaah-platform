@@ -46,6 +46,9 @@ export interface HajjGuideProps {
   // The registration form of step 1 (or the closed notice). It reads and reports the
   // registration through GuideRegistrationContext.
   registrationSlot?: ReactNode;
+  // The season takes registrations now (open and published): until this device registered, step 1
+  // then has no "Gelukt, volgende stap".
+  isRegistrationOpen?: boolean;
   // The photo tool for step 2. Without it step 2 shows the explanation and a
   // link to <basePath>/fotos.
   photoToolSlot?: ReactNode;
@@ -139,6 +142,11 @@ interface OpenStepProps {
 function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenStepProps) {
   const { justRegistered } = registration;
   const isStepAfterRegistering = step.key === stepAfter(guide.steps, REGISTER_STEP_KEY);
+  const hidesNext =
+    step.key === REGISTER_STEP_KEY &&
+    !!guide.registrationSlot &&
+    !!guide.isRegistrationOpen &&
+    !registration.registrationNumber;
   return (
     <>
       {justRegistered && isStepAfterRegistering && (
@@ -150,6 +158,7 @@ function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenSt
           step={step}
           isFirst={step.number === 1}
           isLast={step.number === guide.steps.length}
+          hidesNext={hidesNext}
           {...cardPropsFrom(guide, checks)}
           {...cardHandlers(act)}
         />
