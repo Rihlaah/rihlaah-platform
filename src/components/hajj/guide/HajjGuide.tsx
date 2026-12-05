@@ -17,6 +17,7 @@ import {
   phaseProgressOf,
 } from '@/lib/services/hajj/guide-state';
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
+import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
 
 import GuideDrawer from './GuideDrawer';
@@ -214,13 +215,10 @@ function GuideTop({ props, progress, currentStep, onChoose, onOpenDrawer }: Guid
 function GuideIntro({ title, intro }: { title: string; intro: string }) {
   return (
     <div className="mb-5 max-w-[760px]">
-      <h2
-        id="guide-title"
-        className="text-[28px] leading-[1.1] font-bold tracking-[-0.01em] text-[var(--hajj-ink)] md:text-[40px]"
-      >
+      <h2 id="guide-title" className={SECTION_TITLE}>
         {title}
       </h2>
-      <p className="mt-3 text-base leading-relaxed md:text-lg">{intro}</p>
+      <p className="mt-5">{intro}</p>
     </div>
   );
 }

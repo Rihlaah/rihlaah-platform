@@ -3,6 +3,7 @@
 import { forwardRef, type ReactNode } from 'react';
 
 import { CARD } from '@/lib/utils/hajj-guide-styles';
+import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
 import { StepCtaLink, StepHelpLink, StepNavigation } from './StepActions';
 import StepBadges from './StepBadges';
@@ -56,7 +57,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
             id="guide-step-title"
             ref={headingRef}
             tabIndex={-1}
-            className="text-[24px] leading-[1.15] font-bold text-[var(--hajj-ink)] outline-none md:text-[30px]"
+            className={`text-[24px] leading-[1.15] ${HEADING_WEIGHT} text-[var(--hajj-ink)] outline-none md:text-[30px]`}
           >
             {step.number}. {step.title}
           </h3>
@@ -129,7 +130,10 @@ function StepHowList({ stepKey, lines }: { stepKey: string; lines: string[] }) {
   }
   return (
     <section aria-labelledby={`how-${stepKey}`}>
-      <h4 id={`how-${stepKey}`} className="mb-2 text-base font-bold text-[var(--hajj-ink)]">
+      <h4
+        id={`how-${stepKey}`}
+        className={`mb-2 text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}
+      >
         Zo doet u het
       </h4>
       <ol className="flex list-decimal flex-col gap-2 pl-6 text-[15px] leading-relaxed marker:font-bold marker:text-[var(--hajj-accent-dark)]">
@@ -149,7 +153,7 @@ function StepRequirements({ lines }: { lines: string[] }) {
   }
   return (
     <section className="rounded-xl border border-[var(--hajj-line)] px-4 py-3">
-      <h4 className="mb-2 text-base font-bold text-[var(--hajj-ink)]">Wat Nusuk eist</h4>
+      <h4 className={`mb-2 text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>Wat Nusuk eist</h4>
       <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px]">
         {lines.map((line) => (
           <li key={line}>{line}</li>
@@ -165,7 +169,7 @@ function StepNotes({ lines }: { lines: string[] }) {
   }
   return (
     <aside className="rounded-xl bg-[var(--hajj-surface-deep)] px-4 py-3" aria-label="Let op">
-      <p className="mb-1 text-base font-bold text-[var(--hajj-ink)]">Let op</p>
+      <p className={`mb-1 text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>Let op</p>
       <ul className="flex flex-col gap-1 text-[15px]">
         {lines.map((line) => (
           <li key={line}>{line}</li>

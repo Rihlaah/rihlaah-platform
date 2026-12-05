@@ -3,6 +3,7 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
+import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
 interface GuideDrawerProps {
   isOpen: boolean;
@@ -76,7 +77,7 @@ function DrawerHeader({
 }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <p className="text-lg font-bold text-[var(--hajj-ink)]">Alle stappen</p>
+      <p className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>Alle stappen</p>
       <button
         ref={closeButton}
         type="button"

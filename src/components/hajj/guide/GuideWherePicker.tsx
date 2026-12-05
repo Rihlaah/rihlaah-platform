@@ -1,5 +1,6 @@
 import { WHERE_AM_I_CHOICES } from '@/lib/services/hajj/guide-state';
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
+import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
 // "Waar bent u nu?": jump to step 1 / 4 / 8; the earlier steps get a check.
 export default function GuideWherePicker({
@@ -11,7 +12,7 @@ export default function GuideWherePicker({
 }) {
   return (
     <div role="group" aria-labelledby="guide-where-title" className="flex flex-col gap-2">
-      <p id="guide-where-title" className="text-sm font-bold text-[var(--hajj-ink)]">
+      <p id="guide-where-title" className={`text-sm ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
         Waar bent u nu?
       </p>
       <div className="flex flex-wrap gap-2">

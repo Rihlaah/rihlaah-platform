@@ -1,4 +1,5 @@
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
+import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 
 import type { HajjStepNeed } from '@/lib/types/hajj';
 
@@ -16,7 +17,10 @@ export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeed
   }
   return (
     <section aria-labelledby={`needs-${stepKey}`}>
-      <h4 id={`needs-${stepKey}`} className="mb-2 text-base font-bold text-[var(--hajj-ink)]">
+      <h4
+        id={`needs-${stepKey}`}
+        className={`${HEADING_WEIGHT} mb-2 text-base text-[var(--hajj-ink)]`}
+      >
         Dit heeft u nodig
       </h4>
       <ul className="flex flex-col gap-1">
