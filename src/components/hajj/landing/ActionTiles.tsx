@@ -20,7 +20,7 @@ function buildTiles(view: PublicHajjSeasonView): Tile[] {
     tiles.push({
       key: 'register',
       title: 'Aanmelden',
-      text: 'Meld u gratis vooraan voor alle personen die meegaan.',
+      text: 'Meld u gratis aan voor alle personen die meegaan.',
       href: `${basePath}/aanmelden`,
       isExternal: false,
       icon: <TileIcon path="M12 5v14M5 12h14" />,

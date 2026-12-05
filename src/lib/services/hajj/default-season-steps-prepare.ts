@@ -21,8 +21,14 @@ export const PREPARE_STEPS: StepTemplate[] = [
       'Daarna volgt u de stappen op deze pagina, op uw eigen tempo.',
     ],
     needs: [
-      { term: 'Gegevens', text: 'Naam, e-mailadres en mobiel nummer van de hoofdaanmelder.' },
-      { term: 'Reisgezelschap', text: 'Per persoon de naam en het paspoortnummer.' },
+      {
+        term: 'Gegevens',
+        text: 'Naam, e-mailadres, mobiel nummer en adres van de hoofdaanmelder.',
+      },
+      {
+        term: 'Reisgezelschap',
+        text: 'Per persoon de naam zoals in het paspoort, geboortedatum, nationaliteit, paspoortnummer en vervaldatum.',
+      },
     ],
     nusukRequirements: [],
     notes: ['De vooraanmelding is gratis en u zit nergens aan vast.'],
@@ -77,7 +83,10 @@ export const PREPARE_STEPS: StepTemplate[] = [
       'Bedenk een sterk wachtwoord en bewaar uw inloggegevens veilig.',
     ],
     needs: [
-      { term: 'E-mailadres', text: 'Het adres dat u straks ook bij {orgName} heeft opgegeven.' },
+      {
+        term: 'E-mailadres',
+        text: 'Het adres dat u bij uw aanmelding bij {orgName} als Nusuk-e-mailadres opgeeft.',
+      },
       { term: 'Wachtwoord', text: 'Een combinatie van letters, cijfers en een speciaal teken.' },
     ],
     nusukRequirements: ['Een eigen account en e-mailadres per reiziger.'],

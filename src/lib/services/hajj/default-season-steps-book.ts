@@ -45,7 +45,9 @@ export const BOOK_STEPS: StepTemplate[] = [
       { term: 'Tijd', text: 'Een internationale overboeking kan enkele werkdagen duren.' },
     ],
     nusukRequirements: [],
-    notes: ['Pakketten kunnen snel uitverkocht raken. Zorg dat het tegoed op tijd klaarstaat.'],
+    notes: [
+      'Zorg dat het tegoed op tijd klaarstaat, zodat u direct kunt boeken wanneer de pakketten opengaan.',
+    ],
     videoUrl: null,
     cta: null,
     nextLabel: null,
@@ -61,7 +63,7 @@ export const BOOK_STEPS: StepTemplate[] = [
     how: [
       'Open de lijst met aanbieders op Nusuk.',
       '{partnerLine}',
-      'Controleer dat de pakketten voor Nederland zichtbaar zijn.',
+      'Controleer dat de pakketten voor uw land zichtbaar zijn.',
     ],
     needs: [{ term: 'Tegoed', text: 'Het tegoed in uw e-wallet staat klaar.' }],
     nusukRequirements: [],
