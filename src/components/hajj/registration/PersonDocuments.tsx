@@ -1,4 +1,4 @@
-import { SECTION_HEADING } from '@/lib/utils/hajj-registration-ui';
+import { CARD, SECTION_HEADING } from '@/lib/utils/hajj-registration-ui';
 import { documentStatusKey } from '@/hooks/useHajjDocumentUpload';
 
 import DocumentSlot from './DocumentSlot';
@@ -33,7 +33,7 @@ export default function PersonDocuments({
     return null;
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`${CARD} flex flex-col gap-4`}>
       <h3 className={SECTION_HEADING}>Foto’s voor Nusuk</h3>
       {visible.map((slot) => (
         <DocumentSlot

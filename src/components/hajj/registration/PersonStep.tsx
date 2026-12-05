@@ -215,9 +215,7 @@ export default function PersonStep({
         <ContactFields {...parts} />
         <PassportFields {...parts} />
       </div>
-      <div className={CARD}>
-        <PersonDocuments controller={controller} config={config} />
-      </div>
+      <PersonDocuments controller={controller} config={config} />
       <WizardActions
         onBack={controller.goBack}
         nextLabel={isLast ? 'Volgende: controleren' : 'Volgende reiziger'}
