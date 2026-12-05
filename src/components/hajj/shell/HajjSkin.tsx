@@ -29,6 +29,8 @@ export function resolveHajjSkin(organization: PublicHajjOrganization): CustomHaj
     resolveCustomHajjTemplate(organization.checkoutTemplate) ?? {
       skinId: GENERIC_SKIN_ID,
       photos: null,
+      heroBandStyle: null,
+      guideBackgroundStyle: null,
       fontClassName: GENERIC_FONT_CLASS,
       theme: genericHajjTheme(organization),
       Header: GenericHajjHeader,

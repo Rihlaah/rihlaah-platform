@@ -21,31 +21,42 @@ interface HajjLandingProps {
 // guide and the FAQ. It renders inside HajjPageShell.
 export default function HajjLanding({ view, registrationSlot, photoToolSlot }: HajjLandingProps) {
   const { season, organization, content } = view;
-  const photos = resolveHajjSkin(organization).photos;
+  const skin = resolveHajjSkin(organization);
+  const { photos } = skin;
   return (
     <main className="pb-[70px] md:pb-[130px]">
-      <HajjHero view={view} photos={photos} />
+      <div
+        style={skin.heroBandStyle ?? undefined}
+        className={skin.heroBandStyle ? 'pb-10 md:pb-[70px]' : undefined}
+      >
+        <HajjHero view={view} photos={photos} />
+      </div>
       <HelpBlock
         trust={content.trust}
         priceText={content.price.text}
         photo={photos?.help ?? null}
       />
-      <div className={`${PAGE_CONTAINER} ${SECTION_SPACING}`}>
-        <HajjGuide
-          steps={view.steps}
-          phaseLabels={content.phases}
-          title={content.guideTitle}
-          intro={content.guideIntro}
-          organizationName={organization.name}
-          orgSlug={organization.slug}
-          seasonSlug={season.slug}
-          basePath={view.basePath}
-          whatsappNumber={season.whatsappNumber}
-          registrationSlot={registrationSlot}
-          registrationState={view.registrationState}
-          isPreview={view.isPreview}
-          photoToolSlot={photoToolSlot}
-        />
+      <div
+        style={skin.guideBackgroundStyle ?? undefined}
+        className={`${SECTION_SPACING} py-[50px] md:py-[80px]`}
+      >
+        <div className={PAGE_CONTAINER}>
+          <HajjGuide
+            steps={view.steps}
+            phaseLabels={content.phases}
+            title={content.guideTitle}
+            intro={content.guideIntro}
+            organizationName={organization.name}
+            orgSlug={organization.slug}
+            seasonSlug={season.slug}
+            basePath={view.basePath}
+            whatsappNumber={season.whatsappNumber}
+            registrationSlot={registrationSlot}
+            registrationState={view.registrationState}
+            isPreview={view.isPreview}
+            photoToolSlot={photoToolSlot}
+          />
+        </div>
       </div>
       <FaqBlock items={content.faq} />
     </main>

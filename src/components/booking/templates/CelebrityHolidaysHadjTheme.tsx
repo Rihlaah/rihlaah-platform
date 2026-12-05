@@ -79,6 +79,27 @@ export const CHH_HAJJ_PHOTOS = {
   },
 } as const;
 
+// Cream band behind the Hajj hero: the same slanted PNG as the booking pages (bg-product.png,
+// 1740x428), anchored at the bottom of the hero; a flat cream layer fills the part above it
+// (24vw is a hair under the image height at any width, so the layers overlap instead of leaving a gap).
+export const CHH_HAJJ_HERO_BAND = {
+  backgroundImage: `url(${CHH_ASSETS}/bg-product.png), linear-gradient(${CHH_COLORS.creamPale}, ${CHH_COLORS.creamPale})`,
+  backgroundPosition: 'bottom center, top',
+  backgroundRepeat: 'no-repeat',
+  backgroundSize: '100% auto, 100% max(0px, calc(100% - 24vw))',
+} as const;
+
+// Mosaic of celebrityhajj.nl/on-tour/ (Elementor container "Group-1000005973.jpg": top center,
+// cover). Our section is taller than the site's, so the width stays the page width (at least 900 px)
+// and the pale cream below the picture matches its edge.
+export const CHH_HAJJ_MOSAIC = {
+  backgroundColor: CHH_COLORS.creamPale,
+  backgroundImage: `url(${CHH_ASSETS}/hajj-mosaic.jpg)`,
+  backgroundPosition: 'top center',
+  backgroundRepeat: 'no-repeat',
+  backgroundSize: 'max(100%, 900px) auto',
+} as const;
+
 export const CHH_GALLERY = [1, 2, 3, 4, 5, 6].map((index) => `${CHH_ASSETS}/gallery-${index}.jpg`);
 
 export const CHH_ROOM_FALLBACKS = [
