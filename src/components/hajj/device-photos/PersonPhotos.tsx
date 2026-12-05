@@ -46,7 +46,7 @@ export default function PersonPhotos(props: PersonPhotosProps) {
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 border-t border-[var(--hajj-line)] pt-5"
+      className="flex flex-col gap-4"
       data-testid={`hajj-person-photos-${personIndex}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
