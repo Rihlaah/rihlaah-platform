@@ -45,6 +45,8 @@ const PUBLIC_PATHS = [
   '/auth',
   '/booking',
   '/book',
+  // Card #683: the public Hajj information pages.
+  '/hadj',
   '/pelgrim/update-passport',
   '/pay',
   '/api/booking',
