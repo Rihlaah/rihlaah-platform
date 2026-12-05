@@ -17,7 +17,7 @@ const GUIDANCE: Record<NusukPhotoKind, string[]> = {
   pasfoto: [
     'Kijk recht in de camera, met uw schouders in beeld.',
     'Sta voor een lichte, effen achtergrond, zoals een witte muur.',
-    'Geen bril met reflectie, pet of hoofddoek over het gezicht.',
+    'Uw gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang uw gezicht vrij blijft.',
   ],
   passport: [
     'Leg uw paspoort geopend op een vlakke, effen ondergrond.',
