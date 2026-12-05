@@ -12,3 +12,14 @@ export const PRIMARY_BUTTON = `${TAP_TARGET} ${FOCUS_RING} inline-flex items-cen
 export const SECONDARY_BUTTON = `${TAP_TARGET} ${FOCUS_RING} inline-flex items-center justify-center gap-2 rounded-[15px] border border-[var(--hajj-line)] bg-white px-5 py-3 text-base font-medium text-[var(--hajj-ink)] transition-colors hover:bg-[var(--hajj-surface-deep)]`;
 
 export const CARD = 'rounded-[10px] bg-white shadow-[0_0_93px_10px_rgba(0,0,0,0.05)]';
+
+// A white row inside the cream step card (needs, how-to steps, the Nusuk label box).
+export const WHITE_ROW = 'rounded-[12px] border border-[var(--hajj-line)] bg-white';
+
+// Small gold heading above a block of the step card ("Dit heeft u nodig").
+export const BLOCK_HEADING =
+  'text-[15px] font-bold text-[var(--hajj-accent-dark)] [[data-hajj-skin=celebrity]_&]:font-medium';
+
+// A Nusuk button name: a bordered chip in the ink colour.
+export const NUSUK_CHIP =
+  'inline-block rounded-md border border-[var(--hajj-accent)]/60 bg-[var(--hajj-surface)] px-2 py-0.5 align-baseline font-sans text-[0.85em] leading-snug font-bold whitespace-nowrap text-[var(--hajj-ink)]';

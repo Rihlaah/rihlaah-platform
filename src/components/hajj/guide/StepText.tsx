@@ -1,15 +1,13 @@
 import { splitChips } from '@/lib/services/hajj/hajj-step-text';
+import { NUSUK_CHIP } from '@/lib/utils/hajj-guide-styles';
 
-// Text with [[Nusuk button]] markers: the markers render as dark UI chips.
+// Text with [[Nusuk button]] markers: the markers render as bordered chips.
 export default function StepText({ text }: { text: string }) {
   return (
     <>
       {splitChips(text).map((segment, index) =>
         segment.kind === 'chip' ? (
-          <kbd
-            key={`${index}-${segment.value}`}
-            className="mx-0.5 inline-block rounded-md bg-[var(--hajj-ink)] px-2 py-0.5 align-baseline font-sans text-[0.85em] leading-snug font-medium whitespace-nowrap text-white"
-          >
+          <kbd key={`${index}-${segment.value}`} className={`mx-0.5 ${NUSUK_CHIP}`}>
             {segment.value}
           </kbd>
         ) : (

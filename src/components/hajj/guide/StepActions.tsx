@@ -76,17 +76,17 @@ export function StepNavigation({
     return null;
   }
   return (
-    <div className="flex flex-col-reverse gap-3 border-t border-[var(--hajj-line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col-reverse gap-2 border-t border-[var(--hajj-line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
       <button
         type="button"
         onClick={onPrevious}
         disabled={isFirst}
-        className={`${SECONDARY_BUTTON} disabled:opacity-40`}
+        className={`${SECONDARY_BUTTON} disabled:opacity-40 max-sm:border-transparent max-sm:bg-transparent max-sm:hover:bg-transparent`}
       >
         ← Vorige
       </button>
       {nextLabel && (
-        <button type="button" onClick={onComplete} className={PRIMARY_BUTTON}>
+        <button type="button" onClick={onComplete} className={`${PRIMARY_BUTTON} max-sm:w-full`}>
           {nextLabel} →
         </button>
       )}
