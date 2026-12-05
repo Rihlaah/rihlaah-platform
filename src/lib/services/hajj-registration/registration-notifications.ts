@@ -11,8 +11,8 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { AFTER_REGISTRATION_ANCHOR } from '@/lib/utils/hajj-landing-styles';
 
 import { companionsLabel } from './companion-label';
-import { type HajjMailLinks, hajjRegistrationDashboardPath } from './public-links';
 
+import type { HajjMailLinks } from './public-links';
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { HajjOrganizationRow, HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
 import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
@@ -97,7 +97,7 @@ function raiseNewRegistrationAlert(notice: HajjRegistrationNotice) {
     urgency: 'info',
     title: 'Nieuwe hadj-registratie',
     message: alertMessageOf(notice),
-    actionLink: hajjRegistrationDashboardPath(notice.registrationId),
+    actionLink: notice.links.dashboardPath,
   });
 }
 

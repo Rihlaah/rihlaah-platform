@@ -15,7 +15,8 @@ export interface HajjRegistrationNotificationEmailProps {
   contactEmail: string;
   contactPhone: string;
   companionsLabel: string;
-  dashboardUrl: string;
+  /** Omitted while the organiser's registration page does not exist: no button, no login sentence. */
+  dashboardUrl?: string | null;
 }
 
 export const HajjRegistrationNotificationEmail = (
@@ -25,7 +26,9 @@ export const HajjRegistrationNotificationEmail = (
     previewText={`Nieuwe hadj-registratie ${props.registrationNumber} (${props.contactName})`}
     headerTitle="Nieuwe hadj-registratie"
     branding={props.branding}
-    cta={{ text: 'Bekijk de registratie', link: props.dashboardUrl }}
+    cta={
+      props.dashboardUrl ? { text: 'Bekijk de registratie', link: props.dashboardUrl } : undefined
+    }
   >
     <Text style={styles.paragraph}>
       Er is een nieuwe vooraanmelding binnengekomen voor {props.seasonLabel}.
@@ -44,9 +47,11 @@ export const HajjRegistrationNotificationEmail = (
       <Text style={styles.label}>Medereizigers</Text>
       <Text style={styles.value}>{props.companionsLabel}</Text>
     </Section>
-    <Text style={styles.paragraph}>
-      Log in op Rihlaah om de gegevens en documenten te bekijken.
-    </Text>
+    {props.dashboardUrl && (
+      <Text style={styles.paragraph}>
+        Log in op Rihlaah om de gegevens en documenten te bekijken.
+      </Text>
+    )}
   </EmailLayout>
 );
 
