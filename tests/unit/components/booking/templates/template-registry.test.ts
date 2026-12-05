@@ -90,7 +90,7 @@ describe('resolveCustomTemplate', () => {
   });
 
   it('returns the registered component for a known custom key', () => {
-    expect(resolveCustomTemplate('celebrity-holidays-hadj')).not.toBeNull();
+    expect(resolveCustomTemplate('celebrity-holidays-hajj')).not.toBeNull();
   });
 });
 
@@ -108,13 +108,13 @@ describe('resolveCustomSuccessTemplate', () => {
     expect(resolveCustomSuccessTemplate('some-unknown-template')).toBeNull();
   });
 
-  it('returns the CelebrityHolidaysHadjSuccess component for the celebrity-holidays-hadj key', () => {
-    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).not.toBeNull();
+  it('returns the CelebrityHolidaysHadjSuccess component for the celebrity-holidays-hajj key', () => {
+    expect(resolveCustomSuccessTemplate('celebrity-holidays-hajj')).not.toBeNull();
   });
 
   it('resolves a different component than the booking-page registry for the same key', () => {
-    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).not.toBe(
-      resolveCustomTemplate('celebrity-holidays-hadj'),
+    expect(resolveCustomSuccessTemplate('celebrity-holidays-hajj')).not.toBe(
+      resolveCustomTemplate('celebrity-holidays-hajj'),
     );
   });
 });
@@ -134,25 +134,25 @@ describe('resolveCustomCancelTemplate', () => {
     expect(resolveCustomCancelTemplate('some-unknown-template')).toBeNull();
   });
 
-  it('returns the CelebrityHolidaysHadjCancelPage component for the celebrity-holidays-hadj key', () => {
-    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).not.toBeNull();
+  it('returns the CelebrityHolidaysHadjCancelPage component for the celebrity-holidays-hajj key', () => {
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hajj')).not.toBeNull();
   });
 
   it('resolves a different component than the booking-page registry for the same key', () => {
-    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).not.toBe(
-      resolveCustomTemplate('celebrity-holidays-hadj'),
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hajj')).not.toBe(
+      resolveCustomTemplate('celebrity-holidays-hajj'),
     );
   });
 
   it('resolves a different component than the success registry for the same key', () => {
-    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).not.toBe(
-      resolveCustomSuccessTemplate('celebrity-holidays-hadj'),
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hajj')).not.toBe(
+      resolveCustomSuccessTemplate('celebrity-holidays-hajj'),
     );
   });
 });
 
 // The demotravel.nl look ('demo-travels') next to the Celebrity Holidays Hadj look
-// ('celebrity-holidays-hadj'): one character apart, so both directions are pinned down.
+// ('celebrity-holidays-hajj'): one character apart, so both directions are pinned down.
 describe('demo-travels template registration', () => {
   it('resolves the Demo Travels booking, success and cancel pages', () => {
     expect(resolveCustomTemplate('demo-travels')).toBe(DemoTravelsBookingPage);
@@ -160,12 +160,12 @@ describe('demo-travels template registration', () => {
     expect(resolveCustomCancelTemplate('demo-travels')).toBe(DemoTravelsCancelPage);
   });
 
-  it('keeps celebrity-holidays-hadj on the CelebrityHolidaysHadj* pages (regression)', () => {
-    expect(resolveCustomTemplate('celebrity-holidays-hadj')).toBe(CelebrityHolidaysHadjBookingPage);
-    expect(resolveCustomSuccessTemplate('celebrity-holidays-hadj')).toBe(
+  it('keeps celebrity-holidays-hajj on the CelebrityHolidaysHadj* pages (regression)', () => {
+    expect(resolveCustomTemplate('celebrity-holidays-hajj')).toBe(CelebrityHolidaysHadjBookingPage);
+    expect(resolveCustomSuccessTemplate('celebrity-holidays-hajj')).toBe(
       CelebrityHolidaysHadjSuccess,
     );
-    expect(resolveCustomCancelTemplate('celebrity-holidays-hadj')).toBe(
+    expect(resolveCustomCancelTemplate('celebrity-holidays-hajj')).toBe(
       CelebrityHolidaysHadjCancelPage,
     );
   });
@@ -187,8 +187,8 @@ describe('resolveCustomNotFoundTemplate', () => {
     }
   });
 
-  it('returns the Celebrity Holidays Hadj 404 for the celebrity-holidays-hadj key', () => {
-    expect(resolveCustomNotFoundTemplate('celebrity-holidays-hadj')).toBe(
+  it('returns the Celebrity Holidays Hadj 404 for the celebrity-holidays-hajj key', () => {
+    expect(resolveCustomNotFoundTemplate('celebrity-holidays-hajj')).toBe(
       CelebrityHolidaysHadjNotFound,
     );
   });
