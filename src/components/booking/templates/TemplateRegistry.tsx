@@ -19,12 +19,7 @@ import CelebrityHolidaysHadjFooter from './CelebrityHolidaysHadjFooter';
 import CelebrityHolidaysHadjHeader from './CelebrityHolidaysHadjHeader';
 import CelebrityHolidaysHadjNotFound from './CelebrityHolidaysHadjNotFound';
 import CelebrityHolidaysHadjSuccess from './CelebrityHolidaysHadjSuccess';
-import {
-  CHH_COLORS,
-  CHH_HAJJ_HERO_BAND,
-  CHH_HAJJ_MOSAIC,
-  CHH_HAJJ_PHOTOS,
-} from './CelebrityHolidaysHadjTheme';
+import { CHH_COLORS, CHH_HAJJ_HERO_BAND, CHH_HAJJ_PHOTOS } from './CelebrityHolidaysHadjTheme';
 import { metropolis } from './MetropolisFont';
 
 import type { CelebrityHolidaysHadjOrgInfo } from './CelebrityHolidaysHadjHeader';
@@ -144,10 +139,9 @@ export interface CustomHajjTemplate {
   fontClassName: string;
   // Photos of the information page; the generic skin has none.
   photos: HajjLandingPhotos | null;
-  // Cream band with a slanted edge behind the hero, and the mosaic behind the guide; the generic
-  // skin has neither.
+  // Cream band with a slanted edge behind the hero; the generic skin has none. The guide sits on
+  // the plain white page, as the booking page does.
   heroBandStyle: CSSProperties | null;
-  guideBackgroundStyle: CSSProperties | null;
   theme: HajjTheme;
   Header: ComponentType<{ org: CustomTemplateOrgInfo }>;
   Footer: ComponentType<{ org: CustomTemplateOrgInfo }>;
@@ -159,7 +153,6 @@ const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
     fontClassName: metropolis.className,
     photos: CHH_HAJJ_PHOTOS,
     heroBandStyle: CHH_HAJJ_HERO_BAND,
-    guideBackgroundStyle: CHH_HAJJ_MOSAIC,
     theme: {
       '--hajj-accent': CHH_COLORS.gold,
       '--hajj-accent-dark': CHH_COLORS.goldDark,

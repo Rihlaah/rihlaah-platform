@@ -36,10 +36,7 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
         priceText={content.price.text}
         photo={photos?.help ?? null}
       />
-      <div
-        style={skin.guideBackgroundStyle ?? undefined}
-        className={`${SECTION_SPACING} py-[50px] md:py-[80px]`}
-      >
+      <div className={`${SECTION_SPACING} py-[50px] md:py-[80px]`}>
         <div className={PAGE_CONTAINER}>
           <HajjGuide
             steps={view.steps}
