@@ -1,0 +1,224 @@
+// @vitest-environment node
+import { NextRequest } from 'next/server';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  HAJJ_DRAFT_ID,
+  HAJJ_DRAFT_TOKEN,
+  hajjFamilyPayload,
+} from '../../stubs/hajj-registration-payload';
+
+// Card #683: the public Hajj routes with mocked services: gate, rate limit, honeypot, status codes.
+
+const mocks = vi.hoisted(() => ({
+  loadPublishedHajjSeason: vi.fn(),
+  consumeSharedRateLimit: vi.fn(),
+  submitHajjRegistration: vi.fn(),
+  notifyHajjRegistration: vi.fn(),
+  createHajjDraft: vi.fn(),
+  isUsableHajjDraft: vi.fn(),
+  uploadHajjDraftDocument: vi.fn(),
+}));
+
+vi.mock('@/lib/services/hajj-registration/public-season-gate', () => ({
+  loadPublishedHajjSeason: mocks.loadPublishedHajjSeason,
+}));
+vi.mock('@/lib/helpers/shared-rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  consumeSharedRateLimit: mocks.consumeSharedRateLimit,
+}));
+vi.mock('@/lib/services/hajj-registration/registration-submit-service', () => ({
+  submitHajjRegistration: mocks.submitHajjRegistration,
+}));
+vi.mock('@/lib/services/hajj-registration/registration-notifications', () => ({
+  notifyHajjRegistration: mocks.notifyHajjRegistration,
+}));
+vi.mock('@/lib/services/hajj-registration/draft-service', () => ({
+  createHajjDraft: mocks.createHajjDraft,
+  isUsableHajjDraft: mocks.isUsableHajjDraft,
+}));
+vi.mock('@/lib/services/hajj-registration/draft-upload-service', () => ({
+  uploadHajjDraftDocument: mocks.uploadHajjDraftDocument,
+}));
+
+const registrations = await import('@/app/api/public/hajj/[org]/[season]/registrations/route');
+const drafts = await import('@/app/api/public/hajj/[org]/[season]/drafts/route');
+const upload = await import('@/app/api/public/hajj/[org]/[season]/drafts/[draftId]/upload/route');
+
+const BASE = 'https://app.test/api/public/hajj/umrah-travel/2027';
+const PARAMS = { params: Promise.resolve({ org: 'umrah-travel', season: '2027' }) };
+
+function gate(overrides: Record<string, unknown> = {}) {
+  return {
+    organization: { id: 'org-1', slug: 'umrah-travel', name: 'Demo', email: 'org@example.com' },
+    season: {
+      id: 'season-1',
+      slug: '2027',
+      max_persons: 10,
+      passport_copy_requirement: 'required',
+      photo_requirement: 'required',
+    },
+    registrationState: 'open',
+    ...overrides,
+  };
+}
+
+function postJson(body: unknown) {
+  return new NextRequest(`${BASE}/registrations`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9' },
+    body: JSON.stringify(body),
+  });
+}
+
+async function register(body: unknown = hajjFamilyPayload()) {
+  const response = await registrations.POST(postJson(body), PARAMS);
+  return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.loadPublishedHajjSeason.mockResolvedValue(gate());
+  mocks.consumeSharedRateLimit.mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
+  mocks.notifyHajjRegistration.mockResolvedValue(undefined);
+  mocks.submitHajjRegistration.mockResolvedValue({
+    kind: 'created',
+    registrationId: 'reg-1',
+    registrationNumber: 'HAJ-2027-0001',
+    warnings: [],
+  });
+});
+
+describe('POST registrations', () => {
+  it('creates the registration, notifies and answers 201', async () => {
+    const { status, body } = await register();
+    expect(status).toBe(201);
+    expect(body).toEqual({ registration_number: 'HAJ-2027-0001', warnings: [] });
+    expect(mocks.notifyHajjRegistration).toHaveBeenCalledOnce();
+    expect(mocks.consumeSharedRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: 'hajj-registrations', limit: 5, clientIp: '203.0.113.9' }),
+    );
+  });
+
+  it('still answers 201 when the notifications fail', async () => {
+    mocks.notifyHajjRegistration.mockRejectedValue(new Error('resend down'));
+    expect((await register()).status).toBe(201);
+  });
+
+  it('answers 409 DUPLICATE with the decision #28 text', async () => {
+    mocks.submitHajjRegistration.mockResolvedValue({ kind: 'duplicate' });
+    const { status, body } = await register();
+    expect(status).toBe(409);
+    expect(body).toMatchObject({ code: 'DUPLICATE', error: expect.stringMatching(/al geregistreerd/) });
+  });
+
+  it('answers 422 DRAFT_EXPIRED for an expired or foreign draft', async () => {
+    mocks.submitHajjRegistration.mockResolvedValue({ kind: 'draft_expired' });
+    expect((await register()).body.code).toBe('DRAFT_EXPIRED');
+  });
+
+  it('answers 422 INVALID with Dutch field errors before calling the service', async () => {
+    const payload = hajjFamilyPayload();
+    payload.address.city = '';
+    const { status, body } = await register(payload);
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ code: 'INVALID', fields: { 'address.city': 'Vul de plaats in.' } });
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+  });
+
+  it('answers 422 CLOSED outside the window and 404 for an unknown season', async () => {
+    mocks.loadPublishedHajjSeason.mockResolvedValueOnce(gate({ registrationState: 'closed' }));
+    expect((await register()).body.code).toBe('CLOSED');
+    mocks.loadPublishedHajjSeason.mockResolvedValueOnce(null);
+    expect((await register()).status).toBe(404);
+  });
+
+  it('fakes a 201 for a filled honeypot and stores nothing', async () => {
+    const { status, body } = await register(hajjFamilyPayload({ website: 'https://spam.test' }));
+    expect(status).toBe(201);
+    expect(body.registration_number).toMatch(/^HAJ-2027-\d{4}$/);
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+    expect(mocks.notifyHajjRegistration).not.toHaveBeenCalled();
+  });
+
+  it('answers 429 once the limit is used up', async () => {
+    mocks.consumeSharedRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 600 });
+    expect((await register()).status).toBe(429);
+    expect(mocks.loadPublishedHajjSeason).not.toHaveBeenCalled();
+  });
+
+  it('never leaks an internal error', async () => {
+    mocks.submitHajjRegistration.mockRejectedValue(new Error('relation "secret" does not exist'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { status, body } = await register();
+    expect(status).toBe(500);
+    expect(JSON.stringify(body)).not.toContain('secret');
+  });
+});
+
+describe('POST drafts', () => {
+  it('creates a draft (limit 20) and refuses one for a closed season', async () => {
+    mocks.createHajjDraft.mockResolvedValue({ draft_id: HAJJ_DRAFT_ID, draft_token: HAJJ_DRAFT_TOKEN });
+    const request = () => new NextRequest(`${BASE}/drafts`, { method: 'POST', body: '{}' });
+    const created = await drafts.POST(request(), PARAMS);
+    expect(created.status).toBe(201);
+    expect(mocks.consumeSharedRateLimit).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'hajj-drafts', limit: 20 }));
+    mocks.loadPublishedHajjSeason.mockResolvedValueOnce(gate({ registrationState: 'not_open' }));
+    expect((await drafts.POST(request(), PARAMS)).status).toBe(422);
+  });
+});
+
+describe('POST drafts/[draftId]/upload', () => {
+  const uploadParams = {
+    params: Promise.resolve({ org: 'umrah-travel', season: '2027', draftId: HAJJ_DRAFT_ID }),
+  };
+
+  function uploadRequest(fields: { kind?: string; personKey?: string; token?: string } = {}) {
+    const form = new FormData();
+    form.append('kind', fields.kind ?? 'pasfoto');
+    form.append('person_key', fields.personKey ?? '1');
+    form.append('file', new File([new Uint8Array([1, 2, 3])], 'pasfoto.png', { type: 'image/png' }));
+    return new NextRequest(`${BASE}/drafts/${HAJJ_DRAFT_ID}/upload`, {
+      method: 'POST',
+      headers: { 'x-draft-token': fields.token ?? HAJJ_DRAFT_TOKEN },
+      body: form,
+    });
+  }
+
+  beforeEach(() => {
+    mocks.isUsableHajjDraft.mockResolvedValue(true);
+    mocks.uploadHajjDraftDocument.mockResolvedValue({ ok: true, path: 'drafts/hajj/x/1/pasfoto_1.png' });
+  });
+
+  it('stores the photo in the caller’s draft', async () => {
+    const response = await upload.POST(uploadRequest(), uploadParams);
+    expect(response.status).toBe(200);
+    expect(mocks.isUsableHajjDraft).toHaveBeenCalledWith({ seasonId: 'season-1', draftId: HAJJ_DRAFT_ID, token: HAJJ_DRAFT_TOKEN });
+    expect(mocks.uploadHajjDraftDocument).toHaveBeenCalledWith(expect.objectContaining({ personKey: 1, kind: 'pasfoto' }));
+  });
+
+  it('answers DRAFT_EXPIRED for another draft’s token', async () => {
+    mocks.isUsableHajjDraft.mockResolvedValue(false);
+    const response = await upload.POST(uploadRequest({ token: 'b'.repeat(48) }), uploadParams);
+    expect(response.status).toBe(422);
+    expect(((await response.json()) as { code: string }).code).toBe('DRAFT_EXPIRED');
+    expect(mocks.uploadHajjDraftDocument).not.toHaveBeenCalled();
+  });
+
+  it('refuses a hidden document, a person beyond max_persons and a malformed token', async () => {
+    mocks.loadPublishedHajjSeason.mockResolvedValueOnce(
+      gate({ season: { ...gate().season, photo_requirement: 'hidden' } }),
+    );
+    expect((await upload.POST(uploadRequest(), uploadParams)).status).toBe(422);
+    expect((await upload.POST(uploadRequest({ personKey: '10' }), uploadParams)).status).toBe(422);
+    expect((await upload.POST(uploadRequest({ token: 'nope' }), uploadParams)).status).toBe(422);
+    expect(mocks.uploadHajjDraftDocument).not.toHaveBeenCalled();
+  });
+
+  it('passes the Dutch message of a rejected file through', async () => {
+    mocks.uploadHajjDraftDocument.mockResolvedValue({ ok: false, reason: 'invalid_file', message: 'Dit is geen PNG.' });
+    const response = await upload.POST(uploadRequest(), uploadParams);
+    expect(((await response.json()) as { error: string }).error).toBe('Dit is geen PNG.');
+  });
+});
