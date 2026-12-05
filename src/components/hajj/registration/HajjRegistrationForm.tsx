@@ -6,7 +6,7 @@ import { clearDevicePhotos } from '@/lib/hajj-photo/device-photo-store';
 import { bindField } from '@/lib/services/hajj-registration-form/field-binding';
 import { hajjRegistrationStorageKey } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
-import { FIELD_WARNING, GRID_TWO, LINK_BUTTON } from '@/lib/utils/hajj-registration-ui';
+import { FIELD_WARNING, LINK_BUTTON } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 import { type HajjRegistrationController, useHajjRegistration } from '@/hooks/useHajjRegistration';
 import { useHajjRegistrationForm } from '@/hooks/useHajjRegistrationForm';
@@ -15,6 +15,7 @@ import ChoiceField from './ChoiceField';
 import CompanionStepper from './CompanionStepper';
 import ConsentField from './ConsentField';
 import ErrorSummary from './ErrorSummary';
+import FormIntro from './FormIntro';
 import Honeypot from './Honeypot';
 import MainBookerDocuments from './MainBookerDocuments';
 import SubmitFeedback from './SubmitFeedback';
@@ -35,14 +36,6 @@ interface FormPartProps {
   config: HajjRegistrationFormConfig;
 }
 
-function FormIntro() {
-  return (
-    <p className="text-[15px]">
-      Vul uw naam in zoals in uw paspoort. Alle vragen zijn verplicht, tenzij er optioneel staat.
-    </p>
-  );
-}
-
 function Notices({ messages }: { messages: Array<string | null> }) {
   const visible = messages.filter((message): message is string => !!message);
   return visible.map((message) => (
@@ -52,15 +45,65 @@ function Notices({ messages }: { messages: Array<string | null> }) {
   ));
 }
 
+type Bind = (field: Parameters<typeof bindField>[1]) => ReturnType<typeof bindField>;
+
+function NameFields({ bind }: { bind: Bind }) {
+  return (
+    <>
+      <TextField
+        {...bind('first_name')}
+        label="Voornaam"
+        placeholder="Voer uw voornaam in"
+        autoComplete="given-name"
+      />
+      <TextField
+        {...bind('last_name')}
+        label="Achternaam"
+        placeholder="Voer uw achternaam in"
+        autoComplete="family-name"
+      />
+    </>
+  );
+}
+
+function ContactFields({ bind }: { bind: Bind }) {
+  return (
+    <>
+      <TextField
+        {...bind('email')}
+        label="E-mailadres"
+        placeholder="Voer uw e-mailadres in"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+      />
+      <TextField
+        {...bind('phone')}
+        label="Telefoonnummer"
+        placeholder="Voer uw telefoonnummer in"
+        type="tel"
+        autoComplete="tel"
+        inputMode="tel"
+      />
+      <TextField
+        {...bind('passport_number')}
+        label="Paspoortnummer"
+        placeholder="Voer uw paspoortnummer in"
+        autoComplete="off"
+        autoCapitalize="characters"
+        hint="Zoals het in uw paspoort staat."
+        maxLength={30}
+      />
+    </>
+  );
+}
+
 function PersonalFields({ controller }: { controller: HajjRegistrationController }) {
-  const bind = (field: Parameters<typeof bindField>[1]) => bindField(controller, field);
+  const bind: Bind = (field) => bindField(controller, field);
   const { form, errors, setField } = controller;
   return (
     <>
-      <div className={GRID_TWO}>
-        <TextField {...bind('first_name')} label="Voornaam" autoComplete="given-name" />
-        <TextField {...bind('last_name')} label="Achternaam" autoComplete="family-name" />
-      </div>
+      <NameFields bind={bind} />
       <ChoiceField
         path="gender"
         legend="Geslacht"
@@ -69,30 +112,7 @@ function PersonalFields({ controller }: { controller: HajjRegistrationController
         error={errors.gender}
         onChange={(value) => setField('gender', value === 'female' ? 'female' : 'male')}
       />
-      <div className={GRID_TWO}>
-        <TextField
-          {...bind('email')}
-          label="E-mailadres"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-        />
-        <TextField
-          {...bind('phone')}
-          label="Telefoonnummer"
-          type="tel"
-          autoComplete="tel"
-          inputMode="tel"
-        />
-      </div>
-      <TextField
-        {...bind('passport_number')}
-        label="Paspoortnummer"
-        autoComplete="off"
-        autoCapitalize="characters"
-        hint="Zoals het in uw paspoort staat."
-        maxLength={30}
-      />
+      <ContactFields bind={bind} />
     </>
   );
 }

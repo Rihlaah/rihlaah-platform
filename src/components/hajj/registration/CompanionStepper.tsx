@@ -1,7 +1,9 @@
 import {
+  FIELD_CONTROL,
   FIELD_ERROR,
   FIELD_HINT,
   FIELD_LABEL,
+  FIELD_ROW,
   hajjErrorId,
   hajjFieldId,
   STEPPER_BUTTON,
@@ -65,34 +67,36 @@ export default function CompanionStepper(props: CompanionStepperProps) {
   const { value, maximum, error, onChange } = props;
   const id = hajjFieldId(PATH);
   return (
-    <div>
+    <div className={FIELD_ROW}>
       <label htmlFor={id} className={FIELD_LABEL}>
         Aantal medereizigers
       </label>
-      <p id={`${id}-hint`} className={FIELD_HINT}>
-        Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van
-        uw medereizigers vragen wij later.
-      </p>
-      <div className="mt-1.5 flex items-center gap-2">
-        <StepButton
-          label="Eén medereiziger minder"
-          symbol="−"
-          isDisabled={value <= 0}
-          onClick={() => onChange(value - 1)}
-        />
-        <CountInput {...props} />
-        <StepButton
-          label="Eén medereiziger meer"
-          symbol="+"
-          isDisabled={value >= maximum}
-          onClick={() => onChange(value + 1)}
-        />
-      </div>
-      {error && (
-        <p id={hajjErrorId(PATH)} className={FIELD_ERROR}>
-          {error}
+      <div className={FIELD_CONTROL}>
+        <div className="flex items-center gap-2">
+          <StepButton
+            label="Eén medereiziger minder"
+            symbol="−"
+            isDisabled={value <= 0}
+            onClick={() => onChange(value - 1)}
+          />
+          <CountInput {...props} />
+          <StepButton
+            label="Eén medereiziger meer"
+            symbol="+"
+            isDisabled={value >= maximum}
+            onClick={() => onChange(value + 1)}
+          />
+        </div>
+        <p id={`${id}-hint`} className={FIELD_HINT}>
+          Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van
+          uw medereizigers vragen wij later.
         </p>
-      )}
+        {error && (
+          <p id={hajjErrorId(PATH)} className={FIELD_ERROR}>
+            {error}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

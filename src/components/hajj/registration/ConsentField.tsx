@@ -1,4 +1,4 @@
-import { FIELD_ERROR, hajjErrorId, hajjFieldId } from '@/lib/utils/hajj-registration-ui';
+import { FIELD_BOX, FIELD_ERROR, hajjErrorId, hajjFieldId } from '@/lib/utils/hajj-registration-ui';
 
 interface ConsentFieldProps {
   checked: boolean;
@@ -12,7 +12,9 @@ interface ConsentFieldProps {
 export default function ConsentField(props: ConsentFieldProps) {
   return (
     <div>
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] text-[var(--hajj-ink)]">
+      <label
+        className={`${FIELD_BOX} flex min-h-11 cursor-pointer items-start gap-3 text-[15px] text-[var(--hajj-ink)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--hajj-ink)] has-[[aria-invalid=true]]:border-red-700`}
+      >
         <input
           id={hajjFieldId('consent')}
           type="checkbox"
@@ -20,7 +22,7 @@ export default function ConsentField(props: ConsentFieldProps) {
           onChange={(event) => props.onChange(event.target.checked)}
           aria-invalid={props.error ? true : undefined}
           aria-describedby={props.error ? hajjErrorId('consent') : undefined}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--hajj-ink)]"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--hajj-accent-dark)]"
         />
         <span>
           Ik geef {props.organizationName} toestemming om deze gegevens en foto’s te gebruiken voor
