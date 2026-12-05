@@ -1,5 +1,6 @@
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
+import { BODY_TEXT, REGISTER_ANCHOR, SKIN_ATTRIBUTE } from '@/lib/utils/hajj-landing-styles';
 import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
@@ -25,6 +26,7 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
 
   return (
     <div
+      {...{ [SKIN_ATTRIBUTE]: skin.skinId }}
       className={`flex min-h-screen flex-col overflow-x-clip ${skin.fontClassName}`}
       style={{
         ...themeToStyle(skin.theme),
@@ -36,10 +38,12 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       <HajjViewTracker seasonSlug={view.season.slug} isPreview={view.isPreview} />
       {view.isPreview && <PreviewBanner />}
       <skin.Header org={org} />
-      <div className="flex-1">{children}</div>
+      <div className={`flex-1 ${BODY_TEXT}`}>{children}</div>
       <skin.Footer org={org} />
       <StickyActions
-        registerHref={view.registrationState === 'open' ? `${view.basePath}/aanmelden` : null}
+        registerHref={
+          view.registrationState === 'open' ? `${view.basePath}${REGISTER_ANCHOR}` : null
+        }
         registerLabel={`Aanmelden voor ${view.season.label}`}
         whatsappHref={whatsappLink(view.season.whatsappNumber)}
       />

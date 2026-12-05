@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 
-import { ACTION_TILES_ID } from '@/lib/utils/hajj-landing-styles';
+import { HERO_ACTIONS_ID } from '@/lib/utils/hajj-landing-styles';
 import { useHasScrolledPastElement } from '@/hooks/useHasScrolledPastElement';
 
 import WhatsAppIcon from './WhatsAppIcon';
@@ -22,11 +22,11 @@ interface StickyActionsProps {
 
 // Below 768 px: a full-width bar fixed to the bottom with the register button and a
 // WhatsApp icon, plus a spacer so the footer never hides behind it. From 768 px: the
-// round WhatsApp bubble bottom right, with the pill (only after the hero tiles scrolled
-// away, because it duplicates the first tile) directly left of it.
+// round WhatsApp bubble bottom right, with the pill (only after the hero buttons scrolled
+// away, because it duplicates the hero button) directly left of it.
 export default function StickyActions(props: StickyActionsProps) {
   const pathname = usePathname() ?? '';
-  const pastTiles = useHasScrolledPastElement(ACTION_TILES_ID);
+  const pastHeroActions = useHasScrolledPastElement(HERO_ACTIONS_ID);
   const onRegistrationPage = REGISTRATION_PAGES.test(pathname);
   const registerHref = onRegistrationPage ? null : props.registerHref;
   if (!registerHref && !props.whatsappHref) {
@@ -35,7 +35,7 @@ export default function StickyActions(props: StickyActionsProps) {
   return (
     <>
       {!onRegistrationPage && <MobileBar {...props} registerHref={registerHref} />}
-      <DesktopActions {...props} registerHref={registerHref} showPill={pastTiles} />
+      <DesktopActions {...props} registerHref={registerHref} showPill={pastHeroActions} />
     </>
   );
 }
