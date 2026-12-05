@@ -40,7 +40,7 @@ function PhaseSegment({ phase, label }: { phase: PhaseProgress; label: string | 
   const percentage = phase.total === 0 ? 0 : Math.round((phase.done / phase.total) * 100);
   return (
     <div className="min-w-0">
-      <p className="mb-1.5 truncate text-xs text-[var(--hajj-ink)] md:text-sm">{label}</p>
+      <p className="mb-1.5 text-xs leading-tight text-[var(--hajj-ink)] md:text-sm">{label}</p>
       <div className="h-1.5 overflow-hidden rounded-full bg-[var(--hajj-surface-deep)]">
         <div
           className="h-full rounded-full bg-[var(--hajj-accent)] transition-[width] duration-300 motion-reduce:transition-none"
