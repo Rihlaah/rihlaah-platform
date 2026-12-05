@@ -84,6 +84,12 @@ describe('buildPublicHajjSeasonView', () => {
     expect(without.steps[8].how.join(' ')).toContain('Wij laten u weten welke aanbieder u kiest.');
   });
 
+  it('does not double the full stop after a partner name that ends in one', () => {
+    const view = build({ saudi_partner_names: ['Example Co.'] });
+    expect(view.steps[8].how.join(' ')).toContain('Zoek in de lijst naar: Example Co.');
+    expect(view.steps[8].how.join(' ')).not.toContain('Co..');
+  });
+
   it('uses stored overrides field by field and falls back for broken ones', () => {
     const view = build({
       content: {

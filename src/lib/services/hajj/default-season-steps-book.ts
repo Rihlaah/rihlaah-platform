@@ -57,8 +57,7 @@ export const BOOK_STEPS: StepTemplate[] = [
     place: 'nusuk',
     durationLabel: '2 min',
     nusukLabel: null,
-    intro:
-      'Zodra de pakketten openen, kiest u op Nusuk de aanbieder waarmee u wilt reizen. {partnerLine}',
+    intro: 'Zodra de pakketten openen, kiest u op Nusuk de aanbieder waarmee u wilt reizen.',
     how: [
       'Open de lijst met aanbieders op Nusuk.',
       '{partnerLine}',

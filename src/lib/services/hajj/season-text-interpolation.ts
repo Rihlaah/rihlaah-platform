@@ -25,7 +25,8 @@ function partnerLineOf(partnerNames: string[]): string {
   if (partnerNames.length === 0) {
     return NO_PARTNER_LINE;
   }
-  return `Zoek in de lijst naar: ${joinNames(partnerNames)}.`;
+  const names = joinNames(partnerNames);
+  return `Zoek in de lijst naar: ${names}${names.endsWith('.') ? '' : '.'}`;
 }
 
 export function buildSeasonTextVariables(input: SeasonTextInput): SeasonTextVariables {

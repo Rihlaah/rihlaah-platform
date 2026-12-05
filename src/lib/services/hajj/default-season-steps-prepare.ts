@@ -47,8 +47,8 @@ export const PREPARE_STEPS: StepTemplate[] = [
     ],
     needs: [
       { term: 'Paspoort', text: 'Nog minimaal 6 maanden geldig na aankomst in Saoedi-Arabië.' },
-      { term: 'Pasfoto', text: '{pasfotoSpec}.' },
-      { term: 'Paspoortfoto', text: '{passportSpec}.' },
+      { term: 'Pasfoto', text: 'Een foto van uzelf, recht van voren.' },
+      { term: 'Paspoortfoto', text: 'Een foto van de gegevenspagina van het paspoort.' },
       { term: 'Eigen e-mailadres', text: 'Per persoon een eigen adres, voor het Nusuk-account.' },
       { term: 'Mobiel nummer', text: 'Om sms-codes te ontvangen.' },
     ],
