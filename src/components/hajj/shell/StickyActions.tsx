@@ -1,9 +1,8 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-
 import { HERO_ACTIONS_ID } from '@/lib/utils/hajj-landing-styles';
 import { useHasScrolledPastElement } from '@/hooks/useHasScrolledPastElement';
+import { useRegisteredOnDevice } from '@/hooks/useRegisteredOnDevice';
 
 import WhatsAppIcon from './WhatsAppIcon';
 
@@ -11,8 +10,6 @@ const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)]';
 const REGISTER_BUTTON = `${FOCUS} inline-flex min-h-12 items-center justify-center rounded-[15px] bg-[var(--hajj-accent)] px-5 py-3 text-base font-medium text-[var(--hajj-accent-text)]`;
 const WHATSAPP_BUTTON = `${FOCUS} flex shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg`;
-// The visitor is already registering (or just did): no register button, and no bar on phones.
-const REGISTRATION_PAGES = /\/(aanmelden|bedankt)\/?$/;
 
 interface StickyActionsProps {
   registerHref: string | null;
@@ -20,21 +17,30 @@ interface StickyActionsProps {
   whatsappHref: string | null;
 }
 
+interface StickyActionsSeason {
+  orgSlug: string;
+  seasonSlug: string;
+}
+
 // Below 768 px: a full-width bar fixed to the bottom with the register button and a
 // WhatsApp icon, plus a spacer so the footer never hides behind it. From 768 px: the
 // round WhatsApp bubble bottom right, with the pill (only after the hero buttons scrolled
-// away, because it duplicates the hero button) directly left of it.
-export default function StickyActions(props: StickyActionsProps) {
-  const pathname = usePathname() ?? '';
+// away, because it duplicates the hero button) directly left of it. Once this device registered
+// the register button is gone; the WhatsApp button stays.
+export default function StickyActions({
+  orgSlug,
+  seasonSlug,
+  ...props
+}: StickyActionsProps & StickyActionsSeason) {
   const pastHeroActions = useHasScrolledPastElement(HERO_ACTIONS_ID);
-  const onRegistrationPage = REGISTRATION_PAGES.test(pathname);
-  const registerHref = onRegistrationPage ? null : props.registerHref;
+  const isRegistered = useRegisteredOnDevice(orgSlug, seasonSlug);
+  const registerHref = isRegistered ? null : props.registerHref;
   if (!registerHref && !props.whatsappHref) {
     return null;
   }
   return (
     <>
-      {!onRegistrationPage && <MobileBar {...props} registerHref={registerHref} />}
+      <MobileBar {...props} registerHref={registerHref} />
       <DesktopActions {...props} registerHref={registerHref} showPill={pastHeroActions} />
     </>
   );

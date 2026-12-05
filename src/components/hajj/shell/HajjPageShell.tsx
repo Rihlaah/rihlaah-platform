@@ -41,6 +41,8 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       <div className={`flex-1 ${BODY_TEXT}`}>{children}</div>
       <skin.Footer org={org} />
       <StickyActions
+        orgSlug={view.organization.slug}
+        seasonSlug={view.season.slug}
         registerHref={
           view.registrationState === 'open' ? `${view.basePath}${REGISTER_ANCHOR}` : null
         }

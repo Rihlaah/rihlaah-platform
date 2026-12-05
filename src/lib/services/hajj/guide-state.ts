@@ -14,6 +14,8 @@ export interface GuideProgress {
   done: Record<string, boolean>;
   // `${step_key}:${needIndex}` -> true
   checks: Record<string, boolean>;
+  // Set once this device registered (guide step 1): step 1 then shows the confirmation.
+  registrationNumber: string | null;
 }
 
 export type GuideAction =
@@ -22,12 +24,32 @@ export type GuideAction =
   | { type: 'previous' }
   | { type: 'complete' }
   | { type: 'whereAmI'; stepKey: string }
-  | { type: 'toggleCheck'; checkKey: string };
+  | { type: 'toggleCheck'; checkKey: string }
+  | { type: 'registered'; registrationNumber: string };
 
 const HASH_PATTERN = /^#stap-(\d+)(?:-.+)?$/;
+// HAJ-<upper(season slug)>-<sequence>, e.g. HAJ-2027-0001 (schema-final.md).
+const REGISTRATION_NUMBER_PATTERN = /^HAJ-[A-Z0-9-]{1,100}-\d{4,6}$/;
+
+/** Step 1 of the guide: registering with the organization. */
+export const REGISTER_STEP_KEY = 'aanmelden';
 
 export function createInitialProgress(steps: GuideStepRef[]): GuideProgress {
-  return { current: steps[0]?.key ?? '', done: {}, checks: {} };
+  return { current: steps[0]?.key ?? '', done: {}, checks: {}, registrationNumber: null };
+}
+
+function asRegistrationNumber(value: unknown): string | null {
+  return typeof value === 'string' && REGISTRATION_NUMBER_PATTERN.test(value) ? value : null;
+}
+
+/** The registration number stored on this device, without needing the steps. */
+export function readStoredRegistrationNumber(raw: string | null): string | null {
+  try {
+    const parsed = raw ? (JSON.parse(raw) as Partial<GuideProgress> | null) : null;
+    return asRegistrationNumber(parsed?.registrationNumber);
+  } catch {
+    return null;
+  }
 }
 
 function indexOfStep(steps: GuideStepRef[], stepKey: string): number {
@@ -57,6 +79,7 @@ export function parseStoredProgress(raw: string | null, steps: GuideStepRef[]): 
       current: parsed?.current && keys.has(parsed.current) ? parsed.current : initial.current,
       done: keepKnown(parsed?.done, (key) => keys.has(key)),
       checks: keepKnown(parsed?.checks, (key) => keys.has(key.split(':')[0])),
+      registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
     };
   } catch {
     return initial;
@@ -129,6 +152,22 @@ export function markEarlierStepsDone(
   };
 }
 
+/** After a successful registration: step 1 is done and the step after it opens. */
+export function markRegistered(
+  steps: GuideStepRef[],
+  progress: GuideProgress,
+  registrationNumber: string,
+): GuideProgress {
+  const index = indexOfStep(steps, REGISTER_STEP_KEY);
+  const next = steps[index + 1]?.key ?? progress.current;
+  return {
+    ...progress,
+    current: index < 0 ? progress.current : next,
+    done: index < 0 ? progress.done : { ...progress.done, [REGISTER_STEP_KEY]: true },
+    registrationNumber,
+  };
+}
+
 export function toggleCheck(progress: GuideProgress, checkKey: string): GuideProgress {
   const checks = { ...progress.checks };
   if (checks[checkKey]) {
@@ -157,6 +196,8 @@ export function guideReducer(
       return markEarlierStepsDone(steps, progress, action.stepKey);
     case 'toggleCheck':
       return toggleCheck(progress, action.checkKey);
+    case 'registered':
+      return markRegistered(steps, progress, action.registrationNumber);
   }
 }
 
@@ -187,7 +228,7 @@ export function storageKeyFor(orgSlug: string, seasonSlug: string): string {
 
 /** The three "Waar bent u nu?" choices (contract §4): step keys. */
 export const WHERE_AM_I_CHOICES = [
-  { stepKey: 'aanmelden', label: 'Ik begin net' },
+  { stepKey: REGISTER_STEP_KEY, label: 'Ik begin net' },
   { stepKey: 'paspoort-en-pasfoto', label: 'Ik heb al een Nusuk-account' },
   { stepKey: 'e-wallet', label: 'Mijn aanvraag is goedgekeurd' },
 ] as const;

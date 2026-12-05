@@ -14,6 +14,8 @@ import {
   storageKeyFor,
 } from '@/lib/services/hajj/guide-state';
 
+import { HAJJ_REGISTERED_EVENT } from './useRegisteredOnDevice';
+
 import type { HajjStep } from '@/lib/types/hajj';
 
 interface GuideProgressOptions {
@@ -100,6 +102,12 @@ export function useGuideProgress({ steps, orgSlug, seasonSlug }: GuideProgressOp
       writeStored(storageKey, progress);
     }
   }, [isRestored, storageKey, progress]);
+
+  useEffect(() => {
+    if (isRestored && progress.registrationNumber) {
+      window.dispatchEvent(new Event(HAJJ_REGISTERED_EVENT));
+    }
+  }, [isRestored, progress.registrationNumber]);
 
   const currentStep = steps.find((step) => step.key === progress.current) ?? steps[0];
 

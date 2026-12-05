@@ -10,6 +10,7 @@ import {
   parseStoredProgress,
   phaseProgressOf,
   previousStep,
+  readStoredRegistrationNumber,
   resolveStartStep,
   stepHash,
   toggleCheck,
@@ -24,7 +25,12 @@ const STEPS = [
 
 describe('guide state', () => {
   it('starts on the first step with nothing done', () => {
-    expect(createInitialProgress(STEPS)).toEqual({ current: 'aanmelden', done: {}, checks: {} });
+    expect(createInitialProgress(STEPS)).toEqual({
+      current: 'aanmelden',
+      done: {},
+      checks: {},
+      registrationNumber: null,
+    });
   });
 
   it('Gelukt marks the open step done and opens the next', () => {
@@ -82,6 +88,7 @@ describe('guide state', () => {
       current: 'account',
       done: { aanmelden: true },
       checks: { 'account:1': true },
+      registrationNumber: null,
     });
   });
 
@@ -92,7 +99,12 @@ describe('guide state', () => {
   });
 
   it('opens the hash step first, then the stored step, then the first open step', () => {
-    const stored = { current: 'account', done: { aanmelden: true }, checks: {} };
+    const stored = {
+      current: 'account',
+      done: { aanmelden: true },
+      checks: {},
+      registrationNumber: null,
+    };
     expect(
       resolveStartStep({ steps: STEPS, stored, hashStepKey: 'wallet', hasStoredProgress: true }),
     ).toBe('wallet');
@@ -111,7 +123,12 @@ describe('guide state', () => {
   });
 
   it('counts done steps per phase', () => {
-    const progress = { current: 'account', done: { aanmelden: true, account: true }, checks: {} };
+    const progress = {
+      current: 'account',
+      done: { aanmelden: true, account: true },
+      checks: {},
+      registrationNumber: null,
+    };
     expect(phaseProgressOf(STEPS, progress)).toEqual([
       { phase: 1, total: 2, done: 1 },
       { phase: 2, total: 1, done: 1 },
@@ -120,9 +137,34 @@ describe('guide state', () => {
   });
 
   it('reducer restore replaces the state', () => {
-    const restored = { current: 'wallet', done: {}, checks: {} };
+    const restored = { current: 'wallet', done: {}, checks: {}, registrationNumber: null };
     expect(
       guideReducer(STEPS, createInitialProgress(STEPS), { type: 'restore', progress: restored }),
     ).toBe(restored);
+  });
+
+  it('a registration marks step 1 done, opens the next step and keeps the number', () => {
+    const next = guideReducer(STEPS, createInitialProgress(STEPS), {
+      type: 'registered',
+      registrationNumber: 'HAJ-2027-0001',
+    });
+    expect(next).toMatchObject({
+      current: 'documenten',
+      done: { aanmelden: true },
+      registrationNumber: 'HAJ-2027-0001',
+    });
+  });
+
+  it('restores only a well-formed registration number', () => {
+    const stored = (registrationNumber: unknown) =>
+      JSON.stringify({ current: 'account', done: {}, checks: {}, registrationNumber });
+    expect(parseStoredProgress(stored('HAJ-2027-0001'), STEPS).registrationNumber).toBe(
+      'HAJ-2027-0001',
+    );
+    expect(parseStoredProgress(stored('<img src=x>'), STEPS).registrationNumber).toBeNull();
+    expect(parseStoredProgress(stored(true), STEPS).registrationNumber).toBeNull();
+    expect(readStoredRegistrationNumber(stored('HAJ-HADJ-2027-0012'))).toBe('HAJ-HADJ-2027-0012');
+    expect(readStoredRegistrationNumber('{broken')).toBeNull();
+    expect(readStoredRegistrationNumber(null)).toBeNull();
   });
 });
