@@ -19,6 +19,7 @@ import MainBookerDocuments from './MainBookerDocuments';
 import SubmitFeedback from './SubmitFeedback';
 import TextField from './TextField';
 
+import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
 
 const PHOTOS_EXPIRED_NOTICE =
@@ -142,7 +143,7 @@ function ClearDataLine({ onClear }: { onClear: () => void }) {
 
 interface HajjRegistrationFormProps {
   config: HajjRegistrationFormConfig;
-  onRegistered: (registrationNumber: string) => void;
+  onRegistered: (registration: DeviceRegistration) => void;
 }
 
 /** The short Hajj pre-registration of the main booker. Typed data survives a reload. */

@@ -30,6 +30,7 @@ describe('guide state', () => {
       done: {},
       checks: {},
       registrationNumber: null,
+      companionCount: null,
     });
   });
 
@@ -89,6 +90,7 @@ describe('guide state', () => {
       done: { aanmelden: true },
       checks: { 'account:1': true },
       registrationNumber: null,
+      companionCount: null,
     });
   });
 
@@ -104,6 +106,7 @@ describe('guide state', () => {
       done: { aanmelden: true },
       checks: {},
       registrationNumber: null,
+      companionCount: null,
     };
     expect(
       resolveStartStep({ steps: STEPS, stored, hashStepKey: 'wallet', hasStoredProgress: true }),
@@ -128,6 +131,7 @@ describe('guide state', () => {
       done: { aanmelden: true, account: true },
       checks: {},
       registrationNumber: null,
+      companionCount: null,
     };
     expect(phaseProgressOf(STEPS, progress)).toEqual([
       { phase: 1, total: 2, done: 1 },
@@ -137,7 +141,13 @@ describe('guide state', () => {
   });
 
   it('reducer restore replaces the state', () => {
-    const restored = { current: 'wallet', done: {}, checks: {}, registrationNumber: null };
+    const restored = {
+      current: 'wallet',
+      done: {},
+      checks: {},
+      registrationNumber: null,
+      companionCount: null,
+    };
     expect(
       guideReducer(STEPS, createInitialProgress(STEPS), { type: 'restore', progress: restored }),
     ).toBe(restored);
@@ -147,13 +157,28 @@ describe('guide state', () => {
     const next = guideReducer(STEPS, createInitialProgress(STEPS), {
       type: 'registered',
       registrationNumber: 'HAJ-2027-0001',
+      companionCount: 2,
     });
     expect(next).toMatchObject({
       current: 'documenten',
       done: { aanmelden: true },
       registrationNumber: 'HAJ-2027-0001',
+      companionCount: 2,
     });
   });
+
+  /* eslint-disable no-magic-numbers -- the stored counts are what is tested */
+  it('restores only a sane number of announced co-travellers', () => {
+    const stored = (companionCount: unknown) =>
+      JSON.stringify({ current: 'account', done: {}, checks: {}, companionCount });
+    expect(parseStoredProgress(stored(3), STEPS).companionCount).toBe(3);
+    expect(parseStoredProgress(stored(0), STEPS).companionCount).toBe(0);
+    expect(parseStoredProgress(stored(-1), STEPS).companionCount).toBeNull();
+    expect(parseStoredProgress(stored(1.5), STEPS).companionCount).toBeNull();
+    expect(parseStoredProgress(stored('2'), STEPS).companionCount).toBeNull();
+    expect(parseStoredProgress(stored(undefined), STEPS).companionCount).toBeNull();
+  });
+  /* eslint-enable no-magic-numbers */
 
   it('restores only a well-formed registration number', () => {
     const stored = (registrationNumber: unknown) =>

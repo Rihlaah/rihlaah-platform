@@ -16,6 +16,14 @@ export interface GuideProgress {
   checks: Record<string, boolean>;
   // Set once this device registered (guide step 1): step 1 then shows the confirmation.
   registrationNumber: string | null;
+  // The number of co-travellers announced in that registration: step 2 shows a photo block for each.
+  companionCount: number | null;
+}
+
+/** A registration sent from this device: its number and the co-travellers it announced. */
+export interface DeviceRegistration {
+  registrationNumber: string;
+  companionCount: number;
 }
 
 export type GuideAction =
@@ -25,21 +33,38 @@ export type GuideAction =
   | { type: 'complete' }
   | { type: 'whereAmI'; stepKey: string }
   | { type: 'toggleCheck'; checkKey: string }
-  | { type: 'registered'; registrationNumber: string };
+  | ({ type: 'registered' } & DeviceRegistration);
 
 const HASH_PATTERN = /^#stap-(\d+)(?:-.+)?$/;
 // HAJ-<upper(season slug)>-<sequence>, e.g. HAJ-2027-0001 (schema-final.md).
 const REGISTRATION_NUMBER_PATTERN = /^HAJ-[A-Z0-9-]{1,100}-\d{4,6}$/;
+// Far above any season's max_persons; only guards against a tampered entry.
+const MAX_STORED_COMPANIONS = 99;
 
 /** Step 1 of the guide: registering with the organization. */
 export const REGISTER_STEP_KEY = 'aanmelden';
 
 export function createInitialProgress(steps: GuideStepRef[]): GuideProgress {
-  return { current: steps[0]?.key ?? '', done: {}, checks: {}, registrationNumber: null };
+  return {
+    current: steps[0]?.key ?? '',
+    done: {},
+    checks: {},
+    registrationNumber: null,
+    companionCount: null,
+  };
 }
 
 function asRegistrationNumber(value: unknown): string | null {
   return typeof value === 'string' && REGISTRATION_NUMBER_PATTERN.test(value) ? value : null;
+}
+
+function asCompanionCount(value: unknown): number | null {
+  const isCount =
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= MAX_STORED_COMPANIONS;
+  return isCount ? value : null;
 }
 
 /** The registration number stored on this device, without needing the steps. */
@@ -80,6 +105,7 @@ export function parseStoredProgress(raw: string | null, steps: GuideStepRef[]): 
       done: keepKnown(parsed?.done, (key) => keys.has(key)),
       checks: keepKnown(parsed?.checks, (key) => keys.has(key.split(':')[0])),
       registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
+      companionCount: asCompanionCount(parsed?.companionCount),
     };
   } catch {
     return initial;
@@ -156,7 +182,7 @@ export function markEarlierStepsDone(
 export function markRegistered(
   steps: GuideStepRef[],
   progress: GuideProgress,
-  registrationNumber: string,
+  registration: DeviceRegistration,
 ): GuideProgress {
   const index = indexOfStep(steps, REGISTER_STEP_KEY);
   const next = steps[index + 1]?.key ?? progress.current;
@@ -164,7 +190,8 @@ export function markRegistered(
     ...progress,
     current: index < 0 ? progress.current : next,
     done: index < 0 ? progress.done : { ...progress.done, [REGISTER_STEP_KEY]: true },
-    registrationNumber,
+    registrationNumber: registration.registrationNumber,
+    companionCount: asCompanionCount(registration.companionCount),
   };
 }
 
@@ -197,7 +224,7 @@ export function guideReducer(
     case 'toggleCheck':
       return toggleCheck(progress, action.checkKey);
     case 'registered':
-      return markRegistered(steps, progress, action.registrationNumber);
+      return markRegistered(steps, progress, action);
   }
 }
 

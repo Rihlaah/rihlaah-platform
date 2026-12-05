@@ -25,6 +25,8 @@ import { useHajjDocumentUpload } from './useHajjDocumentUpload';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
 import { useHajjRegistrationSubmit } from './useHajjRegistrationSubmit';
 
+import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
+
 // Card #683: the controller of the short registration form in guide step 1: field updates, the
 // check before sending, the photo uploads and the submit.
 
@@ -72,16 +74,16 @@ function useFieldSetter(
 function useSubmitTarget(
   config: HajjRegistrationFormConfig,
   state: HajjRegistrationFormState,
-  onRegistered: (registrationNumber: string) => void,
+  onRegistered: (registration: DeviceRegistration) => void,
 ) {
   const { discard, update } = state;
   return useMemo(
     () => ({
       apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
       seasonSlug: config.seasonSlug,
-      onSuccess: (registrationNumber: string) => {
+      onSuccess: (registration: DeviceRegistration) => {
         discard();
-        onRegistered(registrationNumber);
+        onRegistered(registration);
       },
       onPhotosExpired: () => update(withoutDocuments),
     }),
@@ -104,7 +106,7 @@ function useFormErrors() {
 export function useHajjRegistration(
   config: HajjRegistrationFormConfig,
   state: HajjRegistrationFormState,
-  onRegistered: (registrationNumber: string) => void,
+  onRegistered: (registration: DeviceRegistration) => void,
 ) {
   const { form, update } = state;
   const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();

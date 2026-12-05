@@ -13,6 +13,7 @@ import {
 
 import { trackGaEvent } from '@/lib/analytics/ga';
 import {
+  type DeviceRegistration,
   type GuideAction,
   type GuideProgress,
   phaseProgressOf,
@@ -119,15 +120,16 @@ function useGuideRegistrationValue(
 ): GuideRegistration & { justRegistered: string | null } {
   const [justRegistered, setJustRegistered] = useState<string | null>(null);
   const onRegistered = useCallback(
-    (registrationNumber: string) => {
-      setJustRegistered(registrationNumber);
-      act({ type: 'registered', registrationNumber });
+    (registration: DeviceRegistration) => {
+      setJustRegistered(registration.registrationNumber);
+      act({ type: 'registered', ...registration });
     },
     [act],
   );
+  const { registrationNumber, companionCount } = progress;
   return useMemo(
-    () => ({ registrationNumber: progress.registrationNumber, onRegistered, justRegistered }),
-    [progress.registrationNumber, onRegistered, justRegistered],
+    () => ({ registrationNumber, companionCount, onRegistered, justRegistered }),
+    [registrationNumber, companionCount, onRegistered, justRegistered],
   );
 }
 
