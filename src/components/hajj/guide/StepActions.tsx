@@ -1,5 +1,6 @@
 import { stepHelpMessage, whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
+import { PHOTO_STEP_ANCHOR } from '@/lib/utils/hajj-landing-styles';
 
 import type { HajjStep, HajjStepCta } from '@/lib/types/hajj';
 
@@ -12,7 +13,8 @@ interface CtaTarget {
 export function resolveCtaTarget(cta: HajjStepCta, basePath: string): CtaTarget | null {
   switch (cta.target) {
     case 'photo_tool':
-      return { href: `${basePath}/fotos`, isExternal: false };
+      // The photos are made in guide step 2 on the same page (round 3: no separate photo page).
+      return { href: `${basePath}${PHOTO_STEP_ANCHOR}`, isExternal: false };
     case 'url':
       return cta.url ? { href: cta.url, isExternal: true } : null;
     default:

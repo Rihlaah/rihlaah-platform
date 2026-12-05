@@ -47,9 +47,6 @@ export const NUSUK_BACKGROUND_RULES = {
   maxLuminanceSpread: 30,
 } as const;
 
-export const NUSUK_PHOTO_PRIVACY_NOTE =
-  'Uw foto’s blijven op uw apparaat. Wij uploaden of bewaren niets.';
-
 export const NUSUK_PDF_MESSAGE = 'Een pdf werkt niet bij Nusuk. Maak een foto van uw paspoort.';
 export const NUSUK_BACKGROUND_WARNING =
   'Uw achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.';
