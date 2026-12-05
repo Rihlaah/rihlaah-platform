@@ -1,4 +1,9 @@
-import { PAGE_CONTAINER, SECTION_SPACING } from '@/lib/utils/hajj-landing-styles';
+import {
+  GUIDE_SECTION_PADDING,
+  LANDING_PADDING,
+  PAGE_CONTAINER,
+  SECTION_SPACING,
+} from '@/lib/utils/hajj-landing-styles';
 import HajjGuide from '@/components/hajj/guide/HajjGuide';
 import { resolveHajjSkin } from '@/components/hajj/shell/HajjSkin';
 
@@ -24,7 +29,7 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
   const skin = resolveHajjSkin(organization);
   const { photos } = skin;
   return (
-    <main className="pb-[70px] md:pb-[130px]">
+    <main className={LANDING_PADDING}>
       <div
         style={skin.heroBandStyle ?? undefined}
         className={skin.heroBandStyle ? 'pb-10 md:pb-[70px]' : undefined}
@@ -36,7 +41,7 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
         priceText={content.price.text}
         photo={photos?.help ?? null}
       />
-      <div className={`${SECTION_SPACING} py-[50px] md:py-[80px]`}>
+      <div className={`${SECTION_SPACING} ${GUIDE_SECTION_PADDING}`}>
         <div className={PAGE_CONTAINER}>
           <HajjGuide
             steps={view.steps}
