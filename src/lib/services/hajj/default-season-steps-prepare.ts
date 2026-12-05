@@ -14,22 +14,12 @@ export const PREPARE_STEPS: StepTemplate[] = [
     durationLabel: '10 min',
     nusukLabel: null,
     intro:
-      'U begint met een gratis vooraanmelding bij {orgName}, in het korte formulier hieronder. Zo weten wij dat u mee wilt en kunnen wij u straks helpen bij elke stap.',
-    how: [
-      'Vul uw naam zoals in uw paspoort, uw e-mailadres, uw telefoonnummer en uw paspoortnummer in.',
-      'Geef op met hoeveel personen u meereist. Hun gegevens vragen wij later.',
-      'Maak met de fototool uw pasfoto en een foto van uw paspoort klaar, als het formulier daarom vraagt.',
-      'Verstuur de aanmelding. U krijgt een bevestiging per e-mail met uw aanmeldnummer.',
-    ],
-    needs: [
-      {
-        term: 'Paspoort',
-        text: 'Voor uw paspoortnummer en een foto van de pagina met uw gegevens.',
-      },
-      { term: 'Pasfoto', text: 'Een recente foto van uzelf, recht van voren.' },
-    ],
+      'Meld u hieronder aan bij {orgName}. De vooraanmelding is gratis en u zit nergens aan vast.',
+    // Step 1 is the form itself (guide card rule): no how-to list and no checklist above it.
+    how: [],
+    needs: [],
     nusukRequirements: [],
-    notes: ['De vooraanmelding is gratis en u zit nergens aan vast.'],
+    notes: [],
     videoUrl: null,
     cta: null,
     nextLabel: null,

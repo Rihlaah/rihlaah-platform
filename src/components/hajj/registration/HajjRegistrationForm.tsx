@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { bindField } from '@/lib/services/hajj-registration-form/field-binding';
 import { hajjRegistrationStorageKey } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
-import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_WARNING, GRID_TWO, LINK_BUTTON } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 import { type HajjRegistrationController, useHajjRegistration } from '@/hooks/useHajjRegistration';
@@ -34,19 +33,11 @@ interface FormPartProps {
   config: HajjRegistrationFormConfig;
 }
 
-function FormHeading() {
+function FormIntro() {
   return (
-    <div>
-      <h4
-        id="hajj-registration-title"
-        className={`text-[22px] leading-tight ${HEADING_WEIGHT} text-[var(--hajj-ink)] md:text-[26px]`}
-      >
-        Uw aanmelding
-      </h4>
-      <p className="mt-2 text-[15px]">
-        Vul uw naam in zoals in uw paspoort. Alle vragen zijn verplicht, tenzij er optioneel staat.
-      </p>
-    </div>
+    <p className="text-[15px]">
+      Vul uw naam in zoals in uw paspoort. Alle vragen zijn verplicht, tenzij er optioneel staat.
+    </p>
   );
 }
 
@@ -165,17 +156,18 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
     return <p role="status">Het formulier wordt geladen…</p>;
   }
   const maximum = maxCompanionsOf(config);
+  // The step title ("Aanmelden bij <org>") names the form; it comes right under the step intro.
   return (
     <form
       noValidate
-      aria-labelledby="hajj-registration-title"
+      aria-labelledby="guide-step-title"
       onSubmit={(event) => {
         event.preventDefault();
         void controller.submit(honeypot);
       }}
-      className="relative flex flex-col gap-6 border-t border-[var(--hajj-line)] pt-6"
+      className="relative flex flex-col gap-6"
     >
-      <FormHeading />
+      <FormIntro />
       <Notices
         messages={[state.photosExpired ? PHOTOS_EXPIRED_NOTICE : null, controller.uploads.notice]}
       />
