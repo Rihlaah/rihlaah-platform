@@ -32,6 +32,11 @@ function isTrustItem(entry: unknown): entry is HajjTrustItem {
   return typeof record?.title === 'string' && typeof record?.text === 'string';
 }
 
+// Stored items from before the gold sub-title existed have none: nothing is shown for it.
+function withSubtitle(item: HajjTrustItem): HajjTrustItem {
+  return { ...item, subtitle: typeof item.subtitle === 'string' ? item.subtitle : null };
+}
+
 function isFaqItem(entry: unknown): entry is HajjFaqItem {
   const record = asRecord(entry);
   return typeof record?.question === 'string' && typeof record?.answer === 'string';
@@ -53,7 +58,7 @@ function mergeTrust(raw: unknown, fallback: HajjSeasonContent['trust']) {
   return {
     title: textOr(record?.title, fallback.title),
     intro: textOr(record?.intro, fallback.intro),
-    items: listOf(record?.items, isTrustItem, fallback.items),
+    items: listOf(record?.items, isTrustItem, fallback.items).map(withSubtitle),
   };
 }
 
@@ -76,6 +81,7 @@ export function mergeSeasonContent(rawContent: unknown): HajjSeasonContent {
   return {
     heroTitle: textOr(raw.hero_title, defaults.heroTitle),
     heroIntro: textOr(raw.hero_intro, defaults.heroIntro),
+    heroBody: textOr(raw.hero_body, defaults.heroBody),
     trust: mergeTrust(raw.trust, defaults.trust),
     price: mergePrice(raw.price, defaults.price),
     phases: listOf(raw.phases, isText, defaults.phases),
@@ -102,11 +108,13 @@ export function interpolateContent(
     ...content,
     heroTitle: fill(content.heroTitle, variables),
     heroIntro: fill(content.heroIntro, variables),
+    heroBody: fill(content.heroBody, variables),
     trust: {
       title: fill(content.trust.title, variables),
       intro: fill(content.trust.intro, variables),
       items: content.trust.items.map((item) => ({
         title: fill(item.title, variables),
+        subtitle: item.subtitle === null ? null : fill(item.subtitle, variables),
         text: fill(item.text, variables),
       })),
     },

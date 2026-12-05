@@ -38,9 +38,22 @@ export interface HajjStep {
   nextLabel: string | null;
 }
 
+// One of the four points of "Zo helpt {orgName} u": title, gold sub-title, text.
 export interface HajjTrustItem {
   title: string;
+  subtitle: string | null;
   text: string;
+}
+
+export interface HajjLandingPhoto {
+  src: string;
+  alt: string;
+}
+
+// Photos of the information page (only a skin with its own photos has them).
+export interface HajjLandingPhotos {
+  hero: readonly HajjLandingPhoto[];
+  help: HajjLandingPhoto;
 }
 
 export interface HajjFaqItem {
@@ -51,6 +64,7 @@ export interface HajjFaqItem {
 export interface HajjSeasonContent {
   heroTitle: string;
   heroIntro: string;
+  heroBody: string;
   trust: { title: string; intro: string; items: HajjTrustItem[] };
   price: { title: string; text: string };
   phases: string[];

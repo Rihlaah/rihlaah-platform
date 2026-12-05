@@ -14,24 +14,34 @@ export const DEFAULT_STEP_TEMPLATES: Array<Omit<HajjStep, 'number'>> = [
 ];
 
 export const DEFAULT_SEASON_CONTENT: HajjSeasonContent = {
-  heroTitle: 'Inschrijven via Nusuk, stap voor stap',
+  heroTitle: 'Uw hadj, stap voor stap',
   heroIntro:
     'Voor de hadj meldt u zich aan op Nusuk, het officiële platform van Saoedi-Arabië. {orgName} helpt u daarbij: meld u hier gratis en vrijblijvend aan en volg de stappen hieronder.',
+  heroBody:
+    'Aanmelden is gratis en verplicht u tot niets. Loopt u ergens op vast, dan denken wij met u mee.',
   trust: {
     title: 'Zo helpt {orgName} u',
     intro: 'U hoeft de inschrijving niet alleen te doen. Wij lopen de stappen samen met u door.',
     items: [
       {
-        title: 'Eén aanmelding voor het hele gezelschap',
-        text: 'U geeft de gegevens van iedereen die meegaat in één keer door.',
+        title: 'Gratis',
+        subtitle: 'Vooraanmelding',
+        text: 'Aanmelden kost niets en verplicht u tot niets.',
       },
       {
-        title: 'Hulp bij elke stap',
+        title: 'Stap voor stap',
+        subtitle: 'Uw gids voor Nusuk',
+        text: 'Elke stap laat zien wat u doet en wat u nodig heeft.',
+      },
+      {
+        title: 'Foto’s',
+        subtitle: 'In het juiste formaat',
+        text: 'Maak uw pasfoto en paspoortkopie hier klaar volgens de eisen van Nusuk.',
+      },
+      {
+        title: 'Hulp',
+        subtitle: 'Een vraag? Wij helpen',
         text: 'Loopt u vast? Stel uw vraag, dan helpen wij u verder.',
-      },
-      {
-        title: 'Vooraanmelding zonder verplichting',
-        text: 'Aanmelden is gratis en verplicht u tot niets.',
       },
     ],
   },
