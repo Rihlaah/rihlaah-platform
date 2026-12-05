@@ -85,6 +85,8 @@ export interface PublicHajjOrganization {
   backgroundColor: string | null;
   buttonColor: string | null;
   textColor: string | null;
+  // The cover picture of the booking page; the generic Hajj hero shows it next to its card.
+  headerImageUrl: string | null;
   faviconUrl: string | null;
   analytics: {
     gaMeasurementId: string | null;

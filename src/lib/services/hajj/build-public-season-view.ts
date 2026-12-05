@@ -35,6 +35,7 @@ const NO_SETTINGS: HajjOrganizationSettingsRow = {
   branding_background_color: null,
   branding_button_color: null,
   branding_text_color: null,
+  branding_header_image_url: null,
   ga_measurement_id: null,
   gtm_container_id: null,
   meta_pixel_id: null,
@@ -56,6 +57,7 @@ function toPublicOrganization(
     backgroundColor: row.branding_background_color,
     buttonColor: row.branding_button_color,
     textColor: row.branding_text_color,
+    headerImageUrl: row.branding_header_image_url,
     faviconUrl: row.favicon_url,
     analytics: {
       gaMeasurementId: row.ga_measurement_id,
