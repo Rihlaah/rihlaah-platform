@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
 
+const DEFAULT_TRUST_POINT_COUNT = 4;
+
 describe('mergeSeasonContent trust points', () => {
   it('has four default points, each with a gold sub-title', () => {
     const { trust } = mergeSeasonContent(null);
-    expect(trust.items).toHaveLength(4);
+    expect(trust.items).toHaveLength(DEFAULT_TRUST_POINT_COUNT);
     expect(trust.items.every((item) => item.subtitle)).toBe(true);
   });
 
