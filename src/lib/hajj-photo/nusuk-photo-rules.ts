@@ -40,6 +40,9 @@ export const NUSUK_PASSPORT_SHRINK_FACTOR = 0.85;
 /** Background check on the pasfoto (decision D3): never blocks, only warns. */
 export const NUSUK_BACKGROUND_RULES = {
   borderShare: 0.08,
+  // Shoulders and clothes reach the bottom and the lower sides of a real pasfoto: only the top strip
+  // and the sides down to this share of the height are looked at.
+  sampledHeightShare: 0.7,
   minMeanLuminance: 200,
   maxLuminanceSpread: 30,
 } as const;

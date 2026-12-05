@@ -49,6 +49,11 @@ describe('checkPasfotoBackground', () => {
     expect(result.warning).not.toBeNull();
   });
 
+  it('ignores shoulders along the bottom and lower sides', () => {
+    const withShoulders = syntheticPhoto((column, row) => (row > 50 ? 40 : 250));
+    expect(checkPasfotoBackground(withShoulders).warning).toBeNull();
+  });
+
   it('only looks at the outer border', () => {
     const insideOnly = syntheticPhoto(() => 255);
     expect(checkPasfotoBackground(insideOnly).spread).toBeCloseTo(0, 5);

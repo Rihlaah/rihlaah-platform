@@ -1,6 +1,7 @@
 // Card #683 (decision D3): a gentle check that the pasfoto has a light, plain background. It samples the
-// outer ring of the cropped photo; a dark ring or a ring with a lot of variation gets a warning. The check
-// never blocks anything, so a wrong guess only costs the user a second look.
+// outer border of the cropped photo (not the bottom, where the shoulders are); a dark border or one with
+// a lot of variation gets a warning. The check never blocks anything, so a wrong guess only costs the
+// user a second look.
 
 import { NUSUK_BACKGROUND_RULES, NUSUK_BACKGROUND_WARNING } from './nusuk-photo-rules';
 
@@ -33,12 +34,10 @@ function luminanceAt(pixels: PixelData, column: number, row: number): number {
 function isInBorder(column: number, row: number, pixels: PixelData): boolean {
   const marginX = Math.max(1, Math.round(pixels.width * NUSUK_BACKGROUND_RULES.borderShare));
   const marginY = Math.max(1, Math.round(pixels.height * NUSUK_BACKGROUND_RULES.borderShare));
-  return (
-    column < marginX ||
-    column >= pixels.width - marginX ||
-    row < marginY ||
-    row >= pixels.height - marginY
-  );
+  const isInTopStrip = row < marginY;
+  const isInSideStrip = column < marginX || column >= pixels.width - marginX;
+  const isAboveShoulders = row < pixels.height * NUSUK_BACKGROUND_RULES.sampledHeightShare;
+  return isInTopStrip || (isInSideStrip && isAboveShoulders);
 }
 
 function borderLuminances(pixels: PixelData): number[] {
