@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { notifyHajjRegistration } from '@/lib/services/hajj-registration/registration-notifications';
+
+import type { HajjRegistrationNotice } from '@/lib/services/hajj-registration/registration-notifications';
+
+const mocks = vi.hoisted(() => ({
+  sendNotification: vi.fn(),
+  sendConfirmation: vi.fn(),
+  raiseOrgAlert: vi.fn(),
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/email/hajj-registration', () => ({
+  sendHajjRegistrationNotification: mocks.sendNotification,
+  sendHajjRegistrationConfirmation: mocks.sendConfirmation,
+}));
+vi.mock('@/lib/services/alerts/raise-org-alert', () => ({ raiseOrgAlert: mocks.raiseOrgAlert }));
+vi.mock('@/lib/services/branding/branding-service', () => ({
+  getOrganizationBranding: vi.fn().mockResolvedValue({ branding: {} }),
+}));
+vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: vi.fn(() => ({})) }));
+
+const DASHBOARD_PATH = '/dashboard/organisator/hadj/registraties/reg-1';
+
+function noticeWith(links: Partial<HajjRegistrationNotice['links']>): HajjRegistrationNotice {
+  return {
+    organization: { id: 'org-1', email: 'info@org.nl' },
+    season: {
+      label: 'Hadj 2027',
+      hijri_year: 1448,
+      expected_start_date: null,
+      expected_end_date: null,
+    },
+    registrationId: 'reg-1',
+    registrationNumber: 'HAJ-2027-0001',
+    registration: {
+      first_name: 'Ahmed',
+      last_name: 'Jansen',
+      email: 'ahmed@example.nl',
+      phone: '+31612345678',
+      companion_count: 1,
+    },
+    links: {
+      seasonUrl: 'https://book.rihlaah.com/hadj/org/hadj-mei-2027',
+      dashboardUrl: null,
+      dashboardPath: null,
+      ...links,
+    },
+  } as unknown as HajjRegistrationNotice;
+}
+
+describe('notifyHajjRegistration dashboard link', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.sendNotification.mockResolvedValue({ success: true });
+    mocks.sendConfirmation.mockResolvedValue({ success: true });
+    mocks.raiseOrgAlert.mockResolvedValue(undefined);
+  });
+
+  it('sends the mail and raises the alert without a link when the dashboard is not available', async () => {
+    await notifyHajjRegistration(noticeWith({}));
+
+    expect(mocks.sendNotification.mock.calls[0][0].props.dashboardUrl).toBeNull();
+    expect(mocks.raiseOrgAlert.mock.calls[0][1].actionLink).toBeNull();
+  });
+
+  it('passes the dashboard link to the mail and the alert when it is available', async () => {
+    await notifyHajjRegistration(
+      noticeWith({
+        dashboardUrl: `https://app.rihlaah.com${DASHBOARD_PATH}`,
+        dashboardPath: DASHBOARD_PATH,
+      }),
+    );
+
+    expect(mocks.sendNotification.mock.calls[0][0].props.dashboardUrl).toBe(
+      `https://app.rihlaah.com${DASHBOARD_PATH}`,
+    );
+    expect(mocks.raiseOrgAlert.mock.calls[0][1].actionLink).toBe(DASHBOARD_PATH);
+  });
+});

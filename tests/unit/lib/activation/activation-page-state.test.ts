@@ -5,7 +5,10 @@ import {
   stateFromValidation,
   transitionAfterActivation,
   transitionAfterResend,
+  weakPasswordProblems,
 } from '@/lib/activation/activation-page-state';
+
+import type { ActivationApiResult } from '@/lib/activation/activation-api';
 
 // A raw token is 43 base64url characters.
 const TOKEN = 'a'.repeat(43); // eslint-disable-line no-magic-numbers
@@ -60,10 +63,22 @@ describe('transitionAfterActivation', () => {
     });
   });
 
-  it('keeps the form with an error on weak_password (the token stays usable)', () => {
+  it('keeps the form without a banner on weak_password (the form lists the problems)', () => {
     const transition = transitionAfterActivation(VALID, { ok: false, errorCode: 'weak_password' });
     expect(transition.state).toBe(VALID);
-    expect(transition.error).toContain('12 tekens');
+    expect(transition.error).toBeNull();
+  });
+
+  it('reads the named problems of a weak_password answer, [] when none were named', () => {
+    const named: ActivationApiResult<unknown> = {
+      ok: false,
+      errorCode: 'weak_password',
+      problems: ['leaked'],
+    };
+    expect(weakPasswordProblems(named)).toEqual(['leaked']);
+    expect(weakPasswordProblems({ ok: false, errorCode: 'weak_password' })).toEqual([]);
+    expect(weakPasswordProblems({ ok: false, errorCode: 'rate_limited' })).toBeNull();
+    expect(weakPasswordProblems({ ok: true, data: { email: null } })).toBeNull();
   });
 
   it.each([

@@ -1,0 +1,77 @@
+import { supabase } from '@/lib/supabase/client';
+
+import { callAuthFunction, type FlowResult } from './auth-function-call';
+import { getSignInDeviceId } from './sign-in-device-id';
+
+// Card #587: the browser signs in through the backend gateway `auth-sign-in`
+// (CONTRACT.md 12.3), never through GoTrue directly. The backend decides about
+// blocks and roles; this module only calls, installs the session and
+// translates codes. A block looks exactly like a wrong password.
+
+export const WRONG_CREDENTIALS_MESSAGE = 'Ongeldig e-mailadres of wachtwoord. Probeer het opnieuw.';
+export const WEB_ROLE_REFUSED_MESSAGE =
+  'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.';
+export const ACCOUNT_INACTIVE_MESSAGE =
+  'Uw account is niet actief. Neem contact op met de beheerder.';
+export const SIGN_IN_UNAVAILABLE_MESSAGE =
+  'Inloggen is nu niet mogelijk. Probeer het later opnieuw.';
+
+const SIGN_IN_MESSAGES: Readonly<Record<string, string>> = {
+  invalid_credentials: WRONG_CREDENTIALS_MESSAGE,
+  role_not_allowed: WEB_ROLE_REFUSED_MESSAGE,
+  account_inactive: ACCOUNT_INACTIVE_MESSAGE,
+  try_again: SIGN_IN_UNAVAILABLE_MESSAGE,
+};
+
+export interface SignInInput {
+  email: string;
+  password: string;
+}
+
+export interface SignedInUser {
+  id: string;
+}
+
+function messageFor(errorCode: string): string {
+  return Object.hasOwn(SIGN_IN_MESSAGES, errorCode)
+    ? SIGN_IN_MESSAGES[errorCode]
+    : SIGN_IN_UNAVAILABLE_MESSAGE;
+}
+
+function unavailable(errorCode: string): FlowResult<SignedInUser> {
+  return { ok: false, errorCode, message: messageFor(errorCode) };
+}
+
+async function installSession(body: Record<string, unknown>): Promise<FlowResult<SignedInUser>> {
+  const session = body.session as { access_token?: unknown; refresh_token?: unknown } | undefined;
+  const user = body.user as { id?: unknown } | undefined;
+  if (
+    typeof session?.access_token !== 'string' ||
+    typeof session.refresh_token !== 'string' ||
+    typeof user?.id !== 'string'
+  ) {
+    return unavailable('internal_error');
+  }
+  const { error } = await supabase.auth.setSession({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+  });
+  return error ? unavailable('internal_error') : { ok: true, data: { id: user.id } };
+}
+
+/** Signs in through `auth-sign-in`; the session is installed only on a 200. */
+export async function signInThroughGateway(input: SignInInput): Promise<FlowResult<SignedInUser>> {
+  const answer = await callAuthFunction({
+    name: 'auth-sign-in',
+    body: {
+      email: input.email,
+      password: input.password,
+      client: 'platform',
+      device_id: getSignInDeviceId(),
+    },
+  });
+  if (!answer.ok) {
+    return unavailable(answer.errorCode);
+  }
+  return installSession(answer.data);
+}

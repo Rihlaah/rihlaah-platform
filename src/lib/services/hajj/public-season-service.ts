@@ -1,0 +1,85 @@
+import 'server-only';
+
+import { cache } from 'react';
+import { headers } from 'next/headers';
+
+import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import {
+  findHajjOrganizationBySlug,
+  findHajjOrganizationSettings,
+  findHajjSeasonBySlug,
+} from '@/lib/repositories/hajj-season-repository';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
+
+import { buildPublicHajjSeasonView } from './build-public-season-view';
+
+import type { PublicHajjSeasonView } from '@/lib/types/hajj';
+
+// Set by a partner proxy (celebrityhajj.nl) so links stay on its own domain.
+export const HAJJ_PUBLIC_HOST_HEADER = 'x-rihlaah-public-host';
+
+async function readBasePath(orgSlug: string, seasonSlug: string): Promise<string> {
+  const requestHeaders = await headers();
+  return hajjPublicBasePath({
+    orgSlug,
+    seasonSlug,
+    requestHosts: [requestHeaders.get('host'), requestHeaders.get(HAJJ_PUBLIC_HOST_HEADER)],
+  });
+}
+
+// Only a signed-in organizer of this organization (or an admin acting as it)
+// may see a draft season. Any failure counts as "not allowed".
+async function isOrganizationStaff(organizationId: string): Promise<boolean> {
+  try {
+    const sessionClient = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await sessionClient.auth.getUser();
+    if (!user) {
+      return false;
+    }
+    const userClient = await createCookieUserClientFor(user.id);
+    const caller = await resolveOrganizerCaller(userClient, user.id, organizationId);
+    return !!caller && caller.organizationId === organizationId && canActAsOrganizer(caller.roles);
+  } catch {
+    return false;
+  }
+}
+
+async function loadPublicHajjSeason(
+  orgSlug: string,
+  seasonSlug: string,
+): Promise<PublicHajjSeasonView | null> {
+  const organization = await findHajjOrganizationBySlug(orgSlug);
+  if (!organization) {
+    return null;
+  }
+  const [season, settings] = await Promise.all([
+    findHajjSeasonBySlug(organization.id, seasonSlug),
+    findHajjOrganizationSettings(organization.id),
+  ]);
+  if (!season || season.status === 'archived') {
+    return null;
+  }
+  const isPreview = season.status === 'draft';
+  if (isPreview && !(await isOrganizationStaff(organization.id))) {
+    return null;
+  }
+  return buildPublicHajjSeasonView({
+    organization,
+    settings,
+    season,
+    basePath: await readBasePath(orgSlug, seasonSlug),
+    isPreview,
+  });
+}
+
+/**
+ * The public view of one Hajj season, or null when the organization is not
+ * active / has no Hajj module / the season is not published (a draft is only
+ * visible to the organization's own staff, flagged `isPreview`).
+ * Deduplicated per request with cache(): layout and pages share one read.
+ */
+export const getPublicHajjSeason = cache(loadPublicHajjSeason);

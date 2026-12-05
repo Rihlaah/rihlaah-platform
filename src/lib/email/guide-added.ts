@@ -2,7 +2,7 @@
 
 import { GuideAddedEmail } from '@/emails/GuideAddedEmail';
 
-import { resend } from './client';
+import { logEmailToDB, resend } from './client';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -11,6 +11,7 @@ interface SendBrandedGuideAddedEmailParams {
   firstName: string;
   organizationName: string;
   branding: EmailBranding;
+  organizationId?: string | null;
 }
 
 export const sendBrandedGuideAddedEmail = async ({
@@ -18,6 +19,7 @@ export const sendBrandedGuideAddedEmail = async ({
   firstName,
   organizationName,
   branding,
+  organizationId,
 }: SendBrandedGuideAddedEmailParams) => {
   try {
     const subject = `Je bent toegevoegd als begeleider bij ${organizationName}`;
@@ -32,6 +34,17 @@ export const sendBrandedGuideAddedEmail = async ({
         organizationName,
         branding,
       }),
+    });
+
+    if (data?.error) {
+      return { success: false, error: data.error };
+    }
+
+    await logEmailToDB({
+      email: to,
+      subject,
+      category: 'guide_added',
+      organizationId: organizationId || null,
     });
 
     return { success: true, data };

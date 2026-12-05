@@ -2,7 +2,7 @@
 
 import { downloadObjectUrl, revokeObjectUrlLater } from '@/lib/utils/document-delivery';
 import { resolveDownloadFilename } from '@/lib/utils/document-download-filename';
-import ReauthPasswordModal from '@/components/modals/ReauthPasswordModal';
+import ReauthDialog from '@/components/modals/ReauthDialog';
 import StandardModal from '@/components/modals/StandardModal';
 import { useSecureDocumentAccess } from '@/hooks/useSecureDocumentAccess';
 
@@ -61,7 +61,7 @@ export default function SecureDocumentDownloadButton({
         {children}
       </button>
       <div className="contents whitespace-normal">
-        <ReauthPasswordModal
+        <ReauthDialog
           action="download"
           isOpen={download.isModalOpen}
           isVerifying={download.isVerifying}

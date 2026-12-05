@@ -70,7 +70,8 @@ function AnnouncementBar() {
 }
 
 function OrgLogo({ org }: { org: CelebrityHolidaysHadjOrgInfo }) {
-  const home = org.website ?? '#';
+  // The template is the Celebrity Hajj one, so the logo always goes to its homepage.
+  const home = HOME_LINK.href;
   if (org.logoUrl) {
     return (
       <a href={home} className="flex items-center">
@@ -122,9 +123,15 @@ function PhonePill({ phone }: { phone: string | null }) {
 }
 
 // Reference nav: 18px / 500 links with 10px vertical padding, 35px apart,
-// starting 40px after the 366px-wide logo column (card #198).
-const NAV_LINK_CLASS =
-  'py-[10px] leading-[20px] font-medium whitespace-nowrap text-[#6A6965] transition-colors hover:text-[#231F20]';
+// starting 40px after the 366px-wide logo column (card #198). The 3px
+// underline mimics Elementor's `e--pointer-underline e--animation-slide`: it
+// rests just past the right edge and slides in to full width on hover/focus.
+const NAV_UNDERLINE_CLASS =
+  "relative after:absolute after:bottom-0 after:left-full after:z-[2] after:h-[3px] after:w-[10px] after:bg-[#231F20] after:opacity-0 after:transition-all after:duration-300 after:ease-[cubic-bezier(.58,.3,.005,1)] after:content-[''] hover:after:left-0 hover:after:w-full hover:after:opacity-100 focus-visible:after:left-0 focus-visible:after:w-full focus-visible:after:opacity-100";
+const NAV_LINK_CLASS = `${NAV_UNDERLINE_CLASS} py-[10px] leading-[20px] font-medium whitespace-nowrap text-[#6A6965] transition-colors hover:text-[#231F20]`;
+// The Umrah parent stays highlighted while its dropdown is open.
+const UMRAH_OPEN_CLASS =
+  'group-hover:text-[#231F20] group-hover:after:left-0 group-hover:after:w-full group-hover:after:opacity-100';
 
 function UmrahDropdown() {
   return (
@@ -132,24 +139,31 @@ function UmrahDropdown() {
       {/* Color lives entirely in Tailwind classes (not inline style) so the
           hover state can actually take effect -- an inline style on the same
           property always wins over a class, hover included. */}
-      <button type="button" className={`flex items-center gap-1 ${NAV_LINK_CLASS}`}>
+      <button
+        type="button"
+        className={`flex items-center gap-1 ${NAV_LINK_CLASS} ${UMRAH_OPEN_CLASS}`}
+      >
         Umrah
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
-      <div className="invisible absolute top-full left-0 z-10 mt-2 min-w-[200px] rounded-[5px] bg-white opacity-0 shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)] transition-opacity group-hover:visible group-hover:opacity-100">
-        {UMRAH_DROPDOWN_LINKS.map((item, index) => (
-          <a
-            key={item.href}
-            href={item.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`block px-4 py-3 text-[18px] font-medium text-[#6A6965] hover:bg-[#F2ECD7] hover:text-[#231F20] ${
-              index > 0 ? 'border-t border-[#231F201A]' : ''
-            }`}
-          >
-            {item.label}
-          </a>
-        ))}
+      {/* The 14px reference submenu offset is padding, not margin, so the
+          transparent gap stays inside the hover area. */}
+      <div className="invisible absolute top-full left-0 z-10 pt-[14px] opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+        <div className="min-w-[200px] rounded-[5px] bg-white shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)]">
+          {UMRAH_DROPDOWN_LINKS.map((item, index) => (
+            <a
+              key={item.href}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`block px-4 py-3 text-[18px] font-medium text-[#6A6965] hover:bg-[#F2ECD7] hover:text-[#231F20] ${
+                index > 0 ? 'border-t border-[#231F201A]' : ''
+              }`}
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1,0 +1,51 @@
+import type { HajjDocumentRequirement, PublicHajjSeasonView } from '@/lib/types/hajj';
+import type { HajjRegistrationRules } from '@/lib/validations/hajj-registration-rules';
+
+// Card #683: what the registration form in guide step 1 (a client component) gets from the season
+// page. Only public values; no database ids.
+
+// No privacy page of its own: the organization is pointed at the Rihlaah privacy statement.
+export const RIHLAAH_PRIVACY_URL = 'https://rihlaah.com/privacy';
+
+export interface HajjRegistrationFormConfig {
+  orgSlug: string;
+  seasonSlug: string;
+  organizationName: string;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
+  whatsappNumber: string | null;
+  maxPersons: number;
+  privacyUrl: string;
+  passportCopyRequirement: HajjDocumentRequirement;
+  photoRequirement: HajjDocumentRequirement;
+  isOpen: boolean;
+  isPreview: boolean;
+}
+
+export function toHajjRegistrationFormConfig(
+  view: PublicHajjSeasonView,
+): HajjRegistrationFormConfig {
+  const { organization, season } = view;
+  return {
+    orgSlug: organization.slug,
+    seasonSlug: season.slug,
+    organizationName: organization.name,
+    organizationEmail: organization.email,
+    organizationPhone: organization.phone,
+    whatsappNumber: season.whatsappNumber,
+    maxPersons: season.maxPersons,
+    privacyUrl: season.privacyUrl ?? RIHLAAH_PRIVACY_URL,
+    passportCopyRequirement: season.passportCopyRequirement,
+    photoRequirement: season.photoRequirement,
+    isOpen: view.registrationState === 'open',
+    isPreview: view.isPreview,
+  };
+}
+
+export function registrationRulesOf(config: HajjRegistrationFormConfig): HajjRegistrationRules {
+  return {
+    maxPersons: config.maxPersons,
+    passportCopyRequirement: config.passportCopyRequirement,
+    photoRequirement: config.photoRequirement,
+  };
+}

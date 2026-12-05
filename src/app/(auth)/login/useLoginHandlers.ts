@@ -8,10 +8,14 @@ import {
   MARKETER_ROLE,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
-import { resolveSafeNextPath } from '@/lib/auth/session-guard';
+import { resolveSafeNextPath, WEB_ACCESS_DENIED_MESSAGE } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
+import {
+  ACCOUNT_INACTIVE_MESSAGE,
+  signInThroughGateway,
+} from '@/lib/services/auth/flows/sign-in-client';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
@@ -61,11 +65,7 @@ async function validateWebAccess(userId: string): Promise<WebAccessResult> {
 
   if (!roles.has('organizer') && !roles.has(MARKETER_ROLE)) {
     await supabase.auth.signOut();
-    return {
-      allowed: false,
-      error:
-        'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.',
-    };
+    return { allowed: false, error: WEB_ACCESS_DENIED_MESSAGE };
   }
 
   return { allowed: true };
@@ -90,7 +90,7 @@ async function fetchUserForOrganization(
     };
   }
   if (dbUser.status !== 'active') {
-    return { user: null, error: 'Uw account is niet actief. Neem contact op met de beheerder.' };
+    return { user: null, error: ACCOUNT_INACTIVE_MESSAGE };
   }
   return { user: dbUser };
 }
@@ -156,7 +156,7 @@ async function resolveNoOrganizationUser(
     if (!dbUser || dbUser.status !== 'active') {
       const message = !dbUser
         ? 'Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.'
-        : 'Uw account is niet actief. Neem contact op met de beheerder.';
+        : ACCOUNT_INACTIVE_MESSAGE;
       setState((prev) => ({ ...prev, error: message }));
       await supabase.auth.signOut();
       return;
@@ -317,18 +317,15 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
     event.preventDefault();
     setState((prev) => ({ ...prev, loading: true, error: '' }));
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const signedIn = await signInThroughGateway({
         email: state.email,
         password: state.password,
       });
-      if (error || !data.user) {
-        setState((prev) => ({
-          ...prev,
-          error: 'Ongeldig e-mailadres of wachtwoord. Probeer het opnieuw.',
-        }));
+      if (!signedIn.ok) {
+        setState((prev) => ({ ...prev, error: signedIn.message }));
         return;
       }
-      const accessResult = await validateWebAccess(data.user.id);
+      const accessResult = await validateWebAccess(signedIn.data.id);
       if (!accessResult.allowed) {
         setState((prev) => ({ ...prev, error: accessResult.error || '' }));
         return;
@@ -338,7 +335,7 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
         return;
       }
       setRlsOrganization();
-      await processUserOrganizations(data.user.id, setState, completeLogin);
+      await processUserOrganizations(signedIn.data.id, setState, completeLogin);
     } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
     } finally {
