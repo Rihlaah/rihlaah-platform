@@ -42,7 +42,7 @@ const {
 
 const ORG_ID = '00000000-0000-0000-0000-00000000000a';
 const FULL_ROW = {
-  checkout_template: 'celebrity-holidays-hadj',
+  checkout_template: 'celebrity-holidays-hajj',
   favicon_url: '/favicons/demo-travels.svg',
   ga_measurement_id: 'G-ABC1234',
   gtm_container_id: 'GTM-ABC123',
@@ -68,7 +68,7 @@ afterEach(() => {
 describe('fetchOrgPageSettings', () => {
   it('reads the five page-settings columns in one select on the org', async () => {
     expect(await fetchOrgPageSettings(ORG_ID)).toEqual({
-      checkoutTemplate: 'celebrity-holidays-hadj',
+      checkoutTemplate: 'celebrity-holidays-hajj',
       faviconUrl: '/favicons/demo-travels.svg',
       gaMeasurementId: 'G-ABC1234',
       gtmContainerId: 'GTM-ABC123',

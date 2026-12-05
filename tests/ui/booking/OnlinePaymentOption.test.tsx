@@ -27,7 +27,7 @@ describe('generic online payment option', () => {
     expect(screen.queryByText('Bancontact')).not.toBeInTheDocument();
   });
 
-  it('lists the online method in the celebrity-holidays-hadj template', () => {
+  it('lists the online method in the celebrity-holidays-hajj template', () => {
     const methods = listEnabledMethods(ONLINE_ONLY);
 
     expect(methods.map((method) => method.value)).toEqual(['online']);

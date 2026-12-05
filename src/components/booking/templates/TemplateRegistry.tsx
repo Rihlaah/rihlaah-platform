@@ -1,6 +1,6 @@
 import {
   BASIC_CHECKOUT_TEMPLATE,
-  CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE,
+  CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE,
   normalizeCheckoutTemplateKey,
 } from '@/lib/utils/checkout-templates';
 import { CELEBRITY_SKIN_ID } from '@/lib/utils/hajj-landing-styles';
@@ -69,25 +69,25 @@ export interface CustomNotFoundTemplateProps {
   org: CustomTemplateOrgInfo;
 }
 
-// 'celebrity-holidays-hadj' is the Celebrity Holidays Hadj look; 'demo-travels' is the
+// 'celebrity-holidays-hajj' is the Celebrity Holidays Hadj look; 'demo-travels' is the
 // demotravel.nl look (templates-demo-travels/).
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjBookingPage,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjBookingPage,
   'demo-travels': DemoTravelsBookingPage,
 };
 
 const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjSuccess,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjSuccess,
   'demo-travels': DemoTravelsSuccessPage,
 };
 
 const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjCancelPage,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjCancelPage,
   'demo-travels': DemoTravelsCancelPage,
 };
 
 const CUSTOM_NOT_FOUND_TEMPLATES: Record<string, ComponentType<CustomNotFoundTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjNotFound,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjNotFound,
   'demo-travels': DemoTravelsNotFoundPage,
 };
 
@@ -151,7 +151,7 @@ export interface CustomHajjTemplate {
 }
 
 const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: {
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: {
     skinId: CELEBRITY_SKIN_ID,
     fontClassName: metropolis.className,
     contentClassName: '',
