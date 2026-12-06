@@ -92,6 +92,14 @@ function keepKnown(record: unknown, isKnown: (key: string) => boolean): Record<s
   ) as Record<string, boolean>;
 }
 
+function parseDeviceFields(parsed: Partial<GuideProgress> | null, knownKeys: Set<string>) {
+  return {
+    registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
+    companionCount: asCompanionCount(parsed?.companionCount),
+    returnStepKey: asStepKey(parsed?.returnStepKey, (key) => knownKeys.has(key)),
+  };
+}
+
 /** Reads what localStorage held; anything unexpected falls back to the start. */
 export function parseStoredProgress(raw: string | null, steps: GuideStepRef[]): GuideProgress {
   const initial = createInitialProgress(steps);
@@ -105,9 +113,7 @@ export function parseStoredProgress(raw: string | null, steps: GuideStepRef[]): 
       current: parsed?.current && keys.has(parsed.current) ? parsed.current : initial.current,
       done: keepKnown(parsed?.done, (key) => keys.has(key)),
       checks: keepKnown(parsed?.checks, (key) => keys.has(key.split(':')[0])),
-      registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
-      companionCount: asCompanionCount(parsed?.companionCount),
-      returnStepKey: asStepKey(parsed?.returnStepKey, (key) => keys.has(key)),
+      ...parseDeviceFields(parsed, keys),
     };
   } catch {
     return initial;
@@ -251,14 +257,14 @@ export function toggleCheck(progress: GuideProgress, checkKey: string): GuidePro
   return { ...progress, checks };
 }
 
-export function guideReducer(
+type StepAction = Exclude<GuideAction, { type: 'restore' | 'toggleCheck' | 'registered' }>;
+
+function reduceStepAction(
   steps: GuideStepRef[],
   progress: GuideProgress,
-  action: GuideAction,
+  action: StepAction,
 ): GuideProgress {
   switch (action.type) {
-    case 'restore':
-      return action.progress;
     case 'goto':
       return indexOfStep(steps, action.stepKey) < 0 ? progress : moveTo(progress, action.stepKey);
     case 'previous':
@@ -271,10 +277,23 @@ export function guideReducer(
       return openRegisterStep(steps, progress);
     case 'alreadyRegistered':
       return markAlreadyRegistered(steps, progress);
+  }
+}
+
+export function guideReducer(
+  steps: GuideStepRef[],
+  progress: GuideProgress,
+  action: GuideAction,
+): GuideProgress {
+  switch (action.type) {
+    case 'restore':
+      return action.progress;
     case 'toggleCheck':
       return toggleCheck(progress, action.checkKey);
     case 'registered':
       return markRegistered(steps, progress, action);
+    default:
+      return reduceStepAction(steps, progress, action);
   }
 }
 
