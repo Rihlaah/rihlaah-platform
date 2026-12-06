@@ -7,6 +7,7 @@ import {
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { formatDutchDateRange } from '@/lib/services/hajj/hajj-season-dates';
+import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { AFTER_REGISTRATION_ANCHOR } from '@/lib/utils/hajj-landing-styles';
 
@@ -30,6 +31,10 @@ export interface HajjRegistrationNotice {
   links: HajjMailLinks;
 }
 
+function displayLabelOf(season: HajjRegistrationNotice['season']): string {
+  return seasonDisplayLabel(season.label, season.expected_start_date);
+}
+
 function contactNameOf(notice: HajjRegistrationNotice): string {
   const { registration } = notice;
   return `${registration.first_name} ${registration.last_name}`.trim();
@@ -48,7 +53,7 @@ function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBrandin
       branding,
       contactName: contactNameOf(notice),
       registrationNumber: notice.registrationNumber,
-      seasonLabel: season.label,
+      seasonLabel: displayLabelOf(season),
       hijriYear: season.hijri_year,
       datesLabel: formatDutchDateRange(season.expected_start_date, season.expected_end_date),
       companionsLabel: companionsOf(notice),
@@ -68,7 +73,7 @@ async function sendOrganizationMail(notice: HajjRegistrationNotice, branding: Em
     props: {
       branding,
       registrationNumber: notice.registrationNumber,
-      seasonLabel: notice.season.label,
+      seasonLabel: displayLabelOf(notice.season),
       contactName: contactNameOf(notice),
       contactEmail: notice.registration.email,
       contactPhone: notice.registration.phone,
@@ -82,7 +87,7 @@ function alertMessageOf(notice: HajjRegistrationNotice): string {
   const { registration } = notice;
   return [
     notice.registrationNumber,
-    notice.season.label,
+    displayLabelOf(notice.season),
     contactNameOf(notice),
     registration.email,
     registration.phone,
