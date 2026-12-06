@@ -14,6 +14,7 @@ import {
 import { HEADING_WEIGHT, STEP_TITLE } from '@/lib/utils/hajj-landing-styles';
 import HajjInfoIcon from '@/components/hajj/shell/HajjInfoIcon';
 
+import AlreadyRegisteredButton from './AlreadyRegisteredButton';
 import { StepCtaLink, StepHelpLink, StepNavigation } from './StepActions';
 import StepBadges from './StepBadges';
 import StepNeeds from './StepNeeds';
@@ -38,6 +39,9 @@ export interface GuideStepCardProps {
   // not yet open; no "Gelukt, volgende stap" while the form can be sent.
   hidesIntro?: boolean;
   hidesNext?: boolean;
+  // Step 1 only: show "Ik heb mij al aangemeld" (not done, no registration number on this device).
+  offersAlreadyRegistered?: boolean;
+  onAlreadyRegistered?: () => void;
   photoToolSlot?: ReactNode;
   onToggleCheck: (checkKey: string) => void;
   onPrevious: () => void;
@@ -93,10 +97,17 @@ export default GuideStepCard;
 function StepBody(props: GuideStepCardProps) {
   const { step, registrationSlot, photoToolSlot } = props;
   const explanation = <StepExplanation {...props} />;
-  if (step.key === REGISTER_STEP_KEY && registrationSlot) {
+  if (step.key === REGISTER_STEP_KEY && (registrationSlot || props.offersAlreadyRegistered)) {
     // Registering comes first: the form directly under the intro, the rest of the step below it.
+    // Whoever registered before presses the button above the form, so they need not scroll past it.
     return (
       <div className="flex flex-col gap-8">
+        {props.offersAlreadyRegistered && props.onAlreadyRegistered && (
+          <AlreadyRegisteredButton
+            organizationName={props.organizationName}
+            onAlreadyRegistered={props.onAlreadyRegistered}
+          />
+        )}
         {registrationSlot}
         {explanation}
       </div>
