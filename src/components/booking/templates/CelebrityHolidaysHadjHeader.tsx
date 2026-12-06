@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 import {
   CHH_COLORS,
@@ -109,26 +109,29 @@ function PhonePill({ phone }: { phone: string | null }) {
     return null;
   }
   // Phone/App pill token: creamDeep bg, dark text+icon, radius 15px, 48px
-  // tall (15px 25px padding around an 18px line), 10px icon-text gap (spec §3).
+  // tall (15px 25px padding around an 18px line), 18px icon with a 10px
+  // icon-text gap (spec §3).
   return (
     <a
       href={`tel:${phone.replace(/\s/g, '')}`}
       className="flex h-12 shrink-0 items-center gap-[10px] rounded-[15px] px-[25px] text-[16px] leading-[18px] font-medium tracking-[0.01em] whitespace-nowrap transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
       style={{ backgroundColor: CHH_COLORS.creamDeep, color: CHH_COLORS.dark }}
     >
-      <PhoneIcon className="h-6 w-6" />
+      <PhoneIcon className="h-[18px] w-[18px]" />
       App of bel {formatDutchPhone(phone)}
     </a>
   );
 }
 
 // Reference nav: 18px / 500 links with 10px vertical padding, 35px apart,
-// starting 40px after the 366px-wide logo column (card #198). The 3px
-// underline mimics Elementor's `e--pointer-underline e--animation-slide`: it
-// rests just past the right edge and slides in to full width on hover/focus.
+// starting 40px after the 366px-wide logo column (card #198). Size and the
+// -0.02em tracking are set here, not inherited: the Hajj page shell sets
+// neither. The 3px underline mimics Elementor's `e--pointer-underline
+// e--animation-slide`: it rests just past the right edge and slides in to full
+// width on hover/focus.
 const NAV_UNDERLINE_CLASS =
   "relative after:absolute after:bottom-0 after:left-full after:z-[2] after:h-[3px] after:w-[10px] after:bg-[#231F20] after:opacity-0 after:transition-all after:duration-300 after:ease-[cubic-bezier(.58,.3,.005,1)] after:content-[''] hover:after:left-0 hover:after:w-full hover:after:opacity-100 focus-visible:after:left-0 focus-visible:after:w-full focus-visible:after:opacity-100";
-const NAV_LINK_CLASS = `${NAV_UNDERLINE_CLASS} py-[10px] leading-[20px] font-medium whitespace-nowrap text-[#6A6965] transition-colors hover:text-[#231F20]`;
+const NAV_LINK_CLASS = `${NAV_UNDERLINE_CLASS} py-[10px] text-[18px] leading-[20px] font-medium tracking-[-0.02em] whitespace-nowrap text-[#6A6965] transition-colors hover:text-[#231F20]`;
 // The Umrah parent stays highlighted while its dropdown is open.
 const UMRAH_OPEN_CLASS =
   'group-hover:text-[#231F20] group-hover:after:left-0 group-hover:after:w-full group-hover:after:opacity-100';
@@ -139,12 +142,9 @@ function UmrahDropdown() {
       {/* Color lives entirely in Tailwind classes (not inline style) so the
           hover state can actually take effect -- an inline style on the same
           property always wins over a class, hover included. */}
-      <button
-        type="button"
-        className={`flex items-center gap-1 ${NAV_LINK_CLASS} ${UMRAH_OPEN_CLASS}`}
-      >
+      <button type="button" className={`flex items-center ${NAV_LINK_CLASS} ${UMRAH_OPEN_CLASS}`}>
         Umrah
-        <ChevronDown className="h-3.5 w-3.5" />
+        <CaretDownIcon />
       </button>
       {/* The 14px reference submenu offset is padding, not margin, so the
           transparent gap stays inside the hover area. */}
@@ -188,7 +188,8 @@ function DesktopNav() {
 // Reference mobile menu (card #231): a white, full-width dropdown that lies
 // over the page right under the header row -- 5px radius, the desktop
 // dropdown's shadow, one 50px row per link (18px / 500 muted text, 15px 20px
-// padding) with a 1px hairline between rows. "Umrah" carries a solid caret and
+// padding) with a 1px hairline between rows. "Umrah" carries the solid caret
+// (Font Awesome caret-down, 10px from the label, as on desktop) and
 // toggles its two sub-links inline (creamDeep row while open); the sub-links
 // are indented by an 8px transparent left border.
 const MOBILE_ROW_CLASS =
