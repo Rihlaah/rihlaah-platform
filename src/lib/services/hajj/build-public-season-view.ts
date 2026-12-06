@@ -5,6 +5,7 @@ import {
   mergeSeasonContent,
   resolveDefaultSteps,
 } from './resolve-season-content';
+import { seasonDisplayLabel } from './season-display-label';
 import { buildSeasonTextVariables } from './season-text-interpolation';
 
 import type {
@@ -73,7 +74,7 @@ function emptyToNull(value: string | null | undefined): string | null {
 
 function toPublicSeason(season: HajjSeasonRow): PublicHajjSeason {
   return {
-    label: season.label,
+    label: seasonDisplayLabel(season.label, season.expected_start_date),
     slug: season.slug,
     hijriYear: season.hijri_year,
     expectedStartDate: season.expected_start_date,

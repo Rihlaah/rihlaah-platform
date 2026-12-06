@@ -48,6 +48,10 @@ function build(overrides: Partial<HajjSeasonRow> = {}) {
 }
 
 describe('buildPublicHajjSeasonView', () => {
+  it('shows the season label with the month of the start date', () => {
+    expect(build().season.label).toBe('Hadj mei 2027');
+  });
+
   it('never exposes database ids', () => {
     expect(JSON.stringify(build())).not.toMatch(/season-id|org-id/);
   });
@@ -87,7 +91,7 @@ describe('buildPublicHajjSeasonView', () => {
   it('fills the placeholders with the organisation and season values', () => {
     const view = build();
     expect(view.content.trust.title).toContain('Testreizen');
-    expect(view.content.price.title).toBe('Prijzen Hadj 2027');
+    expect(view.content.price.title).toBe('Prijzen Hadj mei 2027');
     expect(JSON.stringify(view)).not.toMatch(/\{[a-zA-Z]+\}/);
   });
 

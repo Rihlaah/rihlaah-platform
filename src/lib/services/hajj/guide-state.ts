@@ -18,6 +18,9 @@ export interface GuideProgress {
   registrationNumber: string | null;
   // The number of co-travellers announced in that registration: step 2 shows a photo block for each.
   companionCount: number | null;
+  // The step to reopen when the visitor says they registered already: the step chosen in "Waar
+  // bent u nu?" or the one they left through the reminder link. Null: the step after step 1.
+  returnStepKey: string | null;
 }
 
 /** A registration sent from this device: its number and the co-travellers it announced. */
@@ -32,12 +35,15 @@ export type GuideAction =
   | { type: 'previous' }
   | { type: 'complete' }
   | { type: 'whereAmI'; stepKey: string }
+  | { type: 'openRegisterStep' }
+  | { type: 'alreadyRegistered' }
   | { type: 'toggleCheck'; checkKey: string }
   | ({ type: 'registered' } & DeviceRegistration);
 
 const HASH_PATTERN = /^#stap-(\d+)(?:-.+)?$/;
-// HAJ-<year>-<sequence>, e.g. HAJ-2027-0001 (schema-final.md, update 5).
-const REGISTRATION_NUMBER_PATTERN = /^HAJ-\d{4}-\d{4,6}$/;
+// HAJ-<year>-<sequence> (HAJ-2027-0001, issued before) or HAJ-<year>-<month>-<sequence>
+// (HAJ-2027-05-0001, the season's start month).
+const REGISTRATION_NUMBER_PATTERN = /^HAJ-\d{4}(?:-\d{2})?-\d{4,6}$/;
 // Far above any season's max_persons; only guards against a tampered entry.
 const MAX_STORED_COMPANIONS = 99;
 
@@ -51,6 +57,7 @@ export function createInitialProgress(steps: GuideStepRef[]): GuideProgress {
     checks: {},
     registrationNumber: null,
     companionCount: null,
+    returnStepKey: null,
   };
 }
 
@@ -67,6 +74,10 @@ function asCompanionCount(value: unknown): number | null {
   return isCount ? value : null;
 }
 
+function asStepKey(value: unknown, isKnown: (key: string) => boolean): string | null {
+  return typeof value === 'string' && isKnown(value) ? value : null;
+}
+
 function indexOfStep(steps: GuideStepRef[], stepKey: string): number {
   return steps.findIndex((step) => step.key === stepKey);
 }
@@ -79,6 +90,14 @@ function keepKnown(record: unknown, isKnown: (key: string) => boolean): Record<s
   return Object.fromEntries(
     entries.filter(([key, value]) => value === true && isKnown(key)),
   ) as Record<string, boolean>;
+}
+
+function parseDeviceFields(parsed: Partial<GuideProgress> | null, knownKeys: Set<string>) {
+  return {
+    registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
+    companionCount: asCompanionCount(parsed?.companionCount),
+    returnStepKey: asStepKey(parsed?.returnStepKey, (key) => knownKeys.has(key)),
+  };
 }
 
 /** Reads what localStorage held; anything unexpected falls back to the start. */
@@ -94,8 +113,7 @@ export function parseStoredProgress(raw: string | null, steps: GuideStepRef[]): 
       current: parsed?.current && keys.has(parsed.current) ? parsed.current : initial.current,
       done: keepKnown(parsed?.done, (key) => keys.has(key)),
       checks: keepKnown(parsed?.checks, (key) => keys.has(key.split(':')[0])),
-      registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
-      companionCount: asCompanionCount(parsed?.companionCount),
+      ...parseDeviceFields(parsed, keys),
     };
   } catch {
     return initial;
@@ -150,7 +168,10 @@ export function previousStep(steps: GuideStepRef[], progress: GuideProgress): Gu
   return moveTo(progress, steps[Math.max(index - 1, 0)]?.key ?? progress.current);
 }
 
-/** "Waar bent u nu?": every earlier step gets a check, the chosen step opens. */
+/**
+ * "Waar bent u nu?": every earlier step gets a check except step 1 (registering is only done by
+ * registering or by saying so), the chosen step opens. Step 1 is where to go back to from there.
+ */
 export function markEarlierStepsDone(
   steps: GuideStepRef[],
   progress: GuideProgress,
@@ -160,11 +181,51 @@ export function markEarlierStepsDone(
   if (index < 0) {
     return progress;
   }
-  const earlier = steps.slice(0, index).map((step) => [step.key, true] as const);
+  const earlier = steps
+    .slice(0, index)
+    .filter((step) => step.key !== REGISTER_STEP_KEY)
+    .map((step) => [step.key, true] as const);
   return {
     ...progress,
     current: stepKey,
     done: { ...progress.done, ...Object.fromEntries(earlier) },
+    returnStepKey: stepKey === REGISTER_STEP_KEY ? null : stepKey,
+  };
+}
+
+/** Whether the reminder "U heeft zich nog niet aangemeld" shows above the open step. */
+export function showsRegistrationReminder(steps: GuideStepRef[], progress: GuideProgress): boolean {
+  const hasRegisterStep = indexOfStep(steps, REGISTER_STEP_KEY) >= 0;
+  return (
+    hasRegisterStep && !progress.done[REGISTER_STEP_KEY] && progress.current !== REGISTER_STEP_KEY
+  );
+}
+
+/** Reminder link "Naar stap 1": open step 1 and remember the step the visitor came from. */
+export function openRegisterStep(steps: GuideStepRef[], progress: GuideProgress): GuideProgress {
+  if (indexOfStep(steps, REGISTER_STEP_KEY) < 0) {
+    return progress;
+  }
+  const cameFrom =
+    progress.current === REGISTER_STEP_KEY ? progress.returnStepKey : progress.current;
+  return { ...moveTo(progress, REGISTER_STEP_KEY), returnStepKey: cameFrom };
+}
+
+/** "Ik heb mij al aangemeld": step 1 done on this device, back to where the visitor came from. */
+export function markAlreadyRegistered(
+  steps: GuideStepRef[],
+  progress: GuideProgress,
+): GuideProgress {
+  const index = indexOfStep(steps, REGISTER_STEP_KEY);
+  if (index < 0) {
+    return progress;
+  }
+  const next = progress.returnStepKey ?? steps[index + 1]?.key ?? progress.current;
+  return {
+    ...progress,
+    current: next,
+    done: { ...progress.done, [REGISTER_STEP_KEY]: true },
+    returnStepKey: null,
   };
 }
 
@@ -182,6 +243,7 @@ export function markRegistered(
     done: index < 0 ? progress.done : { ...progress.done, [REGISTER_STEP_KEY]: true },
     registrationNumber: registration.registrationNumber,
     companionCount: asCompanionCount(registration.companionCount),
+    returnStepKey: null,
   };
 }
 
@@ -195,14 +257,14 @@ export function toggleCheck(progress: GuideProgress, checkKey: string): GuidePro
   return { ...progress, checks };
 }
 
-export function guideReducer(
+type StepAction = Exclude<GuideAction, { type: 'restore' | 'toggleCheck' | 'registered' }>;
+
+function reduceStepAction(
   steps: GuideStepRef[],
   progress: GuideProgress,
-  action: GuideAction,
+  action: StepAction,
 ): GuideProgress {
   switch (action.type) {
-    case 'restore':
-      return action.progress;
     case 'goto':
       return indexOfStep(steps, action.stepKey) < 0 ? progress : moveTo(progress, action.stepKey);
     case 'previous':
@@ -211,10 +273,27 @@ export function guideReducer(
       return completeStep(steps, progress);
     case 'whereAmI':
       return markEarlierStepsDone(steps, progress, action.stepKey);
+    case 'openRegisterStep':
+      return openRegisterStep(steps, progress);
+    case 'alreadyRegistered':
+      return markAlreadyRegistered(steps, progress);
+  }
+}
+
+export function guideReducer(
+  steps: GuideStepRef[],
+  progress: GuideProgress,
+  action: GuideAction,
+): GuideProgress {
+  switch (action.type) {
+    case 'restore':
+      return action.progress;
     case 'toggleCheck':
       return toggleCheck(progress, action.checkKey);
     case 'registered':
       return markRegistered(steps, progress, action);
+    default:
+      return reduceStepAction(steps, progress, action);
   }
 }
 

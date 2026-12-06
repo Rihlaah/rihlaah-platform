@@ -142,7 +142,7 @@ describe('POST registrations', () => {
   it('fakes a 201 for a filled honeypot and stores nothing', async () => {
     const { status, body } = await register(hajjShortPayload({ website: 'https://spam.test' }));
     expect(status).toBe(201);
-    expect(body.registration_number).toMatch(/^HAJ-2027-\d{4}$/);
+    expect(body.registration_number).toMatch(/^HAJ-2027-\d{2}-\d{4}$/);
     expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
     expect(mocks.notifyHajjRegistration).not.toHaveBeenCalled();
   });
