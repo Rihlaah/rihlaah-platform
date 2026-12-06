@@ -79,3 +79,23 @@ describe('notifyHajjRegistration dashboard link', () => {
     expect(mocks.raiseOrgAlert.mock.calls[0][1].actionLink).toBe(DASHBOARD_PATH);
   });
 });
+
+describe('notifyHajjRegistration season label', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.sendNotification.mockResolvedValue({ success: true });
+    mocks.sendConfirmation.mockResolvedValue({ success: true });
+    mocks.raiseOrgAlert.mockResolvedValue(undefined);
+  });
+
+  it('shows the season with its month in both mails and the alert', async () => {
+    const notice = noticeWith({});
+    notice.season.expected_start_date = '2027-05-14';
+
+    await notifyHajjRegistration(notice);
+
+    expect(mocks.sendConfirmation.mock.calls[0][0].props.seasonLabel).toBe('Hadj mei 2027');
+    expect(mocks.sendNotification.mock.calls[0][0].props.seasonLabel).toBe('Hadj mei 2027');
+    expect(mocks.raiseOrgAlert.mock.calls[0][1].message).toContain('Hadj mei 2027');
+  });
+});

@@ -18,6 +18,7 @@ import {
   type GuideProgress,
   phaseProgressOf,
   REGISTER_STEP_KEY,
+  showsRegistrationReminder,
   stepHash,
 } from '@/lib/services/hajj/guide-state';
 import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
@@ -32,6 +33,7 @@ import GuideStepCard from './GuideStepCard';
 import GuideStepList from './GuideStepList';
 import GuideWherePicker from './GuideWherePicker';
 import RegisteredNotice from './RegisteredNotice';
+import RegistrationReminder from './RegistrationReminder';
 
 import type { HajjRegistrationState, HajjStep } from '@/lib/types/hajj';
 
@@ -136,14 +138,14 @@ function useGuideRegistrationValue(
 interface OpenStepProps {
   guide: HajjGuideProps;
   step: HajjStep;
-  checks: GuideProgress['checks'];
+  progress: GuideProgress;
   act: (action: GuideAction) => void;
   registration: ReturnType<typeof useGuideRegistrationValue>;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }
 
 // The open step's card. Right after registering, the number shows above the step that follows.
-function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenStepProps) {
+function OpenStep({ guide, step, progress, act, registration, headingRef }: OpenStepProps) {
   const { justRegistered } = registration;
   const isStepAfterRegistering = step.key === stepAfter(guide.steps, REGISTER_STEP_KEY);
   const { hidesIntro, hidesNext } = registerStepViewOf({
@@ -153,10 +155,18 @@ function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenSt
     isPreview: !!guide.isPreview,
     registrationNumber: registration.registrationNumber,
   });
+  const isUnregisteredStepOne =
+    step.key === REGISTER_STEP_KEY && !progress.done[step.key] && !registration.registrationNumber;
   return (
     <>
       {justRegistered && isStepAfterRegistering && (
         <RegisteredNotice registrationNumber={justRegistered} />
+      )}
+      {showsRegistrationReminder(guide.steps, progress) && (
+        <RegistrationReminder
+          organizationName={guide.organizationName}
+          onGoToRegistration={() => act({ type: 'openRegisterStep' })}
+        />
       )}
       <GuideRegistrationProvider value={registration}>
         <GuideStepCard
@@ -166,7 +176,9 @@ function OpenStep({ guide, step, checks, act, registration, headingRef }: OpenSt
           isLast={step.number === guide.steps.length}
           hidesIntro={hidesIntro}
           hidesNext={hidesNext}
-          {...cardPropsFrom(guide, checks)}
+          offersAlreadyRegistered={isUnregisteredStepOne}
+          onAlreadyRegistered={() => act({ type: 'alreadyRegistered' })}
+          {...cardPropsFrom(guide, progress.checks)}
           {...cardHandlers(act)}
         />
       </GuideRegistrationProvider>
@@ -209,7 +221,7 @@ export default function HajjGuide(props: HajjGuideProps) {
         <OpenStep
           guide={props}
           step={currentStep}
-          checks={progress.checks}
+          progress={progress}
           act={act}
           registration={registration}
           headingRef={headingRef}

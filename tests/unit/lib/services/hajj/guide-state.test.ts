@@ -11,6 +11,7 @@ import {
   phaseProgressOf,
   previousStep,
   resolveStartStep,
+  showsRegistrationReminder,
   stepHash,
   toggleCheck,
 } from '@/lib/services/hajj/guide-state';
@@ -30,6 +31,7 @@ describe('guide state', () => {
       checks: {},
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     });
   });
 
@@ -55,7 +57,7 @@ describe('guide state', () => {
   it('Waar bent u nu? checks every earlier step and opens the chosen one', () => {
     const next = markEarlierStepsDone(STEPS, createInitialProgress(STEPS), 'account');
     expect(next.current).toBe('account');
-    expect(next.done).toEqual({ aanmelden: true, documenten: true });
+    expect(next.done).toEqual({ documenten: true });
   });
 
   it('ignores an unknown step in the picker and in goto', () => {
@@ -90,6 +92,7 @@ describe('guide state', () => {
       checks: { 'account:1': true },
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     });
   });
 
@@ -106,6 +109,7 @@ describe('guide state', () => {
       checks: {},
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     };
     expect(
       resolveStartStep({ steps: STEPS, stored, hashStepKey: 'wallet', hasStoredProgress: true }),
@@ -131,6 +135,7 @@ describe('guide state', () => {
       checks: {},
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     };
     expect(phaseProgressOf(STEPS, progress)).toEqual([
       { phase: 1, total: 2, done: 1 },
@@ -146,6 +151,7 @@ describe('guide state', () => {
       checks: {},
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     };
     expect(
       guideReducer(STEPS, createInitialProgress(STEPS), { type: 'restore', progress: restored }),
@@ -187,5 +193,79 @@ describe('guide state', () => {
     );
     expect(parseStoredProgress(stored('<img src=x>'), STEPS).registrationNumber).toBeNull();
     expect(parseStoredProgress(stored(true), STEPS).registrationNumber).toBeNull();
+  });
+
+  it('whereAmI leaves step 1 as it was, and remembers where to return to', () => {
+    const next = markEarlierStepsDone(STEPS, createInitialProgress(STEPS), 'wallet');
+    expect(next.done).toEqual({ documenten: true, account: true });
+    expect(next.returnStepKey).toBe('wallet');
+    const registered = { ...createInitialProgress(STEPS), done: { aanmelden: true } };
+    expect(markEarlierStepsDone(STEPS, registered, 'account').done.aanmelden).toBe(true);
+  });
+
+  it('"Ik begin net" returns to nothing', () => {
+    const away = markEarlierStepsDone(STEPS, createInitialProgress(STEPS), 'wallet');
+    expect(markEarlierStepsDone(STEPS, away, 'aanmelden').returnStepKey).toBeNull();
+  });
+
+  it('shows the reminder while step 1 is not done and another step is open', () => {
+    const start = createInitialProgress(STEPS);
+    expect(showsRegistrationReminder(STEPS, start)).toBe(false);
+    const away = { ...start, current: 'wallet' };
+    expect(showsRegistrationReminder(STEPS, away)).toBe(true);
+    expect(showsRegistrationReminder(STEPS, { ...away, done: { aanmelden: true } })).toBe(false);
+  });
+
+  it('the reminder link opens step 1 and remembers the step it left', () => {
+    const away = { ...createInitialProgress(STEPS), current: 'account' };
+    const next = guideReducer(STEPS, away, { type: 'openRegisterStep' });
+    expect(next).toMatchObject({ current: 'aanmelden', returnStepKey: 'account' });
+    const again = guideReducer(STEPS, next, { type: 'openRegisterStep' });
+    expect(again.returnStepKey).toBe('account');
+  });
+
+  it('"Ik heb mij al aangemeld" checks step 1 and reopens the step the visitor came from', () => {
+    const away = guideReducer(STEPS, createInitialProgress(STEPS), {
+      type: 'whereAmI',
+      stepKey: 'wallet',
+    });
+    const atStepOne = guideReducer(STEPS, away, { type: 'goto', stepKey: 'aanmelden' });
+    const next = guideReducer(STEPS, atStepOne, { type: 'alreadyRegistered' });
+    expect(next).toMatchObject({ current: 'wallet', returnStepKey: null });
+    expect(next.done.aanmelden).toBe(true);
+    expect(next.registrationNumber).toBeNull();
+  });
+
+  it('"Ik heb mij al aangemeld" without a step to return to opens the step after step 1', () => {
+    const next = guideReducer(STEPS, createInitialProgress(STEPS), { type: 'alreadyRegistered' });
+    expect(next).toMatchObject({ current: 'documenten', done: { aanmelden: true } });
+  });
+
+  it('parses progress stored before returnStepKey existed', () => {
+    const old = JSON.stringify({ current: 'account', done: { aanmelden: true }, checks: {} });
+    expect(parseStoredProgress(old, STEPS).returnStepKey).toBeNull();
+    const stored = JSON.stringify({
+      current: 'account',
+      done: {},
+      checks: {},
+      returnStepKey: 'wallet',
+    });
+    expect(parseStoredProgress(stored, STEPS).returnStepKey).toBe('wallet');
+    const unknown = JSON.stringify({
+      current: 'account',
+      done: {},
+      checks: {},
+      returnStepKey: 'x',
+    });
+    expect(parseStoredProgress(unknown, STEPS).returnStepKey).toBeNull();
+  });
+
+  it('accepts the old and the new registration number format', () => {
+    const stored = (registrationNumber: string) =>
+      JSON.stringify({ current: 'account', done: {}, checks: {}, registrationNumber });
+    expect(parseStoredProgress(stored('HAJ-2027-05-0001'), STEPS).registrationNumber).toBe(
+      'HAJ-2027-05-0001',
+    );
+    expect(parseStoredProgress(stored('HAJ-2027-5-0001'), STEPS).registrationNumber).toBeNull();
   });
 });
