@@ -29,7 +29,7 @@ const UMRAH_DROPDOWN_LINKS: NavLinkItem[] = [
 ];
 const SECONDARY_NAV_LINKS: NavLinkItem[] = [
   { label: 'Informatie', href: 'https://celebrityhajj.nl/blog/' },
-  { label: 'On Tour!', href: 'https://celebrityhajj.nl/on-tour/' },
+  { label: 'Budgetpakketten', href: 'https://celebrityhajj.nl/umrah-budgetpakketten/' },
   { label: 'Over ons', href: 'https://celebrityhajj.nl/over-ons/' },
   { label: 'Contact', href: 'https://celebrityhajj.nl/contact/' },
 ];
