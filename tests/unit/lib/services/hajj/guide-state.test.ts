@@ -109,6 +109,7 @@ describe('guide state', () => {
       checks: {},
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     };
     expect(
       resolveStartStep({ steps: STEPS, stored, hashStepKey: 'wallet', hasStoredProgress: true }),
@@ -134,6 +135,7 @@ describe('guide state', () => {
       checks: {},
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     };
     expect(phaseProgressOf(STEPS, progress)).toEqual([
       { phase: 1, total: 2, done: 1 },
@@ -149,6 +151,7 @@ describe('guide state', () => {
       checks: {},
       registrationNumber: null,
       companionCount: null,
+      returnStepKey: null,
     };
     expect(
       guideReducer(STEPS, createInitialProgress(STEPS), { type: 'restore', progress: restored }),
