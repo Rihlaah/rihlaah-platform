@@ -76,7 +76,11 @@ export function hasOnlyOwnDraftPaths(input: HajjRegistrationInput, draftId: stri
 
 type DraftCheck = { draftId: string | null } | { failure: SubmitHajjRegistrationOutcome };
 
-async function checkDraft(input: HajjRegistrationInput, seasonId: string): Promise<DraftCheck> {
+async function checkDraft(
+  input: HajjRegistrationInput,
+  seasonId: string,
+  now: Date,
+): Promise<DraftCheck> {
   if (!documentPathsOf(input).length) {
     return { draftId: null };
   }
@@ -90,6 +94,7 @@ async function checkDraft(input: HajjRegistrationInput, seasonId: string): Promi
     seasonId,
     draftId: input.draft_id,
     token: input.draft_token,
+    now,
   });
   return usable ? { draftId: input.draft_id } : { failure: { kind: 'draft_expired' } };
 }
@@ -113,11 +118,11 @@ export async function submitHajjRegistration(input: {
   registration: HajjRegistrationInput;
   now?: Date;
 }): Promise<SubmitHajjRegistrationOutcome> {
-  const draft = await checkDraft(input.registration, input.season.id);
+  const now = input.now ?? new Date();
+  const draft = await checkDraft(input.registration, input.season.id, now);
   if ('failure' in draft) {
     return draft.failure;
   }
-  const now = input.now ?? new Date();
   const result = await createHajjRegistration({
     seasonId: input.season.id,
     draftId: draft.draftId,
