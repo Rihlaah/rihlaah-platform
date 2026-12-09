@@ -66,12 +66,27 @@ function documentPathsOf(input: HajjRegistrationInput): string[] {
   return [input.passport_path, input.photo_path].filter((path): path is string => !!path);
 }
 
-/** Every path must be one this flow handed out for this draft, of the right kind. */
-export function hasOnlyOwnDraftPaths(input: HajjRegistrationInput, draftId: string): boolean {
-  return (
-    (!input.passport_path || isOwnDraftDocumentPath(input.passport_path, draftId, 'passport')) &&
-    (!input.photo_path || isOwnDraftDocumentPath(input.photo_path, draftId, 'pasfoto'))
-  );
+const FOREIGN_PATH_MESSAGES = {
+  passport_path: 'Voeg de foto van uw paspoort opnieuw toe.',
+  photo_path: 'Voeg uw pasfoto opnieuw toe.',
+} as const;
+
+/**
+ * The photos whose path is not one this flow handed out for this draft, of the right kind, with
+ * the message the form shows next to them (the visitor adds them again).
+ */
+export function foreignDraftPathFields(
+  input: HajjRegistrationInput,
+  draftId: string,
+): Record<string, string> {
+  const fields: Record<string, string> = {};
+  if (input.passport_path && !isOwnDraftDocumentPath(input.passport_path, draftId, 'passport')) {
+    fields.passport_path = FOREIGN_PATH_MESSAGES.passport_path;
+  }
+  if (input.photo_path && !isOwnDraftDocumentPath(input.photo_path, draftId, 'pasfoto')) {
+    fields.photo_path = FOREIGN_PATH_MESSAGES.photo_path;
+  }
+  return fields;
 }
 
 type DraftCheck = { draftId: string | null } | { failure: SubmitHajjRegistrationOutcome };
@@ -87,8 +102,9 @@ async function checkDraft(
   if (!input.draft_id || !input.draft_token) {
     return { failure: { kind: 'draft_expired' } };
   }
-  if (!hasOnlyOwnDraftPaths(input, input.draft_id)) {
-    return { failure: { kind: 'invalid' } };
+  const foreignFields = foreignDraftPathFields(input, input.draft_id);
+  if (Object.keys(foreignFields).length) {
+    return { failure: { kind: 'invalid', fields: foreignFields } };
   }
   const usable = await isUsableHajjDraft({
     seasonId,
