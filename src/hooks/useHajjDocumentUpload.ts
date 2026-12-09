@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createHajjDraftRequest,
   type HajjApiFailure,
+  type HajjApiResult,
   uploadHajjDocumentRequest,
 } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
@@ -27,12 +28,18 @@ export type DocumentUploadStatus =
   { state: 'idle' } | { state: 'uploading' } | { state: 'error'; message: string };
 
 export const PHOTOS_RESET_NOTICE = 'Uw eerder toegevoegde foto was verlopen. Voeg hem opnieuw toe.';
+const STALE_UPLOAD_MESSAGE = 'De foto is niet goed doorgekomen. Voeg hem opnieuw toe.';
 
 type FormUpdate = (change: (form: HajjRegistrationForm) => HajjRegistrationForm) => void;
 
 interface UploadInput {
   kind: NusukPhotoKind;
   file: File;
+}
+
+interface UploadAttempt {
+  result: HajjApiResult<{ path: string }>;
+  draftId: string | null;
 }
 
 interface DraftSourceInput {
@@ -42,14 +49,19 @@ interface DraftSourceInput {
   onPhotosReset: () => void;
 }
 
-/** The draft the next upload goes to: the stored one while reusable, else a fresh one. */
+/**
+ * The draft the next upload goes to: the stored one while reusable, else a fresh one. Uploads that
+ * start together (pasfoto and passport) share one draft creation; two drafts would put the photos
+ * in different folders and the server refuses that registration.
+ */
 function useUploadDraft({ apiBase, form, update, onPhotosReset }: DraftSourceInput) {
   const formRef = useRef(form);
+  const pendingDraft = useRef<Promise<HajjDraftRef | HajjApiFailure> | null>(null);
   useEffect(() => {
     formRef.current = form;
   }, [form]);
 
-  const startNewDraft = useCallback(async (): Promise<HajjDraftRef | HajjApiFailure> => {
+  const createDraft = useCallback(async (): Promise<HajjDraftRef | HajjApiFailure> => {
     const created = await createHajjDraftRequest(apiBase);
     if (!created.ok) {
       return created;
@@ -63,12 +75,74 @@ function useUploadDraft({ apiBase, form, update, onPhotosReset }: DraftSourceInp
     return created.draft;
   }, [apiBase, update, onPhotosReset]);
 
+  const startNewDraft = useCallback((): Promise<HajjDraftRef | HajjApiFailure> => {
+    pendingDraft.current ??= createDraft().finally(() => {
+      pendingDraft.current = null;
+    });
+    return pendingDraft.current;
+  }, [createDraft]);
+
   const currentDraft = useCallback(async () => {
     const draft = formRef.current.draft;
     return isDraftReusable(draft) && draft ? draft : startNewDraft();
   }, [startNewDraft]);
 
-  return { currentDraft, startNewDraft };
+  const currentDraftId = useCallback(() => formRef.current.draft?.id ?? null, []);
+
+  return { currentDraft, currentDraftId, startNewDraft };
+}
+
+type UploadDraftSource = ReturnType<typeof useUploadDraft>;
+
+/** Sends one photo to the draft the form holds, replacing an expired or a stale draft. */
+function useUploadAttempts(apiBase: string, drafts: UploadDraftSource) {
+  const { currentDraft, currentDraftId, startNewDraft } = drafts;
+  const uploadToDraft = useCallback(
+    async (
+      upload: UploadInput,
+      nextDraft: () => Promise<HajjDraftRef | HajjApiFailure>,
+    ): Promise<UploadAttempt> => {
+      const draft = await nextDraft();
+      if ('ok' in draft) {
+        return { result: draft, draftId: null };
+      }
+      const result = await uploadHajjDocumentRequest({
+        apiBase,
+        draft,
+        personKey: HAJJ_MAIN_BOOKER_PERSON_KEY,
+        ...upload,
+      });
+      return { result, draftId: draft.id };
+    },
+    [apiBase],
+  );
+
+  const uploadToCurrentDraft = useCallback(
+    async (upload: UploadInput): Promise<UploadAttempt> => {
+      const attempt = await uploadToDraft(upload, currentDraft);
+      const hasExpired = !attempt.result.ok && attempt.result.code === 'DRAFT_EXPIRED';
+      if (!hasExpired) {
+        return attempt;
+      }
+      // Another upload may already have replaced the expired draft: use that one, else a new one.
+      const isStillHeld = attempt.draftId === currentDraftId();
+      return uploadToDraft(upload, isStillHeld ? startNewDraft : currentDraft);
+    },
+    [currentDraft, currentDraftId, startNewDraft, uploadToDraft],
+  );
+
+  // An upload that ran while another one replaced the draft landed in the old draft folder: send
+  // it once more, so both photos always sit in the draft the form sends.
+  const uploadToFormDraft = useCallback(
+    async (upload: UploadInput): Promise<UploadAttempt> => {
+      const attempt = await uploadToCurrentDraft(upload);
+      const isStale = attempt.result.ok && attempt.draftId !== currentDraftId();
+      return isStale ? uploadToCurrentDraft(upload) : attempt;
+    },
+    [currentDraftId, uploadToCurrentDraft],
+  );
+
+  return uploadToFormDraft;
 }
 
 export function useHajjDocumentUpload(input: {
@@ -82,34 +156,21 @@ export function useHajjDocumentUpload(input: {
   );
   const [notice, setNotice] = useState<string | null>(null);
   const onPhotosReset = useCallback(() => setNotice(PHOTOS_RESET_NOTICE), []);
-  const { currentDraft, startNewDraft } = useUploadDraft({ ...input, onPhotosReset });
+  const drafts = useUploadDraft({ ...input, onPhotosReset });
+  const { currentDraftId } = drafts;
+  const uploadToFormDraft = useUploadAttempts(apiBase, drafts);
 
   const setStatus = useCallback((kind: NusukPhotoKind, status: DocumentUploadStatus) => {
     setStatuses((current) => ({ ...current, [kind]: status }));
   }, []);
 
-  const sendTo = useCallback(
-    async (draft: HajjDraftRef | HajjApiFailure, upload: UploadInput) =>
-      'ok' in draft
-        ? draft
-        : uploadHajjDocumentRequest({
-            apiBase,
-            draft,
-            personKey: HAJJ_MAIN_BOOKER_PERSON_KEY,
-            ...upload,
-          }),
-    [apiBase],
-  );
-
   const upload = useCallback(
     async (upload: UploadInput): Promise<boolean> => {
       setStatus(upload.kind, { state: 'uploading' });
-      let result = await sendTo(await currentDraft(), upload);
-      if (!result.ok && result.code === 'DRAFT_EXPIRED') {
-        result = await sendTo(await startNewDraft(), upload);
-      }
-      if (!result.ok) {
-        setStatus(upload.kind, { state: 'error', message: result.message });
+      const { result, draftId } = await uploadToFormDraft(upload);
+      if (!result.ok || draftId !== currentDraftId()) {
+        const message = result.ok ? STALE_UPLOAD_MESSAGE : result.message;
+        setStatus(upload.kind, { state: 'error', message });
         return false;
       }
       const { path } = result;
@@ -117,7 +178,7 @@ export function useHajjDocumentUpload(input: {
       setStatus(upload.kind, { state: 'idle' });
       return true;
     },
-    [currentDraft, sendTo, setStatus, startNewDraft, update],
+    [currentDraftId, setStatus, update, uploadToFormDraft],
   );
 
   return { upload, statuses, notice, dismissNotice: () => setNotice(null) };
