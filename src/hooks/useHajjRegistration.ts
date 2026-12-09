@@ -13,7 +13,9 @@ import {
   type EditableField,
   type HajjRegistrationForm,
   withField,
+  withOnlyOwnDraftDocuments,
   withoutDocuments,
+  withoutRefusedDocuments,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 import {
   type FieldErrors,
@@ -120,17 +122,22 @@ export function useHajjRegistration(
 
   const submit = useCallback(
     async (honeypot: string) => {
-      const found = validateRegistrationForm(form, registrationRulesOf(config));
+      const checked = withOnlyOwnDraftDocuments(form);
+      if (checked !== form) {
+        update(() => checked);
+      }
+      const found = validateRegistrationForm(checked, registrationRulesOf(config));
       if (Object.keys(found).length) {
         showErrors(found);
         return;
       }
-      const failure = await submission.submit(form, honeypot);
+      const failure = await submission.submit(checked, honeypot);
       if (failure?.kind === 'invalid') {
+        update((current) => withoutRefusedDocuments(current, Object.keys(failure.fields)));
         showErrors(failure.fields);
       }
     },
-    [config, form, showErrors, submission],
+    [config, form, showErrors, submission, update],
   );
 
   const setCompanionCount = useCallback(
