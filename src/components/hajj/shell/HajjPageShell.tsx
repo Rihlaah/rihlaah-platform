@@ -1,10 +1,12 @@
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
+import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
 import { BODY_TEXT, SKIN_ATTRIBUTE } from '@/lib/utils/hajj-landing-styles';
 import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
 import FloatingWhatsApp from './FloatingWhatsApp';
+import { HajjCopyProvider } from './HajjCopy';
 import { resolveHajjSkin, toTemplateOrg } from './HajjSkin';
 import HajjViewTracker from './HajjViewTracker';
 
@@ -38,7 +40,11 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       <HajjViewTracker seasonSlug={view.season.slug} isPreview={view.isPreview} />
       {view.isPreview && <PreviewBanner />}
       <skin.Header org={org} />
-      <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>{children}</div>
+      <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>
+        <HajjCopyProvider informal={isCelebrityHajjTemplate(view.organization.checkoutTemplate)}>
+          {children}
+        </HajjCopyProvider>
+      </div>
       <skin.Footer org={org} />
       <FloatingWhatsApp whatsappHref={whatsappLink(view.season.whatsappNumber)} />
     </div>

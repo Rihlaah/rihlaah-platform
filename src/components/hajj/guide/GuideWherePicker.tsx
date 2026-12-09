@@ -1,6 +1,7 @@
 import { WHERE_AM_I_CHOICES } from '@/lib/services/hajj/guide-state';
 import { CHOICE_CARD, FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
 import type { HajjStep } from '@/lib/types/hajj';
 
@@ -26,7 +27,7 @@ export default function GuideWherePicker({ steps, currentKey, onChoose }: GuideW
         id="guide-where-title"
         className={`text-[18px] ${HEADING_WEIGHT} text-[var(--hajj-ink-page)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:text-[var(--hajj-accent-dark)]`}
       >
-        Waar bent u nu?
+        <HajjText formal="Waar bent u nu?" informal="Waar sta je in je voorbereiding?" />
       </p>
       <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pt-1 pb-4 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pt-0 md:pb-0">
         {WHERE_AM_I_CHOICES.map((choice, index) => (

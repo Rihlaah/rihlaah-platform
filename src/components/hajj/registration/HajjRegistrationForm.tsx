@@ -8,6 +8,7 @@ import { hajjRegistrationStorageKey } from '@/lib/services/hajj-registration-for
 import { PANEL_CARD, PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { FIELD_WARNING, LINK_BUTTON } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
+import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { type HajjRegistrationController, useHajjRegistration } from '@/hooks/useHajjRegistration';
 import { useHajjRegistrationForm } from '@/hooks/useHajjRegistrationForm';
 
@@ -48,18 +49,19 @@ function Notices({ messages }: { messages: Array<string | null> }) {
 type Bind = (field: Parameters<typeof bindField>[1]) => ReturnType<typeof bindField>;
 
 function NameFields({ bind }: { bind: Bind }) {
+  const copy = useHajjCopy();
   return (
     <>
       <TextField
         {...bind('first_name')}
         label="Voornaam"
-        placeholder="Voer uw voornaam in"
+        placeholder={copy('Voer uw voornaam in', 'Je voornaam')}
         autoComplete="given-name"
       />
       <TextField
         {...bind('last_name')}
         label="Achternaam"
-        placeholder="Voer uw achternaam in"
+        placeholder={copy('Voer uw achternaam in', 'Je achternaam')}
         autoComplete="family-name"
       />
     </>
@@ -67,12 +69,13 @@ function NameFields({ bind }: { bind: Bind }) {
 }
 
 function ContactFields({ bind }: { bind: Bind }) {
+  const copy = useHajjCopy();
   return (
     <>
       <TextField
         {...bind('email')}
         label="E-mailadres"
-        placeholder="Voer uw e-mailadres in"
+        placeholder={copy('Voer uw e-mailadres in', 'Je e-mailadres')}
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -80,7 +83,7 @@ function ContactFields({ bind }: { bind: Bind }) {
       <TextField
         {...bind('phone')}
         label="Telefoonnummer"
-        placeholder="Voer uw telefoonnummer in"
+        placeholder={copy('Voer uw telefoonnummer in', 'Je telefoonnummer')}
         type="tel"
         autoComplete="tel"
         inputMode="tel"
@@ -88,10 +91,10 @@ function ContactFields({ bind }: { bind: Bind }) {
       <TextField
         {...bind('passport_number')}
         label="Paspoortnummer"
-        placeholder="Voer uw paspoortnummer in"
+        placeholder={copy('Voer uw paspoortnummer in', 'Je paspoortnummer')}
         autoComplete="off"
         autoCapitalize="characters"
-        hint="Zoals het in uw paspoort staat."
+        hint={copy('Zoals het in uw paspoort staat.', 'Zoals het in je paspoort staat.')}
         maxLength={30}
       />
     </>
@@ -169,14 +172,25 @@ function SendPart({ controller, config }: FormPartProps) {
 }
 
 function ClearDataLine({ onClear }: { onClear: () => void }) {
+  const copy = useHajjCopy();
   const confirmAndClear = () => {
-    if (window.confirm('Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?')) {
+    if (
+      window.confirm(
+        copy(
+          'Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?',
+          'Wil je alle ingevulde gegevens en de foto’s op dit apparaat wissen?',
+        ),
+      )
+    ) {
       onClear();
     }
   };
   return (
     <p className="text-sm text-[var(--hajj-muted)]">
-      Wat u invult, bewaren wij tot het versturen alleen op dit apparaat.{' '}
+      <HajjText
+        formal="Wat u invult, bewaren wij tot het versturen alleen op dit apparaat."
+        informal="Tot je de aanmelding verstuurt, bewaren we je ingevulde gegevens alleen op dit apparaat."
+      />{' '}
       <button type="button" className={LINK_BUTTON} onClick={confirmAndClear}>
         Gegevens wissen
       </button>
@@ -191,6 +205,7 @@ interface HajjRegistrationFormProps {
 
 /** The short Hajj pre-registration of the main booker. Typed data survives a reload. */
 export default function HajjRegistrationForm({ config, onRegistered }: HajjRegistrationFormProps) {
+  const copy = useHajjCopy();
   const state = useHajjRegistrationForm(
     hajjRegistrationStorageKey(config.orgSlug, config.seasonSlug),
   );
@@ -212,7 +227,15 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
     >
       <FormIntro />
       <Notices
-        messages={[state.photosExpired ? PHOTOS_EXPIRED_NOTICE : null, controller.uploads.notice]}
+        messages={[
+          state.photosExpired
+            ? copy(
+                PHOTOS_EXPIRED_NOTICE,
+                'Je ingevulde gegevens staan nog klaar, maar je foto’s zijn verlopen. Voeg ze opnieuw toe.',
+              )
+            : null,
+          controller.uploads.notice,
+        ]}
       />
       <ErrorSummary errors={controller.errors} attempt={controller.failedAttempts} />
       <PersonalFields controller={controller} config={config} />

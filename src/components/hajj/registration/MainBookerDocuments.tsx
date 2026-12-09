@@ -4,6 +4,7 @@ import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { documentFieldOf } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import PhotoPair from '@/components/hajj/device-photos/PhotoPair';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 import { useDevicePhotos } from '@/hooks/hajj-photo/useDevicePhotos';
 
 import DocumentSlot from './DocumentSlot';
@@ -27,10 +28,13 @@ function DocumentsHeading() {
   return (
     <div>
       <h5 id="hajj-documents-title" className={CARD_TITLE_SECTION}>
-        Uw foto’s voor Nusuk
+        <HajjText formal="Uw foto’s voor Nusuk" informal="Je foto’s voor Nusuk" />
       </h5>
       <p className="mt-1 text-[15px]">
-        Maak hier uw eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.
+        <HajjText
+          formal="Maak hier uw eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt."
+          informal="Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt."
+        />
       </p>
     </div>
   );

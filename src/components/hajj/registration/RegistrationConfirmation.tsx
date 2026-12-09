@@ -1,5 +1,6 @@
 import { PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
 interface RegistrationConfirmationProps {
   registrationNumber: string;
@@ -17,15 +18,26 @@ export default function RegistrationConfirmation({
         id="hajj-registered-title"
         className={`text-[22px] leading-tight ${HEADING_WEIGHT} text-[var(--hajj-ink)] md:text-[26px]`}
       >
-        <span aria-hidden="true">✓ </span>U bent aangemeld
+        <span aria-hidden="true">✓ </span>
+        <HajjText formal="U bent aangemeld" informal="Je bent aangemeld" />
       </h4>
-      <p className="mt-4 text-sm">Uw aanmeldnummer</p>
+      <p className="mt-4 text-sm">
+        <HajjText formal="Uw aanmeldnummer" informal="Je aanmeldnummer" />
+      </p>
       <p className={`text-2xl ${HEADING_WEIGHT} tracking-wide text-[var(--hajj-ink)] md:text-3xl`}>
         {registrationNumber}
       </p>
-      <p className="mt-4">U krijgt een bevestiging per e-mail.</p>
+      <p className="mt-4">
+        <HajjText
+          formal="U krijgt een bevestiging per e-mail."
+          informal="Je ontvangt een bevestiging per e-mail."
+        />
+      </p>
       <p className="mt-2">
-        {organizationName} vraagt u later per e-mail om de overige gegevens aan te vullen.
+        <HajjText
+          formal={`${organizationName} vraagt u later per e-mail om de overige gegevens aan te vullen.`}
+          informal={`Je krijgt later een e-mail van ${organizationName} om je overige gegevens aan te vullen.`}
+        />
       </p>
     </section>
   );

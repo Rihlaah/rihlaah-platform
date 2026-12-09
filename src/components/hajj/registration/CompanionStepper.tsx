@@ -12,6 +12,7 @@ import {
   STEPPER_CHEVRON,
   STEPPER_INPUT,
 } from '@/lib/utils/hajj-registration-ui';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
 import type { ReactNode } from 'react';
 
@@ -98,8 +99,10 @@ export default function CompanionStepper(props: CompanionStepperProps) {
           </StepButton>
         </div>
         <p id={`${id}-hint`} className={FIELD_HINT}>
-          Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van
-          uw medereizigers vragen wij later.
+          <HajjText
+            formal="Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van uw medereizigers vragen wij later."
+            informal="Wie gaan er met je mee? Vul het aantal medereizigers in, zonder jezelf mee te tellen. Hun gegevens vragen we later."
+          />
         </p>
         {error && (
           <p id={hajjErrorId(PATH)} className={FIELD_ERROR}>

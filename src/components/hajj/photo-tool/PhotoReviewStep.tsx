@@ -8,6 +8,7 @@ import {
   SECONDARY_BUTTON,
   WARNING_BOX,
 } from '@/lib/hajj-photo/photo-tool-classes';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import PhotoRuleChecklist from './PhotoRuleChecklist';
 
@@ -91,6 +92,8 @@ export default function PhotoReviewStep({
   onBack,
   onStartOver,
 }: PhotoReviewStepProps) {
+  const copy = useHajjCopy();
+  const imageLabel = kind === 'pasfoto' ? 'pasfoto' : 'paspoortfoto';
   const summary = describePhotoResult(kind, {
     width: result.width,
     height: result.height,
@@ -101,7 +104,7 @@ export default function PhotoReviewStep({
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
       <img
         src={result.previewUrl}
-        alt={kind === 'pasfoto' ? 'Uw pasfoto' : 'Uw paspoortfoto'}
+        alt={copy(`Uw ${imageLabel}`, `Je ${imageLabel}`)}
         className="max-h-[420px] max-w-full rounded-md border border-[color:var(--hajj-line,#d1d5db)] bg-white"
         data-testid={`photo-result-${kind}`}
       />
