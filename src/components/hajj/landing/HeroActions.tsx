@@ -25,7 +25,9 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
       {communityUrl && (
         <a href={communityUrl} target="_blank" rel="noopener noreferrer" className={OUTLINED}>
           <WhatsAppIcon className="h-5 w-5" />
-          WhatsApp-community
+          {communityUrl.startsWith('https://whatsapp.com/channel/')
+            ? 'Volg ons WhatsApp-kanaal'
+            : 'WhatsApp-community'}
         </a>
       )}
     </div>
