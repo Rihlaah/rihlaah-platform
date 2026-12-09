@@ -38,6 +38,9 @@ export interface HajjStep {
   nextLabel: string | null;
 }
 
+// Brand-specific prose must not change the shared Nusuk process or navigation.
+export type HajjStepCopy = Partial<Pick<HajjStep, 'title' | 'intro' | 'how' | 'needs' | 'notes'>>;
+
 // One of the four points of "Zo helpt {orgName} u": title, gold sub-title, text.
 export interface HajjTrustItem {
   title: string;

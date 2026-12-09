@@ -5,7 +5,11 @@ import { buildPublicHajjSeasonView } from '@/lib/services/hajj/build-public-seas
 import { formatDutchDateRange } from '@/lib/services/hajj/hajj-season-dates';
 import { resolveRegistrationState } from '@/lib/services/hajj/registration-state';
 
-import type { HajjOrganizationRow, HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
+import type {
+  HajjOrganizationRow,
+  HajjOrganizationSettingsRow,
+  HajjSeasonRow,
+} from '@/lib/repositories/hajj-season-repository';
 
 const ORGANIZATION: HajjOrganizationRow = {
   id: 'org-id',
@@ -37,10 +41,10 @@ const SEASON: HajjSeasonRow = {
   content: null,
 };
 
-function build(overrides: Partial<HajjSeasonRow> = {}) {
+function build(overrides: Partial<HajjSeasonRow> = {}, template: string | null = null) {
   return buildPublicHajjSeasonView({
     organization: ORGANIZATION,
-    settings: null,
+    settings: template ? ({ checkout_template: template } as HajjOrganizationSettingsRow) : null,
     season: { ...SEASON, ...overrides },
     basePath: '/hadj/test-org/2027',
     isPreview: false,
@@ -135,6 +139,47 @@ describe('buildPublicHajjSeasonView', () => {
   it('states no price, quota or recognition claims', () => {
     const text = JSON.stringify(build());
     expect(text).not.toMatch(/€|loting|erkend|officieel erkend|jaar ervaring/i);
+  });
+
+  it.each(['celebrity-holidays-hajj', 'celebrity-holidays-hadj'])(
+    'uses Celebrity Hajj’s personal tone for the %s template only',
+    (template) => {
+      const view = build({}, template);
+      expect(view.content.heroTitle).toBe('Jouw hadj begint in het hart');
+      expect(view.content.heroIntro).toContain('spirituele');
+      expect(view.content.trust.title).toBe('Met een gerust hart op weg met Testreizen');
+      expect(JSON.stringify([view.content, view.steps])).not.toMatch(/\b(?:u|uw|uzelf)\b/i);
+      expect(JSON.stringify(view.steps)).not.toMatch(/\{[a-zA-Z]+\}/);
+      expect(view.steps.map((step) => step.key)).toEqual(build().steps.map((step) => step.key));
+      expect(view.steps[3].nusukLabel).toBe('Upload your Documents');
+      expect(JSON.stringify(view)).not.toMatch(/Diwan|€|jaar ervaring|exclusieve samenwerking/i);
+      const processOf = (steps: typeof view.steps) =>
+        steps.map(
+          ({ key, number, phase, place, nusukLabel, cta, nextLabel, nusukRequirements }) => ({
+            key,
+            number,
+            phase,
+            place,
+            nusukLabel,
+            cta,
+            nextLabel,
+            nusukRequirements,
+          }),
+        );
+      expect(processOf(view.steps)).toEqual(processOf(build().steps));
+      expect(build().content.heroTitle).toBe('Uw hadj, stap voor stap');
+    },
+  );
+
+  it.each(['basic', 'demo-travels', 'unknown-template'])(
+    'does not apply Celebrity Hajj copy to %s',
+    (template) => expect(build({}, template).content.heroTitle).toBe('Uw hadj, stap voor stap'),
+  );
+
+  it('keeps stored editorial overrides above the Celebrity Hajj defaults', () => {
+    const view = build({ content: { hero_title: 'Een eigen titel' } }, 'celebrity-holidays-hajj');
+    expect(view.content.heroTitle).toBe('Een eigen titel');
+    expect(view.content.guideIntro).toContain('je voortgang');
   });
 });
 

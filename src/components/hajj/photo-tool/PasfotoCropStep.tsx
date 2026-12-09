@@ -6,6 +6,7 @@ import {
   panCropForTarget,
   zoomCropForTarget,
 } from '@/lib/passport-photo/target-crop-geometry';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 import { PASFOTO_TARGET } from '@/hooks/hajj-photo/useFinishPhoto';
 
 import CropNudgeButtons from './CropNudgeButtons';
@@ -57,7 +58,7 @@ export default function PasfotoCropStep({ source, crop, onCropChange }: PasfotoC
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-center font-medium text-[color:var(--hajj-ink,#1f2937)]">
-        Zet uw gezicht in de vorm
+        <HajjText formal="Zet uw gezicht in de vorm" informal="Zet je gezicht in de vorm" />
       </p>
       <div className="flex flex-wrap items-start justify-center gap-5">
         <PasfotoViewport

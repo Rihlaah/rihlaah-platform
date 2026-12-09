@@ -1,3 +1,8 @@
+import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
+
+import { CELEBRITY_SEASON_CONTENT } from './celebrity-season-content';
+import { CELEBRITY_BOOK_COPY } from './celebrity-steps-book';
+import { CELEBRITY_PREPARE_COPY } from './celebrity-steps-prepare';
 import { formatDutchDateRange } from './hajj-season-dates';
 import { resolveRegistrationState } from './registration-state';
 import {
@@ -97,6 +102,7 @@ function toPublicSeason(season: HajjSeasonRow): PublicHajjSeason {
 export function buildPublicHajjSeasonView(input: PublicSeasonViewInput): PublicHajjSeasonView {
   const organization = toPublicOrganization(input.organization, input.settings);
   const season = toPublicSeason(input.season);
+  const isCelebrity = isCelebrityHajjTemplate(organization.checkoutTemplate);
   const variables = buildSeasonTextVariables({
     organizationName: organization.name,
     seasonLabel: season.label,
@@ -104,13 +110,22 @@ export function buildPublicHajjSeasonView(input: PublicSeasonViewInput): PublicH
     dates: formatDutchDateRange(season.expectedStartDate, season.expectedEndDate),
     partnerNames: season.saudiPartnerNames,
   });
+  if (isCelebrity && season.saudiPartnerNames.length === 0) {
+    variables.partnerLine = 'We laten je weten welke aanbieder je kiest.';
+  }
 
   return {
     organization,
     season,
     registrationState: resolveRegistrationState(season, input.now),
-    content: interpolateContent(mergeSeasonContent(input.season.content), variables),
-    steps: resolveDefaultSteps(variables),
+    content: interpolateContent(
+      mergeSeasonContent(input.season.content, isCelebrity ? CELEBRITY_SEASON_CONTENT : undefined),
+      variables,
+    ),
+    steps: resolveDefaultSteps(
+      variables,
+      isCelebrity ? { ...CELEBRITY_PREPARE_COPY, ...CELEBRITY_BOOK_COPY } : undefined,
+    ),
     basePath: input.basePath,
     isPreview: input.isPreview,
   };

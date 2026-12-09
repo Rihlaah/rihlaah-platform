@@ -12,6 +12,7 @@ import {
   SECONDARY_BUTTON,
 } from '@/lib/utils/hajj-guide-styles';
 import { HEADING_WEIGHT, STEP_TITLE } from '@/lib/utils/hajj-landing-styles';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 import HajjInfoIcon from '@/components/hajj/shell/HajjInfoIcon';
 
 import AlreadyRegisteredButton from './AlreadyRegisteredButton';
@@ -133,7 +134,8 @@ function StepExplanation(props: GuideStepCardProps) {
         <div className={`${INFO_BOX} items-center`}>
           <HajjInfoIcon />
           <p className="text-base leading-6">
-            Op Nusuk ziet u dit als <kbd className={NUSUK_CHIP}>{step.nusukLabel}</kbd>
+            <HajjText formal="Op Nusuk ziet u dit als" informal="Op Nusuk heet dit" />{' '}
+            <kbd className={NUSUK_CHIP}>{step.nusukLabel}</kbd>
           </p>
         </div>
       )}
@@ -172,7 +174,7 @@ function StepHowList({ stepKey, lines }: { stepKey: string; lines: string[] }) {
   return (
     <section aria-labelledby={`how-${stepKey}`}>
       <h4 id={`how-${stepKey}`} className={`${BLOCK_HEADING} mb-3`}>
-        Zo doet u het
+        <HajjText formal="Zo doet u het" informal="Zo ga je verder" />
       </h4>
       <ol className="flex flex-col gap-4">
         {lines.map((line, index) => (
