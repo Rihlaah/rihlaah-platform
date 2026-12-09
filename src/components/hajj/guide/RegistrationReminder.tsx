@@ -1,4 +1,5 @@
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
 interface RegistrationReminderProps {
   organizationName: string;
@@ -16,7 +17,10 @@ export default function RegistrationReminder({
       role="status"
       className="mb-4 rounded-xl bg-[var(--hajj-surface-deep)] px-4 py-3 text-[15px] text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:rounded-[10px]"
     >
-      U heeft zich nog niet aangemeld bij {organizationName}.{' '}
+      <HajjText
+        formal={`U heeft zich nog niet aangemeld bij ${organizationName}.`}
+        informal={`Heb je je al aangemeld bij ${organizationName}? Zo kunnen we je op de hoogte houden.`}
+      />{' '}
       <button
         type="button"
         onClick={onGoToRegistration}

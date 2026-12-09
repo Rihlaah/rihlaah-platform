@@ -1,3 +1,5 @@
+import { isOwnDraftDocumentPath } from '@/lib/services/hajj-registration/draft-paths';
+
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { HajjGender } from '@/lib/validations/hajj-registration.schema';
 
@@ -102,6 +104,41 @@ export function hasDocuments(form: HajjRegistrationForm): boolean {
 /** Uploads belong to one draft: a new draft means both photos must be added again. */
 export function withoutDocuments(form: HajjRegistrationForm): HajjRegistrationForm {
   return { ...form, draft: null, passport_path: null, photo_path: null };
+}
+
+function isInOwnDraft(form: HajjRegistrationForm, kind: NusukPhotoKind): boolean {
+  const path = form[documentFieldOf(kind)];
+  return !path || (!!form.draft && isOwnDraftDocumentPath(path, form.draft.id, kind));
+}
+
+/**
+ * Drops a photo whose path is not in the form's own draft, so the visitor adds it again. Uploads
+ * that raced each other could leave such a path behind (also in localStorage); the server refuses it.
+ */
+export function withOnlyOwnDraftDocuments(form: HajjRegistrationForm): HajjRegistrationForm {
+  const keepsPassport = isInOwnDraft(form, 'passport');
+  const keepsPhoto = isInOwnDraft(form, 'pasfoto');
+  if (keepsPassport && keepsPhoto) {
+    return form;
+  }
+  return {
+    ...form,
+    passport_path: keepsPassport ? form.passport_path : null,
+    photo_path: keepsPhoto ? form.photo_path : null,
+  };
+}
+
+/** Drops the photos the server refused, so their errors show and the visitor adds them again. */
+export function withoutRefusedDocuments(
+  form: HajjRegistrationForm,
+  refusedFields: readonly string[],
+): HajjRegistrationForm {
+  const isRefused = (field: HajjDocumentField) => refusedFields.includes(field);
+  return {
+    ...form,
+    passport_path: isRefused('passport_path') ? null : form.passport_path,
+    photo_path: isRefused('photo_path') ? null : form.photo_path,
+  };
 }
 
 export function isDraftReusable(draft: HajjDraftRef | null, now: number = Date.now()): boolean {

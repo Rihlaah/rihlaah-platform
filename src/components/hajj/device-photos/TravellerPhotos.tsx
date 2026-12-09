@@ -6,6 +6,7 @@ import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_WARNING } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 import { useGuideRegistration } from '@/components/hajj/guide/GuideRegistrationContext';
+import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useCompanionPhotoBlocks } from '@/hooks/hajj-photo/useCompanionPhotoBlocks';
 import { type DevicePhotosController, useDevicePhotos } from '@/hooks/hajj-photo/useDevicePhotos';
 
@@ -30,12 +31,17 @@ function SectionIntro({ isPersistent }: { isPersistent: boolean }) {
         Foto’s per persoon
       </h4>
       <p className="text-[15px]">
-        Wat u hier maakt, blijft op dit apparaat; wij ontvangen deze bestanden niet. Met ‘Deze foto
-        gebruiken’ wordt het bestand ook op uw apparaat opgeslagen.
+        <HajjText
+          formal="Wat u hier maakt, blijft op dit apparaat; wij ontvangen deze bestanden niet. Met ‘Deze foto gebruiken’ wordt het bestand ook op uw apparaat opgeslagen."
+          informal="Deze foto’s blijven op dit apparaat; we ontvangen ze niet. Met ‘Deze foto gebruiken’ sla je het bestand ook op je apparaat op."
+        />
       </p>
       {!isPersistent && (
         <p role="status" className={FIELD_WARNING}>
-          {NOT_KEPT_NOTICE}
+          <HajjText
+            formal={NOT_KEPT_NOTICE}
+            informal="Deze browser kan je foto’s hier niet bewaren na het herladen van de pagina. De bestanden die je al op je apparaat hebt opgeslagen, blijven wel staan."
+          />
         </p>
       )}
     </div>
@@ -50,9 +56,13 @@ function RemoveCompanionButton({ number, onRemove }: { number: number; onRemove:
   );
 }
 
-function confirmRemoval(devicePhotos: DevicePhotosController, number: number): boolean {
+function confirmRemoval(
+  devicePhotos: DevicePhotosController,
+  number: number,
+  message: string,
+): boolean {
   const hasFiles = Object.keys(devicePhotos.photos[number] ?? {}).length > 0;
-  return !hasFiles || window.confirm(`Wilt u medereiziger ${number} en de foto’s verwijderen?`);
+  return !hasFiles || window.confirm(message);
 }
 
 interface CompanionBlocksProps {
@@ -62,6 +72,7 @@ interface CompanionBlocksProps {
 
 // "Medereiziger 1" .. "Medereiziger N", each optional, and the button for one more.
 function CompanionBlocks({ blocks, devicePhotos }: CompanionBlocksProps) {
+  const copy = useHajjCopy();
   return (
     <>
       {blocks.numbers.map((number) => (
@@ -69,14 +80,23 @@ function CompanionBlocks({ blocks, devicePhotos }: CompanionBlocksProps) {
           key={number}
           personIndex={number}
           title={`Medereiziger ${number}`}
-          intro={COMPANION_INTRO}
+          intro={copy(COMPANION_INTRO, 'Niet verplicht: je mag dit blok overslaan.')}
           files={devicePhotos.photos[number] ?? {}}
           onSave={devicePhotos.save}
           action={
             blocks.isRemovable(number) && (
               <RemoveCompanionButton
                 number={number}
-                onRemove={() => confirmRemoval(devicePhotos, number) && void blocks.removeLast()}
+                onRemove={() =>
+                  confirmRemoval(
+                    devicePhotos,
+                    number,
+                    copy(
+                      `Wilt u medereiziger ${number} en de foto’s verwijderen?`,
+                      `Wil je medereiziger ${number} en de foto’s verwijderen?`,
+                    ),
+                  ) && void blocks.removeLast()
+                }
               />
             )
           }
@@ -96,6 +116,7 @@ function CompanionBlocks({ blocks, devicePhotos }: CompanionBlocksProps) {
  * block per co-traveller. Every file stays on this device; nothing here is uploaded.
  */
 export default function TravellerPhotos(props: TravellerPhotosProps) {
+  const copy = useHajjCopy();
   const { registrationNumber, companionCount } = useGuideRegistration();
   const devicePhotos = useDevicePhotos(props);
   const blocks = useCompanionPhotoBlocks({
@@ -110,7 +131,10 @@ export default function TravellerPhotos(props: TravellerPhotosProps) {
   const hasFiles = Object.keys(photos).length > 0;
   // After registering, a new own photo only replaces the copy on this device.
   const ownNote = registrationNumber
-    ? `Uw aanmelding bij ${props.organizationName} verandert hierdoor niet.`
+    ? copy(
+        `Uw aanmelding bij ${props.organizationName} verandert hierdoor niet.`,
+        `Je aanmelding bij ${props.organizationName} verandert hierdoor niet.`,
+      )
     : null;
   return (
     <section
@@ -121,7 +145,7 @@ export default function TravellerPhotos(props: TravellerPhotosProps) {
       <SectionIntro isPersistent={devicePhotos.isPersistent} />
       <PersonPhotos
         personIndex={MAIN_BOOKER_PERSON_INDEX}
-        title="Uw eigen foto’s"
+        title={copy('Uw eigen foto’s', 'Je eigen foto’s')}
         files={photos[MAIN_BOOKER_PERSON_INDEX] ?? {}}
         editingNote={ownNote}
         onSave={save}

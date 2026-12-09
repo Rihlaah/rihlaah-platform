@@ -10,6 +10,7 @@ import {
 } from '@/lib/utils/hajj-registration-ui';
 import PhotoSlot, { PHOTO_SLOT_BOX } from '@/components/hajj/device-photos/PhotoSlot';
 import PhotoSlotHeading from '@/components/hajj/device-photos/PhotoSlotHeading';
+import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import type { DocumentUploadStatus } from '@/hooks/useHajjDocumentUpload';
 import type { HajjDocumentRequirement } from '@/lib/types/hajj';
@@ -62,7 +63,10 @@ function SlotIntro(props: DocumentSlotProps) {
       <PhotoSlotHeading kind={props.kind} level="h5" suffix={suffix} />
       {isOptional && !props.hasDocument && (
         <p className={FIELD_HINT}>
-          Heeft u deze nu niet bij de hand? Dan kunt u hem later aan {props.organizationName} geven.
+          <HajjText
+            formal={`Heeft u deze nu niet bij de hand? Dan kunt u hem later aan ${props.organizationName} geven.`}
+            informal={`Heb je deze nu niet bij de hand? Dan kun je hem later aan ${props.organizationName} geven.`}
+          />
         </p>
       )}
       {props.error && (
@@ -79,6 +83,7 @@ function SlotIntro(props: DocumentSlotProps) {
  * the draft. "Deze foto gebruiken" also saves the file on the device, for Nusuk.
  */
 export default function DocumentSlot(props: DocumentSlotProps) {
+  const copy = useHajjCopy();
   const header = <SlotIntro {...props} />;
   const sectionId = hajjFieldId(props.path);
   const describedBy = props.error ? hajjErrorId(props.path) : undefined;
@@ -98,7 +103,10 @@ export default function DocumentSlot(props: DocumentSlotProps) {
     <PhotoSlot
       kind={props.kind}
       fileName={nusukFileName(props.kind)}
-      imageAlt={IMAGE_ALT[props.kind]}
+      imageAlt={copy(
+        IMAGE_ALT[props.kind],
+        props.kind === 'pasfoto' ? 'Je pasfoto' : 'Je paspoortkopie',
+      )}
       file={props.deviceFile}
       isAdded={props.hasDocument}
       header={header}

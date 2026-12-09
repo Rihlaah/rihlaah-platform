@@ -5,6 +5,7 @@ import {
   ROW_TEXT,
   ROW_TITLE,
 } from '@/lib/utils/hajj-guide-styles';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
 import type { HajjStepNeed } from '@/lib/types/hajj';
 
@@ -24,7 +25,7 @@ export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeed
   return (
     <section aria-labelledby={`needs-${stepKey}`}>
       <h4 id={`needs-${stepKey}`} className={`${BLOCK_HEADING} mb-3`}>
-        Dit heeft u nodig
+        <HajjText formal="Dit heeft u nodig" informal="Dit heb je nodig" />
       </h4>
       <ul className="flex flex-col gap-4">
         {needs.map((need, index) => {

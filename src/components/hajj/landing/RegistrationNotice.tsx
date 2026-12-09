@@ -1,5 +1,6 @@
 import { formatDutchTimestampDate } from '@/lib/services/hajj/hajj-season-dates';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
@@ -20,9 +21,18 @@ export default function RegistrationNotice({ view }: { view: PublicHajjSeasonVie
     >
       <p className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)] md:text-xl`}>{title}</p>
       <p className="mt-1">
-        {isClosed
-          ? `Heeft u een vraag? Neem contact op met ${organization.name}.`
-          : 'U kunt de stappen hieronder alvast doorlopen.'}
+        <HajjText
+          formal={
+            isClosed
+              ? `Heeft u een vraag? Neem contact op met ${organization.name}.`
+              : 'U kunt de stappen hieronder alvast doorlopen.'
+          }
+          informal={
+            isClosed
+              ? `Heb je een vraag? Neem gerust contact op met ${organization.name}.`
+              : 'Je kunt de stappen hieronder alvast bekijken en je voorbereiden.'
+          }
+        />
       </p>
       {isClosed && <ContactLines email={organization.email} phone={organization.phone} />}
     </div>

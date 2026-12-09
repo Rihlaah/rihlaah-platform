@@ -7,6 +7,7 @@ import {
 } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { CARD_TITLE_PERSON } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_HINT } from '@/lib/utils/hajj-registration-ui';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import PhotoPair from './PhotoPair';
 import PhotoSlot from './PhotoSlot';
@@ -41,6 +42,7 @@ function imageAltOf(kind: NusukPhotoKind, personIndex: number): string {
 
 /** One person's pasfoto and passport copy in guide step 2, kept only on this device. */
 export default function PersonPhotos(props: PersonPhotosProps) {
+  const copy = useHajjCopy();
   const { personIndex, files, onSave } = props;
   const titleId = `hajj-person-photos-${personIndex}`;
   return (
@@ -64,7 +66,12 @@ export default function PersonPhotos(props: PersonPhotosProps) {
             key={kind}
             kind={kind}
             fileName={nusukPersonFileName(kind, personIndex)}
-            imageAlt={imageAltOf(kind, personIndex)}
+            imageAlt={copy(
+              imageAltOf(kind, personIndex),
+              personIndex === MAIN_BOOKER_PERSON_INDEX
+                ? `Je ${KIND_LABELS[kind].toLowerCase()}`
+                : imageAltOf(kind, personIndex),
+            )}
             file={files[kind] ?? null}
             isAdded={!!files[kind]}
             header={<PhotoSlotHeading kind={kind} level="h6" />}

@@ -5,6 +5,7 @@ import type {
   HajjFaqItem,
   HajjSeasonContent,
   HajjStep,
+  HajjStepCopy,
   HajjStepCta,
   HajjTrustItem,
 } from '@/lib/types/hajj';
@@ -75,9 +76,11 @@ function isText(entry: unknown): entry is string {
 }
 
 /** Stored overrides on top of the code defaults, field by field; invalid fields fall back. */
-export function mergeSeasonContent(rawContent: unknown): HajjSeasonContent {
+export function mergeSeasonContent(
+  rawContent: unknown,
+  defaults: HajjSeasonContent = DEFAULT_SEASON_CONTENT,
+): HajjSeasonContent {
   const raw = asRecord(rawContent) ?? {};
-  const defaults = DEFAULT_SEASON_CONTENT;
   return {
     heroTitle: textOr(raw.hero_title, defaults.heroTitle),
     heroIntro: textOr(raw.hero_intro, defaults.heroIntro),
@@ -151,6 +154,11 @@ function fillStep(
 }
 
 /** The 11 default steps, numbered and with every placeholder filled in. */
-export function resolveDefaultSteps(variables: SeasonTextVariables): HajjStep[] {
-  return DEFAULT_STEP_TEMPLATES.map((template, index) => fillStep(template, index + 1, variables));
+export function resolveDefaultSteps(
+  variables: SeasonTextVariables,
+  overrides: Record<string, HajjStepCopy> = {},
+): HajjStep[] {
+  return DEFAULT_STEP_TEMPLATES.map((template, index) =>
+    fillStep({ ...template, ...overrides[template.key] }, index + 1, variables),
+  );
 }

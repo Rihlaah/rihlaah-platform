@@ -127,9 +127,20 @@ describe('submitHajjRegistration', () => {
   it.each([
     ['another draft', 'drafts/hajj/11111111-2222-4333-8444-555555555555/0/pasfoto_1.png'],
     ['a co-traveller folder', `drafts/hajj/${HAJJ_DRAFT_ID}/1/pasfoto_1.png`],
-  ])('refuses a photo path of %s', async (_label, photoPath) => {
-    expect(await submit({ photo_path: photoPath })).toEqual({ kind: 'invalid' });
+  ])('refuses a photo path of %s and asks for that photo again', async (_label, photoPath) => {
+    expect(await submit({ photo_path: photoPath })).toEqual({
+      kind: 'invalid',
+      fields: { photo_path: 'Voeg uw pasfoto opnieuw toe.' },
+    });
     expect(repository.createHajjRegistration).not.toHaveBeenCalled();
+  });
+
+  it('names only the photo that sits in another draft (two uploads made two drafts)', async () => {
+    const otherDraftPassport = 'drafts/hajj/11111111-2222-4333-8444-555555555555/0/passport_1.jpg';
+    expect(await submit({ passport_path: otherDraftPassport })).toEqual({
+      kind: 'invalid',
+      fields: { passport_path: 'Voeg de foto van uw paspoort opnieuw toe.' },
+    });
   });
 
   it('needs no draft when nothing was uploaded', async () => {
