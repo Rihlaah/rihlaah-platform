@@ -25,3 +25,7 @@ export function normalizeCheckoutTemplateKey(
     ? CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE
     : value;
 }
+
+export function isCelebrityHajjTemplate(value: string | null | undefined): boolean {
+  return normalizeCheckoutTemplateKey(value) === CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE;
+}
