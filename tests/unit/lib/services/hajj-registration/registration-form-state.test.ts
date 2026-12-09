@@ -9,7 +9,9 @@ import {
   toRegistrationPayload,
   withDocumentPath,
   withField,
+  withOnlyOwnDraftDocuments,
   withoutDocuments,
+  withoutRefusedDocuments,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { validateRegistrationForm } from '@/lib/services/hajj-registration-form/registration-form-validation';
 
@@ -110,5 +112,37 @@ describe('registration form state', () => {
       'q.jpg',
     );
     expect(validateRegistrationForm(complete, HAJJ_REQUIRED_RULES)).toEqual({});
+  });
+  it('drops a photo path that sits in another draft and keeps the own one', () => {
+    const ownPhoto = `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1.png`;
+    const otherPassport = 'drafts/hajj/11111111-2222-4333-8444-555555555555/0/passport_1.jpg';
+    const raced = {
+      ...createEmptyForm(),
+      draft: DRAFT,
+      photo_path: ownPhoto,
+      passport_path: otherPassport,
+    };
+
+    const checked = withOnlyOwnDraftDocuments(raced);
+
+    expect(checked.photo_path).toBe(ownPhoto);
+    expect(checked.passport_path).toBeNull();
+    expect(checked.draft).toEqual(DRAFT);
+  });
+
+  it('returns the same form when every photo sits in its own draft', () => {
+    const form = {
+      ...createEmptyForm(),
+      draft: DRAFT,
+      photo_path: `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1.png`,
+    };
+    expect(withOnlyOwnDraftDocuments(form)).toBe(form);
+  });
+
+  it('drops the photos the server refused', () => {
+    const form = { ...createEmptyForm(), photo_path: 'a', passport_path: 'b' };
+    const refused = withoutRefusedDocuments(form, ['passport_path', 'email']);
+    expect(refused.photo_path).toBe('a');
+    expect(refused.passport_path).toBeNull();
   });
 });
