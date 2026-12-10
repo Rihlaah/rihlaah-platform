@@ -2,6 +2,9 @@ import 'server-only';
 
 import { HAJJ_PUBLIC_HOST_HEADER } from '@/lib/services/hajj/public-season-service';
 import { bookingBaseUrlFor, hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
+import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
+
+export { hajjRegistrationDashboardPath };
 
 // Card #683: absolute links for the Hajj e-mails. A request header can only pick a host we already
 // serve (a booking host or a registered custom domain); anything else falls back to the app URL,
@@ -74,8 +77,4 @@ export function hajjRegistrationDashboardLinkPath(
   available: boolean = HAJJ_REGISTRATION_DASHBOARD_AVAILABLE,
 ): string | null {
   return available ? hajjRegistrationDashboardPath(registrationId) : null;
-}
-
-export function hajjRegistrationDashboardPath(registrationId: string): string {
-  return `/dashboard/organisator/hadj/registraties/${registrationId}`;
 }
