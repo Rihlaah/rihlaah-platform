@@ -57,6 +57,7 @@ const SEASON: HajjSeasonDetail = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.detail.mockReturnValue({ data: undefined, isPending: true, error: null });
 });
 
 describe('HajjSeasonFormPage, new season', () => {
