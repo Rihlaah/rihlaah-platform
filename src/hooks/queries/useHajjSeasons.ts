@@ -41,6 +41,7 @@ export function useHajjSeason(seasonId: string) {
     queryKey: queryKeys.hajjDashboard.seasonDetail(organizationId, seasonId),
     queryFn: async () =>
       (await requestHajjSeasons<{ season: HajjSeasonDetail }>(seasonUrl(seasonId))).season,
+    enabled: seasonId !== '',
     staleTime: staleTimes.volatile,
     refetchOnMount: 'always',
     retry: false,
