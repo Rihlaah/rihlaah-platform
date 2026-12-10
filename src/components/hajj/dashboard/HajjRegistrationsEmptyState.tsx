@@ -1,3 +1,7 @@
+import Link from 'next/link';
+
+import { HAJJ_NEW_SEASON_PATH } from '@/lib/services/hajj-seasons/hajj-season-paths';
+
 export type HajjEmptyKind = 'no-season' | 'no-registrations' | 'no-results' | 'empty-page';
 
 interface HajjRegistrationsEmptyStateProps {
@@ -25,6 +29,14 @@ export default function HajjRegistrationsEmptyState({
   return (
     <div className="py-12 text-center">
       <p className="text-base text-gray-500">{messageFor(kind, search)}</p>
+      {kind === 'no-season' && (
+        <Link
+          href={HAJJ_NEW_SEASON_PATH}
+          className="mt-4 inline-block rounded-lg bg-yellow-500 px-5 py-2 font-medium text-white hover:bg-yellow-600"
+        >
+          Nieuw seizoen
+        </Link>
+      )}
     </div>
   );
 }
