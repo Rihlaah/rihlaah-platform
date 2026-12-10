@@ -30,6 +30,7 @@ vi.mock('next/navigation', () => ({
   notFound: mocks.notFound,
 }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
+vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({ downloadHajjFile: vi.fn() }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useHajjDashboard', () => ({
   useHajjRegistrations: (filters: unknown) => mocks.query(filters),
@@ -240,5 +241,30 @@ describe('HajjRegistrationsPage empty and error states', () => {
     });
 
     expect(() => render(<HajjRegistrationsPage />)).toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('offers the CSV export next to the search, for the search that is active', () => {
+    mocks.searchParams.value = 'q=aisha';
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByRole('button', { name: 'Exporteren (CSV)' })).toBeEnabled();
+    expect(screen.getByText(/alleen de aanmeldingen die bij “aisha” passen/i)).toBeVisible();
+  });
+
+  it('disables the export when the season has no registrations', () => {
+    loaded(result({ rows: [], total: 0 }));
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByRole('button', { name: 'Exporteren (CSV)' })).toBeDisabled();
+  });
+
+  it('shows no export without a season', () => {
+    loaded(result({ season: null, seasons: [], rows: [], total: 0 }));
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.queryByRole('button', { name: 'Exporteren (CSV)' })).not.toBeInTheDocument();
   });
 });
