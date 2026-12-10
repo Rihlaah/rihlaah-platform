@@ -1,13 +1,16 @@
 import HajjSectionNav from '@/components/hajj/seasons/HajjSectionNav';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 
 import type { ReactNode } from 'react';
 
-// Card #683: the sub-navigation of the Hajj section (Aanmeldingen / Seizoenen).
+// Card #683: the frame of the Hajj section: organiser header, then the sub-navigation
+// (Aanmeldingen / Seizoenen), then the page. The pages render only their own content.
 export default function HajjSectionLayout({ children }: { children: ReactNode }) {
   return (
-    <>
+    <div className="min-h-screen bg-gray-50">
+      <OrganizerHeader currentPage="hadj" />
       <HajjSectionNav />
       {children}
-    </>
+    </div>
   );
 }

@@ -5,7 +5,6 @@ import { notFound, useRouter, useSearchParams } from 'next/navigation';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import { buildHajjListHref, parseHajjListParams } from '@/lib/utils/hajj-dashboard-paths';
-import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistrations } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -40,12 +39,7 @@ function emptyKindOf(result: HajjRegistrationListResult, search: string): HajjEm
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="hadj" />
-      <div className={PAGE_CLASS}>{children}</div>
-    </div>
-  );
+  return <div className={PAGE_CLASS}>{children}</div>;
 }
 
 function LoadingSkeleton() {

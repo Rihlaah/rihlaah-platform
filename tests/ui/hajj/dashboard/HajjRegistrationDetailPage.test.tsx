@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
-vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useHajjDashboard', () => ({
   useHajjRegistration: (id: string) => mocks.query(id),

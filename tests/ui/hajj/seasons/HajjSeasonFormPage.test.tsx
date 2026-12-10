@@ -26,7 +26,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
   notFound: mocks.notFound,
 }));
-vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useHajjSeasons', () => ({
   useHajjSeason: () => mocks.detail(),

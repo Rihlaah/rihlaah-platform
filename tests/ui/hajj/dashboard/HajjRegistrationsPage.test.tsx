@@ -29,7 +29,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(mocks.searchParams.value),
   notFound: mocks.notFound,
 }));
-vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({ downloadHajjFile: vi.fn() }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useHajjDashboard', () => ({
