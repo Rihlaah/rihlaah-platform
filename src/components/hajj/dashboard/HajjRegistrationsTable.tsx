@@ -13,7 +13,9 @@ interface HajjRegistrationsTableProps {
   rows: HajjRegistrationListRow[];
 }
 
-const LONG_TEXT = 'max-w-xs whitespace-normal break-words';
+// Below md only number, name and phone stay (the row arrow needs the room); the rest is on the detail page.
+const LESSER_COLUMN = 'hidden md:table-cell';
+const EMAIL_MAX_WIDTH = 'block max-w-[16rem] truncate';
 
 function yesNo(value: boolean): string {
   return value ? 'Ja' : 'Nee';
@@ -32,13 +34,29 @@ const COLUMNS: Column<HajjRegistrationListRow>[] = [
       </Link>
     ),
   },
-  { header: 'Naam', render: (row) => row.name, className: LONG_TEXT },
-  { header: 'E-mail', render: (row) => row.email, className: LONG_TEXT },
+  { header: 'Naam', render: (row) => row.name },
+  {
+    header: 'E-mail',
+    render: (row) => (
+      <span className={`mx-auto ${EMAIL_MAX_WIDTH}`} title={row.email}>
+        {row.email}
+      </span>
+    ),
+    className: LESSER_COLUMN,
+  },
   { header: 'Telefoon', render: (row) => row.phone },
-  { header: 'Medereizigers', render: (row) => row.companionCount },
-  { header: 'Pasfoto', render: (row) => yesNo(row.hasPhoto) },
-  { header: 'Paspoortkopie', render: (row) => yesNo(row.hasPassportCopy) },
-  { header: 'Aangemeld op', render: (row) => formatDateTimeNumeric(row.createdAt) },
+  { header: 'Medereizigers', render: (row) => row.companionCount, className: LESSER_COLUMN },
+  { header: 'Pasfoto', render: (row) => yesNo(row.hasPhoto), className: LESSER_COLUMN },
+  {
+    header: 'Paspoortkopie',
+    render: (row) => yesNo(row.hasPassportCopy),
+    className: LESSER_COLUMN,
+  },
+  {
+    header: 'Aangemeld op',
+    render: (row) => formatDateTimeNumeric(row.createdAt),
+    className: LESSER_COLUMN,
+  },
 ];
 
 export default function HajjRegistrationsTable({ rows }: HajjRegistrationsTableProps) {
