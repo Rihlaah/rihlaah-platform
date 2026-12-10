@@ -71,6 +71,32 @@ function LoadError() {
   );
 }
 
+interface ListToolbarProps {
+  data: HajjRegistrationListResult;
+  search: string;
+  onSelectSeason: (slug: string) => void;
+  onSearch: (term: string) => void;
+}
+
+function ListToolbar({ data, search, onSelectSeason, onSearch }: ListToolbarProps) {
+  if (!data.season) {
+    return null;
+  }
+  return (
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <HajjSeasonPicker
+        seasons={data.seasons}
+        selectedSlug={data.season.slug}
+        onSelect={onSelectSeason}
+      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <HajjSearchField value={search} onSearch={onSearch} />
+        <HajjExportButton seasonSlug={data.season.slug} search={search} total={data.total} />
+      </div>
+    </div>
+  );
+}
+
 export default function HajjRegistrationsPage() {
   useDashboardGuard();
   const router = useRouter();
@@ -95,25 +121,14 @@ export default function HajjRegistrationsPage() {
   return (
     <Shell>
       <PageTitle title="Hadj" subtitle={data.season ? countLabel(data.total) : undefined} />
-      {data.season && (
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <HajjSeasonPicker
-            seasons={data.seasons}
-            selectedSlug={data.season.slug}
-            onSelect={(slug) =>
-              router.push(buildHajjListHref({ season: slug, search: state.search }))
-            }
-          />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <HajjSearchField value={state.search} onSearch={searchTo} />
-            <HajjExportButton
-              seasonSlug={data.season.slug}
-              search={state.search}
-              total={data.total}
-            />
-          </div>
-        </div>
-      )}
+      <ListToolbar
+        data={data}
+        search={state.search}
+        onSelectSeason={(slug) =>
+          router.push(buildHajjListHref({ season: slug, search: state.search }))
+        }
+        onSearch={searchTo}
+      />
       {emptyKind ? (
         <HajjRegistrationsEmptyState kind={emptyKind} search={state.search} />
       ) : (
