@@ -1,3 +1,4 @@
+import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 
@@ -5,16 +6,6 @@ import { supabase } from '@/lib/supabase/client';
 // session token and the current organisation, the way the other organiser pages do.
 
 const HTTP_UNAUTHORIZED = 401;
-
-export class HajjDashboardHttpError extends Error {
-  readonly status: number;
-
-  constructor(status: number) {
-    super(`Hajj dashboard request failed with status ${status}`);
-    this.name = 'HajjDashboardHttpError';
-    this.status = status;
-  }
-}
 
 async function buildHeaders(): Promise<Record<string, string>> {
   const {

@@ -1,0 +1,244 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
+import HajjRegistrationsPage from '@/components/hajj/dashboard/HajjRegistrationsPage';
+
+import type {
+  HajjDashboardSeason,
+  HajjRegistrationListResult,
+  HajjRegistrationListRow,
+} from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+
+// Card #683: the organiser's Hajj registrations list: table, season, search in the URL, paging and
+// the three empty states.
+
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  query: vi.fn(),
+  searchParams: { value: '' },
+  notFound: vi.fn(() => {
+    throw new Error('NEXT_NOT_FOUND');
+  }),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+  useSearchParams: () => new URLSearchParams(mocks.searchParams.value),
+  notFound: mocks.notFound,
+}));
+vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
+vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
+vi.mock('@/hooks/queries/useHajjDashboard', () => ({
+  useHajjRegistrations: (filters: unknown) => mocks.query(filters),
+}));
+
+const MAY: HajjDashboardSeason = {
+  id: 's2',
+  slug: 'hadj-mei-2027',
+  name: 'Hadj mei 2027',
+  registrationCount: 2,
+};
+const JUNE: HajjDashboardSeason = {
+  id: 's1',
+  slug: 'hadj-juni-2026',
+  name: 'Hadj juni 2026',
+  registrationCount: 1,
+};
+
+const ROW: HajjRegistrationListRow = {
+  id: 'reg-1',
+  registrationNumber: 'HAJ-2027-05-0001',
+  name: 'Aisha Jansen',
+  email: 'aisha@example.com',
+  phone: '0612345678',
+  companionCount: 2,
+  hasPhoto: true,
+  hasPassportCopy: false,
+  createdAt: '2026-12-01T10:30:00Z',
+};
+
+function result(overrides: Partial<HajjRegistrationListResult> = {}): HajjRegistrationListResult {
+  return {
+    seasons: [MAY],
+    season: MAY,
+    rows: [ROW],
+    total: 1,
+    page: 1,
+    pageSize: 50,
+    ...overrides,
+  };
+}
+
+function loaded(data: HajjRegistrationListResult) {
+  mocks.query.mockReturnValue({ data, isPending: false, error: null });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.searchParams.value = '';
+  loaded(result());
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('HajjRegistrationsPage', () => {
+  it('shows one row per registration with the count and a link to the detail page', () => {
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByText('1 aanmelding')).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /HAJ-2027-05-0001/ });
+    expect(within(row).getByText('Aisha Jansen')).toBeInTheDocument();
+    expect(within(row).getByText('aisha@example.com')).toBeInTheDocument();
+    expect(within(row).getByText('Ja')).toBeInTheDocument();
+    expect(within(row).getByText('Nee')).toBeInTheDocument();
+    expect(within(row).getByText('01-12-2026 11:30')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'HAJ-2027-05-0001' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/registraties/reg-1',
+    );
+  });
+
+  it('shows the plural count and the season name as plain text for a single season', () => {
+    loaded(result({ total: 12 }));
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByText('12 aanmeldingen')).toBeInTheDocument();
+    expect(screen.getByText('Hadj mei 2027')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('asks the query for the state in the URL', () => {
+    mocks.searchParams.value = 'seizoen=hadj-juni-2026&q=aisha&pagina=2';
+
+    render(<HajjRegistrationsPage />);
+
+    expect(mocks.query).toHaveBeenCalledWith({
+      season: 'hadj-juni-2026',
+      search: 'aisha',
+      page: 2,
+    });
+  });
+
+  it('switches season through the URL, keeping the search and dropping the page', async () => {
+    mocks.searchParams.value = 'q=aisha&pagina=2';
+    loaded(result({ seasons: [MAY, JUNE] }));
+    render(<HajjRegistrationsPage />);
+
+    await userEvent.selectOptions(screen.getByLabelText('Seizoen'), 'hadj-juni-2026');
+
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/dashboard/organisator/hadj?seizoen=hadj-juni-2026&q=aisha',
+    );
+  });
+
+  it('puts the typed search in the URL after a pause, not on every key', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mocks.searchParams.value = 'seizoen=hadj-mei-2027&pagina=3';
+    render(<HajjRegistrationsPage />);
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Zoeken' }), 'aisha', {
+      advanceTimers: vi.advanceTimersByTime,
+    });
+    expect(mocks.replace).not.toHaveBeenCalled();
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+    expect(mocks.replace).toHaveBeenCalledWith(
+      '/dashboard/organisator/hadj?seizoen=hadj-mei-2027&q=aisha',
+    );
+  });
+
+  it('names what the search box searches', () => {
+    render(<HajjRegistrationsPage />);
+
+    expect(
+      screen.getByPlaceholderText(/aanmeldnummer, naam, e-mail.*paspoortnummer/),
+    ).toBeVisible();
+  });
+
+  it('pages by link and keeps season and search', () => {
+    mocks.searchParams.value = 'seizoen=hadj-mei-2027&q=a&pagina=2';
+    loaded(result({ total: 120, page: 2 }));
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByText('Pagina 2 van 3')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Vorige' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj?seizoen=hadj-mei-2027&q=a',
+    );
+    expect(screen.getByRole('link', { name: 'Volgende' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj?seizoen=hadj-mei-2027&q=a&pagina=3',
+    );
+  });
+
+  it('has no paging for a single page', () => {
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.queryByRole('navigation', { name: 'Paginering' })).not.toBeInTheDocument();
+  });
+});
+
+describe('HajjRegistrationsPage empty and error states', () => {
+  it('says the organisation has no season yet', () => {
+    loaded(result({ seasons: [], season: null, rows: [], total: 0 }));
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByText('Deze organisatie heeft nog geen Hadj-seizoen.')).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  });
+
+  it('says the season has no registrations yet', () => {
+    loaded(result({ rows: [], total: 0 }));
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByText('Er zijn nog geen aanmeldingen voor dit seizoen.')).toBeInTheDocument();
+  });
+
+  it('says the search found nothing, and keeps the search box', () => {
+    mocks.searchParams.value = 'q=zzz';
+    loaded(result({ rows: [], total: 0 }));
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByText('Geen aanmeldingen gevonden voor “zzz”.')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Zoeken' })).toHaveValue('zzz');
+  });
+
+  it('shows a loading state while the first read runs', () => {
+    mocks.query.mockReturnValue({ data: undefined, isPending: true, error: null });
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByRole('status', { name: 'Laden' })).toBeInTheDocument();
+  });
+
+  it('shows a generic error for a failed read', () => {
+    mocks.query.mockReturnValue({ data: undefined, isPending: false, error: new Error('x') });
+
+    render(<HajjRegistrationsPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Er is een fout opgetreden');
+  });
+
+  it('renders the normal not-found when the module is off or the season is unknown', () => {
+    mocks.query.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      error: new HajjDashboardHttpError(404),
+    });
+
+    expect(() => render(<HajjRegistrationsPage />)).toThrow('NEXT_NOT_FOUND');
+  });
+});

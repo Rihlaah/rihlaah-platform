@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  fetchHajjDashboard,
-  HajjDashboardHttpError,
-} from '@/lib/repositories/hajj-dashboard-client';
+import { fetchHajjDashboard } from '@/lib/repositories/hajj-dashboard-client';
+import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 
 // Card #683: the browser reads the dashboard through the organiser API with the session token and
 // the current organisation, and tells "not found" apart from a failure.
