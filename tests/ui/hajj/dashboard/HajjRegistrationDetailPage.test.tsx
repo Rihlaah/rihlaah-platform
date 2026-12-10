@@ -24,6 +24,9 @@ vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined
 vi.mock('@/hooks/queries/useHajjDashboard', () => ({
   useHajjRegistration: (id: string) => mocks.query(id),
 }));
+vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
+  uploadHajjRegistrationDocument: vi.fn(),
+}));
 vi.mock('@/lib/repositories/secure-document-repository', () => ({
   viewDocument: (params: unknown) => mocks.viewDocument(params),
   SecureDocumentError: class extends Error {},

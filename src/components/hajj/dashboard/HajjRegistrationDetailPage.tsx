@@ -72,8 +72,7 @@ export default function HajjRegistrationDetailPage({
         <HajjRegistrationFacts registration={data} />
         <HajjDocumentsBlock
           registrationId={data.id}
-          hasPhoto={data.mainBooker?.hasPhoto ?? false}
-          hasPassportCopy={data.mainBooker?.hasPassportCopy ?? false}
+          documents={data.mainBooker?.documents ?? null}
         />
       </div>
     </Shell>
