@@ -114,6 +114,23 @@ export async function listHajjDashboardRegistrations(
   };
 }
 
+export interface HajjSeasonReaderRequest extends DashboardCaller {
+  seasonSlug?: string | null;
+}
+
+/** The checks every season read shares: sign-in, module on, the season is the organisation's. */
+export async function openHajjSeasonReader(
+  request: HajjSeasonReaderRequest,
+): Promise<{ client: SupabaseClient; season: HajjSeasonRow }> {
+  const { client, organizationId } = await openEnabledDashboard(request);
+  const seasonRows = await fetchHajjSeasonRows(client, organizationId);
+  const season = pickSeason(seasonRows, request.seasonSlug);
+  if (!season) {
+    throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
+  }
+  return { client, season };
+}
+
 export interface HajjDetailRequest extends DashboardCaller {
   registrationId: string;
 }
