@@ -14,7 +14,7 @@ const SEASON_COLUMNS =
 
 const REGISTRATION_COLUMNS = `id, registration_number, status, source, created_at, consent_at, companion_count,
   contact_first_name, contact_last_name, contact_email, contact_phone,
-  season:hajj_seasons(id, label, slug, hijri_year),
+  season:hajj_seasons(id, label, slug, hijri_year, passport_copy_requirement, photo_requirement),
   persons:hajj_registration_persons(id, sort_order, is_main_applicant, first_name, last_name, gender,
     email, phone, passport_number, passport_path, photo_path)`;
 

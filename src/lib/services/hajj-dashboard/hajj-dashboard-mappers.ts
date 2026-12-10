@@ -8,6 +8,7 @@ import type {
 } from './hajj-dashboard-rows';
 import type {
   HajjDashboardSeason,
+  HajjDocumentState,
   HajjMainBooker,
   HajjRegistrationDetail,
   HajjRegistrationListRow,
@@ -47,7 +48,19 @@ export function toRegistrationListRow(row: HajjListRpcRow): HajjRegistrationList
   };
 }
 
-function toMainBooker(person: HajjRegistrationPersonRow): HajjMainBooker {
+type SeasonEmbed = HajjRegistrationRow['season'];
+type RequirementValue = NonNullable<SeasonEmbed>['photo_requirement'];
+
+// A stored file stays visible even when the season stopped asking for it; an unknown requirement
+// offers nothing to add.
+function documentState(path: string | null, requirement: RequirementValue): HajjDocumentState {
+  if (path) {
+    return 'present';
+  }
+  return requirement === 'required' || requirement === 'optional' ? 'addable' : 'not_requested';
+}
+
+function toMainBooker(person: HajjRegistrationPersonRow, season: SeasonEmbed): HajjMainBooker {
   return {
     firstName: person.first_name,
     lastName: person.last_name,
@@ -57,6 +70,10 @@ function toMainBooker(person: HajjRegistrationPersonRow): HajjMainBooker {
     passportNumber: person.passport_number,
     hasPassportCopy: Boolean(person.passport_path),
     hasPhoto: Boolean(person.photo_path),
+    documents: {
+      photo: documentState(person.photo_path, season?.photo_requirement),
+      passport: documentState(person.passport_path, season?.passport_copy_requirement),
+    },
   };
 }
 
@@ -78,6 +95,6 @@ export function toRegistrationDetail(
       email: row.contact_email,
       phone: row.contact_phone,
     },
-    mainBooker: mainPerson ? toMainBooker(mainPerson) : null,
+    mainBooker: mainPerson ? toMainBooker(mainPerson, row.season) : null,
   };
 }

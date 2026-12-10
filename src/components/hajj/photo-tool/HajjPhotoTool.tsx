@@ -25,6 +25,11 @@ export interface HajjPhotoToolProps {
    * saves the file on the device (round 3), so the pilgrim has it for Nusuk.
    */
   onReady?: (file: File) => unknown;
+  /**
+   * Also save the file on the device on "Deze foto gebruiken". Defaults to true (the public page);
+   * the organiser dashboard turns it off because the organiser already has the file.
+   */
+  downloadOnUse?: boolean;
   /** Offer "Opslaan op mijn apparaat". Defaults to true when no onReady is given. */
   showDownload?: boolean;
   /** The name the file is saved under; defaults to the plain Nusuk name of this kind. */
@@ -35,7 +40,11 @@ export interface HajjPhotoToolProps {
 
 // "Deze foto gebruiken": one press is one download and one hand-over; a second press waits until the
 // caller is done (an upload can take a moment).
-function useUsePhoto(onReady: HajjPhotoToolProps['onReady'], fileName: string) {
+function useUsePhoto(
+  onReady: HajjPhotoToolProps['onReady'],
+  fileName: string,
+  downloadOnUse: boolean,
+) {
   const [isUsing, setIsUsing] = useState(false);
   if (!onReady) {
     return { isUsing, use: undefined };
@@ -45,7 +54,9 @@ function useUsePhoto(onReady: HajjPhotoToolProps['onReady'], fileName: string) {
       return;
     }
     const file = withFileName(result.file, fileName);
-    downloadFile(file, fileName);
+    if (downloadOnUse) {
+      downloadFile(file, fileName);
+    }
     setIsUsing(true);
     try {
       await onReady(file);
@@ -96,13 +107,14 @@ function CropScreen({
 export default function HajjPhotoTool({
   kind,
   onReady,
+  downloadOnUse = true,
   showDownload,
   fileName = nusukFileName(kind),
   onStepChange,
 }: HajjPhotoToolProps) {
   const flow = useNusukPhotoFlow(kind);
   const { result, step } = flow;
-  const { isUsing, use } = useUsePhoto(onReady, fileName);
+  const { isUsing, use } = useUsePhoto(onReady, fileName, downloadOnUse);
   useEffect(() => {
     onStepChange?.(step);
   }, [step, onStepChange]);
