@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 const DEBOUNCE_MS = 300;
-const PLACEHOLDER = 'Zoek op aanmeldnummer, naam, e-mailadres, telefoonnummer of paspoortnummer';
+const PLACEHOLDER = 'Zoek op nummer, naam, e-mail, telefoon of paspoort';
 
 interface HajjSearchFieldProps {
   /** The term as it is in the URL now. */
@@ -34,7 +34,7 @@ export default function HajjSearchField({ value, onSearch }: HajjSearchFieldProp
       placeholder={PLACEHOLDER}
       value={typed}
       onChange={(event) => setTyped(event.target.value)}
-      className="block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 sm:w-[28rem]"
+      className="block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 sm:w-[30rem]"
     />
   );
 }

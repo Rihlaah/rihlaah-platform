@@ -103,6 +103,18 @@ describe('HajjRegistrationsPage', () => {
     );
   });
 
+  it('keeps a name on one line, truncates the e-mail with a title, hides lesser columns on a phone', () => {
+    loaded(result());
+
+    render(<HajjRegistrationsPage />);
+
+    const row = screen.getByText('Aisha Jansen').closest('tr') as HTMLElement;
+    expect(screen.getByText('Aisha Jansen').closest('td')).toHaveClass('whitespace-nowrap');
+    expect(within(row).getByTitle('aisha@example.com')).toHaveClass('truncate');
+    expect(within(row).getByText('aisha@example.com').closest('td')).toHaveClass('hidden');
+    expect(within(row).getByText('0612345678').closest('td')).not.toHaveClass('hidden');
+  });
+
   it('shows the plural count and the season name as plain text for a single season', () => {
     loaded(result({ total: 12 }));
 
@@ -160,7 +172,7 @@ describe('HajjRegistrationsPage', () => {
     render(<HajjRegistrationsPage />);
 
     expect(
-      screen.getByPlaceholderText(/aanmeldnummer, naam, e-mail.*paspoortnummer/),
+      screen.getByPlaceholderText('Zoek op nummer, naam, e-mail, telefoon of paspoort'),
     ).toBeVisible();
   });
 
