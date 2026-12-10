@@ -19,6 +19,10 @@ import type { HajjSeasonFormValues } from '@/lib/services/hajj-seasons/hajj-seas
 
 const GENERIC_ERROR = 'Er is iets misgegaan. Probeer het later opnieuw.';
 
+function fieldErrorsOf(failure: unknown): HajjFieldErrors {
+  return failure instanceof HajjSeasonApiError ? failure.fields : {};
+}
+
 function messageOf(error: unknown): string {
   return error instanceof HajjSeasonApiError ? error.message : GENERIC_ERROR;
 }
@@ -45,8 +49,10 @@ export function useHajjSeasonFormActions(seasonId: string | null) {
         router.push(hajjSeasonEditPath(result.id));
       }
     } catch (failure: unknown) {
-      setFieldErrors(failure instanceof HajjSeasonApiError ? failure.fields : {});
-      setFormError(messageOf(failure));
+      const fields = fieldErrorsOf(failure);
+      setFieldErrors(fields);
+      // A message that already shows at its field is not repeated at the top of the form.
+      setFormError(Object.keys(fields).length > 0 ? null : messageOf(failure));
     }
   }
 
