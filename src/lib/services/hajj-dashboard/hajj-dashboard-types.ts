@@ -37,6 +37,17 @@ export interface HajjRegistrationListResult {
   pageSize: number;
 }
 
+/**
+ * One document of the main booker: a stored file, missing while the season asks for it (the
+ * organiser may add it), or not asked for in this season.
+ */
+export type HajjDocumentState = 'present' | 'addable' | 'not_requested';
+
+export interface HajjMainBookerDocuments {
+  photo: HajjDocumentState;
+  passport: HajjDocumentState;
+}
+
 export interface HajjMainBooker {
   firstName: string;
   lastName: string;
@@ -46,6 +57,7 @@ export interface HajjMainBooker {
   passportNumber: string | null;
   hasPhoto: boolean;
   hasPassportCopy: boolean;
+  documents: HajjMainBookerDocuments;
 }
 
 export interface HajjRegistrationDetail {

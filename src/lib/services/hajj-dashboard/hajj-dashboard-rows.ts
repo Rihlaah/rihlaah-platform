@@ -1,6 +1,8 @@
 // Card #683: the rows as the database returns them (contract (a), (b), (c) of the dashboard).
 // Only the repository and the mapper know these shapes.
 
+import type { HajjDocumentRequirement } from '@/lib/types/hajj';
+
 export interface HajjSeasonRow {
   id: string;
   label: string;
@@ -58,6 +60,13 @@ export interface HajjRegistrationRow {
   contact_last_name: string;
   contact_email: string;
   contact_phone: string;
-  season: { id: string; label: string; slug: string; hijri_year: number | null } | null;
+  season: {
+    id: string;
+    label: string;
+    slug: string;
+    hijri_year: number | null;
+    passport_copy_requirement?: HajjDocumentRequirement | null;
+    photo_requirement?: HajjDocumentRequirement | null;
+  } | null;
   persons: HajjRegistrationPersonRow[] | null;
 }
