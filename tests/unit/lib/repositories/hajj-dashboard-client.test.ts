@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  fetchHajjDashboard,
+  HajjDashboardHttpError,
+} from '@/lib/repositories/hajj-dashboard-client';
+
+// Card #683: the browser reads the dashboard through the organiser API with the session token and
+// the current organisation, and tells "not found" apart from a failure.
+
+const getSession = vi.hoisted(() => vi.fn());
+const organizationId = vi.hoisted(() => ({ value: 'org-1' as string | null }));
+
+vi.mock('@/lib/supabase/client', () => ({ supabase: { auth: { getSession } } }));
+vi.mock('@/lib/storage/organization-storage', () => ({
+  getCurrentOrganizationId: () => organizationId.value,
+}));
+
+beforeEach(() => {
+  getSession.mockResolvedValue({ data: { session: { access_token: 'token' } } });
+  organizationId.value = 'org-1';
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function stubFetch(response: Response) {
+  const fetchMock = vi.fn(async () => response);
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+describe('fetchHajjDashboard', () => {
+  it('sends the session token and the current organisation, and returns the JSON', async () => {
+    const fetchMock = stubFetch(Response.json({ enabled: true }));
+
+    await expect(fetchHajjDashboard('/api/organizer/hajj/module')).resolves.toEqual({
+      enabled: true,
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/organizer/hajj/module');
+    expect(init.headers).toEqual({ Authorization: 'Bearer token', 'X-Organization-Id': 'org-1' });
+    expect(init.cache).toBe('no-store');
+  });
+
+  it('leaves the organisation header out when none is selected', async () => {
+    organizationId.value = null;
+    const fetchMock = stubFetch(Response.json({}));
+
+    await fetchHajjDashboard('/x');
+
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.headers).toEqual({ Authorization: 'Bearer token' });
+  });
+
+  it('throws an error carrying the status', async () => {
+    stubFetch(Response.json({ error: 'Niet gevonden' }, { status: 404 }));
+
+    await expect(fetchHajjDashboard('/x')).rejects.toMatchObject({
+      name: 'HajjDashboardHttpError',
+      status: 404,
+    });
+    expect(new HajjDashboardHttpError(500)).toBeInstanceOf(Error);
+  });
+
+  it('throws without a session and never calls the API', async () => {
+    getSession.mockResolvedValue({ data: { session: null } });
+    const fetchMock = stubFetch(Response.json({}));
+
+    await expect(fetchHajjDashboard('/x')).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
