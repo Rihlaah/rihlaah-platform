@@ -131,8 +131,8 @@ describe('toSeasonDetail and toSeasonListItem', () => {
     expect(detail.values.communityUrl).toBe('');
   });
 
-  it('builds the list item with name, window and the registration count', () => {
-    expect(toSeasonListItem(ROW)).toEqual({
+  it('builds the list item with name, window, registration count and public addresses', () => {
+    expect(toSeasonListItem(ROW, addresses)).toEqual({
       id: 'season-1',
       slug: 'hadj-mei-2027',
       name: 'Hadj mei 2027',
@@ -143,6 +143,7 @@ describe('toSeasonDetail and toSeasonListItem', () => {
       registrationOpensAt: '2027-04-10T18:00',
       registrationClosesAt: null,
       registrationCount: 4,
+      addresses,
     });
   });
 });
