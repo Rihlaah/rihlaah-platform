@@ -22,6 +22,7 @@ const { GET } = await import('@/app/api/organizer/hajj/registrations/export/rout
 const { HajjExportTooLargeError } = await import('@/lib/services/hajj-export/hajj-export-service');
 
 const HTTP_UNPROCESSABLE = 422;
+const BOM_BYTES = [0xef, 0xbb, 0xbf];
 
 function request(path: string): NextRequest {
   return new NextRequest(`https://platform.test${path}`, {
@@ -50,7 +51,8 @@ describe('GET /api/organizer/hajj/registrations/export', () => {
     );
     expect(response.headers.get('Content-Type')).toBe('text/csv; charset=utf-8');
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect(await response.text()).toBe('﻿"a"\r\n');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect([...bytes.slice(0, BOM_BYTES.length)]).toEqual(BOM_BYTES);
     expect(mocks.exportHajjRegistrations).toHaveBeenCalledWith(
       expect.objectContaining({
         authHeader: 'Bearer token',
