@@ -13,6 +13,8 @@ vi.mock('@/components/layout/OrganizerHeader', () => ({
   ),
 }));
 
+vi.mock('@/hooks/useHajjModuleEnabled', () => ({ useHajjModuleState: () => 'on' }));
+
 describe('HajjSectionLayout', () => {
   it('renders the header with Hadj current, then the tabs, then the page', () => {
     const { container } = render(
