@@ -37,8 +37,12 @@ vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
   fetchHajjRegistrationRow: mocks.fetchHajjRegistrationRow,
 }));
 
-const { getHajjModuleStatus, getHajjRegistrationDetail, listHajjDashboardRegistrations } =
-  await import('@/lib/services/hajj-dashboard/hajj-dashboard-service');
+const {
+  getHajjModuleStatus,
+  getHajjRegistrationDetail,
+  listHajjDashboardRegistrations,
+  openHajjSeasonReader,
+} = await import('@/lib/services/hajj-dashboard/hajj-dashboard-service');
 
 const AUTH_HEADER = 'Bearer access-token';
 
@@ -239,5 +243,45 @@ describe('getHajjRegistrationDetail', () => {
 
     await expect(getHajjRegistrationDetail(input)).rejects.toBeInstanceOf(OrganizerNotFoundError);
     expect(mocks.fetchHajjRegistrationRow).not.toHaveBeenCalled();
+  });
+});
+
+describe('openHajjSeasonReader', () => {
+  const caller = { authHeader: AUTH_HEADER, organizationId: ORG_ID };
+
+  it('returns the user client and the chosen season of the organisation', async () => {
+    const reader = await openHajjSeasonReader({ ...caller, seasonSlug: 'hadj-juni-2026' });
+
+    expect(reader.client).toBe(USER_CLIENT);
+    expect(reader.season.id).toBe('season-1');
+    expect(mocks.fetchHajjSeasonRows).toHaveBeenCalledWith(USER_CLIENT, ORG_ID);
+  });
+
+  it('takes the first season when none is named', async () => {
+    const reader = await openHajjSeasonReader({ ...caller, seasonSlug: null });
+
+    expect(reader.season.id).toBe('season-2');
+  });
+
+  it('answers not found for a season of another organisation', async () => {
+    await expect(
+      openHajjSeasonReader({ ...caller, seasonSlug: 'foreign-season' }),
+    ).rejects.toBeInstanceOf(OrganizerNotFoundError);
+  });
+
+  it('answers not found when the organisation has no season', async () => {
+    mocks.fetchHajjSeasonRows.mockResolvedValue([]);
+
+    await expect(openHajjSeasonReader({ ...caller, seasonSlug: null })).rejects.toBeInstanceOf(
+      OrganizerNotFoundError,
+    );
+  });
+
+  it('answers not found when the module is off', async () => {
+    mocks.fetchOrganizationHajjEnabled.mockResolvedValue(false);
+
+    await expect(openHajjSeasonReader({ ...caller, seasonSlug: null })).rejects.toBeInstanceOf(
+      OrganizerNotFoundError,
+    );
   });
 });

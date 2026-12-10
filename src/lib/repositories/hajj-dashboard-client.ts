@@ -29,3 +29,33 @@ export async function fetchHajjDashboard<T>(path: string): Promise<T> {
   }
   return (await response.json()) as T;
 }
+
+const HTTP_UNPROCESSABLE = 422;
+const FALLBACK_FILENAME = 'hadj-aanmeldingen.csv';
+const FILENAME_PATTERN = /filename="([^"]+)"/;
+
+export interface HajjDownloadedFile {
+  blob: Blob;
+  filename: string;
+}
+
+async function refusalOf(response: Response): Promise<Error> {
+  if (response.status !== HTTP_UNPROCESSABLE) {
+    return new HajjDashboardHttpError(response.status);
+  }
+  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  return new Error(body?.error ?? `Hajj dashboard request failed with status ${response.status}`);
+}
+
+/** Fetches a file the organiser API answers as an attachment (the CSV export). */
+export async function downloadHajjFile(path: string): Promise<HajjDownloadedFile> {
+  const response = await fetch(path, { headers: await buildHeaders(), cache: 'no-store' });
+  if (!response.ok) {
+    throw await refusalOf(response);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  return {
+    blob: await response.blob(),
+    filename: FILENAME_PATTERN.exec(disposition)?.[1] ?? FALLBACK_FILENAME,
+  };
+}

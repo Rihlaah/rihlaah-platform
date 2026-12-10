@@ -10,6 +10,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistrations } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import HajjExportButton from './HajjExportButton';
 import HajjListPagination from './HajjListPagination';
 import HajjRegistrationsEmptyState, { type HajjEmptyKind } from './HajjRegistrationsEmptyState';
 import HajjRegistrationsTable from './HajjRegistrationsTable';
@@ -70,6 +71,32 @@ function LoadError() {
   );
 }
 
+interface ListToolbarProps {
+  data: HajjRegistrationListResult;
+  search: string;
+  onSelectSeason: (slug: string) => void;
+  onSearch: (term: string) => void;
+}
+
+function ListToolbar({ data, search, onSelectSeason, onSearch }: ListToolbarProps) {
+  if (!data.season) {
+    return null;
+  }
+  return (
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <HajjSeasonPicker
+        seasons={data.seasons}
+        selectedSlug={data.season.slug}
+        onSelect={onSelectSeason}
+      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <HajjSearchField value={search} onSearch={onSearch} />
+        <HajjExportButton seasonSlug={data.season.slug} search={search} total={data.total} />
+      </div>
+    </div>
+  );
+}
+
 export default function HajjRegistrationsPage() {
   useDashboardGuard();
   const router = useRouter();
@@ -94,18 +121,14 @@ export default function HajjRegistrationsPage() {
   return (
     <Shell>
       <PageTitle title="Hadj" subtitle={data.season ? countLabel(data.total) : undefined} />
-      {data.season && (
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <HajjSeasonPicker
-            seasons={data.seasons}
-            selectedSlug={data.season.slug}
-            onSelect={(slug) =>
-              router.push(buildHajjListHref({ season: slug, search: state.search }))
-            }
-          />
-          <HajjSearchField value={state.search} onSearch={searchTo} />
-        </div>
-      )}
+      <ListToolbar
+        data={data}
+        search={state.search}
+        onSelectSeason={(slug) =>
+          router.push(buildHajjListHref({ season: slug, search: state.search }))
+        }
+        onSearch={searchTo}
+      />
       {emptyKind ? (
         <HajjRegistrationsEmptyState kind={emptyKind} search={state.search} />
       ) : (

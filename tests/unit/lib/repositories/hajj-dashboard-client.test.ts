@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchHajjDashboard } from '@/lib/repositories/hajj-dashboard-client';
+import { downloadHajjFile, fetchHajjDashboard } from '@/lib/repositories/hajj-dashboard-client';
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 
 // Card #683: the browser reads the dashboard through the organiser API with the session token and
@@ -10,6 +10,7 @@ import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-e
 const getSession = vi.hoisted(() => vi.fn());
 const HTTP_NOT_FOUND = 404;
 const HTTP_SERVER_ERROR = 500;
+const HTTP_UNPROCESSABLE = 422;
 const organizationId = vi.hoisted(() => ({ value: 'org-1' as string | null }));
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: { auth: { getSession } } }));
@@ -72,5 +73,44 @@ describe('fetchHajjDashboard', () => {
 
     await expect(fetchHajjDashboard('/x')).rejects.toMatchObject({ status: 401 });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('downloadHajjFile', () => {
+  const CSV_HEADERS = {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="hadj-aanmeldingen-mei-2027-2026-12-10.csv"',
+  };
+
+  it('sends the session token and organisation and returns the file with its name', async () => {
+    const fetchMock = stubFetch(new Response('"a"', { headers: CSV_HEADERS }));
+
+    const file = await downloadHajjFile('/api/organizer/hajj/registrations/export?season=x');
+
+    expect(file.filename).toBe('hadj-aanmeldingen-mei-2027-2026-12-10.csv');
+    expect(await file.blob.text()).toBe('"a"');
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.headers).toEqual({ Authorization: 'Bearer token', 'X-Organization-Id': 'org-1' });
+  });
+
+  it('falls back to a plain name when the response names no file', async () => {
+    stubFetch(new Response('"a"'));
+
+    expect((await downloadHajjFile('/x')).filename).toBe('hadj-aanmeldingen.csv');
+  });
+
+  it('throws the message of the server for a refused export', async () => {
+    stubFetch(Response.json({ error: 'Te veel aanmeldingen' }, { status: HTTP_UNPROCESSABLE }));
+
+    await expect(downloadHajjFile('/x')).rejects.toThrow('Te veel aanmeldingen');
+  });
+
+  it('throws an error carrying the status for any other failure', async () => {
+    stubFetch(Response.json({ error: 'Niet gevonden' }, { status: HTTP_NOT_FOUND }));
+
+    await expect(downloadHajjFile('/x')).rejects.toMatchObject({
+      name: 'HajjDashboardHttpError',
+      status: HTTP_NOT_FOUND,
+    });
   });
 });
