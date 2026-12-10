@@ -2,6 +2,11 @@ import 'server-only';
 
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
+import type {
+  HajjDocumentKind,
+  SecureDocumentSource,
+} from '@/lib/repositories/secure-document-repository';
+
 /**
  * Server half of the platform's document view (card #607).
  *
@@ -18,12 +23,14 @@ import { withFunctionRegion } from '@/lib/supabase/function-region';
  * function directly) never gets the window.
  */
 
-export type PlatformDocumentSource = 'pilgrim_documents' | 'guide_documents';
+export type PlatformDocumentSource = SecureDocumentSource;
 
 export interface PlatformDocumentViewRequest {
   accessToken: string;
   source: PlatformDocumentSource;
   documentId: string;
+  /** Only for `hajj_registrations` (card #683). */
+  documentKind?: HajjDocumentKind;
   password: string | null;
 }
 
@@ -52,6 +59,9 @@ function buildBody(request: PlatformDocumentViewRequest): string {
     source: request.source,
     document_id: request.documentId,
   };
+  if (request.documentKind) {
+    body.document_kind = request.documentKind;
+  }
   if (request.password) {
     body.password = request.password;
   }
