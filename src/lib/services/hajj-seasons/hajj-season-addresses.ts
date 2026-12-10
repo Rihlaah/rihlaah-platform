@@ -3,6 +3,7 @@ import 'server-only';
 import {
   bookingBaseUrlFor,
   bookingOriginFor,
+  customBookingDomainHostFor,
   hajjPublicBasePath,
 } from '@/lib/utils/booking-domain-utils';
 
@@ -30,19 +31,8 @@ function bookingOriginOf(siteUrl: string | undefined): string | null {
   }
 }
 
-function ownDomainHostOf(orgSlug: string): string | null {
-  const entries = (process.env.BOOKING_CUSTOM_DOMAINS ?? '').split(',');
-  for (const entry of entries) {
-    const [host, slug] = entry.split('=').map((part) => part.trim());
-    if (host && slug === orgSlug) {
-      return host;
-    }
-  }
-  return null;
-}
-
 function ownUrlOf(orgSlug: string, seasonSlug: string): string | null {
-  const host = ownDomainHostOf(orgSlug);
+  const host = customBookingDomainHostFor(orgSlug);
   const origin = host ? bookingBaseUrlFor(host) : null;
   if (!host || !origin) {
     return null;
