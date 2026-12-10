@@ -1,0 +1,236 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  OrganizerAuthError,
+  OrganizerNotFoundError,
+} from '@/lib/services/organizer/organizer-service-errors';
+
+// Card #683: the dashboard service authenticates the organiser, reads as that user, always names the
+// organisation, and answers "not found" for everything the caller may not see.
+
+const ORG_ID = 'org-1';
+const USER_CLIENT = { marker: 'user-client' };
+const REGISTRATION_ID = '7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
+
+const mocks = vi.hoisted(() => ({
+  authenticateOrganizer: vi.fn(),
+  createBearerUserClient: vi.fn(),
+  fetchOrganizationHajjEnabled: vi.fn(),
+  fetchHajjSeasonRows: vi.fn(),
+  listHajjRegistrationRows: vi.fn(),
+  fetchHajjRegistrationRow: vi.fn(),
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/services/organizer/organizer-auth', () => ({
+  authenticateOrganizer: mocks.authenticateOrganizer,
+}));
+vi.mock('@/lib/supabase/bearer', () => ({ createBearerUserClient: mocks.createBearerUserClient }));
+vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
+  fetchOrganizationHajjEnabled: mocks.fetchOrganizationHajjEnabled,
+  fetchHajjSeasonRows: mocks.fetchHajjSeasonRows,
+  listHajjRegistrationRows: mocks.listHajjRegistrationRows,
+  fetchHajjRegistrationRow: mocks.fetchHajjRegistrationRow,
+}));
+
+const { getHajjModuleStatus, getHajjRegistrationDetail, listHajjDashboardRegistrations } =
+  await import('@/lib/services/hajj-dashboard/hajj-dashboard-service');
+
+const AUTH_HEADER = 'Bearer access-token';
+
+function seasonRow(id: string, slug: string, start: string, count: number) {
+  return {
+    id,
+    label: 'Hadj',
+    slug,
+    hijri_year: 1448,
+    status: 'published',
+    expected_start_date: start,
+    expected_end_date: null,
+    hajj_registrations: [{ count }],
+  };
+}
+
+const LATEST = seasonRow('season-2', 'hadj-mei-2027', '2027-05-10', 12);
+const OLDER = seasonRow('season-1', 'hadj-juni-2026', '2026-06-10', 3);
+
+function rpcRow(id: string, total: number) {
+  return {
+    registration_id: id,
+    registration_number: `HAJ-${id}`,
+    status: 'new',
+    created_at: '2026-12-01T10:00:00Z',
+    contact_first_name: 'Contact',
+    contact_last_name: 'Persoon',
+    contact_email: 'c@example.com',
+    contact_phone: '061',
+    companion_count: 1,
+    main_person_id: null,
+    main_first_name: null,
+    main_last_name: null,
+    main_gender: null,
+    main_passport_number: null,
+    has_passport_copy: false,
+    has_photo: true,
+    total_count: String(total),
+  };
+}
+
+function registrationRow(seasonId: string) {
+  return {
+    id: REGISTRATION_ID,
+    registration_number: 'HAJ-2027-05-0001',
+    status: 'new',
+    source: 'public_form',
+    created_at: '2026-12-01T10:00:00Z',
+    consent_at: null,
+    companion_count: 0,
+    contact_first_name: 'Contact',
+    contact_last_name: 'Persoon',
+    contact_email: 'c@example.com',
+    contact_phone: '061',
+    season: { id: seasonId, label: 'Hadj', slug: 'x', hijri_year: 1448 },
+    persons: [],
+  };
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.authenticateOrganizer.mockResolvedValue({ organizationId: ORG_ID });
+  mocks.createBearerUserClient.mockReturnValue(USER_CLIENT);
+  mocks.fetchOrganizationHajjEnabled.mockResolvedValue(true);
+  mocks.fetchHajjSeasonRows.mockResolvedValue([LATEST, OLDER]);
+  mocks.listHajjRegistrationRows.mockResolvedValue([]);
+});
+
+describe('getHajjModuleStatus', () => {
+  it('reads the flag of the authenticated organisation as the signed-in user', async () => {
+    mocks.fetchOrganizationHajjEnabled.mockResolvedValue(false);
+
+    const status = await getHajjModuleStatus({ authHeader: AUTH_HEADER, organizationId: ORG_ID });
+
+    expect(status).toEqual({ enabled: false });
+    expect(mocks.createBearerUserClient).toHaveBeenCalledWith('access-token');
+    expect(mocks.fetchOrganizationHajjEnabled).toHaveBeenCalledWith(USER_CLIENT, ORG_ID);
+  });
+
+  it('lets an authentication failure through', async () => {
+    mocks.authenticateOrganizer.mockRejectedValue(new OrganizerAuthError('no token'));
+
+    await expect(getHajjModuleStatus({ authHeader: null })).rejects.toBeInstanceOf(
+      OrganizerAuthError,
+    );
+  });
+});
+
+describe('listHajjDashboardRegistrations', () => {
+  const base = { authHeader: AUTH_HEADER, organizationId: ORG_ID, search: '', page: 1 };
+
+  it('answers not found and reads nothing when the module is off', async () => {
+    mocks.fetchOrganizationHajjEnabled.mockResolvedValue(false);
+
+    await expect(listHajjDashboardRegistrations(base)).rejects.toBeInstanceOf(
+      OrganizerNotFoundError,
+    );
+    expect(mocks.fetchHajjSeasonRows).not.toHaveBeenCalled();
+    expect(mocks.listHajjRegistrationRows).not.toHaveBeenCalled();
+  });
+
+  it('shows the latest season by default and names the organisation in the season read', async () => {
+    mocks.listHajjRegistrationRows.mockResolvedValue([rpcRow('a', 51), rpcRow('b', 51)]);
+
+    const result = await listHajjDashboardRegistrations(base);
+
+    expect(mocks.fetchHajjSeasonRows).toHaveBeenCalledWith(USER_CLIENT, ORG_ID);
+    expect(result.season?.slug).toBe('hadj-mei-2027');
+    expect(result.seasons.map((season) => season.slug)).toEqual([
+      'hadj-mei-2027',
+      'hadj-juni-2026',
+    ]);
+    expect(result.total).toBe(51);
+    expect(result.rows.map((row) => row.id)).toEqual(['a', 'b']);
+    expect(result.pageSize).toBe(50);
+  });
+
+  it('lists the season named in the URL and pages by 50', async () => {
+    await listHajjDashboardRegistrations({
+      ...base,
+      seasonSlug: 'hadj-juni-2026',
+      search: ' aisha ',
+      page: 3,
+    });
+
+    expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(USER_CLIENT, {
+      seasonId: 'season-1',
+      search: 'aisha',
+      limit: 50,
+      offset: 100,
+    });
+  });
+
+  it('answers not found for a season that is not one of the organisation', async () => {
+    await expect(
+      listHajjDashboardRegistrations({ ...base, seasonSlug: 'other-org-season' }),
+    ).rejects.toBeInstanceOf(OrganizerNotFoundError);
+    expect(mocks.listHajjRegistrationRows).not.toHaveBeenCalled();
+  });
+
+  it('returns an empty result without reading registrations when there is no season', async () => {
+    mocks.fetchHajjSeasonRows.mockResolvedValue([]);
+
+    const result = await listHajjDashboardRegistrations(base);
+
+    expect(result).toMatchObject({ seasons: [], season: null, rows: [], total: 0 });
+    expect(mocks.listHajjRegistrationRows).not.toHaveBeenCalled();
+  });
+
+  it('counts a missing total as zero and treats a bad page as page 1', async () => {
+    const result = await listHajjDashboardRegistrations({ ...base, page: Number.NaN });
+
+    expect(result.total).toBe(0);
+    expect(result.page).toBe(1);
+  });
+});
+
+describe('getHajjRegistrationDetail', () => {
+  const input = {
+    authHeader: AUTH_HEADER,
+    organizationId: ORG_ID,
+    registrationId: REGISTRATION_ID,
+  };
+
+  it('maps a registration of one of the organisation seasons', async () => {
+    mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-2'));
+
+    const detail = await getHajjRegistrationDetail(input);
+
+    expect(detail.registrationNumber).toBe('HAJ-2027-05-0001');
+    expect(detail.season.name).toBe('Hadj mei 2027');
+  });
+
+  it('answers not found for a registration of another organisation', async () => {
+    mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-of-other-org'));
+
+    await expect(getHajjRegistrationDetail(input)).rejects.toBeInstanceOf(OrganizerNotFoundError);
+  });
+
+  it('answers not found for an unknown registration', async () => {
+    mocks.fetchHajjRegistrationRow.mockResolvedValue(null);
+
+    await expect(getHajjRegistrationDetail(input)).rejects.toBeInstanceOf(OrganizerNotFoundError);
+  });
+
+  it('answers not found for an id that is not a uuid, without a database read', async () => {
+    await expect(
+      getHajjRegistrationDetail({ ...input, registrationId: 'not-a-uuid' }),
+    ).rejects.toBeInstanceOf(OrganizerNotFoundError);
+    expect(mocks.fetchHajjRegistrationRow).not.toHaveBeenCalled();
+  });
+
+  it('answers not found and reads nothing when the module is off', async () => {
+    mocks.fetchOrganizationHajjEnabled.mockResolvedValue(false);
+
+    await expect(getHajjRegistrationDetail(input)).rejects.toBeInstanceOf(OrganizerNotFoundError);
+    expect(mocks.fetchHajjRegistrationRow).not.toHaveBeenCalled();
+  });
+});
