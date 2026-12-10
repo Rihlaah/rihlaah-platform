@@ -13,9 +13,10 @@ interface HajjRegistrationsTableProps {
   rows: HajjRegistrationListRow[];
 }
 
-// Below md only number, name and phone stay (the row arrow needs the room); the rest is on the detail page.
+// Below md only number and name stay (the row arrow needs the room); the rest is on the detail page.
 const LESSER_COLUMN = 'hidden md:table-cell';
-const EMAIL_MAX_WIDTH = 'block max-w-[16rem] truncate';
+const EMAIL_MAX_WIDTH = 'block max-w-[10rem] truncate';
+const NAME_MAX_WIDTH = 'block max-w-[6rem] truncate md:max-w-[10rem]';
 
 function yesNo(value: boolean): string {
   return value ? 'Ja' : 'Nee';
@@ -34,7 +35,14 @@ const COLUMNS: Column<HajjRegistrationListRow>[] = [
       </Link>
     ),
   },
-  { header: 'Naam', render: (row) => row.name },
+  {
+    header: 'Naam',
+    render: (row) => (
+      <span className={`mx-auto ${NAME_MAX_WIDTH}`} title={row.name}>
+        {row.name}
+      </span>
+    ),
+  },
   {
     header: 'E-mail',
     render: (row) => (
@@ -44,7 +52,7 @@ const COLUMNS: Column<HajjRegistrationListRow>[] = [
     ),
     className: LESSER_COLUMN,
   },
-  { header: 'Telefoon', render: (row) => row.phone },
+  { header: 'Telefoon', render: (row) => row.phone, className: LESSER_COLUMN },
   { header: 'Medereizigers', render: (row) => row.companionCount, className: LESSER_COLUMN },
   { header: 'Pasfoto', render: (row) => yesNo(row.hasPhoto), className: LESSER_COLUMN },
   {
@@ -68,6 +76,7 @@ export default function HajjRegistrationsTable({ rows }: HajjRegistrationsTableP
       onRowClick={(row) => router.push(hajjRegistrationDashboardPath(row.id))}
       getRowId={(row) => row.id}
       scrollRegionLabel="Aanmeldingen"
+      compact
     />
   );
 }
