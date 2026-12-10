@@ -10,6 +10,10 @@ import {
 
 const ORG_ID = 'org-1';
 const USER_CLIENT = { marker: 'user-client' };
+const LATEST_COUNT = 12;
+const OLDER_COUNT = 3;
+const TOTAL_MATCHES = 51;
+const PAGE_SIZE = 50;
 const REGISTRATION_ID = '7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
 
 const mocks = vi.hoisted(() => ({
@@ -51,8 +55,8 @@ function seasonRow(id: string, slug: string, start: string, count: number) {
   };
 }
 
-const LATEST = seasonRow('season-2', 'hadj-mei-2027', '2027-05-10', 12);
-const OLDER = seasonRow('season-1', 'hadj-juni-2026', '2026-06-10', 3);
+const LATEST = seasonRow('season-2', 'hadj-mei-2027', '2027-05-10', LATEST_COUNT);
+const OLDER = seasonRow('season-1', 'hadj-juni-2026', '2026-06-10', OLDER_COUNT);
 
 function rpcRow(id: string, total: number) {
   return {
@@ -137,7 +141,10 @@ describe('listHajjDashboardRegistrations', () => {
   });
 
   it('shows the latest season by default and names the organisation in the season read', async () => {
-    mocks.listHajjRegistrationRows.mockResolvedValue([rpcRow('a', 51), rpcRow('b', 51)]);
+    mocks.listHajjRegistrationRows.mockResolvedValue([
+      rpcRow('a', TOTAL_MATCHES),
+      rpcRow('b', TOTAL_MATCHES),
+    ]);
 
     const result = await listHajjDashboardRegistrations(base);
 
@@ -147,9 +154,9 @@ describe('listHajjDashboardRegistrations', () => {
       'hadj-mei-2027',
       'hadj-juni-2026',
     ]);
-    expect(result.total).toBe(51);
+    expect(result.total).toBe(TOTAL_MATCHES);
     expect(result.rows.map((row) => row.id)).toEqual(['a', 'b']);
-    expect(result.pageSize).toBe(50);
+    expect(result.pageSize).toBe(PAGE_SIZE);
   });
 
   it('lists the season named in the URL and pages by 50', async () => {

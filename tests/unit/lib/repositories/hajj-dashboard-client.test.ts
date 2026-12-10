@@ -8,6 +8,8 @@ import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-e
 // the current organisation, and tells "not found" apart from a failure.
 
 const getSession = vi.hoisted(() => vi.fn());
+const HTTP_NOT_FOUND = 404;
+const HTTP_SERVER_ERROR = 500;
 const organizationId = vi.hoisted(() => ({ value: 'org-1' as string | null }));
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: { auth: { getSession } } }));
@@ -55,13 +57,13 @@ describe('fetchHajjDashboard', () => {
   });
 
   it('throws an error carrying the status', async () => {
-    stubFetch(Response.json({ error: 'Niet gevonden' }, { status: 404 }));
+    stubFetch(Response.json({ error: 'Niet gevonden' }, { status: HTTP_NOT_FOUND }));
 
     await expect(fetchHajjDashboard('/x')).rejects.toMatchObject({
       name: 'HajjDashboardHttpError',
-      status: 404,
+      status: HTTP_NOT_FOUND,
     });
-    expect(new HajjDashboardHttpError(500)).toBeInstanceOf(Error);
+    expect(new HajjDashboardHttpError(HTTP_SERVER_ERROR)).toBeInstanceOf(Error);
   });
 
   it('throws without a session and never calls the API', async () => {
