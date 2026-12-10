@@ -21,6 +21,13 @@ export interface HajjSeasonFormValues {
   maxPersons: string;
 }
 
+/** Where the public page of a season lives. Absolute addresses are null when they cannot be known. */
+export interface HajjSeasonAddresses {
+  rihlaahPath: string;
+  rihlaahUrl: string | null;
+  ownUrl: string | null;
+}
+
 export interface HajjSeasonListItem {
   id: string;
   slug: string;
@@ -33,13 +40,7 @@ export interface HajjSeasonListItem {
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
   registrationCount: number;
-}
-
-/** Where the public page of a season lives. Absolute addresses are null when they cannot be known. */
-export interface HajjSeasonAddresses {
-  rihlaahPath: string;
-  rihlaahUrl: string | null;
-  ownUrl: string | null;
+  addresses: HajjSeasonAddresses;
 }
 
 export interface HajjSeasonDetail {

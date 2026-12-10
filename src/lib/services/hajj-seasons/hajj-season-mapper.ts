@@ -83,7 +83,10 @@ export function toSeasonDetail(
   };
 }
 
-export function toSeasonListItem(row: HajjSeasonRow): HajjSeasonListItem {
+export function toSeasonListItem(
+  row: HajjSeasonRow,
+  addresses: HajjSeasonAddresses,
+): HajjSeasonListItem {
   return {
     id: row.id,
     slug: row.slug,
@@ -95,5 +98,6 @@ export function toSeasonListItem(row: HajjSeasonRow): HajjSeasonListItem {
     registrationOpensAt: row.registration_opens_at ? localOf(row.registration_opens_at) : null,
     registrationClosesAt: row.registration_closes_at ? localOf(row.registration_closes_at) : null,
     registrationCount: row.hajj_registrations?.[0]?.count ?? 0,
+    addresses,
   };
 }

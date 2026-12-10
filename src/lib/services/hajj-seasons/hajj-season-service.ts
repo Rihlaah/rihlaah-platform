@@ -70,14 +70,17 @@ async function requireSeasonRow(opened: OpenedSeasons, seasonId: string): Promis
   return row;
 }
 
-async function detailOf(opened: OpenedSeasons, row: HajjSeasonRow): Promise<HajjSeasonDetail> {
-  const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
-  const addresses = buildSeasonAddresses({
+function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
+  return buildSeasonAddresses({
     orgSlug: orgSlug ?? '',
     seasonSlug: row.slug,
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
   });
-  return toSeasonDetail(row, addresses);
+}
+
+async function detailOf(opened: OpenedSeasons, row: HajjSeasonRow): Promise<HajjSeasonDetail> {
+  const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
+  return toSeasonDetail(row, addressesOf(orgSlug, row));
 }
 
 function writeFailure(error: unknown): unknown {
@@ -110,7 +113,8 @@ async function writeSeason(
 export async function listHajjSeasons(caller: SeasonCaller): Promise<HajjSeasonListItem[]> {
   const opened = await openSeasons(caller);
   const rows = await listSeasonRows(opened.client, opened.organizationId);
-  return rows.map(toSeasonListItem);
+  const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
+  return rows.map((row) => toSeasonListItem(row, addressesOf(orgSlug, row)));
 }
 
 export async function getHajjSeason(request: SeasonRequest): Promise<HajjSeasonDetail> {
