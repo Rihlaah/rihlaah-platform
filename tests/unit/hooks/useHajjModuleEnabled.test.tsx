@@ -80,3 +80,29 @@ describe('useHajjModuleEnabled', () => {
     expect(mocks.fetchHajjDashboard).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useHajjModuleState', () => {
+  async function loadStateHook() {
+    vi.resetModules();
+    return (await import('@/hooks/useHajjModuleEnabled')).useHajjModuleState;
+  }
+
+  it('is loading first, then on or off', async () => {
+    mocks.fetchHajjDashboard.mockResolvedValue({ enabled: false });
+    const useHajjModuleState = await loadStateHook();
+
+    const { result } = renderHook(() => useHajjModuleState(true));
+
+    expect(result.current).toBe('loading');
+    await waitFor(() => expect(result.current).toBe('off'));
+  });
+
+  it('is off when the read fails', async () => {
+    mocks.fetchHajjDashboard.mockRejectedValue(new Error('offline'));
+    const useHajjModuleState = await loadStateHook();
+
+    const { result } = renderHook(() => useHajjModuleState(true));
+
+    await waitFor(() => expect(result.current).toBe('off'));
+  });
+});

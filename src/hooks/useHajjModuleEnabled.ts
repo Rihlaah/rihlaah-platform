@@ -37,18 +37,20 @@ function loadFlag(organizationKey: string): Promise<boolean> {
   return enabled;
 }
 
-/** False until the flag is known, and whenever it cannot be read: the entry then stays hidden. */
-export function useHajjModuleEnabled(shouldRead: boolean): boolean {
-  const [enabled, setEnabled] = useState(false);
+export type HajjModuleState = 'loading' | 'on' | 'off';
+
+/** The flag as three states: 'loading' until it is known, 'off' when it is off or cannot be read. */
+export function useHajjModuleState(shouldRead: boolean): HajjModuleState {
+  const [flag, setFlag] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!shouldRead) {
       return;
     }
     let isCurrent = true;
-    void loadFlag(getCurrentOrganizationId() ?? '').then((flag) => {
+    void loadFlag(getCurrentOrganizationId() ?? '').then((value) => {
       if (isCurrent) {
-        setEnabled(flag);
+        setFlag(value);
       }
     });
     return () => {
@@ -56,5 +58,14 @@ export function useHajjModuleEnabled(shouldRead: boolean): boolean {
     };
   }, [shouldRead]);
 
-  return shouldRead && enabled;
+  if (flag === null) {
+    return 'loading';
+  }
+  return flag ? 'on' : 'off';
+}
+
+/** False until the flag is known, and whenever it cannot be read: the entry then stays hidden. */
+export function useHajjModuleEnabled(shouldRead: boolean): boolean {
+  const moduleState = useHajjModuleState(shouldRead);
+  return shouldRead && moduleState === 'on';
 }
