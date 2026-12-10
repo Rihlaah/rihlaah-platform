@@ -148,8 +148,8 @@ describe('POST /api/organizer/hajj/registrations/[id]/documents', () => {
     );
   });
 
-  it('hides the message of an unexpected failure and alerts', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('hides the message of an unexpected failure, keeps paths out of the log and alerts', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mocks.addHajjRegistrationDocument.mockRejectedValue(
       new Error('update drafts/hajj/abc/0/passport_1.jpg failed'),
     );
@@ -158,6 +158,8 @@ describe('POST /api/organizer/hajj/registrations/[id]/documents', () => {
 
     expect(status).toBe(500);
     expect(JSON.stringify(body)).not.toContain('passport_1');
+    expect(errors).toHaveBeenCalled();
+    expect(JSON.stringify(errors.mock.calls)).not.toContain('drafts/');
     expect(mocks.sendAlert).toHaveBeenCalledWith(
       expect.objectContaining({ context: { reason: 'exception' } }),
     );
