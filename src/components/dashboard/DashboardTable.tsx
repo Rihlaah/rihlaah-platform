@@ -24,8 +24,12 @@ interface DashboardTableProps<T> {
   showActionColumn?: boolean;
   /** Names the horizontally scrollable region so keyboard users can reach and scroll it. */
   scrollRegionLabel?: string;
+  /** Tighter cells and a plain last (arrow) column instead of a sticky one, for tables that must fit without scrolling. */
+  compact?: boolean;
 }
 
+const COMPACT_ACTION_TH = 'py-3 pr-3 pl-1 text-right align-middle';
+const COMPACT_ACTION_TD = 'py-3 pr-3 pl-1 text-right align-middle whitespace-nowrap';
 const STICKY_ACTION_TH =
   'sticky right-0 z-10 bg-gray-50 py-3 pr-6 text-right align-middle text-base font-medium tracking-wider text-gray-500 uppercase shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)]';
 const STICKY_ACTION_TD =
@@ -135,9 +139,16 @@ interface TableHeaderCellProps<T> {
   sortField?: string | null;
   sortDirection?: 'asc' | 'desc';
   onSort?: (field: string) => void;
+  compact?: boolean;
 }
 
-function TableHeaderCell<T>({ col, sortField, sortDirection, onSort }: TableHeaderCellProps<T>) {
+function TableHeaderCell<T>({
+  col,
+  sortField,
+  sortDirection,
+  onSort,
+  compact,
+}: TableHeaderCellProps<T>) {
   const widthClasses = extractWidthClasses(col.className);
   const otherClasses = extractOtherClasses(col.className);
   const sortableClass = col.sortable ? 'cursor-pointer hover:bg-gray-100' : '';
@@ -145,7 +156,7 @@ function TableHeaderCell<T>({ col, sortField, sortDirection, onSort }: TableHead
 
   return (
     <th
-      className={`px-6 py-3 text-center align-middle text-base font-medium tracking-wider text-gray-500 uppercase ${sortableClass} ${widthClasses} ${otherClasses}`}
+      className={`${compact ? 'px-2 text-sm tracking-normal' : 'px-6 text-base tracking-wider'} py-3 text-center align-middle font-medium text-gray-500 uppercase ${sortableClass} ${widthClasses} ${otherClasses}`}
       onClick={() => col.sortable && col.field && onSort?.(col.field)}
     >
       <div className="flex items-center justify-center gap-2">
@@ -156,7 +167,7 @@ function TableHeaderCell<T>({ col, sortField, sortDirection, onSort }: TableHead
   );
 }
 
-function TableDataCell<T>({ col, item }: { col: Column<T>; item: T }) {
+function TableDataCell<T>({ col, item, compact }: { col: Column<T>; item: T; compact?: boolean }) {
   let content: React.ReactNode;
   if (col.render) {
     content = col.render(item);
@@ -172,7 +183,7 @@ function TableDataCell<T>({ col, item }: { col: Column<T>; item: T }) {
 
   return (
     <td
-      className={`px-6 py-4 text-center align-middle text-base text-gray-900 ${whitespaceClass} ${widthClasses} ${otherClasses}`}
+      className={`${compact ? 'px-2' : 'px-6'} py-4 text-center align-middle text-base text-gray-900 ${whitespaceClass} ${widthClasses} ${otherClasses}`}
     >
       {content}
     </td>
@@ -186,6 +197,7 @@ interface TableBodyRowsProps<T extends Record<string, any>> {
   onRowClick?: (item: T) => void;
   getRowId: (item: T) => string | number;
   showActionColumn: boolean;
+  compact?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -195,6 +207,7 @@ function TableBodyRows<T extends Record<string, any>>({
   onRowClick,
   getRowId,
   showActionColumn,
+  compact,
 }: TableBodyRowsProps<T>) {
   return (
     <>
@@ -205,10 +218,10 @@ function TableBodyRows<T extends Record<string, any>>({
           onClick={() => onRowClick?.(item)}
         >
           {columns.map((col, idx) => (
-            <TableDataCell key={idx} col={col} item={item} />
+            <TableDataCell key={idx} col={col} item={item} compact={compact} />
           ))}
           {showActionColumn && (
-            <td className={STICKY_ACTION_TD}>
+            <td className={compact ? COMPACT_ACTION_TD : STICKY_ACTION_TD}>
               <div className="flex justify-end">
                 <button type="button" className="text-yellow-400 hover:text-yellow-500">
                   <Image
@@ -238,6 +251,7 @@ interface TableContentProps<T extends Record<string, any>> {
   onRowClick?: (item: T) => void;
   getRowId: (item: T) => string | number;
   showActionColumn: boolean;
+  compact?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -250,6 +264,7 @@ function TableContent<T extends Record<string, any>>({
   onRowClick,
   getRowId,
   showActionColumn,
+  compact,
 }: TableContentProps<T>) {
   return (
     <table className="min-w-full divide-y divide-gray-200">
@@ -262,9 +277,10 @@ function TableContent<T extends Record<string, any>>({
               sortField={sortField}
               sortDirection={sortDirection}
               onSort={onSort}
+              compact={compact}
             />
           ))}
-          {showActionColumn && <th className={STICKY_ACTION_TH}></th>}
+          {showActionColumn && <th className={compact ? COMPACT_ACTION_TH : STICKY_ACTION_TH}></th>}
         </tr>
       </thead>
       <tbody className="divide-y divide-gray-200 bg-white">
@@ -274,6 +290,7 @@ function TableContent<T extends Record<string, any>>({
           onRowClick={onRowClick}
           getRowId={getRowId}
           showActionColumn={showActionColumn}
+          compact={compact}
         />
       </tbody>
     </table>
@@ -296,6 +313,7 @@ export default function DashboardTable<T extends Record<string, any>>({
   getRowId = (item: T) => item.id || JSON.stringify(item),
   showActionColumn = true,
   scrollRegionLabel,
+  compact,
 }: DashboardTableProps<T>) {
   if (loading) {
     return (
@@ -319,6 +337,7 @@ export default function DashboardTable<T extends Record<string, any>>({
           onRowClick={onRowClick}
           getRowId={getRowId}
           showActionColumn={showActionColumn}
+          compact={compact}
         />
       </div>
     </div>

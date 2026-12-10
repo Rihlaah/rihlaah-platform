@@ -164,4 +164,67 @@ describe('POST /api/documents/view', () => {
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  describe('Hajj registration documents (card #683)', () => {
+    it('forwards the document kind of a registration on the platform channel', async () => {
+      const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+
+      await POST(
+        viewRequest({
+          source: 'hajj_registrations',
+          documentId: 'registration-1',
+          documentKind: 'passport',
+          password: 'pw',
+        }),
+      );
+
+      expect(forwardedCall(fetchMock).body).toEqual({
+        source: 'hajj_registrations',
+        document_id: 'registration-1',
+        document_kind: 'passport',
+        password: 'pw',
+      });
+    });
+
+    it('opens a pasfoto without a password', async () => {
+      const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+
+      const response = await POST(
+        viewRequest({
+          source: 'hajj_registrations',
+          documentId: 'registration-1',
+          documentKind: 'photo',
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(forwardedCall(fetchMock).body).toEqual({
+        source: 'hajj_registrations',
+        document_id: 'registration-1',
+        document_kind: 'photo',
+      });
+    });
+
+    it('rejects a registration without a kind, or an unknown kind', async () => {
+      const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+
+      for (const documentKind of [undefined, 'visa']) {
+        const response = await POST(
+          viewRequest({ source: 'hajj_registrations', documentId: 'r', documentKind }),
+        );
+        expect(response.status).toBe(400);
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a document kind on the existing sources', async () => {
+      const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+
+      const response = await POST(
+        viewRequest({ source: 'pilgrim_documents', documentId: 'd', documentKind: 'photo' }),
+      );
+
+      expect(response.status).toBe(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
 });

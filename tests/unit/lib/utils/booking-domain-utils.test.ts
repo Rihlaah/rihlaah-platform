@@ -9,6 +9,7 @@ import {
   bookingReturnBaseFor,
   bookingServerActionOrigins,
   buildBookingUrl,
+  customBookingDomainHostFor,
   customBookingDomainOrg,
   hajjPublicBasePath,
   isBookingHost,
@@ -399,6 +400,22 @@ describe('custom booking domains', () => {
 
   beforeEach(() => withCustomDomains(CUSTOM_DOMAINS));
   afterEach(() => withCustomDomains(original));
+
+  describe('customBookingDomainHostFor', () => {
+    it('returns the lower-cased host registered for the organization slug', () => {
+      expect(customBookingDomainHostFor('celebrityhajj')).toBe('product.celebrityhajj.nl');
+    });
+
+    it('returns null for an organization without a custom domain', () => {
+      expect(customBookingDomainHostFor('someone-else')).toBeNull();
+    });
+
+    it('picks up a change to the environment variable', () => {
+      withCustomDomains('later.example.com=later-org');
+      expect(customBookingDomainHostFor('later-org')).toBe('later.example.com');
+      expect(customBookingDomainHostFor('celebrityhajj')).toBeNull();
+    });
+  });
 
   describe('customBookingDomainOrg', () => {
     it('resolves the organization that owns the domain', () => {

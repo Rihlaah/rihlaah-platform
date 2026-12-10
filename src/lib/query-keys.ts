@@ -180,6 +180,20 @@ export const queryKeys = {
     byPilgrim: (pilgrimId: string) => ['pilgrimVisas', pilgrimId] as const,
   },
 
+  hajjDashboard: {
+    root: ['hajjDashboard'] as const,
+    list: (organizationId: string, filters?: Filters) =>
+      ['hajjDashboard', organizationId, 'list', filters ?? {}] as const,
+    detail: (organizationId: string, registrationId: string) =>
+      ['hajjDashboard', organizationId, 'detail', registrationId] as const,
+
+    // Card #683, season management of the organisation.
+    seasonList: (organizationId: string) =>
+      ['hajjDashboard', organizationId, 'seasons', 'list'] as const,
+    seasonDetail: (organizationId: string, seasonId: string) =>
+      ['hajjDashboard', organizationId, 'seasons', 'detail', seasonId] as const,
+  },
+
   weather: {
     root: ['weather'] as const,
     byLocation: (location: string) => ['weather', location] as const,

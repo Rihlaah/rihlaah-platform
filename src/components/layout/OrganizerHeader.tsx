@@ -26,6 +26,7 @@ import { supabase } from '@/lib/supabase/client';
 import AdminGrantBadge from '@/components/admin-org-session/AdminGrantBadge';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
+import { useHajjModuleEnabled } from '@/hooks/useHajjModuleEnabled';
 
 import Logo from './Logo';
 
@@ -873,11 +874,21 @@ function BeheerDropdown({
   );
 }
 
+function HajjNavigationLink({ currentPage }: { currentPage: string }) {
+  return (
+    <Link href="/dashboard/organisator/hadj" className={resolveNavLinkClass('hadj', currentPage)}>
+      Hadj
+    </Link>
+  );
+}
+
 interface OrganizerNavigationProps {
   currentPage: string;
   activeDropdown: string | null;
   onToggleDropdown: (name: string) => void;
   onCloseDropdown: () => void;
+  /** Card #683: only an organisation with the Hajj module on gets the Hadj entry. */
+  showHajj: boolean;
 }
 
 function OrganizerNavigation({
@@ -885,6 +896,7 @@ function OrganizerNavigation({
   activeDropdown,
   onToggleDropdown,
   onCloseDropdown,
+  showHajj,
 }: OrganizerNavigationProps) {
   return (
     <nav className="hidden items-center gap-1 md:flex">
@@ -911,6 +923,7 @@ function OrganizerNavigation({
         onClose={onCloseDropdown}
         navLinkClass={resolveNavLinkClass('beheer', currentPage)}
       />
+      {showHajj && <HajjNavigationLink currentPage={currentPage} />}
       <Link
         href="/dashboard/organisator/mijn-organisatie"
         className={resolveNavLinkClass('mijn-organization', currentPage)}
@@ -1198,6 +1211,7 @@ function HeaderNavigation({
   navigationVariant,
   toggleDropdown,
 }: Omit<HeaderLogoAndNavProps, 'onNavigateToDashboard'>) {
+  const hajjEnabled = useHajjModuleEnabled(navigationVariant === 'organizer');
   if (navigationVariant === 'pending') {
     return <nav className="hidden items-center gap-1 md:flex" />;
   }
@@ -1210,6 +1224,7 @@ function HeaderNavigation({
       activeDropdown={activeDropdown}
       onToggleDropdown={toggleDropdown}
       onCloseDropdown={() => toggleDropdown(activeDropdown ?? '')}
+      showHajj={hajjEnabled}
     />
   );
 }

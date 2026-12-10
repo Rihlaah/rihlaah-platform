@@ -213,3 +213,28 @@ describe('SecureDocumentDownloadButton', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('SecureDocumentDownloadButton for a Hajj registration (card #683)', () => {
+  it('asks for the document kind of the registration', async () => {
+    viewDocumentMock.mockResolvedValue(PDF_DOCUMENT);
+    render(
+      <SecureDocumentDownloadButton
+        source="hajj_registrations"
+        documentId="registration-1"
+        documentKind="photo"
+        title="Pasfoto downloaden"
+      >
+        icon
+      </SecureDocumentDownloadButton>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pasfoto downloaden' }));
+
+    expect(viewDocumentMock).toHaveBeenCalledWith({
+      source: 'hajj_registrations',
+      documentId: 'registration-1',
+      documentKind: 'photo',
+      password: undefined,
+    });
+  });
+});
