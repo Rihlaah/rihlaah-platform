@@ -2,6 +2,8 @@ import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-e
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 
+import type { HajjDocumentKind } from '@/lib/repositories/secure-document-repository';
+
 // Card #683: browser side of the organiser Hajj dashboard. It calls the organiser API with the
 // session token and the current organisation, the way the other organiser pages do.
 
@@ -28,4 +30,35 @@ export async function fetchHajjDashboard<T>(path: string): Promise<T> {
     throw new HajjDashboardHttpError(response.status);
   }
   return (await response.json()) as T;
+}
+
+export type HajjDocumentUploadResult =
+  { ok: true } | { ok: false; status: number; message: string | null };
+
+async function readRefusalMessage(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    return typeof body.error === 'string' ? body.error : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Document toevoegen": sends one prepared file; a refusal comes back with its Dutch message. */
+export async function uploadHajjRegistrationDocument(
+  registrationId: string,
+  kind: HajjDocumentKind,
+  file: File,
+): Promise<HajjDocumentUploadResult> {
+  const body = new FormData();
+  body.append('kind', kind);
+  body.append('file', file, file.name);
+  const response = await fetch(
+    `/api/organizer/hajj/registrations/${encodeURIComponent(registrationId)}/documents`,
+    { method: 'POST', headers: await buildHeaders(), body, cache: 'no-store' },
+  );
+  if (response.ok) {
+    return { ok: true };
+  }
+  return { ok: false, status: response.status, message: await readRefusalMessage(response) };
 }
