@@ -10,6 +10,7 @@ import HajjSeasonRulesFields from './HajjSeasonRulesFields';
 import HajjSeasonWindowFields from './HajjSeasonWindowFields';
 
 import type { HajjFieldErrors } from './HajjFormField';
+import type { SeasonFieldGroupProps } from './HajjSeasonBasicFields';
 import type { HajjSeasonFormValues } from '@/lib/services/hajj-seasons/hajj-season-types';
 
 // Card #683: the one season form, for create and edit. The same schema as the API checks it first,
@@ -30,6 +31,25 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="mb-4 text-lg font-semibold text-gray-900">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function SeasonSections(group: SeasonFieldGroupProps) {
+  return (
+    <>
+      <Section title="Seizoen">
+        <HajjSeasonBasicFields {...group} />
+      </Section>
+      <Section title="Aanmelding">
+        <HajjSeasonWindowFields {...group} />
+      </Section>
+      <Section title="Contact en partners">
+        <HajjSeasonContactFields {...group} />
+      </Section>
+      <Section title="Documenten en groepsgrootte">
+        <HajjSeasonRulesFields {...group} />
+      </Section>
+    </>
   );
 }
 
@@ -71,18 +91,7 @@ export default function HajjSeasonForm({
           {formError}
         </p>
       )}
-      <Section title="Seizoen">
-        <HajjSeasonBasicFields {...group} />
-      </Section>
-      <Section title="Aanmelding">
-        <HajjSeasonWindowFields {...group} />
-      </Section>
-      <Section title="Contact en partners">
-        <HajjSeasonContactFields {...group} />
-      </Section>
-      <Section title="Documenten en groepsgrootte">
-        <HajjSeasonRulesFields {...group} />
-      </Section>
+      <SeasonSections {...group} />
       <button
         type="submit"
         disabled={isSaving}

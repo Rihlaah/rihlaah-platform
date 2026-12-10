@@ -87,15 +87,14 @@ export async function insertSeasonRow(
 /** Null when no row was changed: the season is not visible or RLS refused the write. */
 export async function updateSeasonRow(
   client: SupabaseClient,
-  organizationId: string,
-  seasonId: string,
+  target: { organizationId: string; seasonId: string },
   patch: HajjSeasonPatch,
 ): Promise<HajjSeasonRow | null> {
   const { data, error } = await client
     .from('hajj_seasons')
     .update(patch)
-    .eq('organization_id', organizationId)
-    .eq('id', seasonId)
+    .eq('organization_id', target.organizationId)
+    .eq('id', target.seasonId)
     .select(SEASON_COLUMNS)
     .maybeSingle();
   if (error) {

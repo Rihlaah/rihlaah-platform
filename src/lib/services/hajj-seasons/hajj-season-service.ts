@@ -100,7 +100,11 @@ async function writeSeason(
 ): Promise<HajjSeasonRow> {
   let row: HajjSeasonRow | null;
   try {
-    row = await updateSeasonRow(opened.client, opened.organizationId, seasonId, patch);
+    row = await updateSeasonRow(
+      opened.client,
+      { organizationId: opened.organizationId, seasonId },
+      patch,
+    );
   } catch (error: unknown) {
     throw writeFailure(error);
   }

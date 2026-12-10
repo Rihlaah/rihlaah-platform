@@ -201,8 +201,9 @@ describe('updateHajjSeason', () => {
 
     const detail = await updateHajjSeason({ ...CALLER, seasonId: SEASON_ID, input: FORM });
 
-    const [client, organizationId, seasonId, patch] = mocks.updateSeasonRow.mock.calls[0];
-    expect([client, organizationId, seasonId]).toEqual([USER_CLIENT, ORG_ID, SEASON_ID]);
+    const [client, target, patch] = mocks.updateSeasonRow.mock.calls[0];
+    expect(client).toBe(USER_CLIENT);
+    expect(target).toEqual({ organizationId: ORG_ID, seasonId: SEASON_ID });
     expect(patch).not.toHaveProperty('slug');
     expect(patch).not.toHaveProperty('status');
     expect(detail.values.label).toBe('Hadj Premium 2027');
@@ -246,12 +247,12 @@ describe('publishing', () => {
     mocks.findSeasonRow.mockResolvedValueOnce(row({ status: 'draft' }));
     mocks.updateSeasonRow.mockResolvedValueOnce(row({ status: 'published' }));
     expect((await publishHajjSeason({ ...CALLER, seasonId: SEASON_ID })).status).toBe('published');
-    expect(mocks.updateSeasonRow.mock.calls[0][3]).toEqual({ status: 'published' });
+    expect(mocks.updateSeasonRow.mock.calls[0][2]).toEqual({ status: 'published' });
 
     mocks.findSeasonRow.mockResolvedValueOnce(row({ status: 'published' }));
     mocks.updateSeasonRow.mockResolvedValueOnce(row({ status: 'draft' }));
     expect((await unpublishHajjSeason({ ...CALLER, seasonId: SEASON_ID })).status).toBe('draft');
-    expect(mocks.updateSeasonRow.mock.calls[1][3]).toEqual({ status: 'draft' });
+    expect(mocks.updateSeasonRow.mock.calls[1][2]).toEqual({ status: 'draft' });
   });
 
   it('writes nothing when the season already has the status', async () => {
