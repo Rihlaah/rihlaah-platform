@@ -46,6 +46,7 @@ const DETAIL: HajjRegistrationDetail = {
     passportNumber: 'NX1234567',
     hasPhoto: true,
     hasPassportCopy: true,
+    documents: { photo: 'present', passport: 'present' },
   },
 };
 
@@ -118,13 +119,21 @@ describe('HajjRegistrationDetailPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('says a missing file was not supplied and offers no buttons for it', () => {
-    loaded({ ...DETAIL, mainBooker: { ...DETAIL.mainBooker!, hasPhoto: false } });
+  it('says a missing file was not supplied and offers to add it instead of opening it', () => {
+    loaded({
+      ...DETAIL,
+      mainBooker: {
+        ...DETAIL.mainBooker!,
+        hasPhoto: false,
+        documents: { photo: 'addable', passport: 'present' },
+      },
+    });
 
     render(<HajjRegistrationDetailPage registrationId="reg-1" />);
 
     expect(screen.getByText('Niet aangeleverd')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bekijken pasfoto' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Document toevoegen pasfoto' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bekijken paspoortkopie' })).toBeInTheDocument();
   });
 
@@ -135,6 +144,7 @@ describe('HajjRegistrationDetailPage', () => {
 
     expect(screen.getByText('c@example.com')).toBeInTheDocument();
     expect(screen.getAllByText('Niet aangeleverd')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /Document toevoegen/ })).not.toBeInTheDocument();
   });
 
   it('renders the normal not-found for a registration the caller may not see', () => {
