@@ -10,6 +10,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistrations } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import HajjExportButton from './HajjExportButton';
 import HajjListPagination from './HajjListPagination';
 import HajjRegistrationsEmptyState, { type HajjEmptyKind } from './HajjRegistrationsEmptyState';
 import HajjRegistrationsTable from './HajjRegistrationsTable';
@@ -103,7 +104,14 @@ export default function HajjRegistrationsPage() {
               router.push(buildHajjListHref({ season: slug, search: state.search }))
             }
           />
-          <HajjSearchField value={state.search} onSearch={searchTo} />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <HajjSearchField value={state.search} onSearch={searchTo} />
+            <HajjExportButton
+              seasonSlug={data.season.slug}
+              search={state.search}
+              total={data.total}
+            />
+          </div>
         </div>
       )}
       {emptyKind ? (
