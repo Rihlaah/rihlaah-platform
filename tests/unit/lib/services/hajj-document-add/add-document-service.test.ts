@@ -59,8 +59,13 @@ const USER_ID = 'auth-user-1';
 const STORED_PATH = `drafts/hajj/${DRAFT_ID}/0/pasfoto_1765000000000.png`;
 const PASSPORT_PATH = `drafts/hajj/${DRAFT_ID}/0/passport_1765000000000.jpg`;
 
+// A copy on a plain ArrayBuffer, as File accepts.
+function bytes(source: Uint8Array): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(source);
+}
+
 function pngFile() {
-  return new File([fakePng(480, 640, 2000)], 'mijn-foto.png', { type: 'image/png' });
+  return new File([bytes(fakePng(480, 640, 2000))], 'mijn-foto.png', { type: 'image/png' });
 }
 
 function form(entries: Record<string, string | File>): FormData {
@@ -127,7 +132,7 @@ describe('addHajjRegistrationDocument: success', () => {
 
   it('stores a passport copy in passport_path', async () => {
     mocks.uploadHajjDraftDocument.mockResolvedValue({ ok: true, path: PASSPORT_PATH });
-    const file = new File([fakeJpeg(900, 1200, 5000)], 'scan.jpg', { type: 'image/jpeg' });
+    const file = new File([bytes(fakeJpeg(900, 1200, 5000))], 'scan.jpg', { type: 'image/jpeg' });
 
     const outcome = await addHajjRegistrationDocument(request(form({ kind: 'passport', file })));
 
@@ -227,11 +232,14 @@ describe('addHajjRegistrationDocument: order of checks', () => {
   });
 
   it.each([
-    ['a PDF', new File([fakePdf()], 'a.png', { type: 'image/png' })],
-    ['a JPEG named .png', new File([fakeJpeg(480, 640)], 'a.png', { type: 'image/png' })],
-    ['a PNG of the wrong size', new File([fakePng(600, 800)], 'a.png', { type: 'image/png' })],
+    ['a PDF', new File([bytes(fakePdf())], 'a.png', { type: 'image/png' })],
+    ['a JPEG named .png', new File([bytes(fakeJpeg(480, 640))], 'a.png', { type: 'image/png' })],
+    [
+      'a PNG of the wrong size',
+      new File([bytes(fakePng(600, 800))], 'a.png', { type: 'image/png' }),
+    ],
     ['an empty file', new File([], 'a.png', { type: 'image/png' })],
-    ['a file over 1 MB', new File([fakePng(480, 640, 1024 * 1024 + 1)], 'a.png')],
+    ['a file over 1 MB', new File([bytes(fakePng(480, 640, 1024 * 1024 + 1))], 'a.png')],
   ])('refuses %s by its content before a draft is made', async (_label, file) => {
     const outcome = await addHajjRegistrationDocument(request(form({ kind: 'photo', file })));
 
