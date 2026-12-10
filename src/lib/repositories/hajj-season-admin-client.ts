@@ -1,3 +1,7 @@
+import {
+  HajjSeasonApiError,
+  type HajjSeasonFieldErrors,
+} from '@/lib/repositories/hajj-season-api-error';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 
@@ -6,25 +10,6 @@ import { supabase } from '@/lib/supabase/client';
 // message and the messages per field, so the form can show them next to the inputs.
 
 const HTTP_UNAUTHORIZED = 401;
-const GENERIC_MESSAGE = 'Er is iets misgegaan. Probeer het later opnieuw.';
-
-export type HajjSeasonFieldErrors = Record<string, string[]>;
-
-export class HajjSeasonApiError extends Error {
-  readonly status: number;
-  readonly fields: HajjSeasonFieldErrors;
-
-  constructor(
-    status: number,
-    message: string = GENERIC_MESSAGE,
-    fields: HajjSeasonFieldErrors = {},
-  ) {
-    super(message);
-    this.name = 'HajjSeasonApiError';
-    this.status = status;
-    this.fields = fields;
-  }
-}
 
 async function buildHeaders(): Promise<Record<string, string>> {
   const {
