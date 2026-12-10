@@ -151,3 +151,28 @@ describe('SecureDocumentViewButton', () => {
     expect(await screen.findByText('Document niet gevonden.')).toBeInTheDocument();
   });
 });
+
+describe('SecureDocumentViewButton for a Hajj registration (card #683)', () => {
+  it('asks for the document kind of the registration', async () => {
+    viewDocumentMock.mockResolvedValue(DOCUMENT);
+    render(
+      <SecureDocumentViewButton
+        source="hajj_registrations"
+        documentId="registration-1"
+        documentKind="passport"
+        title="Bekijken"
+      >
+        icon
+      </SecureDocumentViewButton>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
+
+    expect(viewDocumentMock).toHaveBeenCalledWith({
+      source: 'hajj_registrations',
+      documentId: 'registration-1',
+      documentKind: 'passport',
+      password: undefined,
+    });
+  });
+});
