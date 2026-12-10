@@ -22,6 +22,9 @@ const { exportHajjRegistrations, HajjExportTooLargeError, HAJJ_EXPORT_MAX_ROWS }
   await import('@/lib/services/hajj-export/hajj-export-service');
 
 const PAGE_SIZE = 200;
+const SMALL_SEASON = 3;
+const LAST_PAGE_ROWS = 5;
+const EXTRA_ROWS = 10;
 const CLIENT = { name: 'user-client' };
 const CALLER = { authHeader: 'Bearer token', organizationId: 'org-1', seasonSlug: 'hadj-mei-2027' };
 const NOW = new Date('2026-12-10T22:30:00Z');
@@ -62,7 +65,7 @@ beforeEach(() => {
 
 describe('exportHajjRegistrations', () => {
   it('reads one page for a small season and names the file after season and Amsterdam date', async () => {
-    mocks.listHajjRegistrationRows.mockResolvedValueOnce(rows(3, 3));
+    mocks.listHajjRegistrationRows.mockResolvedValueOnce(rows(SMALL_SEASON, SMALL_SEASON));
 
     const result = await exportHajjRegistrations({ ...CALLER, search: '', now: NOW });
 
@@ -73,7 +76,7 @@ describe('exportHajjRegistrations', () => {
       limit: PAGE_SIZE,
       offset: 0,
     });
-    expect(dataLines(result.csv)).toBe(3);
+    expect(dataLines(result.csv)).toBe(SMALL_SEASON);
     expect(result.filename).toBe('hadj-aanmeldingen-hadj-mei-2027-2026-12-10.csv');
   });
 
@@ -98,11 +101,11 @@ describe('exportHajjRegistrations', () => {
   });
 
   it('pages until total_count rows are read', async () => {
-    const total = PAGE_SIZE * 2 + 5;
+    const total = PAGE_SIZE * 2 + LAST_PAGE_ROWS;
     mocks.listHajjRegistrationRows
       .mockResolvedValueOnce(rows(PAGE_SIZE, total))
       .mockResolvedValueOnce(rows(PAGE_SIZE, total))
-      .mockResolvedValueOnce(rows(5, total));
+      .mockResolvedValueOnce(rows(LAST_PAGE_ROWS, total));
 
     const result = await exportHajjRegistrations({ ...CALLER, search: '', now: NOW });
 
@@ -113,7 +116,7 @@ describe('exportHajjRegistrations', () => {
 
   it('stops when a page comes back empty, so a shrinking season cannot loop forever', async () => {
     mocks.listHajjRegistrationRows
-      .mockResolvedValueOnce(rows(PAGE_SIZE, PAGE_SIZE + 10))
+      .mockResolvedValueOnce(rows(PAGE_SIZE, PAGE_SIZE + EXTRA_ROWS))
       .mockResolvedValueOnce([]);
 
     const result = await exportHajjRegistrations({ ...CALLER, search: '', now: NOW });

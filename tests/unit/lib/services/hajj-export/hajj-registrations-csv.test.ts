@@ -7,6 +7,7 @@ import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboar
 // Card #683: the CSV export of the Hajj registrations. Dutch Excel: UTF-8 with BOM, `;`, CRLF, every
 // field quoted; a value that Excel would read as a formula is neutralised.
 
+const HEADER_PLUS_TWO_ROWS_PLUS_TRAILING = 4;
 const BOM = '﻿';
 const HEADER_LINE =
   '"Aanmeldnummer";"Voornaam";"Achternaam";"Geslacht";"E-mail";"Telefoon";"Paspoortnummer";' +
@@ -54,7 +55,7 @@ describe('buildHajjRegistrationsCsv', () => {
     ]);
 
     expect(csv.endsWith('\r\n')).toBe(true);
-    expect(lines(csv)).toHaveLength(4);
+    expect(lines(csv)).toHaveLength(HEADER_PLUS_TWO_ROWS_PLUS_TRAILING);
     expect(lines(csv)[1]).toBe(
       '"HAJ-2027-05-0001";"Aisha";"Jansen";"Vrouw";"aisha@example.com";"0612345678";"NX1234567";' +
         '"2";"ja";"nee";"01-12-2026 11:30"',

@@ -22,6 +22,7 @@ const { GET } = await import('@/app/api/organizer/hajj/registrations/export/rout
 const { HajjExportTooLargeError } = await import('@/lib/services/hajj-export/hajj-export-service');
 
 const HTTP_UNPROCESSABLE = 422;
+const TOO_MANY = 6000;
 const BOM_BYTES = [0xef, 0xbb, 0xbf];
 
 function request(path: string): NextRequest {
@@ -91,7 +92,7 @@ describe('GET /api/organizer/hajj/registrations/export', () => {
   });
 
   it('answers a Dutch error instead of a partial file above the ceiling', async () => {
-    mocks.exportHajjRegistrations.mockRejectedValue(new HajjExportTooLargeError('too many'));
+    mocks.exportHajjRegistrations.mockRejectedValue(new HajjExportTooLargeError(TOO_MANY));
 
     const response = await GET(request('/api/organizer/hajj/registrations/export'));
 
