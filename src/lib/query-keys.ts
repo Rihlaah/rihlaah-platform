@@ -180,6 +180,15 @@ export const queryKeys = {
     byPilgrim: (pilgrimId: string) => ['pilgrimVisas', pilgrimId] as const,
   },
 
+  hajjDashboard: {
+    root: ['hajjDashboard'] as const,
+    module: (organizationId: string) => ['hajjDashboard', organizationId, 'module'] as const,
+    list: (organizationId: string, filters?: Filters) =>
+      ['hajjDashboard', organizationId, 'list', filters ?? {}] as const,
+    detail: (organizationId: string, registrationId: string) =>
+      ['hajjDashboard', organizationId, 'detail', registrationId] as const,
+  },
+
   weather: {
     root: ['weather'] as const,
     byLocation: (location: string) => ['weather', location] as const,
