@@ -182,7 +182,6 @@ export const queryKeys = {
 
   hajjDashboard: {
     root: ['hajjDashboard'] as const,
-    module: (organizationId: string) => ['hajjDashboard', organizationId, 'module'] as const,
     list: (organizationId: string, filters?: Filters) =>
       ['hajjDashboard', organizationId, 'list', filters ?? {}] as const,
     detail: (organizationId: string, registrationId: string) =>

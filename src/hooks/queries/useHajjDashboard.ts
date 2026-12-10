@@ -59,16 +59,3 @@ export function useHajjRegistration(registrationId: string) {
     retry: false,
   });
 }
-
-/** Whether the current organisation has the Hajj module on; false until it is known. */
-export function useHajjModuleEnabled(enabled: boolean): boolean {
-  const organizationId = getCurrentOrganizationId() ?? '';
-  const { data } = useQuery({
-    queryKey: queryKeys.hajjDashboard.module(organizationId),
-    queryFn: () => fetchHajjDashboard<{ enabled: boolean }>(`${HAJJ_API}/module`),
-    staleTime: staleTimes.session,
-    enabled,
-    retry: false,
-  });
-  return data?.enabled === true;
-}
