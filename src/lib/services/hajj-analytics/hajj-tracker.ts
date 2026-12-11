@@ -54,7 +54,11 @@ export function flushHajjEvents(options: { useBeacon: boolean } = { useBeacon: f
   }
   const events = queue.slice(0, HAJJ_MAX_EVENTS_PER_BATCH);
   queue = queue.slice(HAJJ_MAX_EVENTS_PER_BATCH);
-  void sendHajjEvents(config, events, options);
+  try {
+    void sendHajjEvents(config, events, options);
+  } catch {
+    // Never throws.
+  }
   if (queue.length > 0) {
     flushHajjEvents(options);
   }
