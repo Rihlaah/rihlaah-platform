@@ -86,12 +86,6 @@ export interface HajjStepProgressView {
   whereAmIVisitors: number;
 }
 
-export interface HajjClickRow {
-  label: string;
-  visitors: number;
-  clicks: number;
-}
-
 export interface HajjFormProblemRow {
   label: string;
   visitors: number;
@@ -125,9 +119,7 @@ export interface HajjAnalyticsView {
   kpis: HajjKpiView;
   funnel: HajjFunnelView;
   stepProgress: HajjStepProgressView;
-  clicks: HajjClickRow[];
   formProblems: HajjFormProblemsView;
   daily: HajjDailyPoint[];
-  sources: HajjShareRow[];
   devices: HajjShareRow[];
 }

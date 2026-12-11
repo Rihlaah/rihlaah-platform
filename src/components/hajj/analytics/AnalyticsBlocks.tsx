@@ -1,9 +1,8 @@
-import AnalyticsClicksTable from './AnalyticsClicksTable';
 import AnalyticsDailyChart from './AnalyticsDailyChart';
+import AnalyticsDevices from './AnalyticsDevices';
 import AnalyticsFormProblems from './AnalyticsFormProblems';
 import AnalyticsFunnel from './AnalyticsFunnel';
 import AnalyticsKpiTiles from './AnalyticsKpiTiles';
-import AnalyticsShareBars from './AnalyticsShareBars';
 import { AnalyticsEmpty } from './AnalyticsStates';
 import AnalyticsStepProgress from './AnalyticsStepProgress';
 
@@ -24,21 +23,11 @@ export default function AnalyticsBlocks({ view }: { view: HajjAnalyticsView }) {
       <AnalyticsKpiTiles kpis={view.kpis} />
       <AnalyticsFunnel funnel={view.funnel} />
       <AnalyticsStepProgress progress={view.stepProgress} />
-      <AnalyticsClicksTable rows={view.clicks} />
       <AnalyticsDailyChart points={view.daily} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <AnalyticsShareBars
-          title="Herkomst"
-          explanation="Waar bezoekers vandaan kwamen. Elke bezoeker telt één keer, bij de eerste keer dat hij de pagina opende."
-          rows={view.sources}
-        />
-        <AnalyticsShareBars
-          title="Apparaten"
-          explanation="Op welk apparaat bezoekers de pagina openden. Elke bezoeker telt één keer."
-          rows={view.devices}
-        />
+        <AnalyticsDevices rows={view.devices} />
+        {view.formProblems.errorCount > 0 && <AnalyticsFormProblems problems={view.formProblems} />}
       </div>
-      {view.formProblems.errorCount > 0 && <AnalyticsFormProblems problems={view.formProblems} />}
     </div>
   );
 }

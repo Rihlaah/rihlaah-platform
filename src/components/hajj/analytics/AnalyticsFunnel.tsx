@@ -1,34 +1,55 @@
-import { TrendingDown } from 'lucide-react';
+import { Camera, Eye, FileText, IdCard, ListChecks, MousePointerClick, Send } from 'lucide-react';
 
 import { formatPercent, visitorsText } from '@/lib/utils/hajj-analytics-format';
+import FunnelStepBar from '@/components/analytics/FunnelStepBar';
+import FunnelStepDropOff from '@/components/analytics/FunnelStepDropOff';
 
-import AnalyticsBar from './AnalyticsBar';
 import AnalyticsBlock from './AnalyticsBlock';
 
 import type {
   HajjFunnelRow,
   HajjFunnelView,
 } from '@/lib/services/hajj-analytics-dashboard/analytics-types';
+import type { ReactNode } from 'react';
 
-function DropLine({ dropPercent }: { dropPercent: number }) {
-  return (
-    <p className="flex items-center gap-1.5 py-2 pl-1 text-sm font-medium text-red-700">
-      <TrendingDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>−{formatPercent(dropPercent)} haakt hier af</span>
-    </p>
-  );
+const ICON_CLASS = 'h-5 w-5';
+
+const STEP_ICONS: Record<string, ReactNode> = {
+  page: <Eye className={ICON_CLASS} aria-hidden="true" />,
+  'first-step': <ListChecks className={ICON_CLASS} aria-hidden="true" />,
+  form: <FileText className={ICON_CLASS} aria-hidden="true" />,
+  photo: <Camera className={ICON_CLASS} aria-hidden="true" />,
+  passport: <IdCard className={ICON_CLASS} aria-hidden="true" />,
+  sent: <Send className={ICON_CLASS} aria-hidden="true" />,
+};
+
+function stepIcon(key: string): ReactNode {
+  return STEP_ICONS[key] ?? <MousePointerClick className={ICON_CLASS} aria-hidden="true" />;
 }
 
-function FunnelListItem({ row }: { row: HajjFunnelRow }) {
-  const dropPercent = row.dropPercentFromPrevious ?? 0;
+function FunnelListItem({
+  row,
+  nextRow,
+}: {
+  row: HajjFunnelRow;
+  nextRow: HajjFunnelRow | undefined;
+}) {
+  const nextDropPercent = nextRow?.dropPercentFromPrevious ?? 0;
   return (
-    <li>
-      {dropPercent > 0 && <DropLine dropPercent={dropPercent} />}
-      <AnalyticsBar
+    <li className="relative flex w-full flex-col items-stretch">
+      <FunnelStepBar
         label={row.label}
-        valueText={`${visitorsText(row.visitors)} · ${formatPercent(row.percentOfVisitors)}`}
-        percent={row.percentOfVisitors}
+        countText={visitorsText(row.visitors)}
+        percentage={row.percentOfVisitors}
+        percentageText={formatPercent(row.percentOfVisitors)}
+        icon={stepIcon(row.key)}
       />
+      {nextRow && (
+        <FunnelStepDropOff
+          dropPercent={nextDropPercent}
+          dropText={`-${formatPercent(nextDropPercent)}`}
+        />
+      )}
     </li>
   );
 }
@@ -41,16 +62,17 @@ function BiggestDrop({ drop }: { drop: NonNullable<HajjFunnelView['biggestDrop']
   );
 }
 
-// Card #687: "Aanmeldfunnel": how many visitors reached each point of the sign-up.
+// Card #687: "Aanmeldfunnel": how many visitors reached each point of the sign-up, drawn like
+// the booking funnel of the bookings analytics page.
 export default function AnalyticsFunnel({ funnel }: { funnel: HajjFunnelView }) {
   return (
     <AnalyticsBlock
       title="Aanmeldfunnel"
       explanation="Elke balk laat zien hoeveel bezoekers dit punt bereikten. Een bezoeker telt één keer, ook als hij later terugkomt. ‘Stappenplan bekeken’ telt bezoekers die tot het stappenplan zijn gescrold."
     >
-      <ol className="space-y-1">
-        {funnel.rows.map((row) => (
-          <FunnelListItem key={row.key} row={row} />
+      <ol className="w-full max-w-full">
+        {funnel.rows.map((row, index) => (
+          <FunnelListItem key={row.key} row={row} nextRow={funnel.rows[index + 1]} />
         ))}
       </ol>
       {funnel.biggestDrop && <BiggestDrop drop={funnel.biggestDrop} />}

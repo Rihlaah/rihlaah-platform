@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { buildAnalyticsView } from '@/lib/services/hajj-analytics-dashboard/build-analytics-view';
@@ -44,9 +43,7 @@ describe('AnalyticsBlocks with data', () => {
     for (const title of [
       'Aanmeldfunnel',
       'Voortgang stappenplan',
-      'Waar klikken bezoekers op',
       'Bezoekers en aanmeldingen per dag',
-      'Herkomst',
       'Apparaten',
       'Problemen in het formulier',
     ]) {
@@ -58,10 +55,15 @@ describe('AnalyticsBlocks with data', () => {
     renderBlocks();
 
     const funnel = block('Aanmeldfunnel');
-    expect(funnel.getByText('Pagina bekeken')).toBeInTheDocument();
-    expect(funnel.getByText('300 bezoekers · 100%')).toBeInTheDocument();
-    expect(funnel.getByText('120 bezoekers · 40%')).toBeInTheDocument();
-    expect(funnel.getByText('−57% haakt hier af')).toBeInTheDocument();
+    const screenReaderCopy = (text: string) =>
+      funnel.getAllByText(text).filter((element) => !element.closest('[aria-hidden="true"]'));
+    expect(screenReaderCopy('Pagina bekeken')).toHaveLength(1);
+    expect(screenReaderCopy('300 bezoekers')).toHaveLength(1);
+    expect(screenReaderCopy('100%')).toHaveLength(1);
+    expect(screenReaderCopy('120 bezoekers')).toHaveLength(1);
+    expect(screenReaderCopy('40%')).toHaveLength(1);
+    expect(funnel.getByText('-57%')).toBeInTheDocument();
+    expect(funnel.queryByText(/haakt hier af/)).not.toBeInTheDocument();
     expect(
       funnel.getByText(
         'De meeste bezoekers haken af tussen ‘Stappenplan bekeken (stap 1)’ en ‘Formulier begonnen’.',
@@ -80,25 +82,22 @@ describe('AnalyticsBlocks with data', () => {
     expect(progress.getByText('Afgerond')).toBeInTheDocument();
   });
 
-  it('lists the clicks in a table with headers and shows only the top 10 until asked', async () => {
+  it('shows the three devices in a fixed order with their share of the visitors', () => {
     renderBlocks();
 
-    const clicks = block('Waar klikken bezoekers op');
-    expect(clicks.getByRole('columnheader', { name: 'Onderdeel' })).toBeInTheDocument();
-    expect(clicks.getByRole('columnheader', { name: 'Bezoekers' })).toBeInTheDocument();
-    expect(clicks.getByRole('columnheader', { name: 'Klikken' })).toBeInTheDocument();
-    expect(clicks.getAllByRole('row')).toHaveLength(11);
-
-    await userEvent.click(clicks.getByRole('button', { name: /Toon alles/ }));
-
-    expect(clicks.getAllByRole('row').length).toBeGreaterThan(11);
+    const items = block('Apparaten').getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('Desktop75 bezoekers25%');
+    expect(items[1]).toHaveTextContent('Mobiel210 bezoekers70%');
+    expect(items[2]).toHaveTextContent('Tablet15 bezoekers5%');
   });
 
-  it('shows the sources and devices with their share of the visitors', () => {
-    renderBlocks();
+  it('keeps a device without visitors as a row with 0 bezoekers and 0%', () => {
+    renderBlocks({ ...fixtureSummary, devices: [{ device_type: 'mobile', visitors: 300 }] });
 
-    expect(block('Herkomst').getByText('140 bezoekers · 47%')).toBeInTheDocument();
-    expect(block('Apparaten').getByText('Mobiel')).toBeInTheDocument();
+    const items = block('Apparaten').getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Desktop0 bezoekers0%');
+    expect(items[2]).toHaveTextContent('Tablet0 bezoekers0%');
   });
 
   it('shows the refusals of the form', () => {
