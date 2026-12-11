@@ -6,6 +6,7 @@ import { trackGaEvent } from '@/lib/analytics/ga';
 import { type GaMappingContext, mapInternalEventToGa } from '@/lib/analytics/ga-event-mapping';
 import { trackMetaEvent } from '@/lib/analytics/meta';
 import { mapInternalEventToMeta } from '@/lib/analytics/meta-event-mapping';
+import { detectDeviceType, type DeviceType } from '@/lib/utils/detect-device-type';
 
 import { logAnalyticsEvent } from '@/app/actions/analytics';
 
@@ -37,10 +38,7 @@ export type EventType =
   | 'purchase_completed'
   | 'drop_off';
 
-export type DeviceType = 'mobile' | 'desktop' | 'tablet';
-
-const MOBILE_BREAKPOINT = 768;
-const TABLET_BREAKPOINT = 1024;
+export type { DeviceType };
 
 interface AnalyticsContext {
   tripId: string;
@@ -58,47 +56,6 @@ interface UseBookingAnalyticsReturn {
 // success-page tracker) simply get no GA mirror — mapInternalEventToGa
 // no-ops without trip/pricing context. See lib/analytics/ga-event-mapping.ts.
 export type UseBookingAnalyticsConfig = GaMappingContext;
-
-// Detect device type with improved tablet detection
-function detectDeviceType(): DeviceType {
-  if (typeof window === 'undefined') {
-    return 'desktop';
-  }
-
-  const ua = navigator.userAgent;
-
-  if (isTabletDevice(ua)) {
-    return 'tablet';
-  }
-  if (isMobileDevice(ua)) {
-    return 'mobile';
-  }
-
-  return detectDeviceByScreenWidth(window.innerWidth);
-}
-
-function isTabletDevice(ua: string): boolean {
-  const isTabletUA = /(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua);
-  const isIpadOS =
-    /macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
-  return isTabletUA || !!isIpadOS;
-}
-
-function isMobileDevice(ua: string): boolean {
-  return /Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/.test(
-    ua,
-  );
-}
-
-function detectDeviceByScreenWidth(width: number): DeviceType {
-  if (width < MOBILE_BREAKPOINT) {
-    return 'mobile';
-  }
-  if (width < TABLET_BREAKPOINT) {
-    return 'tablet';
-  }
-  return 'desktop';
-}
 
 function getOrCreateSessionId(): string {
   const storageKey = 'analytics_session_id';
