@@ -12,11 +12,15 @@ export interface FunnelStepBarProps {
   icon: ReactNode;
   /** `step` (h-16) for funnel steps, `stat` (h-14) for the smaller statistic rows. */
   size?: 'step' | 'stat';
+  /** Optional darker band inside the fill, as a percentage of the whole bar (at most `percentage`). */
+  innerPercentage?: number;
 }
 
 const HEIGHT_CLASS = { step: 'h-16', stat: 'h-14' } as const;
 
-type StepContentProps = Omit<FunnelStepBarProps, 'percentage' | 'size'> & { isOverlay: boolean };
+type StepContentProps = Omit<FunnelStepBarProps, 'percentage' | 'size' | 'innerPercentage'> & {
+  isOverlay: boolean;
+};
 
 function StepContent({ label, countText, percentageText, icon, isOverlay }: StepContentProps) {
   const iconClass = isOverlay ? 'text-white opacity-90' : 'text-yellow-500';
@@ -56,11 +60,28 @@ function useElementWidth() {
   return { containerRef, containerWidth };
 }
 
+function CompletedBand({
+  percentage,
+  innerPercentage,
+}: {
+  percentage: number;
+  innerPercentage: number;
+}) {
+  const shareOfFill = percentage > 0 ? Math.min(100, (innerPercentage / percentage) * 100) : 0;
+  return (
+    <div
+      className="absolute top-0 left-0 h-full bg-yellow-700 transition-all duration-500 ease-out"
+      style={{ width: `${shareOfFill}%` }}
+    />
+  );
+}
+
 // One funnel step: a yellow box that fills from the left up to `percentage`. The white copy of the
 // text is clipped to the fill, so it is hidden from screen readers (the step is read once).
 export default function FunnelStepBar({
   percentage,
   size = 'step',
+  innerPercentage,
   ...content
 }: FunnelStepBarProps) {
   const { containerRef, containerWidth } = useElementWidth();
@@ -79,6 +100,9 @@ export default function FunnelStepBar({
         style={{ width: `${percentage}%` }}
         aria-hidden="true"
       >
+        {innerPercentage !== undefined && (
+          <CompletedBand percentage={percentage} innerPercentage={innerPercentage} />
+        )}
         <div
           className="absolute top-0 left-0 flex h-full items-center justify-between px-6 text-white"
           style={{ width: containerWidth > 0 ? `${containerWidth}px` : '100%' }}

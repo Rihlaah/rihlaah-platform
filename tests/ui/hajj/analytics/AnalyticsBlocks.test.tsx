@@ -76,10 +76,21 @@ describe('AnalyticsBlocks with data', () => {
 
     const progress = block('Voortgang stappenplan');
     expect(progress.getByText('Fase 1 · Voorbereiden met {orgName}')).toBeInTheDocument();
-    expect(progress.getByText('Stap 2 · Documenten klaarzetten')).toBeInTheDocument();
-    expect(progress.getByText('Geopend: 190 · Afgerond: 160')).toBeInTheDocument();
+    const stepTwo = progress
+      .getAllByRole('listitem')
+      .find((item) => item.textContent?.includes('Stap 2 · Documenten klaarzetten'));
+    expect(stepTwo).toHaveTextContent('190 geopend · 160 afgerond');
+    expect(stepTwo).toHaveTextContent('63%');
+    expect(progress.queryByText(/Geopend:/)).not.toBeInTheDocument();
     expect(progress.getByText('Geopend')).toBeInTheDocument();
     expect(progress.getByText('Afgerond')).toBeInTheDocument();
+  });
+
+  it('reads each step once for screen readers: the white copy is aria-hidden', () => {
+    renderBlocks();
+
+    const copies = block('Voortgang stappenplan').getAllByText('Stap 2 · Documenten klaarzetten');
+    expect(copies.filter((copy) => !copy.closest('[aria-hidden="true"]'))).toHaveLength(1);
   });
 
   it('shows the three devices in a fixed order with their share of the visitors', () => {

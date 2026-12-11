@@ -12,11 +12,11 @@ function Legend() {
   return (
     <p className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-700">
       <span className="flex items-center gap-2">
-        <span aria-hidden="true" className="h-3 w-5 rounded-full bg-yellow-200" />
+        <span aria-hidden="true" className="h-3 w-5 rounded-full bg-yellow-500" />
         Geopend
       </span>
       <span className="flex items-center gap-2">
-        <span aria-hidden="true" className="h-3 w-5 rounded-full bg-yellow-600" />
+        <span aria-hidden="true" className="h-3 w-5 rounded-full bg-yellow-700" />
         Afgerond
       </span>
     </p>
@@ -51,7 +51,7 @@ export default function AnalyticsStepProgress({ progress }: { progress: HajjStep
   return (
     <AnalyticsBlock
       title="Voortgang stappenplan"
-      explanation="Per stap ziet u hoeveel bezoekers hem openden (lichte balk) en hoeveel hem afrondden (donkere balk)."
+      explanation="Per stap ziet u hoeveel bezoekers hem openden (gele balk) en hoeveel hem afrondden (donkere balk)."
     >
       <Legend />
       {progress.phases.map((phase) => (
