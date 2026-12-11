@@ -1,4 +1,3 @@
-import { toFormProblems } from './form-problems-mapper';
 import { toFunnel } from './funnel-mapper';
 import { toKpis } from './kpi-mapper';
 import { toDeviceRows, toSourceRows } from './share-mapper';
@@ -32,7 +31,6 @@ export function buildAnalyticsView({
     kpis: toKpis(summary),
     funnel: toFunnel(summary, season),
     stepProgress: toStepProgress(summary, season),
-    formProblems: toFormProblems(summary),
     daily: summary.daily.map(({ day, visitors, registrations }) => ({
       day,
       visitors,
@@ -49,7 +47,6 @@ const NO_DATA_VIEW: Omit<HajjAnalyticsView, 'seasons'> = {
   kpis: { visitors: 0, registrations: 0, conversionPercent: 0, travellers: 0 },
   funnel: { rows: [], biggestDrop: null },
   stepProgress: { phases: [], alreadyRegisteredVisitors: 0, whereAmIVisitors: 0 },
-  formProblems: { attempts: 0, errorCount: 0, rows: [] },
   daily: [],
   sources: [],
   devices: [],

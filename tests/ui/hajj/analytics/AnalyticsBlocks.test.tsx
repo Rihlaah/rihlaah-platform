@@ -46,7 +46,6 @@ describe('AnalyticsBlocks with data', () => {
       'Bezoekers en aanmeldingen per dag',
       'Herkomst',
       'Apparaten',
-      'Problemen in het formulier',
     ]) {
       expect(screen.getByRole('region', { name: title })).toBeInTheDocument();
     }
@@ -122,21 +121,8 @@ describe('AnalyticsBlocks with data', () => {
     expect(items[2]).toHaveTextContent('Tablet0 bezoekers0%');
   });
 
-  it('shows the refusals of the form', () => {
+  it('has no form problems block', () => {
     renderBlocks();
-
-    const problems = block('Problemen in het formulier');
-    expect(problems.getByRole('row', { name: /Paspoortnummer/ })).toBeInTheDocument();
-    expect(problems.getByText(/170 keer op ‘Versturen’/)).toBeInTheDocument();
-  });
-});
-
-describe('AnalyticsBlocks without form problems', () => {
-  it('leaves the form block out', () => {
-    renderBlocks({
-      ...fixtureSummary,
-      events: fixtureSummary.events.filter((row) => row.event_type !== 'submit_error'),
-    });
 
     expect(
       screen.queryByRole('region', { name: 'Problemen in het formulier' }),

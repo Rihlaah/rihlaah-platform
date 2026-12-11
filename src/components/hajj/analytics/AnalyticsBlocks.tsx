@@ -1,6 +1,5 @@
 import AnalyticsDailyChart from './AnalyticsDailyChart';
 import AnalyticsDevices from './AnalyticsDevices';
-import AnalyticsFormProblems from './AnalyticsFormProblems';
 import AnalyticsFunnel from './AnalyticsFunnel';
 import AnalyticsKpiTiles from './AnalyticsKpiTiles';
 import AnalyticsSources from './AnalyticsSources';
@@ -28,7 +27,6 @@ export default function AnalyticsBlocks({ view }: { view: HajjAnalyticsView }) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <AnalyticsSources rows={view.sources} />
         <AnalyticsDevices rows={view.devices} />
-        {view.formProblems.errorCount > 0 && <AnalyticsFormProblems problems={view.formProblems} />}
       </div>
     </div>
   );
