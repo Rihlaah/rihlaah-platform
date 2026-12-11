@@ -47,3 +47,11 @@ export function parseServerProblems(raw: unknown): PasswordProblem[] {
   }
   return raw.filter((item): item is PasswordProblem => KNOWN_PROBLEMS.has(String(item)));
 }
+
+const STRENGTH_LABELS = ['Zwak', 'Zwak', 'Matig', 'Goed', 'Sterk'];
+
+/** A short word for the strength meter (advice only), for a zxcvbn score of 0 to 4. */
+export function passwordStrengthLabel(score: number): string {
+  const index = Math.min(Math.max(score, 0), STRENGTH_LABELS.length - 1);
+  return STRENGTH_LABELS[index];
+}

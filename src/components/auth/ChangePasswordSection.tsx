@@ -10,6 +10,7 @@ import { AccountForm, AccountSection } from './AccountSection';
 import { showAccountSuccessToast } from './AccountToasts';
 
 import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
+import type { PasswordContext } from '@/lib/auth-policy/password-strength';
 
 const EMPTY_VALUE: NewPasswordValue = { password: '', valid: false };
 
@@ -55,7 +56,7 @@ function usePasswordChange() {
   return { state, patch, submit };
 }
 
-export default function ChangePasswordSection() {
+export default function ChangePasswordSection({ context }: { context: PasswordContext }) {
   const { state, patch, submit } = usePasswordChange();
   return (
     <AccountSection
@@ -82,6 +83,7 @@ export default function ChangePasswordSection() {
         <NewPasswordFields
           key={state.fieldsKey}
           idPrefix="change-password-new"
+          context={context}
           serverProblems={state.problems}
           onChange={(value) => patch({ value })}
           disabled={state.busy}

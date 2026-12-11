@@ -41,3 +41,19 @@ describe('password messages', () => {
     );
   });
 });
+
+describe('strength advice', () => {
+  it('has personal tokens and labels that never touch the rule', async () => {
+    const { personalTokens, passwordScore } = await import('@/lib/auth-policy/password-strength');
+    const { loadPasswordPolicy } = await import('@/lib/auth-policy/password-policy-loader');
+    const { passwordStrengthLabel } = await import('@/lib/auth-policy/password-messages');
+    expect(personalTokens({ firstName: 'Jan', lastName: 'Piet Piet' })).toEqual([
+      'piet',
+      'rihlaah',
+    ]);
+    await loadPasswordPolicy();
+    expect(passwordScore('Welkom01!')).toBeLessThan(3);
+    expect(evaluatePassword('Welkom01!').ok).toBe(true);
+    expect(passwordStrengthLabel(0)).toBe('Zwak');
+  });
+});

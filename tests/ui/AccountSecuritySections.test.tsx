@@ -46,7 +46,7 @@ describe('Wachtwoord wijzigen', () => {
 
   it('sends both passwords, shows a toast, clears every field and does not sign out', async () => {
     passwordApi.changePassword.mockResolvedValue(OK);
-    render(<ChangePasswordSection />);
+    render(<ChangePasswordSection context={{}} />);
     const section = await fill();
     await userEvent.click(within(section).getByRole('button', { name: 'Wachtwoord wijzigen' }));
 
@@ -64,7 +64,7 @@ describe('Wachtwoord wijzigen', () => {
   });
 
   it('keeps the submit button disabled until the current password is typed and the rule passes', async () => {
-    render(<ChangePasswordSection />);
+    render(<ChangePasswordSection context={{}} />);
     const button = screen.getByRole('button', { name: 'Wachtwoord wijzigen' });
     expect(button).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Huidig wachtwoord'), OLD);
@@ -75,7 +75,7 @@ describe('Wachtwoord wijzigen', () => {
     passwordApi.changePassword.mockResolvedValue(
       refusal('reauth_failed', 'Het wachtwoord is onjuist.'),
     );
-    render(<ChangePasswordSection />);
+    render(<ChangePasswordSection context={{}} />);
     const section = await fill();
     await userEvent.click(within(section).getByRole('button', { name: 'Wachtwoord wijzigen' }));
 
@@ -87,7 +87,7 @@ describe('Wachtwoord wijzigen', () => {
     passwordApi.changePassword.mockResolvedValue(
       refusal('weak_password', 'zwak', { problems: ['leaked'] }),
     );
-    render(<ChangePasswordSection />);
+    render(<ChangePasswordSection context={{}} />);
     const section = await fill();
     await userEvent.click(within(section).getByRole('button', { name: 'Wachtwoord wijzigen' }));
 
@@ -98,7 +98,7 @@ describe('Wachtwoord wijzigen', () => {
     passwordApi.changePassword.mockResolvedValueOnce(
       refusal('same_password', 'Kies een ander wachtwoord dan je huidige.'),
     );
-    render(<ChangePasswordSection />);
+    render(<ChangePasswordSection context={{}} />);
     const section = await fill();
     await userEvent.click(within(section).getByRole('button', { name: 'Wachtwoord wijzigen' }));
     expect(await screen.findByText('Kies een ander wachtwoord dan je huidige.')).toBeVisible();

@@ -11,6 +11,7 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { PasswordContext } from '@/lib/auth-policy/password-strength';
 import type { UserWithOrganization } from '@/lib/types';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -92,10 +93,19 @@ function ProfileDetails({ user }: ProfileDetailsProps) {
   );
 }
 
+function passwordContextOf(user: UserWithOrganization): PasswordContext {
+  return {
+    email: user.email,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    organizationNames: user.organization?.company_name ? [user.organization.company_name] : [],
+  };
+}
+
 function AccountSecurity({ user }: { user: UserWithOrganization }) {
   return (
     <div className="mt-6 space-y-6">
-      <ChangePasswordSection />
+      <ChangePasswordSection context={passwordContextOf(user)} />
       <ChangeEmailSection currentEmail={user.email ?? null} />
       <SignOutEverywhereSection />
     </div>

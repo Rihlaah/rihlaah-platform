@@ -68,6 +68,18 @@ describe('NewPasswordFields', () => {
     expect(screen.getAllByText(/^Voldoet niet/)).toHaveLength(3);
   });
 
+  it('shows the strength meter as advice and still accepts a weak-scoring password that meets the rule', async () => {
+    const onChange = vi.fn();
+    render(<NewPasswordFields onChange={onChange} />);
+    expect(screen.getByText('Sterkte: nog niets ingevuld')).toBeInTheDocument();
+
+    await typeBoth(STRONG);
+
+    expect(await screen.findByText(/Sterkte: (Zwak|Matig)/)).toBeInTheDocument();
+    await waitFor(() => expect(lastValue(onChange)).toEqual({ password: STRONG, valid: true }));
+    expect(screen.queryByText(/score/i)).not.toBeInTheDocument();
+  });
+
   it('toggles each field between hidden and shown with accessible button names', async () => {
     render(<NewPasswordFields onChange={vi.fn()} />);
     const field = screen.getByLabelText('Nieuw wachtwoord');

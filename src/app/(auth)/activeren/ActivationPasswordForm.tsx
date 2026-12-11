@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import NewPasswordFields, { type NewPasswordValue } from '@/components/forms/NewPasswordFields';
 
@@ -39,6 +39,7 @@ export default function ActivationPasswordForm({
   onSubmit,
 }: ActivationPasswordFormProps) {
   const [value, setValue] = useState<NewPasswordValue>({ password: '', valid: false });
+  const context = useMemo(() => ({ firstName: displayName }), [displayName]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -53,6 +54,7 @@ export default function ActivationPasswordForm({
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <ErrorBanner message={error} />
         <NewPasswordFields
+          context={context}
           serverProblems={serverProblems}
           onChange={setValue}
           disabled={busy}
