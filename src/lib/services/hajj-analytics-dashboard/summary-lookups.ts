@@ -21,13 +21,6 @@ export function visitorsOf(events: HajjAnalyticsEventRow[], query: EventQuery): 
   return events.find((row) => matches(row, query))?.visitors ?? 0;
 }
 
-export function eventsOfType(
-  events: HajjAnalyticsEventRow[],
-  type: HajjAnalyticsEventRow['event_type'],
-): HajjAnalyticsEventRow[] {
-  return events.filter((row) => row.event_type === type);
-}
-
 export function percentOf(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
 }
