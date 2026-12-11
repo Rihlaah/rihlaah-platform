@@ -3,25 +3,20 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import {
-  evaluatePassword,
-  type PasswordContext,
-  type PasswordProblem,
-} from '@/lib/auth-policy/password-policy';
-import { loadPasswordPolicy } from '@/lib/auth-policy/password-policy-loader';
+import { evaluatePassword, type PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 const VECTORS_PATH = path.resolve(
   process.cwd(),
   'src/lib/auth-policy/password-policy.vectors.json',
 );
-const PINNED_SHA256 = '4f9b026f2831e95a3b0679717bd7d2ef83c3588929d3756542de90d65a6e492c';
+const PINNED_SHA256 = '0f2977a0128a51d57f19ee6ecff758eeabab8f5ebad97c2bc7c26cf7ba21f7df';
 
 interface Vector {
   id: string;
   password: string;
-  context: PasswordContext;
+  context: Record<string, never>;
   platforms: string[];
   ok: boolean;
   problems: PasswordProblem[];
@@ -36,18 +31,14 @@ describe('password policy vectors file', () => {
     expect(createHash('sha256').update(rawFile).digest('hex')).toBe(PINNED_SHA256);
   });
 
-  it('lists at least 40 vectors for the web', () => {
-    expect(webVectors.length).toBeGreaterThanOrEqual(40);
+  it('lists at least 20 vectors for the web', () => {
+    expect(webVectors.length).toBeGreaterThanOrEqual(20);
   });
 });
 
 describe('password policy against the shared vectors', () => {
-  beforeAll(async () => {
-    await loadPasswordPolicy();
-  });
-
   it.each(webVectors.map((vector) => [vector.id, vector] as const))('%s', (_id, vector) => {
-    const verdict = evaluatePassword(vector.password, vector.context);
+    const verdict = evaluatePassword(vector.password);
     expect(verdict.ok).toBe(vector.ok);
     expect(new Set(verdict.problems)).toEqual(new Set(vector.problems));
     expect(verdict.problems).toEqual(vector.problems);

@@ -5,33 +5,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildPasswordFormState,
   type PasswordFormState,
-  type PolicyLoadStatus,
 } from '@/lib/auth-policy/password-form-state';
-import { isStrengthEstimatorReady, type PasswordContext } from '@/lib/auth-policy/password-policy';
-import { loadPasswordPolicy } from '@/lib/auth-policy/password-policy-loader';
 
 export interface NewPasswordValue {
   password: string;
   valid: boolean;
-}
-
-function initialStatus(): PolicyLoadStatus {
-  return isStrengthEstimatorReady() ? 'ready' : 'loading';
-}
-
-function usePolicyStatus(): PolicyLoadStatus {
-  const [status, setStatus] = useState<PolicyLoadStatus>(initialStatus);
-  useEffect(() => {
-    let active = true;
-    loadPasswordPolicy().then(
-      () => active && setStatus('ready'),
-      () => active && setStatus('failed'),
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-  return status;
 }
 
 function useReportedValue(value: NewPasswordValue, onChange: (value: NewPasswordValue) => void) {
@@ -44,26 +22,15 @@ function useReportedValue(value: NewPasswordValue, onChange: (value: NewPassword
   }, [value.password, value.valid]);
 }
 
-export function useNewPasswordForm(
-  context: PasswordContext,
-  onChange: (value: NewPasswordValue) => void,
-) {
+export function useNewPasswordForm(onChange: (value: NewPasswordValue) => void) {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const policy = usePolicyStatus();
-  const contextKey = JSON.stringify(context);
   const state: PasswordFormState = useMemo(
-    () =>
-      buildPasswordFormState({
-        password,
-        confirmation,
-        context: JSON.parse(contextKey) as PasswordContext,
-        policy,
-      }),
-    [password, confirmation, contextKey, policy],
+    () => buildPasswordFormState({ password, confirmation }),
+    [password, confirmation],
   );
   useReportedValue({ password, valid: state.valid }, onChange);
-  return { password, setPassword, confirmation, setConfirmation, state, policy };
+  return { password, setPassword, confirmation, setConfirmation, state };
 }
 
 /**

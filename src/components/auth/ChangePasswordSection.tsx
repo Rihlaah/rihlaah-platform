@@ -9,7 +9,7 @@ import PasswordInput from '@/components/forms/PasswordInput';
 import { AccountForm, AccountSection } from './AccountSection';
 import { showAccountSuccessToast } from './AccountToasts';
 
-import type { PasswordContext, PasswordProblem } from '@/lib/auth-policy/password-policy';
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 const EMPTY_VALUE: NewPasswordValue = { password: '', valid: false };
 
@@ -55,7 +55,7 @@ function usePasswordChange() {
   return { state, patch, submit };
 }
 
-export default function ChangePasswordSection({ context }: { context: PasswordContext }) {
+export default function ChangePasswordSection() {
   const { state, patch, submit } = usePasswordChange();
   return (
     <AccountSection
@@ -82,7 +82,6 @@ export default function ChangePasswordSection({ context }: { context: PasswordCo
         <NewPasswordFields
           key={state.fieldsKey}
           idPrefix="change-password-new"
-          context={context}
           serverProblems={state.problems}
           onChange={(value) => patch({ value })}
           disabled={state.busy}

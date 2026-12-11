@@ -85,7 +85,7 @@ describe('activation api client', () => {
       answer(HTTP_BAD_REQUEST, {
         success: false,
         error_code: 'weak_password',
-        problems: ['too_guessable', 'leaked', 'from_the_future'],
+        problems: ['missing_digit', 'leaked', 'from_the_future'],
       }),
     );
 
@@ -93,7 +93,7 @@ describe('activation api client', () => {
       ok: false,
       errorCode: 'weak_password',
       tokenStatus: undefined,
-      problems: ['too_guessable', 'leaked'],
+      problems: ['missing_digit', 'leaked'],
     });
   });
 

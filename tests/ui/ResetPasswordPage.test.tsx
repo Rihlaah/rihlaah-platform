@@ -16,7 +16,7 @@ vi.mock('next/font/google', () => ({
 }));
 
 const TOKEN = 'R'.repeat(43);
-const PASSWORD = 'Paarse olifanten dansen op het dak';
+const PASSWORD = 'Welkom01!';
 
 function open(url: string) {
   window.history.replaceState(null, '', url);

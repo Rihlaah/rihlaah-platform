@@ -1,77 +1,28 @@
-/* eslint-disable no-magic-numbers -- boundaries and scores are the test data */
-import { beforeAll, describe, expect, it } from 'vitest';
+/* eslint-disable no-magic-numbers -- boundaries are the test data */
+import { describe, expect, it } from 'vitest';
 
-import { parseServerProblems, passwordStrengthLabel } from '@/lib/auth-policy/password-messages';
-import {
-  evaluateBasicProblems,
-  evaluatePassword,
-  isStrengthEstimatorReady,
-  personalTokens,
-} from '@/lib/auth-policy/password-policy';
-import { loadPasswordPolicy } from '@/lib/auth-policy/password-policy-loader';
-
-describe('personalTokens', () => {
-  it('always contains rihlaah', () => {
-    expect(personalTokens()).toEqual(['rihlaah']);
-  });
-
-  it('takes the e-mail local part before the last @ and splits on non-alphanumerics', () => {
-    const tokens = personalTokens({ email: 'jan.de-vries@example.nl' });
-    expect(tokens).toEqual(expect.arrayContaining(['vries']));
-    expect(tokens).not.toContain('example');
-    expect(personalTokens({ email: 'a@b@piet.jansen@x.nl' })).toContain('jansen');
-  });
-
-  it('drops tokens shorter than 4 code points and de-duplicates', () => {
-    expect(personalTokens({ firstName: 'Jan', lastName: 'Piet Piet' })).toEqual([
-      'piet',
-      'rihlaah',
-    ]);
-  });
-
-  it('counts code points, not UTF-16 units, and keeps accented letters', () => {
-    expect(personalTokens({ firstName: 'Zoë' })).toEqual(['rihlaah']);
-    expect(personalTokens({ firstName: 'Zoëé' })).toContain('zoëé');
-    expect(personalTokens({ firstName: '😀😀😀😀' })).toEqual(['rihlaah']);
-  });
-
-  it('splits organization names into words', () => {
-    expect(personalTokens({ organizationNames: ['Al-Noor Reizen B.V.'] })).toEqual([
-      'noor',
-      'reizen',
-      'rihlaah',
-    ]);
-  });
-});
-
-describe('evaluateBasicProblems', () => {
-  it('counts 12 code points for too_short and 72 bytes for too_long', () => {
-    expect(evaluateBasicProblems('x'.repeat(11))).toEqual(['too_short']);
-    expect(evaluateBasicProblems('x'.repeat(12))).toEqual([]);
-    expect(evaluateBasicProblems('😀'.repeat(12))).toEqual([]);
-    expect(evaluateBasicProblems('x'.repeat(73))).toEqual(['too_long']);
-    expect(evaluateBasicProblems('😀'.repeat(19))).toEqual(['too_long']);
-  });
-
-  it('matches personal tokens case-insensitively', () => {
-    expect(evaluateBasicProblems('xxxRIHLAAHxxxx')).toEqual(['contains_personal_info']);
-  });
-});
+import { parseServerProblems, passwordProblemMessage } from '@/lib/auth-policy/password-messages';
+import { evaluatePassword } from '@/lib/auth-policy/password-policy';
 
 describe('evaluatePassword', () => {
-  beforeAll(async () => {
-    await loadPasswordPolicy();
+  it('counts 8 code points for too_short and 72 bytes for too_long', () => {
+    expect(evaluatePassword('Aa1!xxx').problems).toEqual(['too_short']);
+    expect(evaluatePassword('Aa1!xxxx').ok).toBe(true);
+    expect(evaluatePassword(`Aa1!${'😀'.repeat(4)}`).ok).toBe(true);
+    expect(evaluatePassword(`Aa1!${'x'.repeat(69)}`).problems).toEqual(['too_long']);
   });
 
-  it('is ready after loading and loading twice is harmless', async () => {
-    expect(isStrengthEstimatorReady()).toBe(true);
-    await expect(loadPasswordPolicy()).resolves.toBeUndefined();
+  it('does not count a space as a symbol', () => {
+    expect(evaluatePassword('Wel 01 aa').problems).toEqual(['missing_symbol']);
   });
 
   it('reports every failure in the backend order', () => {
-    const verdict = evaluatePassword('password', {});
-    expect(verdict.ok).toBe(false);
-    expect(verdict.problems).toEqual(['too_short', 'too_guessable']);
+    expect(evaluatePassword('abc').problems).toEqual([
+      'too_short',
+      'missing_uppercase',
+      'missing_digit',
+      'missing_symbol',
+    ]);
   });
 });
 
@@ -81,13 +32,12 @@ describe('password messages', () => {
     expect(parseServerProblems(undefined)).toEqual([]);
   });
 
-  it('labels the five meter steps in words', () => {
-    expect([0, 1, 2, 3, 4].map(passwordStrengthLabel)).toEqual([
-      'Zwak',
-      'Zwak',
-      'Matig',
-      'Goed',
-      'Sterk',
-    ]);
+  it('has the contract copy for leaked and too_long', () => {
+    expect(passwordProblemMessage('leaked')).toBe(
+      'Dit wachtwoord komt voor in een bekend datalek. Kies een ander wachtwoord.',
+    );
+    expect(passwordProblemMessage('too_long')).toBe(
+      'Het wachtwoord is te lang (maximaal 72 bytes).',
+    );
   });
 });

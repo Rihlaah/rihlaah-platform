@@ -114,18 +114,6 @@ importers:
       '@types/dompurify':
         specifier: ^3.2.0
         version: 3.2.0
-      '@zxcvbn-ts/core':
-        specifier: 4.3.0
-        version: 4.3.0
-      '@zxcvbn-ts/language-common':
-        specifier: 4.2.0
-        version: 4.2.0
-      '@zxcvbn-ts/language-en':
-        specifier: 4.1.2
-        version: 4.1.2
-      '@zxcvbn-ts/language-nl-be':
-        specifier: 4.1.2
-        version: 4.1.2
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -2676,21 +2664,6 @@ packages:
   '@xtuc/long@4.2.2':
     resolution: {integrity: sha512-NuHqBY1PB/D8xU6s/thBgOAiAP7HOYDQ32+BFZILJ8ivkUkAHQnWfn6WhL79Owj1qmUnoN/YPhktdIoucipkAQ==}
 
-  '@zxcvbn-ts/core@4.3.0':
-    resolution: {integrity: sha512-Y5Nes+T9TweCdA/X1zji6KZiepThNP52kNXAo9omdyI5fltlDqIBgFeIwEepehzVUiGdYvL+YsbCYyyS3yn2nw==}
-
-  '@zxcvbn-ts/dictionary-compression@3.0.1':
-    resolution: {integrity: sha512-p3KyPzxGc3vWSap5hHA6SllbUCmh7s+NtpGyC3qEWrxYJT9t9TUAzjPm48Okipo+UUyPQfDlIvTcs9JRShBFiQ==}
-
-  '@zxcvbn-ts/language-common@4.2.0':
-    resolution: {integrity: sha512-LPcIu73i+ZV2fYPRDAd/JfaBblFUMVXSjupxkr0NU04wViVkYuzZ6ncw6pDgUdm7MMM5llMMzkbzhKrwXgv1tg==}
-
-  '@zxcvbn-ts/language-en@4.1.2':
-    resolution: {integrity: sha512-VICTXVOYrfSCtmrLLv41x4nx34H+BEJO2FPYMUXK3DGYxVtBfqUKx9Xq9WfxBpDAvvlQ4DocUA9bqNN18zKMXA==}
-
-  '@zxcvbn-ts/language-nl-be@4.1.2':
-    resolution: {integrity: sha512-9FIE9E7ecb9yLj9dRRuj9JesheSfVskI03CEZU/154gPDufi3NQqAv19c6baCXzO6tLlBHjihsqUoEhsHmsZdg==}
-
   accepts@1.3.8:
     resolution: {integrity: sha512-PYAthTa2m2VKxuvSD3DPC/Gy+U+sOA1LAuT8mkmRuvw+NACSaeXEQ+NHcVF7rONl6qcaxV3Uuemwawk+7+SJLw==}
     engines: {node: '>= 0.6'}
@@ -3729,10 +3702,6 @@ packages:
 
   fast-uri@4.2.3:
     resolution: {integrity: sha512-I1PXwP5eAhlNlcdpjt9CgB59op2ZvZfxw+BkqGFVIUOgNpCVTcTqp3HhTX7brxj5vsip+nSY4nTvff+eIA76hg==}
-
-  fastest-levenshtein@1.0.16:
-    resolution: {integrity: sha512-eRnCtTTtGZFpQCwhJiUOuxPQWRXVKYDn0b2PeHfXL6/Zi53SLAzAHfVhVWK2AryC/WH05kGfxhFIPvTF0SXQzg==}
-    engines: {node: '>= 4.9.1'}
 
   fastq@1.20.3:
     resolution: {integrity: sha512-XKv5nnLs6nLF71NgiKJLIZFLkPyIEuOselLG7ujZnGrRfQK8HpvY+WqKhAJUAdLomwVHErVS4LfxFlPq0/FTAw==}
@@ -8473,24 +8442,6 @@ snapshots:
   '@xtuc/long@4.2.2':
     optional: true
 
-  '@zxcvbn-ts/core@4.3.0':
-    dependencies:
-      fastest-levenshtein: 1.0.16
-
-  '@zxcvbn-ts/dictionary-compression@3.0.1': {}
-
-  '@zxcvbn-ts/language-common@4.2.0':
-    dependencies:
-      '@zxcvbn-ts/dictionary-compression': 3.0.1
-
-  '@zxcvbn-ts/language-en@4.1.2':
-    dependencies:
-      '@zxcvbn-ts/dictionary-compression': 3.0.1
-
-  '@zxcvbn-ts/language-nl-be@4.1.2':
-    dependencies:
-      '@zxcvbn-ts/dictionary-compression': 3.0.1
-
   accepts@1.3.8:
     dependencies:
       mime-types: 2.1.35
@@ -9825,8 +9776,6 @@ snapshots:
   fast-sha256@1.3.0: {}
 
   fast-uri@4.2.3: {}
-
-  fastest-levenshtein@1.0.16: {}
 
   fastq@1.20.3:
     dependencies:
