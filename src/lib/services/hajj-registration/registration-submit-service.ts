@@ -1,0 +1,159 @@
+import 'server-only';
+
+import {
+  createHajjRegistration,
+  listHajjDraftFiles,
+  removeHajjDraftFiles,
+} from '@/lib/repositories/hajj-registration-repository';
+import { HAJJ_MAIN_BOOKER_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
+
+import { hajjDraftFolder, isOwnDraftDocumentPath } from './draft-paths';
+import { isUsableHajjDraft } from './draft-service';
+import { mapCreateRegistrationError } from './rpc-error-mapping';
+
+import type { HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
+import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
+
+// Card #683 (round 2): stores one short public registration through rpc_create_hajj_registration:
+// the main booker as the contact and as the only person, plus the number of co-travellers. The
+// draft (the uploads) is checked here because the RPC does not check its token or its expiry.
+
+export type SubmitHajjRegistrationOutcome =
+  | { kind: 'created'; registrationId: string; registrationNumber: string }
+  | { kind: 'invalid'; fields?: Record<string, string> }
+  | { kind: 'draft_expired' }
+  | { kind: 'duplicate' }
+  | { kind: 'not_found' }
+  | { kind: 'failed' };
+
+function toMainBooker(input: HajjRegistrationInput): Record<string, unknown> {
+  return {
+    sort_order: HAJJ_MAIN_BOOKER_PERSON_KEY,
+    person_type: 'adult',
+    relationship: 'self',
+    is_main_applicant: true,
+    first_name: input.first_name,
+    last_name: input.last_name,
+    gender: input.gender,
+    email: input.email,
+    phone: input.phone,
+    passport_number: input.passport_number,
+    passport_path: input.passport_path ?? null,
+    photo_path: input.photo_path ?? null,
+  };
+}
+
+/** The RPC payload (schema-final.md, short registration): no address, emergency or remarks. */
+export function toCreateRegistrationPayload(
+  input: HajjRegistrationInput,
+  now: Date,
+): Record<string, unknown> {
+  return {
+    source: 'public',
+    contact: {
+      first_name: input.first_name,
+      last_name: input.last_name,
+      email: input.email,
+      phone: input.phone,
+    },
+    persons: [toMainBooker(input)],
+    companion_count: input.companion_count,
+    consent_at: now.toISOString(),
+  };
+}
+
+function documentPathsOf(input: HajjRegistrationInput): string[] {
+  return [input.passport_path, input.photo_path].filter((path): path is string => !!path);
+}
+
+const FOREIGN_PATH_MESSAGES = {
+  passport_path: 'Voeg de foto van uw paspoort opnieuw toe.',
+  photo_path: 'Voeg uw pasfoto opnieuw toe.',
+} as const;
+
+/**
+ * The photos whose path is not one this flow handed out for this draft, of the right kind, with
+ * the message the form shows next to them (the visitor adds them again).
+ */
+export function foreignDraftPathFields(
+  input: HajjRegistrationInput,
+  draftId: string,
+): Record<string, string> {
+  const fields: Record<string, string> = {};
+  if (input.passport_path && !isOwnDraftDocumentPath(input.passport_path, draftId, 'passport')) {
+    fields.passport_path = FOREIGN_PATH_MESSAGES.passport_path;
+  }
+  if (input.photo_path && !isOwnDraftDocumentPath(input.photo_path, draftId, 'pasfoto')) {
+    fields.photo_path = FOREIGN_PATH_MESSAGES.photo_path;
+  }
+  return fields;
+}
+
+type DraftCheck = { draftId: string | null } | { failure: SubmitHajjRegistrationOutcome };
+
+async function checkDraft(
+  input: HajjRegistrationInput,
+  seasonId: string,
+  now: Date,
+): Promise<DraftCheck> {
+  if (!documentPathsOf(input).length) {
+    return { draftId: null };
+  }
+  if (!input.draft_id || !input.draft_token) {
+    return { failure: { kind: 'draft_expired' } };
+  }
+  const foreignFields = foreignDraftPathFields(input, input.draft_id);
+  if (Object.keys(foreignFields).length) {
+    return { failure: { kind: 'invalid', fields: foreignFields } };
+  }
+  const usable = await isUsableHajjDraft({
+    seasonId,
+    draftId: input.draft_id,
+    token: input.draft_token,
+    now,
+  });
+  return usable ? { draftId: input.draft_id } : { failure: { kind: 'draft_expired' } };
+}
+
+// Photos replaced in the form stay behind in the draft folder. Once the registration holds its
+// draft the purge never touches it, so remove what the registration does not reference.
+async function removeReplacedUploads(draftId: string, keptPaths: string[]): Promise<void> {
+  try {
+    const kept = new Set(keptPaths);
+    const stale = (await listHajjDraftFiles(hajjDraftFolder(draftId))).filter(
+      (path) => !kept.has(path),
+    );
+    await removeHajjDraftFiles(stale);
+  } catch (error) {
+    console.error('[hajj-registration] cleanup of replaced uploads failed', error);
+  }
+}
+
+export async function submitHajjRegistration(input: {
+  season: HajjSeasonRow;
+  registration: HajjRegistrationInput;
+  now?: Date;
+}): Promise<SubmitHajjRegistrationOutcome> {
+  const now = input.now ?? new Date();
+  const draft = await checkDraft(input.registration, input.season.id, now);
+  if ('failure' in draft) {
+    return draft.failure;
+  }
+  const result = await createHajjRegistration({
+    seasonId: input.season.id,
+    draftId: draft.draftId,
+    payload: toCreateRegistrationPayload(input.registration, now),
+  });
+  if (!result.ok) {
+    console.error('[hajj-registration] rpc_create_hajj_registration refused', result.errorMessage);
+    return { kind: mapCreateRegistrationError(result.errorMessage) };
+  }
+  if (draft.draftId) {
+    await removeReplacedUploads(draft.draftId, documentPathsOf(input.registration));
+  }
+  return {
+    kind: 'created',
+    registrationId: result.registration.registration_id,
+    registrationNumber: result.registration.registration_number,
+  };
+}

@@ -5,16 +5,18 @@ import {
   PASSPORT_PHOTO_DOCUMENT_TYPE,
 } from '@/lib/passport-photo/passport-photo-rules';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
+import { raisePartialRoomAlertsIfNeeded } from '@/lib/services/booking/partial-room-alert-service';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
   checkUserIsActive,
   ensurePublicUser,
-  findOrCreateAuthUser,
   findPilgrimUserRecord,
+  provisionPilgrimLogin,
   sendActivationEmail,
   updatePilgrimStatus,
 } from '@/lib/services/pilgrim/pilgrim-account-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { isPassportValidForTrip, requiredPassportExpiryDate } from '@/lib/utils/passport-validity';
 
 import {
   BookingConflictError,
@@ -148,8 +150,6 @@ export async function enrichPilgrimsWithAuth(input: {
   pilgrims: PilgrimCompletionData[];
   organizationId: string;
 }): Promise<PilgrimCompletionData[]> {
-  const emails = collectDistinctEmails(input.pilgrims);
-  const authIdByEmail = await batchFindAuthUserIds(emails);
   const mainBookerBookingPilgrimId = await findMainBookerBookingPilgrimId(input.pilgrims);
 
   // Pass 1: create/find auth users and public users for every pilgrim that
@@ -160,7 +160,6 @@ export async function enrichPilgrimsWithAuth(input: {
       enrichSinglePilgrim({
         pilgrim,
         organizationId: input.organizationId,
-        authIdByEmail,
       }),
     ),
   );
@@ -226,46 +225,9 @@ function applyDependentAuthId(
   return { ...pilgrim, auth_user_id: mainBookerAuthId };
 }
 
-function collectDistinctEmails(pilgrims: PilgrimCompletionData[]): string[] {
-  const set = new Set<string>();
-  for (const pilgrim of pilgrims) {
-    const email = pilgrim.email?.trim();
-    if (email) {
-      set.add(email.toLowerCase());
-    }
-  }
-  return Array.from(set);
-}
-
-async function batchFindAuthUserIds(emails: string[]): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  if (!emails.length) {
-    return result;
-  }
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('users')
-    .select('email, auth_user_id')
-    .in('email', emails)
-    .not('auth_user_id', 'is', null);
-
-  if (error || !data) {
-    return result;
-  }
-  for (const row of data) {
-    const email = (row.email as string | null)?.toLowerCase();
-    const authId = row.auth_user_id as string | null;
-    if (email && authId && !result.has(email)) {
-      result.set(email, authId);
-    }
-  }
-  return result;
-}
-
 async function enrichSinglePilgrim(input: {
   pilgrim: PilgrimCompletionData;
   organizationId: string;
-  authIdByEmail: Map<string, string>;
 }): Promise<PilgrimCompletionData> {
   const enriched = { ...input.pilgrim };
   const email = input.pilgrim.email?.trim() || null;
@@ -275,7 +237,6 @@ async function enrichSinglePilgrim(input: {
       enriched,
       email,
       organizationId: input.organizationId,
-      prefetchedAuthId: input.authIdByEmail.get(email.toLowerCase()) || null,
     });
   } else {
     enriched.auth_user_id = null;
@@ -301,9 +262,8 @@ async function enrichPilgrimWithAuthUser(input: {
   enriched: PilgrimCompletionData;
   email: string;
   organizationId: string;
-  prefetchedAuthId: string | null;
 }): Promise<void> {
-  const authUserId = await findOrCreateAuthUser(input.email, input.prefetchedAuthId);
+  const authUserId = await provisionPilgrimLogin(input.email, input.organizationId);
   input.enriched.auth_user_id = authUserId;
   await ensurePublicUser({
     authUserId,
@@ -434,6 +394,7 @@ async function runPostCompletionTasks(input: PostCompletionInput): Promise<void>
   const context = await buildPostCompletionContext(input);
   await Promise.all([
     timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
+    timeTask('partialRoomAlert', () => runPartialRoomAlertBestEffort(input.bookingId)),
     timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
     timeTask('activatePilgrims', async () => {
       await activatePilgrims(context);
@@ -518,6 +479,17 @@ async function createWheelchairAlertIfNeeded(input: PostCompletionInput): Promis
     message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
     actionLink: `/dashboard/organisator/boekingen/${input.bookingId}`,
   });
+}
+
+// --- Partial-room alert (card #652) ---
+
+/** A failing room check must never fail complete-profile. */
+async function runPartialRoomAlertBestEffort(bookingId: string): Promise<void> {
+  try {
+    await raisePartialRoomAlertsIfNeeded(bookingId);
+  } catch (error) {
+    console.error(`partial-room alert task failed for booking ${bookingId}`, error);
+  }
 }
 
 // --- Draft document migration ---
@@ -850,14 +822,18 @@ async function raiseDocumentAlerts(input: PilgrimActivationInput): Promise<void>
 }
 
 async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Promise<void> {
-  if (!input.tripEndDate || !input.pilgrim.pilgrim_id) {
+  if (!input.tripStartDate || !input.pilgrim.pilgrim_id) {
     return;
   }
   const expiryDate = input.pilgrim.pilgrims?.passport_expiry_date;
   if (!expiryDate) {
     return;
   }
-  if (!isPassportExpiringSoon({ expiryDate, tripEndDate: input.tripEndDate })) {
+  const isValid = isPassportValidForTrip({
+    passportExpiryDate: expiryDate,
+    tripStartDate: input.tripStartDate,
+  });
+  if (isValid) {
     return;
   }
   const pilgrimName = `${input.pilgrim.first_name || ''} ${input.pilgrim.last_name || ''}`.trim();
@@ -926,12 +902,10 @@ async function sendPassportExpiryEmail(params: {
 }): Promise<void> {
   const { input, pilgrimName, expiryDate } = params;
   const email = resolvePilgrimEmail(input.pilgrim);
-  if (!email || !input.tripEndDate) {
+  if (!email || !input.tripStartDate) {
     return;
   }
-  const PASSPORT_VALIDITY_MONTHS = 6;
-  const requiredDate = new Date(input.tripEndDate);
-  requiredDate.setMonth(requiredDate.getMonth() + PASSPORT_VALIDITY_MONTHS);
+  const requiredDate = requiredPassportExpiryDate(input.tripStartDate);
   await sendBrandedPassportExpiryAlert({
     to: email,
     pilgrimName,
@@ -973,18 +947,6 @@ function resolvePilgrimEmail(pilgrim: BookingPilgrimRecord): string | null {
 
 // --- Passport expiry check ---
 
-function isPassportExpiringSoon(input: { expiryDate: string; tripEndDate: string }): boolean {
-  const tripEnd = new Date(input.tripEndDate);
-  tripEnd.setHours(0, 0, 0, 0);
-  const required = new Date(tripEnd);
-  const PASSPORT_VALIDITY_MONTHS = 6;
-  required.setMonth(required.getMonth() + PASSPORT_VALIDITY_MONTHS);
-
-  const expiry = new Date(input.expiryDate);
-  expiry.setHours(0, 0, 0, 0);
-  return expiry <= required;
-}
-
 async function createPassportExpiryAlert(input: {
   supabase: ReturnType<typeof getSupabaseAdmin>;
   organizationId: string;
@@ -1004,7 +966,7 @@ async function createPassportExpiryAlert(input: {
     category: 'documentation',
     urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
-    message: `Pelgrim ${subject} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${input.tripName}.`,
+    message: `Pelgrim ${subject} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na vertrek van reis: ${input.tripName}.`,
     actionLink: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
   });
 }

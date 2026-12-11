@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as ActingContextModule from '@/lib/auth/acting-context';
 import type { ActingContext } from '@/lib/auth/acting-context';
+import type * as ProvisionAccountModule from '@/lib/auth/provision-account';
+import type * as GuideEmailHandlerModule from '@/lib/services/guide/guide-email-handler';
 
 interface DbUserRow {
   id: string;
@@ -44,12 +46,11 @@ vi.mock('@/lib/supabase/admin', () => ({
   })),
 }));
 
-const findAuthUserByEmailMock = vi.fn();
-const createAuthUserMock = vi.fn();
+const provisionAccountMock = vi.fn();
 
-vi.mock('@/lib/services/guide/auth-user-finder', () => ({
-  findAuthUserByEmail: findAuthUserByEmailMock,
-  createAuthUser: createAuthUserMock,
+vi.mock('@/lib/auth/provision-account', async (importOriginal) => ({
+  ...(await importOriginal<typeof ProvisionAccountModule>()),
+  provisionAccount: provisionAccountMock,
 }));
 
 const upsertUserRecordMock = vi.fn();
@@ -67,6 +68,7 @@ vi.mock('@/lib/services/guide/guide-email-handler', () => ({
 }));
 
 const ORG_ID = 'org-1';
+const HTTP_INTERNAL_ERROR = 500;
 const CALLER_AUTH_ID = 'auth-organizer-1';
 
 beforeEach(() => {
@@ -74,8 +76,7 @@ beforeEach(() => {
   dbUser = { id: 'db-user-organizer-1', role: ['organizer'], organization_id: ORG_ID };
   actingContext = { kind: 'organizer', roles: ['organizer'] };
 
-  findAuthUserByEmailMock.mockReset();
-  createAuthUserMock.mockReset();
+  provisionAccountMock.mockReset();
   upsertUserRecordMock.mockReset();
   upsertGuideRecordMock.mockReset();
   sendGuideEmailMock.mockReset();
@@ -90,13 +91,12 @@ afterEach(() => {
 
 describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
   it('creates a new auth user and requests the activation email', async () => {
-    findAuthUserByEmailMock.mockResolvedValue({
-      authUserId: null,
-      isNewUser: true,
-      shouldSendActivation: true,
+    provisionAccountMock.mockResolvedValue({
+      authUserId: 'new-auth-user-id',
+      created: true,
+      neverSignedIn: true,
     });
-    createAuthUserMock.mockResolvedValue('new-auth-user-id');
-    sendGuideEmailMock.mockResolvedValue('Begeleider aangemaakt en activatiemail verstuurd.');
+    sendGuideEmailMock.mockResolvedValue('ok');
 
     const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
 
@@ -108,7 +108,13 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
     expect(result.success).toBe(true);
     expect(result.guideId).toBe('guide-record-1');
-    expect(createAuthUserMock).toHaveBeenCalledWith('nieuwe-gids@regression.rihlaah.com');
+    expect(provisionAccountMock).toHaveBeenCalledWith({
+      email: 'nieuwe-gids@regression.rihlaah.com',
+      organizationId: ORG_ID,
+      role: 'guide',
+      actorAuthUserId: CALLER_AUTH_ID,
+      notifyExistingOwner: false,
+    });
     expect(upsertGuideRecordMock).toHaveBeenCalledWith(
       expect.objectContaining({ authUserId: 'new-auth-user-id', organizationId: ORG_ID }),
     );
@@ -118,12 +124,12 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
   });
 
   it('reuses an existing, already-activated auth user without sending an activation mail', async () => {
-    findAuthUserByEmailMock.mockResolvedValue({
+    provisionAccountMock.mockResolvedValue({
       authUserId: 'existing-auth-user-id',
-      isNewUser: false,
-      shouldSendActivation: false,
+      created: false,
+      neverSignedIn: false,
     });
-    sendGuideEmailMock.mockResolvedValue('Begeleider toegevoegd en geïnformeerd per e-mail.');
+    sendGuideEmailMock.mockResolvedValue('ok');
 
     const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
 
@@ -134,7 +140,9 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
     });
 
     expect(result.success).toBe(true);
-    expect(createAuthUserMock).not.toHaveBeenCalled();
+    expect(upsertUserRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ authUserId: 'existing-auth-user-id' }),
+    );
     expect(upsertGuideRecordMock).toHaveBeenCalledWith(
       expect.objectContaining({ createdByUserId: 'db-user-organizer-1' }),
     );
@@ -192,10 +200,10 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
   it('lets an admin add a guide to the org it acts for, with no stored creator', async () => {
     actingContext = { kind: 'admin-as-org', organizationId: ORG_ID, adminUserId: 'admin-db-1' };
-    findAuthUserByEmailMock.mockResolvedValue({
+    provisionAccountMock.mockResolvedValue({
       authUserId: 'existing-auth-user-id',
-      isNewUser: false,
-      shouldSendActivation: false,
+      created: false,
+      neverSignedIn: false,
     });
     sendGuideEmailMock.mockResolvedValue('ok');
 
@@ -229,5 +237,43 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
 
     expect(result.success).toBe(false);
     expect(upsertGuideRecordMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Card #587: guide creation does not reveal whether the address had a login', () => {
+  async function createWith(account: { created: boolean; neverSignedIn: boolean }) {
+    provisionAccountMock.mockResolvedValue({ authUserId: 'auth-x', ...account });
+    const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
+    return createGuide(ORG_ID, {
+      email: 'gids@regression.rihlaah.com',
+      first_name: 'G',
+      last_name: 'D',
+    });
+  }
+
+  it('answers the same for a new and an existing login', async () => {
+    const actual = await vi.importActual<typeof GuideEmailHandlerModule>(
+      '@/lib/services/guide/guide-email-handler',
+    );
+    sendGuideEmailMock.mockResolvedValue(actual.GUIDE_ADDED_MESSAGE);
+
+    const created = await createWith({ created: true, neverSignedIn: true });
+    const existing = await createWith({ created: false, neverSignedIn: false });
+
+    expect(existing).toEqual(created);
+  });
+
+  it('never surfaces the backend error text', async () => {
+    const { ProvisionAccountError } = await import('@/lib/auth/provision-account');
+    provisionAccountMock.mockRejectedValue(
+      new ProvisionAccountError(HTTP_INTERNAL_ERROR, 'internal_error'),
+    );
+    const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
+
+    const result = await createGuide(ORG_ID, { email: 'g@x.nl', first_name: 'G', last_name: 'D' });
+
+    expect(result.success).toBe(false);
+    expect(result.message).not.toContain('provision-account');
+    expect(result.message).toContain('kon niet worden aangemaakt');
   });
 });

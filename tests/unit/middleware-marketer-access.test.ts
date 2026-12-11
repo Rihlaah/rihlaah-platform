@@ -14,7 +14,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 type CookieAdapter = { setAll: (cookies: CookieToSet[]) => void };
 
-let roleRows: { role: string[] | string | null }[] = [];
+let roleRows: { role: string[] | string | null; status: string }[] = [];
 let authUser: { id: string } | null = null;
 const signOut = vi.fn();
 let actingOrgRpcResult: { data: string | null; error: { code: string } | null } = {
@@ -67,7 +67,7 @@ function requestFor(
 
 function signInWith(...rows: string[][]) {
   authUser = { id: 'auth-user-1' };
-  roleRows = rows.map((role) => ({ role }));
+  roleRows = rows.map((role) => ({ role, status: 'active' }));
 }
 
 const ANALYTICS_URL = 'https://app.rihlaah.com/dashboard/organisator/boekingen/analytics';

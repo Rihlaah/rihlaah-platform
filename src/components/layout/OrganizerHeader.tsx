@@ -24,8 +24,10 @@ import {
 import { getCurrentRole, setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import AdminGrantBadge from '@/components/admin-org-session/AdminGrantBadge';
+import HajjDropdown from '@/components/layout/HajjNavDropdown';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
+import { useHajjModuleEnabled } from '@/hooks/useHajjModuleEnabled';
 
 import Logo from './Logo';
 
@@ -873,11 +875,32 @@ function BeheerDropdown({
   );
 }
 
+function OrganizerAccountLinks({ currentPage }: { currentPage: string }) {
+  return (
+    <>
+      <Link
+        href="/dashboard/organisator/mijn-organisatie"
+        className={resolveNavLinkClass('mijn-organization', currentPage)}
+      >
+        Mijn organisatie
+      </Link>
+      <Link
+        href="/dashboard/organisator/feedback"
+        className={resolveNavLinkClass('feedback', currentPage)}
+      >
+        Feedback
+      </Link>
+    </>
+  );
+}
+
 interface OrganizerNavigationProps {
   currentPage: string;
   activeDropdown: string | null;
   onToggleDropdown: (name: string) => void;
   onCloseDropdown: () => void;
+  /** Card #683: only an organisation with the Hajj module on gets the Hadj entry. */
+  showHajj: boolean;
 }
 
 function OrganizerNavigation({
@@ -885,6 +908,7 @@ function OrganizerNavigation({
   activeDropdown,
   onToggleDropdown,
   onCloseDropdown,
+  showHajj,
 }: OrganizerNavigationProps) {
   return (
     <nav className="hidden items-center gap-1 md:flex">
@@ -911,18 +935,15 @@ function OrganizerNavigation({
         onClose={onCloseDropdown}
         navLinkClass={resolveNavLinkClass('beheer', currentPage)}
       />
-      <Link
-        href="/dashboard/organisator/mijn-organisatie"
-        className={resolveNavLinkClass('mijn-organization', currentPage)}
-      >
-        Mijn organisatie
-      </Link>
-      <Link
-        href="/dashboard/organisator/feedback"
-        className={resolveNavLinkClass('feedback', currentPage)}
-      >
-        Feedback
-      </Link>
+      {showHajj && (
+        <HajjDropdown
+          isOpen={activeDropdown === 'hadj'}
+          onToggle={() => onToggleDropdown('hadj')}
+          onClose={onCloseDropdown}
+          navLinkClass={resolveNavLinkClass('hadj', currentPage)}
+        />
+      )}
+      <OrganizerAccountLinks currentPage={currentPage} />
     </nav>
   );
 }
@@ -1198,6 +1219,7 @@ function HeaderNavigation({
   navigationVariant,
   toggleDropdown,
 }: Omit<HeaderLogoAndNavProps, 'onNavigateToDashboard'>) {
+  const hajjEnabled = useHajjModuleEnabled(navigationVariant === 'organizer');
   if (navigationVariant === 'pending') {
     return <nav className="hidden items-center gap-1 md:flex" />;
   }
@@ -1210,6 +1232,7 @@ function HeaderNavigation({
       activeDropdown={activeDropdown}
       onToggleDropdown={toggleDropdown}
       onCloseDropdown={() => toggleDropdown(activeDropdown ?? '')}
+      showHajj={hajjEnabled}
     />
   );
 }

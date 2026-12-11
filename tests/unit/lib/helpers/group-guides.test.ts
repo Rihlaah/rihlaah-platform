@@ -42,6 +42,19 @@ describe('formatTripGuideNames', () => {
     expect(formatTripGuideNames(null)).toBeNull();
   });
 
+  it('falls back to the lead guide when no group has a guide', () => {
+    expect(formatTripGuideNames([{ guides: [] }], AMINA)).toBe('Amina Bakker');
+    expect(formatTripGuideNames(null, AMINA)).toBe('Amina Bakker');
+  });
+
+  it('is null when there is neither a group guide nor a lead guide', () => {
+    expect(formatTripGuideNames([{ guides: [] }], null)).toBeNull();
+  });
+
+  it('prefers the group guides over the lead guide', () => {
+    expect(formatTripGuideNames([{ guides: [YUSUF] }], AMINA)).toBe('Yusuf Demir');
+  });
+
   it('shows the full name of a single guide', () => {
     expect(formatTripGuideNames([{ guides: [AMINA] }, { guides: [] }])).toBe('Amina Bakker');
   });

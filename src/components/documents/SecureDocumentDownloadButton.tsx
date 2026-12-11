@@ -2,16 +2,21 @@
 
 import { downloadObjectUrl, revokeObjectUrlLater } from '@/lib/utils/document-delivery';
 import { resolveDownloadFilename } from '@/lib/utils/document-download-filename';
-import ReauthPasswordModal from '@/components/modals/ReauthPasswordModal';
+import ReauthDialog from '@/components/modals/ReauthDialog';
 import StandardModal from '@/components/modals/StandardModal';
 import { useSecureDocumentAccess } from '@/hooks/useSecureDocumentAccess';
 
-import type { SecureDocumentSource } from '@/lib/repositories/secure-document-repository';
+import type {
+  HajjDocumentKind,
+  SecureDocumentSource,
+} from '@/lib/repositories/secure-document-repository';
 import type { ReactNode } from 'react';
 
 interface SecureDocumentDownloadButtonProps {
   source: SecureDocumentSource;
   documentId: string;
+  /** Only for `hajj_registrations` (card #683). */
+  documentKind?: HajjDocumentKind;
   children: ReactNode;
   className?: string;
   title?: string;
@@ -35,6 +40,7 @@ function saveDecryptedDocument(blob: Blob, documentName: string): void {
 export default function SecureDocumentDownloadButton({
   source,
   documentId,
+  documentKind,
   children,
   className,
   title,
@@ -42,6 +48,7 @@ export default function SecureDocumentDownloadButton({
   const download = useSecureDocumentAccess({
     source,
     documentId,
+    documentKind,
     deliverDocument: saveDecryptedDocument,
     genericErrorMessage: GENERIC_MESSAGE,
     firstAttemptErrorDisplay: 'standalone-notice',
@@ -61,7 +68,7 @@ export default function SecureDocumentDownloadButton({
         {children}
       </button>
       <div className="contents whitespace-normal">
-        <ReauthPasswordModal
+        <ReauthDialog
           action="download"
           isOpen={download.isModalOpen}
           isVerifying={download.isVerifying}

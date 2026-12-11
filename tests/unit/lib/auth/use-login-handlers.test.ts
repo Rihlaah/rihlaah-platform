@@ -28,13 +28,16 @@ vi.mock('next/navigation', () => ({
 
 let usersTableRows: { role: string | string[] }[] = [];
 
-const signInWithPasswordMock = vi.fn();
+const signInMock = vi.fn();
+vi.mock('@/lib/services/auth/flows/sign-in-client', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  signInThroughGateway: (...args: unknown[]) => signInMock(...args),
+}));
 const signOutMock = vi.fn();
 
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     auth: {
-      signInWithPassword: (...args: unknown[]) => signInWithPasswordMock(...args),
       signOut: (...args: unknown[]) => signOutMock(...args),
     },
     from: (table: string) => {
@@ -108,7 +111,7 @@ function loginState(overrides: Partial<LoginState> = {}): LoginState {
 
 beforeEach(() => {
   usersTableRows = [];
-  signInWithPasswordMock.mockReset();
+  signInMock.mockReset();
   signOutMock.mockReset().mockResolvedValue({ error: null });
   getUserByAuthIdAndOrganizationMock.mockReset();
   getUserOrganizationsMock.mockReset();
@@ -122,9 +125,10 @@ beforeEach(() => {
 
 describe('TC-AUTH-002: handleLogin with an invalid password', () => {
   it('shows the generic invalid-credentials message and does not redirect', async () => {
-    signInWithPasswordMock.mockResolvedValue({
-      data: { user: null },
-      error: { message: 'Invalid login credentials' },
+    signInMock.mockResolvedValue({
+      ok: false,
+      errorCode: 'invalid_credentials',
+      message: 'Ongeldig e-mailadres of wachtwoord. Probeer het opnieuw.',
     });
 
     const { result } = renderHook(() => useHarness(loginState()));
@@ -142,7 +146,7 @@ describe('TC-AUTH-002: handleLogin with an invalid password', () => {
 
 describe('TC-AUTH-003: handleLogin for a pilgrim-only account', () => {
   it('signs the pilgrim out and shows the mobile-app-only message', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['pilgrim'] }];
 
     const { result } = renderHook(() => useHarness(loginState()));
@@ -164,7 +168,7 @@ describe('handleLogin for an admin account', () => {
   it.each([[['admin']], [['admin', 'organizer']]])(
     'does not sign %j out and routes to the org picker',
     async (role) => {
-      signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+      signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
       usersTableRows = [{ role }];
 
       const { result } = renderHook(() => useHarness(loginState()));
@@ -179,7 +183,7 @@ describe('handleLogin for an admin account', () => {
   );
 
   it('routes to the org picker for an organizer whose account also holds an admin row', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['organizer'] }, { role: ['admin'] }];
 
     const { result } = renderHook(() => useHarness(loginState()));
@@ -194,7 +198,7 @@ describe('handleLogin for an admin account', () => {
 
 describe('handleLogin for a guide-only account', () => {
   it('signs the guide out and shows the mobile-app-only message', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['guide'] }];
 
     const { result } = renderHook(() => useHarness(loginState()));
@@ -210,7 +214,7 @@ describe('handleLogin for a guide-only account', () => {
 
 describe('TC-AUTH-010: handleLogin for an inactive dashboard account', () => {
   it('signs the user out and shows the inactive-account message', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['organizer'] }];
     getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
     getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'inactive', role: 'organizer' });
@@ -230,7 +234,7 @@ describe('TC-AUTH-010: handleLogin for an inactive dashboard account', () => {
 
 describe('TC-AUTH-001: handleLogin for a single-organization organizer', () => {
   it('completes login and redirects to /dashboard', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['organizer'] }];
     getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
     getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'active', role: 'organizer' });
@@ -251,7 +255,7 @@ describe('TC-AUTH-001: handleLogin for a single-organization organizer', () => {
 // Card #186: a marketer logs in on the web and lands on the analytics page.
 describe('handleLogin for a marketer account', () => {
   it('completes login and lands on the booking analytics page', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['marketer'] }];
     getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
     getUserByAuthIdAndOrganizationMock.mockResolvedValue({ status: 'active', role: ['marketer'] });
@@ -270,7 +274,7 @@ describe('handleLogin for a marketer account', () => {
 
 describe('TC-AUTH-004 & TC-AUTH-005: multi-organization login', () => {
   function primeMultiOrgModal() {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['organizer'] }];
     getUserOrganizationsMock.mockResolvedValue([
       makeOrganization('org-1'),
@@ -331,7 +335,7 @@ describe('TC-AUTH-012: multi-role login', () => {
     // the modal, but the real code filters PLATFORM_BLOCKED_ROLES (admin, guide) via filterWebAccessibleRoles
     // before counting non-admin roles, so a guide role never contributes to this branch. Two
     // *web-accessible* non-admin roles (organizer + pilgrim) are what actually trigger it.
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['organizer', 'pilgrim'] }];
     getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
     getUserByAuthIdAndOrganizationMock.mockResolvedValue({
@@ -350,7 +354,7 @@ describe('TC-AUTH-012: multi-role login', () => {
   });
 
   it('completes login with the selected role and redirects', async () => {
-    signInWithPasswordMock.mockResolvedValue({ data: { user: { id: 'auth-1' } }, error: null });
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['organizer', 'pilgrim'] }];
     getUserOrganizationsMock.mockResolvedValue([makeOrganization('org-1')]);
     getUserByAuthIdAndOrganizationMock.mockResolvedValue({
@@ -369,5 +373,27 @@ describe('TC-AUTH-012: multi-role login', () => {
     expect(result.current.state.showRoleModal).toBe(false);
     expect(router.push).toHaveBeenCalledWith('/dashboard');
     expect(setCurrentRoleMock).toHaveBeenCalledWith('organizer');
+  });
+});
+
+describe('handleLogin gateway refusals', () => {
+  it.each([
+    [
+      'role_not_allowed',
+      'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.',
+    ],
+    ['account_inactive', 'Uw account is niet actief. Neem contact op met de beheerder.'],
+    ['try_again', 'Inloggen is nu niet mogelijk. Probeer het later opnieuw.'],
+  ])('shows the line for %s and does not redirect', async (errorCode, message) => {
+    signInMock.mockResolvedValue({ ok: false, errorCode, message });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state.error).toBe(message);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(getUserOrganizationsMock).not.toHaveBeenCalled();
   });
 });

@@ -54,7 +54,41 @@ export interface NavLinkItem {
 // its value, and a runtime import from a client module is only a reference.
 export const HOME_LINK: NavLinkItem = { label: 'Home', href: 'https://celebrityhajj.nl/' };
 
+// Asset folder keeps its old name on purpose: renaming it would break cached asset URLs.
 export const CHH_ASSETS = '/checkout-templates/celebrity-holidays-hadj';
+
+// Photos of the Hajj page (card #683): Celebrity Hajj's own photos of its guides and
+// pilgrims (delivered 2026-12-10), cropped to the hero and help-block slots.
+export const CHH_HAJJ_PHOTOS = {
+  hero: [
+    {
+      src: `${CHH_ASSETS}/hajj-hero-1.jpg`,
+      alt: 'Reisbegeleider van Celebrity Hajj geeft uitleg aan een groep pelgrims',
+    },
+    {
+      src: `${CHH_ASSETS}/hajj-hero-2.jpg`,
+      alt: 'Pelgrim in ihram-kleding in de Masjid al-Haram, met de Kaaba op de achtergrond',
+    },
+    {
+      src: `${CHH_ASSETS}/hajj-hero-3.jpg`,
+      alt: 'Lachende pelgrim in ihram-kleding op een avond in Mekka',
+    },
+  ],
+  help: {
+    src: `${CHH_ASSETS}/hajj-help.jpg`,
+    alt: 'Staflid van Celebrity Hajj begeleidt pelgrims onderweg',
+  },
+} as const;
+
+// Cream band behind the Hajj hero: the same slanted PNG as the booking pages (bg-product.png,
+// 1740x428), anchored at the bottom of the hero; a flat cream layer fills the part above it
+// (24vw is a hair under the image height at any width, so the layers overlap instead of leaving a gap).
+export const CHH_HAJJ_HERO_BAND = {
+  backgroundImage: `url(${CHH_ASSETS}/bg-product.png), linear-gradient(${CHH_COLORS.creamPale}, ${CHH_COLORS.creamPale})`,
+  backgroundPosition: 'bottom center, top',
+  backgroundRepeat: 'no-repeat',
+  backgroundSize: '100% auto, 100% max(0px, calc(100% - 24vw))',
+} as const;
 
 export const CHH_GALLERY = [1, 2, 3, 4, 5, 6].map((index) => `${CHH_ASSETS}/gallery-${index}.jpg`);
 

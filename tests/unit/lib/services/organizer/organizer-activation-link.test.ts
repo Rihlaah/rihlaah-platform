@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { sendOrganizerActivation } from '@/lib/services/auth/organizer-activation-service';
+import {
+  isOrganizerOfOrganization,
+  sendOrganizerActivation,
+} from '@/lib/services/auth/organizer-activation-service';
 
 const mocks = vi.hoisted(() => ({
   issueActivationLink: vi.fn(),
   sendBrandedActivationEmail: vi.fn(),
   usersRows: [] as { id: string }[],
+  ilikePatterns: [] as unknown[],
 }));
 
 vi.mock('@/lib/services/auth/account-activation-service', () => ({
@@ -17,7 +21,10 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
-          ilike: () => ({ limit: async () => ({ data: mocks.usersRows, error: null }) }),
+          ilike: (_column: string, pattern: unknown) => {
+            mocks.ilikePatterns.push(pattern);
+            return { limit: async () => ({ data: mocks.usersRows, error: null }) };
+          },
         }),
       }),
     }),
@@ -29,6 +36,7 @@ const LINK = 'https://app.rihlaah.com/activeren?token=abc';
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.usersRows = [{ id: 'user-9' }];
+  mocks.ilikePatterns = [];
   mocks.sendBrandedActivationEmail.mockResolvedValue({ success: true });
 });
 
@@ -59,5 +67,16 @@ describe('sendOrganizerActivation (card #618)', () => {
 
     expect(result.success).toBe(false);
     expect(mocks.issueActivationLink).not.toHaveBeenCalled();
+  });
+});
+
+describe('organizer e-mail lookups (card #587, F5)', () => {
+  it('escapes ilike wildcards so _ and % match only themselves', async () => {
+    mocks.issueActivationLink.mockResolvedValue({ kind: 'already_activated' });
+
+    await sendOrganizerActivation(' a_b%c@example.com ', 'Sara', 'org-1');
+    await isOrganizerOfOrganization('a_b%c@example.com', 'org-1');
+
+    expect(mocks.ilikePatterns).toEqual(['a\\_b\\%c@example.com', 'a\\_b\\%c@example.com']);
   });
 });

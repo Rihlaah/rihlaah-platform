@@ -1,6 +1,7 @@
 import { activationErrorMessage } from './activation-messages';
 
 import type { ActivationApiResult, ActivationTokenStatus, TokenValidation } from './activation-api';
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 // State machine of the /activeren page (card #618). Pure functions, so every
 // transition is unit-tested without rendering. Opening the page only ever
@@ -84,9 +85,19 @@ export function transitionAfterActivation(
       error: null,
     };
   }
-  // weak_password, rate_limited, internal_error...: the token is still usable,
-  // so the form stays and says what went wrong.
-  return { state: current, error: activationErrorMessage(result.errorCode) };
+  // rate_limited, internal_error...: the token is still usable, so the form
+  // stays and says what went wrong. weak_password has no banner: the form
+  // lists the named problems itself (see weakPasswordProblems).
+  const error =
+    result.errorCode === 'weak_password' ? null : activationErrorMessage(result.errorCode);
+  return { state: current, error };
+}
+
+/** The rule's problems of a `weak_password` answer (empty: none named), else null. */
+export function weakPasswordProblems(
+  result: ActivationApiResult<unknown>,
+): PasswordProblem[] | null {
+  return !result.ok && result.errorCode === 'weak_password' ? (result.problems ?? []) : null;
 }
 
 export function transitionAfterResend(

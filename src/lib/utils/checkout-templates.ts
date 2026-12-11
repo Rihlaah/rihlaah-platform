@@ -5,20 +5,27 @@
 // sync); the organizer dashboard no longer shows it.
 
 export const BASIC_CHECKOUT_TEMPLATE = 'basic';
-export const CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE = 'celebrity-holidays-hadj';
+export const CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE = 'celebrity-holidays-hajj';
 
-// Former key of the Celebrity Holidays Hadj template. Rows in
-// organization_booking_settings.checkout_template keep it until the backend
+// Former keys of the Celebrity Holidays Hajj template. Rows in
+// organization_booking_settings.checkout_template keep them until the backend
 // migration has renamed them.
-const LEGACY_CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE = 'demo-travel';
+const LEGACY_CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATES: readonly string[] = [
+  'demo-travel',
+  'celebrity-holidays-hadj',
+];
 
 // Maps a stored template key to its current key.
-// TEMPORARY: remove once the backend migration renaming 'demo-travel' to
-// 'celebrity-holidays-hadj' has run on all envs.
+// TEMPORARY: remove once the backend migration renaming 'demo-travel' and
+// 'celebrity-holidays-hadj' to 'celebrity-holidays-hajj' has run on all envs.
 export function normalizeCheckoutTemplateKey(
   value: string | null | undefined,
 ): string | null | undefined {
-  return value === LEGACY_CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE
-    ? CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE
+  return value && LEGACY_CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATES.includes(value)
+    ? CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE
     : value;
+}
+
+export function isCelebrityHajjTemplate(value: string | null | undefined): boolean {
+  return normalizeCheckoutTemplateKey(value) === CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE;
 }

@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
-import { supabase } from '@/lib/supabase/client';
-import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
+import { requestPasswordReset } from '@/lib/services/auth/flows/password-reset-client';
 import Logo from '@/components/layout/Logo';
 
 function PageHeader({ subtitle }: { subtitle: string }) {
@@ -47,7 +46,8 @@ function SuccessView({ email }: { email: string }) {
               link om je wachtwoord te resetten.
             </p>
             <p className="text-sm">
-              Controleer je inbox en je spam-map en klik op de link om je wachtwoord te resetten.
+              Controleer je inbox en je spam-map en klik op de link om je wachtwoord te resetten. De
+              link is 30 minuten geldig.
             </p>
           </div>
           <BackToLoginLink />
@@ -111,22 +111,13 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError('');
 
-    try {
-      const { error: invokeError } = await supabase.functions.invoke('forgot-password', {
-        body: { email, platform: 'web' },
-        region: SUPABASE_FUNCTION_INVOKE_REGION,
-      });
-      if (invokeError) {
-        throw invokeError;
-      }
+    const result = await requestPasswordReset(email);
+    if (result.ok) {
       setSuccess(true);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Er is een fout opgetreden. Probeer het opnieuw.';
-      setError(message);
-    } finally {
-      setLoading(false);
+    } else {
+      setError(result.message);
     }
+    setLoading(false);
   };
 
   if (success) {

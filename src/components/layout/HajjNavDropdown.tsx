@@ -1,0 +1,93 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+import { BarChart3, CalendarDays, ClipboardList } from 'lucide-react';
+
+import { HAJJ_SEASONS_PATH } from '@/lib/services/hajj-seasons/hajj-season-paths';
+import { HAJJ_ANALYTICS_PATH, HAJJ_DASHBOARD_LIST_PATH } from '@/lib/utils/hajj-dashboard-paths';
+import { isHajjTabActive } from '@/components/hajj/seasons/HajjSectionNav';
+
+// Card #687: the Hadj entry of the organiser navigation as a dropdown (Aanmeldingen, Seizoenen,
+// Analytics), built like the Boekingen dropdown. The item to highlight follows the pathname.
+
+const ITEM_BASE = 'flex items-center gap-3 p-3 transition-colors mx-2 rounded-lg';
+
+const ITEMS = [
+  { label: 'Aanmeldingen', href: HAJJ_DASHBOARD_LIST_PATH, Icon: ClipboardList },
+  { label: 'Seizoenen', href: HAJJ_SEASONS_PATH, Icon: CalendarDays },
+  { label: 'Analytics', href: HAJJ_ANALYTICS_PATH, Icon: BarChart3 },
+];
+
+function itemClass(isActive: boolean): string {
+  return isActive
+    ? `${ITEM_BASE} bg-yellow-50 text-yellow-700`
+    : `${ITEM_BASE} text-gray-700 hover:bg-gray-50`;
+}
+
+function Chevron({ isOpen }: { isOpen: boolean }) {
+  return (
+    <svg
+      className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+    </svg>
+  );
+}
+
+function HajjDropdownMenu({ onClose }: { onClose: () => void }) {
+  const pathname = usePathname();
+  return (
+    <div className="ring-opacity-5 absolute top-full left-0 z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
+      {ITEMS.map(({ label, href, Icon }) => {
+        const active = isHajjTabActive(href, pathname);
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={itemClass(active)}
+            aria-current={active ? 'page' : undefined}
+            onClick={onClose}
+          >
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className="text-base font-medium">{label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+interface HajjDropdownProps {
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  navLinkClass: string;
+}
+
+export default function HajjDropdown({
+  isOpen,
+  onToggle,
+  onClose,
+  navLinkClass,
+}: HajjDropdownProps) {
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        className={`${navLinkClass} flex items-center gap-1.5`}
+      >
+        <span>Hadj</span>
+        <Chevron isOpen={isOpen} />
+      </button>
+      {isOpen && <HajjDropdownMenu onClose={onClose} />}
+    </div>
+  );
+}
