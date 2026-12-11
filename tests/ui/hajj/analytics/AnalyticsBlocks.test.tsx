@@ -44,6 +44,7 @@ describe('AnalyticsBlocks with data', () => {
       'Aanmeldfunnel',
       'Voortgang stappenplan',
       'Bezoekers en aanmeldingen per dag',
+      'Herkomst',
       'Apparaten',
       'Problemen in het formulier',
     ]) {
@@ -91,6 +92,16 @@ describe('AnalyticsBlocks with data', () => {
 
     const copies = block('Voortgang stappenplan').getAllByText('Stap 2 · Documenten klaarzetten');
     expect(copies.filter((copy) => !copy.closest('[aria-hidden="true"]'))).toHaveLength(1);
+  });
+
+  it('shows where visitors came from, most visitors first, with their share', () => {
+    renderBlocks();
+
+    const items = block('Herkomst').getAllByRole('listitem');
+    expect(items).toHaveLength(6);
+    expect(items[0]).toHaveTextContent('WhatsApp140 bezoekers47%');
+    expect(items[1]).toHaveTextContent('Direct70 bezoekers23%');
+    expect(items[5]).toHaveTextContent('Overig5 bezoekers2%');
   });
 
   it('shows the three devices in a fixed order with their share of the visitors', () => {
