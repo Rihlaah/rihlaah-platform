@@ -82,10 +82,22 @@ describe('AnalyticsBlocks with data', () => {
     expect(progress.getByText('Afgerond')).toBeInTheDocument();
   });
 
-  it('shows the devices with their share of the visitors', () => {
+  it('shows the three devices in a fixed order with their share of the visitors', () => {
     renderBlocks();
 
-    expect(block('Apparaten').getByText('Mobiel')).toBeInTheDocument();
+    const items = block('Apparaten').getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('Desktop75 bezoekers25%');
+    expect(items[1]).toHaveTextContent('Mobiel210 bezoekers70%');
+    expect(items[2]).toHaveTextContent('Tablet15 bezoekers5%');
+  });
+
+  it('keeps a device without visitors as a row with 0 bezoekers and 0%', () => {
+    renderBlocks({ ...fixtureSummary, devices: [{ device_type: 'mobile', visitors: 300 }] });
+
+    const items = block('Apparaten').getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Desktop0 bezoekers0%');
+    expect(items[2]).toHaveTextContent('Tablet0 bezoekers0%');
   });
 
   it('shows the refusals of the form', () => {
