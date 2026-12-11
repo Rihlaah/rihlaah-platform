@@ -57,6 +57,29 @@ describe('HajjPhotoTool "Deze foto gebruiken"', () => {
     expect((onReady.mock.calls[0][0] as File).name).toBe('nusuk-pasfoto.png');
   });
 
+  it('hands the file over before it saves it on the device (iOS cancels fetches on download)', async () => {
+    const calls: string[] = [];
+    const onReady = vi.fn(async () => {
+      await Promise.resolve();
+      calls.push('onReady');
+    });
+    mocks.downloadFile.mockImplementation(() => calls.push('download'));
+    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />);
+
+    await pressUse();
+
+    expect(calls).toEqual(['onReady', 'download']);
+  });
+
+  it('still saves the file on the device when the hand-over returns false', async () => {
+    const onReady = vi.fn().mockResolvedValue(false);
+    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />);
+
+    await pressUse();
+
+    expect(mocks.downloadFile).toHaveBeenCalledTimes(1);
+  });
+
   it('only hands the file over when saving on the device is switched off', async () => {
     const onReady = vi.fn();
     render(<HajjPhotoTool kind="pasfoto" onReady={onReady} downloadOnUse={false} />);

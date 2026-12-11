@@ -5,6 +5,8 @@ import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 // server already only sends generic ones.
 
 const NETWORK_MESSAGE = 'Er is geen verbinding. Controleer uw internet en probeer het opnieuw.';
+// A mobile browser can drop the first request of a page (iOS Safari); one more try after a pause.
+const UPLOAD_RETRY_DELAY_MS = 1000;
 const GENERIC_MESSAGE = 'Er is iets misgegaan. Probeer het later opnieuw.';
 
 export interface HajjApiFailure {
@@ -79,13 +81,17 @@ export async function createHajjDraftRequest(
   };
 }
 
-export function uploadHajjDocumentRequest(input: {
+interface UploadHajjDocumentInput {
   apiBase: string;
   draft: HajjDraftRef;
   personKey: number;
   kind: NusukPhotoKind;
   file: File;
-}): Promise<HajjApiResult<{ path: string }>> {
+}
+
+function sendUploadAttempt(
+  input: UploadHajjDocumentInput,
+): Promise<HajjApiResult<{ path: string }>> {
   const body = new FormData();
   body.append('kind', input.kind);
   body.append('person_key', String(input.personKey));
@@ -95,6 +101,21 @@ export function uploadHajjDocumentRequest(input: {
     headers: { 'x-draft-token': input.draft.token },
     body,
   });
+}
+
+function isNetworkFailure(result: HajjApiResult<unknown>): boolean {
+  return !result.ok && result.code === 'NETWORK';
+}
+
+export async function uploadHajjDocumentRequest(
+  input: UploadHajjDocumentInput,
+): Promise<HajjApiResult<{ path: string }>> {
+  const firstAttempt = await sendUploadAttempt(input);
+  if (!isNetworkFailure(firstAttempt)) {
+    return firstAttempt;
+  }
+  await new Promise((resolve) => setTimeout(resolve, UPLOAD_RETRY_DELAY_MS));
+  return sendUploadAttempt(input);
 }
 
 export function submitHajjRegistrationRequest(
