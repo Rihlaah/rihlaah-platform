@@ -35,7 +35,7 @@ export default function AnalyticsKpiTiles({ kpis }: { kpis: HajjKpiView }) {
       <Tile
         label="Conversie"
         value={formatPercent(kpis.conversionPercent)}
-        hint="Aanmeldingen per bezoeker"
+        hint="Bezoekers die zich aanmeldden"
       />
       <Tile
         label="Reizigers totaal"
