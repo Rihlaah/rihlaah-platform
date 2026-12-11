@@ -1,7 +1,7 @@
 import { toFormProblems } from './form-problems-mapper';
 import { toFunnel } from './funnel-mapper';
 import { toKpis } from './kpi-mapper';
-import { toDeviceRows } from './share-mapper';
+import { toDeviceRows, toSourceRows } from './share-mapper';
 import { toStepProgress } from './step-progress-mapper';
 
 import type {
@@ -38,6 +38,7 @@ export function buildAnalyticsView({
       visitors,
       registrations,
     })),
+    sources: toSourceRows(summary.sources),
     devices: toDeviceRows(summary.devices),
   };
 }
@@ -50,6 +51,7 @@ const NO_DATA_VIEW: Omit<HajjAnalyticsView, 'seasons'> = {
   stepProgress: { phases: [], alreadyRegisteredVisitors: 0, whereAmIVisitors: 0 },
   formProblems: { attempts: 0, errorCount: 0, rows: [] },
   daily: [],
+  sources: [],
   devices: [],
 };
 

@@ -121,5 +121,6 @@ export interface HajjAnalyticsView {
   stepProgress: HajjStepProgressView;
   formProblems: HajjFormProblemsView;
   daily: HajjDailyPoint[];
+  sources: HajjShareRow[];
   devices: HajjShareRow[];
 }
