@@ -156,7 +156,7 @@ function StepExplanation(props: GuideStepCardProps) {
       <StepRequirements lines={step.nusukRequirements} />
       <StepNotes lines={step.notes} />
       <div className="flex flex-wrap gap-3">
-        <StepCtaLink cta={step.cta} basePath={props.basePath} />
+        <StepCtaLink cta={step.cta} basePath={props.basePath} stepKey={step.key} />
         <StepHelpLink step={step} whatsappNumber={props.whatsappNumber} />
       </div>
     </div>

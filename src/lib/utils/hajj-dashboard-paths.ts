@@ -2,6 +2,7 @@
 // the table links and the e-mail links all use the same functions.
 
 export const HAJJ_DASHBOARD_LIST_PATH = '/dashboard/organisator/hadj';
+export const HAJJ_ANALYTICS_PATH = `${HAJJ_DASHBOARD_LIST_PATH}/analytics`;
 
 export function hajjRegistrationDashboardPath(registrationId: string): string {
   return `${HAJJ_DASHBOARD_LIST_PATH}/registraties/${registrationId}`;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildHajjListHref,
+  HAJJ_ANALYTICS_PATH,
   hajjRegistrationDashboardPath,
   parseHajjListParams,
 } from '@/lib/utils/hajj-dashboard-paths';
@@ -56,5 +57,11 @@ describe('parseHajjListParams', () => {
     });
     expect(parseHajjListParams(new URLSearchParams('pagina=abc')).page).toBe(1);
     expect(parseHajjListParams(new URLSearchParams('pagina=0')).page).toBe(1);
+  });
+});
+
+describe('HAJJ_ANALYTICS_PATH', () => {
+  it('is the analytics page under the Hajj section', () => {
+    expect(HAJJ_ANALYTICS_PATH).toBe('/dashboard/organisator/hadj/analytics');
   });
 });

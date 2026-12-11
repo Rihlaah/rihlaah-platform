@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { hajjApiBasePath } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
   type HajjRegistrationFormConfig,
@@ -51,7 +52,19 @@ function useRegistrationStartEvent(config: HajjRegistrationFormConfig) {
     }
     hasStarted.current = true;
     trackGaEvent('hajj_registration_start', { season: config.seasonSlug });
+    trackHajjEvent('form_start');
   }, [config.isPreview, config.seasonSlug]);
+}
+
+// Card #687: the press of the submit button, and the first field the check refuses (if any).
+function validateAndReport(form: HajjRegistrationForm, config: HajjRegistrationFormConfig) {
+  trackHajjEvent('submit_attempt');
+  const found = validateRegistrationForm(form, registrationRulesOf(config));
+  const [firstField] = Object.keys(found);
+  if (firstField) {
+    trackHajjEvent('submit_error', { target: firstField });
+  }
+  return found;
 }
 
 function useFieldSetter(
@@ -126,7 +139,7 @@ export function useHajjRegistration(
       if (checked !== form) {
         update(() => checked);
       }
-      const found = validateRegistrationForm(checked, registrationRulesOf(config));
+      const found = validateAndReport(checked, config);
       if (Object.keys(found).length) {
         showErrors(found);
         return;

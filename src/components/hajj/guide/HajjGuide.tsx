@@ -22,9 +22,11 @@ import {
   stepHash,
 } from '@/lib/services/hajj/guide-state';
 import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
+import { trackHajjStepView } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { FOCUS_RING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
+import { useOpenStepViewOnLoad } from '@/hooks/useOpenStepViewOnLoad';
 
 import GuideDrawer from './GuideDrawer';
 import GuidePhaseBar from './GuidePhaseBar';
@@ -88,6 +90,7 @@ function useStepFocus({ stepKey, seasonSlug, isRestored, shouldMoveFocus }: Step
     if (wasUserAction) {
       headingRef.current?.focus({ preventScroll: true });
       trackGaEvent('hajj_step_view', { season: seasonSlug, step_key: stepKey });
+      trackHajjStepView(stepKey);
     }
     const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
     cardRef.current?.scrollIntoView({ block: 'start', behavior });
@@ -205,6 +208,7 @@ export default function HajjGuide(props: HajjGuideProps) {
     isRestored,
     shouldMoveFocus,
   });
+  useOpenStepViewOnLoad(currentStep.key, isRestored, cardRef);
   const onSelect = useSelectStep(act, setIsDrawerOpen);
   const listProps = listPropsOf({ props, progress, currentKey: currentStep.key, onSelect });
 
