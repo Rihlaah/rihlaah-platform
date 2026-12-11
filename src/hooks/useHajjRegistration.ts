@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { hajjApiBasePath } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
   type HajjRegistrationFormConfig,
@@ -51,6 +52,7 @@ function useRegistrationStartEvent(config: HajjRegistrationFormConfig) {
     }
     hasStarted.current = true;
     trackGaEvent('hajj_registration_start', { season: config.seasonSlug });
+    trackHajjEvent('form_start');
   }, [config.isPreview, config.seasonSlug]);
 }
 
@@ -122,12 +124,14 @@ export function useHajjRegistration(
 
   const submit = useCallback(
     async (honeypot: string) => {
+      trackHajjEvent('submit_attempt');
       const checked = withOnlyOwnDraftDocuments(form);
       if (checked !== form) {
         update(() => checked);
       }
       const found = validateRegistrationForm(checked, registrationRulesOf(config));
       if (Object.keys(found).length) {
+        trackHajjEvent('submit_error', { target: Object.keys(found)[0] });
         showErrors(found);
         return;
       }

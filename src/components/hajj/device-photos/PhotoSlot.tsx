@@ -29,6 +29,8 @@ export interface PhotoSlotProps {
   editingNote?: string | null;
   /** "Deze foto gebruiken" (the tool already saved the file on the device): true when taken. */
   onUse: (file: File) => Promise<boolean>;
+  /** Card #687: the visitor started the tool (the photo is chosen and the crop screen opens). */
+  onToolOpen?: () => void;
   /** Feedback under the tool, such as the upload status. */
   children?: ReactNode;
   sectionId?: string;
@@ -59,7 +61,7 @@ export default function PhotoSlot(props: PhotoSlotProps) {
   const previewUrl = useObjectUrl(props.isAdded ? props.file : null);
   const showTool = isReplacing || !props.isAdded;
   const isWide = showTool && WIDE_STEPS.includes(toolStep);
-  const { onUse } = props;
+  const { onUse, onToolOpen } = props;
 
   const handleReady = useCallback(
     async (file: File) => {
@@ -69,6 +71,16 @@ export default function PhotoSlot(props: PhotoSlotProps) {
       }
     },
     [onUse],
+  );
+
+  const handleStepChange = useCallback(
+    (step: PhotoToolStep) => {
+      setToolStep(step);
+      if (step === 'crop') {
+        onToolOpen?.();
+      }
+    },
+    [onToolOpen],
   );
 
   return (
@@ -95,7 +107,7 @@ export default function PhotoSlot(props: PhotoSlotProps) {
           onReady={handleReady}
           showDownload
           fileName={props.fileName}
-          onStepChange={setToolStep}
+          onStepChange={handleStepChange}
         />
       )}
       {props.children}
