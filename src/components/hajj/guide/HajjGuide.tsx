@@ -26,6 +26,7 @@ import { trackHajjStepView } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { FOCUS_RING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
+import { useOpenStepViewOnLoad } from '@/hooks/useOpenStepViewOnLoad';
 
 import GuideDrawer from './GuideDrawer';
 import GuidePhaseBar from './GuidePhaseBar';
@@ -96,17 +97,6 @@ function useStepFocus({ stepKey, seasonSlug, isRestored, shouldMoveFocus }: Step
   }, [stepKey, seasonSlug, isRestored, shouldMoveFocus]);
 
   return { headingRef, cardRef };
-}
-
-// Card #687: the step that is open when the page loads counts as viewed once, after the restore.
-function useOpenStepViewOnLoad(stepKey: string, isRestored: boolean) {
-  const hasReported = useRef(false);
-  useEffect(() => {
-    if (isRestored && !hasReported.current) {
-      hasReported.current = true;
-      trackHajjStepView(stepKey);
-    }
-  }, [isRestored, stepKey]);
 }
 
 function useSelectStep(
@@ -214,7 +204,7 @@ export default function HajjGuide(props: HajjGuideProps) {
     isRestored,
     shouldMoveFocus,
   });
-  useOpenStepViewOnLoad(currentStep.key, isRestored);
+  useOpenStepViewOnLoad(currentStep.key, isRestored, cardRef);
   const onSelect = useSelectStep(act, setIsDrawerOpen);
   const listProps = listPropsOf({ props, progress, currentKey: currentStep.key, onSelect });
 
