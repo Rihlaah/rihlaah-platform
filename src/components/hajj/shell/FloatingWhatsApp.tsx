@@ -16,6 +16,8 @@ export default function FloatingWhatsApp({ whatsappHref }: { whatsappHref: strin
     target: '_blank',
     rel: 'noopener noreferrer',
     'aria-label': LINK_LABEL,
+    'data-hajj-event': 'whatsapp_click',
+    'data-hajj-target': 'floating',
   };
   return (
     <>

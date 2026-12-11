@@ -1,11 +1,13 @@
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
+import { customBookingDomainHostFor } from '@/lib/utils/booking-domain-utils';
 import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
 import { BODY_TEXT, SKIN_ATTRIBUTE } from '@/lib/utils/hajj-landing-styles';
 import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
 import FloatingWhatsApp from './FloatingWhatsApp';
+import HajjClickTracker from './HajjClickTracker';
 import { HajjCopyProvider } from './HajjCopy';
 import { resolveHajjSkin, toTemplateOrg } from './HajjSkin';
 import HajjViewTracker from './HajjViewTracker';
@@ -37,7 +39,13 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       }}
     >
       <OrgAnalytics {...view.organization.analytics} nonce={nonce} />
-      <HajjViewTracker seasonSlug={view.season.slug} isPreview={view.isPreview} />
+      <HajjViewTracker
+        orgSlug={view.organization.slug}
+        seasonSlug={view.season.slug}
+        isPreview={view.isPreview}
+        websiteHost={customBookingDomainHostFor(view.organization.slug)}
+      />
+      <HajjClickTracker />
       {view.isPreview && <PreviewBanner />}
       <skin.Header org={org} />
       <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>

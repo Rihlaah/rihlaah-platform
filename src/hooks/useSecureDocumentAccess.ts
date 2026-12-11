@@ -4,7 +4,10 @@ import { useState } from 'react';
 
 import { SecureDocumentError, viewDocument } from '@/lib/repositories/secure-document-repository';
 
-import type { SecureDocumentSource } from '@/lib/repositories/secure-document-repository';
+import type {
+  HajjDocumentKind,
+  SecureDocumentSource,
+} from '@/lib/repositories/secure-document-repository';
 
 const WRONG_PASSWORD_MESSAGE = 'Onjuist wachtwoord. Probeer het opnieuw.';
 const NOT_FOUND_MESSAGE = 'Document niet gevonden.';
@@ -15,6 +18,8 @@ export type FirstAttemptErrorDisplay = 'password-modal' | 'standalone-notice';
 export interface SecureDocumentAccessOptions {
   source: SecureDocumentSource;
   documentId: string;
+  /** Only for `hajj_registrations` (card #683). */
+  documentKind?: HajjDocumentKind;
   /** Hands the decrypted bytes to the browser; must never persist them. */
   deliverDocument: (blob: Blob, filename: string) => void;
   genericErrorMessage: string;
@@ -86,12 +91,12 @@ function useAccessState() {
  * original action. The password is never stored.
  */
 export function useSecureDocumentAccess(options: SecureDocumentAccessOptions) {
-  const { source, documentId, deliverDocument, genericErrorMessage } = options;
+  const { source, documentId, documentKind, deliverDocument, genericErrorMessage } = options;
   const state = useAccessState();
   const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage);
 
   async function fetchAndDeliver(password?: string) {
-    const { blob, filename } = await viewDocument({ source, documentId, password });
+    const { blob, filename } = await viewDocument({ source, documentId, documentKind, password });
     deliverDocument(blob, filename);
   }
 

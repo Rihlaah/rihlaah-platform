@@ -18,12 +18,24 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
   return (
     <div className="mt-[30px] flex flex-wrap gap-[15px] md:mt-11">
       {canRegister && (
-        <a href={REGISTER_ANCHOR} className={FILLED}>
+        <a
+          href={REGISTER_ANCHOR}
+          className={FILLED}
+          data-hajj-event="hero_click"
+          data-hajj-target="register"
+        >
           Aanmelden
         </a>
       )}
       {communityUrl && (
-        <a href={communityUrl} target="_blank" rel="noopener noreferrer" className={OUTLINED}>
+        <a
+          href={communityUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={OUTLINED}
+          data-hajj-event="hero_click"
+          data-hajj-target="community"
+        >
           <WhatsAppIcon className="h-5 w-5" />
           {communityUrl.startsWith('https://whatsapp.com/channel/')
             ? 'Volg ons WhatsApp-kanaal'

@@ -4,12 +4,17 @@ import { downloadObjectUrl, revokeObjectUrlLater } from '@/lib/utils/document-de
 import ReauthDialog from '@/components/modals/ReauthDialog';
 import { useSecureDocumentAccess } from '@/hooks/useSecureDocumentAccess';
 
-import type { SecureDocumentSource } from '@/lib/repositories/secure-document-repository';
+import type {
+  HajjDocumentKind,
+  SecureDocumentSource,
+} from '@/lib/repositories/secure-document-repository';
 import type { ReactNode } from 'react';
 
 interface SecureDocumentViewButtonProps {
   source: SecureDocumentSource;
   documentId: string;
+  /** Only for `hajj_registrations` (card #683). */
+  documentKind?: HajjDocumentKind;
   children: ReactNode;
   className?: string;
   title?: string;
@@ -37,6 +42,7 @@ function openDecryptedDocument(blob: Blob, filename: string): void {
 export default function SecureDocumentViewButton({
   source,
   documentId,
+  documentKind,
   children,
   className,
   title,
@@ -44,6 +50,7 @@ export default function SecureDocumentViewButton({
   const view = useSecureDocumentAccess({
     source,
     documentId,
+    documentKind,
     deliverDocument: openDecryptedDocument,
     genericErrorMessage: GENERIC_MESSAGE,
     firstAttemptErrorDisplay: 'password-modal',

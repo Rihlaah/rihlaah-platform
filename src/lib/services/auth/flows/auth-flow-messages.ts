@@ -13,7 +13,7 @@ export const NO_LOGIN_MESSAGE = 'Deze persoon heeft nog geen inlogaccount.';
 
 const FLOW_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   invalid_request: GENERIC_FLOW_MESSAGE,
-  weak_password: 'Dit wachtwoord is niet sterk genoeg. Kies een sterker wachtwoord.',
+  weak_password: 'Dit wachtwoord voldoet niet aan de eisen. Kies een ander wachtwoord.',
   same_password: SAME_PASSWORD_MESSAGE,
   unauthorized: 'Je sessie is verlopen. Log opnieuw in en probeer het nog eens.',
   reauth_failed: REAUTH_FAILED_MESSAGE,

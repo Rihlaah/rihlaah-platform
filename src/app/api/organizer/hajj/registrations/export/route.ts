@@ -1,0 +1,45 @@
+import { NextResponse } from 'next/server';
+
+import { hajjCallerOf, hajjErrorResponse } from '@/lib/helpers/hajj-dashboard-api';
+import {
+  exportHajjRegistrations,
+  HajjExportTooLargeError,
+} from '@/lib/services/hajj-export/hajj-export-service';
+
+import type { NextRequest } from 'next/server';
+
+// Card #683: the CSV of the registrations of one season (with the active search). The file holds
+// personal data, so it is an attachment and is never cached.
+
+const MAX_SEARCH_LENGTH = 100;
+const HTTP_UNPROCESSABLE = 422;
+const NO_STORE = { 'Cache-Control': 'no-store' };
+const TOO_LARGE_MESSAGE =
+  'Er zijn te veel aanmeldingen om in één bestand te exporteren. Verfijn de zoekopdracht en probeer het opnieuw.';
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  try {
+    const { csv, filename } = await exportHajjRegistrations({
+      ...hajjCallerOf(request),
+      seasonSlug: params.get('season') || null,
+      search: (params.get('q') ?? '').slice(0, MAX_SEARCH_LENGTH),
+      now: new Date(),
+    });
+    return new NextResponse(csv, {
+      headers: {
+        ...NO_STORE,
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+      },
+    });
+  } catch (error: unknown) {
+    if (error instanceof HajjExportTooLargeError) {
+      return NextResponse.json(
+        { error: TOO_LARGE_MESSAGE },
+        { status: HTTP_UNPROCESSABLE, headers: NO_STORE },
+      );
+    }
+    return hajjErrorResponse(error);
+  }
+}

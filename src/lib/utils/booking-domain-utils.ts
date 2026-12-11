@@ -93,6 +93,18 @@ export function customBookingDomainOrg(host: string | null): string | null {
   return customBookingDomains().get(hostnameOf(host)) ?? null;
 }
 
+// The custom booking domain registered for an organization slug (the reverse of
+// customBookingDomainOrg), or null when the organization has none. Card #683.
+export function customBookingDomainHostFor(orgSlug: string): string | null {
+  for (const [host, slug] of customBookingDomains()) {
+    if (slug === orgSlug) {
+      return host;
+    }
+  }
+
+  return null;
+}
+
 // The hosts a Server Action on the booking flow may be posted from. Next.js
 // rejects an action whose `origin` header does not match the forwarded host it
 // sees and answers 500, which is what a booking host costs us: the visitor is

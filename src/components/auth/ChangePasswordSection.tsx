@@ -9,7 +9,8 @@ import PasswordInput from '@/components/forms/PasswordInput';
 import { AccountForm, AccountSection } from './AccountSection';
 import { showAccountSuccessToast } from './AccountToasts';
 
-import type { PasswordContext, PasswordProblem } from '@/lib/auth-policy/password-policy';
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
+import type { PasswordContext } from '@/lib/auth-policy/password-strength';
 
 const EMPTY_VALUE: NewPasswordValue = { password: '', valid: false };
 

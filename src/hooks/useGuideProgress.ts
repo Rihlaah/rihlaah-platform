@@ -13,6 +13,8 @@ import {
   stepHash,
   storageKeyFor,
 } from '@/lib/services/hajj/guide-state';
+import { guideActionEventOf } from '@/lib/services/hajj-analytics/guide-action-events';
+import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 
 import type { HajjStep } from '@/lib/types/hajj';
 
@@ -37,6 +39,14 @@ function writeStored(storageKey: string, progress: GuideProgress): void {
     window.localStorage.setItem(storageKey, JSON.stringify(progress));
   } catch {
     // Private mode or a full disk: the guide still works, it just forgets.
+  }
+}
+
+// Card #687: complete / where am I / already registered / registered go to our own analytics.
+function reportGuideAction(action: GuideAction, progressBefore: GuideProgress): void {
+  const event = guideActionEventOf(action, progressBefore);
+  if (event) {
+    trackHajjEvent(event.type, event);
   }
 }
 
@@ -110,8 +120,14 @@ export function useGuideProgress({ steps, orgSlug, seasonSlug }: GuideProgressOp
     }
   }, [isRestored, currentStep]);
 
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+
   const act = useCallback((action: GuideAction) => {
     shouldMoveFocus.current = true;
+    reportGuideAction(action, progressRef.current);
     dispatch(action);
   }, []);
 

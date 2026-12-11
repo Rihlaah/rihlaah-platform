@@ -17,7 +17,7 @@ vi.mock('next/font/google', () => ({
 }));
 
 const TOKEN = 'T'.repeat(43);
-const PASSWORD = 'Paarse olifanten dansen op het dak';
+const PASSWORD = 'Welkom01!';
 
 function openWithToken(token: string | null) {
   window.history.replaceState(null, '', token ? `/activeren?token=${token}` : '/activeren');
@@ -46,7 +46,7 @@ describe('/activeren page', () => {
     openWithToken(TOKEN);
 
     expect(await screen.findByText('Welkom, Fatima')).toBeInTheDocument();
-    expect(screen.getByText('Minimaal 12 tekens')).toBeInTheDocument();
+    expect(screen.getByText('Minimaal 8 tekens')).toBeInTheDocument();
     expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
     expect(api.activateAccount).not.toHaveBeenCalled();
   });
@@ -143,7 +143,7 @@ describe('/activeren page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
 
     expect(await screen.findByTestId('password-server-problems')).toHaveTextContent(
-      'niet sterk genoeg',
+      'voldoet niet aan de eisen',
     );
   });
 

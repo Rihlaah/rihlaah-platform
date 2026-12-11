@@ -41,9 +41,9 @@ export type GuideAction =
   | ({ type: 'registered' } & DeviceRegistration);
 
 const HASH_PATTERN = /^#stap-(\d+)(?:-.+)?$/;
-// HAJ-<year>-<sequence> (HAJ-2027-0001, issued before) or HAJ-<year>-<month>-<sequence>
-// (HAJ-2027-05-0001, the season's start month).
-const REGISTRATION_NUMBER_PATTERN = /^HAJ-\d{4}(?:-\d{2})?-\d{4,6}$/;
+// HAJJ-<year>-<sequence> (HAJJ-2027-00635, since 2026-12-11), or the older forms
+// HAJ-<year>-<sequence> (HAJ-2027-0001) and HAJ-<year>-<month>-<sequence> (HAJ-2027-05-0001).
+const REGISTRATION_NUMBER_PATTERN = /^(?:HAJJ-\d{4}-\d{5,6}|HAJ-\d{4}(?:-\d{2})?-\d{4,6})$/;
 // Far above any season's max_persons; only guards against a tampered entry.
 const MAX_STORED_COMPANIONS = 99;
 

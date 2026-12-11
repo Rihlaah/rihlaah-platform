@@ -24,7 +24,7 @@ vi.mock('@/components/auth/AccountToasts', () => ({
 }));
 
 const OLD = 'Oud wachtwoord voor de test';
-const NEW = 'Paarse olifanten dansen op het dak';
+const NEW = 'Welkom01!';
 const OK = { ok: true, data: undefined };
 
 function refusal(errorCode: string, message: string, extra: object = {}) {

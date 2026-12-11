@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
+import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   BODY_TEXT,
   FAQ_QUESTION,
@@ -23,6 +24,13 @@ const ANSWER_PANEL =
 // One row open at a time; every row is a button with aria-expanded / aria-controls.
 export default function FaqBlock({ items }: { items: HajjFaqItem[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const toggleRow = (index: number) => {
+    const isOpening = openIndex !== index;
+    setOpenIndex(isOpening ? index : null);
+    if (isOpening) {
+      trackHajjEvent('faq_open', { target: `q${index + 1}` });
+    }
+  };
   if (items.length === 0) {
     return null;
   }
@@ -38,7 +46,7 @@ export default function FaqBlock({ items }: { items: HajjFaqItem[] }) {
             item={item}
             index={index}
             isOpen={openIndex === index}
-            onToggle={() => setOpenIndex(openIndex === index ? null : index)}
+            onToggle={() => toggleRow(index)}
           />
         ))}
       </div>

@@ -1,4 +1,3 @@
-import { formatDutchDateRange } from '@/lib/services/hajj/hajj-season-dates';
 import { BODY_TEXT, HERO_TITLE, PAGE_CONTAINER } from '@/lib/utils/hajj-landing-styles';
 
 import GenericHajjHero from './GenericHajjHero';
@@ -8,11 +7,10 @@ import RegistrationNotice from './RegistrationNotice';
 
 import type { HajjLandingPhotos, PublicHajjSeasonView } from '@/lib/types/hajj';
 
-// "HADJ 2027 · 1 mei – 25 mei 2027 · 1448 AH": all three parts come from the season.
+// "HADJ MEI 2027 · 1448 AH". No dates: every package of the season has its own dates.
 export function buildEyebrow(view: PublicHajjSeasonView): string {
   const { season } = view;
-  const dates = formatDutchDateRange(season.expectedStartDate, season.expectedEndDate);
-  return `${season.label.toUpperCase()} · ${dates} · ${season.hijriYear} AH`;
+  return `${season.label.toUpperCase()} · ${season.hijriYear} AH`;
 }
 
 interface HajjHeroProps {

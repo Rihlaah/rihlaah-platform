@@ -22,9 +22,11 @@ import {
   stepHash,
 } from '@/lib/services/hajj/guide-state';
 import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
+import { trackHajjStepView } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { FOCUS_RING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
+import { useOpenStepViewOnLoad } from '@/hooks/useOpenStepViewOnLoad';
 
 import GuideDrawer from './GuideDrawer';
 import GuidePhaseBar from './GuidePhaseBar';
@@ -88,6 +90,7 @@ function useStepFocus({ stepKey, seasonSlug, isRestored, shouldMoveFocus }: Step
     if (wasUserAction) {
       headingRef.current?.focus({ preventScroll: true });
       trackGaEvent('hajj_step_view', { season: seasonSlug, step_key: stepKey });
+      trackHajjStepView(stepKey);
     }
     const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
     cardRef.current?.scrollIntoView({ block: 'start', behavior });
@@ -148,7 +151,7 @@ interface OpenStepProps {
 function OpenStep({ guide, step, progress, act, registration, headingRef }: OpenStepProps) {
   const { justRegistered } = registration;
   const isStepAfterRegistering = step.key === stepAfter(guide.steps, REGISTER_STEP_KEY);
-  const { hidesIntro, hidesNext } = registerStepViewOf({
+  const { hidesIntro, hidesNext, isReadOnly } = registerStepViewOf({
     stepKey: step.key,
     hasRegistrationSlot: !!guide.registrationSlot,
     registrationState: guide.registrationState,
@@ -157,12 +160,15 @@ function OpenStep({ guide, step, progress, act, registration, headingRef }: Open
   });
   const isUnregisteredStepOne =
     step.key === REGISTER_STEP_KEY && !progress.done[step.key] && !registration.registrationNumber;
+  // Before registration opens nobody can register, so nothing reminds the visitor of step 1.
+  const remindsOfRegistration =
+    guide.registrationState !== 'not_yet_open' && showsRegistrationReminder(guide.steps, progress);
   return (
     <>
       {justRegistered && isStepAfterRegistering && (
         <RegisteredNotice registrationNumber={justRegistered} />
       )}
-      {showsRegistrationReminder(guide.steps, progress) && (
+      {remindsOfRegistration && (
         <RegistrationReminder
           organizationName={guide.organizationName}
           onGoToRegistration={() => act({ type: 'openRegisterStep' })}
@@ -176,10 +182,11 @@ function OpenStep({ guide, step, progress, act, registration, headingRef }: Open
           isLast={step.number === guide.steps.length}
           hidesIntro={hidesIntro}
           hidesNext={hidesNext}
-          offersAlreadyRegistered={isUnregisteredStepOne}
+          isReadOnly={isReadOnly}
+          offersAlreadyRegistered={isUnregisteredStepOne && !isReadOnly}
           onAlreadyRegistered={() => act({ type: 'alreadyRegistered' })}
           {...cardPropsFrom(guide, progress.checks)}
-          {...cardHandlers(act)}
+          {...stepHandlers(act, isReadOnly ? stepAfter(guide.steps, step.key) : null)}
         />
       </GuideRegistrationProvider>
     </>
@@ -201,6 +208,7 @@ export default function HajjGuide(props: HajjGuideProps) {
     isRestored,
     shouldMoveFocus,
   });
+  useOpenStepViewOnLoad(currentStep.key, isRestored, cardRef);
   const onSelect = useSelectStep(act, setIsDrawerOpen);
   const listProps = listPropsOf({ props, progress, currentKey: currentStep.key, onSelect });
 
@@ -285,6 +293,14 @@ function cardHandlers(act: (action: GuideAction) => void) {
     onPrevious: () => act({ type: 'previous' }),
     onComplete: () => act({ type: 'complete' }),
   };
+}
+
+// Read-only step 1 (registration not open yet) is never done: its next button only opens the next step.
+function stepHandlers(act: (action: GuideAction) => void, readOnlyNextKey: string | null) {
+  const handlers = cardHandlers(act);
+  return readOnlyNextKey
+    ? { ...handlers, onComplete: () => act({ type: 'goto', stepKey: readOnlyNextKey }) }
+    : handlers;
 }
 
 function cardPropsFrom(props: HajjGuideProps, checks: Record<string, boolean>) {

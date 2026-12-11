@@ -3,9 +3,21 @@ import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import type { SubmitError } from '@/hooks/useHajjRegistrationSubmit';
 import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
 
+interface ContactLink {
+  href: string;
+  label: string;
+  // Card #687: only the WhatsApp link is counted (see HajjClickTracker).
+  tracking?: Record<string, string>;
+}
+
+const WHATSAPP_TRACKING = {
+  'data-hajj-event': 'whatsapp_click',
+  'data-hajj-target': 'submit_feedback',
+};
+
 function ContactLinks({ config }: { config: HajjRegistrationFormConfig }) {
   const whatsapp = whatsappLink(config.whatsappNumber);
-  const links = [
+  const candidates: (ContactLink | null)[] = [
     config.organizationEmail
       ? { href: `mailto:${config.organizationEmail}`, label: config.organizationEmail }
       : null,
@@ -15,15 +27,16 @@ function ContactLinks({ config }: { config: HajjRegistrationFormConfig }) {
           label: config.organizationPhone,
         }
       : null,
-    whatsapp ? { href: whatsapp, label: 'WhatsApp' } : null,
-  ].filter((link): link is { href: string; label: string } => link !== null);
+    whatsapp ? { href: whatsapp, label: 'WhatsApp', tracking: WHATSAPP_TRACKING } : null,
+  ];
+  const links = candidates.filter((link): link is ContactLink => link !== null);
   if (!links.length) {
     return null;
   }
   return (
     <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-medium">
       {links.map((link) => (
-        <a key={link.href} href={link.href} className="underline">
+        <a key={link.href} href={link.href} className="underline" {...link.tracking}>
           {link.label}
         </a>
       ))}

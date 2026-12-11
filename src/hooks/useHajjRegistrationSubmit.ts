@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   type HajjApiFailure,
   submitHajjRegistrationRequest,
@@ -27,6 +28,20 @@ export interface SubmitTarget {
   seasonSlug: string;
   onSuccess: (registration: DeviceRegistration) => void;
   onPhotosExpired: () => void;
+}
+
+// Card #687: why a send was refused: the first refused field, or duplicate / draft_expired / server.
+function submitErrorTargetOf(error: SubmitError): string {
+  switch (error.kind) {
+    case 'duplicate':
+      return 'duplicate';
+    case 'photos_expired':
+      return 'draft_expired';
+    case 'invalid':
+      return Object.keys(error.fields)[0] ?? 'server';
+    default:
+      return 'server';
+  }
 }
 
 function toSubmitError(failure: HajjApiFailure): SubmitError {
@@ -66,6 +81,7 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
         return null;
       }
       const submitError = toSubmitError(result);
+      trackHajjEvent('submit_error', { target: submitErrorTargetOf(submitError) });
       if (submitError.kind === 'photos_expired') {
         target.onPhotosExpired();
       }

@@ -1,7 +1,10 @@
 'use client';
 
+import { useCallback, useRef } from 'react';
+
 import { trackGaEvent } from '@/lib/analytics/ga';
 import { nusukFileName, type NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   FIELD_ERROR,
   FIELD_HINT,
@@ -78,12 +81,38 @@ function SlotIntro(props: DocumentSlotProps) {
   );
 }
 
+// Card #687: photo_tool_open once per tool session, photo_added when the upload went through.
+function useDocumentEvents(props: DocumentSlotProps) {
+  const { kind, seasonSlug, onFile } = props;
+  const hasReportedOpen = useRef(false);
+  const onToolOpen = useCallback(() => {
+    if (!hasReportedOpen.current) {
+      hasReportedOpen.current = true;
+      trackHajjEvent('photo_tool_open', { target: kind });
+    }
+  }, [kind]);
+  const handleUse = useCallback(
+    async (file: File) => {
+      trackGaEvent('hajj_photo_tool_used', { season: seasonSlug, kind });
+      const isAdded = await onFile(file);
+      if (isAdded) {
+        hasReportedOpen.current = false;
+        trackHajjEvent('photo_added', { target: kind });
+      }
+      return isAdded;
+    },
+    [kind, seasonSlug, onFile],
+  );
+  return { onToolOpen, handleUse };
+}
+
 /**
  * One document of the main booker in step 1: the shared photo slot, which here sends its result to
  * the draft. "Deze foto gebruiken" also saves the file on the device, for Nusuk.
  */
 export default function DocumentSlot(props: DocumentSlotProps) {
   const copy = useHajjCopy();
+  const { onToolOpen, handleUse } = useDocumentEvents(props);
   const header = <SlotIntro {...props} />;
   const sectionId = hajjFieldId(props.path);
   const describedBy = props.error ? hajjErrorId(props.path) : undefined;
@@ -95,10 +124,6 @@ export default function DocumentSlot(props: DocumentSlotProps) {
       </section>
     );
   }
-  const handleUse = (file: File) => {
-    trackGaEvent('hajj_photo_tool_used', { season: props.seasonSlug, kind: props.kind });
-    return props.onFile(file);
-  };
   return (
     <PhotoSlot
       kind={props.kind}
@@ -111,6 +136,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
       isAdded={props.hasDocument}
       header={header}
       onUse={handleUse}
+      onToolOpen={onToolOpen}
       sectionId={sectionId}
       describedBy={describedBy}
     >

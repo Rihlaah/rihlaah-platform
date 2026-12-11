@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import NewPasswordFields from '@/components/forms/NewPasswordFields';
 
-const STRONG = 'Paarse olifanten dansen op het dak';
+const STRONG = 'Welkom01!';
 
 function lastValue(onChange: ReturnType<typeof vi.fn>) {
   return onChange.mock.calls.at(-1)?.[0] as { password: string; valid: boolean };
@@ -28,7 +28,7 @@ describe('NewPasswordFields', () => {
       'autocomplete',
       'new-password',
     );
-    expect(screen.getByText('Sterkte: nog niets ingevuld')).toBeInTheDocument();
+    expect(screen.getByText('Je wachtwoord moet bevatten:')).toBeInTheDocument();
     expect(lastValue(onChange)).toEqual({ password: '', valid: false });
   });
 
@@ -39,7 +39,6 @@ describe('NewPasswordFields', () => {
     await typeBoth(STRONG);
 
     await waitFor(() => expect(lastValue(onChange)).toEqual({ password: STRONG, valid: true }));
-    expect(screen.getByText(/Sterkte: (Goed|Sterk)/)).toBeInTheDocument();
   });
 
   it('is invalid and says so when the confirmation differs', async () => {
@@ -52,22 +51,33 @@ describe('NewPasswordFields', () => {
     expect(lastValue(onChange).valid).toBe(false);
   });
 
-  it('shows the Dutch advice of each failing check in the checklist', async () => {
+  it('shows the checklist copy and marks each failing requirement', async () => {
     render(<NewPasswordFields onChange={vi.fn()} />);
 
     await userEvent.type(screen.getByLabelText('Nieuw wachtwoord'), 'password');
 
-    expect(await screen.findByText('Minimaal 12 tekens.')).toBeInTheDocument();
-    expect(await screen.findByText(/te makkelijk te raden/)).toBeInTheDocument();
-    expect(screen.getAllByText(/^Voldoet niet/).length).toBeGreaterThanOrEqual(2);
+    for (const text of [
+      'Minimaal 8 tekens',
+      'Een hoofdletter',
+      'Een kleine letter',
+      'Een cijfer',
+      'Een symbool (bijvoorbeeld ! ? # @)',
+    ]) {
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getAllByText(/^Voldoet niet/)).toHaveLength(3);
   });
 
-  it('flags personal info from the context', async () => {
-    render(<NewPasswordFields onChange={vi.fn()} context={{ firstName: 'Fatima' }} />);
+  it('shows the strength meter as advice and still accepts a weak-scoring password that meets the rule', async () => {
+    const onChange = vi.fn();
+    render(<NewPasswordFields onChange={onChange} />);
+    expect(screen.getByText('Sterkte: nog niets ingevuld')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Nieuw wachtwoord'), `${STRONG} fatima`);
+    await typeBoth(STRONG);
 
-    expect(await screen.findByText(/Gebruik niet je naam/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sterkte: (Zwak|Matig)/)).toBeInTheDocument();
+    await waitFor(() => expect(lastValue(onChange)).toEqual({ password: STRONG, valid: true }));
+    expect(screen.queryByText(/score/i)).not.toBeInTheDocument();
   });
 
   it('toggles each field between hidden and shown with accessible button names', async () => {
@@ -107,6 +117,8 @@ describe('NewPasswordFields', () => {
   it('shows a fallback line for a weak_password answer without problems', () => {
     render(<NewPasswordFields onChange={vi.fn()} serverProblems={[]} />);
 
-    expect(screen.getByTestId('password-server-problems')).toHaveTextContent('niet sterk genoeg');
+    expect(screen.getByTestId('password-server-problems')).toHaveTextContent(
+      'voldoet niet aan de eisen',
+    );
   });
 });
