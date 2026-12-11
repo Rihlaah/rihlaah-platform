@@ -61,7 +61,7 @@ export function conflictOf(error: HajjSeasonRepositoryError): HajjSeasonConflict
   if (error.isUniqueViolationOf(SLUG_CONSTRAINT)) {
     return new HajjSeasonConflictError(
       'label',
-      'Er bestaat al een seizoen met deze naam en maand.',
+      'Er bestaat al een seizoen met deze naam en dit jaar.',
     );
   }
   return null;

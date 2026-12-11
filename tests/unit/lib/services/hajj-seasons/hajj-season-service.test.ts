@@ -178,7 +178,7 @@ describe('createHajjSeason', () => {
     expect(error).toBeInstanceOf(HajjSeasonConflictError);
     expect(error).toMatchObject({
       field: 'label',
-      message: 'Er bestaat al een seizoen met deze naam en maand.',
+      message: 'Er bestaat al een seizoen met deze naam en dit jaar.',
     });
   });
 
