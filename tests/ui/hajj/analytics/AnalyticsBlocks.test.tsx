@@ -44,8 +44,8 @@ describe('AnalyticsBlocks with data', () => {
       'Aanmeldfunnel',
       'Voortgang stappenplan',
       'Bezoekers en aanmeldingen per dag',
+      'Herkomst',
       'Apparaten',
-      'Problemen in het formulier',
     ]) {
       expect(screen.getByRole('region', { name: title })).toBeInTheDocument();
     }
@@ -93,6 +93,16 @@ describe('AnalyticsBlocks with data', () => {
     expect(copies.filter((copy) => !copy.closest('[aria-hidden="true"]'))).toHaveLength(1);
   });
 
+  it('shows where visitors came from, most visitors first, with their share', () => {
+    renderBlocks();
+
+    const items = block('Herkomst').getAllByRole('listitem');
+    expect(items).toHaveLength(6);
+    expect(items[0]).toHaveTextContent('WhatsApp140 bezoekers47%');
+    expect(items[1]).toHaveTextContent('Direct70 bezoekers23%');
+    expect(items[5]).toHaveTextContent('Overig5 bezoekers2%');
+  });
+
   it('shows the three devices in a fixed order with their share of the visitors', () => {
     renderBlocks();
 
@@ -111,21 +121,8 @@ describe('AnalyticsBlocks with data', () => {
     expect(items[2]).toHaveTextContent('Tablet0 bezoekers0%');
   });
 
-  it('shows the refusals of the form', () => {
+  it('has no form problems block', () => {
     renderBlocks();
-
-    const problems = block('Problemen in het formulier');
-    expect(problems.getByRole('row', { name: /Paspoortnummer/ })).toBeInTheDocument();
-    expect(problems.getByText(/170 keer op ‘Versturen’/)).toBeInTheDocument();
-  });
-});
-
-describe('AnalyticsBlocks without form problems', () => {
-  it('leaves the form block out', () => {
-    renderBlocks({
-      ...fixtureSummary,
-      events: fixtureSummary.events.filter((row) => row.event_type !== 'submit_error'),
-    });
 
     expect(
       screen.queryByRole('region', { name: 'Problemen in het formulier' }),
