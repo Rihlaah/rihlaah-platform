@@ -4,16 +4,12 @@ import {
   HajjRegistrationConfirmationEmail,
   type HajjRegistrationConfirmationEmailProps,
 } from '@/emails/HajjRegistrationConfirmationEmail';
-import {
-  HajjRegistrationNotificationEmail,
-  type HajjRegistrationNotificationEmailProps,
-} from '@/emails/HajjRegistrationNotificationEmail';
 
 import { logEmailToDB, resend } from './client';
 
 import type { ReactElement } from 'react';
 
-// Card #683: the two Hajj registration mails. Load-test recipients are suppressed by the shared
+// Card #683: the Hajj registration confirmation mail. Load-test recipients are suppressed by the shared
 // Resend client; every sent mail is logged in mail_logs like the booking mails.
 
 const SENDER_ADDRESS = 'bookings@mail.rihlaah.com';
@@ -69,21 +65,6 @@ export function sendHajjRegistrationConfirmation(input: {
     subject: `Uw vooraanmelding voor ${input.props.seasonLabel} (${input.props.registrationNumber})`,
     react: HajjRegistrationConfirmationEmail(input.props),
     category: 'hajj_registration_confirmation',
-    organizationId: input.organizationId,
-  });
-}
-
-export function sendHajjRegistrationNotification(input: {
-  to: string;
-  organizationId: string;
-  props: HajjRegistrationNotificationEmailProps;
-}): Promise<HajjMailResult> {
-  return sendAndLog({
-    from: `Rihlaah <${SENDER_ADDRESS}>`,
-    to: input.to,
-    subject: `Nieuwe hadj-registratie ${input.props.registrationNumber}`,
-    react: HajjRegistrationNotificationEmail(input.props),
-    category: 'hajj_registration_notification',
     organizationId: input.organizationId,
   });
 }
