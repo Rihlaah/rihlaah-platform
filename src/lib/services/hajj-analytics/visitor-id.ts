@@ -10,13 +10,18 @@ export interface HajjVisitorIdentity {
   sessionId: string;
 }
 
+const HEX_BASE = 16;
+const VARIANT_MASK = 0x3;
+const VARIANT_BITS = 0x8;
+
 function newUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
-    const random = Math.floor(Math.random() * 16);
-    return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16);
+    const random = Math.floor(Math.random() * HEX_BASE);
+    const digit = char === 'x' ? random : (random & VARIANT_MASK) | VARIANT_BITS;
+    return digit.toString(HEX_BASE);
   });
 }
 

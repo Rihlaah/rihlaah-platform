@@ -56,6 +56,17 @@ function useRegistrationStartEvent(config: HajjRegistrationFormConfig) {
   }, [config.isPreview, config.seasonSlug]);
 }
 
+// Card #687: the press of the submit button, and the first field the check refuses (if any).
+function validateAndReport(form: HajjRegistrationForm, config: HajjRegistrationFormConfig) {
+  trackHajjEvent('submit_attempt');
+  const found = validateRegistrationForm(form, registrationRulesOf(config));
+  const [firstField] = Object.keys(found);
+  if (firstField) {
+    trackHajjEvent('submit_error', { target: firstField });
+  }
+  return found;
+}
+
 function useFieldSetter(
   config: HajjRegistrationFormConfig,
   update: HajjRegistrationFormState['update'],
@@ -124,14 +135,12 @@ export function useHajjRegistration(
 
   const submit = useCallback(
     async (honeypot: string) => {
-      trackHajjEvent('submit_attempt');
       const checked = withOnlyOwnDraftDocuments(form);
       if (checked !== form) {
         update(() => checked);
       }
-      const found = validateRegistrationForm(checked, registrationRulesOf(config));
+      const found = validateAndReport(checked, config);
       if (Object.keys(found).length) {
-        trackHajjEvent('submit_error', { target: Object.keys(found)[0] });
         showErrors(found);
         return;
       }

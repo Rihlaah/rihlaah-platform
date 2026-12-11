@@ -17,6 +17,10 @@ vi.mock('@/lib/services/hajj-analytics/hajj-event-sender', () => ({
   sendHajjEvents: mocks.sendHajjEvents,
 }));
 
+const BATCH_SIZE = 20;
+const FLUSH_DELAY_MS = 5000;
+const LONG_WAIT_MS = 10_000;
+
 const PAGE = { orgSlug: 'umrah-travel', seasonSlug: '2027', isPreview: false };
 
 function sentBatches() {
@@ -39,7 +43,7 @@ describe('hajj tracker', () => {
   it('sends nothing before the timer and one batch after 5 seconds', () => {
     trackHajjEvent('hero_click', { target: 'register' });
     trackHajjEvent('faq_open', { target: 'q1' });
-    vi.advanceTimersByTime(4999);
+    vi.advanceTimersByTime(FLUSH_DELAY_MS - 1);
     expect(mocks.sendHajjEvents).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(sentBatches()).toEqual([
@@ -51,12 +55,12 @@ describe('hajj tracker', () => {
   });
 
   it('flushes at once when 20 events are queued', () => {
-    for (let count = 0; count < 20; count += 1) {
+    for (let count = 0; count < BATCH_SIZE; count += 1) {
       trackHajjEvent('page_view');
     }
     expect(sentBatches()).toHaveLength(1);
-    expect(sentBatches()[0]).toHaveLength(20);
-    vi.advanceTimersByTime(10_000);
+    expect(sentBatches()[0]).toHaveLength(BATCH_SIZE);
+    vi.advanceTimersByTime(LONG_WAIT_MS);
     expect(mocks.sendHajjEvents).toHaveBeenCalledTimes(1);
   });
 
@@ -73,7 +77,7 @@ describe('hajj tracker', () => {
     configureHajjTracker({ ...PAGE, isPreview: true });
     trackHajjPageView();
     trackHajjEvent('hero_click', { target: 'register' });
-    vi.advanceTimersByTime(10_000);
+    vi.advanceTimersByTime(LONG_WAIT_MS);
     flushHajjEvents({ useBeacon: true });
     expect(mocks.sendHajjEvents).not.toHaveBeenCalled();
   });
@@ -81,7 +85,7 @@ describe('hajj tracker', () => {
   it('sends nothing before the tracker is configured', () => {
     resetHajjTrackerForTests();
     trackHajjEvent('page_view');
-    vi.advanceTimersByTime(10_000);
+    vi.advanceTimersByTime(LONG_WAIT_MS);
     expect(mocks.sendHajjEvents).not.toHaveBeenCalled();
   });
 

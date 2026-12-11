@@ -51,28 +51,9 @@ function useObjectUrl(file: File | null): string | null {
   return url;
 }
 
-/**
- * One pasfoto or passport copy, in step 1 (main booker, sent to the organization) and in step 2
- * (every person, kept on this device): the photo tool until the photo is added, then the added state.
- */
-export default function PhotoSlot(props: PhotoSlotProps) {
-  const [isReplacing, setIsReplacing] = useState(false);
+// The step the tool is on; reaching the crop screen means the visitor started the tool (card #687).
+function useToolStep(onToolOpen: (() => void) | undefined) {
   const [toolStep, setToolStep] = useState<PhotoToolStep>('choose');
-  const previewUrl = useObjectUrl(props.isAdded ? props.file : null);
-  const showTool = isReplacing || !props.isAdded;
-  const isWide = showTool && WIDE_STEPS.includes(toolStep);
-  const { onUse, onToolOpen } = props;
-
-  const handleReady = useCallback(
-    async (file: File) => {
-      if (await onUse(file)) {
-        setIsReplacing(false);
-        setToolStep('choose');
-      }
-    },
-    [onUse],
-  );
-
   const handleStepChange = useCallback(
     (step: PhotoToolStep) => {
       setToolStep(step);
@@ -81,6 +62,30 @@ export default function PhotoSlot(props: PhotoSlotProps) {
       }
     },
     [onToolOpen],
+  );
+  return { toolStep, setToolStep, handleStepChange };
+}
+
+/**
+ * One pasfoto or passport copy, in step 1 (main booker, sent to the organization) and in step 2
+ * (every person, kept on this device): the photo tool until the photo is added, then the added state.
+ */
+export default function PhotoSlot(props: PhotoSlotProps) {
+  const [isReplacing, setIsReplacing] = useState(false);
+  const { toolStep, setToolStep, handleStepChange } = useToolStep(props.onToolOpen);
+  const previewUrl = useObjectUrl(props.isAdded ? props.file : null);
+  const showTool = isReplacing || !props.isAdded;
+  const isWide = showTool && WIDE_STEPS.includes(toolStep);
+  const { onUse } = props;
+
+  const handleReady = useCallback(
+    async (file: File) => {
+      if (await onUse(file)) {
+        setIsReplacing(false);
+        setToolStep('choose');
+      }
+    },
+    [onUse, setToolStep],
   );
 
   return (

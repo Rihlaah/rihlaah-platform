@@ -21,6 +21,9 @@ function batch(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const MAX_EVENTS = 20;
+const KEY_MAX_LENGTH = 64;
+
 function eventsOf(count: number) {
   return Array.from({ length: count }, () => ({ type: 'page_view' }));
 }
@@ -32,18 +35,23 @@ describe('hajjAnalyticsBatchSchema', () => {
 
   it('accepts 1 and 20 events', () => {
     expect(hajjAnalyticsBatchSchema.safeParse(batch({ events: eventsOf(1) })).success).toBe(true);
-    expect(hajjAnalyticsBatchSchema.safeParse(batch({ events: eventsOf(20) })).success).toBe(true);
+    expect(
+      hajjAnalyticsBatchSchema.safeParse(batch({ events: eventsOf(MAX_EVENTS) })).success,
+    ).toBe(true);
   });
 
   it.each([
     ['an unknown event type', { events: [{ type: 'purchase' }] }],
     ['no events', { events: [] }],
-    ['21 events', { events: eventsOf(21) }],
+    ['21 events', { events: eventsOf(MAX_EVENTS + 1) }],
     ['a bad visitor uuid', { visitorId: 'not-a-uuid' }],
     ['a bad session uuid', { sessionId: '123' }],
     ['a bad target', { events: [{ type: 'faq_open', target: 'q 2 / x' }] }],
     ['a bad step key', { events: [{ type: 'step_view', stepKey: 'Aan Melden' }] }],
-    ['a too long step key', { events: [{ type: 'step_view', stepKey: 'a'.repeat(65) }] }],
+    [
+      'a too long step key',
+      { events: [{ type: 'step_view', stepKey: 'a'.repeat(KEY_MAX_LENGTH + 1) }] },
+    ],
     ['an unknown device', { deviceType: 'watch' }],
     ['an unknown source', { source: 'email' }],
     ['an extra key on the batch', { email: 'a@b.nl' }],
