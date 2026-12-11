@@ -22,7 +22,13 @@ export function resolveCtaTarget(cta: HajjStepCta, basePath: string): CtaTarget 
   }
 }
 
-export function StepCtaLink({ cta, basePath }: { cta: HajjStepCta | null; basePath: string }) {
+interface StepCtaLinkProps {
+  cta: HajjStepCta | null;
+  basePath: string;
+  stepKey: string;
+}
+
+export function StepCtaLink({ cta, basePath, stepKey }: StepCtaLinkProps) {
   const target = cta ? resolveCtaTarget(cta, basePath) : null;
   if (!cta || !target) {
     return null;
@@ -31,7 +37,14 @@ export function StepCtaLink({ cta, basePath }: { cta: HajjStepCta | null; basePa
     <a
       href={target.href}
       className={PRIMARY_BUTTON}
-      {...(target.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...(target.isExternal
+        ? {
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            'data-hajj-event': 'step_link_click',
+            'data-hajj-step': stepKey,
+          }
+        : {})}
     >
       {cta.label}
       {target.isExternal && <span aria-hidden="true">↗</span>}
@@ -52,7 +65,15 @@ export function StepHelpLink({
     return null;
   }
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={SECONDARY_BUTTON}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={SECONDARY_BUTTON}
+      data-hajj-event="whatsapp_click"
+      data-hajj-target="step"
+      data-hajj-step={step.key}
+    >
       Hulp via WhatsApp
     </a>
   );
