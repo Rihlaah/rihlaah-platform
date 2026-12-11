@@ -11,11 +11,12 @@ function isVisitorSource(value: string | null): value is HajjVisitorSource {
   return HAJJ_VISITOR_SOURCES.some((source) => source === value);
 }
 
-function hostOfReferrer(): string | null {
+function referrerLocation(): { host: string | null; path: string | null } {
   try {
-    return document.referrer ? new URL(document.referrer).host : null;
+    const url = document.referrer ? new URL(document.referrer) : null;
+    return { host: url?.host ?? null, path: url?.pathname ?? null };
   } catch {
-    return null;
+    return { host: null, path: null };
   }
 }
 
@@ -27,15 +28,19 @@ function utmSourceOfPage(): string | null {
   }
 }
 
-export function getSessionVisitorSource(): HajjVisitorSource {
+export function getSessionVisitorSource(websiteHost: string | null = null): HajjVisitorSource {
   const stored = readStoredValue('session', SESSION_SOURCE_KEY);
   if (isVisitorSource(stored)) {
     return stored;
   }
+  const referrer = referrerLocation();
   const source = classifyVisitorSource({
     utmSource: utmSourceOfPage(),
-    referrerHost: hostOfReferrer(),
-    ownHosts: [window.location.host],
+    referrerHost: referrer.host,
+    referrerPath: referrer.path,
+    pageHost: window.location.host,
+    pagePath: window.location.pathname,
+    websiteHost,
   });
   writeStoredValue('session', SESSION_SOURCE_KEY, source);
   return source;

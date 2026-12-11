@@ -11,6 +11,8 @@ export interface HajjTrackerConfig {
   orgSlug: string;
   seasonSlug: string;
   isPreview: boolean;
+  // Custom booking domain of the organization (its own website), for the "website" source.
+  websiteHost?: string | null;
 }
 
 export interface HajjEventDetail {

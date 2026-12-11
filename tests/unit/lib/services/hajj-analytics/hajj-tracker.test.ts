@@ -73,6 +73,17 @@ describe('hajj tracker', () => {
     });
   });
 
+  it('hands the website host of the organization to the sender', () => {
+    configureHajjTracker({ ...PAGE, websiteHost: 'product.celebrityhajj.nl' });
+    trackHajjEvent('page_view');
+    flushHajjEvents();
+    expect(mocks.sendHajjEvents).toHaveBeenCalledWith(
+      expect.objectContaining({ websiteHost: 'product.celebrityhajj.nl' }),
+      [{ type: 'page_view' }],
+      expect.anything(),
+    );
+  });
+
   it('sends nothing in a draft preview', () => {
     configureHajjTracker({ ...PAGE, isPreview: true });
     trackHajjPageView();
