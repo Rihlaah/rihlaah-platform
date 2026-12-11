@@ -27,6 +27,8 @@ const UMRAH_DROPDOWN_LINKS: NavLinkItem[] = [
   { label: 'Over de umrah', href: 'https://celebrityhajj.nl/de-umrah/' },
   { label: 'Umrah reizen', href: 'https://celebrityhajj.nl/umrah-reizen/' },
 ];
+const HADJ_PAGE_LINK = 'https://celebrityhajj.nl/hadj/hadj-2027';
+const HADJ_NAV_LINK: NavLinkItem = { label: 'Hadj', href: HADJ_PAGE_LINK };
 const SECONDARY_NAV_LINKS: NavLinkItem[] = [
   { label: 'Informatie', href: 'https://celebrityhajj.nl/blog/' },
   { label: 'Budgetpakketten', href: 'https://celebrityhajj.nl/umrah-budgetpakketten/' },
@@ -63,6 +65,16 @@ function AnnouncementBar() {
           style={{ color: CHH_COLORS.goldDark }}
         >
           BEKIJK DE PAKKETTEN!
+        </a>{' '}
+        <strong className="font-bold">| INSCHRIJVEN VOOR</strong>{' '}
+        <a
+          href={HADJ_PAGE_LINK}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-bold underline underline-offset-2"
+          style={{ color: CHH_COLORS.goldDark }}
+        >
+          HADJ 2027
         </a>
       </p>
     </div>
@@ -176,6 +188,9 @@ function DesktopNav() {
         {HOME_LINK.label}
       </ExternalNavLink>
       <UmrahDropdown />
+      <ExternalNavLink href={HADJ_NAV_LINK.href} className={NAV_LINK_CLASS}>
+        {HADJ_NAV_LINK.label}
+      </ExternalNavLink>
       {SECONDARY_NAV_LINKS.map((item) => (
         <ExternalNavLink key={item.href} href={item.href} className={NAV_LINK_CLASS}>
           {item.label}
@@ -252,6 +267,11 @@ function MobileMenu({ open }: { open: boolean }) {
           </ExternalNavLink>
         </li>
         <MobileUmrahItem />
+        <li className={MOBILE_DIVIDER_CLASS}>
+          <ExternalNavLink href={HADJ_NAV_LINK.href} className={MOBILE_ROW_CLASS}>
+            {HADJ_NAV_LINK.label}
+          </ExternalNavLink>
+        </li>
         {SECONDARY_NAV_LINKS.map((item, index) => (
           <li key={item.href} className={index < lastIndex ? MOBILE_DIVIDER_CLASS : ''}>
             <ExternalNavLink href={item.href} className={MOBILE_ROW_CLASS}>
