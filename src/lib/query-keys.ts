@@ -187,6 +187,10 @@ export const queryKeys = {
     detail: (organizationId: string, registrationId: string) =>
       ['hajjDashboard', organizationId, 'detail', registrationId] as const,
 
+    // Card #687, the analytics of one season and period.
+    analytics: (organizationId: string, filters?: Filters) =>
+      ['hajjDashboard', organizationId, 'analytics', filters ?? {}] as const,
+
     // Card #683, season management of the organisation.
     seasonList: (organizationId: string) =>
       ['hajjDashboard', organizationId, 'seasons', 'list'] as const,

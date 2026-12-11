@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -67,21 +68,30 @@ async function renderOrganizerNavigation() {
 }
 
 describe('OrganizerHeader Hadj entry', () => {
-  it('links to the Hajj dashboard when the organisation has the module on', async () => {
+  it('opens a Hadj menu with Aanmeldingen, Seizoenen and Analytics when the module is on', async () => {
     moduleFlag.enabled = true;
 
     await renderOrganizerNavigation();
+    await userEvent.click(navigation().getByRole('button', { name: 'Hadj' }));
 
-    expect(navigation().getByRole('link', { name: 'Hadj' })).toHaveAttribute(
+    expect(navigation().getByRole('link', { name: 'Aanmeldingen' })).toHaveAttribute(
       'href',
       '/dashboard/organisator/hadj',
+    );
+    expect(navigation().getByRole('link', { name: 'Seizoenen' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/seizoenen',
+    );
+    expect(navigation().getByRole('link', { name: 'Analytics' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/analytics',
     );
   });
 
   it('shows no Hadj entry when the module is off', async () => {
     await renderOrganizerNavigation();
 
-    expect(navigation().queryByRole('link', { name: 'Hadj' })).not.toBeInTheDocument();
+    expect(navigation().queryByRole('button', { name: 'Hadj' })).not.toBeInTheDocument();
   });
 
   it('never reads the flag, nor shows the entry, in the marketer navigation', async () => {
@@ -93,7 +103,7 @@ describe('OrganizerHeader Hadj entry', () => {
       expect(navigation().getByRole('link', { name: 'Analytics' })).toBeVisible(),
     );
 
-    expect(navigation().queryByRole('link', { name: 'Hadj' })).not.toBeInTheDocument();
+    expect(navigation().queryByRole('button', { name: 'Hadj' })).not.toBeInTheDocument();
     expect(moduleFlag.calls[moduleFlag.calls.length - 1]).toBe(false);
   });
 });

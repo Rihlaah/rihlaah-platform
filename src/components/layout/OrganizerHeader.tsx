@@ -24,6 +24,7 @@ import {
 import { getCurrentRole, setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import AdminGrantBadge from '@/components/admin-org-session/AdminGrantBadge';
+import HajjDropdown from '@/components/layout/HajjNavDropdown';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
 import { useHajjModuleEnabled } from '@/hooks/useHajjModuleEnabled';
@@ -874,11 +875,22 @@ function BeheerDropdown({
   );
 }
 
-function HajjNavigationLink({ currentPage }: { currentPage: string }) {
+function OrganizerAccountLinks({ currentPage }: { currentPage: string }) {
   return (
-    <Link href="/dashboard/organisator/hadj" className={resolveNavLinkClass('hadj', currentPage)}>
-      Hadj
-    </Link>
+    <>
+      <Link
+        href="/dashboard/organisator/mijn-organisatie"
+        className={resolveNavLinkClass('mijn-organization', currentPage)}
+      >
+        Mijn organisatie
+      </Link>
+      <Link
+        href="/dashboard/organisator/feedback"
+        className={resolveNavLinkClass('feedback', currentPage)}
+      >
+        Feedback
+      </Link>
+    </>
   );
 }
 
@@ -923,19 +935,15 @@ function OrganizerNavigation({
         onClose={onCloseDropdown}
         navLinkClass={resolveNavLinkClass('beheer', currentPage)}
       />
-      {showHajj && <HajjNavigationLink currentPage={currentPage} />}
-      <Link
-        href="/dashboard/organisator/mijn-organisatie"
-        className={resolveNavLinkClass('mijn-organization', currentPage)}
-      >
-        Mijn organisatie
-      </Link>
-      <Link
-        href="/dashboard/organisator/feedback"
-        className={resolveNavLinkClass('feedback', currentPage)}
-      >
-        Feedback
-      </Link>
+      {showHajj && (
+        <HajjDropdown
+          isOpen={activeDropdown === 'hadj'}
+          onToggle={() => onToggleDropdown('hadj')}
+          onClose={onCloseDropdown}
+          navLinkClass={resolveNavLinkClass('hadj', currentPage)}
+        />
+      )}
+      <OrganizerAccountLinks currentPage={currentPage} />
     </nav>
   );
 }

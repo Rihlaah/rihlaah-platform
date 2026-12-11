@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HajjSectionNav from '@/components/hajj/seasons/HajjSectionNav';
 
-// Card #683: the two tabs of the Hajj section. The detail page of a registration belongs to
-// "Aanmeldingen", every page under /seizoenen to "Seizoenen".
+// Card #683: the three tabs of the Hajj section. The detail page of a registration belongs to
+// "Aanmeldingen", every page under /seizoenen to "Seizoenen", every page under /analytics to "Analytics".
 
 const mocks = vi.hoisted(() => ({ pathname: { value: '' } }));
 
@@ -50,5 +50,19 @@ describe('HajjSectionNav', () => {
 
   it('marks Seizoenen on the form pages', () => {
     expect(activeLinkAt('/dashboard/organisator/hadj/seizoenen/nieuw')).toBe('Seizoenen');
+  });
+
+  it('links to the analytics page', () => {
+    mocks.pathname.value = '/dashboard/organisator/hadj';
+    render(<HajjSectionNav />);
+
+    expect(screen.getByRole('link', { name: 'Analytics' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/analytics',
+    );
+  });
+
+  it('marks Analytics, and only Analytics, on the analytics page', () => {
+    expect(activeLinkAt('/dashboard/organisator/hadj/analytics')).toBe('Analytics');
   });
 });
