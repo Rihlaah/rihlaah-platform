@@ -26,8 +26,9 @@ import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 export interface HajjPhotoToolProps {
   kind: NusukPhotoKind;
   /**
-   * Receives the finished file when the pilgrim presses "Deze foto gebruiken". The same press also
-   * saves the file on the device (round 3), so the pilgrim has it for Nusuk.
+   * Receives the finished file when the pilgrim presses "Deze foto gebruiken". It runs first (the
+   * upload); once it settles, the same press saves the file on the device (round 3), so the pilgrim
+   * has it for Nusuk. The order matters: iOS Safari cancels in-flight requests when a download starts.
    */
   onReady?: (file: File) => unknown;
   /**
@@ -43,8 +44,9 @@ export interface HajjPhotoToolProps {
   onStepChange?: (step: PhotoToolStep) => void;
 }
 
-// "Deze foto gebruiken": one press is one download and one hand-over; a second press waits until the
-// caller is done (an upload can take a moment).
+// "Deze foto gebruiken": one press is one hand-over and one download; a second press waits until the
+// caller is done (an upload can take a moment). The hand-over goes first: iOS Safari treats the
+// download as a navigation and cancels the page's in-flight fetches, so the upload would fail.
 function useUsePhoto(
   onReady: HajjPhotoToolProps['onReady'],
   fileName: string,
@@ -59,13 +61,13 @@ function useUsePhoto(
       return;
     }
     const file = withFileName(result.file, fileName);
-    if (downloadOnUse) {
-      downloadFile(file, fileName);
-    }
     setIsUsing(true);
     try {
       await onReady(file);
     } finally {
+      if (downloadOnUse) {
+        downloadFile(file, fileName);
+      }
       setIsUsing(false);
     }
   };
