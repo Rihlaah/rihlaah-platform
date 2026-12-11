@@ -11,19 +11,21 @@ import {
   useDismissOnEdit,
   useNewPasswordForm,
 } from '@/hooks/useNewPasswordForm';
+import { usePasswordStrength } from '@/hooks/usePasswordStrength';
 
 import PasswordChecklist from './PasswordChecklist';
 import PasswordInput from './PasswordInput';
 import PasswordStrengthMeter from './PasswordStrengthMeter';
 
-import type { PasswordContext, PasswordProblem } from '@/lib/auth-policy/password-policy';
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
+import type { PasswordContext } from '@/lib/auth-policy/password-strength';
 
 export type { NewPasswordValue };
 
 const NO_CONTEXT: PasswordContext = {};
 
 export interface NewPasswordFieldsProps {
-  /** What the page knows about the person (e-mail, names, organization). */
+  /** What the page knows about the person; only the strength advice uses it. */
   context?: PasswordContext;
   /** From a `weak_password` answer: the named problems, `[]` when none were named, null for no answer. */
   serverProblems?: readonly PasswordProblem[] | null;
@@ -60,7 +62,7 @@ function MismatchNotice({ id, visible }: { id: string; visible: boolean }) {
   );
 }
 
-/** Two password fields with a strength meter, a live checklist and server problems. */
+/** Two password fields with a live checklist and server problems. */
 export default function NewPasswordFields({
   context = NO_CONTEXT,
   serverProblems = null,
@@ -68,7 +70,8 @@ export default function NewPasswordFields({
   disabled = false,
   idPrefix = 'new-password',
 }: NewPasswordFieldsProps) {
-  const form = useNewPasswordForm(context, onChange);
+  const form = useNewPasswordForm(onChange);
+  const score = usePasswordStrength(form.password, context);
   const mismatchId = `${idPrefix}-mismatch`;
   const mismatch = form.confirmation !== '' && !form.state.matches;
   const { shown, dismissOnEdit } = useDismissOnEdit(serverProblems);
@@ -83,7 +86,7 @@ export default function NewPasswordFields({
         describedBy={`${idPrefix}-checklist`}
         disabled={disabled}
       />
-      <PasswordStrengthMeter score={form.state.score} typing={form.password !== ''} />
+      <PasswordStrengthMeter score={score} typing={form.password !== ''} />
       <PasswordChecklist id={`${idPrefix}-checklist`} items={form.state.checklist} />
       <PasswordInput
         id={`${idPrefix}-confirm`}

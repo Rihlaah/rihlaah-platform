@@ -1,9 +1,9 @@
-// Loads the zxcvbn dictionaries on demand (card #587 M1). They are several MB,
+// Loads the zxcvbn dictionaries on demand (card #686: advice only). They are several MB,
 // so they are fetched with `import()` the first time a password form needs
 // them and never enter the initial bundle of a page. Same file in platform and
 // admin.
 
-import { isStrengthEstimatorReady, registerStrengthEstimator } from './password-policy';
+import { isStrengthEstimatorReady, registerStrengthEstimator } from './password-strength';
 
 let pendingLoad: Promise<void> | null = null;
 

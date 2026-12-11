@@ -1,17 +1,9 @@
-// Pure state of a "new password" form (card #587 M1): what the strength meter,
-// the checklist and the submit button show. No React, so it is unit tested in
-// plain Node. Same file in platform and admin.
+// Pure state of a "new password" form (card #686): what the checklist and the
+// submit button show. No React, so it is unit tested in plain Node. Same file in
+// platform and admin.
 
-import { LOCAL_PASSWORD_PROBLEMS } from './password-messages';
-import {
-  evaluateBasicProblems,
-  evaluatePassword,
-  type PasswordContext,
-  type PasswordProblem,
-} from './password-policy';
-
-/** `failed`: the dictionaries could not be loaded; the server still decides. */
-export type PolicyLoadStatus = 'loading' | 'ready' | 'failed';
+import { CHECKLIST_PASSWORD_PROBLEMS } from './password-messages';
+import { evaluatePassword, type PasswordProblem } from './password-policy';
 
 export type ChecklistStatus = 'neutral' | 'pass' | 'fail';
 
@@ -23,46 +15,35 @@ export interface ChecklistItem {
 export interface PasswordFormInput {
   password: string;
   confirmation: string;
-  context: PasswordContext;
-  policy: PolicyLoadStatus;
 }
 
 export interface PasswordFormState {
-  /** zxcvbn score 0 to 4, or null while nothing is typed or the dictionaries load. */
-  score: number | null;
   checklist: ChecklistItem[];
   matches: boolean;
   valid: boolean;
 }
 
-function localProblems(input: PasswordFormInput): {
-  problems: PasswordProblem[];
-  score: number | null;
-} {
-  if (input.policy !== 'ready') {
-    return { problems: evaluateBasicProblems(input.password, input.context), score: null };
-  }
-  const evaluation = evaluatePassword(input.password, input.context);
-  return { problems: evaluation.problems, score: evaluation.score };
-}
-
-function statusOf(problem: PasswordProblem, input: PasswordFormInput, failing: PasswordProblem[]) {
-  const unknownYet =
-    input.password === '' || (problem === 'too_guessable' && input.policy !== 'ready');
-  if (unknownYet) {
+function statusOf(
+  problem: PasswordProblem,
+  password: string,
+  failing: PasswordProblem[],
+): ChecklistStatus {
+  if (password === '') {
     return 'neutral';
   }
   return failing.includes(problem) ? 'fail' : 'pass';
 }
 
 export function buildPasswordFormState(input: PasswordFormInput): PasswordFormState {
-  const { problems, score } =
-    input.password === '' ? { problems: [], score: null } : localProblems(input);
-  const matches = input.password !== '' && input.password === input.confirmation;
-  const checklist = LOCAL_PASSWORD_PROBLEMS.map((problem) => ({
+  const { password } = input;
+  const { problems } = evaluatePassword(password);
+  const shown: PasswordProblem[] = problems.includes('too_long')
+    ? [...CHECKLIST_PASSWORD_PROBLEMS, 'too_long']
+    : [...CHECKLIST_PASSWORD_PROBLEMS];
+  const checklist = shown.map((problem) => ({
     problem,
-    status: statusOf(problem, input, problems) as ChecklistStatus,
+    status: statusOf(problem, password, problems),
   }));
-  const rulePassed = input.password !== '' && problems.length === 0 && input.policy !== 'loading';
-  return { score, checklist, matches, valid: rulePassed && matches };
+  const matches = password !== '' && password === input.confirmation;
+  return { checklist, matches, valid: password !== '' && problems.length === 0 && matches };
 }

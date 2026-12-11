@@ -11,7 +11,7 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
-import type { PasswordContext } from '@/lib/auth-policy/password-policy';
+import type { PasswordContext } from '@/lib/auth-policy/password-strength';
 import type { UserWithOrganization } from '@/lib/types';
 
 const ROLE_LABELS: Record<string, string> = {
