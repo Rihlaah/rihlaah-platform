@@ -5,7 +5,12 @@ import { useEffect, useState } from 'react';
 import { downloadFile, withFileName } from '@/lib/hajj-photo/download-file';
 import { fullRect } from '@/lib/hajj-photo/free-rect-geometry';
 import { nusukFileName } from '@/lib/hajj-photo/nusuk-photo-rules';
-import { CARD, ERROR_TEXT, PRIMARY_BUTTON } from '@/lib/hajj-photo/photo-tool-classes';
+import {
+  CARD,
+  ERROR_TEXT,
+  PRIMARY_BUTTON,
+  SECONDARY_BUTTON,
+} from '@/lib/hajj-photo/photo-tool-classes';
 import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
 import PasfotoCropStep from './PasfotoCropStep';
@@ -67,6 +72,25 @@ function useUsePhoto(
   return { isUsing, use };
 }
 
+// Finding 2026-12-11: a chosen photo can be swapped on the crop screen too, not only after the review.
+function CropActions({ flow }: { flow: ReturnType<typeof useNusukPhotoFlow> }) {
+  return (
+    <div className="flex flex-wrap justify-center gap-3">
+      <button type="button" className={PRIMARY_BUTTON} disabled={flow.isBusy} onClick={flow.finish}>
+        {flow.isBusy ? 'Bezig…' : 'Naar controle'}
+      </button>
+      <button
+        type="button"
+        className={SECONDARY_BUTTON}
+        disabled={flow.isBusy}
+        onClick={flow.startOver}
+      >
+        Andere foto kiezen
+      </button>
+    </div>
+  );
+}
+
 function CropScreen({
   kind,
   flow,
@@ -96,9 +120,7 @@ function CropScreen({
           {flow.error}
         </p>
       )}
-      <button type="button" className={PRIMARY_BUTTON} disabled={flow.isBusy} onClick={flow.finish}>
-        {flow.isBusy ? 'Bezig…' : 'Naar controle'}
-      </button>
+      <CropActions flow={flow} />
     </div>
   );
 }

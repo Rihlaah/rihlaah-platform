@@ -11,7 +11,7 @@ import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths'
 const LOCAL_FALLBACK_SITE_URL = 'http://localhost:3000';
 
 export interface HajjMailLinks {
-  /** Landing page of the season, e.g. https://celebrityhajj.nl/hadj/<org>/hadj-mei-2027 */
+  /** Landing page of the season, e.g. https://celebrityhajj.nl/hadj/<org>/hadj-2027 */
   seasonUrl: string;
   /** The organiser's detail page of the registration, on the app host. */
   dashboardUrl: string;

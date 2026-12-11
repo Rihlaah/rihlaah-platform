@@ -100,8 +100,8 @@ export default function CompanionStepper(props: CompanionStepperProps) {
         </div>
         <p id={`${id}-hint`} className={FIELD_HINT}>
           <HajjText
-            formal="Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van uw medereizigers vragen wij later."
-            informal="Wie gaan er met je mee? Vul het aantal medereizigers in, zonder jezelf mee te tellen. Hun gegevens vragen we later."
+            formal="Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van uw medereizigers levert u later aan. U ontvangt hierover een e-mail."
+            informal="Wie gaan er met je mee? Vul het aantal medereizigers in, zonder jezelf mee te tellen. Gegevens van je medereizigers lever je later aan. Je ontvangt hierover een mail."
           />
         </p>
         {error && (

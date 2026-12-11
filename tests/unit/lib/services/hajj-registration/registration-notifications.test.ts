@@ -98,4 +98,10 @@ describe('notifyHajjRegistration season label', () => {
     expect(mocks.sendNotification.mock.calls[0][0].props.seasonLabel).toBe('Hadj mei 2027');
     expect(mocks.raiseOrgAlert.mock.calls[0][1].message).toContain('Hadj mei 2027');
   });
+
+  it('sends no season dates to the main booker: every package has its own dates', async () => {
+    await notifyHajjRegistration(noticeWith({}));
+
+    expect(mocks.sendConfirmation.mock.calls[0][0].props).not.toHaveProperty('datesLabel');
+  });
 });
