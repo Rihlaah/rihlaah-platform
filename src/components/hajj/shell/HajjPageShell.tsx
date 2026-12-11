@@ -6,6 +6,7 @@ import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
 import FloatingWhatsApp from './FloatingWhatsApp';
+import HajjClickTracker from './HajjClickTracker';
 import { HajjCopyProvider } from './HajjCopy';
 import { resolveHajjSkin, toTemplateOrg } from './HajjSkin';
 import HajjViewTracker from './HajjViewTracker';
@@ -37,7 +38,12 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
       }}
     >
       <OrgAnalytics {...view.organization.analytics} nonce={nonce} />
-      <HajjViewTracker seasonSlug={view.season.slug} isPreview={view.isPreview} />
+      <HajjViewTracker
+        orgSlug={view.organization.slug}
+        seasonSlug={view.season.slug}
+        isPreview={view.isPreview}
+      />
+      <HajjClickTracker />
       {view.isPreview && <PreviewBanner />}
       <skin.Header org={org} />
       <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>
