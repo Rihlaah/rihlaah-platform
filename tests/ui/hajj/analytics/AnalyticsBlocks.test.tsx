@@ -58,10 +58,15 @@ describe('AnalyticsBlocks with data', () => {
     renderBlocks();
 
     const funnel = block('Aanmeldfunnel');
-    expect(funnel.getByText('Pagina bekeken')).toBeInTheDocument();
-    expect(funnel.getByText('300 bezoekers · 100%')).toBeInTheDocument();
-    expect(funnel.getByText('120 bezoekers · 40%')).toBeInTheDocument();
-    expect(funnel.getByText('−57% haakt hier af')).toBeInTheDocument();
+    const screenReaderCopy = (text: string) =>
+      funnel.getAllByText(text).filter((element) => !element.closest('[aria-hidden="true"]'));
+    expect(screenReaderCopy('Pagina bekeken')).toHaveLength(1);
+    expect(screenReaderCopy('300 bezoekers')).toHaveLength(1);
+    expect(screenReaderCopy('100%')).toHaveLength(1);
+    expect(screenReaderCopy('120 bezoekers')).toHaveLength(1);
+    expect(screenReaderCopy('40%')).toHaveLength(1);
+    expect(funnel.getByText('-57%')).toBeInTheDocument();
+    expect(funnel.queryByText(/haakt hier af/)).not.toBeInTheDocument();
     expect(
       funnel.getByText(
         'De meeste bezoekers haken af tussen ‘Stappenplan bekeken (stap 1)’ en ‘Formulier begonnen’.',
