@@ -118,13 +118,29 @@ export interface HajjSeasonReaderRequest extends DashboardCaller {
   seasonSlug?: string | null;
 }
 
+export interface HajjSeasonsReader {
+  client: SupabaseClient;
+  organizationId: string;
+  /** Every season of the organisation, newest first. */
+  seasonRows: HajjSeasonRow[];
+  /** The requested season (or the newest); null when the organisation has no season yet. */
+  season: HajjSeasonRow | null;
+}
+
+/** Sign-in, module on, the organisation's seasons; a slug that is not one of them is "not found". */
+export async function openHajjSeasonsReader(
+  request: HajjSeasonReaderRequest,
+): Promise<HajjSeasonsReader> {
+  const { client, organizationId } = await openEnabledDashboard(request);
+  const seasonRows = await fetchHajjSeasonRows(client, organizationId);
+  return { client, organizationId, seasonRows, season: pickSeason(seasonRows, request.seasonSlug) };
+}
+
 /** The checks every season read shares: sign-in, module on, the season is the organisation's. */
 export async function openHajjSeasonReader(
   request: HajjSeasonReaderRequest,
 ): Promise<{ client: SupabaseClient; season: HajjSeasonRow }> {
-  const { client, organizationId } = await openEnabledDashboard(request);
-  const seasonRows = await fetchHajjSeasonRows(client, organizationId);
-  const season = pickSeason(seasonRows, request.seasonSlug);
+  const { client, season } = await openHajjSeasonsReader(request);
   if (!season) {
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }

@@ -42,6 +42,7 @@ const {
   getHajjRegistrationDetail,
   listHajjDashboardRegistrations,
   openHajjSeasonReader,
+  openHajjSeasonsReader,
 } = await import('@/lib/services/hajj-dashboard/hajj-dashboard-service');
 
 const AUTH_HEADER = 'Bearer access-token';
@@ -283,5 +284,25 @@ describe('openHajjSeasonReader', () => {
     await expect(openHajjSeasonReader({ ...caller, seasonSlug: null })).rejects.toBeInstanceOf(
       OrganizerNotFoundError,
     );
+  });
+});
+
+describe('openHajjSeasonsReader', () => {
+  const caller = { authHeader: AUTH_HEADER, organizationId: ORG_ID };
+
+  it('returns the organisation, every season and the chosen one', async () => {
+    const reader = await openHajjSeasonsReader({ ...caller, seasonSlug: 'hadj-juni-2026' });
+
+    expect(reader.organizationId).toBe(ORG_ID);
+    expect(reader.seasonRows).toHaveLength(2);
+    expect(reader.season?.id).toBe('season-1');
+  });
+
+  it('returns no season, instead of failing, when the organisation has none', async () => {
+    mocks.fetchHajjSeasonRows.mockResolvedValue([]);
+
+    const reader = await openHajjSeasonsReader({ ...caller, seasonSlug: null });
+
+    expect(reader.season).toBeNull();
   });
 });
