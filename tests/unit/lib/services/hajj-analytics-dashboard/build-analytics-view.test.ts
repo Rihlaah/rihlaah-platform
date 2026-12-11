@@ -40,8 +40,6 @@ describe('buildAnalyticsView', () => {
     });
 
     expect(view.firstEventAt).toBeNull();
-    expect(view.clicks).toEqual([]);
-    expect(view.sources).toEqual([]);
   });
 });
 

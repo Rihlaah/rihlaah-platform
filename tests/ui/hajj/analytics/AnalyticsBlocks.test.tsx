@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { buildAnalyticsView } from '@/lib/services/hajj-analytics-dashboard/build-analytics-view';
@@ -44,9 +43,7 @@ describe('AnalyticsBlocks with data', () => {
     for (const title of [
       'Aanmeldfunnel',
       'Voortgang stappenplan',
-      'Waar klikken bezoekers op',
       'Bezoekers en aanmeldingen per dag',
-      'Herkomst',
       'Apparaten',
       'Problemen in het formulier',
     ]) {
@@ -85,24 +82,9 @@ describe('AnalyticsBlocks with data', () => {
     expect(progress.getByText('Afgerond')).toBeInTheDocument();
   });
 
-  it('lists the clicks in a table with headers and shows only the top 10 until asked', async () => {
+  it('shows the devices with their share of the visitors', () => {
     renderBlocks();
 
-    const clicks = block('Waar klikken bezoekers op');
-    expect(clicks.getByRole('columnheader', { name: 'Onderdeel' })).toBeInTheDocument();
-    expect(clicks.getByRole('columnheader', { name: 'Bezoekers' })).toBeInTheDocument();
-    expect(clicks.getByRole('columnheader', { name: 'Klikken' })).toBeInTheDocument();
-    expect(clicks.getAllByRole('row')).toHaveLength(11);
-
-    await userEvent.click(clicks.getByRole('button', { name: /Toon alles/ }));
-
-    expect(clicks.getAllByRole('row').length).toBeGreaterThan(11);
-  });
-
-  it('shows the sources and devices with their share of the visitors', () => {
-    renderBlocks();
-
-    expect(block('Herkomst').getByText('140 bezoekers · 47%')).toBeInTheDocument();
     expect(block('Apparaten').getByText('Mobiel')).toBeInTheDocument();
   });
 
