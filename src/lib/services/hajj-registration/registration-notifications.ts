@@ -1,9 +1,6 @@
 import 'server-only';
 
-import {
-  sendHajjRegistrationConfirmation,
-  sendHajjRegistrationNotification,
-} from '@/lib/email/hajj-registration';
+import { sendHajjRegistrationConfirmation } from '@/lib/email/hajj-registration';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
@@ -17,9 +14,10 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 import type { HajjOrganizationRow, HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
 import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
 
-// Card #683 "On submit": the customer's confirmation, the organiser's alert and the organiser's
-// e-mail (D9). Each one is independent and none of them can fail the stored registration. None of
-// them carries the passport number or a document.
+// Card #683 "On submit": the customer's confirmation and the organiser's dashboard alert. Each one
+// is independent and none of them can fail the stored registration. None of them carries the
+// passport number or a document. The organisation e-mail was turned off on 2026-12-11: the
+// organiser sees a new registration in the dashboard alert and in the Aanmeldingen list.
 
 export interface HajjRegistrationNotice {
   organization: HajjOrganizationRow;
@@ -60,27 +58,6 @@ function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBrandin
   });
 }
 
-async function sendOrganizationMail(notice: HajjRegistrationNotice, branding: EmailBranding) {
-  const recipient = notice.organization.email?.trim();
-  if (!recipient) {
-    return { success: false };
-  }
-  return sendHajjRegistrationNotification({
-    to: recipient,
-    organizationId: notice.organization.id,
-    props: {
-      branding,
-      registrationNumber: notice.registrationNumber,
-      seasonLabel: displayLabelOf(notice.season),
-      contactName: contactNameOf(notice),
-      contactEmail: notice.registration.email,
-      contactPhone: notice.registration.phone,
-      companionsLabel: companionsOf(notice),
-      dashboardUrl: notice.links.dashboardUrl,
-    },
-  });
-}
-
 function alertMessageOf(notice: HajjRegistrationNotice): string {
   const { registration } = notice;
   return [
@@ -109,7 +86,6 @@ export async function notifyHajjRegistration(notice: HajjRegistrationNotice): Pr
   const { branding } = await getOrganizationBranding(notice.organization.id);
   const results = await Promise.allSettled([
     sendCustomerMail(notice, branding),
-    sendOrganizationMail(notice, branding),
     raiseNewRegistrationAlert(notice),
   ]);
   results

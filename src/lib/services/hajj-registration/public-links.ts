@@ -4,7 +4,7 @@ import { HAJJ_PUBLIC_HOST_HEADER } from '@/lib/services/hajj/public-season-servi
 import { bookingBaseUrlFor, hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
 
-// Card #683: absolute links for the Hajj e-mails. A request header can only pick a host we already
+// Card #683: absolute links for the Hajj mail and alert. A request header can only pick a host we already
 // serve (a booking host or a registered custom domain); anything else falls back to the app URL,
 // so a forged Host header can never put a foreign link in a mail.
 
@@ -13,8 +13,6 @@ const LOCAL_FALLBACK_SITE_URL = 'http://localhost:3000';
 export interface HajjMailLinks {
   /** Landing page of the season, e.g. https://celebrityhajj.nl/hadj/<org>/hadj-2027 */
   seasonUrl: string;
-  /** The organiser's detail page of the registration, on the app host. */
-  dashboardUrl: string;
   /** Same page as an in-app path (for the alert). */
   dashboardPath: string;
 }
@@ -59,7 +57,6 @@ export function buildHajjMailLinks(input: {
   const dashboardPath = hajjRegistrationDashboardPath(input.registrationId);
   return {
     seasonUrl: `${origin}${basePath}`,
-    dashboardUrl: `${siteUrl()}${dashboardPath}`,
     dashboardPath,
   };
 }
