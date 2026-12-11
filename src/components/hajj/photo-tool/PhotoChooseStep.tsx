@@ -53,6 +53,10 @@ const COPY: Record<NusukPhotoKind, { pick: string; camera: string; help: string 
   },
 };
 
+// Finding 2026-12-11: the camera button only on a phone or tablet. A computer with a mouse has
+// a fine pointer, and there the camera input would only open the same file picker again.
+const CAMERA_BUTTON = `${SECONDARY_BUTTON} [@media(pointer:fine)]:hidden`;
+
 interface PhotoChooseStepProps {
   kind: NusukPhotoKind;
   error: string | null;
@@ -99,7 +103,7 @@ export default function PhotoChooseStep({ kind, error, isBusy, onPick }: PhotoCh
         </button>
         <button
           type="button"
-          className={SECONDARY_BUTTON}
+          className={CAMERA_BUTTON}
           disabled={isBusy}
           onClick={() => cameraInput.current?.click()}
         >
