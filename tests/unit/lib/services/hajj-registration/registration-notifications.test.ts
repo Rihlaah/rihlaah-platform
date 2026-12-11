@@ -5,14 +5,12 @@ import { notifyHajjRegistration } from '@/lib/services/hajj-registration/registr
 import type { HajjRegistrationNotice } from '@/lib/services/hajj-registration/registration-notifications';
 
 const mocks = vi.hoisted(() => ({
-  sendNotification: vi.fn(),
   sendConfirmation: vi.fn(),
   raiseOrgAlert: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email/hajj-registration', () => ({
-  sendHajjRegistrationNotification: mocks.sendNotification,
   sendHajjRegistrationConfirmation: mocks.sendConfirmation,
 }));
 vi.mock('@/lib/services/alerts/raise-org-alert', () => ({ raiseOrgAlert: mocks.raiseOrgAlert }));
@@ -43,39 +41,43 @@ function noticeWith(links: Partial<HajjRegistrationNotice['links']>): HajjRegist
     },
     links: {
       seasonUrl: 'https://book.rihlaah.com/hadj/org/hadj-mei-2027',
-      dashboardUrl: null,
       dashboardPath: null,
       ...links,
     },
   } as unknown as HajjRegistrationNotice;
 }
 
-describe('notifyHajjRegistration dashboard link', () => {
+describe('notifyHajjRegistration recipients and dashboard link', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.sendNotification.mockResolvedValue({ success: true });
     mocks.sendConfirmation.mockResolvedValue({ success: true });
     mocks.raiseOrgAlert.mockResolvedValue(undefined);
   });
 
-  it('sends the mail and raises the alert without a link when the dashboard is not available', async () => {
+  it('mails only the person who registered and raises the alert for the organisation', async () => {
     await notifyHajjRegistration(noticeWith({}));
 
-    expect(mocks.sendNotification.mock.calls[0][0].props.dashboardUrl).toBeNull();
+    expect(mocks.sendConfirmation).toHaveBeenCalledTimes(1);
+    expect(mocks.sendConfirmation.mock.calls[0][0].to).toBe('ahmed@example.nl');
+    expect(mocks.raiseOrgAlert).toHaveBeenCalledTimes(1);
+    expect(mocks.sendConfirmation.mock.calls.some(([mail]) => mail.to === 'info@org.nl')).toBe(
+      false,
+    );
+  });
+
+  it('raises the alert without a link when the dashboard is not available', async () => {
+    await notifyHajjRegistration(noticeWith({}));
+
     expect(mocks.raiseOrgAlert.mock.calls[0][1].actionLink).toBeNull();
   });
 
-  it('passes the dashboard link to the mail and the alert when it is available', async () => {
+  it('passes the dashboard link to the alert when it is available', async () => {
     await notifyHajjRegistration(
       noticeWith({
-        dashboardUrl: `https://app.rihlaah.com${DASHBOARD_PATH}`,
         dashboardPath: DASHBOARD_PATH,
       }),
     );
 
-    expect(mocks.sendNotification.mock.calls[0][0].props.dashboardUrl).toBe(
-      `https://app.rihlaah.com${DASHBOARD_PATH}`,
-    );
     expect(mocks.raiseOrgAlert.mock.calls[0][1].actionLink).toBe(DASHBOARD_PATH);
   });
 });
@@ -83,19 +85,17 @@ describe('notifyHajjRegistration dashboard link', () => {
 describe('notifyHajjRegistration season label', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.sendNotification.mockResolvedValue({ success: true });
     mocks.sendConfirmation.mockResolvedValue({ success: true });
     mocks.raiseOrgAlert.mockResolvedValue(undefined);
   });
 
-  it('shows the season with its month in both mails and the alert', async () => {
+  it('shows the season with its month in the confirmation mail and the alert', async () => {
     const notice = noticeWith({});
     notice.season.expected_start_date = '2027-05-14';
 
     await notifyHajjRegistration(notice);
 
     expect(mocks.sendConfirmation.mock.calls[0][0].props.seasonLabel).toBe('Hadj mei 2027');
-    expect(mocks.sendNotification.mock.calls[0][0].props.seasonLabel).toBe('Hadj mei 2027');
     expect(mocks.raiseOrgAlert.mock.calls[0][1].message).toContain('Hadj mei 2027');
   });
 
