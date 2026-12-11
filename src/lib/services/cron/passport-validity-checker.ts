@@ -1,6 +1,7 @@
 import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { isPassportValidForTrip, requiredPassportExpiryDate } from '@/lib/utils/passport-validity';
 
 import { buildDateWindow } from './cron-date-utils';
 
@@ -12,7 +13,6 @@ export interface PassportCheckerResult extends CheckerResult {
 }
 
 const PASSPORT_CHECK_WINDOW_DAYS = 14;
-const PASSPORT_VALIDITY_MONTHS_AFTER_TRIP = 6;
 
 interface TripRecord {
   id: string;
@@ -67,32 +67,19 @@ async function fetchTripPilgrims(tripId: string): Promise<TripPilgrimRow[]> {
   return (data as unknown as TripPilgrimRow[]) ?? [];
 }
 
-function buildRequiredPassportExpiry(tripEndDate: string): Date {
-  const tripEnd = new Date(tripEndDate);
-  tripEnd.setHours(0, 0, 0, 0);
-  const required = new Date(tripEnd);
-  required.setMonth(required.getMonth() + PASSPORT_VALIDITY_MONTHS_AFTER_TRIP);
-  return required;
-}
-
-function collectPassportIssues(pilgrim: PilgrimRecord, requiredPassportExpiry: Date): string[] {
-  const issues: string[] = [];
-
+function collectPassportIssues(pilgrim: PilgrimRecord, tripStartDate: string): string[] {
   if (!pilgrim.passport_expiry_date) {
-    issues.push('Paspoort vervaldatum ontbreekt');
-    return issues;
+    return ['Paspoort vervaldatum ontbreekt'];
   }
 
-  const passportExpiry = new Date(pilgrim.passport_expiry_date);
-  passportExpiry.setHours(0, 0, 0, 0);
-
-  if (passportExpiry <= requiredPassportExpiry) {
-    issues.push(
-      `Paspoort vervalt op ${pilgrim.passport_expiry_date}, maar moet minimaal 6 maanden na reis einde (${requiredPassportExpiry.toISOString().split('T')[0]}) geldig zijn`,
-    );
+  if (isPassportValidForTrip({ passportExpiryDate: pilgrim.passport_expiry_date, tripStartDate })) {
+    return [];
   }
 
-  return issues;
+  const requiredDate = requiredPassportExpiryDate(tripStartDate).toISOString().split('T')[0];
+  return [
+    `Paspoort vervalt op ${pilgrim.passport_expiry_date}, maar moet tot minimaal 6 maanden na vertrek (${requiredDate}) geldig zijn`,
+  ];
 }
 
 async function pilgrimHasPassportDocument(pilgrimId: string): Promise<boolean> {
@@ -135,7 +122,7 @@ async function createPassportAlert(
     category: 'documentation',
     urgency: 'high',
     title: 'Paspoort probleem',
-    message: `Voor pelgrim ${pilgrimName} verloopt het paspoort binnen 6 maanden na reis of het document ontbreekt.`,
+    message: `Voor pelgrim ${pilgrimName} verloopt het paspoort binnen 6 maanden na vertrek of het document ontbreekt.`,
     actionLink: `/dashboard/organisator/pelgrims/${pilgrim.id}`,
   });
   return checkerOutcomeFor(outcome);
@@ -182,9 +169,8 @@ async function resolvePassportAlert(
 async function processPilgrimPassportCheck(
   trip: TripRecord,
   pilgrim: PilgrimRecord,
-  requiredPassportExpiry: Date,
 ): Promise<PilgrimCheckOutcome> {
-  const expiryIssues = collectPassportIssues(pilgrim, requiredPassportExpiry);
+  const expiryIssues = collectPassportIssues(pilgrim, trip.start_date);
   const issues = [...expiryIssues];
 
   const hasDocument = await pilgrimHasPassportDocument(pilgrim.id);
@@ -232,15 +218,10 @@ function addOutcome(totals: TripCheckTotals, outcome: PilgrimCheckOutcome): void
 async function accumulatePilgrimCheck(params: {
   trip: TripRecord;
   pilgrim: PilgrimRecord;
-  requiredPassportExpiry: Date;
   totals: TripCheckTotals;
 }): Promise<void> {
   try {
-    const outcome = await processPilgrimPassportCheck(
-      params.trip,
-      params.pilgrim,
-      params.requiredPassportExpiry,
-    );
+    const outcome = await processPilgrimPassportCheck(params.trip, params.pilgrim);
     addOutcome(params.totals, outcome);
   } catch {
     // intentionally ignored
@@ -254,13 +235,11 @@ async function processTripPassportChecks(trip: TripRecord): Promise<TripCheckTot
     return totals;
   }
 
-  const requiredPassportExpiry = buildRequiredPassportExpiry(trip.end_date);
-
   for (const row of tripPilgrims) {
     if (!row.pilgrim) {
       continue;
     }
-    await accumulatePilgrimCheck({ trip, pilgrim: row.pilgrim, requiredPassportExpiry, totals });
+    await accumulatePilgrimCheck({ trip, pilgrim: row.pilgrim, totals });
   }
 
   return totals;

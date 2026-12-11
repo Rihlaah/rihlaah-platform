@@ -23,6 +23,11 @@ const SERVE_AS_IS_PREFIXES = [
   '/_next',
 ];
 const SERVE_AS_IS_PATHS = ['/favicon.ico'];
+// Card #683: the public Hajj pages. On a shared booking host the path is the
+// real one (/hadj/<org>/<season>/...); on a custom domain the organization is
+// implied by the host, so the public path is /hadj/<season>/....
+const HAJJ_PREFIX = '/hadj';
+const HAJJ_SEGMENTS_PATH = /^\/hadj\/([^/]+)(\/.*)?$/;
 const ORG_TRIP_PATH = /^\/([^/]+)\/([^/]+)\/?$/;
 const TRIP_PATH = /^\/([^/]+)\/?$/;
 // Card #193: the post-payment result pages are org-scoped on the shared
@@ -86,6 +91,18 @@ export function customBookingDomainOrg(host: string | null): string | null {
   }
 
   return customBookingDomains().get(hostnameOf(host)) ?? null;
+}
+
+// The custom booking domain registered for an organization slug (the reverse of
+// customBookingDomainOrg), or null when the organization has none. Card #683.
+export function customBookingDomainHostFor(orgSlug: string): string | null {
+  for (const [host, slug] of customBookingDomains()) {
+    if (slug === orgSlug) {
+      return host;
+    }
+  }
+
+  return null;
 }
 
 // The hosts a Server Action on the booking flow may be posted from. Next.js
@@ -227,6 +244,10 @@ export function buildBookingUrl(appOrigin: string, orgSlug: string, tripSlug: st
 }
 
 export function bookingHostAction(pathname: string, host?: string | null): BookingHostAction {
+  if (isHajjPath(pathname)) {
+    return hajjHostAction(pathname, customBookingDomainOrg(host ?? null));
+  }
+
   if (servesAsIs(pathname)) {
     return { kind: 'serve' };
   }
@@ -287,6 +308,54 @@ function customDomainAction(pathname: string, orgSlug: string): BookingHostActio
   const trip = pathname.match(TRIP_PATH);
 
   return trip ? { kind: 'rewrite', path: `/book/${orgSlug}/${trip[1]}` } : { kind: 'not-found' };
+}
+
+function isHajjPath(pathname: string): boolean {
+  return pathname === HAJJ_PREFIX || pathname.startsWith(`${HAJJ_PREFIX}/`);
+}
+
+// Shared booking hosts serve /hadj/** as it is. On a custom domain
+// /hadj/<season>/** is rewritten onto /hadj/<org>/<season>/**; the long form
+// with the domain's own org slug redirects onto the short one, any other
+// shape has nothing to show.
+function hajjHostAction(pathname: string, customOrg: string | null): BookingHostAction {
+  if (customOrg === null) {
+    return { kind: 'serve' };
+  }
+
+  const segments = pathname.match(HAJJ_SEGMENTS_PATH);
+  if (!segments) {
+    return { kind: 'not-found' };
+  }
+
+  const [, first, rest = ''] = segments;
+  if (first === customOrg && rest.length > 1) {
+    return { kind: 'redirect', path: `${HAJJ_PREFIX}${rest}` };
+  }
+
+  return { kind: 'rewrite', path: `${HAJJ_PREFIX}/${customOrg}/${first}${rest}` };
+}
+
+export interface HajjBasePathInput {
+  orgSlug: string;
+  seasonSlug: string;
+  // Every host name the visitor may be on: the Host header, and the
+  // x-rihlaah-public-host header a partner proxy (celebrityhajj.nl) sets.
+  requestHosts: Array<string | null | undefined>;
+}
+
+// The public base path of a season (no trailing slash), used for EVERY internal
+// link of the Hajj pages. A host registered in BOOKING_CUSTOM_DOMAINS for this
+// organization (also behind a proxy that reports it) gets the short form.
+export function hajjPublicBasePath(input: HajjBasePathInput): string {
+  const onOwnDomain = input.requestHosts.some(
+    (host) => customBookingDomainOrg(host ?? null) === input.orgSlug,
+  );
+  const season = encodeURIComponent(input.seasonSlug);
+
+  return onOwnDomain
+    ? `${HAJJ_PREFIX}/${season}`
+    : `${HAJJ_PREFIX}/${encodeURIComponent(input.orgSlug)}/${season}`;
 }
 
 function isBookPath(pathname: string): boolean {

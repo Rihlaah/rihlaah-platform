@@ -1,0 +1,47 @@
+import { REGISTER_ANCHOR } from '@/lib/utils/hajj-landing-styles';
+import WhatsAppIcon from '@/components/hajj/shell/WhatsAppIcon';
+
+import type { PublicHajjSeasonView } from '@/lib/types/hajj';
+
+const BUTTON_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-xl text-lg leading-6 font-bold transition-transform duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:rounded-[15px] [[data-hajj-skin=celebrity]_&]:text-base [[data-hajj-skin=celebrity]_&]:leading-4 [[data-hajj-skin=celebrity]_&]:font-medium [[data-hajj-skin=celebrity]_&]:tracking-[0.01em] hover:[[data-hajj-skin=celebrity]_&]:-translate-y-0.5 hover:[[data-hajj-skin=celebrity]_&]:opacity-100 motion-reduce:[[data-hajj-skin=celebrity]_&]:transition-none motion-reduce:hover:[[data-hajj-skin=celebrity]_&]:translate-y-0 md:[[data-hajj-skin=celebrity]_&]:text-[18px] md:[[data-hajj-skin=celebrity]_&]:leading-[18px]';
+const FILLED = `${BUTTON_BASE} bg-[var(--hajj-accent)] px-6 py-4 text-[var(--hajj-accent-text)] [[data-hajj-skin=celebrity]_&]:px-5 [[data-hajj-skin=celebrity]_&]:py-[15px] md:[[data-hajj-skin=celebrity]_&]:px-[25px]`;
+const OUTLINED = `${BUTTON_BASE} border border-[var(--hajj-ink)] px-6 py-[15px] text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:px-3 [[data-hajj-skin=celebrity]_&]:py-3.5 md:[[data-hajj-skin=celebrity]_&]:px-6`;
+
+// "Aanmelden" (opens guide step 1) and the WhatsApp community; each hidden without its value.
+export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
+  const canRegister = view.registrationState === 'open';
+  const communityUrl = view.season.communityUrl;
+  if (!canRegister && !communityUrl) {
+    return null;
+  }
+  return (
+    <div className="mt-[30px] flex flex-wrap gap-[15px] md:mt-11">
+      {canRegister && (
+        <a
+          href={REGISTER_ANCHOR}
+          className={FILLED}
+          data-hajj-event="hero_click"
+          data-hajj-target="register"
+        >
+          Aanmelden
+        </a>
+      )}
+      {communityUrl && (
+        <a
+          href={communityUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={OUTLINED}
+          data-hajj-event="hero_click"
+          data-hajj-target="community"
+        >
+          <WhatsAppIcon className="h-5 w-5" />
+          {communityUrl.startsWith('https://whatsapp.com/channel/')
+            ? 'Volg ons WhatsApp-kanaal'
+            : 'WhatsApp-community'}
+        </a>
+      )}
+    </div>
+  );
+}

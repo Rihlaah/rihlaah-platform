@@ -1,5 +1,6 @@
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { isPassportValidForTrip } from '@/lib/utils/passport-validity';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -28,10 +29,8 @@ interface PassportCheckPilgrim {
 interface TripDates {
   id: string;
   trip_name?: string | null;
-  end_date?: string | null;
+  start_date?: string | null;
 }
-
-const MONTHS_AFTER_TRIP_END = 6;
 
 // ---------------------------------------------------------------------------
 // Wheelchair alert
@@ -70,19 +69,6 @@ export async function createWheelchairAlert(
 // ---------------------------------------------------------------------------
 // Passport early warning
 // ---------------------------------------------------------------------------
-
-function calculateRequiredExpiryDate(tripEndDate: string): Date {
-  const endDate = new Date(tripEndDate);
-  endDate.setHours(0, 0, 0, 0);
-  endDate.setMonth(endDate.getMonth() + MONTHS_AFTER_TRIP_END);
-  return endDate;
-}
-
-function isPassportExpiringTooSoon(passportExpiryDate: string, requiredExpiryDate: Date): boolean {
-  const expiry = new Date(passportExpiryDate);
-  expiry.setHours(0, 0, 0, 0);
-  return expiry <= requiredExpiryDate;
-}
 
 interface PilgrimPassportData {
   passport_expiry_date: string | null;
@@ -131,7 +117,7 @@ async function insertPassportAlert(params: PassportAlertParams): Promise<void> {
     category: 'documentation',
     urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
-    message: `Pelgrim ${params.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${params.tripName}.`,
+    message: `Pelgrim ${params.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na vertrek van reis: ${params.tripName}.`,
     actionLink: `/dashboard/organisator/pelgrims/${params.pilgrimId}`,
   });
 }
@@ -141,7 +127,7 @@ export async function checkPassportEarlyWarning(
   pilgrim: PassportCheckPilgrim,
   trip: TripDates,
 ): Promise<void> {
-  if (!trip.end_date) {
+  if (!trip.start_date) {
     return;
   }
 
@@ -151,8 +137,11 @@ export async function checkPassportEarlyWarning(
     return;
   }
 
-  const requiredExpiry = calculateRequiredExpiryDate(trip.end_date);
-  if (!isPassportExpiringTooSoon(pilgrimData.passport_expiry_date, requiredExpiry)) {
+  const isValid = isPassportValidForTrip({
+    passportExpiryDate: pilgrimData.passport_expiry_date,
+    tripStartDate: trip.start_date,
+  });
+  if (isValid) {
     return;
   }
 

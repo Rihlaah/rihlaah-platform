@@ -15,6 +15,8 @@
  * prices exactly like today (Volwassenen/Kinderen/Baby's, all `none`).
  */
 
+import type { PersonTypeCategory } from '@/lib/booking-settings/booking-categories';
+
 export type PriceRuleKind = 'none' | 'fixed' | 'discount';
 
 export interface PriceRuleNone {
@@ -71,6 +73,11 @@ export interface PersonTypeConfigInput {
   price_rule?: PriceRule;
   room_places?: number;
   label_singular?: string;
+  /** Card #621/#622: required on save; legacy items may lack it. */
+  category?: PersonTypeCategory | null;
+  min_age?: number | null;
+  /** null / undefined = no maximum. */
+  max_age?: number | null;
 }
 
 /** Normalized person type: `price_rule` and `room_places` always present. */
@@ -84,6 +91,9 @@ export interface PersonTypeConfig {
   price_rule: PriceRule;
   room_places: number;
   label_singular?: string;
+  category?: PersonTypeCategory | null;
+  min_age?: number | null;
+  max_age?: number | null;
 }
 
 export const DEFAULT_PERSON_TYPES: PersonTypeConfig[] = [
@@ -95,6 +105,9 @@ export const DEFAULT_PERSON_TYPES: PersonTypeConfig[] = [
     price_rule: { kind: 'none' },
     room_places: 1,
     label_singular: 'Volwassene',
+    category: 'adult',
+    min_age: 12,
+    max_age: null,
   },
   {
     name: 'Kinderen',
@@ -104,6 +117,9 @@ export const DEFAULT_PERSON_TYPES: PersonTypeConfig[] = [
     price_rule: { kind: 'none' },
     room_places: 1,
     label_singular: 'Kind',
+    category: 'child',
+    min_age: 2,
+    max_age: 11,
   },
   {
     name: "Baby's",
@@ -113,6 +129,9 @@ export const DEFAULT_PERSON_TYPES: PersonTypeConfig[] = [
     price_rule: { kind: 'none' },
     room_places: 0,
     label_singular: 'Baby',
+    category: 'infant',
+    min_age: 0,
+    max_age: 1,
   },
 ];
 
@@ -151,6 +170,9 @@ export function normalizePersonType(raw: PersonTypeConfigInput): PersonTypeConfi
     price_rule: raw.price_rule ?? { kind: 'none' },
     room_places: raw.room_places ?? 1,
     label_singular: raw.label_singular,
+    category: raw.category,
+    min_age: raw.min_age,
+    max_age: raw.max_age,
   };
 }
 

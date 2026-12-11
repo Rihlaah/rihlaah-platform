@@ -1,0 +1,82 @@
+import 'server-only';
+
+import { listHajjRegistrationRows } from '@/lib/repositories/hajj-dashboard-repository';
+import { openHajjSeasonReader } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
+
+import { buildHajjRegistrationsCsv } from './hajj-registrations-csv';
+
+import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Card #683: the CSV export of one season's Hajj registrations. The checks (sign-in, module on, the
+// season is the organisation's) are the dashboard's own; the rows are read as the signed-in user.
+
+export const HAJJ_EXPORT_MAX_ROWS = 5000;
+const RPC_PAGE_SIZE = 200;
+const DATE_ZONE = 'Europe/Amsterdam';
+
+export class HajjExportTooLargeError extends Error {
+  constructor(total: number) {
+    super(`Hajj export: ${total} registrations is above the ${HAJJ_EXPORT_MAX_ROWS} ceiling`);
+    this.name = 'HajjExportTooLargeError';
+  }
+}
+
+export interface HajjExportRequest {
+  authHeader: string | null;
+  organizationId?: string | null;
+  seasonSlug: string | null;
+  search: string;
+  /** Injected so the file name is testable. */
+  now: Date;
+}
+
+export interface HajjExportResult {
+  csv: string;
+  filename: string;
+}
+
+function totalOf(rows: HajjListRpcRow[]): number {
+  return Number(rows[0]?.total_count ?? 0);
+}
+
+async function readAllRows(
+  client: SupabaseClient,
+  seasonId: string,
+  search: string,
+): Promise<HajjListRpcRow[]> {
+  const collected: HajjListRpcRow[] = [];
+  let total = 1;
+  while (collected.length < total) {
+    const page = await listHajjRegistrationRows(client, {
+      seasonId,
+      search,
+      limit: RPC_PAGE_SIZE,
+      offset: collected.length,
+    });
+    if (page.length === 0) {
+      break;
+    }
+    total = totalOf(page);
+    if (total > HAJJ_EXPORT_MAX_ROWS) {
+      throw new HajjExportTooLargeError(total);
+    }
+    collected.push(...page);
+  }
+  return collected;
+}
+
+function amsterdamDay(moment: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: DATE_ZONE }).format(moment);
+}
+
+export async function exportHajjRegistrations(
+  request: HajjExportRequest,
+): Promise<HajjExportResult> {
+  const { client, season } = await openHajjSeasonReader(request);
+  const rows = await readAllRows(client, season.id, request.search.trim());
+  return {
+    csv: buildHajjRegistrationsCsv(rows),
+    filename: `hadj-aanmeldingen-${season.slug}-${amsterdamDay(request.now)}.csv`,
+  };
+}

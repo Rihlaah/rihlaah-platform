@@ -9,6 +9,7 @@ import {
 
 const fetchMock = vi.fn();
 const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
 const HTTP_GONE = 410;
 const HTTP_INTERNAL_ERROR = 500;
 
@@ -77,6 +78,32 @@ describe('activation api client', () => {
 
     const result = await resendActivationByToken('raw-token');
     expect(result).toEqual({ ok: false, errorCode: 'internal_error', tokenStatus: undefined });
+  });
+
+  it('carries the named problems of a weak_password answer, unknown ones dropped', async () => {
+    fetchMock.mockReturnValue(
+      answer(HTTP_BAD_REQUEST, {
+        success: false,
+        error_code: 'weak_password',
+        problems: ['missing_digit', 'leaked', 'from_the_future'],
+      }),
+    );
+
+    expect(await activateAccount('raw-token', 'password')).toEqual({
+      ok: false,
+      errorCode: 'weak_password',
+      tokenStatus: undefined,
+      problems: ['missing_digit', 'leaked'],
+    });
+  });
+
+  it('gives an empty problem list when weak_password names none', async () => {
+    fetchMock.mockReturnValue(
+      answer(HTTP_BAD_REQUEST, { success: false, error_code: 'weak_password' }),
+    );
+
+    const result = await activateAccount('raw-token', 'password');
+    expect(result).toMatchObject({ ok: false, errorCode: 'weak_password', problems: [] });
   });
 
   it('reports a failed request as network_error', async () => {

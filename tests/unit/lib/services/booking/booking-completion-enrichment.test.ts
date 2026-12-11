@@ -8,29 +8,31 @@ process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 
 // --- Mock fixtures controlled per test -------------------------------------
 
-const createUserMock = vi.fn(async () => ({
-  data: { user: { id: 'unexpected-auth-id' } },
-  error: null,
-}));
 const insertMock = vi.fn();
+// Card #587: every login comes from provision-account; the fixture maps an
+// address to the login the backend would return.
+let loginByEmail: Record<string, string> = {};
+const provisionAccountMock = vi.fn(async (input: { email: string }) => ({
+  authUserId: loginByEmail[input.email] ?? 'unexpected-auth-id',
+  created: !(input.email in loginByEmail),
+  neverSignedIn: false,
+}));
+vi.mock('@/lib/auth/provision-account', () => ({
+  provisionAccount: (input: { email: string }) => provisionAccountMock(input),
+  ProvisionAccountError: class ProvisionAccountError extends Error {},
+}));
 
-let usersMatchingEmailIn: Array<{ email: string; auth_user_id: string }> = [];
 let existingUserByEmail: Record<string, { id: string; auth_user_id: string } | null> = {};
 let mainBookingPilgrimId: string | null = null;
 
 type Filters = Record<string, unknown>;
 type Mode = 'await' | 'maybeSingle' | 'single';
 
-function resolveResponse(table: string, filters: Filters, mode: Mode) {
+function resolveResponse(table: string, filters: Filters, _mode: Mode) {
   if (table === 'booking_pilgrims') {
     return { data: mainBookingPilgrimId ? { id: mainBookingPilgrimId } : null, error: null };
   }
   if (table === 'users') {
-    if (mode === 'await') {
-      const emails = (filters['email'] as string[] | undefined) || [];
-      const data = usersMatchingEmailIn.filter((row) => emails.includes(row.email.toLowerCase()));
-      return { data, error: null };
-    }
     if ('email' in filters) {
       return { data: existingUserByEmail[filters['email'] as string] ?? null, error: null };
     }
@@ -82,7 +84,6 @@ const fromMock = vi.fn((table: string) => makeQueryBuilder(table));
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
     from: fromMock,
-    auth: { admin: { createUser: createUserMock, generateLink: vi.fn(), listUsers: vi.fn() } },
     rpc: vi.fn(),
   }),
 }));
@@ -94,10 +95,10 @@ vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: 
 const ORG_ID = 'org-1';
 
 beforeEach(() => {
-  createUserMock.mockClear();
+  provisionAccountMock.mockClear();
+  loginByEmail = {};
   insertMock.mockClear();
   fromMock.mockClear();
-  usersMatchingEmailIn = [];
   existingUserByEmail = {};
   mainBookingPilgrimId = null;
 });
@@ -113,7 +114,7 @@ function importService() {
 describe('enrichPilgrimsWithAuth (dependent two-pass)', () => {
   it('gives a dependent the main booker auth id and skips account creation', async () => {
     mainBookingPilgrimId = 'bp-main';
-    usersMatchingEmailIn = [{ email: 'main@example.com', auth_user_id: 'auth-main' }];
+    loginByEmail = { 'main@example.com': 'auth-main' };
     existingUserByEmail = {
       'main@example.com': { id: 'u-main', auth_user_id: 'auth-main' },
     };
@@ -144,8 +145,8 @@ describe('enrichPilgrimsWithAuth (dependent two-pass)', () => {
     expect(baby?.auth_user_id).toBe('auth-main');
     expect(baby?.email).toBeUndefined();
 
-    // No auth account and no users row for the dependent.
-    expect(createUserMock).not.toHaveBeenCalled();
+    // No login and no users row of its own for the dependent.
+    expect(provisionAccountMock).toHaveBeenCalledTimes(1);
     expect(insertMock).not.toHaveBeenCalled();
   });
 
@@ -170,15 +171,12 @@ describe('enrichPilgrimsWithAuth (dependent two-pass)', () => {
 
     expect(main?.auth_user_id).toBeNull();
     expect(baby?.auth_user_id).toBeNull();
-    expect(createUserMock).not.toHaveBeenCalled();
+    expect(provisionAccountMock).not.toHaveBeenCalled();
   });
 
   it('does not alter a normal pilgrim that has its own email', async () => {
     mainBookingPilgrimId = 'bp-main';
-    usersMatchingEmailIn = [
-      { email: 'main@example.com', auth_user_id: 'auth-main' },
-      { email: 'kid@example.com', auth_user_id: 'auth-kid' },
-    ];
+    loginByEmail = { 'main@example.com': 'auth-main', 'kid@example.com': 'auth-kid' };
     existingUserByEmail = {
       'main@example.com': { id: 'u-main', auth_user_id: 'auth-main' },
       'kid@example.com': { id: 'u-kid', auth_user_id: 'auth-kid' },
@@ -206,5 +204,31 @@ describe('enrichPilgrimsWithAuth (dependent two-pass)', () => {
     const kid = result.find((p) => p.booking_pilgrim_id === 'bp-kid');
     expect(kid?.auth_user_id).toBe('auth-kid');
     expect(kid?.email).toBe('kid@example.com');
+  });
+});
+
+describe('enrichPilgrimsWithAuth (card #587 provisioning)', () => {
+  it('asks provision-account for the login with no actor, never the users table', async () => {
+    loginByEmail = { 'main@example.com': 'auth-main' };
+
+    const { enrichPilgrimsWithAuth } = await importService();
+    await enrichPilgrimsWithAuth({
+      pilgrims: [
+        {
+          booking_pilgrim_id: 'bp-main',
+          first_name: 'Z',
+          last_name: 'A',
+          email: 'main@example.com',
+        },
+      ],
+      organizationId: ORG_ID,
+    });
+
+    expect(provisionAccountMock).toHaveBeenCalledWith({
+      email: 'main@example.com',
+      organizationId: ORG_ID,
+      role: 'pilgrim',
+      actorAuthUserId: null,
+    });
   });
 });

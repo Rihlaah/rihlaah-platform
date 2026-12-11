@@ -3,13 +3,12 @@
 // mobile number, then activates that account like booking completion does.
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { provisionAccount } from '@/lib/auth/provision-account';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { fetchPilgrim } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
   checkUserIsActive,
-  createAuthUser,
   ensurePublicUser,
-  findAuthUserByEmail,
   findPilgrimUserRecord,
   sendActivationEmail,
   updatePilgrimStatus,
@@ -188,12 +187,25 @@ async function findPrecheckFailure(
 
 // --- Account + relink ---
 
-async function provisionAccount(
-  pilgrim: PilgrimRecord,
-  email: string,
-): Promise<ProvisionedAccount> {
-  const existingAuthId = await findAuthUserByEmail(email);
-  const authUserId = existingAuthId ?? (await createAuthUser(email));
+interface ProvisionRequest {
+  pilgrim: PilgrimRecord;
+  email: string;
+  actorAuthUserId: string;
+}
+
+// Card #587: the login comes from the backend function (exact lookup, no
+// usable password on a new login, owner notice when it joins this org).
+async function provisionOwnAccount({
+  pilgrim,
+  email,
+  actorAuthUserId,
+}: ProvisionRequest): Promise<ProvisionedAccount> {
+  const { authUserId, created } = await provisionAccount({
+    email,
+    organizationId: pilgrim.organization_id,
+    role: 'pilgrim',
+    actorAuthUserId,
+  });
   await ensurePublicUser({
     authUserId,
     email,
@@ -201,7 +213,7 @@ async function provisionAccount(
     firstName: pilgrim.first_name ?? '',
     lastName: pilgrim.last_name ?? '',
   });
-  return { authUserId, createdAuthUser: existingAuthId === null };
+  return { authUserId, createdAuthUser: created };
 }
 
 // Runs as the organizer: the RPC authorizes via auth.uid() in its body.
@@ -228,7 +240,7 @@ function mapRpcErrorMessage(rpcErrorMessage: string): string {
 }
 
 // The users row cascades from auth.users, so deleting the auth user undoes
-// everything provisionAccount created.
+// everything provisionOwnAccount created. Only a login made by this request.
 async function handleRelinkFailure(
   rpcErrorMessage: string,
   account: ProvisionedAccount,
@@ -326,19 +338,24 @@ async function runMakeIndependent(request: MakeIndependentInput): Promise<MakeIn
   if (!pilgrim) {
     return failure(PILGRIM_NOT_FOUND_MESSAGE);
   }
-  await assertOrgMembership(pilgrim.organization_id);
+  const actor = await assertOrgMembership(pilgrim.organization_id);
   const precheckFailure = await findPrecheckFailure(request, pilgrim.organization_id);
   if (precheckFailure) {
     return failure(precheckFailure);
   }
-  return linkOwnAccount(request, pilgrim);
+  return linkOwnAccount(request, {
+    pilgrim,
+    email: request.email,
+    actorAuthUserId: actor.authUserId,
+  });
 }
 
 async function linkOwnAccount(
   request: MakeIndependentInput,
-  pilgrim: PilgrimRecord,
+  provisionRequest: ProvisionRequest,
 ): Promise<MakeIndependentResult> {
-  const account = await provisionAccount(pilgrim, request.email);
+  const { pilgrim } = provisionRequest;
+  const account = await provisionOwnAccount(provisionRequest);
   const rpcErrorMessage = await relinkPilgrim(request, account.authUserId);
   if (rpcErrorMessage !== null) {
     return handleRelinkFailure(rpcErrorMessage, account);

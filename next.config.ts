@@ -140,6 +140,12 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
       {
+        // Card #587: the mailed reset and e-mail change links carry a token in
+        // the query string until the page has read it. Same reasoning as above.
+        source: '/:linkPage(reset-password|e-mail-bevestigen|e-mail-herstellen)',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+      {
         // ZAP baseline rule 10098: Vercel serves prerendered pages and
         // /_next/static output with `Access-Control-Allow-Origin: *`. Nothing
         // reads this app cross-origin (the partner proxies forward /_next on

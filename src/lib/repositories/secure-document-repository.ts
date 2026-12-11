@@ -11,7 +11,9 @@
 
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
-export type SecureDocumentSource = 'pilgrim_documents' | 'guide_documents';
+export type SecureDocumentSource = 'pilgrim_documents' | 'guide_documents' | 'hajj_registrations';
+/** Which file of a Hajj registration's main booker (card #683). */
+export type HajjDocumentKind = 'passport' | 'photo';
 export type SecureDocumentBucket = 'pilgrim-documents' | 'guide-documents';
 
 const PLATFORM_DOCUMENT_VIEW_ROUTE = '/api/documents/view';
@@ -126,6 +128,8 @@ export function parseContentDispositionFilename(header: string | null): string {
 export interface ViewDocumentParams {
   source: SecureDocumentSource;
   documentId: string;
+  /** Required for `hajj_registrations`: the main booker's passport copy or pasfoto. */
+  documentKind?: HajjDocumentKind;
   /** Omit to rely on the server-side 60-minute window (card #607). */
   password?: string;
 }
@@ -151,6 +155,7 @@ export async function viewDocument(params: ViewDocumentParams): Promise<ViewedDo
     body: JSON.stringify({
       source: params.source,
       documentId: params.documentId,
+      ...(params.documentKind ? { documentKind: params.documentKind } : {}),
       ...(params.password ? { password: params.password } : {}),
     }),
   });

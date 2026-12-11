@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 
-import { CHH_COLORS, CHH_CONTAINER } from './CelebrityHolidaysHadjTheme';
+import { CHH_COLORS, CHH_CONTAINER, HOME_LINK } from './CelebrityHolidaysHadjTheme';
 import { formatDutchPhone, PhoneIcon } from './CelebrityHolidaysHadjUi';
 
 import type { CelebrityHolidaysHadjOrgInfo } from './CelebrityHolidaysHadjHeader';
@@ -33,19 +33,21 @@ const FOOTER_LINK_COLUMNS: FooterLinkItem[][] = [
 function FooterBrand({ org }: { org: CelebrityHolidaysHadjOrgInfo }) {
   return (
     <div className="max-w-[430px]">
-      {org.logoUrl ? (
-        <Image
-          src={org.logoUrl}
-          alt={org.companyName}
-          width={220}
-          height={51}
-          className="h-auto w-[151px] sm:w-[220px]"
-        />
-      ) : (
-        <span className="text-lg font-bold uppercase" style={{ color: CHH_COLORS.dark }}>
-          {org.companyName}
-        </span>
-      )}
+      <a href={HOME_LINK.href} className="inline-block">
+        {org.logoUrl ? (
+          <Image
+            src={org.logoUrl}
+            alt={org.companyName}
+            width={220}
+            height={51}
+            className="h-auto w-[151px] sm:w-[220px]"
+          />
+        ) : (
+          <span className="text-lg font-bold uppercase" style={{ color: CHH_COLORS.dark }}>
+            {org.companyName}
+          </span>
+        )}
+      </a>
       <p className="mt-[30px] text-[18px] leading-[27px]" style={{ color: CHH_COLORS.muted }}>
         Bij {org.companyName} bieden we unieke, zorgvuldig begeleide Umrah-reizen aan die je
         spirituele groei en persoonlijke ontwikkeling centraal stellen.

@@ -1,12 +1,10 @@
 import { createBooking } from '@/lib/services/booking/creation/booking-creation-orchestrator';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import {
-  attachPilgrimsToImportedBooking,
-  type BookingPilgrimRef,
-} from './csv-booking-pilgrim-attacher';
+import { attachPilgrimsToImportedBooking } from './csv-booking-pilgrim-attacher';
 
 import type { BookingGroup } from './csv-booking-grouper';
+import type { BookingPilgrimRef, ImportScope } from './csv-booking-pilgrim-attacher';
 import type { ValidatedCsvBookingRow } from './csv-booking-row-schema';
 
 export interface ImportedBookingResult {
@@ -175,8 +173,8 @@ function zipPilgrimRefs(
 
 async function attachPilgrimsForGroup(
   bookingId: string,
-  organizationId: string,
   group: BookingGroup,
+  scope: ImportScope,
 ): Promise<{ pilgrimsAttached: number; pilgrimErrors: string[] }> {
   const bookingPilgrims = await fetchBookingPilgrimsForAttach(bookingId);
   if (bookingPilgrims.length !== group.rows.length) {
@@ -188,24 +186,21 @@ async function attachPilgrimsForGroup(
     };
   }
   const refs = zipPilgrimRefs(bookingPilgrims, group);
-  const outcome = await attachPilgrimsToImportedBooking({
-    bookingId,
-    organizationId,
-    pilgrimRefs: refs,
-  });
+  const outcome = await attachPilgrimsToImportedBooking({ ...scope, bookingId, pilgrimRefs: refs });
   return { pilgrimsAttached: outcome.pilgrimsAttached, pilgrimErrors: outcome.errors };
 }
 
 export async function importBookingGroup(
   group: BookingGroup,
-  organizationId: string,
+  scope: ImportScope,
 ): Promise<ImportedBookingResult> {
+  const { organizationId } = scope;
   let bookingId: string | undefined;
   try {
     const booking = await createBooking(buildCreateBookingInput(group, organizationId));
     bookingId = booking.id;
     await finalizeBooking(booking.id, organizationId, group);
-    const attached = await attachPilgrimsForGroup(booking.id, organizationId, group);
+    const attached = await attachPilgrimsForGroup(booking.id, group, scope);
     return {
       reference: group.reference,
       status: 'success',

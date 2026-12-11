@@ -1,8 +1,9 @@
 import {
   BASIC_CHECKOUT_TEMPLATE,
-  CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE,
+  CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE,
   normalizeCheckoutTemplateKey,
 } from '@/lib/utils/checkout-templates';
+import { CELEBRITY_SKIN_ID } from '@/lib/utils/hajj-landing-styles';
 import DemoTravelsBookingPage from '@/components/booking/templates-demo-travels/DemoTravelsBookingPage';
 import DemoTravelsCancelPage from '@/components/booking/templates-demo-travels/DemoTravelsCancelPage';
 import DemoTravelsNotFoundPage from '@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage';
@@ -14,11 +15,17 @@ import CelebrityHolidaysHadjBookingPage, {
 import CelebrityHolidaysHadjCancelPage, {
   type CelebrityHolidaysHadjCancelPageProps,
 } from './CelebrityHolidaysHadjCancelPage';
+import CelebrityHolidaysHadjFooter from './CelebrityHolidaysHadjFooter';
+import CelebrityHolidaysHadjHeader from './CelebrityHolidaysHadjHeader';
 import CelebrityHolidaysHadjNotFound from './CelebrityHolidaysHadjNotFound';
 import CelebrityHolidaysHadjSuccess from './CelebrityHolidaysHadjSuccess';
+import { CHH_COLORS, CHH_HAJJ_HERO_BAND, CHH_HAJJ_PHOTOS } from './CelebrityHolidaysHadjTheme';
+import { metropolis } from './MetropolisFont';
 
 import type { CelebrityHolidaysHadjOrgInfo } from './CelebrityHolidaysHadjHeader';
-import type { ComponentType } from 'react';
+import type { HajjLandingPhotos } from '@/lib/types/hajj';
+import type { HajjTheme } from '@/lib/utils/hajj-theme';
+import type { ComponentType, CSSProperties } from 'react';
 
 // Every custom checkout template implements the same props contract.
 export type CustomCheckoutTemplateProps = CelebrityHolidaysHadjBookingPageProps;
@@ -62,25 +69,25 @@ export interface CustomNotFoundTemplateProps {
   org: CustomTemplateOrgInfo;
 }
 
-// 'celebrity-holidays-hadj' is the Celebrity Holidays Hadj look; 'demo-travels' is the
+// 'celebrity-holidays-hajj' is the Celebrity Holidays Hadj look; 'demo-travels' is the
 // demotravel.nl look (templates-demo-travels/).
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjBookingPage,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjBookingPage,
   'demo-travels': DemoTravelsBookingPage,
 };
 
 const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjSuccess,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjSuccess,
   'demo-travels': DemoTravelsSuccessPage,
 };
 
 const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjCancelPage,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjCancelPage,
   'demo-travels': DemoTravelsCancelPage,
 };
 
 const CUSTOM_NOT_FOUND_TEMPLATES: Record<string, ComponentType<CustomNotFoundTemplateProps>> = {
-  [CELEBRITY_HOLIDAYS_HADJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjNotFound,
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjNotFound,
   'demo-travels': DemoTravelsNotFoundPage,
 };
 
@@ -121,4 +128,63 @@ export function resolveCustomNotFoundTemplate(
   templateKey: string | null | undefined,
 ): ComponentType<CustomNotFoundTemplateProps> | null {
   return resolveFromRegistry(CUSTOM_NOT_FOUND_TEMPLATES, templateKey);
+}
+
+// Card #683: the skin of the public Hajj pages (information page, guide,
+// photo tool, registration). Organizations without an entry here get the
+// generic shell built from their branding_* values.
+export interface CustomHajjTemplate {
+  // Value of data-hajj-skin on the page root; hajj-landing-styles.ts keys its overrides on it.
+  skinId: string;
+  fontClassName: string;
+  // Classes of the box around the page content; the generic skin pulls it up over the header band,
+  // as the booking page does.
+  contentClassName: string;
+  // Photos of the information page; the generic skin has none.
+  photos: HajjLandingPhotos | null;
+  // Cream band with a slanted edge behind the hero; the generic skin has none (its header band
+  // runs behind the hero instead). The guide sits on the plain page, as the booking page does.
+  heroBandStyle: CSSProperties | null;
+  theme: HajjTheme;
+  Header: ComponentType<{ org: CustomTemplateOrgInfo }>;
+  Footer: ComponentType<{ org: CustomTemplateOrgInfo }>;
+}
+
+const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
+  [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: {
+    skinId: CELEBRITY_SKIN_ID,
+    fontClassName: metropolis.className,
+    contentClassName: '',
+    photos: CHH_HAJJ_PHOTOS,
+    heroBandStyle: CHH_HAJJ_HERO_BAND,
+    theme: {
+      '--hajj-accent': CHH_COLORS.gold,
+      '--hajj-accent-dark': CHH_COLORS.goldDark,
+      // White, as on the buttons of celebrityhajj.nl (measured). White on this gold is only 2:1.
+      '--hajj-accent-text': CHH_COLORS.white,
+      '--hajj-ink': CHH_COLORS.dark,
+      '--hajj-ink-page': CHH_COLORS.dark,
+      // Unused by the Celebrity header and footer, which paint their own bands.
+      '--hajj-band': CHH_COLORS.creamPale,
+      '--hajj-band-text': CHH_COLORS.dark,
+      '--hajj-muted': CHH_COLORS.muted,
+      '--hajj-page': CHH_COLORS.white,
+      '--hajj-surface': CHH_COLORS.cream,
+      '--hajj-surface-deep': CHH_COLORS.creamDeep,
+      '--hajj-line': '#231F201A',
+      '--hajj-check-idle': CHH_COLORS.checkIdle,
+    },
+    Header: CelebrityHolidaysHadjHeader,
+    Footer: CelebrityHolidaysHadjFooter,
+  },
+};
+
+export function resolveCustomHajjTemplate(
+  templateKey: string | null | undefined,
+): CustomHajjTemplate | null {
+  const normalizedKey = normalizeCheckoutTemplateKey(templateKey);
+  if (!normalizedKey || normalizedKey === BASIC_CHECKOUT_TEMPLATE) {
+    return null;
+  }
+  return CUSTOM_HAJJ_TEMPLATES[normalizedKey] ?? null;
 }

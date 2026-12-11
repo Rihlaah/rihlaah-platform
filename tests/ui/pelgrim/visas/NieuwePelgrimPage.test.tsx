@@ -4,11 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import NieuwePelgrimPage from '@/app/dashboard/organisator/pelgrims/nieuw/page';
 
-const mocks = vi.hoisted(() => ({ createWithUser: vi.fn() }));
-
-vi.mock('@/lib/database', () => ({
-  pilgrimService: { createWithUser: mocks.createWithUser },
-}));
+const fetchMock = vi.fn();
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),
 }));
@@ -31,14 +27,12 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  mocks.createWithUser.mockReset().mockResolvedValue({ pilgrim: { id: 'new-pilgrim' } });
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ userId: 'auth-1', wasAlreadyCreated: false }),
-    }),
-  );
+  fetchMock.mockReset().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve({ success: true, pilgrim_id: 'new-pilgrim' }),
+  });
+  vi.stubGlobal('fetch', fetchMock);
 });
 
 describe('NieuwePelgrimPage legacy visa fields', () => {
@@ -57,10 +51,26 @@ describe('NieuwePelgrimPage legacy visa fields', () => {
 
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
 
-    await waitFor(() => expect(mocks.createWithUser).toHaveBeenCalled());
-    const payload = mocks.createWithUser.mock.calls[0][0] as Record<string, unknown>;
-    expect(payload).not.toHaveProperty('visa_status');
-    expect(payload).not.toHaveProperty('visa_expiry_date');
-    expect(payload.organization_id).toBe('org-1');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string) as {
+      organization_id: string;
+      pilgrim: Record<string, unknown>;
+    };
+    expect(url).toBe('/api/pilgrims');
+    expect(body.pilgrim).not.toHaveProperty('visa_status');
+    expect(body.pilgrim).not.toHaveProperty('visa_expiry_date');
+    expect(body.organization_id).toBe('org-1');
+  });
+
+  it('never sends a password or an account id (card #587)', async () => {
+    const { container } = renderPage();
+
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.body).not.toMatch(/password|auth_user_id/i);
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/create-user');
   });
 });
