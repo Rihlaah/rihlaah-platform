@@ -20,15 +20,19 @@ export interface HajjQueuedEvent {
 interface BatchContext {
   orgSlug: string;
   seasonSlug: string;
+  websiteHost?: string | null;
 }
 
 const TEXT_PLAIN = 'text/plain;charset=UTF-8';
 
-function buildBody({ orgSlug, seasonSlug }: BatchContext, events: HajjQueuedEvent[]): string {
+function buildBody(
+  { orgSlug, seasonSlug, websiteHost }: BatchContext,
+  events: HajjQueuedEvent[],
+): string {
   return JSON.stringify({
     ...getHajjVisitorIdentity(orgSlug, seasonSlug),
     deviceType: detectDeviceType(),
-    source: getSessionVisitorSource(),
+    source: getSessionVisitorSource(websiteHost),
     events,
   });
 }
