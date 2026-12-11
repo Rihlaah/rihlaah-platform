@@ -6,7 +6,6 @@ import {
 } from '@/lib/email/hajj-registration';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
-import { formatDutchDateRange } from '@/lib/services/hajj/hajj-season-dates';
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { AFTER_REGISTRATION_ANCHOR } from '@/lib/utils/hajj-landing-styles';
@@ -55,7 +54,6 @@ function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBrandin
       registrationNumber: notice.registrationNumber,
       seasonLabel: displayLabelOf(season),
       hijriYear: season.hijri_year,
-      datesLabel: formatDutchDateRange(season.expected_start_date, season.expected_end_date),
       companionsLabel: companionsOf(notice),
       nextStepUrl: `${notice.links.seasonUrl}${AFTER_REGISTRATION_ANCHOR}`,
     },

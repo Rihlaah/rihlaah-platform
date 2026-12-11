@@ -13,7 +13,6 @@ export interface HajjRegistrationConfirmationEmailProps {
   registrationNumber: string;
   seasonLabel: string;
   hijriYear: number;
-  datesLabel: string;
   companionsLabel: string;
   nextStepUrl: string;
 }
@@ -24,7 +23,7 @@ const RegistrationBlock = (props: HajjRegistrationConfirmationEmailProps) => (
     <Text style={styles.number}>{props.registrationNumber}</Text>
     <Text style={styles.label}>Seizoen</Text>
     <Text style={styles.value}>
-      {props.seasonLabel} · {props.hijriYear} AH · {props.datesLabel}
+      {props.seasonLabel} · {props.hijriYear} AH
     </Text>
     <Text style={styles.label}>Naam</Text>
     <Text style={styles.value}>{props.contactName}</Text>
