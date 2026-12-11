@@ -10,9 +10,13 @@ export interface FunnelStepBarProps {
   percentage: number;
   percentageText: string;
   icon: ReactNode;
+  /** `step` (h-16) for funnel steps, `stat` (h-14) for the smaller statistic rows. */
+  size?: 'step' | 'stat';
 }
 
-type StepContentProps = Omit<FunnelStepBarProps, 'percentage'> & { isOverlay: boolean };
+const HEIGHT_CLASS = { step: 'h-16', stat: 'h-14' } as const;
+
+type StepContentProps = Omit<FunnelStepBarProps, 'percentage' | 'size'> & { isOverlay: boolean };
 
 function StepContent({ label, countText, percentageText, icon, isOverlay }: StepContentProps) {
   const iconClass = isOverlay ? 'text-white opacity-90' : 'text-yellow-500';
@@ -54,13 +58,17 @@ function useElementWidth() {
 
 // One funnel step: a yellow box that fills from the left up to `percentage`. The white copy of the
 // text is clipped to the fill, so it is hidden from screen readers (the step is read once).
-export default function FunnelStepBar({ percentage, ...content }: FunnelStepBarProps) {
+export default function FunnelStepBar({
+  percentage,
+  size = 'step',
+  ...content
+}: FunnelStepBarProps) {
   const { containerRef, containerWidth } = useElementWidth();
 
   return (
     <div
       ref={containerRef}
-      className="relative h-16 w-full overflow-hidden rounded-lg border-2 border-yellow-500 bg-yellow-500/15"
+      className={`relative ${HEIGHT_CLASS[size]} w-full overflow-hidden rounded-lg border-2 border-yellow-500 bg-yellow-500/15`}
     >
       <div className="absolute inset-0 flex items-center justify-between px-6 text-yellow-600">
         <StepContent {...content} isOverlay={false} />
