@@ -268,4 +268,14 @@ describe('guide state', () => {
     );
     expect(parseStoredProgress(stored('HAJ-2027-5-0001'), STEPS).registrationNumber).toBeNull();
   });
+
+  it('accepts HAJJ-<year>-<5 digits> (finding 2026-12-11)', () => {
+    const stored = (registrationNumber: string) =>
+      JSON.stringify({ current: 'account', done: {}, checks: {}, registrationNumber });
+    expect(parseStoredProgress(stored('HAJJ-2027-00635'), STEPS).registrationNumber).toBe(
+      'HAJJ-2027-00635',
+    );
+    expect(parseStoredProgress(stored('HAJJ-2027-05-00635'), STEPS).registrationNumber).toBeNull();
+    expect(parseStoredProgress(stored('HAJJ-2027-635'), STEPS).registrationNumber).toBeNull();
+  });
 });

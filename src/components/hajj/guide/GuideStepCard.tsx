@@ -26,6 +26,7 @@ import type { HajjStep } from '@/lib/types/hajj';
 const PHOTO_STEP_KEY = 'documenten-klaarzetten';
 const DEFAULT_NEXT_LABEL = 'Gelukt, volgende stap';
 const LAST_STEP_LABEL = 'Gelukt, ik ben klaar';
+const READ_ONLY_NEXT_LABEL = 'Volgende stap bekijken';
 
 export interface GuideStepCardProps {
   step: HajjStep;
@@ -40,6 +41,8 @@ export interface GuideStepCardProps {
   // not yet open; no "Gelukt, volgende stap" while the form can be sent.
   hidesIntro?: boolean;
   hidesNext?: boolean;
+  // Step 1 before registration opens: "Volgende stap bekijken" instead of "Gelukt, volgende stap".
+  isReadOnly?: boolean;
   // Step 1 only: show "Ik heb mij al aangemeld" (not done, no registration number on this device).
   offersAlreadyRegistered?: boolean;
   onAlreadyRegistered?: () => void;
@@ -49,7 +52,10 @@ export interface GuideStepCardProps {
   onComplete: () => void;
 }
 
-function nextLabelOf(step: HajjStep, isLast: boolean): string {
+function nextLabelOf(step: HajjStep, isLast: boolean, isReadOnly: boolean): string {
+  if (isReadOnly) {
+    return READ_ONLY_NEXT_LABEL;
+  }
   if (step.nextLabel) {
     return step.nextLabel;
   }
@@ -84,7 +90,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
         <StepBody {...props} />
         <StepNavigation
           isFirst={props.isFirst}
-          nextLabel={props.hidesNext ? null : nextLabelOf(step, props.isLast)}
+          nextLabel={props.hidesNext ? null : nextLabelOf(step, props.isLast, !!props.isReadOnly)}
           onPrevious={props.onPrevious}
           onComplete={props.onComplete}
         />

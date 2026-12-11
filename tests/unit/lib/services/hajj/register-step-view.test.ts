@@ -17,15 +17,25 @@ function viewOf(overrides: Partial<RegisterStepInput> = {}) {
 
 describe('registerStepViewOf', () => {
   it('open season: keeps the intro and hides the next button', () => {
-    expect(viewOf()).toEqual({ hidesIntro: false, hidesNext: true });
+    expect(viewOf()).toEqual({ hidesIntro: false, hidesNext: true, isReadOnly: false });
   });
 
-  it.each(['closed', 'not_yet_open'] as const)(
-    '%s season: hides the intro and keeps the next button',
-    (registrationState) => {
-      expect(viewOf({ registrationState })).toEqual({ hidesIntro: true, hidesNext: false });
-    },
-  );
+  it('closed season: hides the intro and keeps the next button', () => {
+    expect(viewOf({ registrationState: 'closed' })).toEqual({
+      hidesIntro: true,
+      hidesNext: false,
+      isReadOnly: false,
+    });
+  });
+
+  it('not yet open: hides the intro, keeps the next button, step 1 is read-only', () => {
+    expect(viewOf({ registrationState: 'not_yet_open' })).toEqual({
+      hidesIntro: true,
+      hidesNext: false,
+      isReadOnly: true,
+    });
+    expect(viewOf({ registrationState: 'not_yet_open', isPreview: true }).isReadOnly).toBe(true);
+  });
 
   it.each(['open', 'closed', 'not_yet_open'] as const)(
     'registered on this device (%s): shows everything',
@@ -33,16 +43,21 @@ describe('registerStepViewOf', () => {
       expect(viewOf({ registrationState, registrationNumber: 'HAJ-2027-0001' })).toEqual({
         hidesIntro: false,
         hidesNext: false,
+        isReadOnly: false,
       });
     },
   );
 
   it('preview of an open season keeps the next button (the form cannot be sent)', () => {
-    expect(viewOf({ isPreview: true })).toEqual({ hidesIntro: false, hidesNext: false });
+    expect(viewOf({ isPreview: true })).toEqual({
+      hidesIntro: false,
+      hidesNext: false,
+      isReadOnly: false,
+    });
   });
 
   it('leaves other steps and a guide without the registration alone', () => {
-    const everything = { hidesIntro: false, hidesNext: false };
+    const everything = { hidesIntro: false, hidesNext: false, isReadOnly: false };
     expect(viewOf({ stepKey: 'documenten-klaarzetten', registrationState: 'closed' })).toEqual(
       everything,
     );

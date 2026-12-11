@@ -41,10 +41,6 @@ function RegistrationFacts({ registration }: HajjRegistrationFactsProps) {
       <Fact label="Aanmeldnummer" value={registration.registrationNumber} />
       <Fact label="Seizoen" value={registration.season.name} />
       <Fact label="Aangemeld op" value={formatDateTimeNumeric(registration.createdAt)} />
-      <Fact
-        label="Akkoord gegeven op"
-        value={registration.consentAt ? formatDateTimeNumeric(registration.consentAt) : null}
-      />
       <Fact label="Aantal medereizigers" value={registration.companionCount} />
     </FactsCard>
   );

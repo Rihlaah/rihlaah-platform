@@ -2,8 +2,6 @@
 
 import { usePointerDrag } from '@/hooks/hajj-photo/usePointerDrag';
 
-import PasfotoFaceOverlay from './PasfotoFaceOverlay';
-
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
 import type { TargetCropRect } from '@/lib/passport-photo/target-crop-geometry';
 
@@ -29,7 +27,7 @@ function imageStyle(rect: TargetCropRect, source: PassportPhotoSource): React.CS
   };
 }
 
-/** The 3:4 window onto the photo: drag to move, with the face-shaped overlay on top. */
+/** The 3:4 window onto the photo: drag to move. No drawing on top (finding 2026-12-11: it confused people). */
 export default function PasfotoViewport({ source, rect, onPan, onKeyDown }: PasfotoViewportProps) {
   const drag = usePointerDrag(onPan);
   return (
@@ -45,7 +43,6 @@ export default function PasfotoViewport({ source, rect, onPan, onKeyDown }: Pasf
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
       <img src={source.objectUrl} alt="" draggable={false} style={imageStyle(rect, source)} />
-      <PasfotoFaceOverlay />
     </div>
   );
 }
