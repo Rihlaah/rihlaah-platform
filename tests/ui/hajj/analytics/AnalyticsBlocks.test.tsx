@@ -64,7 +64,7 @@ describe('AnalyticsBlocks with data', () => {
     expect(funnel.getByText('−57% haakt hier af')).toBeInTheDocument();
     expect(
       funnel.getByText(
-        'De meeste bezoekers haken af tussen ‘Stap 1 geopend’ en ‘Formulier begonnen’.',
+        'De meeste bezoekers haken af tussen ‘Stappenplan bekeken (stap 1)’ en ‘Formulier begonnen’.',
       ),
     ).toBeInTheDocument();
   });

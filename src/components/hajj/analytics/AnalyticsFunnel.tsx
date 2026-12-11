@@ -46,7 +46,7 @@ export default function AnalyticsFunnel({ funnel }: { funnel: HajjFunnelView }) 
   return (
     <AnalyticsBlock
       title="Aanmeldfunnel"
-      explanation="Elke balk laat zien hoeveel bezoekers dit punt bereikten. Een bezoeker telt één keer, ook als hij later terugkomt."
+      explanation="Elke balk laat zien hoeveel bezoekers dit punt bereikten. Een bezoeker telt één keer, ook als hij later terugkomt. ‘Stappenplan bekeken’ telt bezoekers die tot het stappenplan zijn gescrold."
     >
       <ol className="space-y-1">
         {funnel.rows.map((row) => (

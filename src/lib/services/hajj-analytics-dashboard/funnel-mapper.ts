@@ -33,7 +33,7 @@ function definitionsOf(
     },
     {
       key: 'first-step',
-      label: 'Stap 1 geopend',
+      label: 'Stappenplan bekeken (stap 1)',
       visitors: visitorsOf(events, { type: 'step_view', stepKey: firstStepKey }),
       shown: true,
     },

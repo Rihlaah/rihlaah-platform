@@ -19,7 +19,7 @@ describe('toFunnel', () => {
 
     expect(rows.map((row) => [row.label, row.visitors])).toEqual([
       ['Pagina bekeken', 300],
-      ['Stap 1 geopend', 280],
+      ['Stappenplan bekeken (stap 1)', 280],
       ['Formulier begonnen', 120],
       ['Pasfoto toegevoegd', 80],
       ['Paspoortkopie toegevoegd', 64],
@@ -31,7 +31,7 @@ describe('toFunnel', () => {
 
   it('names the biggest drop', () => {
     expect(toFunnel(fixtureSummary, seasonContent()).biggestDrop).toEqual({
-      fromLabel: 'Stap 1 geopend',
+      fromLabel: 'Stappenplan bekeken (stap 1)',
       toLabel: 'Formulier begonnen',
       dropPercent: 57,
     });
@@ -85,6 +85,6 @@ describe('toFunnel', () => {
     const { rows, biggestDrop } = toFunnel(summary, seasonContent());
 
     expect(rows[1].dropPercentFromPrevious).toBe(0);
-    expect(biggestDrop?.fromLabel).toBe('Stap 1 geopend');
+    expect(biggestDrop?.fromLabel).toBe('Stappenplan bekeken (stap 1)');
   });
 });
