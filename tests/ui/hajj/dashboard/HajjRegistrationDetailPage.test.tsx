@@ -69,7 +69,8 @@ describe('HajjRegistrationDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'HAJ-2027-05-0001' })).toBeInTheDocument();
     expect(screen.getAllByText('Hadj mei 2027').length).toBeGreaterThan(0);
     expect(screen.getByText('01-12-2026 11:30')).toBeInTheDocument();
-    expect(screen.getByText('01-12-2026 11:29')).toBeInTheDocument();
+    expect(screen.queryByText('01-12-2026 11:29')).not.toBeInTheDocument();
+    expect(screen.queryByText('Akkoord gegeven op')).not.toBeInTheDocument();
     for (const text of [
       'Aisha',
       'Jansen',
