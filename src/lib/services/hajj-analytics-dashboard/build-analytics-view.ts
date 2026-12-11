@@ -44,3 +44,21 @@ export function buildAnalyticsView({
     devices: toDeviceRows(summary.devices),
   };
 }
+
+const NO_DATA_VIEW: Omit<HajjAnalyticsView, 'seasons'> = {
+  season: null,
+  firstEventAt: null,
+  kpis: { visitors: 0, registrations: 0, conversionPercent: 0, travellers: 0 },
+  funnel: { rows: [], biggestDrop: null },
+  stepProgress: { phases: [], alreadyRegisteredVisitors: 0, whereAmIVisitors: 0 },
+  clicks: [],
+  formProblems: { attempts: 0, errorCount: 0, rows: [] },
+  daily: [],
+  sources: [],
+  devices: [],
+};
+
+/** An organisation without a season: nothing to measure yet. */
+export function buildEmptyAnalyticsView(seasons: HajjDashboardSeason[]): HajjAnalyticsView {
+  return { ...NO_DATA_VIEW, seasons };
+}
