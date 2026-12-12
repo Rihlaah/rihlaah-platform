@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+
+import { releaseName, resolveDeployEnvironment } from '@/lib/observability/deploy-environment';
+
+describe('resolveDeployEnvironment', () => {
+  it.each([
+    ['app.rihlaah.com', 'prod'],
+    ['staging.app.rihlaah.com', 'staging'],
+    ['STAGING.APP.RIHLAAH.COM', 'staging'],
+  ] as const)('derives %s from the host', (hostname, expected) => {
+    expect(resolveDeployEnvironment({ hostname, vercelEnv: 'preview' })).toBe(expected);
+  });
+
+  it('falls back to the Vercel production environment', () => {
+    expect(resolveDeployEnvironment({ vercelEnv: 'production' })).toBe('prod');
+  });
+
+  it('reads staging and develop from the preview branch', () => {
+    expect(resolveDeployEnvironment({ vercelEnv: 'preview', gitBranch: 'staging' })).toBe(
+      'staging',
+    );
+    expect(resolveDeployEnvironment({ vercelEnv: 'preview', gitBranch: 'develop' })).toBe(
+      'develop',
+    );
+  });
+
+  it('calls any other preview a preview and everything else development', () => {
+    expect(resolveDeployEnvironment({ vercelEnv: 'preview', gitBranch: 'feature/x' })).toBe(
+      'preview',
+    );
+    expect(resolveDeployEnvironment({ hostname: 'localhost' })).toBe('development');
+  });
+
+  it('lets an unknown host fall through to the build', () => {
+    expect(resolveDeployEnvironment({ hostname: 'x.vercel.app', gitBranch: 'staging' })).toBe(
+      'staging',
+    );
+  });
+});
+
+describe('releaseName', () => {
+  it('joins the version and the build', () => {
+    expect(releaseName('1.4.0', 'abc1234')).toBe('rihlaah-platform@1.4.0+abc1234');
+  });
+
+  it('copes with a missing version or build', () => {
+    expect(releaseName(undefined, undefined)).toBe('rihlaah-platform@unknown');
+  });
+});
