@@ -12,6 +12,23 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 
 // Card #667: who PostHog records. Only mount these while PostHog is active.
 
+type IdentifiableUser = Parameters<typeof identifyPosthogUser>[0];
+
+// The current-user query is cached per organization, not per account, so a
+// row from before a sign-out can outlive it. Only the live session's own row
+// may be identified; a stale one waits for the refetch.
+async function identifyWhenSessionMatches(
+  user: IdentifiableUser,
+  isSuperseded: () => boolean,
+): Promise<void> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!isSuperseded() && session?.user.id === user.auth_user_id) {
+    identifyPosthogUser(user);
+  }
+}
+
 /**
  * Identifies the signed-in user from the cached current-user query. Mount it
  * on signed-in pages only: elsewhere the query would cache a `null` user that
@@ -21,9 +38,14 @@ export function usePosthogIdentify(): void {
   const { data: user } = useCurrentUser();
 
   useEffect(() => {
-    if (user) {
-      identifyPosthogUser(user);
+    if (!user) {
+      return;
     }
+    let superseded = false;
+    void identifyWhenSessionMatches(user, () => superseded);
+    return () => {
+      superseded = true;
+    };
   }, [user]);
 }
 

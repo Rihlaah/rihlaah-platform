@@ -83,13 +83,48 @@ describe('usePosthogSignOutReset', () => {
 });
 
 describe('usePosthogIdentify', () => {
-  it('identifies the current user once loaded', () => {
+  it('identifies the current user once loaded', async () => {
     const user = { auth_user_id: 'auth-uuid', role: ['organizer'], organization_id: 'org-1' };
     currentUser.data = user;
+    auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'auth-uuid' } } } });
 
     renderHook(() => usePosthogIdentify());
 
-    expect(identity.identifyPosthogUser).toHaveBeenCalledWith(user);
+    await waitFor(() => expect(identity.identifyPosthogUser).toHaveBeenCalledWith(user));
+  });
+
+  it('skips a cached row of another account than the signed-in one', async () => {
+    currentUser.data = { auth_user_id: 'previous-account', role: ['organizer'] };
+    auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'new-account' } } } });
+
+    renderHook(() => usePosthogIdentify());
+
+    await waitFor(() => expect(auth.getSession).toHaveBeenCalled());
+    expect(identity.identifyPosthogUser).not.toHaveBeenCalled();
+  });
+
+  it('skips a cached row when no session is left', async () => {
+    currentUser.data = { auth_user_id: 'previous-account', role: ['organizer'] };
+    auth.getSession.mockResolvedValue({ data: { session: null } });
+
+    renderHook(() => usePosthogIdentify());
+
+    await waitFor(() => expect(auth.getSession).toHaveBeenCalled());
+    expect(identity.identifyPosthogUser).not.toHaveBeenCalled();
+  });
+
+  it('skips a check that finishes after unmount', async () => {
+    currentUser.data = { auth_user_id: 'auth-uuid', role: ['organizer'] };
+    let resolveSession: (value: unknown) => void = () => undefined;
+    auth.getSession.mockReturnValue(new Promise((resolve) => (resolveSession = resolve)));
+
+    const hook = renderHook(() => usePosthogIdentify());
+    hook.unmount();
+    resolveSession({ data: { session: { user: { id: 'auth-uuid' } } } });
+
+    await waitFor(() => expect(auth.getSession).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(identity.identifyPosthogUser).not.toHaveBeenCalled();
   });
 
   it('does nothing without a user', () => {
