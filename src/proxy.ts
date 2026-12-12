@@ -19,6 +19,10 @@ import {
   SESSION_EXPIRED_MESSAGE,
   WEB_ACCESS_DENIED_NOTICE,
 } from '@/lib/auth/session-guard';
+import {
+  isPosthogProxyPath,
+  posthogProxyRequestHeaders,
+} from '@/lib/observability/posthog/posthog-proxy';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import {
   type CrossSiteRequestFacts,
@@ -538,7 +542,23 @@ async function routeSignedInUser(
   return routeAuthenticatedAccount(context, userId);
 }
 
+// Card #667: /ingest/* on the app host is the same-origin PostHog proxy; the
+// rewrite in next.config.ts forwards it. No session, no CSP, no redirect, and
+// without the session cookies. Booking hosts route it like any unknown path.
+function isPosthogProxyRequest(request: NextRequest): boolean {
+  const host = request.headers.get('host') ?? '';
+  return isPosthogProxyPath(request.nextUrl.pathname) && !isBookingHost(host);
+}
+
+function passPosthogProxyRequest(request: NextRequest): NextResponse {
+  return NextResponse.next({ request: { headers: posthogProxyRequestHeaders(request.headers) } });
+}
+
 export async function proxy(request: NextRequest) {
+  if (isPosthogProxyRequest(request)) {
+    return passPosthogProxyRequest(request);
+  }
+
   const nonce = createCspNonce();
   const contentSecurityPolicy = buildContentSecurityPolicy(nonce);
 
