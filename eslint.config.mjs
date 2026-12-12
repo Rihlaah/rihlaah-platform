@@ -33,6 +33,7 @@ export default tseslint.config(
       '.pnpmfile.cjs',
       'node_modules/',
       'coverage/',
+      'coverage-room-matcher/',
       'backups/',
       '_DELETE_ME_apps/',
       'supabase/.temp/',
