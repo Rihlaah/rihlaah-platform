@@ -205,7 +205,7 @@ export default function PilgrimVisasSection({
   };
 
   return (
-    <div className="rounded-lg bg-white p-6 shadow">
+    <div className="rounded-lg bg-white p-6 shadow" data-ph-mask>
       <SectionHeader onAdd={() => setFormModal({ visa: null, documentId: null })} />
       {uploadedVisaDocumentId && (
         <UploadPrompt onRecord={openRecordFromUpload} onDismiss={onDismissUploadPrompt} />

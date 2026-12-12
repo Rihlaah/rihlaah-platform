@@ -22,7 +22,11 @@ export default function PassportPhotoPreview({
 }: PassportPhotoPreviewProps) {
   const sizeKb = Math.round(photo.size / BYTES_PER_KB);
   return (
-    <div className="flex flex-col items-center gap-3" role="group" aria-label="Voorbeeld pasfoto">
+    <div
+      className="ph-no-capture flex flex-col items-center gap-3"
+      role="group"
+      aria-label="Voorbeeld pasfoto"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL, never optimized */}
       <img
         src={previewUrl}

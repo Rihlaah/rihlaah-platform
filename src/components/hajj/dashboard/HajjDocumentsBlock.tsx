@@ -109,7 +109,11 @@ export default function HajjDocumentsBlock({ registrationId, documents }: HajjDo
   const [addedKind, setAddedKind] = useState<HajjDocumentKind | null>(null);
   const states = documents ?? NOTHING_TO_ADD;
   return (
-    <section aria-labelledby="hajj-documents" className="rounded-lg bg-white p-6 shadow">
+    <section
+      aria-labelledby="hajj-documents"
+      className="rounded-lg bg-white p-6 shadow"
+      data-ph-mask
+    >
       <h2 id="hajj-documents" className="mb-2 text-xl font-semibold text-gray-900">
         Documenten
       </h2>

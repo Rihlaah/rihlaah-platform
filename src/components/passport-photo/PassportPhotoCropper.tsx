@@ -185,7 +185,11 @@ export default function PassportPhotoCropper({
     );
   }
   return (
-    <div className="flex flex-col items-center gap-3" role="group" aria-label="Pasfoto bijsnijden">
+    <div
+      className="ph-no-capture flex flex-col items-center gap-3"
+      role="group"
+      aria-label="Pasfoto bijsnijden"
+    >
       <p className="text-sm text-gray-600">
         Sleep de foto en zoom in tot het gezicht binnen de lijnen valt.
       </p>

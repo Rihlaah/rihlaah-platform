@@ -579,7 +579,7 @@ function ProfilePhoto({
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
-    <div className="flex-shrink-0">
+    <div className="ph-no-capture flex-shrink-0">
       <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
         {pilgrim.profile_photo_url ? (
           <Image
@@ -2237,7 +2237,7 @@ function BeheerSection({
 function AttachmentItem({ url, index }: { url: string; index: number }) {
   const isImage = /(\.png|\.jpg|\.jpeg|\.gif)$/i.test(url);
   return (
-    <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+    <div className="ph-no-capture flex items-center justify-between rounded-lg border px-4 py-3">
       <div className="flex items-center gap-3">
         {isImage ? (
           <Image
@@ -2908,7 +2908,8 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const mainBookerName = buildMainBookerName(dependentInfo);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    // Card #667: a pilgrim's personal, passport and visa data stay masked in a replay.
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="pelgrims" />
 
       <PageContainer>
