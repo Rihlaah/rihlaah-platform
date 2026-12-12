@@ -26,6 +26,8 @@ export default tseslint.config(
   // Global ignores
   {
     ignores: [
+      // In a git worktree `.git` is a one-line pointer file; never lint it.
+      '.git',
       '.next/',
       '.nvmrc',
       '.pnpmfile.cjs',
