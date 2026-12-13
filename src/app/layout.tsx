@@ -1,10 +1,13 @@
 import './globals.css';
 
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Noto_Sans_Arabic } from 'next/font/google';
 import { connection } from 'next/server';
+import { NextIntlClientProvider } from 'next-intl';
 
 import { Toaster } from 'sonner';
 
+import { directionOf } from '@/lib/i18n/locale-registry';
+import { getAppLocale } from '@/lib/i18n/server/app-locale';
 import AppVersionFooterGate from '@/components/layout/AppVersionFooterGate';
 
 import Providers from './providers';
@@ -20,6 +23,14 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+  preload: false,
+});
+
+// Card #703: Arabic script for the Arabic UI. Only downloaded when Arabic text
+// renders (preload off); globals.css applies it under :lang(ar).
+const notoSansArabic = Noto_Sans_Arabic({
+  variable: '--font-arabic',
+  subsets: ['arabic'],
   preload: false,
 });
 
@@ -52,29 +63,35 @@ export default async function RootLayout({
   // so its inline scripts would carry no nonce and the per-request policy would
   // block them — a blank page instead of a hydrated one.
   await connection();
+  // Card #703: the active language sets lang and dir; client components get
+  // the messages through NextIntlClientProvider (it inherits them here).
+  const locale = await getAppLocale();
+  const fontVariables = `${geistSans.variable} ${geistMono.variable} ${notoSansArabic.variable}`;
 
   return (
-    <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <Providers>{children}</Providers>
-        <AppVersionFooterGate />
-        <Toaster
-          position="bottom-center"
-          visibleToasts={1}
-          expand={true}
-          toastOptions={{
-            unstyled: true, // Zorgt dat we volledige controle hebben
-            classNames: {
-              // Dit is de wrapper om jouw ErrorToast heen (de <li> tag)
-              // We forceren hier dat hij de breedte van het scherm pakt
-              toast: 'w-full flex justify-center !bg-transparent !border-none !shadow-none',
-            },
-            style: {
-              width: '100%', // Forceer container breedte
-              maxWidth: '100vw', // Geen restrictie van de library
-            },
-          }}
-        />
+    <html lang={locale} dir={directionOf(locale)}>
+      <body className={`${fontVariables} antialiased`}>
+        <NextIntlClientProvider>
+          <Providers>{children}</Providers>
+          <AppVersionFooterGate />
+          <Toaster
+            position="bottom-center"
+            visibleToasts={1}
+            expand={true}
+            toastOptions={{
+              unstyled: true, // Zorgt dat we volledige controle hebben
+              classNames: {
+                // Dit is de wrapper om jouw ErrorToast heen (de <li> tag)
+                // We forceren hier dat hij de breedte van het scherm pakt
+                toast: 'w-full flex justify-center !bg-transparent !border-none !shadow-none',
+              },
+              style: {
+                width: '100%', // Forceer container breedte
+                maxWidth: '100vw', // Geen restrictie van de library
+              },
+            }}
+          />
+        </NextIntlClientProvider>
       </body>
     </html>
   );
