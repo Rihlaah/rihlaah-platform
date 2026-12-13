@@ -33,16 +33,24 @@ export interface PlaceTimeView {
   accessibleName: string | null;
   /** "= 12:15 lokale tijd (GMT+1)", only when the viewer's offset differs. */
   localLine: string | null;
+  /** The viewer's clock time (HH:mm) behind `localLine`. */
+  localTime: string | null;
 }
 
 function plainView(time: string): PlaceTimeView {
-  return { time, badge: null, accessibleName: null, localLine: null };
+  return { time, badge: null, accessibleName: null, localLine: null, localTime: null };
 }
 
-function buildLocalLine(instant: Date, eventDate: string, deviceZone: string): string {
+function buildLocalView(
+  instant: Date,
+  eventDate: string,
+  deviceZone: string,
+): Pick<PlaceTimeView, 'localLine' | 'localTime'> {
   const local = instantToWallTime(instant, deviceZone);
   const line = `= ${local.time} lokale tijd (${gmtLabel(deviceZone, instant)})`;
-  return local.date === eventDate ? line : `${line}, ${formatDateShortWeekday(local.date)}`;
+  const localLine =
+    local.date === eventDate ? line : `${line}, ${formatDateShortWeekday(local.date)}`;
+  return { localLine, localTime: local.time };
 }
 
 function knownZone(zone: string | null | undefined): string | null {
@@ -64,13 +72,10 @@ function buildZonedView(context: ZonedPlaceTime): PlaceTimeView {
     deviceZone !== null &&
     getZoneOffsetMinutes(deviceZone, instant) === getZoneOffsetMinutes(zone, instant);
   const badge = isLocal ? `${gmt}${LOCAL_TIME_SUFFIX}` : gmt;
-  const showLocalLine = deviceZone !== null && !isLocal;
-  return {
-    time,
-    badge,
-    accessibleName: `tijdzone ${badge}`,
-    localLine: showLocalLine ? buildLocalLine(instant, date, deviceZone) : null,
-  };
+  const noLocalView = { localLine: null, localTime: null };
+  const localView =
+    deviceZone !== null && !isLocal ? buildLocalView(instant, date, deviceZone) : noLocalView;
+  return { time, badge, accessibleName: `tijdzone ${badge}`, ...localView };
 }
 
 /** Time, badge and optional viewer-time line of a trip time. */

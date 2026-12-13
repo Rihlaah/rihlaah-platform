@@ -28,6 +28,7 @@ describe.each(PROCESS_TIME_ZONES)('with the process time zone %s', (processZone)
       badge: 'GMT+3 · lokale tijd',
       accessibleName: 'tijdzone GMT+3 · lokale tijd',
       localLine: null,
+      localTime: null,
     });
   });
 
@@ -57,6 +58,7 @@ describe.each(PROCESS_TIME_ZONES)('with the process time zone %s', (processZone)
       badge: 'GMT+3',
       accessibleName: 'tijdzone GMT+3',
       localLine: '= 12:15 lokale tijd (GMT+1)',
+      localTime: '12:15',
     });
   });
 
@@ -93,7 +95,13 @@ describe('describePlaceTime without a zone or a device zone', () => {
         zone: null,
         deviceZone: 'Asia/Riyadh',
       }),
-    ).toEqual({ time: '14:15', badge: null, accessibleName: null, localLine: null });
+    ).toEqual({
+      time: '14:15',
+      badge: null,
+      accessibleName: null,
+      localLine: null,
+      localTime: null,
+    });
   });
 
   it('an unknown zone name is treated as no zone', () => {
@@ -115,7 +123,13 @@ describe('describePlaceTime without a zone or a device zone', () => {
         zone: 'Asia/Riyadh',
         deviceZone: null,
       }),
-    ).toEqual({ time: '14:15', badge: 'GMT+3', accessibleName: 'tijdzone GMT+3', localLine: null });
+    ).toEqual({
+      time: '14:15',
+      badge: 'GMT+3',
+      accessibleName: 'tijdzone GMT+3',
+      localLine: null,
+      localTime: null,
+    });
   });
 
   it('bad date or time: shows what it has without a badge', () => {
