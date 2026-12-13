@@ -3,6 +3,7 @@
 // "GMT+3 (Plaats)" with the offset on the date of the form.
 
 import { formatGmtOffset } from './gmt-label';
+import { isStorableTimeZone } from './storable-time-zone';
 import { getZoneOffsetMinutes, isValidTimeZone } from './zone-offset';
 
 export const LOCAL_TIME_SUFFIX = ' · lokale tijd';
@@ -104,7 +105,9 @@ function compareByOffsetThenPlace(first: TimeZoneOption, second: TimeZoneOption)
 }
 
 function otherRuntimeZones(known: ReadonlySet<string>): string[] {
-  return runtimeTimeZones().filter((zone) => !known.has(zone) && !CURATED_ALIASES.has(zone));
+  return runtimeTimeZones().filter(
+    (zone) => !known.has(zone) && !CURATED_ALIASES.has(zone) && isStorableTimeZone(zone),
+  );
 }
 
 /**
@@ -113,8 +116,7 @@ function otherRuntimeZones(known: ReadonlySet<string>): string[] {
  */
 export function buildTimeZoneOptions(input: BuildTimeZoneOptionsInput): TimeZoneOption[] {
   const { instant, includeZones = [] } = input;
-  const deviceZone =
-    input.deviceZone && isValidTimeZone(input.deviceZone) ? input.deviceZone : null;
+  const deviceZone = isStorableTimeZone(input.deviceZone) ? input.deviceZone : null;
   const curated = CURATED_TIME_ZONES.map((entry) => entry.zone);
   const leading = deviceZone && !CURATED_PLACE_BY_ZONE.has(deviceZone) ? [deviceZone] : [];
   const placed = new Set([...leading, ...curated]);

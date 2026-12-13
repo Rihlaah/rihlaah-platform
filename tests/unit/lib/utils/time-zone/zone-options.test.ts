@@ -83,6 +83,12 @@ describe('the device zone', () => {
     expect(options[1].value).toBe('Europe/Amsterdam');
   });
 
+  it('is not offered when the server would refuse it (Etc/GMT zones)', () => {
+    const options = buildTimeZoneOptions({ deviceZone: 'Etc/GMT+3', instant: DECEMBER });
+    expect(options.some((option) => option.value === 'Etc/GMT+3')).toBe(false);
+    expect(options[0].value).toBe('Europe/Amsterdam');
+  });
+
   it('is absent when the device zone is unknown', () => {
     const options = buildTimeZoneOptions({ deviceZone: null, instant: DECEMBER });
     expect(options.some((option) => option.isDevice)).toBe(false);
