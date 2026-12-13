@@ -54,6 +54,33 @@ function useEmailChangeRequest() {
   return { newEmail, setNewEmail, reauth, busy, error, requested, submit, captcha };
 }
 
+interface NewEmailFieldProps {
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}
+
+function NewEmailField({ value, disabled, onChange }: NewEmailFieldProps) {
+  const translate = useTranslations('profile.email');
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="change-email-new">
+        {translate('newEmail')}
+      </label>
+      <input
+        id="change-email-new"
+        type="email"
+        dir="ltr"
+        autoComplete="email"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:opacity-60"
+      />
+    </div>
+  );
+}
+
 export default function ChangeEmailSection({ currentEmail }: { currentEmail: string | null }) {
   const form = useEmailChangeRequest();
   const { status } = useTwoFactorStatus();
@@ -83,24 +110,7 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
           form.newEmail.trim() !== '' && form.reauth.proof !== null && form.captcha.canSubmit
         }
       >
-        <div>
-          <label
-            className="mb-1 block text-sm font-medium text-gray-700"
-            htmlFor="change-email-new"
-          >
-            {translate('newEmail')}
-          </label>
-          <input
-            id="change-email-new"
-            type="email"
-            dir="ltr"
-            autoComplete="email"
-            value={form.newEmail}
-            disabled={form.busy}
-            onChange={(event) => form.setNewEmail(event.target.value)}
-            className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:opacity-60"
-          />
-        </div>
+        <NewEmailField value={form.newEmail} disabled={form.busy} onChange={form.setNewEmail} />
         <ReauthProofFields
           idPrefix="change-email"
           state={form.reauth}
