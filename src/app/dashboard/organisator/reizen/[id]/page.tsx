@@ -466,6 +466,9 @@ function requestPilgrimReconcile(tripId: string): void {
 }
 
 // Must match the trip_pilgrims.room_type_booked CHECK constraint.
+// Same look as the other field labels of the stay and transport forms.
+const TRIP_FORM_LABEL_CLASS = 'mb-1 block text-lg font-bold text-gray-900';
+
 const ROOM_TYPES_BOOKED_ALLOWED = ['1-persoons', '2-persoons', '3-persoons', '4-persoons'];
 
 // Room types this trip's accommodations actually offer for booking, so the
@@ -2824,6 +2827,7 @@ function TripDetailContent() {
   const renderAccommodationZoneField = (accommodation: AccommodationDisplay, index: number) => (
     <TimeZoneSelect
       id={`accommodation-time-zone-${index}`}
+      labelClassName={TRIP_FORM_LABEL_CLASS}
       placeholder="Kies tijdzone"
       value={editData.accommodations?.[index]?.time_zone ?? ''}
       date={editData.accommodations?.[index]?.check_in_date || accommodation.check_in_date}
@@ -2984,6 +2988,7 @@ function TripDetailContent() {
   const renderTransportZoneField = (index: number, date: string) => (
     <TimeZoneSelect
       id={`transport-time-zone-${index}`}
+      labelClassName={TRIP_FORM_LABEL_CLASS}
       placeholder="Kies tijdzone"
       value={editData.transport?.[index]?.time_zone ?? ''}
       date={date}
