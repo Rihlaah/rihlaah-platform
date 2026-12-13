@@ -15,6 +15,8 @@ export interface RoomListSection {
   places: number;
   room_count: number;
   pilgrim_count: number;
+  /** Guides in these rooms; missing when an older backend does not report them. */
+  guide_count?: number;
 }
 
 export interface RoomListCheck extends ExportCheckWarnings {
@@ -25,6 +27,8 @@ export interface RoomListCheck extends ExportCheckWarnings {
   has_occupied_rooms: boolean;
   room_count: number;
   pilgrim_count: number;
+  /** Guides on the room list; `pilgrim_count` counts pilgrims only. Missing on older backends. */
+  guide_count?: number;
   dinner_count: number;
   bedless_count: number;
   warning_count: number;
@@ -52,6 +56,7 @@ const EMPTY_CHECK: RoomListCheck = {
   has_occupied_rooms: false,
   room_count: 0,
   pilgrim_count: 0,
+  guide_count: 0,
   dinner_count: 0,
   bedless_count: 0,
   warning_count: 0,
