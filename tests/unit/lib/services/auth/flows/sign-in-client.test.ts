@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ACCOUNT_INACTIVE_MESSAGE,
+  MFA_CODE_INVALID_MESSAGE,
   SIGN_IN_UNAVAILABLE_MESSAGE,
   signInThroughGateway,
   WEB_ROLE_REFUSED_MESSAGE,
@@ -125,5 +126,45 @@ describe('signInThroughGateway answers', () => {
     answer(401, { success: false, error_code: 'invalid_credentials' });
     await signInThroughGateway(INPUT);
     spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+});
+
+describe('signInThroughGateway second factor', () => {
+  it('reports mfa_required without installing a session', async () => {
+    answer(401, { success: false, error_code: 'mfa_required' });
+    const result = await signInThroughGateway(INPUT);
+    expect(result).toMatchObject({ ok: false, errorCode: 'mfa_required' });
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it('sends the app code with the same credentials', async () => {
+    answer(200, { success: true, session: SESSION, user: { id: 'u1' } });
+    await signInThroughGateway({ ...INPUT, mfaCode: '123456' });
+    expect(request().body).toMatchObject({ ...INPUT, client: 'platform', mfa_code: '123456' });
+    expect(request().body).not.toHaveProperty('recovery_code');
+  });
+
+  it('sends a recovery code and reports that it was used', async () => {
+    answer(200, { success: true, session: SESSION, user: { id: 'u1' }, recovery_code_used: true });
+    const result = await signInThroughGateway({ ...INPUT, recoveryCode: 'ABCDE-FGH23' });
+    expect(request().body).toMatchObject({ recovery_code: 'ABCDE-FGH23' });
+    expect(request().body).not.toHaveProperty('mfa_code');
+    expect(result).toEqual({ ok: true, data: { id: 'u1', recoveryCodeUsed: true } });
+  });
+
+  it('shows one neutral line for a wrong or expired code', async () => {
+    answer(401, { success: false, error_code: 'mfa_code_invalid' });
+    expect(await signInThroughGateway({ ...INPUT, mfaCode: '000000' })).toMatchObject({
+      ok: false,
+      errorCode: 'mfa_code_invalid',
+      message: MFA_CODE_INVALID_MESSAGE,
+    });
+  });
+
+  it('keeps a blocked account on the normal neutral line', async () => {
+    answer(401, { success: false, error_code: 'invalid_credentials' });
+    expect(await signInThroughGateway({ ...INPUT, mfaCode: '000000' })).toMatchObject({
+      message: WRONG_CREDENTIALS_MESSAGE,
+    });
   });
 });
