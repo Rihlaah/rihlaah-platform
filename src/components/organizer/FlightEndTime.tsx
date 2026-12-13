@@ -37,7 +37,7 @@ export default function FlightEndTime({ flight, end, className }: FlightEndTimeP
       />
       {dayOffset !== 0 ? (
         <sup
-          className="ml-0.5 text-xs font-semibold text-yellow-600"
+          className="ml-0.5 text-xs font-semibold text-yellow-700"
           data-testid="flight-day-offset"
         >
           {formatDayOffset(dayOffset)}
