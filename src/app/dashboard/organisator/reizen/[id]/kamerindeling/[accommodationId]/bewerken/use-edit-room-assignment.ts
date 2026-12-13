@@ -24,9 +24,12 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripDetails } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import { useGuideRoomAssignment } from './use-guide-room-assignment';
 import { usePilgrimAssignment } from './use-pilgrim-assignment';
 
+import type { TripGuideEntry } from '@/lib/helpers/room-guides';
 import type {
+  GroupGuide,
   Pilgrim,
   RoomAvailability,
   RoomTypeCount,
@@ -208,6 +211,9 @@ export interface EditRoomAssignmentState {
   newRoomName: string;
   searchQuery: string;
   showDeleteRoomModal: boolean;
+  /** Card #680: the guides of the trip and the room of this hotel each one sits in. */
+  guideEntries: TripGuideEntry[];
+  tripGuides: GroupGuide[];
 }
 
 export interface EditRoomAssignmentHandlers {
@@ -219,6 +225,9 @@ export interface EditRoomAssignmentHandlers {
   confirmDeleteRoom: () => Promise<void>;
   handleRemovePilgrim: (assignmentId: string, pilgrimId: string) => Promise<void>;
   handleAddPilgrim: (pilgrimId: string) => Promise<void>;
+  handleAddGuide: (guideId: string) => Promise<void>;
+  handleMoveGuide: (guideId: string) => Promise<void>;
+  handleRemoveGuide: (assignmentId: string) => Promise<void>;
   setSearchQuery: (query: string) => void;
   setNewRoomName: (name: string) => void;
   setShowDeleteRoomModal: (show: boolean) => void;
@@ -625,6 +634,8 @@ interface AssembledStateParams {
   newRoomName: string;
   searchQuery: string;
   showDeleteRoomModal: boolean;
+  guideEntries: TripGuideEntry[];
+  tripGuides: GroupGuide[];
 }
 
 function buildRoomAssignmentState(params: AssembledStateParams): EditRoomAssignmentState {
@@ -636,6 +647,7 @@ interface AssembledHandlersParams {
   confirmDeleteRoom: () => Promise<void>;
   handleRemovePilgrim: (assignmentId: string, pilgrimId: string) => Promise<void>;
   handleAddPilgrim: (pilgrimId: string) => Promise<void>;
+  guideHandlers: ReturnType<typeof useGuideRoomAssignment>;
   handleDeleteRoom: () => void;
   setSearchQuery: Dispatch<SetStateAction<string>>;
   setNewRoomName: Dispatch<SetStateAction<string>>;
@@ -654,6 +666,9 @@ function buildRoomAssignmentHandlers(params: AssembledHandlersParams): EditRoomA
     confirmDeleteRoom,
     handleRemovePilgrim,
     handleAddPilgrim,
+    handleAddGuide: params.guideHandlers.handleAddGuide,
+    handleMoveGuide: params.guideHandlers.handleMoveGuide,
+    handleRemoveGuide: params.guideHandlers.handleRemoveGuide,
     setSearchQuery: params.setSearchQuery,
     setNewRoomName: params.setNewRoomName,
     setShowDeleteRoomModal: params.setShowDeleteRoomModal,
@@ -752,6 +767,28 @@ function usePilgrimHandlers(
   return usePilgrimAssignment(pilgrimRead, pilgrimActions);
 }
 
+function useGuideHandlers(
+  roomData: ReturnType<typeof useRoomDataLoader>,
+  deps: {
+    trip: ReturnType<typeof useTripLoader>['trip'];
+    setSaving: Dispatch<SetStateAction<boolean>>;
+    setError: Dispatch<SetStateAction<string | null>>;
+    invalidateRoomCaches: () => void;
+  },
+) {
+  const { trip, setSaving, setError, invalidateRoomCaches } = deps;
+  const { roomAvailability, selectedRoom, loadRoomData } = roomData;
+  const guideRead = useMemo(
+    () => ({ trip, roomAvailability, selectedRoom }),
+    [trip, roomAvailability, selectedRoom],
+  );
+  const guideActions = useMemo(
+    () => ({ setError, setSaving, loadRoomData, invalidateRoomCaches }),
+    [setError, setSaving, loadRoomData, invalidateRoomCaches],
+  );
+  return useGuideRoomAssignment(guideRead, guideActions);
+}
+
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 function useDeleteRoom(
@@ -795,6 +832,7 @@ interface AssembleResultParams {
   roomNameResult: ReturnType<typeof useRoomNameHandlers>;
   deleteRoom: ReturnType<typeof useDeleteRoom>;
   pilgrimHandlers: ReturnType<typeof usePilgrimHandlers>;
+  guideHandlers: ReturnType<typeof useGuideHandlers>;
   error: string | null;
   saving: boolean;
   searchQuery: string;
@@ -806,7 +844,7 @@ function assembleResult(params: AssembleResultParams): {
   state: EditRoomAssignmentState;
   handlers: EditRoomAssignmentHandlers;
 } {
-  const { roomData, roomNameResult, deleteRoom, pilgrimHandlers } = params;
+  const { roomData, roomNameResult, deleteRoom, pilgrimHandlers, guideHandlers } = params;
   const state = buildRoomAssignmentState({
     user: params.user,
     trip: params.trip,
@@ -821,12 +859,15 @@ function assembleResult(params: AssembleResultParams): {
     newRoomName: roomNameResult.newRoomName,
     searchQuery: params.searchQuery,
     showDeleteRoomModal: deleteRoom.showDeleteRoomModal,
+    guideEntries: guideHandlers.entries,
+    tripGuides: guideHandlers.tripGuides,
   });
   const handlers = buildRoomAssignmentHandlers({
     roomNameResult,
     confirmDeleteRoom: deleteRoom.confirmDeleteRoom,
     handleRemovePilgrim: pilgrimHandlers.handleRemovePilgrim,
     handleAddPilgrim: pilgrimHandlers.handleAddPilgrim,
+    guideHandlers,
     handleDeleteRoom: deleteRoom.handleDeleteRoom,
     setSearchQuery: params.setSearchQuery,
     setNewRoomName: roomNameResult.setNewRoomName,
@@ -870,16 +911,14 @@ export function useEditRoomAssignment(): {
     invalidateRoomCaches,
   });
 
+  const writeDeps = { trip, setSaving, setError, invalidateRoomCaches };
   const deleteRoom = useDeleteRoom(roomData, roomNameResult, {
-    trip,
+    ...writeDeps,
     user,
     accommodationId,
-    setSaving,
-    setError,
-    invalidateRoomCaches,
   });
-  const pilgrimDeps = { trip, user, invalidateRoomCaches, setError };
-  const pilgrimHandlers = usePilgrimHandlers(roomData, pilgrimDeps);
+  const pilgrimHandlers = usePilgrimHandlers(roomData, { ...writeDeps, user });
+  const guideHandlers = useGuideHandlers(roomData, writeDeps);
   const navigateBack = useCallback(() => router.back(), [router]);
   return assembleResult({
     user,
@@ -889,6 +928,7 @@ export function useEditRoomAssignment(): {
     roomNameResult,
     deleteRoom,
     pilgrimHandlers,
+    guideHandlers,
     error,
     saving,
     searchQuery,
