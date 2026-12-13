@@ -146,7 +146,7 @@ function ActivityRow({
     <div
       className={`flex items-center gap-2 border-b border-gray-100 py-4 ${isEven ? 'bg-yellow-50' : 'bg-white'} transition-colors hover:bg-gray-50`}
     >
-      <div className="flex w-[190px] items-center justify-center text-center text-lg text-gray-900">
+      <div className="flex w-[190px] min-w-[6.5rem] items-center justify-center text-center text-lg text-gray-900">
         <PlaceTime
           date={activity.date}
           time={activity.time}
@@ -209,7 +209,7 @@ function ScheduleError({ error, onRetry }: { error: string; onRetry: () => void 
 
 const ACTIVITY_TABLE_COLUMNS = ['Tijd', 'Activiteit', '', 'Omschrijving', ''] as const;
 const ACTIVITY_TABLE_WIDTHS = [
-  'w-[190px]',
+  'w-[190px] min-w-[6.5rem]',
   'w-[200px]',
   'w-[10px]',
   'w-[885px]',
