@@ -1,14 +1,12 @@
-import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+'use client';
 
-/** "05-12-2026, 01:30": when a pilgrim note was written. */
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
+
+/**
+ * When a pilgrim note was written: date and time together in the viewer's
+ * zone, with a GMT badge. The date used to be the Amsterdam day and the time
+ * the browser time, which could print a day that did not match the time.
+ */
 export default function NoteTimestamp({ createdAt }: { createdAt: string }) {
-  return (
-    <>
-      {formatDateNumericDutch(createdAt)},{' '}
-      {new Date(createdAt).toLocaleTimeString('nl-NL', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })}
-    </>
-  );
+  return <LocalDateTime value={createdAt} />;
 }
