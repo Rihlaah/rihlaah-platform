@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import Logo from '@/components/layout/Logo';
 
@@ -53,5 +56,6 @@ export function LinkPageLink({ href, children }: { href: string; children: React
 }
 
 export function LoadingNotice() {
-  return <p className="text-center text-gray-500">Laden...</p>;
+  const translate = useTranslations('common.status');
+  return <p className="text-center text-gray-500">{translate('loading')}</p>;
 }

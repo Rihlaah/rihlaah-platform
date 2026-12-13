@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import EmailChangeLinkPage from '@/components/auth/EmailChangeLinkPage';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const api = vi.hoisted(() => ({
   validateEmailChangeToken: vi.fn(),
@@ -19,7 +27,7 @@ const TOKEN = 'E'.repeat(43);
 
 function open(mode: 'confirm' | 'cancel', url: string) {
   window.history.replaceState(null, '', url);
-  render(<EmailChangeLinkPage mode={mode} />);
+  render(<EmailChangeLinkPage mode={mode} />, { wrapper });
 }
 
 beforeEach(() => {

@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
-  describeUnusableLink,
-  LEGACY_RESET_LINK_MESSAGE,
+  LEGACY_RESET_LINK_KEY,
   type LinkTokenStatus,
+  unusableLinkKey,
 } from '@/lib/services/auth/flows/auth-flow-messages';
+import { flowFailureKey, flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { resetPassword, validateResetToken } from '@/lib/services/auth/flows/password-reset-client';
 import { useLinkToken } from '@/hooks/useLinkToken';
 
@@ -16,14 +18,15 @@ import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 export type ResetPasswordView =
   | { kind: 'loading' }
   | { kind: 'form' }
-  | { kind: 'unusable'; message: string }
-  | { kind: 'error'; message: string }
+  // `messageKey`: catalog key (namespace `auth`), translated when the view is drawn.
+  | { kind: 'unusable'; messageKey: string }
+  | { kind: 'error'; messageKey: string }
   | { kind: 'done'; signInClient: SignInClient | null };
 
 const LOADING: ResetPasswordView = { kind: 'loading' };
 
 function unusable(status: LinkTokenStatus): ResetPasswordView {
-  return { kind: 'unusable', message: describeUnusableLink('password-reset', status) };
+  return { kind: 'unusable', messageKey: unusableLinkKey('password-reset', status) };
 }
 
 /** Asks the backend what the token is; never uses it up. */
@@ -39,7 +42,7 @@ function useTokenCheck(token: string | null) {
         return;
       }
       if (!result.ok) {
-        setChecked({ kind: 'error', message: result.message });
+        setChecked({ kind: 'error', messageKey: flowFailureKey(result) });
       } else {
         setChecked(result.data === 'valid' ? { kind: 'form' } : unusable(result.data));
       }
@@ -60,6 +63,7 @@ export interface ResetPasswordFlow {
 }
 
 export function useResetPasswordFlow(): ResetPasswordFlow {
+  const translate = useTranslations('auth');
   const reading = useLinkToken();
   const token = reading.kind === 'token' ? reading.token : null;
   const [checked, setChecked] = useTokenCheck(token);
@@ -84,15 +88,15 @@ export function useResetPasswordFlow(): ResetPasswordFlow {
       } else if (result.errorCode === 'weak_password') {
         setServerProblems(result.problems ?? []);
       } else {
-        setSubmitError(result.message);
+        setSubmitError(flowFailureText(translate, result));
       }
     },
-    [token, setChecked],
+    [token, setChecked, translate],
   );
 
   let view = checked;
   if (reading.kind === 'legacy') {
-    view = { kind: 'unusable', message: LEGACY_RESET_LINK_MESSAGE };
+    view = { kind: 'unusable', messageKey: LEGACY_RESET_LINK_KEY };
   } else if (reading.kind === 'missing') {
     view = unusable('invalid');
   } else if (reading.kind === 'reading') {

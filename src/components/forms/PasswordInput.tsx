@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 const INPUT_CLASS =
-  'w-full rounded-md border border-yellow-300 py-3 pr-24 pl-4 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:opacity-60';
+  'w-full rounded-md border border-yellow-300 py-3 pe-24 ps-4 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:opacity-60';
 const TOGGLE_CLASS =
-  'absolute inset-y-0 right-0 px-4 text-sm font-medium text-gray-700 hover:text-gray-900 focus:ring-2 focus:ring-yellow-400 focus:outline-none';
+  'absolute inset-y-0 end-0 px-4 text-sm font-medium text-gray-700 hover:text-gray-900 focus:ring-2 focus:ring-yellow-400 focus:outline-none';
 
 interface PasswordInputProps {
   id: string;
@@ -30,6 +31,7 @@ export default function PasswordInput({
   disabled = false,
   autoComplete = 'new-password',
 }: PasswordInputProps) {
+  const translate = useTranslations('auth.passwordPolicy');
   const [visible, setVisible] = useState(false);
   return (
     <div>
@@ -40,6 +42,7 @@ export default function PasswordInput({
         <input
           id={id}
           type={visible ? 'text' : 'password'}
+          dir="ltr"
           autoComplete={autoComplete}
           value={value}
           disabled={disabled}
@@ -49,7 +52,7 @@ export default function PasswordInput({
           className={INPUT_CLASS}
         />
         <button type="button" className={TOGGLE_CLASS} onClick={() => setVisible(!visible)}>
-          {visible ? 'Wachtwoord verbergen' : 'Wachtwoord tonen'}
+          {visible ? translate('hide') : translate('show')}
         </button>
       </div>
     </div>

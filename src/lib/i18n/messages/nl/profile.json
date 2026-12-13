@@ -6,5 +6,61 @@
     "saving": "Opslaan...",
     "saved": "Taal opgeslagen",
     "saveFailed": "De taal kon niet worden opgeslagen. Probeer het opnieuw."
+  },
+  "password": {
+    "title": "Wachtwoord wijzigen",
+    "description": "Kies een nieuw wachtwoord. Je blijft ingelogd op dit apparaat; op andere apparaten log je opnieuw in.",
+    "current": "Huidig wachtwoord",
+    "submit": "Wachtwoord wijzigen",
+    "busy": "Wachtwoord wijzigen...",
+    "changed": "Je wachtwoord is gewijzigd."
+  },
+  "email": {
+    "title": "E-mailadres wijzigen",
+    "description": "Je logt in met <ltr>{email}</ltr>. We sturen een bevestigingslink naar het nieuwe adres; pas na bevestiging verandert je inlogadres.",
+    "descriptionFallback": "Je logt in met je huidige e-mailadres. We sturen een bevestigingslink naar het nieuwe adres; pas na bevestiging verandert je inlogadres.",
+    "newEmail": "Nieuw e-mailadres",
+    "submit": "E-mailadres wijzigen",
+    "requested": "Als dit adres beschikbaar is, staat er een bevestigingsmail in de inbox van het nieuwe adres. De link is 60 minuten geldig."
+  },
+  "reauth": {
+    "passwordLabel": "Je wachtwoord",
+    "codeLabel": "2FA-code",
+    "usePassword": "Gebruik je wachtwoord",
+    "useCode": "Gebruik een 2FA-code"
+  },
+  "signOutEverywhere": {
+    "title": "Overal uitloggen",
+    "description": "Log uit op alle apparaten en in de app, ook op dit apparaat. Handig als je een apparaat kwijt bent of je account niet vertrouwt.",
+    "submit": "Overal uitloggen"
+  },
+  "twoFactor": {
+    "title": "Tweestapsverificatie",
+    "description": "Beveilig je account met een tweede stap bij het inloggen: een code uit een authenticator-app. Een gestolen wachtwoord is dan niet genoeg.",
+    "enable": "Tweestapsverificatie aanzetten",
+    "enabledNotice": "Tweestapsverificatie staat aan.",
+    "turnedOff": "Tweestapsverificatie is uitgezet.",
+    "newCodes": "Nieuwe herstelcodes maken",
+    "disable": "Uitzetten",
+    "statusUnavailable": "De status van tweestapsverificatie kon niet worden geladen.",
+    "disableSubmit": "Tweestapsverificatie uitzetten",
+    "sessionsWarning": "Let op: zodra je tweestapsverificatie aanzet, worden je andere sessies zonder 2FA beëindigd. Gebruik je Rihlaah ook als begeleider in de app, dan word je daar uitgelogd en moet je opnieuw inloggen in de app. Dit geldt ook elke keer dat je op het platform met een code inlogt. In de app log je gewoon in met je wachtwoord; de app vraagt geen code.",
+    "steps": {
+      "install": "Open een authenticator-app, zoals Google Authenticator of Microsoft Authenticator.",
+      "scan": "Scan de QR-code, of vul de sleutel hieronder in.",
+      "enterCode": "Vul de code van 6 cijfers in die de app laat zien."
+    },
+    "qrAlt": "QR-code voor je authenticator-app",
+    "manualKey": "Lukt scannen niet? Vul deze sleutel in:",
+    "codeLabel": "Code uit je authenticator-app",
+    "recovery": {
+      "intro": "Bewaar deze 10 herstelcodes op een veilige plek. Je ziet ze maar één keer. Elke code werkt één keer, en een herstelcode zet tweestapsverificatie uit.",
+      "copy": "Kopiëren",
+      "download": "Downloaden",
+      "copied": "De codes zijn gekopieerd.",
+      "saved": "Ik heb mijn herstelcodes bewaard",
+      "done": "Klaar",
+      "regenerate": "Herstelcodes opnieuw maken"
+    }
   }
 }

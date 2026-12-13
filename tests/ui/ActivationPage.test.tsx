@@ -1,8 +1,16 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
 
 import ActivationPage from '@/app/(auth)/activeren/ActivationPage';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const api = vi.hoisted(() => ({
   validateActivationToken: vi.fn(),
@@ -33,7 +41,7 @@ const PASSWORD = 'Welkom01!';
 
 function openWithToken(token: string | null) {
   window.history.replaceState(null, '', token ? `/activeren?token=${token}` : '/activeren');
-  render(<ActivationPage />);
+  render(<ActivationPage />, { wrapper });
 }
 
 function validToken() {
@@ -57,7 +65,7 @@ describe('/activeren page', () => {
     validToken();
     openWithToken(TOKEN);
 
-    expect(await screen.findByText('Welkom, Fatima')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welkom, Fatima' })).toBeInTheDocument();
     expect(screen.getByText('Minimaal 8 tekens')).toBeInTheDocument();
     expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
     expect(api.activateAccount).not.toHaveBeenCalled();
