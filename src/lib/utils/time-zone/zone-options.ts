@@ -76,14 +76,23 @@ export interface BuildTimeZoneOptionsInput {
   includeZones?: ReadonlyArray<string>;
 }
 
-/** Dutch name of a curated zone, otherwise the city: "America/Sao_Paulo" -> "Sao Paulo". */
+function readableSegment(segment: string): string {
+  return segment.replaceAll('_', ' ');
+}
+
+/**
+ * Dutch name of a curated zone, otherwise the city: "America/Sao_Paulo" -> "Sao Paulo".
+ * A zone with a region in between keeps it, so the city is not bare:
+ * "America/North_Dakota/Center" -> "Center, North Dakota".
+ */
 export function zonePlaceName(zone: string): string {
   const curated = CURATED_PLACE_BY_ZONE.get(zone);
   if (curated) {
     return curated;
   }
-  const lastSegment = zone.split('/').at(-1) ?? zone;
-  return lastSegment.replaceAll('_', ' ');
+  const [, ...path] = zone.split('/');
+  const city = readableSegment(path.at(-1) ?? zone);
+  return path.length > 1 ? `${city}, ${readableSegment(path[0])}` : city;
 }
 
 function runtimeTimeZones(): string[] {
