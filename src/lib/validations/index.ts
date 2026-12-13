@@ -23,7 +23,7 @@ export {
   uuidSchema,
 } from './common.schema';
 export type { BookingNoteInput } from './organization.schema';
-export { bookingNoteSchema } from './organization.schema';
+export { createBookingNoteSchema } from './organization.schema';
 export type { UpdatePilgrimInput } from './pilgrim.schema';
 export { updatePilgrimSchema } from './pilgrim.schema';
 export type { CreateTripInput, TripFormDataInput } from './trip.schema';

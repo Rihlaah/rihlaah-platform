@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { createNote } from '@/lib/services/organizer/organizer-notes-service';
 import {
   OrganizerAuthError,
@@ -10,7 +11,7 @@ import {
   OrganizerNotFoundError,
   OrganizerValidationError,
 } from '@/lib/services/organizer/organizer-service-errors';
-import { bookingNoteSchema } from '@/lib/validations';
+import { createBookingNoteSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
@@ -41,7 +42,10 @@ export async function POST(
     const { bookingId } = await params;
     const body = await req.json();
 
-    const validation = validateBody(bookingNoteSchema, body);
+    const noteSchema = createBookingNoteSchema(
+      await getRequestTranslator('bookingNotes.validation'),
+    );
+    const validation = validateBody(noteSchema, body);
     if (!validation.success) {
       return validation.response;
     }

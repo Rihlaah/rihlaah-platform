@@ -1,8 +1,14 @@
 import { z } from 'zod';
 
-export const bookingNoteSchema = z.object({
-  note_text: z.string().min(1, 'Notitietekst is verplicht'),
-  attachments: z.array(z.string().url()).optional(),
-});
+import type { ServerTranslator } from '@/lib/i18n/server/translator';
 
-export type BookingNoteInput = z.infer<typeof bookingNoteSchema>;
+// Card #703: the reference translated schema. Build it per request with the
+// request translator for namespace `bookingNotes.validation`.
+export function createBookingNoteSchema(translate: ServerTranslator) {
+  return z.object({
+    note_text: z.string().min(1, translate('noteTextRequired')),
+    attachments: z.array(z.string().url()).optional(),
+  });
+}
+
+export type BookingNoteInput = z.infer<ReturnType<typeof createBookingNoteSchema>>;
