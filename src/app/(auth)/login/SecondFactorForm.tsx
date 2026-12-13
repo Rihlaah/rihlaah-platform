@@ -1,8 +1,11 @@
 'use client';
 
+import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
+
 import { isCodeComplete } from './secondFactorState';
 
 import type { SecondFactorKind } from './loginTypes';
+import type { CaptchaChallenge as CaptchaChallengeState } from '@/hooks/useCaptchaChallenge';
 
 // Card #691: the code step of the sign-in. Dutch, neutral, one field.
 
@@ -36,6 +39,7 @@ interface SecondFactorFormProps {
   code: string;
   error: string;
   loading: boolean;
+  captcha: CaptchaChallengeState;
   onCodeChange: (value: string) => void;
   onSubmit: (event: React.FormEvent) => void;
   onSwitch: () => void;
@@ -86,14 +90,15 @@ function SecondFactorCodeField({ kind, code, onCodeChange }: CodeFieldProps) {
 }
 
 export function SecondFactorForm(props: SecondFactorFormProps) {
-  const { kind, code, error, loading, onCodeChange, onSubmit, onSwitch, onCancel } = props;
+  const { kind, code, error, loading, captcha, onCodeChange, onSubmit, onSwitch, onCancel } = props;
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       {error && <ErrorAlert message={error} />}
       <SecondFactorCodeField kind={kind} code={code} onCodeChange={onCodeChange} />
+      <CaptchaChallenge captcha={captcha} />
       <button
         type="submit"
-        disabled={loading || !isCodeComplete(kind, code)}
+        disabled={loading || !isCodeComplete(kind, code) || !captcha.canSubmit}
         className={SUBMIT_CLASS}
       >
         {loading ? 'Controleren...' : 'Inloggen'}

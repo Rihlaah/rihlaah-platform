@@ -1,5 +1,6 @@
 'use client';
 
+import { isCaptchaAnswer } from '@/lib/captcha/captcha-challenge-state';
 import { signInThroughGateway } from '@/lib/services/auth/flows/sign-in-client';
 
 import {
@@ -11,6 +12,7 @@ import {
 } from './secondFactorState';
 
 import type { LoginState } from './loginTypes';
+import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
 // Card #691: the code step after a correct password. The password is resent
 // from memory once and wiped when the step ends; nothing is stored.
@@ -73,18 +75,25 @@ export function useSecondFactorStep(
   state: LoginState,
   setState: StateUpdater,
   finishSignIn: FinishSignIn,
+  captcha: CaptchaChallenge,
 ): SecondFactorHandlers {
   const handleSecondFactorSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!captcha.canSubmit) {
+      return;
+    }
+    const sentToken = captcha.token;
     setState((prev) => ({ ...prev, loading: true, error: '' }));
     try {
       const signedIn = await signInThroughGateway({
         email: state.email,
         password: state.password,
         ...codeFieldsOf(state),
+        captchaToken: sentToken,
       });
       if (!signedIn.ok) {
-        setState((prev) => rejectedState(prev, signedIn.errorCode, signedIn.message));
+        const shownByWidget = captcha.settle(signedIn, sentToken) && captcha.enabled;
+        setState((prev) => rejectedState(prev, signedIn, shownByWidget));
         return;
       }
       if (signedIn.data.recoveryCodeUsed) {
@@ -109,9 +118,18 @@ export function useSecondFactorStep(
 
 // A wrong code keeps the step; anything else (a block looks like a wrong
 // password) goes back to the password form with the neutral message.
-function rejectedState(prev: LoginState, errorCode: string, message: string): LoginState {
-  if (errorCode === WRONG_CODE_ERROR_CODE) {
-    return { ...prev, secondFactorCode: '', error: message };
+// A captcha answer also keeps the step and the typed code: the widget (or, with
+// no widget, the neutral line) asks for one more try with the same code.
+function rejectedState(
+  prev: LoginState,
+  answer: { errorCode: string; message: string },
+  shownByWidget: boolean,
+): LoginState {
+  if (isCaptchaAnswer(answer.errorCode)) {
+    return { ...prev, error: shownByWidget ? '' : answer.message };
   }
-  return { ...leaveSecondFactor(prev), error: message };
+  if (answer.errorCode === WRONG_CODE_ERROR_CODE) {
+    return { ...prev, secondFactorCode: '', error: answer.message };
+  }
+  return { ...leaveSecondFactor(prev), error: answer.message };
 }

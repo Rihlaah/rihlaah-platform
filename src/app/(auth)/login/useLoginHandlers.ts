@@ -352,6 +352,8 @@ export function useLoginHandlers(
         captchaToken: sentToken,
       });
       if (!signedIn.ok && signedIn.errorCode === MFA_REQUIRED_CODE) {
+        // The token that got us here is spent; the code step asks for a new one.
+        captcha.settle(signedIn, sentToken);
         setState((prev) => startSecondFactor(prev));
         return;
       }
@@ -371,7 +373,7 @@ export function useLoginHandlers(
   };
 
   const modalHandlers = useModalHandlers(state, setState, completeLogin);
-  const secondFactorHandlers = useSecondFactorStep(state, setState, finishSignIn);
+  const secondFactorHandlers = useSecondFactorStep(state, setState, finishSignIn, captcha);
 
   return { handleLogin, ...modalHandlers, ...secondFactorHandlers };
 }
