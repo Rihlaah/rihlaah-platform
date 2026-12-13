@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
+import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { signOutEverywhere } from '@/lib/services/auth/flows/own-password-client';
 import { supabase } from '@/lib/supabase/client';
 import { useReauthProof } from '@/hooks/useReauthProof';
@@ -12,6 +14,7 @@ import { AccountForm, AccountSection } from './AccountSection';
 import ReauthProofFields from './ReauthProofFields';
 
 function useSignOutEverywhere() {
+  const translate = useTranslations('auth');
   const router = useRouter();
   const reauth = useReauthProof();
   const [busy, setBusy] = useState(false);
@@ -27,7 +30,7 @@ function useSignOutEverywhere() {
     reauth.clear();
     if (!result.ok) {
       setBusy(false);
-      setError(result.message);
+      setError(flowFailureText(translate, result));
       return;
     }
     await supabase.auth.signOut({ scope: 'local' });
@@ -39,17 +42,19 @@ function useSignOutEverywhere() {
 export default function SignOutEverywhereSection() {
   const form = useSignOutEverywhere();
   const { status } = useTwoFactorStatus();
+  const translate = useTranslations('profile.signOutEverywhere');
+  const translateCommon = useTranslations('common.status');
   return (
     <AccountSection
       id="sign-out-everywhere-heading"
-      title="Overal uitloggen"
-      description="Log uit op alle apparaten en in de app, ook op dit apparaat. Handig als je een apparaat kwijt bent of je account niet vertrouwt."
+      title={translate('title')}
+      description={translate('description')}
     >
       <AccountForm
         onSubmit={() => void form.submit()}
         error={form.error}
-        submitLabel="Overal uitloggen"
-        busyLabel="Bezig..."
+        submitLabel={translate('submit')}
+        busyLabel={translateCommon('busy')}
         busy={form.busy}
         canSubmit={form.reauth.proof !== null}
       >

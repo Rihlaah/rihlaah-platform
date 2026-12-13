@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { copyRecoveryCodes, downloadRecoveryCodes } from '@/lib/auth/recovery-codes-file';
 
@@ -21,11 +22,15 @@ interface RecoveryCodesPanelProps {
 }
 
 function CodeList({ codes }: { codes: string[] }) {
+  const translate = useTranslations('profile.twoFactor.recovery');
   const [copied, setCopied] = useState(false);
   const copy = async () => setCopied(await copyRecoveryCodes(codes));
   return (
     <>
-      <ul className="grid grid-cols-2 gap-2 rounded-md border border-gray-200 bg-gray-50 p-4 font-mono text-sm">
+      <ul
+        dir="ltr"
+        className="grid grid-cols-2 gap-2 rounded-md border border-gray-200 bg-gray-50 p-4 font-mono text-sm"
+      >
         {codes.map((code) => (
           <li key={code} data-testid="recovery-code">
             {code}
@@ -34,15 +39,15 @@ function CodeList({ codes }: { codes: string[] }) {
       </ul>
       <div className="flex gap-3">
         <button type="button" className={ACTION_CLASS} onClick={() => void copy()}>
-          Kopiëren
+          {translate('copy')}
         </button>
         <button type="button" className={ACTION_CLASS} onClick={() => downloadRecoveryCodes(codes)}>
-          Downloaden
+          {translate('download')}
         </button>
       </div>
       {copied && (
         <p role="status" className="text-sm text-green-700">
-          De codes zijn gekopieerd.
+          {translate('copied')}
         </p>
       )}
     </>
@@ -50,6 +55,7 @@ function CodeList({ codes }: { codes: string[] }) {
 }
 
 function ConfirmSaved({ onDone }: { onDone: () => void }) {
+  const translate = useTranslations('profile.twoFactor.recovery');
   const [saved, setSaved] = useState(false);
   return (
     <div className="space-y-3">
@@ -59,7 +65,7 @@ function ConfirmSaved({ onDone }: { onDone: () => void }) {
           checked={saved}
           onChange={(event) => setSaved(event.target.checked)}
         />
-        Ik heb mijn herstelcodes bewaard
+        {translate('saved')}
       </label>
       <button
         type="button"
@@ -67,7 +73,7 @@ function ConfirmSaved({ onDone }: { onDone: () => void }) {
         onClick={onDone}
         className="w-full rounded-md bg-yellow-400 px-4 py-3 font-bold text-gray-800 hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Klaar
+        {translate('done')}
       </button>
     </div>
   );
@@ -75,25 +81,24 @@ function ConfirmSaved({ onDone }: { onDone: () => void }) {
 
 export default function RecoveryCodesPanel(props: RecoveryCodesPanelProps) {
   const { codes, error, busy, onRetry, onDone } = props;
+  const translate = useTranslations('profile.twoFactor.recovery');
+  const translateCommon = useTranslations('common.actions');
   return (
     <div className="max-w-md space-y-4">
       {error && <FormErrorBanner message={error} />}
       {codes ? (
         <>
-          <p className="text-sm text-gray-700">
-            Bewaar deze 10 herstelcodes op een veilige plek. Je ziet ze maar één keer. Elke code
-            werkt één keer, en een herstelcode zet tweestapsverificatie uit.
-          </p>
+          <p className="text-sm text-gray-700">{translate('intro')}</p>
           <CodeList codes={codes} />
           <ConfirmSaved onDone={onDone} />
         </>
       ) : (
         <div className="flex gap-3">
           <button type="button" className={ACTION_CLASS} disabled={busy} onClick={onRetry}>
-            Herstelcodes opnieuw maken
+            {translate('regenerate')}
           </button>
           <button type="button" className={ACTION_CLASS} onClick={onDone}>
-            Sluiten
+            {translateCommon('close')}
           </button>
         </div>
       )}

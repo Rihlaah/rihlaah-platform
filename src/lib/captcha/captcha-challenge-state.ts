@@ -2,10 +2,19 @@
 // tested without a browser. The notices are neutral on purpose: they never say
 // whether an account exists, only that the form needs the check.
 
-export const CAPTCHA_REQUIRED_NOTICE =
-  'Bevestig hieronder dat je een mens bent en probeer het opnieuw.';
-export const CAPTCHA_FAILED_NOTICE = 'De controle is niet gelukt. Probeer het opnieuw.';
-export const CAPTCHA_LOAD_FAILED_NOTICE = 'Controle kon niet laden, probeer het opnieuw';
+import { dutchText } from '@/lib/i18n/dutch-text';
+
+// Card #703: the text lives in the catalog (namespace `auth`). The keys are for
+// screens that translate; the Dutch constants are for plain callers and tests.
+
+const REQUIRED_KEY = 'flowErrors.captchaRequired';
+const FAILED_KEY = 'flowErrors.captchaFailed';
+const LOAD_FAILED_KEY = 'captcha.loadFailed';
+
+const dutch = dutchText('auth');
+export const CAPTCHA_REQUIRED_NOTICE = dutch(REQUIRED_KEY);
+export const CAPTCHA_FAILED_NOTICE = dutch(FAILED_KEY);
+export const CAPTCHA_LOAD_FAILED_NOTICE = dutch(LOAD_FAILED_KEY);
 
 export interface CaptchaState {
   /** The widget is on screen (the backend asked for it). */
@@ -64,16 +73,22 @@ export function captchaReducer(state: CaptchaState, event: CaptchaEvent): Captch
   }
 }
 
-/** The one line to show above the widget, or null. */
-export function captchaNotice(state: CaptchaState): string | null {
+/** Catalog key (namespace `auth`) of the one line to show above the widget, or null. */
+export function captchaNoticeKey(state: CaptchaState): string | null {
   if (!state.visible) {
     return null;
   }
   if (state.loadFailed) {
-    return CAPTCHA_LOAD_FAILED_NOTICE;
+    return LOAD_FAILED_KEY;
   }
   if (state.failed) {
-    return CAPTCHA_FAILED_NOTICE;
+    return FAILED_KEY;
   }
-  return state.token ? null : CAPTCHA_REQUIRED_NOTICE;
+  return state.token ? null : REQUIRED_KEY;
+}
+
+/** The Dutch line to show above the widget, or null. */
+export function captchaNotice(state: CaptchaState): string | null {
+  const key = captchaNoticeKey(state);
+  return key === null ? null : dutch(key);
 }
