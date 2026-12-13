@@ -1,6 +1,8 @@
 'use client';
 
+import { arrivalDateOf } from '@/lib/utils/flight-dates';
 import { journeyDurationMinutes } from '@/lib/utils/flight-journey';
+import PlaceTime from '@/components/time-zone/PlaceTime';
 
 import { CHH_ASSETS, CHH_COLORS } from './CelebrityHolidaysHadjTheme';
 import {
@@ -57,13 +59,6 @@ function computeDurationLabel(legs: TemplateFlightItem[]): string | null {
   const hours = Math.floor(minutesElapsed / 60);
   const minutes = minutesElapsed % 60;
   return `${hours}u ${minutes.toString().padStart(2, '0')}m`;
-}
-
-function formatTime(time: string | undefined): string {
-  if (!time) {
-    return '--:--';
-  }
-  return time.slice(0, 5);
 }
 
 // Dotted / dashed rules are the muted body-text color at ~40% opacity.
@@ -167,22 +162,33 @@ function LegLabelsRow() {
   );
 }
 
+interface LegTime {
+  /** Calendar day of this time at its airport (YYYY-MM-DD). */
+  date: string;
+  time: string | undefined;
+  /** IANA zone of the airport; null for rows from before card #681. */
+  zone: string | null | undefined;
+}
+
+// A clock time of the airport with its GMT badge (contract 2.3); `--:--`
+// when the flight has no time yet.
+function LegTimeCell({ leg }: { leg: LegTime }) {
+  if (!leg.time) {
+    return <>--:--</>;
+  }
+  return <PlaceTime date={leg.date} time={leg.time} zone={leg.zone} className="block" />;
+}
+
 // Grid row 2: departure time | dotted connector + plane | arrival time, all
 // vertically centered onto the same baseline by the grid's `items-center`.
-function LegTimesRow({
-  departureTime,
-  arrivalTime,
-}: {
-  departureTime: string;
-  arrivalTime: string;
-}) {
+function LegTimesRow({ departure, arrival }: { departure: LegTime; arrival: LegTime }) {
   return (
     <>
       <div
         className="col-start-1 row-start-2 text-left text-[16px] font-medium md:text-[17px]"
         style={{ color: CHH_COLORS.dark }}
       >
-        {departureTime}
+        <LegTimeCell leg={departure} />
       </div>
       <div className="col-start-2 row-start-2 flex items-center gap-1.5">
         <span
@@ -199,7 +205,7 @@ function LegTimesRow({
         className="col-start-3 row-start-2 text-right text-[16px] font-medium md:text-[17px]"
         style={{ color: CHH_COLORS.dark }}
       >
-        {arrivalTime}
+        <LegTimeCell leg={arrival} />
       </div>
     </>
   );
@@ -273,8 +279,16 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
     <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)] items-center gap-x-3 gap-y-2">
       <LegLabelsRow />
       <LegTimesRow
-        departureTime={formatTime(first.departure_time)}
-        arrivalTime={formatTime(last.arrival_time)}
+        departure={{
+          date: first.departure_date,
+          time: first.departure_time,
+          zone: first.departure_time_zone,
+        }}
+        arrival={{
+          date: arrivalDateOf(last) ?? first.departure_date,
+          time: last.arrival_time,
+          zone: last.arrival_time_zone,
+        }}
       />
       <LegAirportsRow
         departureAirport={first.departure_airport}
