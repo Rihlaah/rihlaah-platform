@@ -83,6 +83,12 @@ vi.mock('@/lib/storage/organization-storage', () => ({
   setCurrentOrganizationId: (...args: unknown[]) => setCurrentOrganizationIdMock(...args),
 }));
 
+// Card #703: after sign-in the language cookie follows the profile.
+const syncLocaleMock = vi.fn();
+vi.mock('@/lib/services/locale/locale-preference-client', () => ({
+  syncLocaleAfterSignIn: (...args: unknown[]) => syncLocaleMock(...args),
+}));
+
 const setCurrentRoleMock = vi.fn();
 vi.mock('@/lib/storage/role-storage', () => ({
   setCurrentRole: (...args: unknown[]) => setCurrentRoleMock(...args),
@@ -122,6 +128,7 @@ beforeEach(() => {
   updateLastLoginMock.mockReset().mockResolvedValue(undefined);
   setCurrentOrganizationIdMock.mockReset();
   setCurrentRoleMock.mockReset();
+  syncLocaleMock.mockReset().mockResolvedValue(undefined);
   router.push.mockClear();
   router.replace.mockClear();
 });
@@ -248,6 +255,7 @@ describe('handleLogin for an admin account', () => {
 
       expect(signOutMock).not.toHaveBeenCalled();
       expect(getUserOrganizationsMock).not.toHaveBeenCalled();
+      expect(syncLocaleMock).toHaveBeenCalledTimes(1);
       expect(router.push).toHaveBeenCalledWith('/select-organization');
     },
   );
@@ -278,6 +286,7 @@ describe('handleLogin for a guide-only account', () => {
 
     expect(signOutMock).toHaveBeenCalled();
     expect(result.current.state.error).toContain('Log in via de mobiele app');
+    expect(syncLocaleMock).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
   });
 });
@@ -316,6 +325,7 @@ describe('TC-AUTH-001: handleLogin for a single-organization organizer', () => {
 
     expect(result.current.state.error).toBe('');
     expect(updateLastLoginMock).toHaveBeenCalled();
+    expect(syncLocaleMock).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith('/dashboard');
     expect(setCurrentRoleMock).toHaveBeenCalledWith('organizer');
     expect(setCurrentOrganizationIdMock).toHaveBeenCalledWith('org-1');
