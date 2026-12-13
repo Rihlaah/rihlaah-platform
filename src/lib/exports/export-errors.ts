@@ -1,11 +1,14 @@
 /** Dutch, user-facing copy for a failed export call. Never shows server text. */
-export type ExportErrorKind = 'unauthorized' | 'forbidden' | 'not_found' | 'network' | 'unknown';
+export type ExportErrorKind =
+  'unauthorized' | 'forbidden' | 'not_found' | 'no_rooms' | 'network' | 'unknown';
 
 const EXPORT_ERROR_MESSAGES: Record<ExportErrorKind, string> = {
   unauthorized: 'Je sessie is verlopen. Log opnieuw in en probeer het nog eens.',
   forbidden:
     'Je hebt geen toegang om deze export te maken. Alleen organisatoren van deze reis kunnen exporteren.',
-  not_found: 'De reis of vlucht is niet gevonden. Vernieuw de pagina en probeer het opnieuw.',
+  not_found:
+    'De reis, vlucht of accommodatie is niet gevonden. Vernieuw de pagina en probeer het opnieuw.',
+  no_rooms: 'Nog geen kamerindeling voor deze accommodatie.',
   network: 'Geen verbinding met de server. Controleer je internet en probeer het opnieuw.',
   unknown: 'De export is mislukt. Probeer het opnieuw.',
 };
@@ -23,6 +26,7 @@ export class ExportError extends Error {
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const HTTP_UNPROCESSABLE = 422;
 
 export function exportErrorKindForStatus(status: number): ExportErrorKind {
   if (status === HTTP_UNAUTHORIZED) {
@@ -33,6 +37,9 @@ export function exportErrorKindForStatus(status: number): ExportErrorKind {
   }
   if (status === HTTP_NOT_FOUND) {
     return 'not_found';
+  }
+  if (status === HTTP_UNPROCESSABLE) {
+    return 'no_rooms';
   }
   return 'unknown';
 }

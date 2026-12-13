@@ -11,6 +11,8 @@ interface ExportConfirmFooterProps {
   isExporting: boolean;
   onExport: () => void;
   onBack: () => void;
+  /** Extra reason to block the export button, e.g. a check that is still running. */
+  exportBlocked?: boolean;
 }
 
 /** Step 3 of every export modal: acknowledge checkbox (only with warnings) + export button. */
@@ -21,8 +23,9 @@ export default function ExportConfirmFooter({
   isExporting,
   onExport,
   onBack,
+  exportBlocked = false,
 }: ExportConfirmFooterProps) {
-  const exportDisabled = isExporting || !canRunExport(hasWarnings, acknowledged);
+  const exportDisabled = isExporting || exportBlocked || !canRunExport(hasWarnings, acknowledged);
   return (
     <div className="space-y-4">
       {hasWarnings && (
