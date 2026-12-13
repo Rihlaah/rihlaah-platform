@@ -14,6 +14,9 @@ const push = vi.hoisted(() => vi.fn());
 const signOut = vi.hoisted(() => vi.fn());
 const showSuccess = vi.hoisted(() => vi.fn());
 
+const mfaApi = vi.hoisted(() => ({ getTwoFactorStatus: vi.fn() }));
+
+vi.mock('@/lib/services/auth/flows/mfa-client', () => mfaApi);
 vi.mock('@/lib/services/auth/flows/email-change-client', () => emailApi);
 vi.mock('@/lib/services/auth/flows/own-password-client', () => passwordApi);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -33,6 +36,7 @@ function refusal(errorCode: string, message: string, extra: object = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mfaApi.getTwoFactorStatus.mockResolvedValue({ enabled: false, factorId: null });
 });
 
 describe('Wachtwoord wijzigen', () => {
@@ -123,7 +127,9 @@ describe('E-mailadres wijzigen', () => {
     expect(EMAIL_CHANGE_REQUESTED_NOTICE).toBe(
       'Als dit adres beschikbaar is, staat er een bevestigingsmail in de inbox van het nieuwe adres. De link is 60 minuten geldig.',
     );
-    expect(emailApi.requestEmailChange).toHaveBeenCalledWith('nieuw@voorbeeld.nl', OLD);
+    expect(emailApi.requestEmailChange).toHaveBeenCalledWith('nieuw@voorbeeld.nl', {
+      password: OLD,
+    });
     expect(within(section).getByLabelText('Je wachtwoord')).toHaveValue('');
   });
 
@@ -155,7 +161,7 @@ describe('Overal uitloggen', () => {
     await fill();
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/login'));
-    expect(passwordApi.signOutEverywhere).toHaveBeenCalledWith(OLD);
+    expect(passwordApi.signOutEverywhere).toHaveBeenCalledWith({ password: OLD });
     expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
@@ -169,5 +175,54 @@ describe('Overal uitloggen', () => {
     expect(await within(section).findByText('Het wachtwoord is onjuist.')).toBeVisible();
     expect(signOut).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe('Password or 2FA code when 2FA is on (card #691)', () => {
+  beforeEach(() => {
+    mfaApi.getTwoFactorStatus.mockResolvedValue({ enabled: true, factorId: 'f1' });
+  });
+
+  it('offers no code field to a user without 2FA', async () => {
+    mfaApi.getTwoFactorStatus.mockResolvedValue({ enabled: false, factorId: null });
+    render(<SignOutEverywhereSection />);
+    await screen.findByLabelText('Je wachtwoord');
+    expect(screen.queryByRole('button', { name: 'Gebruik een 2FA-code' })).toBeNull();
+  });
+
+  it('signs out everywhere with a 2FA code instead of the password', async () => {
+    passwordApi.signOutEverywhere.mockResolvedValue(OK);
+    signOut.mockResolvedValue({ error: null });
+    render(<SignOutEverywhereSection />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Gebruik een 2FA-code' }));
+    await userEvent.type(screen.getByLabelText('2FA-code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Overal uitloggen' }));
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/login'));
+    expect(passwordApi.signOutEverywhere).toHaveBeenCalledWith({ mfaCode: '123456' });
+  });
+
+  it('changes the e-mail address with a 2FA code', async () => {
+    emailApi.requestEmailChange.mockResolvedValue(OK);
+    render(<ChangeEmailSection currentEmail="oud@voorbeeld.nl" />);
+    await userEvent.type(screen.getByLabelText('Nieuw e-mailadres'), 'nieuw@voorbeeld.nl');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gebruik een 2FA-code' }));
+    await userEvent.type(screen.getByLabelText('2FA-code'), '654321');
+    await userEvent.click(screen.getByRole('button', { name: 'E-mailadres wijzigen' }));
+
+    await vi.waitFor(() =>
+      expect(emailApi.requestEmailChange).toHaveBeenCalledWith('nieuw@voorbeeld.nl', {
+        mfaCode: '654321',
+      }),
+    );
+  });
+
+  it('can go back to the password and keeps the button disabled for a short code', async () => {
+    render(<SignOutEverywhereSection />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Gebruik een 2FA-code' }));
+    await userEvent.type(screen.getByLabelText('2FA-code'), '12345');
+    expect(screen.getByRole('button', { name: 'Overal uitloggen' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Gebruik je wachtwoord' }));
+    expect(screen.getByLabelText('Je wachtwoord')).toBeInTheDocument();
   });
 });
