@@ -1982,7 +1982,7 @@ export default function GuideProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="begeleiders" />
 
       <PageContainer>
