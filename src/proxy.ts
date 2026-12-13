@@ -542,12 +542,11 @@ async function routeSignedInUser(
   return routeAuthenticatedAccount(context, userId);
 }
 
-// Card #667: /ingest/* on the app host is the same-origin PostHog proxy; the
-// rewrite in next.config.ts forwards it. No session, no CSP, no redirect, and
-// without the session cookies. Booking hosts route it like any unknown path.
+// Card #667: /ingest/* is the same-origin PostHog proxy on every host (app,
+// booking hosts, custom domains); the rewrite in next.config.ts forwards it.
+// No session, no CSP, no redirect, and without the cookies.
 function isPosthogProxyRequest(request: NextRequest): boolean {
-  const host = request.headers.get('host') ?? '';
-  return isPosthogProxyPath(request.nextUrl.pathname) && !isBookingHost(host);
+  return isPosthogProxyPath(request.nextUrl.pathname);
 }
 
 function passPosthogProxyRequest(request: NextRequest): NextResponse {

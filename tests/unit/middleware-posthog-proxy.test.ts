@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { proxy as middleware } from '@/proxy';
 
@@ -18,6 +18,10 @@ function ingestRequest(host: string, path = '/ingest/e'): NextRequest {
 }
 
 describe('middleware — /ingest PostHog proxy', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('passes the request on without a redirect, a CSP or the cookies', async () => {
     const response = await middleware(ingestRequest('app.rihlaah.com'));
 
@@ -28,12 +32,18 @@ describe('middleware — /ingest PostHog proxy', () => {
     expect(forwarded.split(',')).not.toContain('cookie');
   });
 
-  it('never forwards to PostHog from a booking host', async () => {
-    const response = await middleware(ingestRequest('book.rihlaah.com'));
+  it.each(['book.rihlaah.com', 'staging.book.rihlaah.com', 'product.celebrityhajj.nl'])(
+    'passes /ingest through untouched on the public host %s',
+    async (host) => {
+      vi.stubEnv('BOOKING_CUSTOM_DOMAINS', 'product.celebrityhajj.nl=celebrityhajj');
+      const response = await middleware(ingestRequest(host));
 
-    // Routed like any other booking path: rewritten into the booking flow.
-    expect(response.headers.get('x-middleware-next')).toBeNull();
-    const rewrite = response.headers.get('x-middleware-rewrite') ?? '';
-    expect(new URL(rewrite).pathname.startsWith('/ingest')).toBe(false);
-  });
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+      expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+      expect(response.headers.get('location')).toBeNull();
+      expect(response.headers.get('content-security-policy')).toBeNull();
+      const forwarded = response.headers.get('x-middleware-override-headers') ?? '';
+      expect(forwarded.split(',')).not.toContain('cookie');
+    },
+  );
 });
