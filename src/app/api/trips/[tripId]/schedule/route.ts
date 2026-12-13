@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { sendAlert } from '@/lib/monitoring/alert';
+import {
+  invalidTimeZoneResponse,
+  isInvalidTimeZoneError,
+} from '@/lib/services/trip/activity-time-zone-response';
 import { isTripArchivedById } from '@/lib/services/trip/trip-archive-guard';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import {
@@ -30,6 +34,9 @@ function reportIfUnhandled(response: NextResponse, tripId: string | undefined): 
 }
 
 function mapSchedulePostError(error: unknown): NextResponse {
+  if (isInvalidTimeZoneError(error)) {
+    return invalidTimeZoneResponse();
+  }
   if (error instanceof TripNotFoundOrForbidden) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }

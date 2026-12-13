@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { sendAlert } from '@/lib/monitoring/alert';
+import {
+  invalidTimeZoneResponse,
+  isInvalidTimeZoneError,
+} from '@/lib/services/trip/activity-time-zone-response';
 import { deleteActivity, updateActivity } from '@/lib/services/trip/trip-activity-service';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 
@@ -56,25 +60,32 @@ export async function PUT(
       message: 'Activiteit succesvol bijgewerkt',
     });
   } catch (error) {
-    if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    }
-    if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
-      return tripArchivedResponse();
-    }
-    if (error instanceof Error && error.message === 'ACTIVITY_NOT_FOUND') {
-      return NextResponse.json({ error: 'Activity not found' }, { status: 404 });
-    }
-    return reportIfUnhandled({
-      response: NextResponse.json(
-        { error: 'Internal server error' },
-        { status: HTTP_INTERNAL_SERVER_ERROR },
-      ),
-      eventKey: 'api.trips.schedule.update.unhandled',
-      title: 'Unhandled error updating a trip schedule activity',
-      tripId,
-    });
+    return mapUpdateError(error, tripId);
   }
+}
+
+function mapUpdateError(error: unknown, tripId: string | undefined): NextResponse {
+  if (error instanceof TripNotFoundOrForbidden) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+  if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
+    return tripArchivedResponse();
+  }
+  if (isInvalidTimeZoneError(error)) {
+    return invalidTimeZoneResponse();
+  }
+  if (error instanceof Error && error.message === 'ACTIVITY_NOT_FOUND') {
+    return NextResponse.json({ error: 'Activity not found' }, { status: 404 });
+  }
+  return reportIfUnhandled({
+    response: NextResponse.json(
+      { error: 'Internal server error' },
+      { status: HTTP_INTERNAL_SERVER_ERROR },
+    ),
+    eventKey: 'api.trips.schedule.update.unhandled',
+    title: 'Unhandled error updating a trip schedule activity',
+    tripId,
+  });
 }
 
 export async function DELETE(

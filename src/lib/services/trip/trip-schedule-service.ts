@@ -4,6 +4,12 @@ import dayjs from 'dayjs';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import {
+  INVALID_TIME_ZONE,
+  isInvalidTimeZoneFailure,
+  resolveActivityTimeZone,
+} from './activity-time-zone';
+
 dayjs.locale('nl');
 
 export interface ActivityData {
@@ -15,6 +21,8 @@ export interface ActivityData {
   remarks: string | null;
   activity_type?: string | null;
   deadline_time?: string | null;
+  /** IANA zone of the place where the activity happens (activities.time_zone). */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
@@ -30,6 +38,8 @@ export interface CreateSingleActivityInput {
   remarks?: string | null;
   activity_type?: string | null;
   deadline_time?: string | null;
+  /** IANA zone; omitted = the server fills the stay zone of that date, else Europe/Amsterdam. */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
@@ -630,7 +640,13 @@ function buildSingleActivityInsertData(
     response_type: input.response_type ?? null,
     target_group: input.target_group ?? null,
     is_manual: input.is_manual !== undefined ? input.is_manual : true,
+    ...zoneColumn(input.time_zone),
   };
+}
+
+function zoneColumn(timeZone: unknown): { time_zone?: string } {
+  const resolved = resolveActivityTimeZone(timeZone);
+  return resolved === undefined ? {} : { time_zone: resolved };
 }
 
 async function persistSingleActivity(insertData: ActivityData): Promise<ActivityData> {
@@ -640,6 +656,9 @@ async function persistSingleActivity(insertData: ActivityData): Promise<Activity
     .select()
     .single();
 
+  if (isInvalidTimeZoneFailure(error)) {
+    throw new Error(INVALID_TIME_ZONE);
+  }
   if (error || !data) {
     throw new Error(`Failed to create activity: ${error?.message ?? 'No data returned'}`);
   }
