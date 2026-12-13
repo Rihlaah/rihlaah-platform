@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { guideService } from '@/lib/database';
+import { formatGroupGuideNames, groupGuideIds } from '@/lib/helpers/group-guides';
 import { hasRole } from '@/lib/helpers/role-utils';
 import { reportRepositoryError } from '@/lib/observability/report-error';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
+import GuideCheckboxList from '@/components/forms/GuideCheckboxList';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -111,42 +113,31 @@ function GroupNameField({
 
 interface GuideFieldProps {
   isEditing: boolean;
-  guide: Group['guide'];
-  editGuideId: string | null;
+  guides: Group['guides'];
+  editGuideIds: string[];
   availableGuides: Guide[];
-  onEditGuideIdChange: (value: string | null) => void;
+  onEditGuideIdsChange: (value: string[]) => void;
 }
 
+// Card #610: a group has zero or more guides; the editor adds and removes
+// several at once, saved with "Opslaan".
 function GuideField({
   isEditing,
-  guide,
-  editGuideId,
+  guides,
+  editGuideIds,
   availableGuides,
-  onEditGuideIdChange,
+  onEditGuideIdsChange,
 }: GuideFieldProps) {
   if (isEditing) {
     return (
-      <>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Begeleider</label>
-        <select
-          value={editGuideId || ''}
-          onChange={(e) => onEditGuideIdChange(e.target.value || null)}
-          className="w-full rounded-none border-t-0 border-r-0 border-b-2 border-l-0 border-yellow-400 bg-transparent px-3 py-2 focus:border-yellow-500 focus:ring-0"
-        >
-          <option value="">Geen begeleider</option>
-          {availableGuides.map((guide) => (
-            <option key={guide.id} value={guide.id}>
-              {guide.first_name} {guide.last_name}
-            </option>
-          ))}
-        </select>
-      </>
+      <GuideCheckboxList
+        guides={availableGuides}
+        selectedIds={editGuideIds}
+        onChange={onEditGuideIdsChange}
+      />
     );
   }
-  const guideLabel = guide
-    ? `${guide.first_name} ${guide.last_name}`
-    : 'Geen begeleider toegewezen';
-  return <DataField label="Begeleider" value={guideLabel} />;
+  return <DataField label="Begeleiders" value={formatGroupGuideNames(guides)} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -369,6 +360,7 @@ function PilgrimsTableBody({
   }
   return (
     <DashboardTable
+      maskRows
       columns={columns}
       data={sortedPilgrims}
       onRowClick={onRowClick}
@@ -476,12 +468,12 @@ interface GroupInfoCardProps {
   isEditing: boolean;
   group: Group;
   editGroupName: string;
-  editGuideId: string | null;
+  editGuideIds: string[];
   availableGuides: Guide[];
   saving: boolean;
   deletingGroup: boolean;
   onEditGroupNameChange: (value: string) => void;
-  onEditGuideIdChange: (value: string | null) => void;
+  onEditGuideIdsChange: (value: string[]) => void;
   onDelete: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -491,12 +483,12 @@ function GroupInfoCard({
   isEditing,
   group,
   editGroupName,
-  editGuideId,
+  editGuideIds,
   availableGuides,
   saving,
   deletingGroup,
   onEditGroupNameChange,
-  onEditGuideIdChange,
+  onEditGuideIdsChange,
   onDelete,
   onCancel,
   onSave,
@@ -515,10 +507,10 @@ function GroupInfoCard({
         <div>
           <GuideField
             isEditing={isEditing}
-            guide={group.guide}
-            editGuideId={editGuideId}
+            guides={group.guides}
+            editGuideIds={editGuideIds}
             availableGuides={availableGuides}
-            onEditGuideIdChange={onEditGuideIdChange}
+            onEditGuideIdsChange={onEditGuideIdsChange}
           />
         </div>
       </div>
@@ -627,7 +619,7 @@ export default function GroupDetailPage() {
 
   const [isEditing, setIsEditing] = useState(false);
   const [editGroupName, setEditGroupName] = useState('');
-  const [editGuideId, setEditGuideId] = useState<string | null>(null);
+  const [editGuideIds, setEditGuideIds] = useState<string[]>([]);
   const [availableGuides, setAvailableGuides] = useState<Guide[]>([]);
 
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null);
@@ -725,7 +717,7 @@ export default function GroupDetailPage() {
   useEffect(() => {
     if (group && !isEditing) {
       setEditGroupName(group.group_name);
-      setEditGuideId(group.guide_id || null);
+      setEditGuideIds(groupGuideIds(group.guides));
     }
   }, [group, isEditing]);
 
@@ -770,7 +762,7 @@ export default function GroupDetailPage() {
       setSaving(true);
       await updateGroup.mutateAsync([
         groupId,
-        { group_name: editGroupName, guide_id: editGuideId },
+        { group_name: editGroupName, guide_ids: editGuideIds },
       ]);
       setIsEditing(false);
     } catch (err) {
@@ -779,12 +771,12 @@ export default function GroupDetailPage() {
     } finally {
       setSaving(false);
     }
-  }, [group, trip, groupId, editGroupName, editGuideId, updateGroup]);
+  }, [group, trip, groupId, editGroupName, editGuideIds, updateGroup]);
 
   const handleCancelEdit = useCallback(() => {
     setIsEditing(false);
     setEditGroupName(group?.group_name || '');
-    setEditGuideId(group?.guide_id || null);
+    setEditGuideIds(groupGuideIds(group?.guides));
   }, [group]);
 
   // ---------------------------------------------------------------------------
@@ -964,12 +956,12 @@ export default function GroupDetailPage() {
           isEditing={isEditing}
           group={group}
           editGroupName={editGroupName}
-          editGuideId={editGuideId}
+          editGuideIds={editGuideIds}
           availableGuides={availableGuides}
           saving={saving}
           deletingGroup={deletingGroup}
           onEditGroupNameChange={setEditGroupName}
-          onEditGuideIdChange={setEditGuideId}
+          onEditGuideIdsChange={setEditGuideIds}
           onDelete={() => setShowDeleteGroupModal(true)}
           onCancel={handleCancelEdit}
           onSave={handleSaveChanges}

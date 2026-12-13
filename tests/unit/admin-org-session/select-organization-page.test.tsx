@@ -48,6 +48,15 @@ vi.mock('@/lib/storage/role-storage', () => ({
   setCurrentRole: (...args: unknown[]) => setCurrentRoleMock(...args),
 }));
 
+const getAssuranceMock = vi.fn();
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: {
+    auth: {
+      mfa: { getAuthenticatorAssuranceLevel: (...args: unknown[]) => getAssuranceMock(...args) },
+    },
+  },
+}));
+
 const ORGANIZATIONS = [
   { id: 'org-1', companyName: 'Umrah Travel', status: 'active' },
   { id: 'org-2', companyName: 'Regressie Travello', status: 'pending' },
@@ -71,6 +80,9 @@ beforeEach(() => {
   endAdminGrantMock.mockReset().mockResolvedValue(1);
   setCurrentOrganizationIdMock.mockReset();
   setCurrentRoleMock.mockReset();
+  getAssuranceMock
+    .mockReset()
+    .mockResolvedValue({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null });
 });
 
 describe('SelectOrganizationPage', () => {
@@ -148,5 +160,56 @@ describe('SelectOrganizationPage', () => {
         'Je hebt geen rechten om deze organisatie te beheren.',
       ),
     );
+  });
+
+  // Card #691: with admin 2FA enforcement on, an admin without a second factor
+  // is refused server-side; the page names the cause instead of a dead end.
+  describe('admin without a second factor', () => {
+    const NO_FACTOR = { data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null };
+
+    it('explains that 2FA must be set up in the admin app instead of redirecting', async () => {
+      const { AdminOrgSessionRequestError } = await import('@/lib/admin-org-session/client');
+      fetchAdminPickerOrganizationsMock.mockRejectedValue(
+        new AdminOrgSessionRequestError(403, 'Forbidden'),
+      );
+      getAssuranceMock.mockResolvedValue(NO_FACTOR);
+
+      render(<SelectOrganizationPage />);
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('beheer-app'));
+      expect(screen.getByRole('alert')).toHaveTextContent('tweestapsverificatie');
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it('explains it when starting the grant is refused', async () => {
+      const { AdminOrgSessionRequestError } = await import('@/lib/admin-org-session/client');
+      startAdminGrantMock.mockRejectedValue(new AdminOrgSessionRequestError(403, 'Forbidden'));
+      getAssuranceMock.mockResolvedValue(NO_FACTOR);
+
+      render(<SelectOrganizationPage />);
+      await waitFor(() => expect(screen.getByText('Umrah Travel')).toBeInTheDocument());
+      const user = userEvent.setup();
+      await user.click(screen.getByText('Umrah Travel'));
+      await user.click(screen.getByRole('button', { name: 'Doorgaan' }));
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('beheer-app'));
+    });
+
+    it('asks to sign in again when a factor exists but the session is not verified', async () => {
+      const { AdminOrgSessionRequestError } = await import('@/lib/admin-org-session/client');
+      fetchAdminPickerOrganizationsMock.mockRejectedValue(
+        new AdminOrgSessionRequestError(403, 'Forbidden'),
+      );
+      getAssuranceMock.mockResolvedValue({
+        data: { currentLevel: 'aal1', nextLevel: 'aal2' },
+        error: null,
+      });
+
+      render(<SelectOrganizationPage />);
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent('Log opnieuw in met je 2FA-code'),
+      );
+    });
   });
 });

@@ -3,13 +3,12 @@
 // mobile number, then activates that account like booking completion does.
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { provisionAccount } from '@/lib/auth/provision-account';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { fetchPilgrim } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
   checkUserIsActive,
-  createAuthUser,
   ensurePublicUser,
-  findAuthUserByEmail,
   findPilgrimUserRecord,
   sendActivationEmail,
   updatePilgrimStatus,
@@ -24,6 +23,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { makeIndependentSchema } from '@/lib/validations/pilgrim.schema';
 
 import type { PilgrimRecord } from '@/lib/services/pilgrim/passport-update-link-service';
+import type { ActivationMailOutcome } from '@/lib/services/pilgrim/pilgrim-account-service';
 import type { MakeIndependentInput } from '@/lib/validations/pilgrim.schema';
 
 // --- Types ---
@@ -56,7 +56,7 @@ const NOT_DEPENDENT_MESSAGE = 'Deze pelgrim is geen afhankelijke pelgrim.';
 const EMAIL_IN_USE_MESSAGE = 'Dit e-mailadres is al in gebruik binnen de organisatie.';
 const GENERIC_ERROR_MESSAGE = 'Gebruikersaccount aanmaken is mislukt. Probeer het later opnieuw.';
 const SUCCESS_PREFIX = 'De pelgrim is onafhankelijk gemaakt.';
-const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Opnieuw uitnodigen" om het nogmaals te proberen.`;
+const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Activatielink opnieuw versturen" om het nogmaals te proberen.`;
 
 const RPC_ERROR_MESSAGES: Record<string, string> = {
   NOT_DEPENDENT: NOT_DEPENDENT_MESSAGE,
@@ -187,12 +187,25 @@ async function findPrecheckFailure(
 
 // --- Account + relink ---
 
-async function provisionAccount(
-  pilgrim: PilgrimRecord,
-  email: string,
-): Promise<ProvisionedAccount> {
-  const existingAuthId = await findAuthUserByEmail(email);
-  const authUserId = existingAuthId ?? (await createAuthUser(email));
+interface ProvisionRequest {
+  pilgrim: PilgrimRecord;
+  email: string;
+  actorAuthUserId: string;
+}
+
+// Card #587: the login comes from the backend function (exact lookup, no
+// usable password on a new login, owner notice when it joins this org).
+async function provisionOwnAccount({
+  pilgrim,
+  email,
+  actorAuthUserId,
+}: ProvisionRequest): Promise<ProvisionedAccount> {
+  const { authUserId, created } = await provisionAccount({
+    email,
+    organizationId: pilgrim.organization_id,
+    role: 'pilgrim',
+    actorAuthUserId,
+  });
   await ensurePublicUser({
     authUserId,
     email,
@@ -200,7 +213,7 @@ async function provisionAccount(
     firstName: pilgrim.first_name ?? '',
     lastName: pilgrim.last_name ?? '',
   });
-  return { authUserId, createdAuthUser: existingAuthId === null };
+  return { authUserId, createdAuthUser: created };
 }
 
 // Runs as the organizer: the RPC authorizes via auth.uid() in its body.
@@ -227,7 +240,7 @@ function mapRpcErrorMessage(rpcErrorMessage: string): string {
 }
 
 // The users row cascades from auth.users, so deleting the auth user undoes
-// everything provisionAccount created.
+// everything provisionOwnAccount created. Only a login made by this request.
 async function handleRelinkFailure(
   rpcErrorMessage: string,
   account: ProvisionedAccount,
@@ -251,18 +264,32 @@ interface ActivationContext {
   firstName: string;
 }
 
-async function sendInvitation(context: ActivationContext): Promise<void> {
+async function sendInvitation(
+  context: ActivationContext,
+  userId: string,
+): Promise<ActivationMailOutcome> {
   const [{ branding }, tripName] = await Promise.all([
     getOrganizationBranding(context.organizationId),
     fetchUpcomingTripName(context.pilgrimId),
   ]);
-  await sendActivationEmail({
+  return sendActivationEmail({
+    userId,
     email: context.email,
     firstName: context.firstName,
     tripName: tripName ?? '',
     organizationId: context.organizationId,
     branding,
   });
+}
+
+function describeInvitationOutcome(outcome: ActivationMailOutcome, email: string): string {
+  if (outcome === 'already_activated') {
+    return `${SUCCESS_PREFIX} Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.`;
+  }
+  if (outcome === 'no_link') {
+    return ACTIVATION_FAILED_MESSAGE;
+  }
+  return `${SUCCESS_PREFIX} De activatiemail is verstuurd naar ${email}.`;
 }
 
 async function describePendingInvitation(pilgrimId: string): Promise<string> {
@@ -283,8 +310,8 @@ async function activateAndInvite(context: ActivationContext): Promise<string> {
   if (!(await checkUserIsActive(userRecord.id))) {
     return describePendingInvitation(pilgrimId);
   }
-  await sendInvitation(context);
-  return `${SUCCESS_PREFIX} De activatiemail is verstuurd naar ${context.email}.`;
+  const outcome = await sendInvitation(context, userRecord.id);
+  return describeInvitationOutcome(outcome, context.email);
 }
 
 // The pilgrim is already relinked at this point, so a failed activation or
@@ -311,19 +338,24 @@ async function runMakeIndependent(request: MakeIndependentInput): Promise<MakeIn
   if (!pilgrim) {
     return failure(PILGRIM_NOT_FOUND_MESSAGE);
   }
-  await assertOrgMembership(pilgrim.organization_id);
+  const actor = await assertOrgMembership(pilgrim.organization_id);
   const precheckFailure = await findPrecheckFailure(request, pilgrim.organization_id);
   if (precheckFailure) {
     return failure(precheckFailure);
   }
-  return linkOwnAccount(request, pilgrim);
+  return linkOwnAccount(request, {
+    pilgrim,
+    email: request.email,
+    actorAuthUserId: actor.authUserId,
+  });
 }
 
 async function linkOwnAccount(
   request: MakeIndependentInput,
-  pilgrim: PilgrimRecord,
+  provisionRequest: ProvisionRequest,
 ): Promise<MakeIndependentResult> {
-  const account = await provisionAccount(pilgrim, request.email);
+  const { pilgrim } = provisionRequest;
+  const account = await provisionOwnAccount(provisionRequest);
   const rpcErrorMessage = await relinkPilgrim(request, account.authUserId);
   if (rpcErrorMessage !== null) {
     return handleRelinkFailure(rpcErrorMessage, account);

@@ -1,5 +1,6 @@
 import { DEFAULT_BRANDING } from '@/lib/constants/branding';
 import { sendBrandedActivationEmail } from '@/lib/email';
+import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface ActivationResult {
@@ -9,9 +10,10 @@ interface ActivationResult {
 
 export async function sendOrganizerActivation(
   email: string,
-  firstName?: string,
+  firstName: string | undefined,
+  organizationId: string,
 ): Promise<ActivationResult> {
-  const activationLink = await generateActivationLink(email);
+  const activationLink = await generateActivationLink(email, organizationId);
   if (!activationLink) {
     return { success: false, error: 'Failed to generate activation link' };
   }
@@ -19,30 +21,59 @@ export async function sendOrganizerActivation(
   return sendActivationEmail(email, firstName, activationLink);
 }
 
-function buildRedirectUrl(): string {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') ||
-    'https://rihlaah.com';
-
-  return `${siteUrl}/reset-password`;
+/** Same mail for a users row the caller just created or linked (card #587). */
+export async function sendOrganizerActivationToUser(input: {
+  userId: string;
+  email: string;
+  firstName: string | undefined;
+}): Promise<ActivationResult> {
+  const activationLink = await issueLinkForUser(input.userId);
+  if (!activationLink) {
+    return { success: false, error: 'Failed to generate activation link' };
+  }
+  return sendActivationEmail(input.email, input.firstName, activationLink);
 }
 
-async function generateActivationLink(email: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin();
-  const redirectUrl = buildRedirectUrl();
+// Card #587 (F5): `_` and `%` in an address are wildcards for ilike, so the
+// address is escaped; ilike then only ignores case, as before.
+function exactEmailPattern(email: string): string {
+  return email.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
+}
 
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo: redirectUrl },
-  });
-
-  if (error || !data?.properties?.action_link) {
+async function findOrganizationUserId(
+  email: string,
+  organizationId: string,
+): Promise<string | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .ilike('email', exactEmailPattern(email))
+    .limit(1);
+  if (error) {
     return null;
   }
+  return (data?.[0]?.id as string | undefined) ?? null;
+}
 
-  return data.properties.action_link;
+// Card #618: an /activeren token link (14 days, single use) instead of a
+// Supabase recovery link. An organizer who can sign in already gets none.
+async function generateActivationLink(
+  email: string,
+  organizationId: string,
+): Promise<string | null> {
+  const userId = await findOrganizationUserId(email, organizationId);
+  return userId ? issueLinkForUser(userId) : null;
+}
+
+async function issueLinkForUser(userId: string): Promise<string | null> {
+  try {
+    const result = await issueActivationLink(userId);
+    return result.kind === 'issued' ? result.link : null;
+  } catch (error) {
+    console.error('[organizer-activation] activation link failed:', error);
+    return null;
+  }
 }
 
 async function sendActivationEmail(
@@ -109,7 +140,7 @@ export async function isOrganizerOfOrganization(
     .from('users')
     .select('id')
     .eq('organization_id', organizationId)
-    .ilike('email', email)
+    .ilike('email', exactEmailPattern(email))
     .limit(1);
   return !error && (data?.length ?? 0) > 0;
 }

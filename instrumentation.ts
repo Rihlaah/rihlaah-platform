@@ -1,5 +1,11 @@
 import * as Sentry from '@sentry/nextjs';
 
+import { releaseName, resolveDeployEnvironment } from '@/lib/observability/deploy-environment';
+import {
+  scrubSentryBreadcrumb,
+  scrubSentryEvent,
+} from '@/lib/observability/scrub-activation-token';
+
 /**
  * Server/edge Sentry bootstrap (card #156). A silent no-op when SENTRY_DSN
  * is unset — local dev and CI stay completely unaffected. No source-map
@@ -14,7 +20,18 @@ export async function register(): Promise<void> {
   }
 
   if (process.env.NEXT_RUNTIME === 'nodejs' || process.env.NEXT_RUNTIME === 'edge') {
-    Sentry.init({ dsn, tracesSampleRate: TRACES_SAMPLE_RATE });
+    Sentry.init({
+      dsn,
+      // Card #667: the same environment and release names as the browser.
+      environment: resolveDeployEnvironment({
+        vercelEnv: process.env.VERCEL_ENV,
+        gitBranch: process.env.VERCEL_GIT_COMMIT_REF,
+      }),
+      release: releaseName(process.env.NEXT_PUBLIC_APP_VERSION, process.env.NEXT_PUBLIC_APP_BUILD),
+      tracesSampleRate: TRACES_SAMPLE_RATE,
+      beforeSend: scrubSentryEvent,
+      beforeBreadcrumb: scrubSentryBreadcrumb,
+    });
   }
 }
 

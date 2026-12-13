@@ -69,7 +69,9 @@ describe('normalizeTripPersonsConfig', () => {
 
 describe('tripPersonsAreValid', () => {
   it('is true for a valid, normalized list', () => {
-    const persons = normalizeTripPersonsConfig([{ name: 'Volwassenen' }]);
+    const persons = normalizeTripPersonsConfig([
+      { name: 'Volwassenen', category: 'adult', min_age: 12 },
+    ]);
     expect(tripPersonsAreValid(persons)).toBe(true);
   });
 
@@ -103,5 +105,27 @@ describe('expandRoomTypesForSave', () => {
     const [expanded] = expandRoomTypesForSave([staleRow]);
 
     expect('places' in expanded).toBe(false);
+  });
+});
+
+// Card #622: trip-level person types keep category + ages and are gated on a category.
+describe('trip person type categories (Card #622)', () => {
+  it('normalizeTripPersonsConfig keeps category and age bounds', async () => {
+    const { normalizeTripPersonsConfig } =
+      await import('@/app/dashboard/organisator/reizen/[id]/page');
+    const [normalized] = normalizeTripPersonsConfig([
+      { id: 'p1', name: 'Kinderen', category: 'child', min_age: 2, max_age: 17 },
+    ]);
+
+    expect(normalized).toMatchObject({ category: 'child', min_age: 2, max_age: 17 });
+  });
+
+  it('tripPersonsAreValid blocks a person type without category', async () => {
+    const { tripPersonsAreValid } = await import('@/app/dashboard/organisator/reizen/[id]/page');
+
+    expect(tripPersonsAreValid([{ name: 'Kind', min_age: 2, max_age: 11 }])).toBe(false);
+    expect(
+      tripPersonsAreValid([{ name: 'Kind', category: 'child', min_age: 2, max_age: 11 }]),
+    ).toBe(true);
   });
 });

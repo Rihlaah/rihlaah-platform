@@ -129,24 +129,6 @@ export function useUpdateOrganization() {
   });
 }
 
-interface CreateOrganizerVars {
-  organizationId: string;
-  formData: OrganizerFormData;
-  authUserId: string;
-  createdBy?: string | null;
-}
-
-/** Attach the organizer role to (or create) a user for an organization. */
-export function useCreateOrganizerWithUser() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ organizationId, formData, authUserId, createdBy }: CreateOrganizerVars) =>
-      organizerService.createWithUser(organizationId, formData, authUserId, createdBy),
-    onSuccess: (_data, { organizationId }) =>
-      invalidateOrganizerScopes(queryClient, organizationId),
-  });
-}
-
 interface UpdateOrganizerVars {
   organizerId: string;
   organizationId: string;

@@ -6,7 +6,17 @@ import {
   resolveBookingPersonTypes,
 } from '@/lib/services/booking/booking-line-builder';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import {
+  calculateOfficeDeposit,
+  type OfficeDeposit,
+  resolveDepositPercentage,
+} from '@/lib/utils/office-payment-deposit';
 
+import {
+  type AttachmentResolution,
+  reportAttachmentFailure,
+  resolveBookingConfirmationAttachment,
+} from './booking-confirmation-attachment';
 import {
   InternalEmailError,
   InternalNotFoundError,
@@ -238,6 +248,43 @@ function calculatePaymentAmounts(params: {
 }
 
 // -----------------------------------------------------------
+// Office payment deposit
+// -----------------------------------------------------------
+
+// Read at send time on purpose: a resent email shows the percentage that is
+// valid now, not the one at booking time.
+async function resolveOfficeDeposit(params: {
+  organizationId: string;
+  tripId: string | undefined;
+  totalAmount: number;
+  isCashPayment: boolean;
+}): Promise<OfficeDeposit | null> {
+  if (!params.isCashPayment) {
+    return null;
+  }
+  const supabase = getSupabaseAdmin();
+  const [tripSettings, organizationSettings] = await Promise.all([
+    params.tripId
+      ? supabase
+          .from('trip_booking_settings')
+          .select('deposit_percentage')
+          .eq('trip_id', params.tripId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from('organization_booking_settings')
+      .select('deposit_percentage_default')
+      .eq('organization_id', params.organizationId)
+      .maybeSingle(),
+  ]);
+  const percentage = resolveDepositPercentage({
+    trip: tripSettings.data?.deposit_percentage,
+    organizationDefault: organizationSettings.data?.deposit_percentage_default,
+  });
+  return calculateOfficeDeposit({ totalAmount: params.totalAmount, percentage });
+}
+
+// -----------------------------------------------------------
 // Branding
 // -----------------------------------------------------------
 
@@ -412,9 +459,36 @@ async function prepareConfirmationData(input: BookingConfirmationInput) {
   return { booking, trip, pilgrims, mainBooker, branding, personTypes };
 }
 
+// -----------------------------------------------------------
+// Attachment (card #630)
+// -----------------------------------------------------------
+
+type ConfirmationEmailParams = Parameters<typeof sendBrandedBookingConfirmation>[0];
+
+async function sendWithAttachment(
+  input: BookingConfirmationInput,
+  attachmentPending: Promise<AttachmentResolution>,
+  email: ConfirmationEmailParams,
+) {
+  const attachment = await attachmentPending;
+  const emailResult = await sendBrandedBookingConfirmation({
+    ...email,
+    attachments: attachment.status === 'attached' ? [attachment.attachment] : undefined,
+  });
+  // After the send, so a slow alert never delays the email.
+  await reportAttachmentFailure({
+    resolution: attachment,
+    bookingId: input.bookingId,
+    organizationId: input.organizationId,
+  });
+  return emailResult;
+}
+
 export async function sendBookingConfirmation(
   input: BookingConfirmationInput,
 ): Promise<BookingConfirmationResult> {
+  // Started first so the download overlaps the booking queries.
+  const attachmentPending = resolveBookingConfirmationAttachment(input.organizationId);
   const { booking, trip, pilgrims, mainBooker, branding, personTypes } =
     await prepareConfirmationData(input);
 
@@ -433,7 +507,14 @@ export async function sendBookingConfirmation(
     ...paymentInfo,
   });
 
-  const emailResult = await sendBrandedBookingConfirmation({
+  const officeDeposit = await resolveOfficeDeposit({
+    organizationId: input.organizationId,
+    tripId: trip?.id,
+    totalAmount: paymentInfo.totalAmount,
+    isCashPayment: paymentInfo.isCashPayment,
+  });
+
+  const emailResult = await sendWithAttachment(input, attachmentPending, {
     to: mainBooker.email!,
     customerName: buildCustomerName(mainBooker),
     bookingNumber: booking.booking_number,
@@ -447,6 +528,7 @@ export async function sendBookingConfirmation(
     depositAmount: paymentAmounts.finalDepositAmount,
     outstandingAmount: paymentAmounts.outstandingAmount,
     isCashPayment: paymentInfo.isCashPayment,
+    officeDeposit,
     portalLink: buildPortalLink(input.token),
     branding,
     ccOrganization: true,

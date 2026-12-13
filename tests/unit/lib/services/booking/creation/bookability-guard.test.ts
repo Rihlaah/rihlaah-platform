@@ -4,9 +4,11 @@ import {
   assertCurrencyIsEuro,
   assertRoomsBookable,
   assertTripBookable,
+  buildBookabilityContext,
 } from '@/lib/services/booking/creation/bookability-guard';
 
 import type { RoomTypeCount } from '@/lib/services/booking/booking-types';
+import type { BookingSettings } from '@/lib/services/booking/creation/booking-settings';
 
 function codeOf(check: () => void): string | null {
   try {
@@ -79,5 +81,47 @@ describe('assertRoomsBookable (card #297, PLAT-325)', () => {
 
   it('refuses a room type switched off with ROOM_NOT_BOOKABLE', () => {
     expect(codeOf(() => assertRoomsBookable([room(true), room(false)]))).toBe('ROOM_NOT_BOOKABLE');
+  });
+});
+
+describe('buildBookabilityContext (load-gate PR 8)', () => {
+  const ORGANIZATION = { payment_processor: 'stripe', stripe_account_id: 'acct_1' };
+
+  function build(
+    organization: Record<string, unknown> | null,
+    trip: Record<string, unknown> | null,
+  ) {
+    return buildBookabilityContext({
+      settings: { organization, trip } as BookingSettings,
+      startDate: '2027-01-10',
+      organization: ORGANIZATION,
+    });
+  }
+
+  it('takes the trip flags and the verified start date', () => {
+    const context = build(null, { ...BOOKABLE, payment_providers: null });
+
+    expect(context.trip).toEqual({ ...BOOKABLE, start_date: '2027-01-10' });
+    expect(context.organization).toBe(ORGANIZATION);
+  });
+
+  it('has no trip bookability without a trip settings row', () => {
+    expect(build(null, null).trip).toBeNull();
+  });
+
+  it.each([
+    ['the trip override', { cash: true }, { cash: true }],
+    ['the organization default without a trip override', null, { ideal: true }],
+  ])('offers the payment providers of %s', (_label, tripProviders, expected) => {
+    const context = build(
+      { payment_providers_default: { ideal: true } },
+      { ...BOOKABLE, payment_providers: tripProviders },
+    );
+
+    expect(context.configuredProviders).toEqual(expected);
+  });
+
+  it('offers no providers without any configuration', () => {
+    expect(build(null, null).configuredProviders).toEqual({});
   });
 });

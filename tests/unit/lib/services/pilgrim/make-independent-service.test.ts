@@ -11,6 +11,7 @@ const ORGANIZATION_ID = 'org-1';
 const MAIN_BOOKER_PILGRIM_ID = 'main-pilgrim-1';
 const SHARED_AUTH_USER_ID = 'shared-auth-1';
 const NEW_AUTH_USER_ID = 'new-auth-1';
+const ACTOR_AUTH_USER_ID = 'actor-auth-1';
 const EXISTING_AUTH_USER_ID = 'existing-auth-1';
 const FORBIDDEN_STATUS = 403;
 const BRANDING = { organizationName: 'Demo Travel' };
@@ -110,9 +111,12 @@ vi.mock('@/lib/services/pilgrim/passport-update-link-service', () => ({
   fetchPilgrim: (pilgrimId: string) => fetchPilgrimMock(pilgrimId),
 }));
 
+const provisionAccountMock = vi.fn();
+vi.mock('@/lib/auth/provision-account', () => ({
+  provisionAccount: (...args: unknown[]) => provisionAccountMock(...args),
+}));
+
 const accountMocks = {
-  findAuthUserByEmail: vi.fn(),
-  createAuthUser: vi.fn(),
   ensurePublicUser: vi.fn(),
   findPilgrimUserRecord: vi.fn(),
   updatePilgrimStatus: vi.fn(),
@@ -120,8 +124,6 @@ const accountMocks = {
   sendActivationEmail: vi.fn(),
 };
 vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
-  findAuthUserByEmail: (...args: unknown[]) => accountMocks.findAuthUserByEmail(...args),
-  createAuthUser: (...args: unknown[]) => accountMocks.createAuthUser(...args),
   ensurePublicUser: (...args: unknown[]) => accountMocks.ensurePublicUser(...args),
   findPilgrimUserRecord: (...args: unknown[]) => accountMocks.findPilgrimUserRecord(...args),
   updatePilgrimStatus: (...args: unknown[]) => accountMocks.updatePilgrimStatus(...args),
@@ -173,14 +175,20 @@ beforeEach(() => {
     organization_id: ORGANIZATION_ID,
     passport_expiry_date: null,
   });
-  assertOrgMembershipMock.mockResolvedValue({ organizationId: ORGANIZATION_ID });
-  accountMocks.findAuthUserByEmail.mockResolvedValue(null);
-  accountMocks.createAuthUser.mockResolvedValue(NEW_AUTH_USER_ID);
+  assertOrgMembershipMock.mockResolvedValue({
+    organizationId: ORGANIZATION_ID,
+    authUserId: ACTOR_AUTH_USER_ID,
+  });
+  provisionAccountMock.mockResolvedValue({
+    authUserId: NEW_AUTH_USER_ID,
+    created: true,
+    neverSignedIn: true,
+  });
   accountMocks.ensurePublicUser.mockResolvedValue(undefined);
   accountMocks.findPilgrimUserRecord.mockResolvedValue({ id: 'user-1', status: 'inactive' });
   accountMocks.updatePilgrimStatus.mockResolvedValue(undefined);
   accountMocks.checkUserIsActive.mockResolvedValue(true);
-  accountMocks.sendActivationEmail.mockResolvedValue(undefined);
+  accountMocks.sendActivationEmail.mockResolvedValue('sent');
   rpcMock.mockResolvedValue({ data: { pilgrim_id: PILGRIM_ID }, error: null });
   deleteUserMock.mockResolvedValue({ data: {}, error: null });
   computeWindowStatusMock.mockResolvedValue({ isWindowOpen: false, availableFrom: '1 mei 2027' });
@@ -204,7 +212,12 @@ describe('makePilgrimIndependent', () => {
 
     expect(result.success).toBe(true);
     expect(result.message).toContain('nieuw@example.test');
-    expect(accountMocks.createAuthUser).toHaveBeenCalledWith('nieuw@example.test');
+    expect(provisionAccountMock).toHaveBeenCalledWith({
+      email: 'nieuw@example.test',
+      organizationId: ORGANIZATION_ID,
+      role: 'pilgrim',
+      actorAuthUserId: ACTOR_AUTH_USER_ID,
+    });
     expect(accountMocks.ensurePublicUser).toHaveBeenCalledWith({
       authUserId: NEW_AUTH_USER_ID,
       email: 'nieuw@example.test',
@@ -220,12 +233,23 @@ describe('makePilgrimIndependent', () => {
       p_country_code: 'BE',
     });
     expect(accountMocks.sendActivationEmail).toHaveBeenCalledWith({
+      userId: 'user-1',
       email: 'nieuw@example.test',
       firstName: 'Yusuf',
       tripName: 'Umrah Mei',
       organizationId: ORGANIZATION_ID,
       branding: BRANDING,
     });
+  });
+
+  it('says so when the account was already activated', async () => {
+    accountMocks.sendActivationEmail.mockResolvedValue('already_activated');
+    const { makePilgrimIndependent } = await importService();
+
+    const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
+
+    expect(result.success).toBe(true);
+    expect(result.message).toContain('al geactiveerd');
   });
 
   it('still reports success when the activation mail fails after the relink', async () => {
@@ -237,7 +261,7 @@ describe('makePilgrimIndependent', () => {
     expect(rpcMock).toHaveBeenCalledTimes(1);
     expect(result.success).toBe(true);
     expect(result.message).toContain('onafhankelijk gemaakt');
-    expect(result.message).toContain('Opnieuw uitnodigen');
+    expect(result.message).toContain('Activatielink opnieuw versturen');
     expect(deleteUserMock).not.toHaveBeenCalled();
     expect(sendAlertMock).toHaveBeenCalledWith(
       expect.objectContaining({ eventKey: 'actions.make-pilgrim-independent.activation-failed' }),
@@ -245,13 +269,16 @@ describe('makePilgrimIndependent', () => {
   });
 
   it('reuses an existing auth user instead of creating one', async () => {
-    accountMocks.findAuthUserByEmail.mockResolvedValue(EXISTING_AUTH_USER_ID);
+    provisionAccountMock.mockResolvedValue({
+      authUserId: EXISTING_AUTH_USER_ID,
+      created: false,
+      neverSignedIn: false,
+    });
     const { makePilgrimIndependent } = await importService();
 
     const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
 
     expect(result.success).toBe(true);
-    expect(accountMocks.createAuthUser).not.toHaveBeenCalled();
     expect(rpcMock).toHaveBeenCalledWith(
       'rpc_make_pilgrim_independent',
       expect.objectContaining({ p_auth_user_id: EXISTING_AUTH_USER_ID }),
@@ -268,8 +295,7 @@ describe('makePilgrimIndependent', () => {
       success: false,
       message: 'Deze pelgrim is geen afhankelijke pelgrim.',
     });
-    expect(accountMocks.findAuthUserByEmail).not.toHaveBeenCalled();
-    expect(accountMocks.createAuthUser).not.toHaveBeenCalled();
+    expect(provisionAccountMock).not.toHaveBeenCalled();
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
@@ -283,8 +309,7 @@ describe('makePilgrimIndependent', () => {
       success: false,
       message: 'Dit e-mailadres is al in gebruik binnen de organisatie.',
     });
-    expect(accountMocks.findAuthUserByEmail).not.toHaveBeenCalled();
-    expect(accountMocks.createAuthUser).not.toHaveBeenCalled();
+    expect(provisionAccountMock).not.toHaveBeenCalled();
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
@@ -303,7 +328,11 @@ describe('makePilgrimIndependent', () => {
   });
 
   it('keeps a reused auth user when the RPC fails', async () => {
-    accountMocks.findAuthUserByEmail.mockResolvedValue(EXISTING_AUTH_USER_ID);
+    provisionAccountMock.mockResolvedValue({
+      authUserId: EXISTING_AUTH_USER_ID,
+      created: false,
+      neverSignedIn: false,
+    });
     rpcMock.mockResolvedValue({ data: null, error: { message: 'EMAIL_IN_USE' } });
     const { makePilgrimIndependent } = await importService();
 
@@ -331,8 +360,7 @@ describe('makePilgrimIndependent', () => {
     await expect(makePilgrimIndependent(PILGRIM_ID, VALID_INPUT)).rejects.toBeInstanceOf(
       OrgAccessError,
     );
-    expect(accountMocks.findAuthUserByEmail).not.toHaveBeenCalled();
-    expect(accountMocks.createAuthUser).not.toHaveBeenCalled();
+    expect(provisionAccountMock).not.toHaveBeenCalled();
     expect(rpcMock).not.toHaveBeenCalled();
     expect(sendAlertMock).not.toHaveBeenCalled();
   });

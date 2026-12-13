@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mirrors the trips_trip_code_key unique-constraint message that
+// Mirrors the (still reiscode-named) trips_reiscode_key unique-constraint message that
 // insertTripWithRetry() pattern-matches on in src/lib/services/trip/trip-create-service.ts.
 const DUPLICATE_TRIP_CODE_ERROR =
-  'duplicate key value violates unique constraint "trips_trip_code_key"';
+  'duplicate key value violates unique constraint "trips_reiscode_key"';
+const UNIQUE_VIOLATION_CODE = '23505';
 
 interface AdminCall {
   table: string;
@@ -192,6 +193,39 @@ describe('TC-TRIP-001: default trip_settings application', () => {
   });
 });
 
+const ORGANIZATION_REMINDER_DAYS = 14;
+const DEFAULT_REMINDER_DAYS = 21;
+
+describe('card #608: payment reminder days copied from the organization default', () => {
+  async function createWithSettings(settings: Record<string, unknown>) {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: settings, error: null });
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    const { createTrip } = await importService();
+    await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+    return calls.find((c) => c.table === 'trips' && c.op === 'insert')?.payload;
+  }
+
+  it('copies the organization value onto the new trip', async () => {
+    const payload = await createWithSettings({
+      max_group_size: DEFAULT_MAX_GROUP_SIZE,
+      payment_reminder_days_before_departure: ORGANIZATION_REMINDER_DAYS,
+    });
+    expect(payload?.payment_reminder_days_before_departure).toBe(ORGANIZATION_REMINDER_DAYS);
+  });
+
+  it('uses 21 when the organization value is null', async () => {
+    const payload = await createWithSettings({
+      max_group_size: DEFAULT_MAX_GROUP_SIZE,
+      payment_reminder_days_before_departure: null,
+    });
+    expect(payload?.payment_reminder_days_before_departure).toBe(DEFAULT_REMINDER_DAYS);
+  });
+});
+
 describe('TC-TRIP-006: trip_code uniqueness retry', () => {
   it('regenerates the trip_code and succeeds on the 3rd attempt', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
@@ -209,7 +243,10 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
     responses[TRIPS_INSERT] = (call) => {
       attempt += 1;
       if (attempt < MAX_REISCODE_ATTEMPTS) {
-        return { data: null, error: { message: DUPLICATE_TRIP_CODE_ERROR } };
+        return {
+          data: null,
+          error: { code: UNIQUE_VIOLATION_CODE, message: DUPLICATE_TRIP_CODE_ERROR },
+        };
       }
       return { data: { id: 'trip-1', ...call.payload }, error: null };
     };
@@ -228,6 +265,29 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
     expect(result.trip?.trip_code).not.toBe(formData.trip_code);
   });
 
+  it('does not retry on a different database error', async () => {
+    responses[TRIP_SETTINGS_SELECT] = () => ({
+      data: { max_group_size: DEFAULT_MAX_GROUP_SIZE },
+      error: null,
+    });
+    responses[TRIPS_INSERT] = () => ({
+      data: null,
+      error: { code: '23503', message: 'violates foreign key constraint "trips_org_fkey"' },
+    });
+
+    const { createTrip } = await importService();
+    await expect(
+      createTrip({
+        authHeader: 'Bearer test-token',
+        organizationId: ORG_ID,
+        formData: baseFormData(),
+      }),
+    ).rejects.toThrow('Database error:');
+
+    const tripInsertCalls = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
+    expect(tripInsertCalls).toHaveLength(1);
+  });
+
   it('throws after 3 consecutive duplicate-key failures', async () => {
     responses[TRIP_SETTINGS_SELECT] = () => ({
       data: {
@@ -241,7 +301,7 @@ describe('TC-TRIP-006: trip_code uniqueness retry', () => {
     });
     responses[TRIPS_INSERT] = () => ({
       data: null,
-      error: { message: DUPLICATE_TRIP_CODE_ERROR },
+      error: { code: UNIQUE_VIOLATION_CODE, message: DUPLICATE_TRIP_CODE_ERROR },
     });
 
     const { createTrip } = await importService();
@@ -465,5 +525,137 @@ describe('TC-TRIP-562: past end date', () => {
       'De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.',
     );
     expect(calls.some((call) => call.table === 'trips' && call.op === 'insert')).toBe(false);
+  });
+});
+
+// Card #604: the guide is optional when creating a trip.
+describe('TC-TRIP-604: trip without a guide', () => {
+  const GUIDE_ID = '11111111-1111-4111-8111-111111111111';
+  const GUIDES_SELECT = 'guides:select:single:false';
+
+  async function createWith(leadGuideId: string | null | undefined) {
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: { ...baseFormData(), lead_guide_id: leadGuideId },
+    });
+    const insert = calls.find((c) => c.table === 'trips' && c.op === 'insert');
+    return { result, insert };
+  }
+
+  it('inserts a null lead guide when none is chosen', async () => {
+    const { result, insert } = await createWith(null);
+
+    expect(result.trip?.id).toBe('trip-1');
+    expect(insert?.payload?.lead_guide_id).toBeNull();
+  });
+
+  it('inserts a null lead guide when the field is left out', async () => {
+    const { insert } = await createWith(undefined);
+
+    expect(insert?.payload?.lead_guide_id).toBeNull();
+  });
+
+  it('still stores a chosen lead guide of the organisation', async () => {
+    responses[GUIDES_SELECT] = () => ({ data: { id: GUIDE_ID }, error: null });
+
+    const { insert } = await createWith(GUIDE_ID);
+
+    const guideLookup = calls.find((c) => c.table === 'guides');
+    expect(guideLookup?.filters).toEqual({ id: GUIDE_ID, organization_id: ORG_ID });
+    expect(insert?.payload?.lead_guide_id).toBe(GUIDE_ID);
+  });
+
+  it('refuses a guide that is not in the organisation', async () => {
+    responses[GUIDES_SELECT] = () => ({ data: null, error: null });
+
+    const { result, insert } = await createWith(GUIDE_ID);
+
+    expect(result.validationError).toBe(
+      'De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.',
+    );
+    expect(insert).toBeUndefined();
+  });
+
+  it('does not look up a guide when none is chosen', async () => {
+    await createWith(null);
+
+    expect(calls.some((c) => c.table === 'guides')).toBe(false);
+  });
+});
+
+const HTTP_CONFLICT = 409;
+
+describe('card #662: trip name (slug) conflicts', () => {
+  const SETTINGS = {
+    max_group_size: DEFAULT_MAX_GROUP_SIZE,
+    notify_on_schedule_change: true,
+    show_schedule_days_before_departure: 7,
+    send_survey_days_after_trip: 1,
+    auto_deactivate_pilgrims_days_after_trip: 14,
+  };
+  const DUPLICATE_NAME_MESSAGE = 'Er bestaat al een reis met deze naam. Kies een andere naam.';
+
+  async function createWithInsertError(error: Record<string, unknown>) {
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: SETTINGS, error: null });
+    responses[TRIPS_INSERT] = () => ({ data: null, error });
+    const { createTrip } = await importService();
+    return createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+  }
+
+  it.each(['trips_slug_key', 'trips_organization_id_slug_key'])(
+    'returns a 409 validation error for a unique violation on %s',
+    async (constraint) => {
+      const result = await createWithInsertError({
+        code: '23505',
+        message: `duplicate key value violates unique constraint "${constraint}"`,
+      });
+
+      expect(result.validationError).toBe(DUPLICATE_NAME_MESSAGE);
+      expect(result.validationStatus).toBe(HTTP_CONFLICT);
+      expect(result.trip).toBeUndefined();
+      expect(calls.filter((c) => c.table === 'trips' && c.op === 'insert')).toHaveLength(1);
+    },
+  );
+
+  it('still throws for an unknown database error', async () => {
+    await expect(
+      createWithInsertError({ code: '42P01', message: 'relation "trips" does not exist' }),
+    ).rejects.toThrow('Database error: relation "trips" does not exist');
+  });
+
+  it('does not treat a unique violation on another constraint as a name conflict', async () => {
+    await expect(
+      createWithInsertError({
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "trips_pkey"',
+      }),
+    ).rejects.toThrow('Database error');
+  });
+
+  it('keeps retrying with a new trip code on a trip_code conflict', async () => {
+    let attempt = 0;
+    responses[TRIP_SETTINGS_SELECT] = () => ({ data: SETTINGS, error: null });
+    responses[TRIPS_INSERT] = (call) => {
+      attempt++;
+      return attempt === 1
+        ? { data: null, error: { code: '23505', message: DUPLICATE_TRIP_CODE_ERROR } }
+        : { data: { id: 'trip-1', ...call.payload }, error: null };
+    };
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: baseFormData(),
+    });
+
+    expect(result.trip?.id).toBe('trip-1');
+    expect(calls.filter((c) => c.table === 'trips' && c.op === 'insert')).toHaveLength(2);
   });
 });

@@ -85,7 +85,8 @@ export interface SetTripPilgrimVisaStatusInput {
 
 export interface SavePilgrimVisaInput {
   pilgrimId: string;
-  expiryDate: string;
+  /** Omitted on create: the backend defaults to today + 1 year. Required when updating. */
+  expiryDate?: string | null;
   visaNumber?: string | null;
   documentId?: string | null;
   visaId?: string | null;

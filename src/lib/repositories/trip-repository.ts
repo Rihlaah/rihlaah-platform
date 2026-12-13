@@ -1,10 +1,22 @@
 import { isArchivedTripUpdateAllowed } from '@/lib/helpers/archived-trip-edits';
 import {
+  formatTripGuideNames,
+  GROUP_GUIDES_EMBED,
+  type GroupGuideLink,
+  LEAD_GUIDE_EMBED,
+  toGroupsWithGuides,
+} from '@/lib/helpers/group-guides';
+import {
+  assertValidPaymentReminderDays,
+  DEFAULT_PAYMENT_REMINDER_DAYS,
+  toSettingsWriteError,
+} from '@/lib/helpers/payment-reminder-days';
+import {
   isTripArchived,
   isTripEndDateInPast,
   withEffectiveTripStatus,
 } from '@/lib/helpers/trip-archive';
-import { countNonArchivedTrips } from '@/lib/helpers/trip-utils';
+import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
 import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   TRIP_END_DATE_IN_PAST_MESSAGE,
@@ -18,6 +30,7 @@ import { tripSettingsService } from './trip-settings-repository';
 
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
 import type {
+  GroupGuide,
   Trip,
   TripAccommodation,
   TripFlight,
@@ -81,6 +94,7 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;
+  payment_reminder_days_before_departure: number;
 }> {
   const fallback = {
     max_group_size: 15,
@@ -89,6 +103,7 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
     show_schedule_days_before_departure: 7,
     send_survey_days_after_trip: 1,
     auto_deactivate_pilgrims_days_after_trip: 14,
+    payment_reminder_days_before_departure: DEFAULT_PAYMENT_REMINDER_DAYS,
   };
 
   try {
@@ -102,6 +117,8 @@ async function fetchTripDefaultSettings(organizationId: string): Promise<{
       auto_deactivate_pilgrims_days_after_trip:
         settings.auto_deactivate_pilgrims_days_after_trip ??
         fallback.auto_deactivate_pilgrims_days_after_trip,
+      payment_reminder_days_before_departure:
+        settings.payment_reminder_days_before_departure ?? DEFAULT_PAYMENT_REMINDER_DAYS,
     };
   } catch {
     return fallback;
@@ -135,9 +152,7 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
       return data as Trip;
     }
 
-    const isDuplicateTripCode = error.message?.includes(
-      'duplicate key value violates unique constraint "trips_trip_code_key"',
-    );
+    const isDuplicateTripCode = isDuplicateTripCodeError(error);
 
     if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
       attempts++;
@@ -220,6 +235,7 @@ type TripSettingsData = {
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
+  payment_reminder_days_before_departure?: number;
 };
 
 /**
@@ -290,7 +306,7 @@ export const tripService = {
   },
 
   // Perf: lightweight variant for list views that render only the trip's
-  // summary fields (name, dates, status, counts, lead-guide name, and the
+  // summary fields (name, dates, status, counts, group guide names, and the
   // accommodations needed to display the current-trip location). Counts
   // come from PostgREST relationship aggregates on groups / trip_pilgrims
   // — live and accurate, computed via index seeks on trip_id — rather than
@@ -310,11 +326,10 @@ export const tripService = {
         end_date,
         status,
         lead_guide_id,
-        guides_info,
-        groups(count),
+        ${LEAD_GUIDE_EMBED},
+        groups(id, ${GROUP_GUIDES_EMBED}),
         trip_pilgrims(count),
-        trip_accommodations(id, city, check_in_date, check_out_date),
-        begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
+        trip_accommodations(id, city, check_in_date, check_out_date)
       `,
       )
       .eq('organization_id', organizationId)
@@ -325,26 +340,22 @@ export const tripService = {
     }
 
     type SummaryRow = {
-      guides_info: string | null;
-      begeleider:
-        | { first_name: string; last_name: string }
-        | { first_name: string; last_name: string }[]
-        | null;
-      groups: { count: number }[] | null;
+      groups: { id: string; group_guides: GroupGuideLink[] | null }[] | null;
+      lead_guide: GroupGuide | null;
       trip_pilgrims: { count: number }[] | null;
       [key: string]: unknown;
     };
 
     return (data || []).map((row) => {
-      // The Supabase-generated type expresses the FK join as an array. For
-      // this FK the join is always single-row, so we read the first element.
       const trip = row as unknown as SummaryRow;
-      const guide = Array.isArray(trip.begeleider) ? trip.begeleider[0] : trip.begeleider;
+      const groups = toGroupsWithGuides(trip.groups);
       return {
         ...trip,
-        guides_info: trip.guides_info ?? (guide ? `${guide.first_name} ${guide.last_name}` : null),
+        // Card #610: every guide linked to a group of the trip, else the lead guide (card #604).
+        groups,
+        guides_info: formatTripGuideNames(groups, trip.lead_guide),
         pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
-        groups_count: trip.groups?.[0]?.count ?? 0,
+        groups_count: trip.groups?.length ?? 0,
       };
     }) as unknown as Trip[];
   },
@@ -732,6 +743,7 @@ export const tripService = {
   },
 
   async updateSettings(tripId: string, settingsData: TripSettingsData): Promise<Trip> {
+    assertValidPaymentReminderDays(settingsData);
     const isArchived = await this.isArchived(tripId);
     if (isArchived) {
       throw new TripArchivedError();
@@ -745,7 +757,7 @@ export const tripService = {
       .single();
 
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw toSettingsWriteError(error.message);
     }
 
     return data as Trip;

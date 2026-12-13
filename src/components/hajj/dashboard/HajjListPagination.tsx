@@ -1,0 +1,52 @@
+import Link from 'next/link';
+
+import { buildHajjListHref, type HajjListState } from '@/lib/utils/hajj-dashboard-paths';
+
+interface HajjListPaginationProps {
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Season and search the links keep. */
+  state: HajjListState;
+}
+
+const ENABLED = 'rounded-lg bg-yellow-400 px-4 py-2 font-medium text-on-brand hover:bg-yellow-500';
+const DISABLED = 'cursor-not-allowed rounded-lg bg-gray-200 px-4 py-2 font-medium text-gray-400';
+
+function PageLink({ href, label }: { href: string | null; label: string }) {
+  if (!href) {
+    return (
+      <span aria-disabled="true" className={DISABLED}>
+        {label}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} className={ENABLED}>
+      {label}
+    </Link>
+  );
+}
+
+export default function HajjListPagination({
+  total,
+  page,
+  pageSize,
+  state,
+}: HajjListPaginationProps) {
+  const pageCount = Math.ceil(total / pageSize);
+  if (pageCount <= 1) {
+    return null;
+  }
+  const previous = page > 1 ? buildHajjListHref({ ...state, page: page - 1 }) : null;
+  const next = page < pageCount ? buildHajjListHref({ ...state, page: page + 1 }) : null;
+  return (
+    <nav aria-label="Paginering" className="mt-6 flex items-center justify-center gap-4">
+      <PageLink href={previous} label="Vorige" />
+      <span className="font-medium text-gray-700">
+        Pagina {page} van {pageCount}
+      </span>
+      <PageLink href={next} label="Volgende" />
+    </nav>
+  );
+}

@@ -102,14 +102,20 @@ function determineActivityType(name: string, description: string): string {
 }
 
 const GENERATED_ACTIVITY_RESPONSE_TYPE = 'confirm_presence';
+const GENERATED_ACTIVITY_TARGET_GROUP = 'all';
 
+// Every generated activity (flight, transport, check-in, check-out) is built here.
 function buildActivityWithType(
-  activityData: Omit<ActivityData, 'activity_type' | 'is_manual' | 'response_type'>,
+  activityData: Omit<
+    ActivityData,
+    'activity_type' | 'is_manual' | 'response_type' | 'target_group'
+  >,
 ): ActivityData {
   return {
     ...activityData,
     activity_type: determineActivityType(activityData.name, activityData.description),
     response_type: GENERATED_ACTIVITY_RESPONSE_TYPE,
+    target_group: GENERATED_ACTIVITY_TARGET_GROUP,
     is_manual: false,
   };
 }

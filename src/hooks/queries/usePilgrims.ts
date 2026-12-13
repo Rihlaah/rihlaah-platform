@@ -4,9 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import {
   makePilgrimIndependent,
-  reinvitePilgrim,
   resendPassportUpdateLink,
-  resetPilgrimPassword,
   updatePilgrimDocumentStatus,
   updatePilgrimUserStatus,
 } from '@/lib/actions/pilgrims';
@@ -468,15 +466,6 @@ export function useUpdatePilgrimDocumentStatus() {
   });
 }
 
-/** Re-send a pilgrim invitation (changes pilgrim status via RPC). */
-export function useReinvitePilgrim() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (pilgrimId: string) => reinvitePilgrim(pilgrimId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
-  });
-}
-
 /**
  * Give a dependent pilgrim its own account, email and mobile. The page's
  * dependent-info, user and reinvite-window queries all live under
@@ -505,12 +494,5 @@ export function useMakePilgrimIndependent() {
 export function useResendPassportUpdateLink() {
   return useMutation({
     mutationFn: (pilgrimId: string) => resendPassportUpdateLink(pilgrimId),
-  });
-}
-
-/** Send a password-reset email (no queried data written → no invalidation). */
-export function useResetPilgrimPassword() {
-  return useMutation({
-    mutationFn: (pilgrimId: string) => resetPilgrimPassword(pilgrimId),
   });
 }

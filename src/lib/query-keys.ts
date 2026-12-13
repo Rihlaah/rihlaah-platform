@@ -46,6 +46,7 @@ export const queryKeys = {
     schedule: (tripId: string) => ['trips', 'detail', tripId, 'schedule'] as const,
     occupancy: (tripId: string) => ['trips', 'detail', tripId, 'occupancy'] as const,
     medicalNeeds: (tripId: string) => ['trips', 'detail', tripId, 'medical-needs'] as const,
+    extras: (tripId: string) => ['trips', 'detail', tripId, 'extras'] as const,
   },
 
   groups: {
@@ -90,6 +91,7 @@ export const queryKeys = {
     notes: (bookingId: string) => ['bookings', 'detail', bookingId, 'notes'] as const,
     invoices: (bookingId: string) => ['bookings', 'detail', bookingId, 'invoices'] as const,
     payments: (bookingId: string) => ['bookings', 'detail', bookingId, 'payments'] as const,
+    extras: (bookingId: string) => ['bookings', 'detail', bookingId, 'extras'] as const,
   },
 
   organizations: {
@@ -176,6 +178,24 @@ export const queryKeys = {
   pilgrimVisas: {
     root: ['pilgrimVisas'] as const,
     byPilgrim: (pilgrimId: string) => ['pilgrimVisas', pilgrimId] as const,
+  },
+
+  hajjDashboard: {
+    root: ['hajjDashboard'] as const,
+    list: (organizationId: string, filters?: Filters) =>
+      ['hajjDashboard', organizationId, 'list', filters ?? {}] as const,
+    detail: (organizationId: string, registrationId: string) =>
+      ['hajjDashboard', organizationId, 'detail', registrationId] as const,
+
+    // Card #687, the analytics of one season and period.
+    analytics: (organizationId: string, filters?: Filters) =>
+      ['hajjDashboard', organizationId, 'analytics', filters ?? {}] as const,
+
+    // Card #683, season management of the organisation.
+    seasonList: (organizationId: string) =>
+      ['hajjDashboard', organizationId, 'seasons', 'list'] as const,
+    seasonDetail: (organizationId: string, seasonId: string) =>
+      ['hajjDashboard', organizationId, 'seasons', 'detail', seasonId] as const,
   },
 
   weather: {

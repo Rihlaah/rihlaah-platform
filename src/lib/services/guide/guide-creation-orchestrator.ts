@@ -1,9 +1,9 @@
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-import { createAuthUser, findAuthUserByEmail } from './auth-user-finder';
 import { sendGuideEmail } from './guide-email-handler';
 import { upsertGuideRecord, upsertUserRecord } from './guide-profile-creator';
 
@@ -20,9 +20,17 @@ interface GuideFormData {
   [key: string]: unknown;
 }
 
+interface AuthorizedCaller {
+  actorId: string | null;
+  authUserId: string;
+}
+
+const ACCOUNT_FAILED_MESSAGE =
+  'Het account van de begeleider kon niet worden aangemaakt. Probeer het later opnieuw.';
+
 async function verifyCallerAuthorization(
   organizationId: string,
-): Promise<{ actorId: string | null } | CreateGuideResult> {
+): Promise<AuthorizedCaller | CreateGuideResult> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -49,23 +57,31 @@ async function verifyCallerAuthorization(
     };
   }
 
-  return { actorId: caller.actorId };
+  return { actorId: caller.actorId, authUserId: user.id };
 }
 
+// The guide flow mails the owner itself (activation or guide-added mail), so
+// the backend's "added to an organization" notice would be a second mail.
 async function resolveAuthUserId(
   email: string,
+  organizationId: string,
+  actorAuthUserId: string,
 ): Promise<{ authUserId: string; shouldSendActivation: boolean }> {
-  const searchResult = await findAuthUserByEmail(email);
+  const account = await provisionAccount({
+    email,
+    organizationId,
+    role: 'guide',
+    actorAuthUserId,
+    notifyExistingOwner: false,
+  });
+  return { authUserId: account.authUserId, shouldSendActivation: account.neverSignedIn };
+}
 
-  if (searchResult.isNewUser) {
-    const authUserId = await createAuthUser(email);
-    return { authUserId, shouldSendActivation: true };
+function describeUnexpectedError(error: unknown): string {
+  if (error instanceof ProvisionAccountError) {
+    return ACCOUNT_FAILED_MESSAGE;
   }
-
-  return {
-    authUserId: searchResult.authUserId!,
-    shouldSendActivation: searchResult.shouldSendActivation,
-  };
+  return error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
 }
 
 export async function createGuide(
@@ -78,7 +94,11 @@ export async function createGuide(
       return authResult;
     }
 
-    const { authUserId, shouldSendActivation } = await resolveAuthUserId(formData.email);
+    const { authUserId, shouldSendActivation } = await resolveAuthUserId(
+      formData.email,
+      organizationId,
+      authResult.authUserId,
+    );
 
     await upsertUserRecord({
       authUserId,
@@ -96,6 +116,7 @@ export async function createGuide(
 
     const message = await sendGuideEmail({
       organizationId,
+      authUserId,
       email: formData.email,
       firstName: formData.first_name,
       shouldSendActivation,
@@ -109,8 +130,6 @@ export async function createGuide(
       title: 'Unhandled error creating a guide',
       organizationId,
     });
-    const message =
-      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
-    return { success: false, message };
+    return { success: false, message: describeUnexpectedError(error) };
   }
 }

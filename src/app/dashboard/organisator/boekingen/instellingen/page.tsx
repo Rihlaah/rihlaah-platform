@@ -5,6 +5,13 @@ import Image from 'next/image';
 
 import DOMPurify from 'dompurify';
 
+import {
+  bookingSettingsErrorMessage,
+  extraCategoryLabel,
+  extrasHaveValidCategories,
+  personTypesHaveValidCategories,
+  withCompleteAgeBounds,
+} from '@/lib/booking-settings/booking-categories';
 import { resolveCurrentLogoUrl } from '@/lib/helpers/branding-logo';
 import {
   normalizePersonType,
@@ -13,12 +20,19 @@ import {
 } from '@/lib/types/person-type';
 import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
+import {
+  GUIDE_LIST_TOGGLE_LABEL,
+  GuideListExplanation,
+  GuideListReadValue,
+  GuideListToggle,
+} from '@/components/dashboard/GuideListToggle';
 import ScrollRegion from '@/components/dashboard/ScrollRegion';
 import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import RichTextEditor from '@/components/ui/RichTextEditor';
@@ -31,6 +45,7 @@ import {
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
+import type { ExtraCategory } from '@/lib/booking-settings/booking-categories';
 import type { PersonTypeConfig, PersonTypeConfigInput } from '@/lib/types/person-type';
 
 // ─── Domain interfaces ────────────────────────────────────────────────────────
@@ -46,6 +61,8 @@ interface DefaultRoomConfigItem {
 
 interface ExtraConfigItem {
   id?: string;
+  code?: string;
+  category?: ExtraCategory | null;
   name: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -53,6 +70,7 @@ interface ExtraConfigItem {
   price_per_person?: number;
   order?: number;
   image_url?: string | null;
+  show_in_guide_pilgrim_list?: boolean;
 }
 
 interface FaqItem {
@@ -139,7 +157,9 @@ export function buildPayload(
       continue;
     }
     if (ARRAY_KEYS_NEEDING_ID_STRIP.includes(key) && Array.isArray(value)) {
-      (payload as Record<string, unknown>)[key] = stripIdFromArrayField(value);
+      const stripped = stripIdFromArrayField(value);
+      (payload as Record<string, unknown>)[key] =
+        key === 'persons_config' && stripped ? stripped.map(withCompleteAgeBounds) : stripped;
     } else {
       (payload as Record<string, unknown>)[key] = value;
     }
@@ -179,9 +199,11 @@ export function normalizePersons(persons: PersonTypeConfigInput[]): PersonTypeCo
   });
 }
 
-function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
+export function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
   return extras.map((extra, index) => ({
+    ...extra,
     id: extra.id ?? generateId('extra'),
+    category: extra.category ?? null,
     name: extra.name ?? '',
     text_field_1: extra.text_field_1 ?? '',
     text_field_2: extra.text_field_2 ?? '',
@@ -189,6 +211,7 @@ function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
     price_per_person: extra.price_per_person ?? 0,
     order: extra.order !== undefined ? extra.order : index,
     image_url: extra.image_url ?? null,
+    show_in_guide_pilgrim_list: extra.show_in_guide_pilgrim_list === true,
   }));
 }
 
@@ -444,8 +467,16 @@ interface PersonsEditTableProps {
 }
 
 /** True when every row passes `validatePersonType` — gates the section save. */
+/** True when every extra has a valid category — gates the Extra's section save. */
+export function extrasAreValid(extras: ExtraConfigItem[]): boolean {
+  return extrasHaveValidCategories(extras);
+}
+
 export function personsAreValid(persons: PersonTypeConfigInput[]): boolean {
-  return persons.every((person) => validatePersonType(person).length === 0);
+  return (
+    persons.every((person) => validatePersonType(person).length === 0) &&
+    personTypesHaveValidCategories(persons)
+  );
 }
 
 function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
@@ -470,6 +501,9 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
               <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Minimumleeftijd</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Maximumleeftijd</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Bedrag (€)</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting in kamer</th>
@@ -492,7 +526,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
               ))
             ) : (
               <tr>
-                <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
+                <td colSpan={12} className="px-4 py-4 text-center text-gray-500">
                   Geen personen geconfigureerd
                 </td>
               </tr>
@@ -500,6 +534,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
           </tbody>
         </table>
       </ScrollRegion>
+      <GuideListExplanation />
       <button
         type="button"
         onClick={onAdd}
@@ -533,6 +568,8 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
             <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Leeftijd</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
@@ -550,7 +587,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
             ))
           ) : (
             <tr>
-              <td colSpan={6} className="px-4 py-4 text-center text-gray-500">
+              <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
                 Geen personen geconfigureerd
               </td>
             </tr>
@@ -799,6 +836,12 @@ function ExtraEditRow({
         />
       </td>
       <td className="px-4 py-2">
+        <ExtraCategorySelect
+          value={extra.category}
+          onChange={(category) => onUpdate(index, { category })}
+        />
+      </td>
+      <td className="px-4 py-2">
         <div className="space-y-2">
           {extra.image_url ? (
             <Image
@@ -858,6 +901,13 @@ function ExtraEditRow({
         />
       </td>
       <td className="px-4 py-2">
+        <GuideListToggle
+          extraName={extra.name}
+          checked={extra.show_in_guide_pilgrim_list === true}
+          onChange={(checked) => onUpdate(index, { show_in_guide_pilgrim_list: checked })}
+        />
+      </td>
+      <td className="px-4 py-2">
         <button
           type="button"
           onClick={() => onRemove(index)}
@@ -906,11 +956,15 @@ function ExtrasEditTable({
             <tr className="border-b border-gray-200">
               <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 1</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
+              <th className="px-4 py-2 text-left font-bold text-gray-800">
+                {GUIDE_LIST_TOGGLE_LABEL}
+              </th>
               <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
             </tr>
           </thead>
@@ -933,7 +987,7 @@ function ExtrasEditTable({
               })
             ) : (
               <tr>
-                <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
+                <td colSpan={10} className="px-4 py-4 text-center text-gray-500">
                   Geen extra&apos;s geconfigureerd
                 </td>
               </tr>
@@ -965,11 +1019,15 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
           <tr className="border-b border-gray-200">
             <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 1</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
             <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
+            <th className="px-4 py-2 text-left font-bold text-gray-800">
+              {GUIDE_LIST_TOGGLE_LABEL}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -978,6 +1036,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
               <tr key={extra.id ?? index} className="border-b border-gray-100">
                 <td className="px-4 py-2 text-gray-600">{extra.order ?? index + 1}</td>
                 <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
+                <td className="px-4 py-2 text-gray-600">{extraCategoryLabel(extra.category)}</td>
                 <td className="px-4 py-2">
                   {extra.image_url ? (
                     <Image
@@ -995,11 +1054,14 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
                 <td className="px-4 py-2 text-gray-600">{extra.text_field_2 || '-'}</td>
                 <td className="px-4 py-2 text-gray-600">{extra.text_field_3 || '-'}</td>
                 <td className="px-4 py-2 text-gray-600">&euro;{extra.price_per_person ?? '0'}</td>
+                <td className="px-4 py-2">
+                  <GuideListReadValue value={extra.show_in_guide_pilgrim_list} />
+                </td>
               </tr>
             ))
           ) : (
             <tr>
-              <td colSpan={7} className="px-4 py-4 text-center text-gray-500">
+              <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
                 Geen extra&apos;s geconfigureerd
               </td>
             </tr>
@@ -1859,9 +1921,10 @@ export default function BoekingenInstellingenPage() {
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
       setPageError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het opslaan van de instellingen',
+        (err instanceof Error ? bookingSettingsErrorMessage(err.message) : null) ??
+          (err instanceof Error
+            ? err.message
+            : 'Er is een fout opgetreden bij het opslaan van de instellingen'),
       );
     } finally {
       setSaving(false);
@@ -2319,6 +2382,9 @@ function ExtrasSection({
         onEdit={onEdit}
         onCancel={onCancel}
         onSave={onSave}
+        saveDisabled={
+          editingSection === 'extras' && !extrasAreValid(editFormData.extras_config ?? [])
+        }
       />
       {editingSection === 'extras' ? (
         <ExtrasEditTable

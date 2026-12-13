@@ -7,10 +7,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { createAuthUser } from '@/lib/auth/auth-admin';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
-import { organizerService } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
+import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import { describeMollieConnectReason } from '@/lib/utils/mollie-connect-error-copy';
@@ -91,9 +90,6 @@ interface OrganizerLimit {
 
 const SAVE_TOAST_DURATION_MS = 3000;
 
-const ACTIVATION_MAIL_FAILED_AFTER_ADD =
-  'De organisator is toegevoegd, maar de activatiemail kon niet worden verstuurd. Gebruik "Activatiemail opnieuw sturen" in de lijst.';
-
 interface CanAddApiResponse {
   canAdd: boolean;
   reason?: string;
@@ -164,12 +160,34 @@ function checkIsAtOrganizerLimit(limit: OrganizerLimit | null): boolean {
   return limit.current >= limit.max;
 }
 
+const ADD_ORGANIZER_FAILED_MESSAGE =
+  'Er is een fout opgetreden bij het toevoegen van de organisator. Probeer het later opnieuw.';
+
+// Card #587: one server call adds the organizer (login, users row, activation
+// mail). The answer is the same whether or not the address had a login.
+async function requestAddOrganizer(
+  organizationId: string,
+  organizer: NewOrganizerFormData,
+): Promise<void> {
+  const response = await fetch('/api/organisatoren', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ organization_id: organizationId, ...organizer }),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { code?: string; error?: string };
+    throw new Error(
+      describeAccountCreationRefusal(
+        { status: response.status, body },
+        ADD_ORGANIZER_FAILED_MESSAGE,
+      ),
+    );
+  }
+}
+
 function resolveErrorMessage(err: unknown): string {
   if (err instanceof Error) {
     return err.message;
-  }
-  if (err && typeof err === 'object' && 'message' in err) {
-    return String((err as Record<string, unknown>).message);
   }
   return 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator';
 }
@@ -274,7 +292,7 @@ function EditableField({
           className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
         />
       ) : (
-        <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+        <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600" data-ph-mask>
           {displayValue}
         </p>
       )}
@@ -893,6 +911,7 @@ function OrganizersSection({
 
       {organizers.length > 0 ? (
         <DashboardTable
+          maskRows
           columns={columns}
           data={organizers}
           onRowClick={(organizer) => onEditOrganizer(organizer.id)}
@@ -1273,19 +1292,6 @@ function MijnOrganizationPageContent() {
     return (await response.json()) as CanAddApiResponse;
   };
 
-  const sendActivationEmail = async (email: string, first_name: string): Promise<boolean> => {
-    try {
-      const emailResponse = await fetch('/api/auth/send-organizer-activation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, firstName: first_name || 'Beste gebruiker' }),
-      });
-      return emailResponse.ok;
-    } catch {
-      return false;
-    }
-  };
-
   const handleAddOrganizer = async () => {
     if (!organization || !user?.organization_id) {
       return;
@@ -1307,30 +1313,7 @@ function MijnOrganizationPageContent() {
         return;
       }
 
-      const randomPassword = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '');
-      const authUserId = await createAuthUser(newOrganizerData.email, randomPassword);
-
-      await organizerService.createWithUser(
-        user.organization_id,
-        {
-          first_name: newOrganizerData.first_name,
-          last_name: newOrganizerData.last_name,
-          email: newOrganizerData.email,
-          mobile: newOrganizerData.mobile,
-          status: newOrganizerData.status,
-        },
-        authUserId,
-        user.id,
-        true,
-      );
-
-      const activationSent = await sendActivationEmail(
-        newOrganizerData.email,
-        newOrganizerData.first_name,
-      );
-      if (!activationSent) {
-        setPageError(ACTIVATION_MAIL_FAILED_AFTER_ADD);
-      }
+      await requestAddOrganizer(user.organization_id, newOrganizerData);
       void queryClient.invalidateQueries({ queryKey: ['organizers', 'awaiting-activation'] });
 
       await Promise.all([

@@ -742,7 +742,7 @@ function PageBody({ state, handlers, filteredRoomAvailability }: PageBodyProps) 
   const { accommodation, roomTypeCounts, roomAvailability, unassignedPilgrims, trip } = state;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <AccommodationHeader accommodation={accommodation} />

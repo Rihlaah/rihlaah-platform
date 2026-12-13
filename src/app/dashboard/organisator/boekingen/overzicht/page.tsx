@@ -185,7 +185,13 @@ function BookingsResultsSection({
 
   return (
     <>
-      <DashboardTable data={bookings} columns={columns} onRowClick={onRowClick} loading={loading} />
+      <DashboardTable
+        maskRows
+        data={bookings}
+        columns={columns}
+        onRowClick={onRowClick}
+        loading={loading}
+      />
       {bookings.length === 0 && !loading && (
         <div className="py-12 text-center">
           <p className="text-lg text-gray-500">Geen boekingen gevonden</p>

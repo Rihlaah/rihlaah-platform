@@ -1,3 +1,9 @@
+import {
+  formatGuideName,
+  GROUP_GUIDES_EMBED,
+  type GroupGuideLink,
+  guidesFromLinks,
+} from '@/lib/helpers/group-guides';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
@@ -31,10 +37,7 @@ const DUTCH_MONTH_NAMES = [
 
 type GroupData = {
   group_name: string | null;
-  guide: {
-    first_name: string | null;
-    last_name: string | null;
-  } | null;
+  group_guides: GroupGuideLink[] | null;
 };
 
 type OrgRecord = { id: string; company_name: string };
@@ -227,11 +230,24 @@ async function fetchOrganizationViaApi(organizationId: string): Promise<OrgRecor
   }
 }
 
+// id + company_name of the caller's own organizations, readable for every
+// member, also a marketer that may not read `organizations` (card #186).
+async function fetchOwnOrganizationName(organizationId: string): Promise<OrgRecord | null> {
+  const { data, error } = await supabase
+    .from('my_organizations_view')
+    .select('id, company_name')
+    .eq('id', organizationId)
+    .maybeSingle();
+  return error ? null : (data as OrgRecord | null);
+}
+
 async function fetchOrganizationWithFallback(organizationId: string): Promise<OrgRecord | null> {
   if (typeof window === 'undefined') {
     return fetchOrganizationViaAdmin(organizationId);
   }
-  return fetchOrganizationViaApi(organizationId);
+  return (
+    (await fetchOwnOrganizationName(organizationId)) ?? fetchOrganizationViaApi(organizationId)
+  );
 }
 
 // ─── Relational data helpers ──────────────────────────────────────────────────
@@ -692,11 +708,7 @@ async function findGroupForPilgrim(
       group:groups(
         id,
         group_name,
-        guide:guides(
-          id,
-          first_name,
-          last_name
-        )
+        ${GROUP_GUIDES_EMBED}
       )
     `,
     )
@@ -710,12 +722,13 @@ async function findGroupForPilgrim(
   return groupPilgrim.group as unknown as GroupData;
 }
 
+// Card #610: every guide of the group, comma-separated (null when none).
 function buildGuideNameFromGroup(group: GroupData): string | null {
-  if (!group.guide) {
-    return null;
-  }
-  const fullName = `${group.guide.first_name ?? ''} ${group.guide.last_name ?? ''}`.trim();
-  return fullName || null;
+  const names = guidesFromLinks(group.group_guides)
+    .map(formatGuideName)
+    .filter((name) => name.length > 0)
+    .sort((first, second) => first.localeCompare(second));
+  return names.length > 0 ? names.join(', ') : null;
 }
 
 // ─── Repository ───────────────────────────────────────────────────────────────

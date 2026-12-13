@@ -100,7 +100,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return disabledInProduction();
   }
   try {
-    const { dbUserId, organizationId, actsViaAdminGrant } = await authenticateOrganizer(
+    const { userId, dbUserId, organizationId, actsViaAdminGrant } = await authenticateOrganizer(
       request.headers.get('authorization'),
       request.headers.get('x-organization-id'),
     );
@@ -113,6 +113,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       fileBuffer,
       organizationId,
       userId: dbUserId,
+      actorAuthUserId: userId,
       dryRun: isDryRun(formData),
     });
     return NextResponse.json(outcome);

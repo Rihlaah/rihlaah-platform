@@ -60,7 +60,11 @@ function buildUploadForm(dryRun = false): FormData {
 }
 
 function mockAuthenticatedOrganizer(): void {
-  authenticateOrganizerMock.mockResolvedValue({ dbUserId: 'user-1', organizationId: 'org-1' });
+  authenticateOrganizerMock.mockResolvedValue({
+    userId: 'auth-user-1',
+    dbUserId: 'user-1',
+    organizationId: 'org-1',
+  });
 }
 
 beforeEach(() => {
@@ -165,7 +169,12 @@ describe('POST /api/import/bookings', () => {
     expect(response.status).toBe(200);
     expect(body).toEqual(outcome);
     expect(runCsvImportMock).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: 'org-1', userId: 'user-1', dryRun: true }),
+      expect.objectContaining({
+        organizationId: 'org-1',
+        userId: 'user-1',
+        actorAuthUserId: 'auth-user-1',
+        dryRun: true,
+      }),
     );
   });
 

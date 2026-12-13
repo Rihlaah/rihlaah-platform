@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
+import { APP_ACCESS_HINT, APP_ACCESS_LABEL } from '@/lib/constants/trip-app-access';
+import {
+  PAYMENT_REMINDER_DAYS_ERROR,
+  paymentReminderDaysOrDefault,
+  stepPaymentReminderDays,
+  validatePaymentReminderDays,
+} from '@/lib/helpers/payment-reminder-days';
 import { useTripSettings, useUpdateTripSettings } from '@/hooks/queries/useSettings';
 
 import type { TripSettings } from '@/lib/types';
@@ -24,6 +31,7 @@ interface TripSettingsStateResult {
   handleMaxGroepsgrootteChange: (delta: number) => void;
   handleToggleChange: (field: keyof TripSettings) => void;
   handleDaysChange: (field: keyof TripSettings, delta: number) => void;
+  handlePaymentReminderDaysChange: (delta: number) => void;
 }
 
 interface UseTripSettingsStateParams {
@@ -41,6 +49,13 @@ interface SaveHandlerParams {
   onSettingsUpdated?: () => void;
 }
 
+function saveErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === PAYMENT_REMINDER_DAYS_ERROR) {
+    return PAYMENT_REMINDER_DAYS_ERROR;
+  }
+  return 'Er is een fout opgetreden bij het opslaan van de instellingen';
+}
+
 function buildSaveHandler({
   settings,
   updateSettings,
@@ -50,6 +65,14 @@ function buildSaveHandler({
 }: SaveHandlerParams) {
   return async () => {
     if (!settings) {
+      return;
+    }
+    const paymentReminderDays = paymentReminderDaysOrDefault(
+      settings.payment_reminder_days_before_departure,
+    );
+    const validationError = validatePaymentReminderDays(paymentReminderDays);
+    if (validationError) {
+      setSaveError(validationError);
       return;
     }
     setSaveError(null);
@@ -63,12 +86,13 @@ function buildSaveHandler({
           send_survey_days_after_trip: settings.send_survey_days_after_trip,
           auto_deactivate_pilgrims_days_after_trip:
             settings.auto_deactivate_pilgrims_days_after_trip,
+          payment_reminder_days_before_departure: paymentReminderDays,
         },
       ]);
       onSettingsUpdated?.();
       onClose();
-    } catch {
-      setSaveError('Er is een fout opgetreden bij het opslaan van de instellingen');
+    } catch (error: unknown) {
+      setSaveError(saveErrorMessage(error));
     }
   };
 }
@@ -77,6 +101,7 @@ interface SettingsMutators {
   handleMaxGroepsgrootteChange: (delta: number) => void;
   handleToggleChange: (field: keyof TripSettings) => void;
   handleDaysChange: (field: keyof TripSettings, delta: number) => void;
+  handlePaymentReminderDaysChange: (delta: number) => void;
 }
 
 function buildSettingsMutators(
@@ -107,7 +132,20 @@ function buildSettingsMutators(
     setSettings({ ...settings, [field]: newValue });
   };
 
-  return { handleMaxGroepsgrootteChange, handleToggleChange, handleDaysChange };
+  const handlePaymentReminderDaysChange = (delta: number) => {
+    if (!settings) {
+      return;
+    }
+    const next = stepPaymentReminderDays(settings.payment_reminder_days_before_departure, delta);
+    setSettings({ ...settings, payment_reminder_days_before_departure: next });
+  };
+
+  return {
+    handleMaxGroepsgrootteChange,
+    handleToggleChange,
+    handleDaysChange,
+    handlePaymentReminderDaysChange,
+  };
 }
 
 function useTripSettingsState({
@@ -192,18 +230,32 @@ interface NumberStepperProps {
   onDecrement: () => void;
   onIncrement: () => void;
   disabled: boolean;
+  /** Accessible name of the setting, used for the -/+ button labels. */
+  label?: string;
 }
 
-function NumberStepper({ value, onDecrement, onIncrement, disabled }: NumberStepperProps) {
+function NumberStepper({ value, onDecrement, onIncrement, disabled, label }: NumberStepperProps) {
   const buttonClass =
     'flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500';
   return (
     <div className="flex items-center space-x-3">
-      <button type="button" onClick={onDecrement} className={buttonClass} disabled={disabled}>
+      <button
+        type="button"
+        onClick={onDecrement}
+        className={buttonClass}
+        disabled={disabled}
+        aria-label={label ? `${label} verlagen` : undefined}
+      >
         <MinusIcon />
       </button>
       <span className="min-w-8 text-center text-lg font-semibold text-gray-800">{value}</span>
-      <button type="button" onClick={onIncrement} className={buttonClass} disabled={disabled}>
+      <button
+        type="button"
+        onClick={onIncrement}
+        className={buttonClass}
+        disabled={disabled}
+        aria-label={label ? `${label} verhogen` : undefined}
+      >
         <PlusIcon />
       </button>
     </div>
@@ -212,15 +264,24 @@ function NumberStepper({ value, onDecrement, onIncrement, disabled }: NumberStep
 
 interface SettingRowProps {
   label: string;
+  hint?: string;
   hasBorder: boolean;
   children: React.ReactNode;
 }
 
-function SettingRow({ label, hasBorder, children }: SettingRowProps) {
+function SettingRow({ label, hint, hasBorder, children }: SettingRowProps) {
   const borderClass = hasBorder ? 'border-b border-[#c2c2c2]' : '';
+  const labelElement = <label className="text-sm font-medium text-gray-700">{label}</label>;
   return (
-    <div className={`flex items-center justify-between pb-4 ${borderClass}`}>
-      <label className="text-sm font-medium text-gray-700">{label}</label>
+    <div className={`flex items-center justify-between gap-4 pb-4 ${borderClass}`}>
+      {hint ? (
+        <div>
+          {labelElement}
+          <p className="mt-1 text-xs text-gray-500">{hint}</p>
+        </div>
+      ) : (
+        labelElement
+      )}
       {children}
     </div>
   );
@@ -252,9 +313,15 @@ interface DaysSettingRowsProps {
   settings: TripSettings;
   saving: boolean;
   onDaysChange: (field: keyof TripSettings, delta: number) => void;
+  onPaymentReminderDaysChange: (delta: number) => void;
 }
 
-function DaysSettingRows({ settings, saving, onDaysChange }: DaysSettingRowsProps) {
+function DaysSettingRows({
+  settings,
+  saving,
+  onDaysChange,
+  onPaymentReminderDaysChange,
+}: DaysSettingRowsProps) {
   return (
     <>
       <SettingRow label="Toon reisschema vanaf (dagen voor vertrek)" hasBorder>
@@ -275,12 +342,22 @@ function DaysSettingRows({ settings, saving, onDaysChange }: DaysSettingRowsProp
         />
       </SettingRow>
 
-      <SettingRow label="Auto deactiveer pelgrims (dagen na reis)" hasBorder={false}>
+      <SettingRow label={APP_ACCESS_LABEL} hint={APP_ACCESS_HINT} hasBorder>
         <NumberStepper
           value={settings.auto_deactivate_pilgrims_days_after_trip ?? 14}
           onDecrement={() => onDaysChange('auto_deactivate_pilgrims_days_after_trip', -1)}
           onIncrement={() => onDaysChange('auto_deactivate_pilgrims_days_after_trip', 1)}
           disabled={saving}
+        />
+      </SettingRow>
+
+      <SettingRow label="Betaalherinnering (dagen voor vertrek)" hasBorder={false}>
+        <NumberStepper
+          value={paymentReminderDaysOrDefault(settings.payment_reminder_days_before_departure)}
+          onDecrement={() => onPaymentReminderDaysChange(-1)}
+          onIncrement={() => onPaymentReminderDaysChange(1)}
+          disabled={saving}
+          label="Betaalherinnering"
         />
       </SettingRow>
     </>
@@ -293,6 +370,7 @@ interface SettingsFormProps {
   onMaxGroepsgrootteChange: (delta: number) => void;
   onToggleChange: (field: keyof TripSettings) => void;
   onDaysChange: (field: keyof TripSettings, delta: number) => void;
+  onPaymentReminderDaysChange: (delta: number) => void;
 }
 
 function SettingsForm({
@@ -301,6 +379,7 @@ function SettingsForm({
   onMaxGroepsgrootteChange,
   onToggleChange,
   onDaysChange,
+  onPaymentReminderDaysChange,
 }: SettingsFormProps) {
   return (
     <div className="space-y-6">
@@ -321,7 +400,12 @@ function SettingsForm({
         />
       </SettingRow>
 
-      <DaysSettingRows settings={settings} saving={saving} onDaysChange={onDaysChange} />
+      <DaysSettingRows
+        settings={settings}
+        saving={saving}
+        onDaysChange={onDaysChange}
+        onPaymentReminderDaysChange={onPaymentReminderDaysChange}
+      />
     </div>
   );
 }
@@ -401,6 +485,7 @@ interface ModalBodyProps {
   onMaxGroepsgrootteChange: (delta: number) => void;
   onToggleChange: (field: keyof TripSettings) => void;
   onDaysChange: (field: keyof TripSettings, delta: number) => void;
+  onPaymentReminderDaysChange: (delta: number) => void;
 }
 
 function ModalBody({
@@ -411,6 +496,7 @@ function ModalBody({
   onMaxGroepsgrootteChange,
   onToggleChange,
   onDaysChange,
+  onPaymentReminderDaysChange,
 }: ModalBodyProps) {
   if (loading) {
     return <LoadingIndicator />;
@@ -428,6 +514,7 @@ function ModalBody({
       onMaxGroepsgrootteChange={onMaxGroepsgrootteChange}
       onToggleChange={onToggleChange}
       onDaysChange={onDaysChange}
+      onPaymentReminderDaysChange={onPaymentReminderDaysChange}
     />
   );
 }
@@ -449,6 +536,7 @@ export default function TripSettingsModal({
     handleMaxGroepsgrootteChange,
     handleToggleChange,
     handleDaysChange,
+    handlePaymentReminderDaysChange,
   } = useTripSettingsState({ isOpen, organizationId, onClose, onSettingsUpdated });
 
   if (!isOpen) {
@@ -473,6 +561,7 @@ export default function TripSettingsModal({
           onMaxGroepsgrootteChange={handleMaxGroepsgrootteChange}
           onToggleChange={handleToggleChange}
           onDaysChange={handleDaysChange}
+          onPaymentReminderDaysChange={handlePaymentReminderDaysChange}
         />
         <ModalFooter
           onSave={handleSave}

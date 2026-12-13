@@ -520,6 +520,7 @@ export default function FeedbackPage() {
             </div>
           ) : (
             <DashboardTable
+              maskRows
               data={visibleRows}
               columns={columns}
               getRowId={(row) => row.submission_id}

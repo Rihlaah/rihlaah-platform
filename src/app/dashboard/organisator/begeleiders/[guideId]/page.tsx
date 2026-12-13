@@ -4,16 +4,20 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
+import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import { supabase } from '@/lib/supabase/client';
-import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
+import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import {
-  DOCUMENT_UPLOAD_HINT,
   pickPreparedFile,
+  tryPrepareUploadFile,
   validateUploadSize,
 } from '@/lib/utils/prepare-upload-file';
+import DocumentDownloadIcon from '@/components/documents/DocumentDownloadIcon';
+import DocumentUploadForm from '@/components/documents/DocumentUploadForm';
+import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import DataField from '@/components/forms/DataField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -21,6 +25,9 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import ReauthDialog from '@/components/modals/ReauthDialog';
+import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
+import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -36,7 +43,10 @@ import {
   useUploadGuideDocument,
 } from '@/hooks/queries/useGuides';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLoginEmailChange } from '@/hooks/useLoginEmailChange';
+import { useStaffPasswordReset } from '@/hooks/useStaffPasswordReset';
 
+import type { DocumentUploadInput } from '@/components/documents/DocumentUploadForm';
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
 
 // Guide may have auth_user_id that is not in the public Guide type
@@ -982,6 +992,16 @@ function TravelRow({ travel, onNavigate }: TravelRowProps) {
   );
 }
 
+const UPLOAD_FAILED_MESSAGE = 'Er is een fout opgetreden bij het uploaden van het document';
+const GUIDE_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx';
+const GUIDE_DOCUMENT_TYPE_OPTIONS = [
+  { value: 'paspoort', label: 'Paspoort' },
+  { value: 'visum', label: 'Visum' },
+  { value: 'certificaat', label: 'Certificaat' },
+  { value: 'verzekering', label: 'Verzekering' },
+  { value: 'overig', label: 'Overig' },
+];
+
 interface DocumentenSectionProps {
   documents: GuideDocument[];
   showDocumentUpload: boolean;
@@ -989,7 +1009,7 @@ interface DocumentenSectionProps {
   overwritingDocument: string | null;
   deletingDocument: string | null;
   onToggleUpload: () => void;
-  onDocumentUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onDocumentUpload: (input: DocumentUploadInput) => Promise<string | null>;
   onDocumentOverwrite: (documentId: string, event: React.ChangeEvent<HTMLInputElement>) => void;
   onDocumentDelete: (documentId: string) => void;
 }
@@ -1019,8 +1039,11 @@ function DocumentenSection({
         </div>
         {showDocumentUpload && (
           <DocumentUploadForm
-            uploadingDocument={uploadingDocument}
-            onDocumentUpload={onDocumentUpload}
+            typeOptions={GUIDE_DOCUMENT_TYPE_OPTIONS}
+            accept={GUIDE_DOCUMENT_ACCEPT}
+            uploading={uploadingDocument}
+            onUpload={onDocumentUpload}
+            onCancel={onToggleUpload}
           />
         )}
         <DocumentTable
@@ -1031,59 +1054,6 @@ function DocumentenSection({
           onDocumentDelete={onDocumentDelete}
         />
       </div>
-    </div>
-  );
-}
-
-interface DocumentUploadFormProps {
-  uploadingDocument: boolean;
-  onDocumentUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
-}
-
-function DocumentUploadForm({ uploadingDocument, onDocumentUpload }: DocumentUploadFormProps) {
-  return (
-    <div className="mb-6 rounded-lg border bg-gray-50 p-4">
-      <h3 className="text-md mb-4 font-medium text-gray-900">Nieuw document uploaden</h3>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Document naam</label>
-          <input
-            type="text"
-            id="documentName"
-            placeholder="bijv. Paspoort, Visum, Certificaat"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Document type</label>
-          <select
-            id="documentType"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          >
-            <option value="">Selecteer type</option>
-            <option value="paspoort">Paspoort</option>
-            <option value="visum">Visum</option>
-            <option value="certificaat">Certificaat</option>
-            <option value="verzekering">Verzekering</option>
-            <option value="overig">Overig</option>
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Bestand</label>
-          <input
-            type="file"
-            id="documentFile"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx"
-            onChange={onDocumentUpload}
-            disabled={uploadingDocument}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          />
-          <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
-        </div>
-      </div>
-      {uploadingDocument && (
-        <div className="mt-3 text-sm text-gray-600">Document wordt ge&uuml;pload...</div>
-      )}
     </div>
   );
 }
@@ -1186,6 +1156,14 @@ function DocumentRow({
           >
             <ViewDocumentIcon />
           </SecureDocumentViewButton>
+          <SecureDocumentDownloadButton
+            source="guide_documents"
+            documentId={document.id}
+            className="text-yellow-400 transition-colors hover:text-yellow-500"
+            title="Document downloaden"
+          >
+            <DocumentDownloadIcon />
+          </SecureDocumentDownloadButton>
           <div className="relative flex items-center">
             <input
               type="file"
@@ -1314,7 +1292,7 @@ function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Appversie</label>
-              <p className="text-gray-900">{guide.app_version || '1.0.1'}</p>
+              <p className="text-gray-900">{formatAppVersion(guide.app_version)}</p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -1362,9 +1340,10 @@ function BeheerSection({
           >
             Wachtwoord resetten
           </button>
-          <button className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500">
-            Opnieuw uitnodigen
-          </button>
+          <AccountActivationResendButton
+            userId={guideUser?.id ?? null}
+            organizationId={guide.organization_id}
+          />
           <button
             onClick={onToggleStatus}
             disabled={saving}
@@ -1479,6 +1458,19 @@ function resolveGuide(params: {
     return params.fetchedGuide ?? null;
   }
   return params.organizationId ? buildNewGuideStub(params.organizationId) : null;
+}
+
+// Card #587: the backend owns the e-mail address of a guide with a login, so
+// the browser never writes it for such a row (a database trigger refuses it).
+function withoutLoginEmail(
+  guide: GuideWithAuthUserId,
+  data: Partial<GuideFormData>,
+): Partial<GuideFormData> {
+  if (!guide.auth_user_id) {
+    return data;
+  }
+  const { email: _email, ...rest } = data;
+  return rest;
 }
 
 function isSaving(updatePending: boolean, statusPending: boolean): boolean {
@@ -1671,6 +1663,8 @@ export default function GuideProfilePage() {
     guideUser,
   );
 
+  const loginEmailChange = useLoginEmailChange();
+  const passwordReset = useStaffPasswordReset(guide ? { table: 'guides', id: guide.id } : null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -1722,29 +1716,35 @@ export default function GuideProfilePage() {
     setEditingSection(section);
   };
 
-  const handleSaveSection = async (_section: string) => {
-    if (!guide) {
-      return;
-    }
-
+  const saveGuide = async (guideId: string, dataToSave: Partial<GuideFormData>) => {
     try {
       setActionError(null);
-
-      const dataToSave: Partial<GuideFormData> = {
-        ...formData,
-        profile_photo_url: guide.profile_photo_url || formData.profile_photo_url || undefined,
-        gender: (formData.gender as 'male' | 'female' | 'other' | undefined) || undefined,
-      };
-
-      const updatedGuide = await updateGuideMutation.mutateAsync({
-        guideId: guide.id,
-        formData: dataToSave,
-      });
+      const updatedGuide = await updateGuideMutation.mutateAsync({ guideId, formData: dataToSave });
       setEditingSection(null);
       updateFormDataFromGuide(updatedGuide);
     } catch {
       setActionError('Er is een fout opgetreden bij het opslaan van de begeleider');
     }
+  };
+
+  const handleSaveSection = async (_section: string) => {
+    if (!guide) {
+      return;
+    }
+    const dataToSave: Partial<GuideFormData> = {
+      ...formData,
+      profile_photo_url: guide.profile_photo_url || formData.profile_photo_url || undefined,
+      gender: (formData.gender as 'male' | 'female' | 'other' | undefined) || undefined,
+    };
+    const rowData = withoutLoginEmail(guide as GuideWithAuthUserId, dataToSave);
+    if (needsLoginEmailChange(guide as GuideWithAuthUserId, dataToSave.email)) {
+      loginEmailChange.request(
+        { table: 'guides', id: guide.id, newEmail: dataToSave.email as string },
+        () => saveGuide(guide.id, rowData),
+      );
+      return;
+    }
+    await saveGuide(guide.id, rowData);
   };
 
   const handleDeleteGuide = async () => {
@@ -1764,35 +1764,6 @@ export default function GuideProfilePage() {
       setActionError(message);
     } finally {
       setDeleteConfirmation(null);
-    }
-  };
-
-  const handleResetPassword = async () => {
-    if (!guide || !guide.email) {
-      return;
-    }
-
-    if (
-      !confirm(
-        `Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${guide.first_name} ${guide.last_name}?`,
-      )
-    ) {
-      return;
-    }
-
-    try {
-      const { error: supabaseError } = await supabase.functions.invoke('forgot-password', {
-        body: { email: guide.email, platform: 'web' },
-        region: SUPABASE_FUNCTION_INVOKE_REGION,
-      });
-
-      if (supabaseError) {
-        throw supabaseError;
-      }
-
-      alert(`Er is een herstelmail verzonden naar ${guide.email}.`);
-    } catch {
-      alert('Er is iets misgegaan bij het versturen van de mail.');
     }
   };
 
@@ -1880,34 +1851,24 @@ export default function GuideProfilePage() {
     return validateUploadSize(file);
   };
 
-  const resetDocumentForm = () => {
-    (document.getElementById('documentName') as HTMLInputElement).value = '';
-    (document.getElementById('documentType') as HTMLSelectElement).value = '';
-    (document.getElementById('documentFile') as HTMLInputElement).value = '';
-  };
-
-  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = await pickPreparedFile(event.target, setActionError);
-    if (!file || !guide) {
-      return;
+  const handleDocumentUpload = async ({
+    documentName,
+    documentType,
+    file: pickedFile,
+  }: DocumentUploadInput): Promise<string | null> => {
+    if (!guide) {
+      return UPLOAD_FAILED_MESSAGE;
     }
-
-    const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value;
-    const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
-
-    if (!documentName) {
-      setActionError('Document naam is vereist');
-      return;
+    const { file, error: preparationError } = await tryPrepareUploadFile(pickedFile);
+    if (!file) {
+      return preparationError;
     }
-
     const validationError = validateDocumentFile(file);
     if (validationError) {
-      setActionError(validationError);
-      return;
+      return validationError;
     }
 
     try {
-      setActionError(null);
       await uploadGuideDocumentMutation.mutateAsync({
         guideId: guide.id,
         file,
@@ -1915,13 +1876,9 @@ export default function GuideProfilePage() {
         documentType,
       });
       setShowDocumentUpload(false);
-      resetDocumentForm();
+      return null;
     } catch (err: unknown) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van het document',
-      );
+      return err instanceof Error ? err.message : UPLOAD_FAILED_MESSAGE;
     }
   };
 
@@ -2025,7 +1982,7 @@ export default function GuideProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="begeleiders" />
 
       <PageContainer>
@@ -2117,7 +2074,7 @@ export default function GuideProfilePage() {
           guide={guide}
           guideUser={guideUser}
           saving={saving}
-          onResetPassword={handleResetPassword}
+          onResetPassword={passwordReset.open}
           onToggleStatus={handleToggleStatus}
           onDeleteConfirm={(guideIdToDelete) => setDeleteConfirmation(guideIdToDelete)}
         />
@@ -2142,6 +2099,12 @@ export default function GuideProfilePage() {
           confirmButtonText="Verwijderen"
           cancelButtonText="Annuleren"
           isLoading={deleting}
+        />
+
+        <ReauthDialog {...loginEmailChange.dialogProps} />
+        <StaffPasswordResetModal
+          reset={passwordReset}
+          personLabel={`${guide.first_name} ${guide.last_name}`}
         />
       </PageContainer>
     </div>

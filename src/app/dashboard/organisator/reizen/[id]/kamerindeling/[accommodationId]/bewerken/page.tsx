@@ -288,7 +288,7 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
   } = state;
   const filteredRoomAvailability = filterRoomsByQuery(roomAvailability, searchQuery);
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <div className="mb-8">

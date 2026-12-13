@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ReauthDialog from '@/components/modals/ReauthDialog';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
   DeleteRefusedError,
@@ -15,6 +17,7 @@ import {
   useUpdateOrganizer,
 } from '@/hooks/queries/useOrganizations';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLoginEmailChange } from '@/hooks/useLoginEmailChange';
 
 import type { Organizer, UserWithOrganization } from '@/lib/types';
 
@@ -26,17 +29,32 @@ interface OrganizerFormData {
   status: 'active' | 'inactive' | 'pending';
 }
 
+/** users rows are read with select('*'), so the login link is there. */
+type OrganizerRow = Organizer & { auth_user_id?: string | null };
+
+// Card #587: the backend owns the e-mail address of an organizer with a
+// login, so the browser never writes users.email for such a row.
+function withoutLoginEmail(
+  organizer: OrganizerRow,
+  data: OrganizerFormData,
+): Partial<OrganizerFormData> {
+  if (!organizer.auth_user_id) {
+    return data;
+  }
+  const { email: _email, ...rest } = data;
+  return rest;
+}
+
+const SAVE_FAILED_MESSAGE = 'Er is een fout opgetreden bij het opslaan van de organisator';
+const RAW_DATABASE_ERROR_PREFIX = 'Database error';
+
+// The repository wraps raw database text in "Database error: ..." and keeps
+// its own Dutch limit message; only the Dutch one is shown (card #587, F19).
 function extractErrorMessage(err: unknown): string {
-  if (err instanceof Error) {
+  if (err instanceof Error && !err.message.startsWith(RAW_DATABASE_ERROR_PREFIX)) {
     return err.message;
   }
-  if (typeof err === 'string') {
-    return err;
-  }
-  if (err && typeof err === 'object' && 'message' in err) {
-    return String((err as Record<string, unknown>).message);
-  }
-  return 'Er is een fout opgetreden bij het opslaan van de organisator';
+  return SAVE_FAILED_MESSAGE;
 }
 
 function resolveLoadError(
@@ -141,6 +159,7 @@ export default function EditOrganizerPage() {
     deleteOrganizerMutation.isPending,
   );
 
+  const loginEmailChange = useLoginEmailChange();
   const [actionError, setActionError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -172,25 +191,34 @@ export default function EditOrganizerPage() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSave = async () => {
-    if (!organizer) {
-      return;
-    }
-
-    setActionError('');
-    setSuccess('');
-
+  const saveOrganizer = async (target: Organizer, rowData: Partial<OrganizerFormData>) => {
     try {
       await updateOrganizerMutation.mutateAsync({
-        organizerId: organizer.id,
-        organizationId: organizer.organization_id,
-        formData,
+        organizerId: target.id,
+        organizationId: target.organization_id,
+        formData: rowData,
       });
       setSuccess('Organisator succesvol bijgewerkt');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch (err: unknown) {
       setActionError(extractErrorMessage(err));
     }
+  };
+
+  const handleSave = async () => {
+    if (!organizer) {
+      return;
+    }
+    setActionError('');
+    setSuccess('');
+    const rowData = withoutLoginEmail(organizer as OrganizerRow, formData);
+    if (needsLoginEmailChange(organizer as OrganizerRow, formData.email)) {
+      loginEmailChange.request({ table: 'users', id: organizer.id, newEmail: formData.email }, () =>
+        saveOrganizer(organizer, rowData),
+      );
+      return;
+    }
+    await saveOrganizer(organizer, rowData);
   };
 
   const handleDelete = async () => {
@@ -273,7 +301,7 @@ export default function EditOrganizerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader />
 
       <PageContainer className="max-w-4xl">
@@ -377,6 +405,7 @@ export default function EditOrganizerPage() {
             </div>
           </div>
         </div>
+        <ReauthDialog {...loginEmailChange.dialogProps} />
       </PageContainer>
     </div>
   );

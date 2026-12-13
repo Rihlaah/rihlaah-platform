@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 
 import {
-  ArrowDown,
   BedSingle,
   Clock,
   CreditCard,
@@ -27,12 +26,19 @@ import {
   Wallet,
 } from 'lucide-react';
 
+import {
+  fetchAnalyticsBookings,
+  fetchAnalyticsRoomTypes,
+  fetchAnalyticsTrips,
+} from '@/lib/repositories/booking-analytics-repository';
 import { supabase } from '@/lib/supabase/client';
 import { isPublicPageBooking, percentageOfViews } from '@/lib/utils/conversion-rate';
 import {
   countBookingsWithProvider,
   describeUnconfiguredProvider,
 } from '@/lib/utils/payment-provider-stats';
+import FunnelStepBar from '@/components/analytics/FunnelStepBar';
+import SharedFunnelStepDropOff from '@/components/analytics/FunnelStepDropOff';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -127,73 +133,6 @@ const formatPercentage = (value: number): string => {
 };
 
 // --- Sub-components ---
-
-interface FunnelStepBarProps {
-  label: string;
-  count: number;
-  percentage: number;
-  icon: React.ReactNode;
-}
-
-function FunnelStepBar({ label, count, percentage, icon }: FunnelStepBarProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(0);
-
-  useEffect(() => {
-    const updateWidth = () => {
-      if (containerRef.current) {
-        setContainerWidth(containerRef.current.offsetWidth);
-      }
-    };
-
-    updateWidth();
-    window.addEventListener('resize', updateWidth);
-    return () => window.removeEventListener('resize', updateWidth);
-  }, []);
-
-  return (
-    <div
-      ref={containerRef}
-      className="relative h-16 w-full overflow-hidden rounded-lg border-2 border-yellow-500 bg-yellow-500/15"
-    >
-      <div className="absolute inset-0 flex items-center justify-between px-6 text-yellow-600">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex-shrink-0 text-yellow-500">{icon}</div>
-          <div className="min-w-0">
-            <div className="truncate text-base font-semibold">{label}</div>
-            <div className="text-base opacity-80">{count} sessies</div>
-          </div>
-        </div>
-        <div className="ml-4 flex-shrink-0 text-right">
-          <div className="text-xl font-bold">{formatPercentage(percentage)}%</div>
-        </div>
-      </div>
-
-      <div
-        className="absolute top-0 left-0 h-full overflow-hidden bg-yellow-500 transition-all duration-500 ease-out"
-        style={{ width: `${percentage}%` }}
-      >
-        <div
-          className="absolute top-0 left-0 flex h-full items-center justify-between px-6 text-white"
-          style={{
-            width: containerWidth > 0 ? `${containerWidth}px` : '100%',
-          }}
-        >
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="flex-shrink-0 text-white opacity-90">{icon}</div>
-            <div className="min-w-0">
-              <div className="truncate text-base font-semibold">{label}</div>
-              <div className="text-base opacity-90">{count} sessies</div>
-            </div>
-          </div>
-          <div className="ml-4 flex-shrink-0 text-right">
-            <div className="text-xl font-bold">{formatPercentage(percentage)}%</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 interface StatBarProps {
   label: string;
@@ -310,20 +249,9 @@ function FunnelStepDropOff({ currentStep, nextStep }: FunnelStepDropOffProps) {
   const dropOffValue =
     currentStep.count > 0 ? ((currentStep.count - nextStep.count) / currentStep.count) * 100 : 0;
   const dropOffAbsolute = Math.max(0, parseFloat(dropOffValue.toFixed(2)));
-  const hasHighDropOff = dropOffAbsolute > 5;
+  const dropText = dropOffAbsolute > 0 ? `-${formatPercentage(dropOffAbsolute)}%` : '-0%';
 
-  const arrowColorClass = hasHighDropOff ? 'text-red-500' : 'text-gray-400';
-  const labelColorClass = hasHighDropOff ? 'text-red-500' : 'text-gray-500';
-  const visibilityClass = dropOffAbsolute > 0 ? 'visible' : 'invisible';
-
-  return (
-    <div className="z-10 flex flex-col items-center justify-center py-4">
-      <ArrowDown className={`h-4 w-4 ${arrowColorClass}`} />
-      <span className={`mt-2 text-base font-bold ${labelColorClass} ${visibilityClass}`}>
-        {dropOffAbsolute > 0 ? `-${formatPercentage(dropOffAbsolute)}%` : '-0%'}
-      </span>
-    </div>
-  );
+  return <SharedFunnelStepDropOff dropPercent={dropOffAbsolute} dropText={dropText} />;
 }
 
 function FunnelStepsList({ steps }: FunnelStepsListProps) {
@@ -338,8 +266,9 @@ function FunnelStepsList({ steps }: FunnelStepsListProps) {
               <div className="z-20 w-full">
                 <FunnelStepBar
                   label={step.label}
-                  count={step.count}
+                  countText={`${step.count} sessies`}
                   percentage={step.percentage}
+                  percentageText={`${formatPercentage(step.percentage)}%`}
                   icon={getStepIcon(step.label)}
                 />
               </div>
@@ -586,26 +515,6 @@ function parseRoomSelection(rawValue: string | RoomSelectionItem[] | null): Room
   } catch {
     return [];
   }
-}
-
-// room_type_counts has no trip_id: rooms belong to an accommodation, and the
-// accommodation to a trip. Filtering on trip_id answered a 400.
-async function fetchRoomTypesForTrips(
-  tripIds: string[],
-): Promise<{ id: string; room_type: string }[]> {
-  const { data: accommodations } = await supabase
-    .from('trip_accommodations')
-    .select('id')
-    .in('trip_id', tripIds);
-  const accommodationIds = (accommodations ?? []).map((accommodation) => accommodation.id);
-  if (accommodationIds.length === 0) {
-    return [];
-  }
-  const { data } = await supabase
-    .from('room_type_counts')
-    .select('id, room_type')
-    .in('accommodation_id', accommodationIds);
-  return data ?? [];
 }
 
 function resolveRoomName(item: RoomSelectionItem, roomMapping: Record<string, string>): string {
@@ -969,13 +878,9 @@ export default function BookingAnalyticsPage() {
     }
 
     try {
-      const { data: tripsData, error: supabaseError } = await supabase
-        .from('trips')
-        .select('id, trip_name, start_date')
-        .eq('organization_id', organizationId)
-        .order('start_date', { ascending: false });
-
-      if (supabaseError) {
+      // Card #186: through the analytics RPC, so a marketer can read it too.
+      const tripsData = await fetchAnalyticsTrips(supabase, organizationId);
+      if (!tripsData) {
         return;
       }
 
@@ -994,17 +899,11 @@ export default function BookingAnalyticsPage() {
 
   const fetchSideData = useCallback(
     async (activeTripIds: string[], orgId: string): Promise<BookingRecord[]> => {
-      const { data: bookings } = await supabase
-        .from('bookings')
-        .select(
-          'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, created_by_admin_auth_user_id, room_selection',
-        )
-        .eq('organization_id', orgId)
-        .in('trip_id', activeTripIds)
-        .in('booking_status', ['confirmed', 'cancelled'])
-        .order('created_at', { ascending: false });
-
-      const safeBookings = (bookings as BookingRecord[]) || [];
+      const safeBookings = await fetchAnalyticsBookings<BookingRecord>(
+        supabase,
+        orgId,
+        activeTripIds,
+      );
       setAllBookings(safeBookings);
       return safeBookings;
     },
@@ -1016,7 +915,7 @@ export default function BookingAnalyticsPage() {
       let roomData: { id: string; room_type: string }[] | null = null;
 
       if (tripIdsToFetch.length > 0) {
-        roomData = await fetchRoomTypesForTrips(tripIdsToFetch);
+        roomData = await fetchAnalyticsRoomTypes(supabase, orgId, tripIdsToFetch);
       }
 
       const { data: settingsData } = await supabase
@@ -1048,10 +947,7 @@ export default function BookingAnalyticsPage() {
 
   const runAnalyticsPipeline = useCallback(
     async (orgId: string): Promise<void> => {
-      const { data: orgTrips } = await supabase
-        .from('trips')
-        .select('id')
-        .eq('organization_id', orgId);
+      const orgTrips = await fetchAnalyticsTrips(supabase, orgId);
 
       const bounds = getDateRange();
 
