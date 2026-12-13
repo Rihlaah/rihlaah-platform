@@ -6,7 +6,12 @@ import { useEffect, useState } from 'react';
 
 import dayjs from 'dayjs';
 
+import { useActivityFormZone } from '@/hooks/useActivityFormZone';
+
+import ActivityTimeZoneRow from './ActivityTimeZoneRow';
 import StandardModal from './StandardModal';
+
+import type { StayZone, StayZoneSource } from '@/lib/utils/time-zone/stay-zone';
 
 // Set Dutch locale for dayjs
 dayjs.locale('nl');
@@ -21,6 +26,8 @@ interface Activity {
   is_manual?: boolean;
   activity_type?: string;
   deadline_time?: string | null;
+  /** IANA zone of the place where the activity happens. */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
@@ -37,6 +44,8 @@ interface ActivityEditModalProps {
   isCreateMode?: boolean;
   selectedDate?: string;
   tripId?: string;
+  /** The trip's accommodations: the zone of the stay on the activity date feeds the Tijdzone hint. */
+  stays?: StayZoneSource[];
 }
 
 const ACTIVITY_TYPES = [
@@ -116,6 +125,8 @@ const DEFAULT_FORM_DATA = {
   toonInSchema: true,
   typeReactie: 'no_response',
   target_group: 'all',
+  // '' = the organiser has not picked a zone yet: the default for the form applies.
+  time_zone: '',
 };
 
 type FormData = typeof DEFAULT_FORM_DATA;
@@ -141,12 +152,14 @@ function buildFormDataFromActivity(activity: Activity): FormData {
     toonInSchema: activity.show_in_schedule !== false,
     typeReactie: activity.response_type || 'no_response',
     target_group: activity.target_group || 'all',
+    time_zone: '',
   };
 }
 
 function buildCreateActivityPayload(
   formData: FormData,
   existingActivity: Activity | null,
+  timeZone: string,
 ): Omit<Activity, 'id'> {
   return {
     trip_id: existingActivity?.trip_id || '',
@@ -160,11 +173,16 @@ function buildCreateActivityPayload(
     show_in_schedule: formData.toonInSchema,
     response_type: formData.typeReactie,
     target_group: formData.target_group,
+    time_zone: timeZone,
     is_manual: true,
   };
 }
 
-function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Activity {
+function buildUpdatedActivityPayload(
+  formData: FormData,
+  activity: Activity,
+  timeZone: string,
+): Activity {
   return {
     ...activity,
     date: formData.datum,
@@ -177,22 +195,65 @@ function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Ac
     show_in_schedule: formData.toonInSchema,
     response_type: formData.typeReactie,
     target_group: formData.target_group,
+    time_zone: timeZone,
     is_manual: activity.is_manual !== undefined ? activity.is_manual : true,
   };
 }
 
-function useActivityFormState() {
+function useActivityFormState(
+  activity: Activity | null,
+  isCreateMode: boolean,
+  selectedDate: string | undefined,
+) {
   const [formData, setFormData] = useState<FormData>(DEFAULT_FORM_DATA);
+
+  useEffect(() => {
+    if (isCreateMode) {
+      setFormData({ ...DEFAULT_FORM_DATA, datum: selectedDate || '' });
+    } else if (activity) {
+      setFormData(buildFormDataFromActivity(activity));
+    }
+  }, [activity, isCreateMode, selectedDate]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  return { formData, setFormData, handleInputChange };
+  return { formData, handleInputChange };
+}
+
+interface ActivityFormModelOptions {
+  activity: Activity | null;
+  isCreateMode: boolean;
+  selectedDate: string | undefined;
+  stays: StayZoneSource[];
+}
+
+// Form values plus the zone to show and save (contract 2.4).
+function useActivityFormModel({
+  activity,
+  isCreateMode,
+  selectedDate,
+  stays,
+}: ActivityFormModelOptions) {
+  const { formData, handleInputChange } = useActivityFormState(
+    activity,
+    isCreateMode,
+    selectedDate,
+  );
+  const { timeZone, stay } = useActivityFormZone({
+    date: formData.datum,
+    chosenZone: formData.time_zone,
+    storedZone: activity?.time_zone,
+    isNewItem: isCreateMode,
+    stays,
+  });
+  return { formData, handleInputChange, timeZone, stay };
 }
 
 interface UseActivitySaveHandlersOptions {
   formData: FormData;
+  timeZone: string;
   activity: Activity | null;
   isCreateMode: boolean;
   onSave: (updated: Activity) => void;
@@ -203,6 +264,7 @@ interface UseActivitySaveHandlersOptions {
 
 function useActivitySaveHandlers({
   formData,
+  timeZone,
   activity,
   isCreateMode,
   onSave,
@@ -216,7 +278,7 @@ function useActivitySaveHandlers({
   const handleSave = async () => {
     setIsLoading(true);
     try {
-      await performSave({ formData, activity, isCreateMode, onSave, onCreate });
+      await performSave({ formData, timeZone, activity, isCreateMode, onSave, onCreate });
       onClose();
     } catch {
       // intentionally ignored
@@ -245,6 +307,7 @@ function useActivitySaveHandlers({
 
 interface PerformSaveOptions {
   formData: FormData;
+  timeZone: string;
   activity: Activity | null;
   isCreateMode: boolean;
   onSave: (updated: Activity) => void;
@@ -253,15 +316,16 @@ interface PerformSaveOptions {
 
 async function performSave({
   formData,
+  timeZone,
   activity,
   isCreateMode,
   onSave,
   onCreate,
 }: PerformSaveOptions) {
   if (isCreateMode && onCreate) {
-    await onCreate(buildCreateActivityPayload(formData, activity));
+    await onCreate(buildCreateActivityPayload(formData, activity, timeZone));
   } else if (activity) {
-    await onSave(buildUpdatedActivityPayload(formData, activity));
+    await onSave(buildUpdatedActivityPayload(formData, activity, timeZone));
   }
 }
 
@@ -285,6 +349,8 @@ interface ActivityModalLayoutProps {
   isLoading: boolean;
   isDeleting: boolean;
   doelgroepOptions: DoelgroepOption[];
+  timeZone: string;
+  stay: StayZone | null;
   onInputChange: FieldChangeHandler;
   onSave: () => void;
   onDelete: () => void;
@@ -299,6 +365,8 @@ function ActivityModalLayout({
   isLoading,
   isDeleting,
   doelgroepOptions,
+  timeZone,
+  stay,
   onInputChange,
   onSave,
   onDelete,
@@ -318,6 +386,8 @@ function ActivityModalLayout({
       <ActivityFormFields
         formData={formData}
         doelgroepOptions={doelgroepOptions}
+        timeZone={timeZone}
+        stay={stay}
         onInputChange={onInputChange}
       />
       <ActivityFormActions
@@ -548,12 +618,16 @@ function ActivityDescriptionRow({ description, onInputChange }: DescriptionRowPr
 interface ActivityFormFieldsProps {
   formData: FormData;
   doelgroepOptions: DoelgroepOption[];
+  timeZone: string;
+  stay: StayZone | null;
   onInputChange: FieldChangeHandler;
 }
 
 function ActivityFormFields({
   formData,
   doelgroepOptions,
+  timeZone,
+  stay,
   onInputChange,
 }: ActivityFormFieldsProps) {
   return (
@@ -567,6 +641,12 @@ function ActivityFormFields({
         datum={formData.datum}
         starttijd={formData.starttijd}
         onInputChange={onInputChange}
+      />
+      <ActivityTimeZoneRow
+        zone={timeZone}
+        date={formData.datum}
+        stay={stay}
+        onChange={(zone) => onInputChange('time_zone', zone)}
       />
       <ActivityDeadlineRow deadline={formData.deadline} onInputChange={onInputChange} />
       <ActivitySendMethodRow
@@ -648,21 +728,19 @@ export default function ActivityEditModal({
   isCreateMode = false,
   selectedDate,
   tripId,
+  stays = [],
 }: ActivityEditModalProps) {
-  const { formData, setFormData, handleInputChange } = useActivityFormState();
-  const resolvedTripId = tripId ?? activity?.trip_id;
-  const doelgroepOptions = useDoelgroepOptions(resolvedTripId);
-
-  useEffect(() => {
-    if (isCreateMode) {
-      setFormData({ ...DEFAULT_FORM_DATA, datum: selectedDate || '' });
-    } else if (activity) {
-      setFormData(buildFormDataFromActivity(activity));
-    }
-  }, [activity, isCreateMode, selectedDate, setFormData]);
+  const { formData, handleInputChange, timeZone, stay } = useActivityFormModel({
+    activity,
+    isCreateMode,
+    selectedDate,
+    stays,
+  });
+  const doelgroepOptions = useDoelgroepOptions(tripId ?? activity?.trip_id);
 
   const { isLoading, isDeleting, handleSave, handleDelete } = useActivitySaveHandlers({
     formData,
+    timeZone,
     activity,
     isCreateMode,
     onSave,
@@ -675,17 +753,17 @@ export default function ActivityEditModal({
     return null;
   }
 
-  const displayDate = resolveDisplayDate(isCreateMode, selectedDate, activity?.date);
-
   return (
     <ActivityModalLayout
       isOpen={isOpen}
       isCreateMode={isCreateMode}
-      displayDate={displayDate}
+      displayDate={resolveDisplayDate(isCreateMode, selectedDate, activity?.date)}
       formData={formData}
       isLoading={isLoading}
       isDeleting={isDeleting}
       doelgroepOptions={doelgroepOptions}
+      timeZone={timeZone}
+      stay={stay}
       onInputChange={handleInputChange}
       onSave={handleSave}
       onDelete={handleDelete}
