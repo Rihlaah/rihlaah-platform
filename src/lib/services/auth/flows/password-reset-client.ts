@@ -1,17 +1,13 @@
 import { type SignInClient, toSignInClient } from '@/lib/auth/sign-in-link';
 import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
 
-import {
-  INVALID_EMAIL_MESSAGE,
-  type LinkTokenStatus,
-  toLinkTokenStatus,
-} from './auth-flow-messages';
+import { type LinkTokenStatus, toLinkTokenStatus } from './auth-flow-messages';
 import { callAuthAction, callAuthFunction, type FlowResult } from './auth-function-call';
 
 // Card #587: the three public password-reset functions. The token only
 // travels in a POST body; validating never uses it up.
 
-const FORGOT_MESSAGES = { invalid_request: INVALID_EMAIL_MESSAGE } as const;
+const FORGOT_MESSAGES = { invalid_request: 'flowErrors.invalidEmail' } as const;
 
 /** The same answer for every address: the backend never says if one has an account. */
 export function requestPasswordReset(

@@ -1,10 +1,6 @@
 import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
 
-import {
-  INVALID_EMAIL_MESSAGE,
-  type LinkTokenStatus,
-  toLinkTokenStatus,
-} from './auth-flow-messages';
+import { type LinkTokenStatus, toLinkTokenStatus } from './auth-flow-messages';
 import {
   callAuthAction,
   callAuthActionWithSession,
@@ -19,7 +15,7 @@ import { proofBody, proofMessages, type ReauthProofInput } from './reauth-proof'
 
 export type EmailChangeLinkPurpose = 'email_change' | 'email_change_cancel';
 
-const REQUEST_MESSAGES = { invalid_request: INVALID_EMAIL_MESSAGE } as const;
+const REQUEST_MESSAGES = { invalid_request: 'flowErrors.invalidEmail' } as const;
 
 export function requestEmailChange(
   newEmail: string,

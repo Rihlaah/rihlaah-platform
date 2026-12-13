@@ -6,7 +6,8 @@ export type ReauthProof = { password: string } | { mfaCode: string };
 /** A bare string is the password, so older call sites keep working. */
 export type ReauthProofInput = string | ReauthProof;
 
-export const REAUTH_CODE_FAILED_MESSAGE = 'De code is onjuist of verlopen.';
+/** Catalog key (namespace `auth`) of the line for a wrong 2FA code. */
+export const REAUTH_CODE_FAILED_KEY = 'flowErrors.reauthCodeFailed';
 
 function normalize(proof: ReauthProofInput): ReauthProof {
   return typeof proof === 'string' ? { password: proof } : proof;
@@ -19,7 +20,7 @@ export function proofBody(proof: ReauthProofInput): Record<string, string> {
     : { password: normalized.password };
 }
 
-/** Per proof kind, the line for a failed re-check (a wrong code is not a wrong password). */
+/** Per proof kind, the catalog key of the line for a failed re-check (a wrong code is not a wrong password). */
 export function proofMessages(proof: ReauthProofInput): Record<string, string> | undefined {
-  return 'mfaCode' in normalize(proof) ? { reauth_failed: REAUTH_CODE_FAILED_MESSAGE } : undefined;
+  return 'mfaCode' in normalize(proof) ? { reauth_failed: REAUTH_CODE_FAILED_KEY } : undefined;
 }

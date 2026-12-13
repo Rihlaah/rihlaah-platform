@@ -1,7 +1,7 @@
 import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
 import { supabase } from '@/lib/supabase/client';
 
-import { CAPTCHA_FAILED_MESSAGE, CAPTCHA_REQUIRED_MESSAGE } from './auth-flow-messages';
+import { dutchAuthText } from './auth-flow-messages';
 import { callAuthFunction, type FlowResult } from './auth-function-call';
 import { getSignInDeviceId } from './sign-in-device-id';
 
@@ -10,28 +10,26 @@ import { getSignInDeviceId } from './sign-in-device-id';
 // blocks and roles; this module only calls, installs the session and
 // translates codes. A block looks exactly like a wrong password.
 
-export const WRONG_CREDENTIALS_MESSAGE = 'Ongeldig e-mailadres of wachtwoord. Probeer het opnieuw.';
-export const WEB_ROLE_REFUSED_MESSAGE =
-  'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.';
-export const ACCOUNT_INACTIVE_MESSAGE =
-  'Uw account is niet actief. Neem contact op met de beheerder.';
-export const SIGN_IN_UNAVAILABLE_MESSAGE =
-  'Inloggen is nu niet mogelijk. Probeer het later opnieuw.';
+const SIGN_IN_UNAVAILABLE_KEY = 'flowErrors.signInUnavailable';
+
+export const WRONG_CREDENTIALS_MESSAGE = dutchAuthText('flowErrors.wrongCredentials');
+export const WEB_ROLE_REFUSED_MESSAGE = dutchAuthText('flowErrors.roleNotAllowed');
+export const ACCOUNT_INACTIVE_MESSAGE = dutchAuthText('flowErrors.accountInactive');
+export const SIGN_IN_UNAVAILABLE_MESSAGE = dutchAuthText('flowErrors.signInUnavailable');
 // Card #691: one line for a wrong, expired or already used code. It never says
 // which of the three it was, and a blocked account gets the normal line above.
-export const MFA_CODE_INVALID_MESSAGE =
-  'Deze code is onjuist of verlopen. Controleer de code en probeer het opnieuw.';
+export const MFA_CODE_INVALID_MESSAGE = dutchAuthText('flowErrors.mfaCodeInvalid');
 /** The answer code of the gateway when the password was right and a code is needed. */
 export const MFA_REQUIRED_CODE = 'mfa_required';
 
-const SIGN_IN_MESSAGES: Readonly<Record<string, string>> = {
-  invalid_credentials: WRONG_CREDENTIALS_MESSAGE,
-  role_not_allowed: WEB_ROLE_REFUSED_MESSAGE,
-  account_inactive: ACCOUNT_INACTIVE_MESSAGE,
-  try_again: SIGN_IN_UNAVAILABLE_MESSAGE,
-  mfa_code_invalid: MFA_CODE_INVALID_MESSAGE,
-  captcha_required: CAPTCHA_REQUIRED_MESSAGE,
-  captcha_failed: CAPTCHA_FAILED_MESSAGE,
+const SIGN_IN_MESSAGE_KEYS: Readonly<Record<string, string>> = {
+  invalid_credentials: 'flowErrors.wrongCredentials',
+  role_not_allowed: 'flowErrors.roleNotAllowed',
+  account_inactive: 'flowErrors.accountInactive',
+  try_again: SIGN_IN_UNAVAILABLE_KEY,
+  mfa_code_invalid: 'flowErrors.mfaCodeInvalid',
+  captcha_required: 'flowErrors.captchaRequired',
+  captcha_failed: 'flowErrors.captchaFailed',
 };
 
 export interface SignInInput {
@@ -51,14 +49,15 @@ export interface SignedInUser {
   recoveryCodeUsed?: boolean;
 }
 
-function messageFor(errorCode: string): string {
-  return Object.hasOwn(SIGN_IN_MESSAGES, errorCode)
-    ? SIGN_IN_MESSAGES[errorCode]
-    : SIGN_IN_UNAVAILABLE_MESSAGE;
+function messageKeyFor(errorCode: string): string {
+  return Object.hasOwn(SIGN_IN_MESSAGE_KEYS, errorCode)
+    ? SIGN_IN_MESSAGE_KEYS[errorCode]
+    : SIGN_IN_UNAVAILABLE_KEY;
 }
 
 function unavailable(errorCode: string): FlowResult<SignedInUser> {
-  return { ok: false, errorCode, message: messageFor(errorCode) };
+  const messageKey = messageKeyFor(errorCode);
+  return { ok: false, errorCode, message: dutchAuthText(messageKey), messageKey };
 }
 
 async function installSession(body: Record<string, unknown>): Promise<FlowResult<SignedInUser>> {
