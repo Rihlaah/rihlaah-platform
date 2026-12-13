@@ -44,6 +44,12 @@ export const CURATED_TIME_ZONES: ReadonlyArray<CuratedTimeZone> = [
   { zone: 'America/New_York', place: 'Verenigde Staten (oost)' },
 ];
 
+// Extra words an organiser may type for a zone: the pilgrimage cities all
+// run on the Saudi zone, which is only listed under "Saudi-Arabië".
+const SEARCH_KEYWORDS: ReadonlyMap<string, string> = new Map([
+  ['Asia/Riyadh', 'mekka makkah mecca medina madinah jeddah jedda riyad'],
+]);
+
 // Runtime names that duplicate a curated zone under an older name.
 const CURATED_ALIASES: ReadonlySet<string> = new Set(['Asia/Calcutta']);
 
@@ -151,6 +157,11 @@ function normalizeSearchText(text: string): string {
     .toLowerCase();
 }
 
+function searchableText(option: TimeZoneOption): string {
+  const keywords = SEARCH_KEYWORDS.get(option.value) ?? '';
+  return normalizeSearchText(`${option.place} ${option.value} ${option.gmt} ${keywords}`);
+}
+
 /** Options matching a search by place, zone name, "GMT+3" or "+3"; everything for an empty query. */
 export function filterTimeZoneOptions(
   options: ReadonlyArray<TimeZoneOption>,
@@ -165,7 +176,5 @@ export function filterTimeZoneOptions(
     return options.filter((option) => option.offsetMinutes === offsetQuery);
   }
   const needle = normalizeSearchText(trimmed);
-  return options.filter((option) =>
-    normalizeSearchText(`${option.place} ${option.value} ${option.gmt}`).includes(needle),
-  );
+  return options.filter((option) => searchableText(option).includes(needle));
 }
