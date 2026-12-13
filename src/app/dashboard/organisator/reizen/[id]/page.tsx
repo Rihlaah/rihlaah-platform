@@ -49,7 +49,6 @@ import {
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
 import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
 import { formatDateNumeric, formatDateShortWeekday } from '@/lib/utils/date-time';
-import { arrivesNextDay } from '@/lib/utils/flight-dates';
 import {
   airlineOptions,
   airportLabel,
@@ -85,6 +84,7 @@ import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCa
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import ExportsCard from '@/components/organizer/exports/ExportsCard';
 import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
+import FlightEndTime from '@/components/organizer/FlightEndTime';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
@@ -3889,7 +3889,11 @@ function TripDetailContent() {
                               <div className="flex items-center justify-between">
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xl font-bold text-gray-900">
-                                    {flight.departure_time?.slice(0, 5)}
+                                    <FlightEndTime
+                                      flight={flight}
+                                      end="departure"
+                                      className="block"
+                                    />
                                   </div>
                                   <div className="mt-0.5 text-xs font-medium text-gray-500">
                                     {formatDateShortWeekday(flight.departure_date)}
@@ -3914,12 +3918,11 @@ function TripDetailContent() {
 
                                 <div className="min-w-0 flex-1 text-right">
                                   <div className="text-xl font-bold text-gray-900">
-                                    {flight.arrival_time?.slice(0, 5)}
-                                    {arrivesNextDay(flight.departure_time, flight.arrival_time) && (
-                                      <sup className="ml-0.5 text-xs font-semibold text-yellow-600">
-                                        +1
-                                      </sup>
-                                    )}
+                                    <FlightEndTime
+                                      flight={flight}
+                                      end="arrival"
+                                      className="block"
+                                    />
                                   </div>
                                   <div
                                     aria-hidden="true"
@@ -3995,7 +3998,11 @@ function TripDetailContent() {
                               <div className="flex items-center justify-between">
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xl font-bold text-gray-900">
-                                    {flight.departure_time?.slice(0, 5)}
+                                    <FlightEndTime
+                                      flight={flight}
+                                      end="departure"
+                                      className="block"
+                                    />
                                   </div>
                                   <div className="mt-0.5 text-xs font-medium text-gray-500">
                                     {formatDateShortWeekday(flight.departure_date)}
@@ -4020,12 +4027,11 @@ function TripDetailContent() {
 
                                 <div className="min-w-0 flex-1 text-right">
                                   <div className="text-xl font-bold text-gray-900">
-                                    {flight.arrival_time?.slice(0, 5)}
-                                    {arrivesNextDay(flight.departure_time, flight.arrival_time) && (
-                                      <sup className="ml-0.5 text-xs font-semibold text-yellow-600">
-                                        +1
-                                      </sup>
-                                    )}
+                                    <FlightEndTime
+                                      flight={flight}
+                                      end="arrival"
+                                      className="block"
+                                    />
                                   </div>
                                   <div
                                     aria-hidden="true"
