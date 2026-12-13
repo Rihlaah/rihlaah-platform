@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import Logo from '@/components/layout/Logo';
 import PageTitle from '@/components/layout/PageTitle';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import LoginPage from '@/app/(auth)/login/LoginPage';
 
 vi.mock('next/font/google', () => ({
@@ -55,16 +57,16 @@ describe('WCAG AA colour tokens (card #317)', () => {
     expect(screen.getByText('YOUR RIHLAH, GUIDED WITH SAKINAH')).toHaveClass('text-muted-text');
   });
 
-  it('renders the login button with dark text on the brand yellow', () => {
-    render(<LoginPage />);
+  it('renders the login button with dark text on the brand yellow', async () => {
+    render(<LoginPage />, { wrapper: await intlWrapper('nl') });
 
     const button = screen.getByRole('button', { name: 'Inloggen' });
     expect(button).toHaveClass('bg-yellow-400', 'text-on-brand');
     expect(button).not.toHaveClass('text-white');
   });
 
-  it('renders the forgotten-password link with the muted text token', () => {
-    render(<LoginPage />);
+  it('renders the forgotten-password link with the muted text token', async () => {
+    render(<LoginPage />, { wrapper: await intlWrapper('nl') });
 
     expect(screen.getByRole('link', { name: 'Wachtwoord vergeten?' })).toHaveClass(
       'text-muted-text',
