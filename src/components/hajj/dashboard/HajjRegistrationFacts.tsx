@@ -1,10 +1,11 @@
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
-import { formatDateTimeNumeric } from '@/lib/utils/date-time';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
 import type {
   HajjGender,
   HajjRegistrationDetail,
 } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+import type { ReactNode } from 'react';
 
 interface HajjRegistrationFactsProps {
   registration: HajjRegistrationDetail;
@@ -15,7 +16,7 @@ const EMPTY = '-';
 
 interface FactProps {
   label: string;
-  value: string | number | null | undefined;
+  value: string | number | ReactNode | null | undefined;
   /** Personal data: masked in session replays. */
   personal?: boolean;
 }
@@ -51,7 +52,7 @@ function RegistrationFacts({ registration }: HajjRegistrationFactsProps) {
     <FactsCard title="Aanmelding">
       <Fact label="Aanmeldnummer" value={registration.registrationNumber} />
       <Fact label="Seizoen" value={registration.season.name} />
-      <Fact label="Aangemeld op" value={formatDateTimeNumeric(registration.createdAt)} />
+      <Fact label="Aangemeld op" value={<LocalDateTime value={registration.createdAt} />} />
       <Fact label="Aantal medereizigers" value={registration.companionCount} />
     </FactsCard>
   );
