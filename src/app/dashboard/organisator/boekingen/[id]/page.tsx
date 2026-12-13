@@ -1565,7 +1565,7 @@ function BookingDetailContent() {
   const outstandingForBalance = computeOutstandingAmount(booking);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader />
 
       <div className="container mx-auto px-4 py-8">

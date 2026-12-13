@@ -5,7 +5,7 @@
 # When a patched release ships, bump the dependency and delete the entry
 # instead of extending the date.
 #
-# Last reviewed: 2026-12-01
+# Last reviewed: 2026-12-05
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
@@ -16,3 +16,8 @@ reason = "minimatch 10.2.5/10.2.6, glob-pattern amplification DoS when optimizat
 id = "GHSA-c859-jr93-m5j4"
 ignoreUntil = 2026-12-29
 reason = "minimatch 10.2.5/10.2.6, second advisory fixed only in 11.0.8 (new major). Same reach as GHSA-g3hv-75wg-m249 above: eslint, typescript-eslint, eslint-plugin-import-x, eslint-plugin-react (devDependencies, patterns come from our own lint config). minimatch 11 drops named exports that eslint-plugin-import-x imports and breaks eslint, so the override stays capped at <11. Remove this entry once the consumers support minimatch 11."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2026-12-29
+reason = "glob 7.2.3, absolute `ignore` pattern bypassed when root/cwd contains braces (fixed in 14.0.6 only, a new major). Reached via exceljs 4.4.0 (archiver-utils 2.1.0/3.0.4, and unzipper > fstream > rimraf 2.7.1) and via @lhci/cli (chrome-launcher > rimraf 3.0.2, devDependency). These consumers require glob 7 and cannot take 14. exceljs only appends streams and files to the archive (archiver append/file) and never calls archiver's glob()/directory(), and no `ignore` option is passed to glob in this chain; rimraf calls glob only for a path with glob magic. Remove this entry once exceljs and @lhci/cli no longer pull glob 7."

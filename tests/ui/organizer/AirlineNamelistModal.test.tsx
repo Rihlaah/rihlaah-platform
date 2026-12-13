@@ -16,6 +16,11 @@ vi.mock('@/lib/exports/airline-namelist-export', () => ({
   downloadAirlineNamelist: downloadMock,
 }));
 
+vi.mock('@/lib/exports/room-list-export', () => ({
+  checkRoomList: vi.fn(),
+  downloadRoomList: vi.fn(),
+}));
+
 const outbound: ExportFlight = {
   id: 'flight-heen',
   flight_type: 'heen',

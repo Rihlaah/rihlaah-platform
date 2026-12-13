@@ -17,25 +17,6 @@ interface GroupTripRow {
   group: { trip: TripRecord | null } | null;
 }
 
-interface ExistingGuideRow {
-  id: string;
-  auth_user_id?: string;
-  document_verification_status?: DocumentVerificationStatus;
-}
-
-interface ExistingUserRow {
-  id: string;
-  role: string[];
-  email?: string;
-}
-
-interface CreateWithUserParams {
-  organizationId: string;
-  formData: GuideFormData;
-  authUserId: string;
-  createdBy?: string;
-}
-
 interface AddDocumentParams {
   guideId: string;
   documentName: string;
@@ -43,7 +24,6 @@ interface AddDocumentParams {
   documentType?: string;
 }
 
-type DocumentVerificationStatus = 'pending' | 'complete' | 'rejected';
 type GenderValue = 'male' | 'female' | 'other';
 type UserStatus = 'active' | 'inactive' | 'pending';
 
@@ -159,185 +139,6 @@ function deduplicateTrips(directTrips: TripRecord[], groupTrips: TripRecord[]): 
   return uniqueTrips;
 }
 
-async function upsertUserRecordForGuide(params: CreateWithUserParams): Promise<ExistingUserRow> {
-  const { organizationId, formData, authUserId, createdBy } = params;
-
-  const { data: existingUser } = await supabase
-    .from('users')
-    .select('*')
-    .eq('auth_user_id', authUserId)
-    .eq('organization_id', organizationId)
-    .maybeSingle();
-
-  if (existingUser) {
-    return updateExistingUserWithGuideRole(existingUser as ExistingUserRow, formData);
-  }
-
-  return createNewUserWithGuideRole({ organizationId, formData, authUserId, createdBy });
-}
-
-async function updateExistingUserWithGuideRole(
-  existingUser: ExistingUserRow,
-  formData: GuideFormData,
-): Promise<ExistingUserRow> {
-  const currentRoles = Array.isArray(existingUser.role) ? existingUser.role : [existingUser.role];
-  const updatedRoles = currentRoles.includes('guide') ? currentRoles : [...currentRoles, 'guide'];
-
-  const { data: updatedUser, error: updateError } = await supabase
-    .from('users')
-    .update({
-      role: updatedRoles,
-      first_name: formData.first_name,
-      last_name: formData.last_name,
-      mobile: formData.mobile,
-      status: formData.status as UserStatus,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', existingUser.id)
-    .select()
-    .single();
-
-  if (updateError) {
-    throw new Error(`Failed to update user account: ${updateError.message}`);
-  }
-
-  return updatedUser as ExistingUserRow;
-}
-
-async function createNewUserWithGuideRole(params: CreateWithUserParams): Promise<ExistingUserRow> {
-  const { organizationId, formData, authUserId, createdBy } = params;
-
-  const { data: newUser, error: userError } = await supabase
-    .from('users')
-    .insert({
-      auth_user_id: authUserId,
-      email: formData.email,
-      first_name: formData.first_name,
-      last_name: formData.last_name,
-      mobile: formData.mobile,
-      role: ['guide'] as const,
-      organization_id: organizationId,
-      status: formData.status as UserStatus,
-      created_by: createdBy ?? null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .select()
-    .single();
-
-  if (userError) {
-    throwDuplicateEmailErrorIfApplicable(userError, 'begeleider');
-    throw new Error(`Failed to create user account: ${userError.message}`);
-  }
-
-  return newUser as ExistingUserRow;
-}
-
-function throwDuplicateEmailErrorIfApplicable(
-  error: { code: string; message: string },
-  entityLabel: string,
-): void {
-  const isDuplicateError =
-    error.code === '23505' ||
-    error.message.includes('unique_user_email_per_org') ||
-    error.message.includes('unique_guide_email_per_org') ||
-    error.message.includes('duplicate key') ||
-    error.message.includes('unique constraint');
-
-  if (isDuplicateError) {
-    throw new Error(
-      `Er bestaat al een ${entityLabel} met dit e-mailadres. Update het profiel van de huidige ${entityLabel}, of gebruik een nieuw e-mailadres.`,
-    );
-  }
-}
-
-async function upsertGuideRecord(params: CreateWithUserParams): Promise<Guide> {
-  const { organizationId, formData, authUserId, createdBy } = params;
-
-  const { data: existingGuide } = await supabase
-    .from('guides')
-    .select('*')
-    .eq('auth_user_id', authUserId)
-    .eq('organization_id', organizationId)
-    .maybeSingle();
-
-  if (existingGuide) {
-    return updateExistingGuideRecord(existingGuide as ExistingGuideRow, formData);
-  }
-
-  return createNewGuideRecord({ organizationId, formData, authUserId, createdBy });
-}
-
-async function updateExistingGuideRecord(
-  existingGuide: ExistingGuideRow,
-  formData: GuideFormData,
-): Promise<Guide> {
-  const guideUpdateData = {
-    ...buildGuideFields(formData),
-    preferred_language: formData.preferred_language || 'Nederlands',
-    document_verification_status:
-      existingGuide.document_verification_status ?? ('pending' as DocumentVerificationStatus),
-    updated_at: new Date().toISOString(),
-  };
-
-  const { data: updatedGuide, error: updateError } = await supabase
-    .from('guides')
-    .update(guideUpdateData)
-    .eq('id', existingGuide.id)
-    .select()
-    .single();
-
-  if (updateError) {
-    throw new Error(`Failed to update guide record: ${updateError.message}`);
-  }
-
-  return updatedGuide as Guide;
-}
-
-async function createNewGuideRecord(params: CreateWithUserParams): Promise<Guide> {
-  const { organizationId, formData, authUserId, createdBy } = params;
-
-  const guideData = {
-    auth_user_id: authUserId,
-    organization_id: organizationId,
-    ...buildGuideFields(formData),
-    preferred_language: formData.preferred_language || 'Nederlands',
-    document_verification_status: 'pending' as DocumentVerificationStatus,
-    created_by: createdBy,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-
-  const { data: newGuide, error: guideError } = await supabase
-    .from('guides')
-    .insert(guideData)
-    .select()
-    .single();
-
-  if (guideError) {
-    throwDuplicateEmailErrorIfApplicable(guideError, 'begeleider');
-    throw new Error(`Failed to create guide record: ${guideError.message}`);
-  }
-
-  return newGuide as Guide;
-}
-
-async function deleteAuthUserViaApi(authUserId: string): Promise<void> {
-  try {
-    const response = await fetch('/api/auth/delete-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: authUserId }),
-    });
-
-    if (!response.ok) {
-      await response.json();
-    }
-  } catch {
-    // intentionally ignored
-  }
-}
-
 async function applyGuideUpdate(id: string, formData: Partial<GuideFormData>): Promise<Guide> {
   const updateData = {
     ...buildGuideFields(formData),
@@ -383,39 +184,6 @@ export const guideService = {
     }
 
     return data as Guide;
-  },
-
-  async create(
-    organizationId: string,
-    formData: GuideFormData,
-    createdBy?: string,
-  ): Promise<Guide> {
-    const guideData = {
-      organization_id: organizationId,
-      ...buildGuideFields(formData),
-      preferred_language: formData.preferred_language || 'Nederlands',
-      document_verification_status: 'pending' as DocumentVerificationStatus,
-      created_by: createdBy,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    const { data, error } = await supabase.from('guides').insert(guideData).select().single();
-
-    if (error) {
-      throw new Error(`Database error: ${error.message}`);
-    }
-
-    return data as Guide;
-  },
-
-  async createWithUser(
-    params: CreateWithUserParams,
-  ): Promise<{ guide: Guide; user: ExistingUserRow }> {
-    const user = await upsertUserRecordForGuide(params);
-    const guide = await upsertGuideRecord(params);
-
-    return { guide, user };
   },
 
   async update(id: string, formData: Partial<GuideFormData>): Promise<Guide> {
@@ -478,11 +246,7 @@ export const guideService = {
   },
 
   async delete(id: string): Promise<null> {
-    const { data: guide, error: fetchError } = await supabase
-      .from('guides')
-      .select('auth_user_id')
-      .eq('id', id)
-      .single();
+    const { error: fetchError } = await supabase.from('guides').select('id').eq('id', id).single();
 
     if (fetchError) {
       throw new Error(`Failed to find guide: ${fetchError.message}`);
@@ -492,10 +256,6 @@ export const guideService = {
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
-    }
-
-    if (guide?.auth_user_id) {
-      await deleteAuthUserViaApi(guide.auth_user_id);
     }
 
     return null;

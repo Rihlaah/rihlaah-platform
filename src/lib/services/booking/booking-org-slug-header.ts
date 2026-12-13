@@ -6,9 +6,11 @@
 export const BOOKING_ORG_SLUG_HEADER = 'x-booking-org-slug';
 
 const BOOKING_PATH_PATTERN = /^\/book\/([^/]+)\/[^/]+\/?$/;
+// Card #683: /hadj/<org>/<season>[/...] (the rewritten form on a custom domain).
+const HAJJ_PATH_PATTERN = /^\/hadj\/([^/]+)\/[^/]+(?:\/.*)?$/;
 
 export function bookingOrgSlugFromPath(pathname: string): string | null {
-  const match = pathname.match(BOOKING_PATH_PATTERN);
+  const match = pathname.match(BOOKING_PATH_PATTERN) ?? pathname.match(HAJJ_PATH_PATTERN);
   return match ? safeDecode(match[1]) : null;
 }
 

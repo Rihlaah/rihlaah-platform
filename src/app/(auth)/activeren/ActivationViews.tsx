@@ -3,7 +3,10 @@
 import Link from 'next/link';
 
 import { buildAppLoginLink } from '@/lib/activation/activation-app-link';
+import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
 import Logo from '@/components/layout/Logo';
+
+import type { CaptchaChallenge as CaptchaChallengeState } from '@/hooks/useCaptchaChallenge';
 
 export const PRIMARY_BUTTON_CLASS =
   'block w-full rounded-md bg-yellow-400 px-4 py-3 text-center font-bold text-gray-800 transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50';
@@ -149,6 +152,7 @@ interface ExpiredViewProps {
   reason: 'expired' | 'revoked';
   error: string | null;
   busy: boolean;
+  captcha: CaptchaChallengeState;
   onResend: () => void;
 }
 
@@ -159,7 +163,7 @@ function expiredExplanation(reason: 'expired' | 'revoked'): string {
   return 'Deze activatielink is verlopen. Een activatielink is 14 dagen geldig.';
 }
 
-export function ExpiredView({ reason, error, busy, onResend }: ExpiredViewProps) {
+export function ExpiredView({ reason, error, busy, captcha, onResend }: ExpiredViewProps) {
   return (
     <PageShell>
       <div className="mb-8 rounded-md border border-yellow-200 bg-yellow-50 px-6 py-4 text-center text-gray-800">
@@ -167,7 +171,15 @@ export function ExpiredView({ reason, error, busy, onResend }: ExpiredViewProps)
         <p className="text-sm">{expiredExplanation(reason)}</p>
       </div>
       <ErrorBanner message={error} />
-      <button type="button" onClick={onResend} disabled={busy} className={PRIMARY_BUTTON_CLASS}>
+      <div className="mb-4">
+        <CaptchaChallenge captcha={captcha} />
+      </div>
+      <button
+        type="button"
+        onClick={onResend}
+        disabled={busy || !captcha.canSubmit}
+        className={PRIMARY_BUTTON_CLASS}
+      >
         {busy ? 'Bezig...' : 'Stuur nieuwe activatielink'}
       </button>
     </PageShell>

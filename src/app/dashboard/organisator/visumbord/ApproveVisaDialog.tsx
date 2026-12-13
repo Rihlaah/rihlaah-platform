@@ -155,7 +155,7 @@ export default function ApproveVisaDialog(props: ApproveVisaDialogProps) {
       maxWidth="xl"
       titleAlign="left"
     >
-      <p className="-mt-4 mb-6 text-sm text-gray-600">
+      <p className="-mt-4 mb-6 text-sm text-gray-600" data-ph-mask>
         {pilgrimFullName(row)} · {row.trip_name} · terug op {formatDateNl(row.trip_end_date)}
       </p>
       <ApproveVisaFormBody {...props} />

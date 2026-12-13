@@ -9,6 +9,7 @@ import {
 
 const fetchMock = vi.fn();
 const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
 const HTTP_GONE = 410;
 const HTTP_INTERNAL_ERROR = 500;
 
@@ -22,6 +23,22 @@ function lastCall() {
 }
 
 describe('activation api client', () => {
+  it('sends captcha_token only when given and keeps the captcha codes', async () => {
+    fetchMock.mockReturnValue(answer(HTTP_OK, { success: true }));
+    await resendActivationByToken('raw-token', 'tok');
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({
+      token: 'raw-token',
+      captcha_token: 'tok',
+    });
+    fetchMock.mockReturnValue(
+      answer(HTTP_BAD_REQUEST, { success: false, error_code: 'captcha_required' }),
+    );
+    expect(await resendActivationByToken('raw-token')).toMatchObject({
+      ok: false,
+      errorCode: 'captcha_required',
+    });
+  });
+
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key');
@@ -77,6 +94,32 @@ describe('activation api client', () => {
 
     const result = await resendActivationByToken('raw-token');
     expect(result).toEqual({ ok: false, errorCode: 'internal_error', tokenStatus: undefined });
+  });
+
+  it('carries the named problems of a weak_password answer, unknown ones dropped', async () => {
+    fetchMock.mockReturnValue(
+      answer(HTTP_BAD_REQUEST, {
+        success: false,
+        error_code: 'weak_password',
+        problems: ['missing_digit', 'leaked', 'from_the_future'],
+      }),
+    );
+
+    expect(await activateAccount('raw-token', 'password')).toEqual({
+      ok: false,
+      errorCode: 'weak_password',
+      tokenStatus: undefined,
+      problems: ['missing_digit', 'leaked'],
+    });
+  });
+
+  it('gives an empty problem list when weak_password names none', async () => {
+    fetchMock.mockReturnValue(
+      answer(HTTP_BAD_REQUEST, { success: false, error_code: 'weak_password' }),
+    );
+
+    const result = await activateAccount('raw-token', 'password');
+    expect(result).toMatchObject({ ok: false, errorCode: 'weak_password', problems: [] });
   });
 
   it('reports a failed request as network_error', async () => {

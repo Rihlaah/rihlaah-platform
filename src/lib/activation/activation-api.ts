@@ -1,4 +1,8 @@
+import { parseServerProblems } from '@/lib/auth-policy/password-messages';
+import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
+
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 // Browser client for the three public activation edge functions (card #616
 // contract, .frugal-fable/pilot-20261126/activation-contract.md). Called from
@@ -21,13 +25,22 @@ export type ActivationErrorCode =
   | 'unauthorized'
   | 'forbidden'
   | 'send_failed'
+  | 'captcha_required'
+  | 'captcha_failed'
+  | 'try_again'
   | 'internal_error'
   // Not from the server: the request never got an answer.
   | 'network_error';
 
 export type ActivationApiResult<T> =
   | { ok: true; data: T }
-  | { ok: false; errorCode: ActivationErrorCode; tokenStatus?: ActivationTokenStatus };
+  | {
+      ok: false;
+      errorCode: ActivationErrorCode;
+      tokenStatus?: ActivationTokenStatus;
+      /** `weak_password` only: the rule's problems the server named (empty: none named). */
+      problems?: PasswordProblem[];
+    };
 
 export interface TokenValidation {
   status: ActivationTokenStatus;
@@ -55,6 +68,9 @@ const KNOWN_ERROR_CODES = new Set<string>([
   'unauthorized',
   'forbidden',
   'send_failed',
+  'captcha_required',
+  'captcha_failed',
+  'try_again',
   'internal_error',
 ]);
 
@@ -90,7 +106,14 @@ function toErrorResult(body: JsonObject): ActivationApiResult<never> {
     typeof code === 'string' && KNOWN_ERROR_CODES.has(code)
       ? (code as ActivationErrorCode)
       : 'internal_error';
-  return { ok: false, errorCode, tokenStatus: toTokenStatus(body.status) };
+  const result: ActivationApiResult<never> = {
+    ok: false,
+    errorCode,
+    tokenStatus: toTokenStatus(body.status),
+  };
+  return errorCode === 'weak_password'
+    ? { ...result, problems: parseServerProblems(body.problems) }
+    : result;
 }
 
 interface FunctionCall<T> {
@@ -161,8 +184,13 @@ function readExpiresAt(body: JsonObject): { expiresAt: string | null } {
 /** Expired-link screen: mails a new link, proven by the expired or revoked token. */
 export function resendActivationByToken(
   token: string,
+  captchaToken?: string | null,
 ): Promise<ActivationApiResult<{ expiresAt: string | null }>> {
-  return callFunction({ name: 'resend-activation', payload: { token }, readData: readExpiresAt });
+  return callFunction({
+    name: 'resend-activation',
+    payload: withCaptchaToken({ token }, captchaToken),
+    readData: readExpiresAt,
+  });
 }
 
 /** Organizer dashboard: mails a new link to a user of the organizer's organization. */

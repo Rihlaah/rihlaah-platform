@@ -277,6 +277,7 @@ export default function PelgrimsPage() {
         </div>
 
         <DashboardTable
+          maskRows
           data={pilgrimResults}
           columns={columns}
           onSort={handleSort}

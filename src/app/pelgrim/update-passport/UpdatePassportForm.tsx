@@ -251,7 +251,8 @@ export default function UpdatePassportForm({
   const isLocked = state.failure?.code === 'PASSPORT_STILL_INSUFFICIENT';
 
   return (
-    <div className="px-6 py-8 md:px-8">
+    // Card #667: passport data and the uploaded copy stay out of a replay.
+    <div className="ph-no-capture px-6 py-8 md:px-8">
       <h1 className="mb-2 text-2xl font-bold text-gray-900 md:text-3xl">
         Paspoortgegevens bijwerken
       </h1>

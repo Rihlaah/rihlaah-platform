@@ -16,6 +16,7 @@ import {
   personTypesHaveValidCategories,
   withCompleteAgeBounds,
 } from '@/lib/booking-settings/booking-categories';
+import { APP_ACCESS_HINT, APP_ACCESS_LABEL } from '@/lib/constants/trip-app-access';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -4281,6 +4282,7 @@ function TripDetailContent() {
                         return (
                           <>
                             <DashboardTable
+                              maskRows
                               columns={columns}
                               data={getCurrentPagePilgrims()}
                               onRowClick={(pilgrim) => {
@@ -4627,6 +4629,7 @@ function TripDetailContent() {
 
                           return (
                             <DashboardTable
+                              maskRows
                               columns={columns}
                               data={bookings}
                               onRowClick={(booking) => {
@@ -5085,14 +5088,17 @@ function TripDetailContent() {
                       </div>
                     </div>
 
-                    {/* Auto deactiveer pelgrims aantal dagen na reis */}
+                    {/* App-toegang stopt aantal dagen na reis (card #701) */}
                     <div
-                      className="flex items-center justify-between pb-4"
+                      className="flex items-center justify-between gap-4 pb-4"
                       style={{ borderBottom: '1px solid #c2c2c2' }}
                     >
-                      <label className="text-lg font-medium text-gray-700">
-                        Auto deactiveer pelgrims (dagen na reis)
-                      </label>
+                      <div>
+                        <label className="text-lg font-medium text-gray-700">
+                          {APP_ACCESS_LABEL}
+                        </label>
+                        <p className="mt-1 text-sm text-gray-500">{APP_ACCESS_HINT}</p>
+                      </div>
                       <div className="flex items-center space-x-3">
                         <button
                           onClick={() =>
@@ -5154,13 +5160,22 @@ function TripDetailContent() {
                 </div>
               </div>
 
-              {/* Exports (card #624): organizer only */}
+              {/* Exports (cards #624, #626): organizer only */}
               {hasRole(user?.role, 'organizer') && (
                 <ExportsCard
                   rows={buildExportRows({
                     tripId,
                     flights: trip?.flights ?? [],
                     pilgrimCount: trip?.pilgrims?.length ?? 0,
+                    accommodations: (trip?.accommodations ?? []).map((accommodation) => ({
+                      id: accommodation.id,
+                      hotel_name: accommodation.hotel_name,
+                      city: accommodation.city,
+                      check_in_date: accommodation.check_in_date,
+                      check_out_date: accommodation.check_out_date,
+                      hasRoomAssignment:
+                        (accommodationData[accommodation.id]?.roomAssignments.length ?? 0) > 0,
+                    })),
                   })}
                 />
               )}
@@ -5709,7 +5724,7 @@ function TripDetailContent() {
                               </th>
                             </tr>
                           </thead>
-                          <tbody>
+                          <tbody data-ph-mask>
                             {bookingEditData.persons_config_override &&
                             bookingEditData.persons_config_override.length > 0 ? (
                               bookingEditData.persons_config_override.map((person, index) => (
@@ -5812,7 +5827,7 @@ function TripDetailContent() {
                             </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-ph-mask>
                           {(() => {
                             const personsConfig = getMergedSetting(
                               'persons_config_override',
@@ -5896,7 +5911,7 @@ function TripDetailContent() {
                             </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-ph-mask>
                           {bookingEditData.room_types && bookingEditData.room_types.length > 0 ? (
                             bookingEditData.room_types.map(
                               (roomType: RoomConfigTemplate, index: number) =>
@@ -5936,7 +5951,7 @@ function TripDetailContent() {
                             </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-ph-mask>
                           {(() => {
                             const roomtypesConfig = getMergedSetting(
                               'roomtypes_config_override',
@@ -6029,7 +6044,7 @@ function TripDetailContent() {
                               </th>
                             </tr>
                           </thead>
-                          <tbody>
+                          <tbody data-ph-mask>
                             {bookingEditData.extras_config_override &&
                             Array.isArray(bookingEditData.extras_config_override) &&
                             bookingEditData.extras_config_override.length > 0 ? (
@@ -6115,7 +6130,7 @@ function TripDetailContent() {
                             </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-ph-mask>
                           {(() => {
                             const extrasConfig = getMergedSetting(
                               'extras_config_override',
@@ -6553,7 +6568,7 @@ function TripDetailContent() {
                               </th>
                             </tr>
                           </thead>
-                          <tbody>
+                          <tbody data-ph-mask>
                             {bookingEditData.faq &&
                             Array.isArray(bookingEditData.faq) &&
                             bookingEditData.faq.length > 0 ? (
@@ -6683,7 +6698,7 @@ function TripDetailContent() {
                             </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-ph-mask>
                           {(() => {
                             const faq = getMergedSetting('faq', 'faq_default', []);
                             return Array.isArray(faq) && faq.length > 0 ? (
@@ -6767,7 +6782,7 @@ function TripDetailContent() {
       >
         {selectedPilgrimForAdd && (
           <div className="space-y-4">
-            <div>
+            <div data-ph-mask>
               <p className="font-medium text-gray-800">
                 {selectedPilgrimForAdd.first_name} {selectedPilgrimForAdd.last_name}
               </p>
@@ -6849,11 +6864,11 @@ function TripDetailContent() {
                   >
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400">
-                        <span className="text-lg font-semibold text-gray-800">
+                        <span className="text-lg font-semibold text-gray-800" data-ph-mask>
                           {pilgrim.first_name.charAt(0).toUpperCase()}
                         </span>
                       </div>
-                      <div>
+                      <div data-ph-mask>
                         <p className="font-medium text-gray-800">
                           {pilgrim.first_name} {pilgrim.last_name}
                         </p>

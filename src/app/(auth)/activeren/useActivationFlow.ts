@@ -7,7 +7,6 @@ import {
   resendActivationByToken,
   validateActivationToken,
 } from '@/lib/activation/activation-api';
-import { validateActivationPassword } from '@/lib/activation/activation-messages';
 import {
   type ActivationPageState,
   type ActivationTransition,
@@ -15,14 +14,23 @@ import {
   stateFromValidation,
   transitionAfterActivation,
   transitionAfterResend,
+  weakPasswordProblems,
 } from '@/lib/activation/activation-page-state';
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
+
+import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 export interface ActivationFlow {
   state: ActivationPageState;
   error: string | null;
   busy: boolean;
-  submitPassword: (password: string, confirmation: string) => Promise<void>;
+  /** From a `weak_password` answer: the named problems, `[]` when none were named. */
+  weakProblems: PasswordProblem[] | null;
+  submitPassword: (password: string) => Promise<void>;
   requestNewLink: () => Promise<void>;
+  /** Turnstile step of the expired-link screen (card #690). */
+  captcha: CaptchaChallenge;
 }
 
 // Opening the page only VALIDATES the token (read-only), so a mail scanner or
@@ -57,6 +65,8 @@ export function useActivationFlow(): ActivationFlow {
   const { state, setState } = useInitialValidation(tokenRef);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [weakProblems, setWeakProblems] = useState<PasswordProblem[] | null>(null);
+  const captcha = useCaptchaChallenge();
 
   const run = useCallback(
     async (action: (token: string) => Promise<ActivationTransition>) => {
@@ -78,23 +88,26 @@ export function useActivationFlow(): ActivationFlow {
   );
 
   const submitPassword = useCallback(
-    async (password: string, confirmation: string) => {
-      const inputError = validateActivationPassword(password, confirmation);
-      if (inputError) {
-        setError(inputError);
-        return;
-      }
-      await run(async (token) =>
-        transitionAfterActivation(state, await activateAccount(token, password)),
-      );
-    },
+    (password: string) =>
+      run(async (token) => {
+        const result = await activateAccount(token, password);
+        setWeakProblems(weakPasswordProblems(result));
+        return transitionAfterActivation(state, result);
+      }),
     [run, state],
   );
 
   const requestNewLink = useCallback(
-    () => run(async (token) => transitionAfterResend(state, await resendActivationByToken(token))),
-    [run, state],
+    () =>
+      run(async (token) => {
+        const sentToken = captcha.token;
+        const result = await resendActivationByToken(token, sentToken);
+        const transition = transitionAfterResend(state, result);
+        const shownByWidget = !result.ok && captcha.settle(result, sentToken) && captcha.enabled;
+        return shownByWidget ? { ...transition, error: null } : transition;
+      }),
+    [run, state, captcha],
   );
 
-  return { state, error, busy, submitPassword, requestNewLink };
+  return { state, error, busy, weakProblems, submitPassword, requestNewLink, captcha };
 }

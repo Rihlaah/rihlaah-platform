@@ -1,0 +1,444 @@
+{
+  "season_id": "00000000-0000-4000-8000-000000000001",
+  "visitors": 300,
+  "registrations": 55,
+  "travellers": 131,
+  "first_event_at": "2026-12-02T08:14:03+00:00",
+  "events": [
+    {
+      "event_type": "already_registered",
+      "step_key": null,
+      "target": null,
+      "visitors": 14,
+      "count": 16
+    },
+    {
+      "event_type": "community_link_click",
+      "step_key": null,
+      "target": "footer-community",
+      "visitors": 9,
+      "count": 11
+    },
+    {
+      "event_type": "faq_open",
+      "step_key": null,
+      "target": "q1",
+      "visitors": 70,
+      "count": 121
+    },
+    {
+      "event_type": "faq_open",
+      "step_key": null,
+      "target": "q2",
+      "visitors": 41,
+      "count": 60
+    },
+    {
+      "event_type": "faq_open",
+      "step_key": null,
+      "target": "q3",
+      "visitors": 12,
+      "count": 15
+    },
+    {
+      "event_type": "form_start",
+      "step_key": null,
+      "target": null,
+      "visitors": 120,
+      "count": 130
+    },
+    {
+      "event_type": "hero_click",
+      "step_key": null,
+      "target": "community",
+      "visitors": 40,
+      "count": 52
+    },
+    {
+      "event_type": "hero_click",
+      "step_key": null,
+      "target": "register",
+      "visitors": 150,
+      "count": 190
+    },
+    {
+      "event_type": "page_view",
+      "step_key": null,
+      "target": null,
+      "visitors": 300,
+      "count": 420
+    },
+    {
+      "event_type": "photo_added",
+      "step_key": null,
+      "target": "pasfoto",
+      "visitors": 80,
+      "count": 95
+    },
+    {
+      "event_type": "photo_added",
+      "step_key": null,
+      "target": "passport",
+      "visitors": 64,
+      "count": 70
+    },
+    {
+      "event_type": "photo_tool_open",
+      "step_key": null,
+      "target": "pasfoto",
+      "visitors": 92,
+      "count": 130
+    },
+    {
+      "event_type": "photo_tool_open",
+      "step_key": null,
+      "target": "passport",
+      "visitors": 75,
+      "count": 101
+    },
+    {
+      "event_type": "registration_sent",
+      "step_key": null,
+      "target": null,
+      "visitors": 55,
+      "count": 55
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "aanbieder-kiezen",
+      "target": null,
+      "visitors": 20,
+      "count": 23
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "aanmelden",
+      "target": null,
+      "visitors": 40,
+      "count": 44
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "aanvraag-invullen",
+      "target": null,
+      "visitors": 60,
+      "count": 63
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "bevestiging-doorgeven",
+      "target": null,
+      "visitors": 9,
+      "count": 12
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "documenten-klaarzetten",
+      "target": null,
+      "visitors": 160,
+      "count": 163
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "e-wallet",
+      "target": null,
+      "visitors": 25,
+      "count": 28
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "nusuk-account",
+      "target": null,
+      "visitors": 95,
+      "count": 98
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "pakket-boeken",
+      "target": null,
+      "visitors": 14,
+      "count": 17
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "paspoort-en-pasfoto",
+      "target": null,
+      "visitors": 80,
+      "count": 83
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "voorkeur-kiezen",
+      "target": null,
+      "visitors": 33,
+      "count": 36
+    },
+    {
+      "event_type": "step_complete",
+      "step_key": "wachten-op-controle",
+      "target": null,
+      "visitors": 45,
+      "count": 48
+    },
+    {
+      "event_type": "step_link_click",
+      "step_key": "nusuk-account",
+      "target": null,
+      "visitors": 50,
+      "count": 66
+    },
+    {
+      "event_type": "step_link_click",
+      "step_key": "paspoort-en-pasfoto",
+      "target": null,
+      "visitors": 33,
+      "count": 40
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "aanbieder-kiezen",
+      "target": null,
+      "visitors": 24,
+      "count": 44
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "aanmelden",
+      "target": null,
+      "visitors": 280,
+      "count": 300
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "aanvraag-invullen",
+      "target": null,
+      "visitors": 70,
+      "count": 90
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "bevestiging-doorgeven",
+      "target": null,
+      "visitors": 12,
+      "count": 32
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "documenten-klaarzetten",
+      "target": null,
+      "visitors": 190,
+      "count": 210
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "e-wallet",
+      "target": null,
+      "visitors": 31,
+      "count": 51
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "nusuk-account",
+      "target": null,
+      "visitors": 120,
+      "count": 140
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "pakket-boeken",
+      "target": null,
+      "visitors": 18,
+      "count": 38
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "paspoort-en-pasfoto",
+      "target": null,
+      "visitors": 95,
+      "count": 115
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "voorkeur-kiezen",
+      "target": null,
+      "visitors": 40,
+      "count": 60
+    },
+    {
+      "event_type": "step_view",
+      "step_key": "wachten-op-controle",
+      "target": null,
+      "visitors": 52,
+      "count": 72
+    },
+    {
+      "event_type": "submit_attempt",
+      "step_key": null,
+      "target": null,
+      "visitors": 118,
+      "count": 170
+    },
+    {
+      "event_type": "submit_error",
+      "step_key": null,
+      "target": "duplicate",
+      "visitors": 4,
+      "count": 4
+    },
+    {
+      "event_type": "submit_error",
+      "step_key": null,
+      "target": "email",
+      "visitors": 12,
+      "count": 12
+    },
+    {
+      "event_type": "submit_error",
+      "step_key": null,
+      "target": "passport_number",
+      "visitors": 30,
+      "count": 41
+    },
+    {
+      "event_type": "submit_error",
+      "step_key": null,
+      "target": "server",
+      "visitors": 2,
+      "count": 2
+    },
+    {
+      "event_type": "whatsapp_click",
+      "step_key": null,
+      "target": "floating",
+      "visitors": 60,
+      "count": 88
+    },
+    {
+      "event_type": "whatsapp_click",
+      "step_key": null,
+      "target": "help",
+      "visitors": 31,
+      "count": 40
+    },
+    {
+      "event_type": "whatsapp_click",
+      "step_key": null,
+      "target": "submit_feedback",
+      "visitors": 7,
+      "count": 9
+    },
+    {
+      "event_type": "whatsapp_click",
+      "step_key": "nusuk-account",
+      "target": "step",
+      "visitors": 18,
+      "count": 22
+    },
+    {
+      "event_type": "where_am_i",
+      "step_key": "aanvraag-invullen",
+      "target": null,
+      "visitors": 9,
+      "count": 9
+    },
+    {
+      "event_type": "where_am_i",
+      "step_key": "nusuk-account",
+      "target": null,
+      "visitors": 22,
+      "count": 22
+    }
+  ],
+  "daily": [
+    {
+      "day": "2026-12-02",
+      "visitors": 8,
+      "registrations": 0
+    },
+    {
+      "day": "2026-12-03",
+      "visitors": 15,
+      "registrations": 2
+    },
+    {
+      "day": "2026-12-04",
+      "visitors": 22,
+      "registrations": 3
+    },
+    {
+      "day": "2026-12-05",
+      "visitors": 35,
+      "registrations": 6
+    },
+    {
+      "day": "2026-12-06",
+      "visitors": 40,
+      "registrations": 7
+    },
+    {
+      "day": "2026-12-07",
+      "visitors": 48,
+      "registrations": 9
+    },
+    {
+      "day": "2026-12-08",
+      "visitors": 31,
+      "registrations": 5
+    },
+    {
+      "day": "2026-12-09",
+      "visitors": 38,
+      "registrations": 8
+    },
+    {
+      "day": "2026-12-10",
+      "visitors": 33,
+      "registrations": 8
+    },
+    {
+      "day": "2026-12-11",
+      "visitors": 30,
+      "registrations": 7
+    }
+  ],
+  "sources": [
+    {
+      "source": "whatsapp",
+      "visitors": 140
+    },
+    {
+      "source": "direct",
+      "visitors": 70
+    },
+    {
+      "source": "google",
+      "visitors": 45
+    },
+    {
+      "source": "social",
+      "visitors": 25
+    },
+    {
+      "source": "website",
+      "visitors": 15
+    },
+    {
+      "source": "other",
+      "visitors": 5
+    }
+  ],
+  "devices": [
+    {
+      "device_type": "mobile",
+      "visitors": 210
+    },
+    {
+      "device_type": "desktop",
+      "visitors": 75
+    },
+    {
+      "device_type": "tablet",
+      "visitors": 15
+    }
+  ]
+}

@@ -8,15 +8,24 @@ import {
   MARKETER_ROLE,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
-import { resolveSafeNextPath } from '@/lib/auth/session-guard';
+import { resolveSafeNextPath, WEB_ACCESS_DENIED_MESSAGE } from '@/lib/auth/session-guard';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
+import {
+  ACCOUNT_INACTIVE_MESSAGE,
+  MFA_REQUIRED_CODE,
+  signInThroughGateway,
+} from '@/lib/services/auth/flows/sign-in-client';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 
+import { startSecondFactor } from './secondFactorState';
+import { type SecondFactorHandlers, useSecondFactorStep } from './useSecondFactorStep';
+
 import type { LoginState } from './loginTypes';
+import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
 type StateUpdater = (updater: (prev: LoginState) => LoginState) => void;
 type CompleteLoginFn = (role?: string) => Promise<void>;
@@ -61,11 +70,7 @@ async function validateWebAccess(userId: string): Promise<WebAccessResult> {
 
   if (!roles.has('organizer') && !roles.has(MARKETER_ROLE)) {
     await supabase.auth.signOut();
-    return {
-      allowed: false,
-      error:
-        'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.',
-    };
+    return { allowed: false, error: WEB_ACCESS_DENIED_MESSAGE };
   }
 
   return { allowed: true };
@@ -90,7 +95,7 @@ async function fetchUserForOrganization(
     };
   }
   if (dbUser.status !== 'active') {
-    return { user: null, error: 'Uw account is niet actief. Neem contact op met de beheerder.' };
+    return { user: null, error: ACCOUNT_INACTIVE_MESSAGE };
   }
   return { user: dbUser };
 }
@@ -156,7 +161,7 @@ async function resolveNoOrganizationUser(
     if (!dbUser || dbUser.status !== 'active') {
       const message = !dbUser
         ? 'Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.'
-        : 'Uw account is niet actief. Neem contact op met de beheerder.';
+        : ACCOUNT_INACTIVE_MESSAGE;
       setState((prev) => ({ ...prev, error: message }));
       await supabase.auth.signOut();
       return;
@@ -227,7 +232,7 @@ async function applyOrganizationSelection(options: ResolveOrganizationOptions) {
   await completeLogin(roleCheck.roleToUse);
 }
 
-export interface LoginHandlers {
+export interface LoginHandlers extends SecondFactorHandlers {
   handleLogin: (event: React.FormEvent) => Promise<void>;
   handleOrganizationSelect: (organizationId: string) => Promise<void>;
   handleRoleSelect: (role: string) => Promise<void>;
@@ -309,36 +314,59 @@ function useModalHandlers(
   return { handleOrganizationSelect, handleRoleSelect, handleOrganizationClose, handleRoleClose };
 }
 
-export function useLoginHandlers(state: LoginState, setState: StateUpdater): LoginHandlers {
-  const completeLogin = useCompleteLogin();
+// Everything after a signed-in session: used by the password form and by the
+// second factor step (card #691).
+function useFinishSignIn(setState: StateUpdater, completeLogin: CompleteLoginFn) {
   const router = useRouter();
+  return async (userId: string) => {
+    const accessResult = await validateWebAccess(userId);
+    if (!accessResult.allowed) {
+      setState((prev) => ({ ...prev, error: accessResult.error || '' }));
+      return;
+    }
+    if (accessResult.isAdmin) {
+      router.push(ADMIN_ORG_PICKER_PATH);
+      return;
+    }
+    setRlsOrganization();
+    await processUserOrganizations(userId, setState, completeLogin);
+  };
+}
+
+export function useLoginHandlers(
+  state: LoginState,
+  setState: StateUpdater,
+  captcha: CaptchaChallenge,
+): LoginHandlers {
+  const completeLogin = useCompleteLogin();
+  const finishSignIn = useFinishSignIn(setState, completeLogin);
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!captcha.canSubmit) {
+      return;
+    }
+    const sentToken = captcha.token;
     setState((prev) => ({ ...prev, loading: true, error: '' }));
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const signedIn = await signInThroughGateway({
         email: state.email,
         password: state.password,
+        captchaToken: sentToken,
       });
-      if (error || !data.user) {
-        setState((prev) => ({
-          ...prev,
-          error: 'Ongeldig e-mailadres of wachtwoord. Probeer het opnieuw.',
-        }));
+      if (!signedIn.ok) {
+        // The widget shows its own neutral line; without a widget the same
+        // neutral line from the sign-in client goes in the error box. A spent
+        // token is cleared here too, so the code step asks for a new one.
+        const shownByWidget = captcha.settle(signedIn, sentToken) && captcha.enabled;
+        if (signedIn.errorCode === MFA_REQUIRED_CODE) {
+          setState((prev) => startSecondFactor(prev));
+          return;
+        }
+        setState((prev) => ({ ...prev, error: shownByWidget ? '' : signedIn.message }));
         return;
       }
-      const accessResult = await validateWebAccess(data.user.id);
-      if (!accessResult.allowed) {
-        setState((prev) => ({ ...prev, error: accessResult.error || '' }));
-        return;
-      }
-      if (accessResult.isAdmin) {
-        router.push(ADMIN_ORG_PICKER_PATH);
-        return;
-      }
-      setRlsOrganization();
-      await processUserOrganizations(data.user.id, setState, completeLogin);
+      await finishSignIn(signedIn.data.id);
     } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
     } finally {
@@ -347,6 +375,7 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
   };
 
   const modalHandlers = useModalHandlers(state, setState, completeLogin);
+  const secondFactorHandlers = useSecondFactorStep(state, setState, { finishSignIn, captcha });
 
-  return { handleLogin, ...modalHandlers };
+  return { handleLogin, ...modalHandlers, ...secondFactorHandlers };
 }

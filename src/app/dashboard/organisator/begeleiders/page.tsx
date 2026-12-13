@@ -329,6 +329,7 @@ export default function BegeleidersPage() {
         </div>
 
         <DashboardTable
+          maskRows
           data={sortedGuides}
           columns={columns}
           onSort={handleSort}

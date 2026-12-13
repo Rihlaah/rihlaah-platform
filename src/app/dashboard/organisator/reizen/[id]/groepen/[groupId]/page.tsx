@@ -360,6 +360,7 @@ function PilgrimsTableBody({
   }
   return (
     <DashboardTable
+      maskRows
       columns={columns}
       data={sortedPilgrims}
       onRowClick={onRowClick}

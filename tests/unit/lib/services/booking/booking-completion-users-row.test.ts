@@ -62,9 +62,17 @@ function makeQueryBuilder(table: string) {
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
     from: (table: string) => makeQueryBuilder(table),
-    auth: { admin: { createUser: vi.fn(), generateLink: vi.fn(), listUsers: vi.fn() } },
     rpc: vi.fn(),
   }),
+}));
+
+vi.mock('@/lib/auth/provision-account', () => ({
+  provisionAccount: vi.fn(async () => ({
+    authUserId: 'auth-pilgrim',
+    created: false,
+    neverSignedIn: false,
+  })),
+  ProvisionAccountError: class ProvisionAccountError extends Error {},
 }));
 
 vi.mock('@/lib/actions/branding', () => ({ getOrganizationBranding: vi.fn() }));

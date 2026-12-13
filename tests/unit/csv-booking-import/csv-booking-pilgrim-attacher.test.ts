@@ -4,8 +4,13 @@ import { attachPilgrimsToImportedBooking } from '@/lib/services/import/csv-booki
 
 import type { ValidatedCsvBookingRow } from '@/lib/services/import/csv-booking-row-schema';
 
-vi.mock('@/lib/services/import/auth-user-finder', () => ({
-  findOrCreateAuthUserId: vi.fn(async (email: string) => `auth-${email}`),
+const provisionAccountMock = vi.fn(async (input: { email: string }) => ({
+  authUserId: `auth-${input.email}`,
+  created: true,
+  neverSignedIn: true,
+}));
+vi.mock('@/lib/auth/provision-account', () => ({
+  provisionAccount: (input: { email: string }) => provisionAccountMock(input),
 }));
 
 const rpcMock = vi.fn();
@@ -57,10 +62,17 @@ describe('attachPilgrimsToImportedBooking', () => {
     const outcome = await attachPilgrimsToImportedBooking({
       bookingId: 'b-1',
       organizationId: 'o-1',
+      actorAuthUserId: 'actor-1',
       pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: row() }],
     });
 
     expect(outcome).toEqual({ pilgrimsAttached: 1, errors: [] });
+    expect(provisionAccountMock).toHaveBeenCalledWith({
+      email: 'ahmed@example.com',
+      organizationId: 'o-1',
+      role: 'pilgrim',
+      actorAuthUserId: 'actor-1',
+    });
     expect(rpcMock).toHaveBeenCalledTimes(2);
 
     const completionCall = rpcMock.mock.calls.find(
@@ -95,6 +107,7 @@ describe('attachPilgrimsToImportedBooking', () => {
     const outcome = await attachPilgrimsToImportedBooking({
       bookingId: 'b-1',
       organizationId: 'o-1',
+      actorAuthUserId: 'actor-1',
       pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: row() }],
     });
 
@@ -109,6 +122,7 @@ describe('attachPilgrimsToImportedBooking', () => {
     const outcome = await attachPilgrimsToImportedBooking({
       bookingId: 'b-1',
       organizationId: 'o-1',
+      actorAuthUserId: 'actor-1',
       pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: row() }],
     });
 

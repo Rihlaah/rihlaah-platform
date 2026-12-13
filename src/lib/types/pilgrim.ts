@@ -33,7 +33,7 @@ export interface Pilgrim {
   preferred_contact_method?: string;
 
   document_verification_status: 'Complete' | 'Incomplete';
-  app_version: string;
+  app_version?: string | null;
 
   room_type_booked?: '1-persoons' | '2-persoons' | '3-persoons' | '4-persoons' | null;
 

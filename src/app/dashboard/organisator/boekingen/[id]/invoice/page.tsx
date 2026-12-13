@@ -870,7 +870,7 @@ export default function InvoicePage() {
   const documentLabel = isCreditNote ? 'creditnota' : 'factuur';
 
   return (
-    <div className="min-h-screen bg-gray-50 print:bg-white">
+    <div className="min-h-screen bg-gray-50 print:bg-white" data-ph-mask>
       <div className="print:hidden">
         <OrganizerHeader />
       </div>

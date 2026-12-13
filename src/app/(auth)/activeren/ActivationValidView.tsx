@@ -8,6 +8,8 @@ import { readTokenFromSearch } from '@/lib/activation/activation-page-state';
 import ActivationPasswordForm from './ActivationPasswordForm';
 import { LoadingView, PageShell, PRIMARY_BUTTON_CLASS } from './ActivationViews';
 
+import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
+
 // Valid-token screen (card #656). On a phone it is a bridge page like
 // /reset-app: the user taps through into the app (never an automatic
 // redirect: iOS refuses a custom scheme without a user gesture) and can fall
@@ -18,7 +20,8 @@ interface ActivationValidViewProps {
   appOnly: boolean | null;
   error: string | null;
   busy: boolean;
-  onSubmit: (password: string, confirmation: string) => void;
+  serverProblems?: PasswordProblem[] | null;
+  onSubmit: (password: string) => void;
 }
 
 type AppLinkDetection =

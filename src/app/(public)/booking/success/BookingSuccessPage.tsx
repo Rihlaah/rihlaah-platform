@@ -742,7 +742,9 @@ function BookingOverview({
         {rows.map((row) => (
           <Fragment key={row.label}>
             <dt className="font-bold text-gray-700 sm:text-right">{row.label}</dt>
-            <dd className="break-words text-gray-900">{row.value}</dd>
+            <dd className="break-words text-gray-900" data-ph-mask>
+              {row.value}
+            </dd>
           </Fragment>
         ))}
       </dl>

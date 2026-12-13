@@ -28,7 +28,8 @@ function renderState(flow: ActivationFlow) {
           appOnly={state.appOnly}
           error={error}
           busy={busy}
-          onSubmit={(password, confirmation) => void flow.submitPassword(password, confirmation)}
+          serverProblems={flow.weakProblems}
+          onSubmit={(password) => void flow.submitPassword(password)}
         />
       );
     case 'success':
@@ -39,6 +40,7 @@ function renderState(flow: ActivationFlow) {
           reason={state.reason}
           error={error}
           busy={busy}
+          captcha={flow.captcha}
           onResend={() => void flow.requestNewLink()}
         />
       );

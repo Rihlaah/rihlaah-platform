@@ -63,7 +63,7 @@ const sendActivationEmailMock = vi.fn();
 vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
   checkUserIsActive: vi.fn(async () => true),
   ensurePublicUser: vi.fn(),
-  findOrCreateAuthUser: vi.fn(),
+  provisionPilgrimLogin: vi.fn(),
   findPilgrimUserRecord: vi.fn(async () => ({ id: 'user-main' })),
   sendActivationEmail: (input: unknown) => sendActivationEmailMock(input),
   updatePilgrimStatus: vi.fn(),
@@ -139,7 +139,7 @@ describe('activatePilgrimsForBooking (dependent without own e-mail)', () => {
     const [alert] = alertsFor('p-dep-1', PASSPORT_TITLE);
     expect(alert).toMatchObject({ category: 'documentation', urgency: 'high' });
     expect(alert.message).toBe(
-      'Pelgrim Kind1 Booker (meereiziger van hoofdboeker Bilal Booker) heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: Umrah 2030.',
+      'Pelgrim Kind1 Booker (meereiziger van hoofdboeker Bilal Booker) heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na vertrek van reis: Umrah 2030.',
     );
   });
 
@@ -181,7 +181,7 @@ describe('activatePilgrimsForBooking (dependent without own e-mail)', () => {
 
     const [alert] = alertsFor('p-main', PASSPORT_TITLE);
     expect(alert.message).toBe(
-      'Pelgrim Bilal Booker heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: Umrah 2030.',
+      'Pelgrim Bilal Booker heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na vertrek van reis: Umrah 2030.',
     );
     expect(alertsFor('p-main', VISA_TITLE)).toHaveLength(1);
     expect(sendPassportUpdateLinkMock).toHaveBeenCalledWith({

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,12 +12,24 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/activation/activation-api', () => api);
+const widget = vi.hoisted(() => ({ onToken: null as null | ((token: string) => void) }));
+vi.mock('@/lib/captcha/turnstile-script', () => ({
+  loadTurnstile: () =>
+    Promise.resolve({
+      render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
+        widget.onToken = options.callback;
+        return 'w1';
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    }),
+}));
 vi.mock('next/font/google', () => ({
   Lexend_Deca: () => ({ className: 'lexend-deca-mock' }),
 }));
 
 const TOKEN = 'T'.repeat(43);
-const PASSWORD = 'een-goed-wachtwoord';
+const PASSWORD = 'Welkom01!';
 
 function openWithToken(token: string | null) {
   window.history.replaceState(null, '', token ? `/activeren?token=${token}` : '/activeren');
@@ -41,12 +53,12 @@ beforeEach(() => {
 });
 
 describe('/activeren page', () => {
-  it('shows the name and the password rule for a valid token, without consuming it', async () => {
+  it('shows the name and the checklist for a valid token, without consuming it', async () => {
     validToken();
     openWithToken(TOKEN);
 
     expect(await screen.findByText('Welkom, Fatima')).toBeInTheDocument();
-    expect(screen.getByText('Minimaal 12 tekens.')).toBeInTheDocument();
+    expect(screen.getByText('Minimaal 8 tekens')).toBeInTheDocument();
     expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
     expect(api.activateAccount).not.toHaveBeenCalled();
   });
@@ -69,14 +81,20 @@ describe('/activeren page', () => {
     expect(screen.getByText(/Open de app en log daar in/)).toBeInTheDocument();
   });
 
-  it('refuses a short password before calling the backend', async () => {
+  it('keeps the submit button disabled until the rule passes and the fields match', async () => {
     validToken();
     openWithToken(TOKEN);
+    const button = await screen.findByRole('button', { name: 'Account activeren' });
 
     await fillPassword('kort');
-    await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('minimaal 12 tekens');
+    expect(button).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Nieuw wachtwoord'));
+    await userEvent.clear(screen.getByLabelText('Wachtwoord bevestigen'));
+    await fillPassword(PASSWORD, 'iets anders');
+    expect(button).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Wachtwoord bevestigen'));
+    await userEvent.type(screen.getByLabelText('Wachtwoord bevestigen'), PASSWORD);
+    await waitFor(() => expect(button).toBeEnabled());
     expect(api.activateAccount).not.toHaveBeenCalled();
   });
 
@@ -110,16 +128,35 @@ describe('/activeren page', () => {
     expect(await screen.findByText('Account is al geactiveerd')).toBeInTheDocument();
   });
 
-  it('keeps the form with Dutch copy on weak_password', async () => {
+  it('lists the problems the server names on weak_password and keeps the form', async () => {
     validToken();
-    api.activateAccount.mockResolvedValue({ ok: false, errorCode: 'weak_password' });
+    api.activateAccount.mockResolvedValue({
+      ok: false,
+      errorCode: 'weak_password',
+      problems: ['leaked'],
+    });
     openWithToken(TOKEN);
 
     await fillPassword(PASSWORD);
     await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('niet geaccepteerd');
+    expect(await screen.findByTestId('password-server-problems')).toHaveTextContent(
+      'bekend datalek',
+    );
     expect(screen.getByLabelText('Nieuw wachtwoord')).toBeInTheDocument();
+  });
+
+  it('shows a Dutch fallback line when weak_password names no problem', async () => {
+    validToken();
+    api.activateAccount.mockResolvedValue({ ok: false, errorCode: 'weak_password', problems: [] });
+    openWithToken(TOKEN);
+
+    await fillPassword(PASSWORD);
+    await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
+
+    expect(await screen.findByTestId('password-server-problems')).toHaveTextContent(
+      'voldoet niet aan de eisen',
+    );
   });
 
   it('offers a new link for an expired token and confirms it was sent', async () => {
@@ -135,7 +172,31 @@ describe('/activeren page', () => {
     );
 
     expect(await screen.findByText('Nieuwe activatielink verstuurd')).toBeInTheDocument();
-    expect(api.resendActivationByToken).toHaveBeenCalledWith(TOKEN);
+    expect(api.resendActivationByToken).toHaveBeenCalledWith(TOKEN, null);
+  });
+
+  it('asks for a captcha on captcha_required and resends with the token (card #690)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    api.validateActivationToken.mockResolvedValue({
+      ok: true,
+      data: { status: 'expired', displayName: null },
+    });
+    api.resendActivationByToken.mockResolvedValueOnce({ ok: false, errorCode: 'captcha_required' });
+    openWithToken(TOKEN);
+    const resend = await screen.findByRole('button', { name: 'Stuur nieuwe activatielink' });
+    await userEvent.click(resend);
+
+    expect(await screen.findByTestId('turnstile-widget')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Bevestig hieronder');
+    expect(resend).toBeDisabled();
+    await waitFor(() => expect(widget.onToken).not.toBeNull());
+    act(() => widget.onToken?.('tok-1'));
+    api.resendActivationByToken.mockResolvedValueOnce({ ok: true, data: { expiresAt: null } });
+    await userEvent.click(resend);
+
+    expect(await screen.findByText('Nieuwe activatielink verstuurd')).toBeInTheDocument();
+    expect(api.resendActivationByToken).toHaveBeenLastCalledWith(TOKEN, 'tok-1');
+    vi.unstubAllEnvs();
   });
 
   it('explains a revoked token and offers a new link', async () => {

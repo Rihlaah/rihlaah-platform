@@ -22,6 +22,7 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
+import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
@@ -52,6 +53,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import MakeIndependentModal from '@/components/modals/MakeIndependentModal';
 import NoteCreateModal from '@/components/modals/NoteCreateModal';
 import NoteEditModal from '@/components/modals/NoteEditModal';
+import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
@@ -72,7 +74,6 @@ import {
   usePilgrimRelationships,
   usePilgrimTrips,
   useResendPassportUpdateLink,
-  useResetPilgrimPassword,
   useUpdatePilgrim,
   useUpdatePilgrimNote,
   useUpdatePilgrimRelationship,
@@ -80,6 +81,7 @@ import {
 } from '@/hooks/queries/usePilgrims';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useStaffPasswordReset } from '@/hooks/useStaffPasswordReset';
 
 import PilgrimVisasSection from './PilgrimVisasSection';
 
@@ -331,9 +333,6 @@ async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Prom
 }
 
 function getPasswordResetButtonTitle(pilgrim: Pilgrim): string {
-  if (!pilgrim.email) {
-    return 'Pelgrim heeft geen e-mailadres';
-  }
   if (!pilgrim.auth_user_id) {
     return 'Pelgrim heeft geen gekoppeld account';
   }
@@ -580,7 +579,7 @@ function ProfilePhoto({
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
-    <div className="flex-shrink-0">
+    <div className="ph-no-capture flex-shrink-0">
       <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
         {pilgrim.profile_photo_url ? (
           <Image
@@ -2086,7 +2085,7 @@ function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
             />
           </div>
         </div>
-        <DataField label="Appversie" value={pilgrim.app_version} />
+        <DataField label="Appversie" value={formatAppVersion(pilgrim.app_version)} />
       </div>
     </div>
   );
@@ -2096,8 +2095,6 @@ interface BeheerSectionProps {
   pilgrim: Pilgrim;
   pilgrimUser: PilgrimUser | null;
   saving: boolean;
-  isResettingPassword: boolean;
-  resetPasswordMessage: { type: 'success' | 'error'; message: string } | null;
   reinviteAvailableFrom: string | null;
   isWindowOpen: boolean;
   dependentInfo: PilgrimDependentInfo | null;
@@ -2180,8 +2177,6 @@ function BeheerSection({
   pilgrim,
   pilgrimUser,
   saving,
-  isResettingPassword,
-  resetPasswordMessage,
   reinviteAvailableFrom,
   isWindowOpen,
   dependentInfo,
@@ -2191,12 +2186,11 @@ function BeheerSection({
   onDeleteClick,
   onMakeIndependent,
 }: BeheerSectionProps) {
-  const resetDisabled = isResettingPassword || !pilgrim?.email || !pilgrim?.auth_user_id;
+  const resetDisabled = !pilgrim?.auth_user_id;
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title="Beheer" className="mb-4" />
-      <ActionMessageBanner message={resetPasswordMessage} />
       <ActionMessageBanner message={makeIndependentMessage} />
       <div className="flex flex-wrap gap-3">
         <button
@@ -2206,7 +2200,7 @@ function BeheerSection({
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           title={getPasswordResetButtonTitle(pilgrim)}
         >
-          {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
+          Wachtwoord resetten
         </button>
         <AccountActivationResendButton
           userId={pilgrimUser?.id ?? null}
@@ -2245,7 +2239,7 @@ function BeheerSection({
 function AttachmentItem({ url, index }: { url: string; index: number }) {
   const isImage = /(\.png|\.jpg|\.jpeg|\.gif)$/i.test(url);
   return (
-    <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+    <div className="ph-no-capture flex items-center justify-between rounded-lg border px-4 py-3">
       <div className="flex items-center gap-3">
         {isImage ? (
           <Image
@@ -2428,10 +2422,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const [showNoteDeleteModal, setShowNoteDeleteModal] = useState(false);
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
   const [showAttachmentModal, setShowAttachmentModal] = useState(false);
-  const [resetPasswordMessage, setResetPasswordMessage] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
   const [passportUpdateMessage, setPassportUpdateMessage] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -2494,7 +2484,9 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const deleteNoteMutation = useDeletePilgrimNote();
   const updateUserStatusMutation = useUpdatePilgrimUserStatus();
   const resendPassportUpdateLinkMutation = useResendPassportUpdateLink();
-  const resetPasswordMutation = useResetPilgrimPassword();
+  const passwordReset = useStaffPasswordReset(
+    pilgrimId ? { table: 'pilgrims', id: pilgrimId } : null,
+  );
   const overwriteDocumentMutation = useOverwritePilgrimDocument();
   const deleteDocumentMutation = useDeletePilgrimDocument();
   const makeIndependentFlow = useMakeIndependentFlow(pilgrimId);
@@ -2515,7 +2507,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const saving = updateUserStatusMutation.isPending;
   const uploadingPhoto = photoUploadMutation.isPending;
   const uploadingDocument = documentUploadMutation.isPending;
-  const isResettingPassword = resetPasswordMutation.isPending;
   const isResendingPassportLink = resendPassportUpdateLinkMutation.isPending;
 
   useDashboardGuard();
@@ -2566,6 +2557,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     try {
       const { fields: updateData, errors } = normalizePilgrimContactFields({ ...editData });
       delete updateData.email;
+      delete updateData.auth_user_id;
       const contactError = firstContactError(errors);
       if (contactError) {
         setError(contactError);
@@ -2705,34 +2697,6 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
           ? err.message
           : 'Er is een fout opgetreden bij het bijwerken van de status',
       );
-    }
-  };
-
-  const handleResetPassword = async () => {
-    if (!pilgrimId) {
-      return;
-    }
-
-    if (
-      !window.confirm(
-        'Weet je zeker dat je een wachtwoord reset e-mail wilt versturen naar deze pelgrim?',
-      )
-    ) {
-      return;
-    }
-
-    setResetPasswordMessage(null);
-
-    try {
-      const result = await resetPasswordMutation.mutateAsync(pilgrimId);
-
-      if (result.success) {
-        setResetPasswordMessage({ type: 'success', message: result.message });
-      } else {
-        setResetPasswordMessage({ type: 'error', message: result.message });
-      }
-    } catch {
-      setResetPasswordMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
     }
   };
 
@@ -2946,7 +2910,8 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const mainBookerName = buildMainBookerName(dependentInfo);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    // Card #667: a pilgrim's personal, passport and visa data stay masked in a replay.
+    <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="pelgrims" />
 
       <PageContainer>
@@ -3113,19 +3078,19 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
             pilgrim={pilgrim}
             pilgrimUser={pilgrimUser}
             saving={saving}
-            isResettingPassword={isResettingPassword}
-            resetPasswordMessage={resetPasswordMessage}
             reinviteAvailableFrom={reinviteAvailableFrom}
             isWindowOpen={isWindowOpen}
             dependentInfo={dependentInfo}
             makeIndependentMessage={makeIndependentFlow.message}
-            onResetPassword={() => void handleResetPassword()}
+            onResetPassword={passwordReset.open}
             onStatusToggle={() => void handleStatusToggle()}
             onDeleteClick={handleDeleteClick}
             onMakeIndependent={makeIndependentFlow.onOpen}
           />
         </div>
       </PageContainer>
+
+      <StaffPasswordResetModal reset={passwordReset} personLabel="deze pelgrim" />
 
       {/* Delete Confirmation Modal */}
       <ConfirmationModal
