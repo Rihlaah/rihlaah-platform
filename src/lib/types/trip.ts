@@ -126,10 +126,10 @@ export interface FlightSegmentData {
   arrival_time: string;
   /** Departure date (YYYY-MM-DD); empty means the trip start/end date. */
   flight_date?: string;
-  /** IANA zone of the departure airport ('' = unknown, the server fills it). */
-  departure_time_zone?: string;
-  /** IANA zone of the arrival airport ('' = unknown, the server fills it). */
-  arrival_time_zone?: string;
+  /** IANA zone of the departure airport; empty/null = unknown, the server fills it. */
+  departure_time_zone?: string | null;
+  /** IANA zone of the arrival airport; empty/null = unknown, the server fills it. */
+  arrival_time_zone?: string | null;
 }
 
 export interface TripAccommodation {
