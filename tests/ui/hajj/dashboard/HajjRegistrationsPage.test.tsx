@@ -76,14 +76,23 @@ function loaded(data: HajjRegistrationListResult) {
   mocks.query.mockReturnValue({ data, isPending: false, error: null });
 }
 
+const ORIGINAL_TZ = process.env.TZ;
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.searchParams.value = '';
+  // The registration moment shows in the viewer's zone (card #681).
+  process.env.TZ = 'Europe/Amsterdam';
   loaded(result());
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  if (ORIGINAL_TZ === undefined) {
+    delete process.env.TZ;
+    return;
+  }
+  process.env.TZ = ORIGINAL_TZ;
 });
 
 describe('HajjRegistrationsPage', () => {
