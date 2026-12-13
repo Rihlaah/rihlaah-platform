@@ -26,6 +26,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
+import OrganizationLanguageSection from '@/components/organizer/OrganizationLanguageSection';
 import ResendActivationButton from '@/components/organizer/ResendActivationButton';
 import StripeConnectSection from '@/components/organizer/StripeConnectSection';
 import { SuccessToast } from '@/components/ui/SuccessToast';
@@ -1402,6 +1403,12 @@ function MijnOrganizationPageContent() {
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
               fieldErrors={fieldErrors}
+            />
+
+            <OrganizationLanguageSection
+              key={organization.default_locale ?? ''}
+              organizationId={organization.id}
+              defaultLocale={organization.default_locale}
             />
 
             <SubscriptionPlanSection
