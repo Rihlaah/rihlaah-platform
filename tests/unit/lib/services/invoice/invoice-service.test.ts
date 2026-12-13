@@ -196,3 +196,42 @@ describe('emailInvoiceToCustomer pilgrim-derived lines (card #240 P3)', () => {
     ]);
   });
 });
+
+// Card #681, bug 6: the invoice date in the email is the Dutch calendar day,
+// whatever zone the server runs in.
+describe('emailInvoiceToCustomer invoice date (card #681, bug 6)', () => {
+  const originalTimeZone = process.env.TZ;
+
+  afterEach(() => {
+    if (originalTimeZone === undefined) {
+      delete process.env.TZ;
+      return;
+    }
+    process.env.TZ = originalTimeZone;
+  });
+
+  async function sentInvoiceDate(): Promise<string> {
+    const { emailInvoiceToCustomer } = await importService();
+    await emailInvoiceToCustomer({
+      bookingId: 'bk-1',
+      invoiceId: 'inv-1',
+      pdfBase64: Buffer.from('test pdf').toString('base64'),
+    });
+    return sendBrandedInvoiceEmailMock.mock.calls[0][0].invoiceDate;
+  }
+
+  it('prints the Dutch day for an invoice created just after Amsterdam midnight', async () => {
+    process.env.TZ = 'UTC';
+    // 5 dec 00:30 in Amsterdam, still 4 dec on a UTC server.
+    invoice = { ...invoice!, invoice_date: null, created_at: '2026-12-04T23:30:00.000Z' };
+
+    expect(await sentInvoiceDate()).toBe('5-12-2026');
+  });
+
+  it('keeps the day of a date-only invoice date on a server west of Amsterdam', async () => {
+    process.env.TZ = 'America/Los_Angeles';
+    invoice = { ...invoice!, invoice_date: '2026-12-05' };
+
+    expect(await sentInvoiceDate()).toBe('5-12-2026');
+  });
+});
