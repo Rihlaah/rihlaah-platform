@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { todayInTimeZone } from '@/lib/helpers/trip-archive';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 
 interface TripCardProps {
@@ -31,33 +32,27 @@ function formatDate(dateString: string) {
   return formatDateNumericDutch(dateString);
 }
 
-function isTripCurrentlyActive(trip: TripCardProps['trip']) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const startDate = new Date(trip.start_date);
-  const endDate = new Date(trip.end_date);
-  startDate.setHours(0, 0, 0, 0);
-  endDate.setHours(0, 0, 0, 0);
+const ISO_DATE_LENGTH = 10;
 
+/** Whether today's Dutch calendar day lies between two date-only values, both days included. */
+function isTodayWithin(firstDay: string, lastDay: string): boolean {
+  const today = todayInTimeZone();
+  return firstDay.slice(0, ISO_DATE_LENGTH) <= today && today <= lastDay.slice(0, ISO_DATE_LENGTH);
+}
+
+function isTripCurrentlyActive(trip: TripCardProps['trip']) {
   return (
     trip.status === 'on_trip' ||
-    (today >= startDate && today <= endDate && trip.status !== 'archived')
+    (trip.status !== 'archived' && isTodayWithin(trip.start_date, trip.end_date))
   );
 }
 
 function findCurrentCity(
   accommodations: NonNullable<TripCardProps['trip']['trip_accommodations']>,
 ) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const current = accommodations.find((acc) => {
-    const checkIn = new Date(acc.check_in_date);
-    const checkOut = new Date(acc.check_out_date);
-    checkIn.setHours(0, 0, 0, 0);
-    checkOut.setHours(0, 0, 0, 0);
-    return today >= checkIn && today <= checkOut;
-  });
+  const current = accommodations.find((acc) =>
+    isTodayWithin(acc.check_in_date, acc.check_out_date),
+  );
 
   return current ? current.city : 'Onbekend';
 }
