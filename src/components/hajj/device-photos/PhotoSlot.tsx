@@ -93,7 +93,7 @@ export default function PhotoSlot(props: PhotoSlotProps) {
       id={props.sectionId}
       tabIndex={props.sectionId ? -1 : undefined}
       aria-describedby={props.describedBy}
-      className={`${PHOTO_SLOT_BOX} ${isWide ? '@md:col-span-2' : ''}`}
+      className={`${PHOTO_SLOT_BOX} ph-no-capture ${isWide ? '@md:col-span-2' : ''}`}
       data-testid={`hajj-photo-slot-${props.kind}`}
     >
       {props.header}

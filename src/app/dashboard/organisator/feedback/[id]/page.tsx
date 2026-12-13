@@ -297,7 +297,7 @@ function FeedbackDetailContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100" data-ph-mask>
       <OrganizerHeader currentPage="feedback" />
       <PageContainer>
         {/* Navigation bar */}

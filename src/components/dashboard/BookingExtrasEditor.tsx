@@ -200,6 +200,7 @@ function ExtrasSummary({ extras, pilgrims }: ExtrasSummaryProps) {
   return (
     <div data-testid="extras-summary">
       <DashboardTable
+        maskRows
         columns={SUMMARY_COLUMNS}
         data={buildExtrasSummaryRows(extras, pilgrims)}
         getRowId={(row) => row.key}

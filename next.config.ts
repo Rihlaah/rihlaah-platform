@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
 import { resolveBuildInfo } from '@/lib/build-info';
+import { posthogProxyRewrites } from '@/lib/observability/posthog/posthog-proxy';
 import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
 import type { NextConfig } from 'next';
@@ -73,6 +74,10 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
     NEXT_PUBLIC_APP_BUILD: build,
+    // Card #667: the browser derives its Sentry/PostHog environment from
+    // these when its host is not a known app host.
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? '',
+    NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF: process.env.VERCEL_GIT_COMMIT_REF ?? '',
   },
   // Issue #676: ZAP flags `X-Powered-By: Next.js` as information leakage.
   poweredByHeader: false,
@@ -95,6 +100,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Card #279: the admin area lives in rihlaah-admin now.
     return adminAreaRedirects(process.env.NEXT_PUBLIC_ADMIN_URL);
+  },
+  async rewrites() {
+    // Card #667: same-origin proxy to PostHog Cloud EU. src/proxy.ts leaves
+    // /ingest/* alone on every host (see isPosthogProxyRequest).
+    return posthogProxyRewrites();
   },
   async headers() {
     return [

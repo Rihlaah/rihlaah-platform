@@ -75,6 +75,7 @@ export default function VisaCard({ row, actions }: VisaCardProps) {
       data-testid={`visa-card-${row.trip_pilgrim_id}`}
       data-pilgrim-id={row.pilgrim_id}
       className={`${CARD_CLASS} touch-manipulation ${stateClass}`}
+      data-ph-mask
     >
       <div className="flex items-center gap-2">
         <span
@@ -98,7 +99,7 @@ export default function VisaCard({ row, actions }: VisaCardProps) {
 /** Static clone rendered in the DragOverlay. */
 export function VisaCardPreview({ row }: { row: VisaBoardRow }) {
   return (
-    <div className={`${CARD_CLASS} cursor-grabbing shadow-lg`}>
+    <div className={`${CARD_CLASS} cursor-grabbing shadow-lg`} data-ph-mask>
       <div className="flex items-center gap-2">
         <GripVertical aria-hidden className="-ml-1 h-4 w-4 text-gray-400" />
         <span className="truncate text-sm font-semibold text-gray-900">{pilgrimFullName(row)}</span>

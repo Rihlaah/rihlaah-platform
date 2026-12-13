@@ -1,3 +1,4 @@
+import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 
 import type {
@@ -12,11 +13,21 @@ interface HajjRegistrationFactsProps {
 const GENDER_LABELS: Record<HajjGender, string> = { male: 'Man', female: 'Vrouw' };
 const EMPTY = '-';
 
-function Fact({ label, value }: { label: string; value: string | number | null | undefined }) {
+interface FactProps {
+  label: string;
+  value: string | number | null | undefined;
+  /** Personal data: masked in session replays. */
+  personal?: boolean;
+}
+
+function Fact({ label, value, personal }: FactProps) {
   return (
     <div>
       <dt className="text-sm text-gray-500">{label}</dt>
-      <dd className="font-medium break-words text-gray-900">
+      <dd
+        className="font-medium break-words text-gray-900"
+        {...(personal ? { [POSTHOG_MASK_ATTRIBUTE]: '' } : {})}
+      >
         {value === '' ? EMPTY : (value ?? EMPTY)}
       </dd>
     </div>
@@ -51,12 +62,12 @@ function MainBookerFacts({ registration }: HajjRegistrationFactsProps) {
   const person = main ?? registration.contact;
   return (
     <FactsCard title="Hoofdboeker">
-      <Fact label="Voornaam" value={person.firstName} />
-      <Fact label="Achternaam" value={person.lastName} />
-      <Fact label="Geslacht" value={main?.gender ? GENDER_LABELS[main.gender] : null} />
-      <Fact label="E-mail" value={person.email} />
-      <Fact label="Telefoon" value={person.phone} />
-      <Fact label="Paspoortnummer" value={main?.passportNumber} />
+      <Fact label="Voornaam" value={person.firstName} personal />
+      <Fact label="Achternaam" value={person.lastName} personal />
+      <Fact label="Geslacht" value={main?.gender ? GENDER_LABELS[main.gender] : null} personal />
+      <Fact label="E-mail" value={person.email} personal />
+      <Fact label="Telefoon" value={person.phone} personal />
+      <Fact label="Paspoortnummer" value={main?.passportNumber} personal />
     </FactsCard>
   );
 }

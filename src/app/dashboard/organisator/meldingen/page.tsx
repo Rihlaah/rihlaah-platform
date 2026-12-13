@@ -153,6 +153,7 @@ function AlertsTable({
 
   return (
     <DashboardTable
+      maskRows
       data={alerts}
       columns={columns}
       loading={false}

@@ -143,7 +143,10 @@ export default function HajjPhotoTool({
     onStepChange?.(step);
   }, [step, onStepChange]);
   return (
-    <section className={`${CARD} flex flex-col gap-4`} data-testid={`hajj-photo-tool-${kind}`}>
+    <section
+      className={`${CARD} ph-no-capture flex flex-col gap-4`}
+      data-testid={`hajj-photo-tool-${kind}`}
+    >
       <PhotoToolSteps current={step} />
       {step === 'choose' && (
         <PhotoChooseStep kind={kind} error={flow.error} isBusy={flow.isBusy} onPick={flow.choose} />

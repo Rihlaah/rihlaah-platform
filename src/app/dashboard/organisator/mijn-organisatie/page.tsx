@@ -292,7 +292,7 @@ function EditableField({
           className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
         />
       ) : (
-        <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+        <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600" data-ph-mask>
           {displayValue}
         </p>
       )}
@@ -911,6 +911,7 @@ function OrganizersSection({
 
       {organizers.length > 0 ? (
         <DashboardTable
+          maskRows
           columns={columns}
           data={organizers}
           onRowClick={(organizer) => onEditOrganizer(organizer.id)}

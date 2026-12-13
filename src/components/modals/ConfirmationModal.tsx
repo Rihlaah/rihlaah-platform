@@ -127,7 +127,9 @@ function ConfirmationModalBody(props: ConfirmationModalBodyProps) {
 
   return (
     <div className="text-center">
-      <p className="text-lg-custom mb-8 text-gray-800">{message}</p>
+      <p className="text-lg-custom mb-8 text-gray-800" data-ph-mask>
+        {message}
+      </p>
       {errorMessage && <ConfirmationErrorNotice message={errorMessage} />}
       {requireTextInput && (
         <ConfirmationTextInput

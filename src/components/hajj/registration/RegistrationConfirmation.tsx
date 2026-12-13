@@ -24,7 +24,10 @@ export default function RegistrationConfirmation({
       <p className="mt-4 text-sm">
         <HajjText formal="Uw aanmeldnummer" informal="Je aanmeldnummer" />
       </p>
-      <p className={`text-2xl ${HEADING_WEIGHT} tracking-wide text-[var(--hajj-ink)] md:text-3xl`}>
+      <p
+        className={`text-2xl ${HEADING_WEIGHT} tracking-wide text-[var(--hajj-ink)] md:text-3xl`}
+        data-ph-mask
+      >
         {registrationNumber}
       </p>
       <p className="mt-4">

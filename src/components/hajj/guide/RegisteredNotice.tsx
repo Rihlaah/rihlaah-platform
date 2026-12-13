@@ -13,7 +13,10 @@ export default function RegisteredNotice({ registrationNumber }: { registrationN
         <HajjText formal="U bent aangemeld." informal="Je bent aangemeld." />
       </span>{' '}
       <HajjText formal="Uw aanmeldnummer is" informal="Je aanmeldnummer is" />{' '}
-      <span className={HEADING_WEIGHT}>{registrationNumber}</span>.{' '}
+      <span className={HEADING_WEIGHT} data-ph-mask>
+        {registrationNumber}
+      </span>
+      .{' '}
       <HajjText
         formal="U krijgt een bevestiging per e-mail."
         informal="Je ontvangt een bevestiging per e-mail."

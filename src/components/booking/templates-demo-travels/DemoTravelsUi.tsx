@@ -126,7 +126,9 @@ export function OverviewRows({ rows }: { rows: OverviewRow[] }) {
           }}
         >
           <dt style={{ color: DTS_COLORS.muted }}>{row.label}</dt>
-          <dd className="m-0 min-w-0 text-right break-words">{row.value}</dd>
+          <dd className="m-0 min-w-0 text-right break-words" data-ph-mask>
+            {row.value}
+          </dd>
         </div>
       ))}
     </dl>

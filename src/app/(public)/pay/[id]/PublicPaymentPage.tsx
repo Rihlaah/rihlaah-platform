@@ -501,7 +501,9 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="mb-1 text-base text-gray-600">{label}</p>
-      <p className="text-lg text-gray-900">{value}</p>
+      <p className="text-lg text-gray-900" data-ph-mask>
+        {value}
+      </p>
     </div>
   );
 }
