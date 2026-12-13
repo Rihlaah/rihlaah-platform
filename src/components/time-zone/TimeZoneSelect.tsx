@@ -19,12 +19,17 @@ interface TimeZoneSelectProps {
   /** Zone of the hotel the group stays in on `date`; enables the one-tap hint. */
   stay?: StayZone | null;
   id?: string;
+  /** Label of the field; "Tijdzone" unless a form has two (flight: vertrek / aankomst). */
+  label?: string;
+  /** Shown as the first option while `value` is empty, for forms where nothing is chosen yet. */
+  placeholder?: string;
   disabled?: boolean;
   className?: string;
 }
 
 const FIELD_CLASS =
   'h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none';
+const DEFAULT_LABEL = 'Tijdzone';
 const LABEL_CLASS = 'mb-2 block text-sm font-medium text-gray-700';
 
 function visibleOptions(
@@ -99,6 +104,8 @@ export default function TimeZoneSelect({
   date,
   stay,
   id = 'time-zone-select',
+  label = DEFAULT_LABEL,
+  placeholder,
   disabled,
   className,
 }: TimeZoneSelectProps) {
@@ -107,11 +114,11 @@ export default function TimeZoneSelect({
   return (
     <div className={className} data-testid="time-zone-select">
       <label htmlFor={id} className={LABEL_CLASS}>
-        Tijdzone
+        {label}
       </label>
       <input
         type="search"
-        aria-label="Zoek tijdzone"
+        aria-label={`Zoek ${label.toLowerCase()}`}
         placeholder="Zoek op plaats of GMT+3"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -126,6 +133,7 @@ export default function TimeZoneSelect({
         disabled={disabled}
         className={FIELD_CLASS}
       >
+        {placeholder && !value ? <option value="">{placeholder}</option> : null}
         {shown.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
