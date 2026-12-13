@@ -14,9 +14,11 @@ import { matchEnabledLocale, resolveLocale } from '@/lib/i18n/resolve-locale';
 
 // Card #703: the registry of CONTRACT section 2 and the one resolveLocale rule.
 
+const REGISTRY_SIZE = 17;
+
 describe('language registry', () => {
   it('lists the 17 languages with only nl, en and ar enabled', () => {
-    expect(LANGUAGES).toHaveLength(17);
+    expect(LANGUAGES).toHaveLength(REGISTRY_SIZE);
     expect(ENABLED_LOCALES).toEqual(['en', 'nl', 'ar']);
     expect(FALLBACK_LOCALE).toBe('en');
   });
