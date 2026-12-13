@@ -8,7 +8,6 @@ import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change'
 import { supabase } from '@/lib/supabase/client';
 import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
-import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import {
   pickPreparedFile,
@@ -28,6 +27,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import ReauthDialog from '@/components/modals/ReauthDialog';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -111,13 +111,6 @@ function formatDate(dateString: string): string {
     return '-';
   }
   return formatDateNumericDutch(dateString);
-}
-
-function formatDateTime(dateString: string): string {
-  if (!dateString) {
-    return '-';
-  }
-  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function buildPersonalFields(guideData: Guide, userStatus?: string) {
@@ -1144,7 +1137,7 @@ function DocumentRow({
         {document.document_name}
       </td>
       <td className="px-6 py-4 text-sm whitespace-nowrap text-gray-900">
-        {formatDateTime(document.upload_date)}
+        <LocalDateTime value={document.upload_date} fallback="-" />
       </td>
       <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
         <div className="flex items-center justify-end space-x-4" style={{ marginRight: '50px' }}>
@@ -1287,7 +1280,7 @@ function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
                 Laatste app login
               </label>
               <p className="text-gray-900">
-                {guideUser?.last_login ? formatDateTime(guideUser.last_login) : 'Geen'}
+                <LocalDateTime value={guideUser?.last_login} fallback="Geen" />
               </p>
             </div>
             <div>
