@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { APP_ACCESS_HINT, APP_ACCESS_LABEL } from '@/lib/constants/trip-app-access';
 import {
   PAYMENT_REMINDER_DAYS_ERROR,
   paymentReminderDaysOrDefault,
@@ -263,15 +264,24 @@ function NumberStepper({ value, onDecrement, onIncrement, disabled, label }: Num
 
 interface SettingRowProps {
   label: string;
+  hint?: string;
   hasBorder: boolean;
   children: React.ReactNode;
 }
 
-function SettingRow({ label, hasBorder, children }: SettingRowProps) {
+function SettingRow({ label, hint, hasBorder, children }: SettingRowProps) {
   const borderClass = hasBorder ? 'border-b border-[#c2c2c2]' : '';
+  const labelElement = <label className="text-sm font-medium text-gray-700">{label}</label>;
   return (
-    <div className={`flex items-center justify-between pb-4 ${borderClass}`}>
-      <label className="text-sm font-medium text-gray-700">{label}</label>
+    <div className={`flex items-center justify-between gap-4 pb-4 ${borderClass}`}>
+      {hint ? (
+        <div>
+          {labelElement}
+          <p className="mt-1 text-xs text-gray-500">{hint}</p>
+        </div>
+      ) : (
+        labelElement
+      )}
       {children}
     </div>
   );
@@ -332,7 +342,7 @@ function DaysSettingRows({
         />
       </SettingRow>
 
-      <SettingRow label="Auto deactiveer pelgrims (dagen na reis)" hasBorder>
+      <SettingRow label={APP_ACCESS_LABEL} hint={APP_ACCESS_HINT} hasBorder>
         <NumberStepper
           value={settings.auto_deactivate_pilgrims_days_after_trip ?? 14}
           onDecrement={() => onDaysChange('auto_deactivate_pilgrims_days_after_trip', -1)}

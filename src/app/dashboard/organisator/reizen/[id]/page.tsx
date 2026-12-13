@@ -16,6 +16,7 @@ import {
   personTypesHaveValidCategories,
   withCompleteAgeBounds,
 } from '@/lib/booking-settings/booking-categories';
+import { APP_ACCESS_HINT, APP_ACCESS_LABEL } from '@/lib/constants/trip-app-access';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -5076,14 +5077,17 @@ function TripDetailContent() {
                       </div>
                     </div>
 
-                    {/* Auto deactiveer pelgrims aantal dagen na reis */}
+                    {/* App-toegang stopt aantal dagen na reis (card #701) */}
                     <div
-                      className="flex items-center justify-between pb-4"
+                      className="flex items-center justify-between gap-4 pb-4"
                       style={{ borderBottom: '1px solid #c2c2c2' }}
                     >
-                      <label className="text-lg font-medium text-gray-700">
-                        Auto deactiveer pelgrims (dagen na reis)
-                      </label>
+                      <div>
+                        <label className="text-lg font-medium text-gray-700">
+                          {APP_ACCESS_LABEL}
+                        </label>
+                        <p className="mt-1 text-sm text-gray-500">{APP_ACCESS_HINT}</p>
+                      </div>
                       <div className="flex items-center space-x-3">
                         <button
                           onClick={() =>
