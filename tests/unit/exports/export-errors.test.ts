@@ -11,6 +11,7 @@ describe('exportErrorKindForStatus', () => {
     [401, 'unauthorized'],
     [403, 'forbidden'],
     [404, 'not_found'],
+    [422, 'no_rooms'],
     [400, 'unknown'],
     [500, 'unknown'],
   ])('maps %i to %s', (status, kind) => {
