@@ -168,6 +168,12 @@ describe('signInThroughGateway second factor', () => {
     expect(request().body).not.toHaveProperty('recovery_code');
   });
 
+  it('sends the code and the captcha token in one request', async () => {
+    answer(200, { success: true, session: SESSION, user: { id: 'u1' } });
+    await signInThroughGateway({ ...INPUT, mfaCode: '123456', captchaToken: 'tok' });
+    expect(request().body).toMatchObject({ mfa_code: '123456', captcha_token: 'tok' });
+  });
+
   it('sends a recovery code and reports that it was used', async () => {
     answer(200, { success: true, session: SESSION, user: { id: 'u1' }, recovery_code_used: true });
     const result = await signInThroughGateway({ ...INPUT, recoveryCode: 'ABCDE-FGH23' });

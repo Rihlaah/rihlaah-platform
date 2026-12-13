@@ -114,6 +114,17 @@ describe('captcha token pass-through', () => {
       captcha_token: 'tok',
     });
   });
+
+  it('request-email-change sends a 2FA code and the captcha token together', async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: 'jwt-1' } } });
+    answer(200, { success: true });
+    await requestEmailChange('n@x.nl', { mfaCode: '123456' }, 'tok');
+    expect(lastRequest().body).toEqual({
+      new_email: 'n@x.nl',
+      mfa_code: '123456',
+      captcha_token: 'tok',
+    });
+  });
 });
 
 describe('password reset client', () => {

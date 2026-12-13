@@ -182,7 +182,7 @@ describe('E-mailadres wijzigen: captcha (card #690)', () => {
 
     expect(emailApi.requestEmailChange).toHaveBeenLastCalledWith(
       'nieuw@voorbeeld.nl',
-      OLD,
+      { password: OLD },
       'tok-1',
     );
     expect(await within(section).findByText(EMAIL_CHANGE_REQUESTED_NOTICE)).toBeVisible();
@@ -254,10 +254,36 @@ describe('Password or 2FA code when 2FA is on (card #691)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'E-mailadres wijzigen' }));
 
     await vi.waitFor(() =>
-      expect(emailApi.requestEmailChange).toHaveBeenCalledWith('nieuw@voorbeeld.nl', {
-        mfaCode: '654321',
-      }),
+      expect(emailApi.requestEmailChange).toHaveBeenCalledWith(
+        'nieuw@voorbeeld.nl',
+        { mfaCode: '654321' },
+        null,
+      ),
     );
+  });
+
+  it('keeps the 2FA code after captcha_required and resends it with the token', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    emailApi.requestEmailChange.mockResolvedValueOnce(refusal('captcha_required', 'x'));
+    render(<ChangeEmailSection currentEmail="oud@voorbeeld.nl" />);
+    await userEvent.type(screen.getByLabelText('Nieuw e-mailadres'), 'nieuw@voorbeeld.nl');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gebruik een 2FA-code' }));
+    await userEvent.type(screen.getByLabelText('2FA-code'), '654321');
+    await userEvent.click(screen.getByRole('button', { name: 'E-mailadres wijzigen' }));
+
+    expect(await screen.findByTestId('turnstile-widget')).toBeInTheDocument();
+    expect(screen.getByLabelText('2FA-code')).toHaveValue('654321');
+    await vi.waitFor(() => expect(widget.onToken).not.toBeNull());
+    act(() => widget.onToken?.('tok-9'));
+    emailApi.requestEmailChange.mockResolvedValueOnce(OK);
+    await userEvent.click(screen.getByRole('button', { name: 'E-mailadres wijzigen' }));
+
+    expect(emailApi.requestEmailChange).toHaveBeenLastCalledWith(
+      'nieuw@voorbeeld.nl',
+      { mfaCode: '654321' },
+      'tok-9',
+    );
+    vi.unstubAllEnvs();
   });
 
   it('can go back to the password and keeps the button disabled for a short code', async () => {
