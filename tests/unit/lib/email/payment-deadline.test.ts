@@ -1,8 +1,10 @@
 /* eslint-disable no-magic-numbers -- table-driven expectations */
 import { describe, expect, it } from 'vitest';
 
+import { emailLanguageFor } from '@/lib/email/email-language';
 import {
   formatPaymentDeadline,
+  localizePaymentDeadline,
   MAX_DEADLINE_AMOUNT,
   validateCustomDeadlineAmount,
 } from '@/lib/email/payment-deadline';
@@ -42,5 +44,29 @@ describe('validateCustomDeadlineAmount', () => {
 
   it('rejects a value above the maximum with a clear message', () => {
     expect(validateCustomDeadlineAmount('13', 'weken')).toBe('Kies maximaal 12 weken.');
+  });
+});
+
+// Card #703: the organiser picks the term in Dutch ("48 uur", "3 weken"); the
+// e-mail names it in the recipient's language.
+describe('localizePaymentDeadline', () => {
+  it.each([
+    ['48 uur', 'en', '48 hours'],
+    ['1 uur', 'en', '1 hour'],
+    ['1 dag', 'en', '1 day'],
+    ['5 dagen', 'ar', '5 أيام'],
+    ['3 weken', 'ar', '3 أسابيع'],
+    ['2 weken', 'ar', 'أسبوعين'],
+    ['72 uur', 'nl', '72 uur'],
+  ] as const)('names "%s" in %s as "%s"', async (deadline, locale, expected) => {
+    const { translate } = await emailLanguageFor(locale);
+
+    expect(localizePaymentDeadline(deadline, translate)).toBe(expected);
+  });
+
+  it('keeps a term it cannot read as it is', async () => {
+    const { translate } = await emailLanguageFor('en');
+
+    expect(localizePaymentDeadline('eind van de maand', translate)).toBe('eind van de maand');
   });
 });

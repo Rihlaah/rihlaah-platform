@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { calculateTimeUntilTrip } from '@/lib/email/time-until-trip';
+import { emailLanguageFor } from '@/lib/email/email-language';
+import { calculateTimeUntilTrip, tripCountdownOf } from '@/lib/email/time-until-trip';
 
 // Fixed "today" for every test in this file: 15 Jan 2026, local time.
 // A date-time string (no 'Z') is parsed as local time, unlike a date-only
@@ -74,5 +75,33 @@ describe('calculateTimeUntilTrip', () => {
     // looks for — unlike "oktober" above. This documents that quirk rather
     // than relying on it: real callers should always pass an ISO date.
     expect(calculateTimeUntilTrip('12 september 2026')).toBe('34 weken');
+  });
+});
+
+describe('calculateTimeUntilTrip in other languages (card #703)', () => {
+  it('speaks English', async () => {
+    const { translate } = await emailLanguageFor('en');
+
+    expect(calculateTimeUntilTrip(isoDaysFromToday(ONE_DAY), translate)).toBe('1 day');
+    expect(calculateTimeUntilTrip(isoDaysFromToday(THREE_WEEKS_IN_DAYS), translate)).toBe(
+      '3 weeks',
+    );
+    expect(calculateTimeUntilTrip(isoDaysFromToday(FIVE_DAYS_AGO), translate)).toBe('soon');
+  });
+
+  it('speaks Arabic with its plural forms and Western digits', async () => {
+    const { translate } = await emailLanguageFor('ar');
+
+    expect(calculateTimeUntilTrip(isoDaysFromToday(ONE_DAY), translate)).toBe('يوم واحد');
+    expect(calculateTimeUntilTrip(isoDaysFromToday(THIRTEEN_DAYS), translate)).toBe('13 يوما');
+    expect(calculateTimeUntilTrip(isoDaysFromToday(THREE_WEEKS_IN_DAYS), translate)).toBe(
+      '3 أسابيع',
+    );
+  });
+
+  it('tells a past or unknown date apart as soon', () => {
+    expect(tripCountdownOf(isoDaysFromToday(FIVE_DAYS_AGO))).toEqual({ unit: 'soon' });
+    expect(tripCountdownOf('Onbekend')).toEqual({ unit: 'soon' });
+    expect(tripCountdownOf(isoDaysFromToday(THIRTEEN_DAYS))).toEqual({ unit: 'days', count: 13 });
   });
 });
