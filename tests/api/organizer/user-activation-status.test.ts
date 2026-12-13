@@ -17,6 +17,12 @@ vi.mock('@/lib/services/trip/trip-auth-guard', async (importActual) => ({
   assertOrganizerSession: assertOrganizerSessionMock,
 }));
 
+// Card #703: the error text follows the language of the request.
+const requestLocaleMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
+
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -33,6 +39,7 @@ function callRoute(userId: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   assertOrganizerSessionMock.mockResolvedValue({ organizationId: 'org-1' });
+  requestLocaleMock.mockResolvedValue('nl');
 });
 
 describe('GET /api/organizer/users/[userId]/activation-status', () => {
@@ -62,6 +69,24 @@ describe('GET /api/organizer/users/[userId]/activation-status', () => {
   });
 
   it('answers 400 for a malformed id', async () => {
-    expect((await callRoute('not-a-uuid')).status).toBe(HTTP_BAD_REQUEST);
+    const response = await callRoute('not-a-uuid');
+
+    expect(response.status).toBe(HTTP_BAD_REQUEST);
+    expect(await response.json()).toEqual({ error: 'Ongeldige gebruiker.' });
+  });
+
+  it('answers in the language of the request', async () => {
+    requestLocaleMock.mockResolvedValue('ar');
+    findOrganizationActivationStatusMock.mockResolvedValue(null);
+
+    expect(await (await callRoute(USER_ID)).json()).toEqual({ error: 'المستخدم غير موجود.' });
+    expect(await (await callRoute('x')).json()).toEqual({ error: 'مستخدم غير صالح.' });
+  });
+
+  it('answers in English for an English request', async () => {
+    requestLocaleMock.mockResolvedValue('en');
+    findOrganizationActivationStatusMock.mockResolvedValue(null);
+
+    expect(await (await callRoute(USER_ID)).json()).toEqual({ error: 'User not found.' });
   });
 });
