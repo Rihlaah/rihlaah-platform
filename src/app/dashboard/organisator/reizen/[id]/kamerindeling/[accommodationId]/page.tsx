@@ -1,5 +1,6 @@
 'use client';
 
+import { buildRoomRemovalMessage } from '@/lib/helpers/room-removal-message';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import {
   bedlessPersonTypeLabels,
@@ -658,7 +659,7 @@ function PageModals({ state, handlers }: PageModalsProps) {
         onCancel={handlers.handleCancelRoomRemoval}
         onConfirm={handlers.handleConfirmRoomRemoval}
         title="Kamers verwijderen?"
-        message={`De volgende kamers worden verwijderd: ${pendingRoomChanges?.affectedRooms?.map((room) => `Kamer ${room.room_number} (${room.room_type})`).join(', ') || 'Onbekend'}. ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald.`}
+        message={buildRoomRemovalMessage(pendingRoomChanges)}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
         isLoading={isConfirmingRemoval}

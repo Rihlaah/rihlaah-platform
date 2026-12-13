@@ -20,6 +20,7 @@ import {
 } from '@/hooks/queries/useRooms';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { RoomRemovalRoom } from '@/lib/helpers/room-removal-message';
 import type {
   Pilgrim,
   RoomAvailability,
@@ -31,7 +32,7 @@ import type {
 
 export interface PendingRoomChanges {
   needsConfirmation: true;
-  affectedRooms: Array<{ room_number: string; room_type: string; assignments?: unknown[] }>;
+  affectedRooms: RoomRemovalRoom[];
   totalAffectedPilgrims: number;
   changes: unknown;
   roomTypeCounts: unknown[];

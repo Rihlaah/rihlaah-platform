@@ -165,6 +165,8 @@ describe('Kamerindeling overview: removing rooms in the availability editor', ()
       pendingRoomChanges: {
         needsConfirmation: true,
         totalAffectedPilgrims: 0,
+        changes: {},
+        roomTypeCounts: [],
         affectedRooms: [
           {
             room_number: '101',
