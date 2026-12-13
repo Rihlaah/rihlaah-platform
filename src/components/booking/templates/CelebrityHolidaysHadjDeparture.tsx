@@ -1,5 +1,6 @@
 'use client';
 
+import { formatBookingDateNumeric } from '@/lib/utils/booking-date-text';
 import { arrivalDateOf } from '@/lib/utils/flight-dates';
 import { journeyDurationMinutes } from '@/lib/utils/flight-journey';
 import PlaceTime from '@/components/time-zone/PlaceTime';
@@ -114,7 +115,7 @@ function DateRow({
         className="text-[18px] leading-[24px] font-medium md:text-[20px] md:leading-[27px]"
         style={{ color: CHH_COLORS.dark }}
       >
-        {date}
+        {formatBookingDateNumeric(date)}
       </span>
     </li>
   );
@@ -242,7 +243,7 @@ function LegAirportsRow({
           className="text-[12px] leading-none font-medium whitespace-nowrap"
           style={{ color: CHH_COLORS.dark }}
         >
-          {legDate}
+          {formatBookingDateNumeric(legDate)}
         </div>
       </div>
       <div
