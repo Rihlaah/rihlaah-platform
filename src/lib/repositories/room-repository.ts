@@ -134,7 +134,9 @@ async function fetchAccommodationIdForRoom(roomAvailabilityId: string): Promise<
   return data.accommodation_id;
 }
 
-async function checkTripArchivedViaRoomAvailability(roomAvailabilityId: string): Promise<void> {
+export async function checkTripArchivedViaRoomAvailability(
+  roomAvailabilityId: string,
+): Promise<void> {
   const accommodationId = await fetchAccommodationIdForRoom(roomAvailabilityId);
   await checkTripArchivedViaAccommodation(accommodationId);
 }
