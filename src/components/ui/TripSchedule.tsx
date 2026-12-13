@@ -8,13 +8,17 @@ import Image from 'next/image';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 
+import { activityInstantMs } from '@/lib/utils/time-zone/place-time';
 import ActivityEditModal from '@/components/modals/ActivityEditModal';
+import PlaceTime from '@/components/time-zone/PlaceTime';
 import {
   useCreateActivity,
   useDeleteActivity,
   useTripSchedule,
   useUpdateActivity,
 } from '@/hooks/queries/useTrips';
+
+import type { StayZoneSource } from '@/lib/utils/time-zone/stay-zone';
 
 dayjs.extend(isSameOrAfter);
 dayjs.locale('nl');
@@ -27,6 +31,9 @@ interface Activity {
   name: string;
   description: string;
   is_manual?: boolean;
+  deadline_time?: string | null;
+  /** IANA zone of the place where the activity happens; null for old data. */
+  time_zone?: string | null;
 }
 
 interface DayActivities {
@@ -42,6 +49,15 @@ interface TripScheduleProps {
   startDate: string;
   endDate: string;
   tripStatus?: string;
+  /** The trip's accommodations, for the zone hint of the activity form. */
+  accommodations?: StayZoneSource[];
+}
+
+function compareByInstant(first: Activity, second: Activity): number {
+  return (
+    activityInstantMs(first.date, first.time, first.time_zone) -
+    activityInstantMs(second.date, second.time, second.time_zone)
+  );
 }
 
 function generateDays(startDate: string, endDate: string, activities: Activity[]): DayActivities[] {
@@ -54,7 +70,7 @@ function generateDays(startDate: string, endDate: string, activities: Activity[]
     const dateStr = current.format('YYYY-MM-DD');
     const dayActivities = activities
       .filter((activity) => activity.date === dateStr)
-      .sort((activityA, activityB) => activityA.time.localeCompare(activityB.time));
+      .sort(compareByInstant);
 
     days.push({
       date: dateStr,
@@ -130,14 +146,20 @@ function ActivityRow({
     <div
       className={`flex items-center gap-2 border-b border-gray-100 py-4 ${isEven ? 'bg-yellow-50' : 'bg-white'} transition-colors hover:bg-gray-50`}
     >
-      <div className="flex w-[100px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.time.substring(0, 5)}
+      <div className="flex w-[190px] min-w-[6.5rem] items-center justify-center text-center text-lg text-gray-900">
+        <PlaceTime
+          date={activity.date}
+          time={activity.time}
+          zone={activity.time_zone}
+          deadlineTime={activity.deadline_time}
+          className="flex flex-col items-center"
+        />
       </div>
       <div className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900">
         {activity.name}
       </div>
       <div className="w-[10px]"></div>
-      <div className="flex w-[975px] items-center justify-center text-center text-lg text-gray-900">
+      <div className="flex w-[885px] items-center justify-center text-center text-lg text-gray-900">
         {activity.description}
       </div>
       <div className="flex w-[80px] items-center justify-center">
@@ -187,10 +209,10 @@ function ScheduleError({ error, onRetry }: { error: string; onRetry: () => void 
 
 const ACTIVITY_TABLE_COLUMNS = ['Tijd', 'Activiteit', '', 'Omschrijving', ''] as const;
 const ACTIVITY_TABLE_WIDTHS = [
-  'w-[100px]',
+  'w-[190px] min-w-[6.5rem]',
   'w-[200px]',
   'w-[10px]',
-  'w-[975px]',
+  'w-[885px]',
   'w-[80px]',
 ] as const;
 
@@ -276,6 +298,7 @@ function useScheduleActivities(tripId: string) {
 
 interface ScheduleModalsProps {
   tripId: string;
+  stays: StayZoneSource[];
   showEditModal: boolean;
   setShowEditModal: (show: boolean) => void;
   selectedActivity: Activity | null;
@@ -291,6 +314,7 @@ interface ScheduleModalsProps {
 
 function ScheduleModals({
   tripId,
+  stays,
   showEditModal,
   setShowEditModal,
   selectedActivity,
@@ -315,6 +339,7 @@ function ScheduleModals({
         onSave={onSave}
         onDelete={onDelete}
         tripId={tripId}
+        stays={stays}
       />
       <ActivityEditModal
         isOpen={showCreateModal}
@@ -329,6 +354,7 @@ function ScheduleModals({
         isCreateMode={true}
         selectedDate={selectedDate}
         tripId={tripId}
+        stays={stays}
       />
     </>
   );
@@ -410,6 +436,7 @@ export default function TripSchedule({
   startDate,
   endDate,
   tripStatus,
+  accommodations = [],
 }: TripScheduleProps) {
   const schedule = useScheduleActivities(tripId);
   const ui = useTripScheduleUI();
@@ -431,6 +458,7 @@ export default function TripSchedule({
       <DayList days={days} ui={ui} tripStatus={tripStatus} />
       <ScheduleModals
         tripId={tripId}
+        stays={accommodations}
         showEditModal={ui.showEditModal}
         setShowEditModal={ui.setShowEditModal}
         selectedActivity={ui.selectedActivity}

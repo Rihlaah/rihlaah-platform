@@ -11,12 +11,12 @@ import {
   normalizeCategory,
   VALID_CATEGORIES,
 } from '@/lib/utils/alert-category-filter';
-import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { resolveAlertNavigationTarget } from '@/lib/visa/visa-alert-navigation';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import { useAlerts, useResolveAlert } from '@/hooks/queries/useAlerts';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -309,13 +309,6 @@ function MeldingenContent() {
     );
   };
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) {
-      return '-';
-    }
-    return formatDateTimeNumeric(dateString) || '-';
-  };
-
   const categories: AlertCategory[] = [
     'Financieel',
     'Operationeel',
@@ -347,7 +340,10 @@ function MeldingenContent() {
       sortable: true,
       render: (alert) => (
         <div>
-          {activeTab === 'actueel' ? formatDate(alert.created_at) : formatDate(alert.resolved_at)}
+          <LocalDateTime
+            value={activeTab === 'actueel' ? alert.created_at : alert.resolved_at}
+            fallback="-"
+          />
         </div>
       ),
     },

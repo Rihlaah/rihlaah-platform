@@ -2,6 +2,7 @@
 
 import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+import { formatBookingDateNumeric, formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
 
@@ -70,22 +71,6 @@ interface UniqueExtra {
 }
 
 // ─── Pure helper functions ────────────────────────────────────────────────────
-
-function formatDutchDate(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-}
 
 function formatAmount(amount: number): string {
   return new Intl.NumberFormat('nl-NL', {
@@ -328,13 +313,13 @@ function TripDatesSummary({
         <div className="flex justify-between">
           <span className="text-gray-600">Heenreis:</span>
           <span className="font-medium" style={{ color: textColor || '#000' }}>
-            {formatDutchDate(startDate ?? null)}
+            {formatBookingDateNumeric(startDate ?? null)}
           </span>
         </div>
         <div className="flex justify-between">
           <span className="text-gray-600">Terugreis:</span>
           <span className="font-medium" style={{ color: textColor || '#000' }}>
-            {formatDutchDate(endDate ?? null)}
+            {formatBookingDateNumeric(endDate ?? null)}
           </span>
         </div>
       </div>
@@ -994,19 +979,7 @@ function TripInfoStep2({
       </div>
       <div className="mt-1 text-gray-600">
         {hasDateRange ? (
-          <>
-            {new Date(startDate).toLocaleDateString('nl-NL', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}{' '}
-            t/m{' '}
-            {new Date(endDate).toLocaleDateString('nl-NL', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
-          </>
+          <>{formatBookingDateRange(startDate, endDate)}</>
         ) : (
           'Datum niet beschikbaar'
         )}

@@ -4,6 +4,12 @@ import dayjs from 'dayjs';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import {
+  INVALID_TIME_ZONE,
+  isInvalidTimeZoneFailure,
+  resolveActivityTimeZone,
+} from './activity-time-zone';
+
 dayjs.locale('nl');
 
 export interface ActivityData {
@@ -15,6 +21,8 @@ export interface ActivityData {
   remarks: string | null;
   activity_type?: string | null;
   deadline_time?: string | null;
+  /** IANA zone of the place where the activity happens (activities.time_zone). */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
@@ -30,6 +38,8 @@ export interface CreateSingleActivityInput {
   remarks?: string | null;
   activity_type?: string | null;
   deadline_time?: string | null;
+  /** IANA zone; omitted = the server fills the stay zone of that date, else Europe/Amsterdam. */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
@@ -56,6 +66,8 @@ interface FlightSegment {
   departure_date?: string | null;
   departure_airport: string | null;
   arrival_airport: string | null;
+  /** IANA zone of the departure airport (card #681); null when unknown. */
+  departure_time_zone?: string | null;
 }
 
 interface AccommodationRecord {
@@ -65,6 +77,8 @@ interface AccommodationRecord {
   check_out_date: string;
   check_in_time: string | null;
   check_out_time: string | null;
+  /** IANA zone of the stay's place (card #681); null when unknown. */
+  time_zone?: string | null;
 }
 
 interface TransportRecord {
@@ -72,6 +86,14 @@ interface TransportRecord {
   transport_type: string;
   transport_date: string;
   transport_time: string;
+  /** IANA zone of the place of the transfer (card #681); null when unknown. */
+  time_zone?: string | null;
+}
+
+// A generated item keeps the zone of its source; without one the key is left
+// out and the server fills its default (stay zone of that date, else Amsterdam).
+function zoneOf(source: { time_zone?: string | null }): { time_zone?: string } {
+  return source.time_zone ? { time_zone: source.time_zone } : {};
 }
 
 function determineActivityType(name: string, description: string): string {
@@ -170,6 +192,7 @@ function generateHeenvluchtActivities(
       name: buildHeenvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),
       remarks: null,
+      ...zoneOf({ time_zone: segment.departure_time_zone }),
     }),
   );
 }
@@ -187,6 +210,7 @@ function generateTerugvluchtActivities(
       name: buildTerugvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),
       remarks: null,
+      ...zoneOf({ time_zone: segment.departure_time_zone }),
     }),
   );
 }
@@ -212,6 +236,7 @@ function generateTransportActivities(
       name: transport.route_name ?? 'Transport',
       description: buildTransportDescription(transport),
       remarks: null,
+      ...zoneOf(transport),
     }),
   );
 }
@@ -254,6 +279,7 @@ function generateFirstAccommodationActivities(
       name: `Inchecken hotel ${accommodation.city}`,
       description: `Inchecken in ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       remarks: null,
+      ...zoneOf(accommodation),
     }),
   );
 
@@ -275,6 +301,7 @@ function generateCheckoutWithTransport(
       name: `Uitchecken hotel ${accommodation.city}`,
       description: `Uitchecken uit ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       remarks: null,
+      ...zoneOf(accommodation),
     }),
   );
 
@@ -309,6 +336,7 @@ function generateSecondAccommodationActivities(params: TwoAccommodationParams): 
       name: `Inchecken hotel ${secondAccommodation.city}`,
       description: `Inchecken in ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       remarks: null,
+      ...zoneOf(secondAccommodation),
     }),
   );
 
@@ -536,6 +564,23 @@ function resolvePreservedOpmerkingen(
   return newIsEmpty && existingOpmerkingen ? existingOpmerkingen : (newOpmerkingen ?? null);
 }
 
+const FLIGHT_ACTIVITY_NAME = /^(Heenvlucht|Terugvlucht|Vlucht naar )/;
+
+// A flight has no link with its programme item in the database, so a zone an
+// organiser changed by hand on the item is kept while the item still matches
+// the flight on date, time and name. When the flight moved (another date or
+// time) the item follows its source again. Transport and hotel items are not
+// treated this way: the database keeps them in line with their source row.
+function keepHandSetFlightZone(
+  generated: ActivityData,
+  sameItem: ActivityData | undefined,
+): ActivityData {
+  if (!sameItem?.time_zone || !FLIGHT_ACTIVITY_NAME.test(generated.name)) {
+    return generated;
+  }
+  return { ...generated, time_zone: sameItem.time_zone };
+}
+
 function classifyActivityForUpsert(
   newActivity: ActivityData,
   byKey: Map<string, ActivityData>,
@@ -543,12 +588,14 @@ function classifyActivityForUpsert(
 ): { toUpdate: ActivityWithId | null; toInsert: ActivityData | null } {
   const key = buildActivityKey(newActivity.date, newActivity.time, newActivity.name);
   const dateNaamKey = buildDatumNaamKey(newActivity.date, newActivity.name);
-  const matched = byKey.get(key) ?? byDatumNaam.get(dateNaamKey);
+  const sameItem = byKey.get(key);
+  const matched = sameItem ?? byDatumNaam.get(dateNaamKey);
   const matchedWithId = matched as (ActivityData & { id?: string }) | undefined;
 
   if (matchedWithId?.id) {
     const remarks = resolvePreservedOpmerkingen(newActivity.remarks, matched?.remarks);
-    return { toUpdate: { ...newActivity, id: matchedWithId.id, remarks }, toInsert: null };
+    const generated = keepHandSetFlightZone(newActivity, sameItem);
+    return { toUpdate: { ...generated, id: matchedWithId.id, remarks }, toInsert: null };
   }
 
   return { toUpdate: null, toInsert: newActivity };
@@ -630,7 +677,13 @@ function buildSingleActivityInsertData(
     response_type: input.response_type ?? null,
     target_group: input.target_group ?? null,
     is_manual: input.is_manual !== undefined ? input.is_manual : true,
+    ...zoneColumn(input.time_zone),
   };
+}
+
+function zoneColumn(timeZone: unknown): { time_zone?: string } {
+  const resolved = resolveActivityTimeZone(timeZone);
+  return resolved === undefined ? {} : { time_zone: resolved };
 }
 
 async function persistSingleActivity(insertData: ActivityData): Promise<ActivityData> {
@@ -640,6 +693,9 @@ async function persistSingleActivity(insertData: ActivityData): Promise<Activity
     .select()
     .single();
 
+  if (isInvalidTimeZoneFailure(error)) {
+    throw new Error(INVALID_TIME_ZONE);
+  }
   if (error || !data) {
     throw new Error(`Failed to create activity: ${error?.message ?? 'No data returned'}`);
   }

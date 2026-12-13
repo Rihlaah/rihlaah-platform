@@ -19,9 +19,15 @@ import {
   nonEmptyFlightReferenceIds,
   withPlaceholderOption,
 } from '@/lib/utils/flight-options';
+import {
+  flightZonePayload,
+  zonePatchForAirport,
+  zonePatchFromLookup,
+} from '@/lib/utils/flight-zones';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import FlightZoneField from '@/components/organizer/FlightZoneField';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
   useActiveAccommodations,
@@ -399,6 +405,7 @@ function buildFlightPayload(
     departure_time: segment.departure_time,
     arrival_time: segment.arrival_time,
     departure_date: segment.flight_date || fallbackDate,
+    ...flightZonePayload(segment),
     ...nonEmptyFlightReferenceIds(segment),
   };
 }
@@ -1313,9 +1320,11 @@ export default function NieuweReisPage() {
   // field because the step-5 preview and transport route names read it.
   const handleAirportChange = ({ type, index, field, airportId }: AirportChangeParams) => {
     const selected = airports.find((airport) => airport.id === airportId);
+    const zoneEnd = field === 'departure_airport' ? 'departure' : 'arrival';
     applyFlightSegmentPatch(type, index, {
       [`${field}_id`]: airportId,
       [field]: selected ? airportLabel(selected) : '',
+      ...zonePatchForAirport(zoneEnd, selected),
     });
   };
 
@@ -1374,10 +1383,17 @@ export default function NieuweReisPage() {
   // (trimmed, case-insensitive) label match; an unmatched name leaves the id
   // empty for the user to pick, while the returned text is kept for display.
   const applyFetchedFlightData = (type: 'heen' | 'terug', index: number, data: FlightData) => {
+    const departureAirportId = matchAirportIdByLabel(airports, data.departure_airport);
+    const arrivalAirportId = matchAirportIdByLabel(airports, data.arrival_airport);
     applyFlightSegmentPatch(type, index, {
       airline_id: matchAirlineIdByName(airlines, data.airline),
-      departure_airport_id: matchAirportIdByLabel(airports, data.departure_airport),
-      arrival_airport_id: matchAirportIdByLabel(airports, data.arrival_airport),
+      departure_airport_id: departureAirportId,
+      arrival_airport_id: arrivalAirportId,
+      ...zonePatchFromLookup({
+        lookup: data,
+        departureAirport: airports.find((airport) => airport.id === departureAirportId),
+        arrivalAirport: airports.find((airport) => airport.id === arrivalAirportId),
+      }),
       airline: data.airline || '',
       departure_airport: data.departure_airport || '',
       arrival_airport: data.arrival_airport || '',
@@ -1853,6 +1869,41 @@ export default function NieuweReisPage() {
     );
   }
 
+  interface FlightZoneFieldsInput {
+    segment: FlightSegmentData;
+    type: 'heen' | 'terug';
+    index: number;
+    date: string;
+  }
+
+  // Zone of each end of the segment: the airport's own zone, or a select when
+  // the airport has none. Shown once an airport is picked for that end.
+  function renderFlightZoneFields({ segment, type, index, date }: FlightZoneFieldsInput) {
+    const renderEnd = (end: 'departure' | 'arrival') => {
+      const airportId = segment[`${end}_airport_id`];
+      if (!airportId && !segment[`${end}_airport`]) {
+        return <div />;
+      }
+      return (
+        <FlightZoneField
+          end={end}
+          airportZone={airports.find((airport) => airport.id === airportId)?.time_zone}
+          value={segment[`${end}_time_zone`] ?? ''}
+          date={date}
+          onChange={(zone) =>
+            handleFlightChange({ type, index, field: `${end}_time_zone`, value: zone })
+          }
+        />
+      );
+    };
+    return (
+      <div className="mb-4 grid grid-cols-2 gap-6">
+        {renderEnd('departure')}
+        {renderEnd('arrival')}
+      </div>
+    );
+  }
+
   function renderFlightSegmentForm(
     segment: FlightSegmentData,
     index: number,
@@ -1992,6 +2043,7 @@ export default function NieuweReisPage() {
             </select>
           </div>
         </div>
+        {renderFlightZoneFields({ segment, type, index, date: segment.flight_date || defaultDate })}
         <div className="mb-4 grid grid-cols-2 gap-6">
           <div>
             <label className="mb-2 block text-lg text-gray-700">Vertrektijd</label>

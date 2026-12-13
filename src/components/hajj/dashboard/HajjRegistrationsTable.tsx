@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
@@ -62,7 +62,7 @@ const COLUMNS: Column<HajjRegistrationListRow>[] = [
   },
   {
     header: 'Aangemeld op',
-    render: (row) => formatDateTimeNumeric(row.createdAt),
+    render: (row) => <LocalDateTime value={row.createdAt} />,
     className: LESSER_COLUMN,
   },
 ];

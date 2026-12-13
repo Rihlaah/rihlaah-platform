@@ -6,6 +6,7 @@ import { MoreHorizontal, Paperclip } from 'lucide-react';
 
 import BookingNoteCreateModal from '@/components/modals/BookingNoteCreateModal';
 import BookingNoteEditModal from '@/components/modals/BookingNoteEditModal';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import {
   useCreateBookingNote,
   useDeleteBookingNote,
@@ -35,16 +36,6 @@ type UpdateNoteFn = (vars: {
   noteData: NoteData;
 }) => Promise<void>;
 type DeleteNoteFn = (vars: { bookingId: string; noteId: string }) => Promise<void>;
-
-function formatDateTime(dateString: string) {
-  const date = new Date(dateString);
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
 
 function NoteAttachments({ attachments }: { attachments: string[] }) {
   if (!attachments || attachments.length === 0) {
@@ -150,7 +141,7 @@ function NoteCard({
         <p className="mb-4 whitespace-pre-wrap text-gray-900">{note.note_text}</p>
         <NoteAttachments attachments={note.attachments} />
         <div className="text-sm text-gray-500">
-          {note.author_name} {formatDateTime(note.created_at)}
+          {note.author_name} <LocalDateTime value={note.created_at} />
         </div>
       </div>
     </div>

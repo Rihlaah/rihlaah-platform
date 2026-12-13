@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 
+import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
+
 interface FlightItem {
   flight_type?: string;
   departure_date?: string | null;
@@ -492,13 +494,6 @@ function UmrahActivityCell({
   );
 }
 
-function formatDutchDateRange(startDate: string, endDate: string): string {
-  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
-  const start = new Date(startDate).toLocaleDateString('nl-NL', options);
-  const end = new Date(endDate).toLocaleDateString('nl-NL', options);
-  return `${start} t/m ${end}`;
-}
-
 interface TimelineHeaderSectionProps {
   startDate: string;
   endDate: string;
@@ -508,7 +503,7 @@ interface TimelineHeaderSectionProps {
 function TimelineHeaderSection({ startDate, endDate, textColor }: TimelineHeaderSectionProps) {
   const hasDateRange = startDate && endDate;
   const subtitle = hasDateRange
-    ? formatDutchDateRange(startDate, endDate)
+    ? formatBookingDateRange(startDate, endDate)
     : 'Datum niet beschikbaar';
 
   return (

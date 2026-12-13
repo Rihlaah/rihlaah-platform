@@ -375,6 +375,8 @@ interface ScheduleActivityInput {
   name: string;
   description: string;
   is_manual?: boolean;
+  /** IANA zone of the place where the activity happens. */
+  time_zone?: string | null;
 }
 
 async function createScheduleActivity(tripId: string, activity: ScheduleActivityInput) {

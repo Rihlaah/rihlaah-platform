@@ -4,6 +4,7 @@ import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings
 import { resolveBookingPersonTypes } from '@/lib/services/booking/booking-line-builder';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { DEFAULT_ORGANIZATION_TIME_ZONE } from '@/lib/utils/date-time';
 
 import { generateInvoiceLines } from './invoice-line-generator';
 import {
@@ -219,7 +220,10 @@ export async function buildInvoiceLines({
 
 function formatInvoiceDate(invoice: InvoiceData): string {
   const dateSource = invoice.invoice_date ?? invoice.created_at;
-  return new Date(dateSource).toLocaleDateString('nl-NL');
+  // The invoice date is the Dutch calendar day, whatever zone the server runs in.
+  return new Date(dateSource).toLocaleDateString('nl-NL', {
+    timeZone: DEFAULT_ORGANIZATION_TIME_ZONE,
+  });
 }
 
 function formatCustomerName(pilgrim: MainPilgrim, snapshot?: InvoiceSnapshot | null): string {

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import HajjRegistrationDetailPage from '@/components/hajj/dashboard/HajjRegistrationDetailPage';
@@ -56,9 +56,21 @@ function loaded(data: HajjRegistrationDetail) {
   mocks.query.mockReturnValue({ data, isPending: false, error: null });
 }
 
+const ORIGINAL_TZ = process.env.TZ;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  // The registration moment shows in the viewer's zone (card #681).
+  process.env.TZ = 'Europe/Amsterdam';
   loaded(DETAIL);
+});
+
+afterEach(() => {
+  if (ORIGINAL_TZ === undefined) {
+    delete process.env.TZ;
+    return;
+  }
+  process.env.TZ = ORIGINAL_TZ;
 });
 
 describe('HajjRegistrationDetailPage', () => {

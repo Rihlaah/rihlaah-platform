@@ -1,0 +1,62 @@
+import { renderToString } from 'react-dom/server';
+
+import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
+
+const ORIGINAL_TZ = process.env.TZ;
+const MOMENT = '2026-12-13T13:32:00Z';
+
+afterEach(() => {
+  if (ORIGINAL_TZ === undefined) {
+    delete process.env.TZ;
+    return;
+  }
+  process.env.TZ = ORIGINAL_TZ;
+});
+
+describe('LocalDateTime', () => {
+  it.each([
+    ['Asia/Riyadh', '13-12-2026 16:32', 'GMT+3'],
+    ['Europe/Amsterdam', '13-12-2026 14:32', 'GMT+1'],
+    ['America/Los_Angeles', '13-12-2026 05:32', 'GMT-8'],
+  ])('shows the moment in the browser zone %s with its badge', (zone, text, badge) => {
+    process.env.TZ = zone;
+    render(<LocalDateTime value={MOMENT} />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByLabelText(`tijdzone ${badge}`)).toHaveTextContent(badge);
+  });
+
+  it('renders the Amsterdam text on the server, so hydration never mismatches', () => {
+    process.env.TZ = 'Asia/Riyadh';
+    const html = renderToString(<LocalDateTime value={MOMENT} />);
+    expect(html).toContain('13-12-2026 14:32');
+    expect(html).toContain('GMT+1');
+    expect(html).not.toContain('16:32');
+  });
+
+  it('shows only the day for the date format, without a badge', () => {
+    process.env.TZ = 'Asia/Riyadh';
+    render(<LocalDateTime value="2026-12-13T23:30:00Z" format="date" />);
+    expect(screen.getByText('14-12-2026')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
+  });
+
+  it('shows only the clock time and the badge for the time format', () => {
+    process.env.TZ = 'Asia/Riyadh';
+    render(<LocalDateTime value="2026-12-13T23:30:00Z" format="time" />);
+    expect(screen.getByText('02:30')).toBeInTheDocument();
+    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+  });
+
+  it('shows the fallback for an empty value', () => {
+    render(<LocalDateTime value={null} fallback="Geen" />);
+    expect(screen.getByText('Geen')).toBeInTheDocument();
+  });
+
+  it('shows nothing for an empty value without a fallback', () => {
+    const { container } = render(<LocalDateTime value={undefined} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

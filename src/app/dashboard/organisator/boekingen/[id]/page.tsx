@@ -25,7 +25,7 @@ import {
   getBookingPaymentStatusLabel,
   getPaymentTypeLabel,
 } from '@/lib/utils/booking-payment-labels';
-import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/utils/date-time';
+import { formatDateNumeric } from '@/lib/utils/date-time';
 import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-label';
 import {
   getPaymentStatusBadge,
@@ -49,6 +49,7 @@ import BookingAmendmentWizard from '@/components/organizer/booking-amendment/Boo
 import BookingRefundCard from '@/components/organizer/booking-refund/BookingRefundCard';
 import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
 import PilgrimsCard from '@/components/organizer/PilgrimsCard';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import {
   BookingNotFoundError,
@@ -202,13 +203,6 @@ function formatDate(dateString: string | null | undefined): string {
     return '-';
   }
   return formatDateNumeric(dateString) || '-';
-}
-
-function formatDateTime(dateString: string | null | undefined): string {
-  if (!dateString) {
-    return '-';
-  }
-  return formatDateTimeNumeric(dateString) || '-';
 }
 
 function formatCurrency(amount: number | null | undefined): string {
@@ -506,7 +500,9 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
     {
       header: 'Datum & tijd',
       render: (payment) => (
-        <span className="truncate text-left">{formatDateTime(payment.created_at)}</span>
+        <span className="truncate text-left">
+          <LocalDateTime value={payment.created_at} fallback="-" />
+        </span>
       ),
       className: 'text-left',
     },
@@ -1376,7 +1372,10 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
 
         <div className="space-y-3">
           <DataField label="Boekingsnummer" value={booking.booking_number} />
-          <DataField label="Boekingdatum" value={formatDateTime(booking.created_at)} />
+          <DataField
+            label="Boekingdatum"
+            value={<LocalDateTime value={booking.created_at} fallback="-" />}
+          />
           <DataField
             label="Totale prijs"
             value={<span className="font-semibold">{formatCurrency(booking.total_amount)}</span>}

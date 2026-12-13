@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes';
+import { discountCodeDay, dutchToday } from '@/lib/helpers/discount-code-day';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
@@ -57,7 +58,7 @@ function formatDateForInput(dateString?: string | null): string {
   if (!dateString) {
     return '';
   }
-  return new Date(dateString).toISOString().split('T')[0];
+  return discountCodeDay(dateString) ?? '';
 }
 
 function validateValueField(formData: DiscountCodeFormData): string | null {
@@ -71,10 +72,12 @@ function validateValueField(formData: DiscountCodeFormData): string | null {
 }
 
 function validateDateRange(formData: DiscountCodeFormData): string | null {
-  if (!formData.starts_at || !formData.expires_at) {
+  const startsOn = discountCodeDay(formData.starts_at);
+  const expiresOn = discountCodeDay(formData.expires_at);
+  if (!startsOn || !expiresOn) {
     return null;
   }
-  if (new Date(formData.expires_at) < new Date(formData.starts_at)) {
+  if (expiresOn < startsOn) {
     return 'Einddatum moet na de startdatum liggen';
   }
   return null;
@@ -82,8 +85,8 @@ function validateDateRange(formData: DiscountCodeFormData): string | null {
 
 // Only a new code is held to this: an existing code may already have expired.
 function validateEndDateNotInPast(formData: DiscountCodeFormData): string | null {
-  const today = new Date().toLocaleDateString('en-CA');
-  if (formData.expires_at && formData.expires_at < today) {
+  const expiresOn = discountCodeDay(formData.expires_at);
+  if (expiresOn && expiresOn < dutchToday()) {
     return 'Einddatum mag niet in het verleden liggen';
   }
   return null;

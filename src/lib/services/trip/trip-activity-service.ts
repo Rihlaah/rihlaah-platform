@@ -1,5 +1,10 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import {
+  INVALID_TIME_ZONE,
+  isInvalidTimeZoneFailure,
+  resolveActivityTimeZone,
+} from './activity-time-zone';
 import { isTripArchivedById } from './trip-archive-guard';
 
 export interface UpdateActivityInput {
@@ -10,6 +15,8 @@ export interface UpdateActivityInput {
   remarks?: string | null;
   activity_type?: string | null;
   deadline_time?: string | null;
+  /** IANA zone of the place where the activity happens; omitted = keep the stored zone. */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
@@ -50,6 +57,9 @@ async function persistActivityUpdate(
     .select()
     .single();
 
+  if (isInvalidTimeZoneFailure(error)) {
+    throw new Error(INVALID_TIME_ZONE);
+  }
   if (error) {
     throw new Error(`Failed to update activity: ${error.message}`);
   }
@@ -84,7 +94,13 @@ function buildActivityUpdateData(
     response_type: input.response_type ?? null,
     target_group: input.target_group ?? null,
     is_manual: resolveIsManual(input.is_manual, existingIsManual),
+    ...zoneColumn(input.time_zone),
   };
+}
+
+function zoneColumn(timeZone: unknown): { time_zone?: string } {
+  const resolved = resolveActivityTimeZone(timeZone);
+  return resolved === undefined ? {} : { time_zone: resolved };
 }
 
 export async function updateActivity(params: {

@@ -7,7 +7,7 @@ import {
   refundStatusInfo,
   type RefundTone,
 } from '@/lib/booking-refund/refund-status';
-import { formatDateTimeNumeric } from '@/lib/utils/date-time';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
 import { WizardButton } from '../booking-amendment/WizardControls';
 
@@ -52,7 +52,7 @@ function RefundRow({
       className="flex flex-wrap items-center justify-between gap-2 py-2"
       data-testid={`refund-row-${row.id}`}
     >
-      <span className="text-sm text-gray-600">{formatDateTimeNumeric(row.created_at)}</span>
+      <LocalDateTime value={row.created_at} className="text-sm text-gray-600" />
       <span className="font-medium">{formatEuro(Math.abs(Number(row.amount)))}</span>
       <span className="text-sm text-gray-800">{refundMethodLabel(row)}</span>
       <StatusBadge status={row.stripe_status} />
