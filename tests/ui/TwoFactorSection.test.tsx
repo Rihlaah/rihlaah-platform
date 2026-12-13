@@ -110,6 +110,7 @@ describe('turning 2FA on', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const createObjectURL = vi.fn().mockReturnValue('blob:codes');
     Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     await openEnrollment();
     await userEvent.type(screen.getByLabelText('Code uit je authenticator-app'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Bevestigen' }));
@@ -179,6 +180,22 @@ describe('with 2FA on', () => {
     await userEvent.type(screen.getByLabelText('Je wachtwoord'), 'fout');
     await userEvent.click(screen.getByRole('button', { name: 'Tweestapsverificatie uitzetten' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Het wachtwoord is onjuist.');
+  });
+});
+
+describe('a failed regeneration', () => {
+  it('can be closed again when the session is not aal2', async () => {
+    api.getTwoFactorStatus.mockResolvedValue(ON);
+    api.generateRecoveryCodes.mockResolvedValue({
+      ok: false,
+      errorCode: 'forbidden',
+      message: 'Log opnieuw in met je 2FA-code om nieuwe herstelcodes te maken.',
+    });
+    render(<TwoFactorSection />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Nieuwe herstelcodes maken' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Log opnieuw in met je 2FA-code');
+    await userEvent.click(screen.getByRole('button', { name: 'Sluiten' }));
+    expect(await screen.findByText('Tweestapsverificatie staat aan.')).toBeVisible();
   });
 });
 

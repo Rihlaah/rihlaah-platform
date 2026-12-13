@@ -4,6 +4,7 @@ import { getPrimaryRole } from '@/lib/helpers/role-utils';
 import ChangeEmailSection from '@/components/auth/ChangeEmailSection';
 import ChangePasswordSection from '@/components/auth/ChangePasswordSection';
 import SignOutEverywhereSection from '@/components/auth/SignOutEverywhereSection';
+import TwoFactorSection from '@/components/auth/two-factor/TwoFactorSection';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -107,6 +108,7 @@ function AccountSecurity({ user }: { user: UserWithOrganization }) {
     <div className="mt-6 space-y-6">
       <ChangePasswordSection context={passwordContextOf(user)} />
       <ChangeEmailSection currentEmail={user.email ?? null} />
+      <TwoFactorSection />
       <SignOutEverywhereSection />
     </div>
   );
