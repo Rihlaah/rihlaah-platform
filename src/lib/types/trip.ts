@@ -66,6 +66,10 @@ export interface TripFlight {
   arrival_time: string;
   /** Calendar date (YYYY-MM-DD) this segment departs; set per segment. */
   departure_date: string;
+  /** IANA zone of the departure airport (card #681); null for old rows. */
+  departure_time_zone?: string | null;
+  /** IANA zone of the arrival airport (card #681); null for old rows. */
+  arrival_time_zone?: string | null;
   created_at: string;
   updated_at: string;
   /**
@@ -98,6 +102,9 @@ export interface TripFlightWritePayload {
   departure_airport_id?: string;
   arrival_airport_id?: string;
   airline_id?: string;
+  /** Sent only when the organiser picked a zone; otherwise the server takes the airport's. */
+  departure_time_zone?: string;
+  arrival_time_zone?: string;
 }
 
 /** Form state of one flight segment in the trip-creation wizard. */
@@ -119,6 +126,10 @@ export interface FlightSegmentData {
   arrival_time: string;
   /** Departure date (YYYY-MM-DD); empty means the trip start/end date. */
   flight_date?: string;
+  /** IANA zone of the departure airport ('' = unknown, the server fills it). */
+  departure_time_zone?: string;
+  /** IANA zone of the arrival airport ('' = unknown, the server fills it). */
+  arrival_time_zone?: string;
 }
 
 export interface TripAccommodation {

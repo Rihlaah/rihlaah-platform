@@ -12,6 +12,8 @@ export interface Airport {
   city: string;
   country: string;
   iata_code: string;
+  /** IANA zone of the airport (card #681); null when not set yet. */
+  time_zone?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
