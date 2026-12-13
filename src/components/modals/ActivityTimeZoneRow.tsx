@@ -28,15 +28,13 @@ export default function ActivityTimeZoneRow({
   stay,
 }: ActivityTimeZoneRowProps) {
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-      <TimeZoneSelect
-        value={zone}
-        onChange={onChange}
-        date={date}
-        stay={stay}
-        id="activity-time-zone"
-      />
-    </div>
+    <TimeZoneSelect
+      value={zone}
+      onChange={onChange}
+      date={date}
+      stay={stay}
+      id="activity-time-zone"
+    />
   );
 }
 
