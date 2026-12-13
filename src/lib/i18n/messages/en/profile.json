@@ -60,7 +60,8 @@
       "copied": "The codes have been copied.",
       "saved": "I have saved my recovery codes",
       "done": "Done",
-      "regenerate": "Create recovery codes again"
+      "regenerate": "Create recovery codes again",
+      "fileHeader": "Rihlaah recovery codes. Each code works once. Keep this file in a safe place."
     }
   },
   "page": {

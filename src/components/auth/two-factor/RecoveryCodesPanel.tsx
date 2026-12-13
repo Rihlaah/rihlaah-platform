@@ -41,7 +41,11 @@ function CodeList({ codes }: { codes: string[] }) {
         <button type="button" className={ACTION_CLASS} onClick={() => void copy()}>
           {translate('copy')}
         </button>
-        <button type="button" className={ACTION_CLASS} onClick={() => downloadRecoveryCodes(codes)}>
+        <button
+          type="button"
+          className={ACTION_CLASS}
+          onClick={() => downloadRecoveryCodes(codes, translate('fileHeader'))}
+        >
           {translate('download')}
         </button>
       </div>
