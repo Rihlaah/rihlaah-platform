@@ -182,7 +182,8 @@ export interface RoomGuideAssignment {
   id: string;
   guide_id: string;
   assigned_at: string;
-  guide?: Pick<Guide, 'id' | 'first_name' | 'last_name' | 'gender'> | null;
+  guide?:
+    (Pick<Guide, 'id' | 'first_name' | 'last_name'> & { gender?: Guide['gender'] | null }) | null;
 }
 
 export interface RoomAssignment {
