@@ -77,6 +77,17 @@ describe('PUT /api/trips/[tripId]/schedule/[activityId]', () => {
     expect(updateActivityMock).not.toHaveBeenCalled();
   });
 
+  it('answers 400 "Onbekende tijdzone." when the zone is refused', async () => {
+    mockAuthenticatedOrganizer();
+    updateActivityMock.mockRejectedValue(new Error('INVALID_TIME_ZONE'));
+
+    const response = await PUT(buildPutRequest(), buildContext());
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body).toEqual({ error: 'Onbekende tijdzone.', code: 'INVALID_TIME_ZONE' });
+  });
+
   it('updates the activity and returns 200 when the caller owns the trip', async () => {
     mockAuthenticatedOrganizer();
     updateActivityMock.mockResolvedValue({ id: ACTIVITY_ID, name: 'Activiteit' });
