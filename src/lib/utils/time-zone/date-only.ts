@@ -3,13 +3,14 @@
 // midnight, so the day is the same in every browser and server zone. Never
 // use `new Date('YYYY-MM-DD')` + a local-zone formatter for these values.
 
-import { MS_PER_DAY } from './time-constants';
+import { MS_PER_DAY, MS_PER_HOUR } from './time-constants';
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_INDEX_OFFSET = 1;
 const DUTCH_LOCALE = 'nl-NL';
 const DATE_DIGITS = 2;
 const YEAR_DIGITS = 4;
+const NOON_HOUR = 12;
 
 function toDateOnlyString(utcMs: number): string {
   const date = new Date(utcMs);
@@ -27,6 +28,12 @@ export function dateOnlyToUtcMs(value: string | null | undefined): number | null
   }
   const utcMs = Date.UTC(Number(match[1]), Number(match[2]) - MONTH_INDEX_OFFSET, Number(match[3]));
   return toDateOnlyString(utcMs) === value ? utcMs : null;
+}
+
+/** 12:00 UTC on a calendar day: a stable instant to read a zone's offset "on that date". */
+export function dateOnlyToNoonUtc(value: string | null | undefined): Date | null {
+  const utcMs = dateOnlyToUtcMs(value);
+  return utcMs === null ? null : new Date(utcMs + NOON_HOUR * MS_PER_HOUR);
 }
 
 /** The day `days` after (or before, when negative) a date-only value. */
