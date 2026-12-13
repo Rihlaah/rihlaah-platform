@@ -72,7 +72,7 @@ function room(id: string, roomNumber: string, withGuide: boolean): RoomAvailabil
   };
 }
 
-function renderOverview(showConfirmationModal = false) {
+function renderOverview(overrides: Partial<RoomManagementState> = {}) {
   hook.state = {
     user: null,
     trip: { status: 'planned' },
@@ -81,7 +81,7 @@ function renderOverview(showConfirmationModal = false) {
     loading: false,
     error: null,
     editingAvailability: false,
-    showConfirmationModal,
+    showConfirmationModal: false,
     roomAvailability: [room('r1', '101', true), room('r2', '102', false)],
     unassignedPilgrims: [],
     unassignedPilgrimsWithReasons: [],
@@ -101,6 +101,7 @@ function renderOverview(showConfirmationModal = false) {
     roomTypes: [],
     tripId: 'trip-1',
     accommodationId: 'acc-1',
+    ...overrides,
   } as unknown as RoomManagementState;
   hook.handlers = new Proxy({} as RoomManagementHandlers, { get: () => vi.fn() });
   render(<RoomManagementPage />);
@@ -139,7 +140,7 @@ describe('Kamerindeling overview: guides in rooms', () => {
 
 describe('Kamerindeling overview: starting the automatic assignment', () => {
   it('tells the organiser that rooms with a guide stay as they are', () => {
-    renderOverview(true);
+    renderOverview({ showConfirmationModal: true });
 
     expect(
       screen.getByText(/Kamers waar een gids in staat blijven ongewijzigd/),
@@ -147,11 +148,36 @@ describe('Kamerindeling overview: starting the automatic assignment', () => {
   });
 
   it('keeps the original question', () => {
-    renderOverview(true);
+    renderOverview({ showConfirmationModal: true });
 
     expect(
       screen.getByText(
         /Wil je nu de automatische kamerverdeling starten op basis van deze gegevens\?/,
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Kamerindeling overview: removing rooms in the availability editor', () => {
+  it('warns that the placement of a guide lapses with the removed room', () => {
+    renderOverview({
+      showRoomRemovalModal: true,
+      pendingRoomChanges: {
+        needsConfirmation: true,
+        totalAffectedPilgrims: 0,
+        affectedRooms: [
+          {
+            room_number: '101',
+            room_type: '2-persoons',
+            guide_assignments: [{ id: 'rga-1', guide_id: GUIDE.id, assigned_at: '', guide: GUIDE }],
+          },
+        ],
+      },
+    });
+
+    expect(
+      screen.getByText(
+        /In kamer 101 staat gids Amina Bakker\. Als je de kamer verwijdert, vervalt deze plaatsing\./,
       ),
     ).toBeInTheDocument();
   });
