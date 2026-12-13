@@ -1,0 +1,32 @@
+{
+  "layout": {
+    "help": "هل تحتاج إلى مساعدة؟ نحن هنا دائما لخدمتك!",
+    "phone": "الهاتف: <ltr>{phone}</ltr>"
+  },
+  "timeUntilTrip": {
+    "soon": "قريبا",
+    "days": "{count, plural, zero {{count} يوم} one {يوم واحد} two {يومين} few {{count} أيام} many {{count} يوما} other {{count} يوم}}",
+    "weeks": "{count, plural, zero {{count} أسبوع} one {أسبوع واحد} two {أسبوعين} few {{count} أسابيع} many {{count} أسبوعا} other {{count} أسبوع}}"
+  },
+  "deadline": {
+    "hours": "{count, plural, zero {{count} ساعة} one {ساعة واحدة} two {ساعتين} few {{count} ساعات} many {{count} ساعة} other {{count} ساعة}}",
+    "days": "{count, plural, zero {{count} يوم} one {يوم واحد} two {يومين} few {{count} أيام} many {{count} يوما} other {{count} يوم}}",
+    "weeks": "{count, plural, zero {{count} أسبوع} one {أسبوع واحد} two {أسبوعين} few {{count} أسابيع} many {{count} أسبوعا} other {{count} أسبوع}}"
+  },
+  "paymentReminder": {
+    "subject": "{when, select, soon {تذكير بالدفع: رحلتك {tripName} تقترب} other {تذكير بالدفع: رحلتك {tripName} بعد {timeUntilTrip}}}",
+    "headerTitle": "تذكير بالدفع",
+    "payNow": "ادفع الآن",
+    "greeting": "مرحبا {customerName}،",
+    "departure": "{when, select, soon {تنطلق رحلتك <strong>{tripName}</strong> قريبا إن شاء الله. نحن في انتظارك!} other {تنطلق رحلتك <strong>{tripName}</strong> بعد {timeUntilTrip} إن شاء الله. نحن في انتظارك!}}",
+    "unpaid": "لكننا لاحظنا أن الدفع للحجز <code>{bookingNumber}</code> لم يكتمل بعد.",
+    "outstandingTitle": "المبلغ المستحق",
+    "departureDate": "تاريخ المغادرة: {startDate}",
+    "payWithin": "يرجى دفع هذا المبلغ في أقرب وقت ممكن، وخلال {deadline} على الأكثر.",
+    "payAsap": "يرجى دفع هذا المبلغ في أقرب وقت ممكن.",
+    "clickToPay": "اضغط على الزر أدناه للدفع مباشرة.",
+    "contactToPay": "يرجى التواصل معنا لترتيب الدفع.",
+    "questions": "هل لديك أسئلة حول هذا الدفع؟ تواصل معنا عبر <email>{companyEmail}</email> أو اتصل بنا على <phone>{companyPhone}</phone>.",
+    "closing": "نتطلع إلى رؤيتك في {startDate}!"
+  }
+}

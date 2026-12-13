@@ -1,0 +1,32 @@
+{
+  "layout": {
+    "help": "Need help? We are always here for you!",
+    "phone": "Tel: <ltr>{phone}</ltr>"
+  },
+  "timeUntilTrip": {
+    "soon": "soon",
+    "days": "{count, plural, one {1 day} other {{count} days}}",
+    "weeks": "{count, plural, one {1 week} other {{count} weeks}}"
+  },
+  "deadline": {
+    "hours": "{count, plural, one {1 hour} other {{count} hours}}",
+    "days": "{count, plural, one {1 day} other {{count} days}}",
+    "weeks": "{count, plural, one {1 week} other {{count} weeks}}"
+  },
+  "paymentReminder": {
+    "subject": "{when, select, soon {Payment reminder: your {tripName} trip is coming up soon} other {Payment reminder: your {tripName} trip in {timeUntilTrip}}}",
+    "headerTitle": "Payment reminder",
+    "payNow": "Pay now",
+    "greeting": "Dear {customerName},",
+    "departure": "{when, select, soon {Your trip <strong>{tripName}</strong> departs soon, in shaa Allah. We are looking forward to it!} other {Your trip <strong>{tripName}</strong> departs in {timeUntilTrip}, in shaa Allah. We are looking forward to it!}}",
+    "unpaid": "However, we see that the payment for booking <code>{bookingNumber}</code> has not been completed yet.",
+    "outstandingTitle": "Outstanding amount",
+    "departureDate": "Departure date: {startDate}",
+    "payWithin": "Please pay this amount as soon as possible, and at the latest within {deadline}.",
+    "payAsap": "Please pay this amount as soon as possible.",
+    "clickToPay": "Click the button below to pay right away.",
+    "contactToPay": "Please contact us to arrange the payment.",
+    "questions": "Do you have questions about this payment? Contact us at <email>{companyEmail}</email> or call <phone>{companyPhone}</phone>.",
+    "closing": "We look forward to seeing you on {startDate}!"
+  }
+}

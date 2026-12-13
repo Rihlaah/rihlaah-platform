@@ -1,0 +1,32 @@
+{
+  "layout": {
+    "help": "Hulp nodig? We staan altijd voor u klaar!",
+    "phone": "Tel: <ltr>{phone}</ltr>"
+  },
+  "timeUntilTrip": {
+    "soon": "binnenkort",
+    "days": "{count, plural, one {1 dag} other {{count} dagen}}",
+    "weeks": "{count, plural, one {1 week} other {{count} weken}}"
+  },
+  "deadline": {
+    "hours": "{count, plural, one {1 uur} other {{count} uur}}",
+    "days": "{count, plural, one {1 dag} other {{count} dagen}}",
+    "weeks": "{count, plural, one {1 week} other {{count} weken}}"
+  },
+  "paymentReminder": {
+    "subject": "{when, select, soon {Betalingsherinnering: Je {tripName} reis over binnenkort} other {Betalingsherinnering: Je {tripName} reis over {timeUntilTrip}}}",
+    "headerTitle": "Betalingsherinnering",
+    "payNow": "Betaal nu",
+    "greeting": "Beste {customerName},",
+    "departure": "{when, select, soon {Over binnenkort vertrekt je reis <strong>{tripName}</strong> in shaa Allah. We kijken er naar uit!} other {Over {timeUntilTrip} vertrekt je reis <strong>{tripName}</strong> in shaa Allah. We kijken er naar uit!}}",
+    "unpaid": "We zien echter dat de betaling voor boeking <code>{bookingNumber}</code> nog niet volledig is voldaan.",
+    "outstandingTitle": "Openstaand bedrag",
+    "departureDate": "Vertrekdatum: {startDate}",
+    "payWithin": "Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.",
+    "payAsap": "Gelieve dit bedrag zo spoedig mogelijk te voldoen.",
+    "clickToPay": "Klik op de knop hieronder om direct te betalen.",
+    "contactToPay": "Neem contact met ons op om de betaling in orde te maken.",
+    "questions": "Heb je vragen over deze betaling? Neem dan contact met ons op via <email>{companyEmail}</email> of bel <phone>{companyPhone}</phone>.",
+    "closing": "We zien je graag op {startDate}!"
+  }
+}
