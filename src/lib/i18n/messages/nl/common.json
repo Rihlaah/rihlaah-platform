@@ -16,7 +16,10 @@
     "retry": "Opnieuw proberen",
     "edit": "Bewerken",
     "save": "Opslaan",
-    "search": "Zoeken"
+    "search": "Zoeken",
+    "delete": "Verwijderen",
+    "add": "Toevoegen",
+    "view": "Bekijken"
   },
   "errors": {
     "title": "Er is iets misgegaan",

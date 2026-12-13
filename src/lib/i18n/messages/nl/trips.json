@@ -41,5 +41,184 @@
     "paymentReminderShort": "Betaalherinnering",
     "decrease": "{label} verlagen",
     "increase": "{label} verhogen"
+  },
+  "detail": {
+    "errors": {
+      "archivedSchedule": "Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt",
+      "archivedNoEdit": "Deze reis is gearchiveerd en kan niet meer worden bewerkt",
+      "noChanges": "Geen wijzigingen om op te slaan",
+      "saveFailed": "Er is een fout opgetreden bij het opslaan",
+      "flightSaveFailed": "Kon vlucht niet opslaan",
+      "deleteTripFailed": "Er is een fout opgetreden bij het verwijderen van de reis.",
+      "archivedPilgrimRemove": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis",
+      "removePilgrimFailed": "Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.",
+      "createGroupFailed": "Er is een fout opgetreden bij het aanmaken van de groep",
+      "archivedPilgrimAdd": "Pelgrims kunnen niet worden toegevoegd aan een gearchiveerde reis",
+      "tripInfoMissing": "Reis of organization informatie ontbreekt",
+      "loadAvailablePilgrimsFailed": "Er is een fout opgetreden bij het laden van beschikbare pelgrims",
+      "selectRoomType": "Selecteer een kamertype",
+      "addPilgrimFailed": "Er is een fout opgetreden bij het toevoegen van de pelgrim aan de reis",
+      "refreshGroupsFailed": "Er is een fout opgetreden bij het vernieuwen van de groepen.",
+      "settingUpdateFailed": "Er is een fout opgetreden bij het bijwerken van de instelling",
+      "paymentReminderInvalid": "Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60."
+    },
+    "bookingSettings": {
+      "errors": {
+        "loadFailed": "Er is een fout opgetreden bij het laden van de instellingen",
+        "imageType": "Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan",
+        "imageTooLarge": "Bestand is te groot. Maximum 5MB toegestaan",
+        "uploadFailed": "Upload mislukt",
+        "tripIdMissing": "Reis ID ontbreekt",
+        "organizationIdMissing": "Organisatie ID ontbreekt",
+        "roomTypeNotFound": "Kamertype niet gevonden",
+        "extraNotFound": "Extra niet gevonden",
+        "uploadHeaderFailed": "Er is een fout opgetreden bij het uploaden van de omslagfoto",
+        "uploadRoomTypeFailed": "Er is een fout opgetreden bij het uploaden van de kamertype foto",
+        "uploadExtraFailed": "Er is een fout opgetreden bij het uploaden van de extra foto",
+        "saveFailed": "Er is een fout opgetreden bij het opslaan van de instellingen",
+        "invalidPersons": "Controleer de personen-configuratie: er staan nog ongeldige regels in.",
+        "extraCategoryRequired": "Kies bij elke extra een categorie voordat je opslaat.",
+        "fixInvalidRows": "Los eerst de ongeldige regels op voordat je opslaat."
+      },
+      "saved": "Instellingen succesvol opgeslagen"
+    },
+    "flight": {
+      "loading": "Laden…",
+      "selectAirport": "Selecteer luchthaven",
+      "selectAirline": "Selecteer airline",
+      "outbound": "Heenvlucht",
+      "return": "Terugvlucht",
+      "part": "Deel {number}",
+      "edit": "Vlucht wijzigen",
+      "noOutbound": "Geen heenvlucht informatie beschikbaar",
+      "noReturn": "Geen terugvlucht informatie beschikbaar",
+      "none": "Geen vluchtinformatie beschikbaar"
+    },
+    "notFound": {
+      "title": "Reis niet gevonden",
+      "message": "De gevraagde reis kon niet worden gevonden.",
+      "back": "Terug naar reizen"
+    },
+    "accommodation": {
+      "cityTitle": "Stad {number}",
+      "city": "Stad",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "hotel": "Hotel",
+      "selectHotel": "Selecteer hotel",
+      "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
+      "none": "Geen verblijfinformatie beschikbaar"
+    },
+    "transport": {
+      "route": "Route",
+      "type": "Transporttype",
+      "selectType": "Selecteer transporttype",
+      "dateTime": "Datum & Tijd",
+      "types": {
+        "bus": "Bus",
+        "train": "Trein",
+        "taxi": "Taxi",
+        "privateCar": "Privé auto"
+      },
+      "none": "Geen transportinformatie beschikbaar"
+    },
+    "tabs": {
+      "tripInfo": "Reisinformatie",
+      "statistics": "Statistieken & Configuratie",
+      "bookingSettings": "Boeking-instellingen"
+    },
+    "upload": {
+      "uploading": "Uploaden...",
+      "replace": "Vervangen",
+      "upload": "Uploaden",
+      "photoFor": "Foto voor {name}",
+      "extraFallbackName": "extra",
+      "roomTypeFallbackName": "kamertype",
+      "noPhoto": "Geen foto"
+    },
+    "fields": {
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "cityCount": "Aantal steden",
+      "status": "Status"
+    },
+    "cancelShort": "Annuleer",
+    "sections": {
+      "flight": "Vlucht",
+      "stay": "Verblijf",
+      "transport": "Transport",
+      "groups": "Groepen",
+      "rooms": "Kamerindeling",
+      "schedule": "Reisschema",
+      "bookingsRevenue": "Boekingen & Omzet",
+      "medical": "Medische en bijzondere behoeften",
+      "occupancy": "Kamerbezetting",
+      "configuration": "Configuratie"
+    },
+    "pilgrims": {
+      "title": "Pelgrims",
+      "titleWithCount": "Pelgrims ({count})",
+      "titleFiltered": "Pelgrims ({shown} van {total})",
+      "columns": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "group": "Groep",
+        "extras": "Extra’s",
+        "booking": "Boeking"
+      },
+      "noMatch": "Geen pelgrims gevonden die overeenkomen met je zoekopdracht.",
+      "none": "Er zijn nog geen pelgrims gekoppeld aan deze reis. Importeer pelgrims, zodat deze automatisch aan een groep worden toegevoegd.",
+      "withoutBooking": "zonder boeking",
+      "bookingFallback": "Boeking",
+      "bookedMessage": "Deze pelgrim hoort bij boeking {bookingNumber} — wijzig de boeking",
+      "bookedMessageNoNumber": "Deze pelgrim hoort bij een boeking — wijzig de boeking",
+      "remove": "Verwijder",
+      "removing": "Verwijderen..."
+    },
+    "groups": {
+      "creating": "Aanmaken...",
+      "arrange": "Groepen indelen",
+      "rearrange": "Groepen opnieuw indelen",
+      "pilgrimCount": "{count} pelgrims",
+      "none": "Er zijn nog geen groepen aangemaakt. Klik op 'Groepen indelen' om alle pelgrims automatisch in groepen in te delen."
+    },
+    "rooms": {
+      "availability": "Kamerbeschikbaarheid",
+      "entered": "Ingevoerd",
+      "notEntered": "Niet ingevoerd"
+    },
+    "schedule": {
+      "creating": "Schema aanmaken...",
+      "create": "Schema aanmaken",
+      "refresh": "Reisschema bijwerken met laatste reisgegevens",
+      "none": "Geen reisschema beschikbaar"
+    },
+    "stats": {
+      "bookingCount": "Aantal boekingen",
+      "pilgrimCount": "Aantal pelgrims",
+      "revenue": "Totale omzet",
+      "bookingNumber": "Boekingsnr",
+      "date": "Datum",
+      "amount": "Bedrag",
+      "status": {
+        "confirmed": "Bevestigd",
+        "cancelled": "Geannuleerd",
+        "pending": "In behandeling"
+      },
+      "noBookings": "Geen boekingen gevonden",
+      "viewAllBookings": "Bekijk alle boekingen"
+    },
+    "medical": {
+      "none": "Geen medische gegevens beschikbaar",
+      "conditions": "Medische aandoeningen",
+      "noConditions": "Geen medische aandoeningen",
+      "wheelchairUsers": "Rolstoelgebruikers",
+      "wheelchair": "Rolstoel",
+      "noWheelchair": "Geen wheelchair",
+      "noWheelchairUsers": "Geen rolstoelgebruikers"
+    }
+  },
+  "timeZone": {
+    "choose": "Kies tijdzone"
   }
 }

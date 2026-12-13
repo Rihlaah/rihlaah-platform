@@ -41,5 +41,184 @@
     "paymentReminderShort": "تذكير الدفع",
     "decrease": "تقليل {label}",
     "increase": "زيادة {label}"
+  },
+  "detail": {
+    "errors": {
+      "archivedSchedule": "لا يمكن إنشاء جدول الرحلات المؤرشفة أو تعديله",
+      "archivedNoEdit": "هذه الرحلة مؤرشفة ولا يمكن تعديلها بعد الآن",
+      "noChanges": "لا توجد تغييرات لحفظها",
+      "saveFailed": "حدث خطأ أثناء الحفظ",
+      "flightSaveFailed": "تعذر حفظ الرحلة الجوية",
+      "deleteTripFailed": "حدث خطأ أثناء حذف الرحلة.",
+      "archivedPilgrimRemove": "لا يمكن إزالة المسافرين من رحلة مؤرشفة",
+      "removePilgrimFailed": "حدث خطأ أثناء إزالة المسافر من الرحلة.",
+      "createGroupFailed": "حدث خطأ أثناء إنشاء المجموعة",
+      "archivedPilgrimAdd": "لا يمكن إضافة المسافرين إلى رحلة مؤرشفة",
+      "tripInfoMissing": "معلومات الرحلة أو الشركة مفقودة",
+      "loadAvailablePilgrimsFailed": "حدث خطأ أثناء تحميل المسافرين المتاحين",
+      "selectRoomType": "اختر نوع الغرفة",
+      "addPilgrimFailed": "حدث خطأ أثناء إضافة المسافر إلى الرحلة",
+      "refreshGroupsFailed": "حدث خطأ أثناء تحديث المجموعات.",
+      "settingUpdateFailed": "حدث خطأ أثناء تحديث الإعداد",
+      "paymentReminderInvalid": "تذكير الدفع: اختر عددًا صحيحًا من الأيام بين 1 و60."
+    },
+    "bookingSettings": {
+      "errors": {
+        "loadFailed": "حدث خطأ أثناء تحميل الإعدادات",
+        "imageType": "يُسمح فقط بملفات JPEG وPNG وWebP وSVG",
+        "imageTooLarge": "الملف كبير جدًا. الحد الأقصى المسموح به 5 ميغابايت",
+        "uploadFailed": "فشل الرفع",
+        "tripIdMissing": "معرّف الرحلة مفقود",
+        "organizationIdMissing": "معرّف الشركة مفقود",
+        "roomTypeNotFound": "لم يتم العثور على نوع الغرفة",
+        "extraNotFound": "لم يتم العثور على الإضافة",
+        "uploadHeaderFailed": "حدث خطأ أثناء رفع صورة الغلاف",
+        "uploadRoomTypeFailed": "حدث خطأ أثناء رفع صورة نوع الغرفة",
+        "uploadExtraFailed": "حدث خطأ أثناء رفع صورة الإضافة",
+        "saveFailed": "حدث خطأ أثناء حفظ الإعدادات",
+        "invalidPersons": "تحقق من إعدادات الأشخاص: ما زالت هناك صفوف غير صالحة.",
+        "extraCategoryRequired": "اختر فئة لكل إضافة قبل الحفظ.",
+        "fixInvalidRows": "صحّح الصفوف غير الصالحة قبل الحفظ."
+      },
+      "saved": "تم حفظ الإعدادات بنجاح"
+    },
+    "flight": {
+      "loading": "جارٍ التحميل…",
+      "selectAirport": "اختر المطار",
+      "selectAirline": "اختر شركة الطيران",
+      "outbound": "رحلة الذهاب",
+      "return": "رحلة العودة",
+      "part": "الجزء {number}",
+      "edit": "تعديل الرحلة الجوية",
+      "noOutbound": "لا توجد معلومات عن رحلة الذهاب",
+      "noReturn": "لا توجد معلومات عن رحلة العودة",
+      "none": "لا توجد معلومات عن الرحلات الجوية"
+    },
+    "notFound": {
+      "title": "لم يتم العثور على الرحلة",
+      "message": "تعذر العثور على الرحلة المطلوبة.",
+      "back": "العودة إلى الرحلات"
+    },
+    "accommodation": {
+      "cityTitle": "المدينة {number}",
+      "city": "المدينة",
+      "checkIn": "تسجيل الوصول",
+      "checkOut": "تسجيل المغادرة",
+      "hotel": "الفندق",
+      "selectHotel": "اختر الفندق",
+      "noHotels": "لم يتم إدخال أي فنادق لمدينة {city} بعد.",
+      "none": "لا توجد معلومات عن الإقامة"
+    },
+    "transport": {
+      "route": "المسار",
+      "type": "نوع النقل",
+      "selectType": "اختر نوع النقل",
+      "dateTime": "التاريخ والوقت",
+      "types": {
+        "bus": "حافلة",
+        "train": "قطار",
+        "taxi": "سيارة أجرة",
+        "privateCar": "سيارة خاصة"
+      },
+      "none": "لا توجد معلومات عن النقل"
+    },
+    "tabs": {
+      "tripInfo": "معلومات الرحلة",
+      "statistics": "الإحصائيات والإعدادات",
+      "bookingSettings": "إعدادات الحجز"
+    },
+    "upload": {
+      "uploading": "جارٍ الرفع...",
+      "replace": "استبدال",
+      "upload": "رفع",
+      "photoFor": "صورة لـ {name}",
+      "extraFallbackName": "إضافة",
+      "roomTypeFallbackName": "نوع الغرفة",
+      "noPhoto": "لا توجد صورة"
+    },
+    "fields": {
+      "startDate": "تاريخ البدء",
+      "endDate": "تاريخ الانتهاء",
+      "cityCount": "عدد المدن",
+      "status": "الحالة"
+    },
+    "cancelShort": "إلغاء",
+    "sections": {
+      "flight": "الرحلة الجوية",
+      "stay": "الإقامة",
+      "transport": "النقل",
+      "groups": "المجموعات",
+      "rooms": "توزيع الغرف",
+      "schedule": "جدول الرحلة",
+      "bookingsRevenue": "الحجوزات والإيرادات",
+      "medical": "الاحتياجات الطبية والخاصة",
+      "occupancy": "إشغال الغرف",
+      "configuration": "الإعدادات"
+    },
+    "pilgrims": {
+      "title": "المسافرون",
+      "titleWithCount": "المسافرون ({count})",
+      "titleFiltered": "المسافرون ({shown} من {total})",
+      "columns": {
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "group": "المجموعة",
+        "extras": "الإضافات",
+        "booking": "الحجز"
+      },
+      "noMatch": "لم يتم العثور على مسافرين يطابقون بحثك.",
+      "none": "لا يوجد مسافرون مرتبطون بهذه الرحلة بعد. استورد المسافرين ليُضافوا تلقائيًا إلى مجموعة.",
+      "withoutBooking": "بدون حجز",
+      "bookingFallback": "الحجز",
+      "bookedMessage": "ينتمي هذا المسافر إلى الحجز {bookingNumber} — عدّل الحجز",
+      "bookedMessageNoNumber": "ينتمي هذا المسافر إلى حجز — عدّل الحجز",
+      "remove": "إزالة",
+      "removing": "جارٍ الإزالة..."
+    },
+    "groups": {
+      "creating": "جارٍ الإنشاء...",
+      "arrange": "تنظيم المجموعات",
+      "rearrange": "إعادة تنظيم المجموعات",
+      "pilgrimCount": "{count, plural, zero {لا يوجد مسافرون} one {مسافر واحد} two {مسافران} few {{count} مسافرين} many {{count} مسافرًا} other {{count} مسافر}}",
+      "none": "لم يتم إنشاء أي مجموعات بعد. انقر على \"تنظيم المجموعات\" لتوزيع جميع المسافرين على مجموعات تلقائيًا."
+    },
+    "rooms": {
+      "availability": "توفر الغرف",
+      "entered": "تم الإدخال",
+      "notEntered": "لم يتم الإدخال"
+    },
+    "schedule": {
+      "creating": "جارٍ إنشاء الجدول...",
+      "create": "إنشاء الجدول",
+      "refresh": "تحديث جدول الرحلة بآخر بيانات الرحلة",
+      "none": "لا يوجد جدول للرحلة"
+    },
+    "stats": {
+      "bookingCount": "عدد الحجوزات",
+      "pilgrimCount": "عدد المسافرين",
+      "revenue": "إجمالي الإيرادات",
+      "bookingNumber": "رقم الحجز",
+      "date": "التاريخ",
+      "amount": "المبلغ",
+      "status": {
+        "confirmed": "مؤكد",
+        "cancelled": "ملغى",
+        "pending": "قيد المعالجة"
+      },
+      "noBookings": "لم يتم العثور على حجوزات",
+      "viewAllBookings": "عرض جميع الحجوزات"
+    },
+    "medical": {
+      "none": "لا توجد بيانات طبية",
+      "conditions": "الحالات الطبية",
+      "noConditions": "لا توجد حالات طبية",
+      "wheelchairUsers": "مستخدمو الكراسي المتحركة",
+      "wheelchair": "كرسي متحرك",
+      "noWheelchair": "بدون كرسي متحرك",
+      "noWheelchairUsers": "لا يوجد مستخدمو كراسي متحركة"
+    }
+  },
+  "timeZone": {
+    "choose": "اختر المنطقة الزمنية"
   }
 }

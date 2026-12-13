@@ -16,7 +16,10 @@
     "retry": "Try again",
     "edit": "Edit",
     "save": "Save",
-    "search": "Search"
+    "search": "Search",
+    "delete": "Delete",
+    "add": "Add",
+    "view": "View"
   },
   "errors": {
     "title": "Something went wrong",

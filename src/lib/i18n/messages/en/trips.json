@@ -41,5 +41,184 @@
     "paymentReminderShort": "Payment reminder",
     "decrease": "Decrease {label}",
     "increase": "Increase {label}"
+  },
+  "detail": {
+    "errors": {
+      "archivedSchedule": "The schedule of archived trips cannot be created or edited",
+      "archivedNoEdit": "This trip is archived and can no longer be edited",
+      "noChanges": "No changes to save",
+      "saveFailed": "Something went wrong while saving",
+      "flightSaveFailed": "Could not save the flight",
+      "deleteTripFailed": "Something went wrong while deleting the trip.",
+      "archivedPilgrimRemove": "Pilgrims cannot be removed from an archived trip",
+      "removePilgrimFailed": "Something went wrong while removing the pilgrim from the trip.",
+      "createGroupFailed": "Something went wrong while creating the group",
+      "archivedPilgrimAdd": "Pilgrims cannot be added to an archived trip",
+      "tripInfoMissing": "Trip or organisation information is missing",
+      "loadAvailablePilgrimsFailed": "Something went wrong while loading the available pilgrims",
+      "selectRoomType": "Select a room type",
+      "addPilgrimFailed": "Something went wrong while adding the pilgrim to the trip",
+      "refreshGroupsFailed": "Something went wrong while refreshing the groups.",
+      "settingUpdateFailed": "Something went wrong while updating the setting",
+      "paymentReminderInvalid": "Payment reminder: choose a whole number of days between 1 and 60."
+    },
+    "bookingSettings": {
+      "errors": {
+        "loadFailed": "Something went wrong while loading the settings",
+        "imageType": "Only JPEG, PNG, WebP and SVG files are allowed",
+        "imageTooLarge": "The file is too large. Maximum 5MB allowed",
+        "uploadFailed": "Upload failed",
+        "tripIdMissing": "Trip ID is missing",
+        "organizationIdMissing": "Organisation ID is missing",
+        "roomTypeNotFound": "Room type not found",
+        "extraNotFound": "Extra not found",
+        "uploadHeaderFailed": "Something went wrong while uploading the cover photo",
+        "uploadRoomTypeFailed": "Something went wrong while uploading the room type photo",
+        "uploadExtraFailed": "Something went wrong while uploading the extra photo",
+        "saveFailed": "Something went wrong while saving the settings",
+        "invalidPersons": "Check the people configuration: it still contains invalid rows.",
+        "extraCategoryRequired": "Choose a category for each extra before you save.",
+        "fixInvalidRows": "Fix the invalid rows before you save."
+      },
+      "saved": "Settings saved successfully"
+    },
+    "flight": {
+      "loading": "Loading…",
+      "selectAirport": "Select airport",
+      "selectAirline": "Select airline",
+      "outbound": "Outbound flight",
+      "return": "Return flight",
+      "part": "Part {number}",
+      "edit": "Edit flight",
+      "noOutbound": "No outbound flight information available",
+      "noReturn": "No return flight information available",
+      "none": "No flight information available"
+    },
+    "notFound": {
+      "title": "Trip not found",
+      "message": "The requested trip could not be found.",
+      "back": "Back to trips"
+    },
+    "accommodation": {
+      "cityTitle": "City {number}",
+      "city": "City",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "hotel": "Hotel",
+      "selectHotel": "Select hotel",
+      "noHotels": "No hotels have been entered for {city} yet.",
+      "none": "No accommodation information available"
+    },
+    "transport": {
+      "route": "Route",
+      "type": "Transport type",
+      "selectType": "Select transport type",
+      "dateTime": "Date & time",
+      "types": {
+        "bus": "Bus",
+        "train": "Train",
+        "taxi": "Taxi",
+        "privateCar": "Private car"
+      },
+      "none": "No transport information available"
+    },
+    "tabs": {
+      "tripInfo": "Trip information",
+      "statistics": "Statistics & configuration",
+      "bookingSettings": "Booking settings"
+    },
+    "upload": {
+      "uploading": "Uploading...",
+      "replace": "Replace",
+      "upload": "Upload",
+      "photoFor": "Photo for {name}",
+      "extraFallbackName": "extra",
+      "roomTypeFallbackName": "room type",
+      "noPhoto": "No photo"
+    },
+    "fields": {
+      "startDate": "Start date",
+      "endDate": "End date",
+      "cityCount": "Number of cities",
+      "status": "Status"
+    },
+    "cancelShort": "Cancel",
+    "sections": {
+      "flight": "Flight",
+      "stay": "Accommodation",
+      "transport": "Transport",
+      "groups": "Groups",
+      "rooms": "Room allocation",
+      "schedule": "Trip schedule",
+      "bookingsRevenue": "Bookings & revenue",
+      "medical": "Medical and special needs",
+      "occupancy": "Room occupancy",
+      "configuration": "Configuration"
+    },
+    "pilgrims": {
+      "title": "Pilgrims",
+      "titleWithCount": "Pilgrims ({count})",
+      "titleFiltered": "Pilgrims ({shown} of {total})",
+      "columns": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "group": "Group",
+        "extras": "Extras",
+        "booking": "Booking"
+      },
+      "noMatch": "No pilgrims found that match your search.",
+      "none": "No pilgrims are linked to this trip yet. Import pilgrims so they are added to a group automatically.",
+      "withoutBooking": "without booking",
+      "bookingFallback": "Booking",
+      "bookedMessage": "This pilgrim belongs to booking {bookingNumber} — change the booking",
+      "bookedMessageNoNumber": "This pilgrim belongs to a booking — change the booking",
+      "remove": "Remove",
+      "removing": "Removing..."
+    },
+    "groups": {
+      "creating": "Creating...",
+      "arrange": "Arrange groups",
+      "rearrange": "Rearrange groups",
+      "pilgrimCount": "{count, plural, one {1 pilgrim} other {{count} pilgrims}}",
+      "none": "No groups have been created yet. Click 'Arrange groups' to divide all pilgrims into groups automatically."
+    },
+    "rooms": {
+      "availability": "Room availability",
+      "entered": "Entered",
+      "notEntered": "Not entered"
+    },
+    "schedule": {
+      "creating": "Creating schedule...",
+      "create": "Create schedule",
+      "refresh": "Update the trip schedule with the latest trip details",
+      "none": "No trip schedule available"
+    },
+    "stats": {
+      "bookingCount": "Number of bookings",
+      "pilgrimCount": "Number of pilgrims",
+      "revenue": "Total revenue",
+      "bookingNumber": "Booking no.",
+      "date": "Date",
+      "amount": "Amount",
+      "status": {
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled",
+        "pending": "Pending"
+      },
+      "noBookings": "No bookings found",
+      "viewAllBookings": "View all bookings"
+    },
+    "medical": {
+      "none": "No medical data available",
+      "conditions": "Medical conditions",
+      "noConditions": "No medical conditions",
+      "wheelchairUsers": "Wheelchair users",
+      "wheelchair": "Wheelchair",
+      "noWheelchair": "No wheelchair",
+      "noWheelchairUsers": "No wheelchair users"
+    }
+  },
+  "timeZone": {
+    "choose": "Choose time zone"
   }
 }
