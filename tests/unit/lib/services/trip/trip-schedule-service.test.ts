@@ -364,3 +364,67 @@ describe('generateActivitiesFromTripData - response type (card #556)', () => {
     );
   });
 });
+
+describe('generateActivitiesFromTripData - target group (card #696)', () => {
+  it('gives every generated activity the all target group', () => {
+    const trip = buildTrip({
+      start_date: '2026-11-10',
+      end_date: '2026-11-24',
+      flights: [
+        buildFlight({ departure_time: '07:00', departure_date: '2026-11-10' }),
+        buildFlight({
+          flight_type: 'terug',
+          departure_time: '18:00',
+          departure_date: '2026-11-24',
+        }),
+      ],
+      accommodations: [
+        buildAccommodation({ check_in_date: '2026-11-10', check_out_date: '2026-11-17' }),
+        buildAccommodation({
+          city: 'Medina',
+          hotel_name: 'Hotel Anwar',
+          check_in_date: '2026-11-17',
+          check_out_date: '2026-11-24',
+        }),
+      ],
+      transport: [
+        buildTransport({ transport_date: '2026-11-10', transport_time: '20:00' }),
+        buildTransport({ route_name: 'Mekka - Medina', transport_date: '2026-11-17' }),
+        buildTransport({ route_name: 'Ziyarat tour', transport_date: '2026-11-20' }),
+      ],
+    });
+
+    const activities = generateActivitiesFromTripData(trip);
+
+    expect(activities.length).toBeGreaterThan(0);
+    expect(new Set(activities.map((activity) => activity.target_group))).toEqual(new Set(['all']));
+  });
+
+  it('gives check-in and check-out the all target group when the trip has no transport', () => {
+    const trip = buildTrip({
+      accommodations: [buildAccommodation()],
+      transport: [],
+    });
+
+    const activities = generateActivitiesFromTripData(trip);
+
+    expect(activities.map((activity) => activity.name)).toEqual([
+      'Inchecken hotel Mekka',
+      'Uitchecken hotel Mekka',
+    ]);
+    expect(activities.every((activity) => activity.target_group === 'all')).toBe(true);
+  });
+
+  it('gives transport activities the all target group when the trip has no accommodations', () => {
+    const trip = buildTrip({
+      accommodations: [],
+      transport: [buildTransport({ route_name: 'Bus zonder hotel' })],
+    });
+
+    const activities = generateActivitiesFromTripData(trip);
+
+    expect(findActivity(activities, 'Bus zonder hotel')[0]).toMatchObject({
+      target_group: 'all',
+    });
+  });
+});
