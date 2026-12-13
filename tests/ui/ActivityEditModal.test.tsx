@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -141,6 +141,18 @@ describe('ActivityEditModal time zone', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ time_zone: 'Asia/Riyadh' }));
+  });
+
+  it('shows the deadline zone note next to the deadline field', () => {
+    process.env.TZ = 'Europe/Amsterdam';
+    renderEdit(STORED_ACTIVITY);
+
+    const deadlineRow = screen.getByTestId('activity-deadline-row');
+
+    expect(within(deadlineRow).getByTitle('Deadline')).toBeInTheDocument();
+    expect(within(deadlineRow).getByTestId('activity-deadline-zone-note')).toHaveTextContent(
+      'Dezelfde tijdzone als de starttijd (GMT+3).',
+    );
   });
 
   it('an old activity without a zone is pre-selected on the stay zone', () => {
