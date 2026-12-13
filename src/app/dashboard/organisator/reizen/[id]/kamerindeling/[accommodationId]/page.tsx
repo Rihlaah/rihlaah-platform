@@ -4,7 +4,7 @@ import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import {
   bedlessPersonTypeLabels,
   buildBedlessOccupancySuffix,
-  countBedOccupants,
+  countBedsTaken,
 } from '@/lib/utils/room-occupancy-label';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
@@ -367,7 +367,7 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
               ))}
             </div>
             <div className="col-span-2 text-center text-gray-800">
-              {countBedOccupants(assignments)}/{room.places}
+              {countBedsTaken(room)}/{room.places}
               {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
             </div>
           </div>

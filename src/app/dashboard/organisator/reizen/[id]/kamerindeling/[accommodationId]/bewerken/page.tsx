@@ -5,7 +5,7 @@ import Image from 'next/image';
 import {
   bedlessPersonTypeLabels,
   buildBedlessOccupancySuffix,
-  countBedOccupants,
+  countBedsTaken,
   personTypeSingularName,
 } from '@/lib/utils/room-occupancy-label';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -132,7 +132,7 @@ function OccupancyDisplay({ room }: OccupancyDisplayProps) {
   );
   return (
     <>
-      {countBedOccupants(assignments)}/{room.places}
+      {countBedsTaken(room)}/{room.places}
       {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
     </>
   );

@@ -19,6 +19,7 @@ import {
 } from '@/lib/database';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
+import { countBedsTaken } from '@/lib/utils/room-occupancy-label';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripDetails } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -105,15 +106,12 @@ export function isBedUser(pilgrim: Pilgrim | undefined): boolean {
   return Boolean(pilgrim?.room_type_booked);
 }
 
-function countBedUsers(room: RoomAvailability): number {
-  return (room.assignments ?? []).filter((assignment) => isBedUser(assignment.pilgrim)).length;
-}
-
+/** A bed-taking pilgrim does not fit once the bed-taking pilgrims plus the guides fill the room. */
 export function isRoomFull(room: RoomAvailability, pilgrim: Pilgrim): boolean {
   if (!isBedUser(pilgrim)) {
     return false;
   }
-  return countBedUsers(room) >= room.places;
+  return countBedsTaken(room) >= room.places;
 }
 
 /** `bedlessPersonTypeName` names the type a bedless pilgrim booked, e.g. "Baby". */
