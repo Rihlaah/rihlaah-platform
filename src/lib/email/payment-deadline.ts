@@ -1,3 +1,5 @@
+import type { Translate } from '@/lib/i18n/translate';
+
 export type PaymentDeadlineUnit = 'dagen' | 'uur' | 'weken';
 
 const SINGULAR_LABEL: Record<PaymentDeadlineUnit, string> = {
@@ -31,4 +33,24 @@ export function validateCustomDeadlineAmount(
     return `Kies maximaal ${maximum} ${unit}.`;
   }
   return null;
+}
+
+// Card #703: the term reaches the e-mail as Dutch text ("48 uur", "1 week");
+// read it back to name it in the recipient's language.
+const DEADLINE_PATTERN = /^(\d+) (uur|dag|dagen|week|weken)$/;
+const DEADLINE_MESSAGE_KEY: Record<string, 'hours' | 'days' | 'weeks'> = {
+  uur: 'hours',
+  dag: 'days',
+  dagen: 'days',
+  week: 'weeks',
+  weken: 'weeks',
+};
+
+/** The term in the language of `translate` (scoped to `email`); unknown text stays as it is. */
+export function localizePaymentDeadline(deadline: string, translate: Translate): string {
+  const match = DEADLINE_PATTERN.exec(deadline.trim());
+  if (!match) {
+    return deadline;
+  }
+  return translate(`deadline.${DEADLINE_MESSAGE_KEY[match[2]]}`, { count: Number(match[1]) });
 }
