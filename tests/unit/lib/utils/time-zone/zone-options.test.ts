@@ -41,8 +41,14 @@ describe('zonePlaceName', () => {
   it('uses the Dutch name of a curated zone and the city of any other zone', () => {
     expect(zonePlaceName('Asia/Riyadh')).toBe('Saudi-Arabië');
     expect(zonePlaceName('America/Sao_Paulo')).toBe('Sao Paulo');
-    expect(zonePlaceName('America/Argentina/Buenos_Aires')).toBe('Buenos Aires');
     expect(zonePlaceName('UTC')).toBe('UTC');
+  });
+
+  it('adds the region to a zone with three parts, so the city is not bare', () => {
+    expect(zonePlaceName('America/North_Dakota/Center')).toBe('Center, North Dakota');
+    expect(zonePlaceName('America/Indiana/Knox')).toBe('Knox, Indiana');
+    expect(zonePlaceName('America/Kentucky/Monticello')).toBe('Monticello, Kentucky');
+    expect(zonePlaceName('America/Argentina/Buenos_Aires')).toBe('Buenos Aires, Argentina');
   });
 });
 
@@ -132,6 +138,13 @@ describe('filterTimeZoneOptions', () => {
     for (const query of ['Mekka', 'makkah', 'Mecca', 'Medina', 'Madinah', 'Jeddah']) {
       expect(valuesFor(query)).toContain('Asia/Riyadh');
     }
+  });
+
+  it('finds a three-part zone by its city and by its region', () => {
+    expect(valuesFor('center')).toContain('America/North_Dakota/Center');
+    expect(valuesFor('north dakota')).toContain('America/North_Dakota/Center');
+    expect(valuesFor('knox')).toContain('America/Indiana/Knox');
+    expect(valuesFor('indiana')).toContain('America/Indiana/Knox');
   });
 
   it('finds zones by offset, as "GMT+3", "gmt +3" or "+3"', () => {
