@@ -1,3 +1,4 @@
+import { render } from '@react-email/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -13,6 +14,12 @@ const logEmailToDBMock = vi.fn();
 vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: resendSendMock } },
   logEmailToDB: logEmailToDBMock,
+}));
+
+// Card #703: the reminder is written in the recipient's language.
+const recipientLocaleMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: recipientLocaleMock,
 }));
 
 const branding: EmailBranding = {
@@ -55,6 +62,7 @@ beforeEach(() => {
   resendSendMock.mockReset();
   logEmailToDBMock.mockReset();
   resendSendMock.mockResolvedValue({ data: { id: 'msg-1' }, error: null });
+  recipientLocaleMock.mockReset().mockResolvedValue('nl');
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(FIXED_NOW);
 });
@@ -99,5 +107,71 @@ describe('TC-EMAIL-02: sendBrandedPaymentReminder time-until-trip text', () => {
 
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.subject).toBe('Betalingsherinnering: Je Umrah 2026 reis over binnenkort');
+  });
+});
+
+describe('sendBrandedPaymentReminder in the recipient language (card #703)', () => {
+  const ARABIC_DIGITS = /[\u0660-\u0669]/;
+
+  function paramsWithRawValues() {
+    return {
+      ...buildParams('5 januari 2027'),
+      startDateIso: '2027-01-05',
+      outstandingAmount: 287,
+      deadline: '48 uur',
+      paymentLink: 'https://app.test/pay/p-1',
+    };
+  }
+
+  it('asks the language of this recipient in this organisation', async () => {
+    const { sendBrandedPaymentReminder } = await import('@/lib/email/payment-reminder');
+
+    await sendBrandedPaymentReminder(buildParams(daysFromNow(TRIP_IN_FIVE_DAYS)));
+
+    expect(recipientLocaleMock).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      email: 'pilgrim@example.test',
+    });
+    expect(logEmailToDBMock).toHaveBeenCalledWith(expect.objectContaining({ locale: 'nl' }));
+  });
+
+  it('writes Arabic right-to-left with Western digits', async () => {
+    recipientLocaleMock.mockResolvedValue('ar');
+    const { sendBrandedPaymentReminder } = await import('@/lib/email/payment-reminder');
+
+    await sendBrandedPaymentReminder(buildParams(daysFromNow(TRIP_IN_FIVE_DAYS)));
+
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.subject).toBe('تذكير بالدفع: رحلتك Umrah 2026 بعد 5 أيام');
+    const html = await render(call.react);
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain('Ahmed Al-Hassan');
+    expect(html.replace(/<[^>]+>/g, '')).not.toMatch(ARABIC_DIGITS);
+    expect(logEmailToDBMock).toHaveBeenCalledWith(expect.objectContaining({ locale: 'ar' }));
+  });
+
+  it('formats the date, amount and term for an English recipient', async () => {
+    recipientLocaleMock.mockResolvedValue('en');
+    const { sendBrandedPaymentReminder } = await import('@/lib/email/payment-reminder');
+
+    await sendBrandedPaymentReminder(paramsWithRawValues());
+
+    const text = (await render(resendSendMock.mock.calls[0]![0].react)).replace(/<[^>]+>/g, '');
+    expect(text).toContain('Departure date: 5 January 2027');
+    expect(text).toContain('€287.00');
+    expect(text).toContain('at the latest within 48 hours.');
+    expect(text).toContain('Pay now');
+    expect(text).toContain('Dear Ahmed Al-Hassan,');
+  });
+
+  it('keeps the Dutch texts the callers formatted', async () => {
+    const { sendBrandedPaymentReminder } = await import('@/lib/email/payment-reminder');
+
+    await sendBrandedPaymentReminder(paramsWithRawValues());
+
+    const text = (await render(resendSendMock.mock.calls[0]![0].react)).replace(/<[^>]+>/g, '');
+    expect(text).toContain('Vertrekdatum: 5 januari 2027');
+    expect(text).toContain('€ 287,00');
+    expect(text).toContain('uiterlijk binnen 48 uur, te voldoen.');
   });
 });

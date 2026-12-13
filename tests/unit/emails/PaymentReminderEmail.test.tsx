@@ -1,6 +1,7 @@
 import { render } from '@react-email/render';
 import { describe, expect, it } from 'vitest';
 
+import { emailLanguageFor } from '@/lib/email/email-language';
 import { formatPaymentDeadline } from '@/lib/email/payment-deadline';
 import { PaymentReminderEmail } from '@/emails/PaymentReminderEmail';
 
@@ -66,5 +67,29 @@ describe('PaymentReminderEmail payment button', () => {
     const text = await renderText();
     expect(text).not.toContain('Betaal nu');
     expect(text).toContain('Neem contact met ons op om de betaling in orde te maken.');
+  });
+});
+
+describe('PaymentReminderEmail in Arabic (card #703)', () => {
+  it('writes the reminder in Arabic with names and codes as they are', async () => {
+    const language = await emailLanguageFor('ar');
+    const html = await render(
+      <PaymentReminderEmail
+        {...baseProps}
+        language={language}
+        startDate="1 يناير 2027"
+        deadline="48 ساعة"
+        paymentLink="https://app.test/pay/p-1"
+      />,
+    );
+    const text = html.replace(/<[^>]+>/g, '');
+
+    expect(html).toContain('lang="ar"');
+    expect(text).toContain('مرحبا Ahmed،');
+    expect(text).toContain('ادفع الآن');
+    expect(text).toContain('تاريخ المغادرة: 1 يناير 2027');
+    expect(text).toContain('وخلال 48 ساعة على الأكثر.');
+    expect(html).toMatch(/<span[^>]*dir="ltr"[^>]*>B-1<\/span>/);
+    expect(html).toMatch(/<span[^>]*dir="ltr"[^>]*>info@test.nl<\/span>/);
   });
 });
