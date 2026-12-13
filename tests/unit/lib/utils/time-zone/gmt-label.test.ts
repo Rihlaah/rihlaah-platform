@@ -8,6 +8,12 @@ const PROCESS_TIME_ZONES = ['Europe/Amsterdam', 'Asia/Riyadh', 'America/Los_Ange
 
 const DECEMBER_NOON = new Date('2026-12-14T12:00:00Z');
 const JULY_NOON = new Date('2026-07-01T12:00:00Z');
+const RIYADH_OFFSET = 180;
+const AMSTERDAM_SUMMER_OFFSET = 120;
+const NEW_YORK_WINTER_OFFSET = -300;
+const NEPAL_OFFSET = 345;
+const NEWFOUNDLAND_OFFSET = -210;
+const NOT_A_ZONE = 42;
 
 afterEach(() => {
   if (ORIGINAL_TZ === undefined) {
@@ -43,8 +49,8 @@ describe.each(PROCESS_TIME_ZONES)('with the process time zone %s', (processZone)
 
   it('computes the offset in minutes of the event instant', () => {
     process.env.TZ = processZone;
-    expect(getZoneOffsetMinutes('Asia/Riyadh', DECEMBER_NOON)).toBe(180);
-    expect(getZoneOffsetMinutes('Europe/Amsterdam', JULY_NOON)).toBe(120);
+    expect(getZoneOffsetMinutes('Asia/Riyadh', DECEMBER_NOON)).toBe(RIYADH_OFFSET);
+    expect(getZoneOffsetMinutes('Europe/Amsterdam', JULY_NOON)).toBe(AMSTERDAM_SUMMER_OFFSET);
     expect(getZoneOffsetMinutes('UTC', DECEMBER_NOON)).toBe(0);
   });
 });
@@ -52,10 +58,10 @@ describe.each(PROCESS_TIME_ZONES)('with the process time zone %s', (processZone)
 describe('formatGmtOffset', () => {
   it('formats whole hours and half hours', () => {
     expect(formatGmtOffset(0)).toBe('GMT+0');
-    expect(formatGmtOffset(180)).toBe('GMT+3');
-    expect(formatGmtOffset(-300)).toBe('GMT-5');
-    expect(formatGmtOffset(345)).toBe('GMT+5:45');
-    expect(formatGmtOffset(-210)).toBe('GMT-3:30');
+    expect(formatGmtOffset(RIYADH_OFFSET)).toBe('GMT+3');
+    expect(formatGmtOffset(NEW_YORK_WINTER_OFFSET)).toBe('GMT-5');
+    expect(formatGmtOffset(NEPAL_OFFSET)).toBe('GMT+5:45');
+    expect(formatGmtOffset(NEWFOUNDLAND_OFFSET)).toBe('GMT-3:30');
   });
 });
 
@@ -68,6 +74,6 @@ describe('isValidTimeZone', () => {
     expect(isValidTimeZone('GMT+3')).toBe(false);
     expect(isValidTimeZone('')).toBe(false);
     expect(isValidTimeZone(null)).toBe(false);
-    expect(isValidTimeZone(42)).toBe(false);
+    expect(isValidTimeZone(NOT_A_ZONE)).toBe(false);
   });
 });
