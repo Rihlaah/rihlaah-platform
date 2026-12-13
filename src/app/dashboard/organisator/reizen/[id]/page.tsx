@@ -56,6 +56,7 @@ import {
   nonEmptyFlightReferenceIds,
   withPlaceholderOption,
 } from '@/lib/utils/flight-options';
+import { flightZonePayload, zonePatchForAirport } from '@/lib/utils/flight-zones';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isUuid } from '@/lib/utils/uuid';
@@ -85,6 +86,7 @@ import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import ExportsCard from '@/components/organizer/exports/ExportsCard';
 import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
 import FlightEndTime from '@/components/organizer/FlightEndTime';
+import FlightZoneField from '@/components/organizer/FlightZoneField';
 import OnlineBookableToggle, {
   DEPARTED_TRIP_BOOKING_URL_NOTE,
 } from '@/components/organizer/OnlineBookableToggle';
@@ -2252,6 +2254,7 @@ function TripDetailContent() {
         departure_time: editingFlight.departure_time,
         arrival_time: editingFlight.arrival_time,
         departure_date: editingFlight.departure_date || undefined,
+        ...flightZonePayload(editingFlight),
         ...nonEmptyFlightReferenceIds({
           departure_airport_id: editingFlight.departure_airport_id,
           arrival_airport_id: editingFlight.arrival_airport_id,
@@ -2294,11 +2297,16 @@ function TripDetailContent() {
     airportId: string,
   ) => {
     const selected = airports.find((airport) => airport.id === airportId);
+    const zoneEnd = field === 'departure_airport' ? 'departure' : 'arrival';
     if (!selected) {
       patchEditingFlight({ [`${field}_id`]: '' });
       return;
     }
-    patchEditingFlight({ [`${field}_id`]: airportId, [field]: airportLabel(selected) });
+    patchEditingFlight({
+      [`${field}_id`]: airportId,
+      [field]: airportLabel(selected),
+      ...zonePatchForAirport(zoneEnd, selected),
+    });
   };
 
   const selectFlightAirline = (airlineId: string) => {
@@ -2332,6 +2340,25 @@ function TripDetailContent() {
     airlineOptions(airlines, { id: editingFlight?.airline_id, label: editingFlight?.airline }),
     isLoadingAirlines ? 'Laden…' : 'Selecteer airline',
   );
+
+  // Zone of one end: the airport's own zone, or a select when it has none.
+  const editingFlightZoneField = (end: 'departure' | 'arrival') => {
+    if (!editingFlight) {
+      return null;
+    }
+    const airportId =
+      end === 'departure' ? editingFlight.departure_airport_id : editingFlight.arrival_airport_id;
+    const zoneKey = `${end}_time_zone` as const;
+    return (
+      <FlightZoneField
+        end={end}
+        airportZone={airports.find((airport) => airport.id === airportId)?.time_zone}
+        value={editingFlight[zoneKey] ?? ''}
+        date={editingFlight.departure_date}
+        onChange={(zone) => patchEditingFlight({ [zoneKey]: zone })}
+      />
+    );
+  };
 
   const handleDeleteTrip = () => {
     if (!trip) {
@@ -7224,6 +7251,11 @@ function TripDetailContent() {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {editingFlightZoneField('departure')}
+              {editingFlightZoneField('arrival')}
             </div>
 
             <div className="mt-6 flex justify-end gap-3 pt-4">
