@@ -235,6 +235,27 @@ describe('own password client', () => {
   });
 });
 
+describe('own password or 2FA code (card #691)', () => {
+  it('sign-out-everywhere sends the code instead of the password', async () => {
+    answer(200, { success: true });
+    expect((await signOutEverywhere({ mfaCode: '123456' })).ok).toBe(true);
+    expect(lastRequest().body).toEqual({ mfa_code: '123456' });
+  });
+
+  it('request-email-change sends the code instead of the password', async () => {
+    answer(200, { success: true });
+    await requestEmailChange('nieuw@x.nl', { mfaCode: '123456' });
+    expect(lastRequest().body).toEqual({ new_email: 'nieuw@x.nl', mfa_code: '123456' });
+  });
+
+  it('a wrong code says the code, not the password, is wrong', async () => {
+    answer(401, { success: false, error_code: 'reauth_failed' });
+    expect(await signOutEverywhere({ mfaCode: '000000' })).toMatchObject({
+      message: 'De code is onjuist of verlopen.',
+    });
+  });
+});
+
 describe('staff password reset client', () => {
   it('posts only the target', async () => {
     answer(200, { success: true });
