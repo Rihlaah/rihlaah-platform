@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -1026,6 +1027,7 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
 // --- Main content component ---
 
 function MijnOrganizationPageContent() {
+  const translate = useTranslations('organization');
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -1264,7 +1266,7 @@ function MijnOrganizationPageContent() {
       });
       setEditingSection(null);
       setEditFormData({});
-      toast.custom(() => <SuccessToast message="Organisatiegegevens opgeslagen" />, {
+      toast.custom(() => <SuccessToast message={translate('detailsSaved')} />, {
         duration: SAVE_TOAST_DURATION_MS,
       });
     } catch (err: unknown) {
