@@ -1,0 +1,45 @@
+{
+  "status": {
+    "planned": "Gepland",
+    "on_trip": "Op reis",
+    "archived": "Gearchiveerd"
+  },
+  "guides": {
+    "unassigned": "Nog niet toegewezen"
+  },
+  "list": {
+    "title": "Reizen",
+    "newTrip": "Nieuwe reis aanmaken",
+    "columns": {
+      "tripName": "Reisnaam",
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "groups": "Groepen",
+      "pilgrims": "Pelgrims",
+      "guides": "Begeleiders",
+      "status": "Status"
+    },
+    "emptySearch": "Geen reizen gevonden met \"{searchTerm}\" in de trip_name",
+    "empty": "Geen reizen gevonden",
+    "loadError": "Er is een fout opgetreden bij het laden van de reizen",
+    "limitTitle": "Maximum aantal reizen bereikt",
+    "limitReached": "Het maximum van {maxTrips} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.",
+    "noSubscription": "Geen actief abonnement gevonden. Neem contact op met uw accountmanager."
+  },
+  "settings": {
+    "title": "Standaard instellingen voor reizen",
+    "loadError": "Er is een fout opgetreden bij het laden van de instellingen",
+    "saveError": "Er is een fout opgetreden bij het opslaan van de instellingen",
+    "paymentReminderInvalid": "Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60.",
+    "maxGroupSize": "Maximale groepsgrootte",
+    "notifyOnScheduleChange": "Pushbericht bij wijziging in reisschema",
+    "showScheduleDays": "Toon reisschema vanaf (dagen voor vertrek)",
+    "surveyDays": "Stuur survey aantal dagen na reis",
+    "appAccessLabel": "App-toegang stopt (dagen na reis)",
+    "appAccessHint": "Pelgrims en gidsen van deze reis kunnen zoveel dagen na de terugkeer niet meer inloggen in de app, tenzij ze nog een andere lopende of komende reis hebben.",
+    "paymentReminder": "Betaalherinnering (dagen voor vertrek)",
+    "paymentReminderShort": "Betaalherinnering",
+    "decrease": "{label} verlagen",
+    "increase": "{label} verhogen"
+  }
+}

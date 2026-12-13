@@ -13,6 +13,7 @@ export const MESSAGE_NAMESPACES = [
   'bookingNotes',
   'hajjSeasons',
   'email',
+  'trips',
 ] as const;
 
 export type MessageNamespace = (typeof MESSAGE_NAMESPACES)[number];

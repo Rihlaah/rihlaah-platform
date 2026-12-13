@@ -1,9 +1,17 @@
 import React from 'react';
 
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import PilgrimsCard, { type BookingPilgrimRow } from '@/components/organizer/PilgrimsCard';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #636: the organiser sees the booked room type per pilgrim.
 
@@ -25,7 +33,9 @@ function makePilgrim(overrides: Partial<BookingPilgrimRow>): BookingPilgrimRow {
 
 describe('PilgrimsCard Kamertype column', () => {
   it('shows the booked room type per pilgrim', () => {
-    render(<PilgrimsCard pilgrims={[makePilgrim({})]} onPilgrimClick={() => undefined} />);
+    render(<PilgrimsCard pilgrims={[makePilgrim({})]} onPilgrimClick={() => undefined} />, {
+      wrapper,
+    });
 
     expect(screen.getByRole('columnheader', { name: 'Kamertype' })).toBeInTheDocument();
     expect(screen.getByText('2-persoons')).toBeInTheDocument();
@@ -33,7 +43,7 @@ describe('PilgrimsCard Kamertype column', () => {
 
   it('shows "Geen kamerplaats" when the person type has no room place', () => {
     const baby = makePilgrim({ id: 'bp-2', person_type_label: 'Baby', room_places: 0 });
-    render(<PilgrimsCard pilgrims={[baby]} onPilgrimClick={() => undefined} />);
+    render(<PilgrimsCard pilgrims={[baby]} onPilgrimClick={() => undefined} />, { wrapper });
 
     expect(screen.getByText('Geen kamerplaats')).toBeInTheDocument();
     expect(screen.queryByText('2-persoons')).not.toBeInTheDocument();
@@ -47,6 +57,7 @@ describe('PilgrimsCard Kamertype column', () => {
         personTypes={[{ name: "Baby's", label_singular: 'Baby', room_places: 0 }]}
         onPilgrimClick={() => undefined}
       />,
+      { wrapper },
     );
 
     expect(screen.getByText('Geen kamerplaats')).toBeInTheDocument();
@@ -54,7 +65,7 @@ describe('PilgrimsCard Kamertype column', () => {
 
   it('shows the room type as-is when no room place information is available', () => {
     const unknown = makePilgrim({ room_places: undefined });
-    render(<PilgrimsCard pilgrims={[unknown]} onPilgrimClick={() => undefined} />);
+    render(<PilgrimsCard pilgrims={[unknown]} onPilgrimClick={() => undefined} />, { wrapper });
 
     expect(screen.getByText('2-persoons')).toBeInTheDocument();
   });

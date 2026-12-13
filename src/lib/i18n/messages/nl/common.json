@@ -5,7 +5,8 @@
   },
   "status": {
     "loading": "Laden...",
-    "busy": "Bezig..."
+    "busy": "Bezig...",
+    "saving": "Opslaan..."
   },
   "actions": {
     "cancel": "Annuleren",
@@ -13,7 +14,9 @@
     "close": "Sluiten",
     "continue": "Doorgaan",
     "retry": "Opnieuw proberen",
-    "edit": "Bewerken"
+    "edit": "Bewerken",
+    "save": "Opslaan",
+    "search": "Zoeken"
   },
   "errors": {
     "title": "Er is iets misgegaan",

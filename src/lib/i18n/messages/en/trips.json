@@ -1,0 +1,45 @@
+{
+  "status": {
+    "planned": "Planned",
+    "on_trip": "On trip",
+    "archived": "Archived"
+  },
+  "guides": {
+    "unassigned": "Not assigned yet"
+  },
+  "list": {
+    "title": "Trips",
+    "newTrip": "Create new trip",
+    "columns": {
+      "tripName": "Trip name",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "groups": "Groups",
+      "pilgrims": "Pilgrims",
+      "guides": "Guides",
+      "status": "Status"
+    },
+    "emptySearch": "No trips found with \"{searchTerm}\" in the trip name",
+    "empty": "No trips found",
+    "loadError": "Something went wrong while loading the trips",
+    "limitTitle": "Maximum number of trips reached",
+    "limitReached": "The maximum of {maxTrips} active trips has been reached. New trips cannot be created. Contact your account manager to change your licence.",
+    "noSubscription": "No active subscription found. Contact your account manager."
+  },
+  "settings": {
+    "title": "Default settings for trips",
+    "loadError": "Something went wrong while loading the settings",
+    "saveError": "Something went wrong while saving the settings",
+    "paymentReminderInvalid": "Payment reminder: choose a whole number of days between 1 and 60.",
+    "maxGroupSize": "Maximum group size",
+    "notifyOnScheduleChange": "Push notification when the trip schedule changes",
+    "showScheduleDays": "Show trip schedule from (days before departure)",
+    "surveyDays": "Send survey number of days after the trip",
+    "appAccessLabel": "App access ends (days after the trip)",
+    "appAccessHint": "Pilgrims and guides of this trip can no longer sign in to the app this many days after the return, unless they have another current or upcoming trip.",
+    "paymentReminder": "Payment reminder (days before departure)",
+    "paymentReminderShort": "Payment reminder",
+    "decrease": "Decrease {label}",
+    "increase": "Increase {label}"
+  }
+}

@@ -2,13 +2,10 @@
 
 import React, { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { tripService } from '@/lib/database';
-import {
-  calculateTripStatus,
-  getTripStatusColor,
-  getTripStatusText,
-} from '@/lib/helpers/trip-utils';
+import { calculateTripStatus, getTripStatusColor } from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -21,6 +18,7 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { Trip } from '@/lib/types';
 
 interface NewTripNavigationContext {
@@ -50,11 +48,11 @@ async function navigateToNewTrip(context: NewTripNavigationContext): Promise<voi
   }
 }
 
-function getLimitModalMessage(maxActieveReizen: number | null): string {
+function getLimitModalMessage(maxActieveReizen: number | null, translate: Translate): string {
   if (maxActieveReizen !== null && maxActieveReizen > 0) {
-    return `Het maximum van ${maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`;
+    return translate('limitReached', { maxTrips: maxActieveReizen });
   }
-  return 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.';
+  return translate('noSubscription');
 }
 
 // Reads the organization id off the current user with a safe fallback.
@@ -81,17 +79,16 @@ function TripsEmptyState({
   searchTerm,
   loading,
 }: TripsEmptyStateProps) {
+  const translate = useTranslations('trips.list');
   if (loading || (!showSearchEmpty && !showNoTrips)) {
     return null;
   }
   return (
     <div className="py-12 text-center">
       {showSearchEmpty && (
-        <p className="text-base text-gray-500">
-          Geen reizen gevonden met &quot;{searchTerm}&quot; in de trip_name
-        </p>
+        <p className="text-base text-gray-500">{translate('emptySearch', { searchTerm })}</p>
       )}
-      {showNoTrips && <p className="text-base text-gray-500">Geen reizen gevonden</p>}
+      {showNoTrips && <p className="text-base text-gray-500">{translate('empty')}</p>}
     </div>
   );
 }
@@ -190,6 +187,10 @@ async function checkTripLimit(
 
 export default function ReizenPage() {
   const router = useRouter();
+  const translate = useTranslations('trips.list');
+  const translateStatus = useTranslations('trips.status');
+  const translateSettings = useTranslations('trips.settings');
+  const translateCommon = useTranslations('common');
 
   const { data: user, isPending: userPending } = useCurrentUser();
   const organizationId = resolveOrganizationId(user);
@@ -203,7 +204,7 @@ export default function ReizenPage() {
   } = useTripSummaries(organizationId);
   const trips = tripsData ?? [];
   const loading = userPending || tripsPending;
-  const error = tripsError ? 'Er is een fout opgetreden bij het laden van de reizen' : null;
+  const error = tripsError ? translate('loadError') : null;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -217,7 +218,7 @@ export default function ReizenPage() {
   const filteredTrips = filterTripsBySearch(trips, searchTerm);
   const sortedTrips = [...filteredTrips].sort(buildTripComparator(sortField, sortDirection));
   const emptyState = resolveEmptyStateFlags(sortedTrips, trips, searchTerm);
-  const limitModalMessage = getLimitModalMessage(maxActieveReizen);
+  const limitModalMessage = getLimitModalMessage(maxActieveReizen, translate);
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -231,42 +232,42 @@ export default function ReizenPage() {
   // Define columns for DashboardTable
   const columns: Column<Trip>[] = [
     {
-      header: 'Reisnaam',
+      header: translate('columns.tripName'),
       render: (trip) => <span className="font-medium">{trip.trip_name}</span>,
     },
     {
-      header: 'Startdatum',
+      header: translate('columns.startDate'),
       render: (trip) => formatDate(trip.start_date),
       sortable: true,
       field: 'start_date',
     },
     {
-      header: 'Einddatum',
+      header: translate('columns.endDate'),
       render: (trip) => formatDate(trip.end_date),
       sortable: true,
       field: 'end_date',
     },
     {
-      header: 'Groepen',
+      header: translate('columns.groups'),
       render: (trip) => trip.groups_count || 0,
     },
     {
-      header: 'Pelgrims',
+      header: translate('columns.pilgrims'),
       render: (trip) => trip.pilgrim_count || 0,
     },
     {
-      header: 'Begeleiders',
+      header: translate('columns.guides'),
       render: (trip) => <TripGuidesCell guidesInfo={trip.guides_info} />,
     },
     {
-      header: 'Status',
+      header: translate('columns.status'),
       render: (trip) => {
         const status = calculateTripStatus(trip.start_date, trip.end_date);
         return (
           <span
             className={`inline-flex rounded-full px-3 py-1 text-base font-semibold ${getTripStatusColor(status)}`}
           >
-            {getTripStatusText(status)}
+            {translateStatus(status)}
           </span>
         );
       },
@@ -334,12 +335,12 @@ export default function ReizenPage() {
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header */}
         <div className="mb-8 flex items-center justify-between">
-          <PageTitle title="Reizen" />
+          <PageTitle title={translate('title')} />
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-4">
             {/* Search */}
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3">
                 <svg
                   className="h-5 w-5 text-gray-400"
                   fill="none"
@@ -356,10 +357,10 @@ export default function ReizenPage() {
               </div>
               <input
                 type="text"
-                placeholder="Zoeken"
+                placeholder={translateCommon('actions.search')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-64 rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                className="block w-64 rounded-lg border border-gray-300 py-2 ps-10 pe-3 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
               />
             </div>
 
@@ -368,14 +369,14 @@ export default function ReizenPage() {
               onClick={handleNewTripClick}
               className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
             >
-              Nieuwe reis aanmaken
+              {translate('newTrip')}
             </button>
 
             {/* Settings Icon */}
             <button
               onClick={() => setShowSettingsModal(true)}
               className="p-2 text-yellow-400 transition-colors hover:text-yellow-500"
-              aria-label="Standaard instellingen voor reizen"
+              aria-label={translateSettings('title')}
             >
               <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -428,7 +429,7 @@ export default function ReizenPage() {
       <StandardModal
         isOpen={showLimitModal}
         onClose={() => setShowLimitModal(false)}
-        title="Maximum aantal reizen bereikt"
+        title={translate('limitTitle')}
       >
         <p className="text-center text-gray-600">{limitModalMessage}</p>
       </StandardModal>

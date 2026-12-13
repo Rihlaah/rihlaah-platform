@@ -5,7 +5,8 @@
   },
   "status": {
     "loading": "Loading...",
-    "busy": "Working..."
+    "busy": "Working...",
+    "saving": "Saving..."
   },
   "actions": {
     "cancel": "Cancel",
@@ -13,7 +14,9 @@
     "close": "Close",
     "continue": "Continue",
     "retry": "Try again",
-    "edit": "Edit"
+    "edit": "Edit",
+    "save": "Save",
+    "search": "Search"
   },
   "errors": {
     "title": "Something went wrong",
