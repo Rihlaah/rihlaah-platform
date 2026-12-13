@@ -4,6 +4,7 @@ import {
   cityTimeZone,
   resolveAccommodationFormZone,
   resolveTransportFormZone,
+  withStorableZone,
   zoneFieldPayload,
 } from '@/lib/utils/time-zone/item-zones';
 
@@ -115,5 +116,21 @@ describe('zoneFieldPayload', () => {
     expect(zoneFieldPayload(null)).toEqual({});
     expect(zoneFieldPayload(undefined)).toEqual({});
     expect(zoneFieldPayload('GMT+3')).toEqual({});
+  });
+});
+
+describe('withStorableZone', () => {
+  it('keeps a storable zone and every other field', () => {
+    expect(withStorableZone({ id: 'a', route_name: 'Bus', time_zone: RIYADH })).toEqual({
+      id: 'a',
+      route_name: 'Bus',
+      time_zone: RIYADH,
+    });
+  });
+
+  it('drops an empty zone so the server keeps or derives its own', () => {
+    expect(withStorableZone({ id: 'a', time_zone: '' })).toEqual({ id: 'a' });
+    expect(withStorableZone({ id: 'a', time_zone: null })).toEqual({ id: 'a' });
+    expect(withStorableZone({ id: 'a' })).toEqual({ id: 'a' });
   });
 });
