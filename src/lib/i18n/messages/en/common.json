@@ -36,5 +36,13 @@
     "alignLeft": "Align left",
     "alignCenter": "Center",
     "alignRight": "Align right"
+  },
+  "table": {
+    "navigate": "Open"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
   }
 }

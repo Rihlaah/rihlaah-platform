@@ -36,5 +36,13 @@
     "alignLeft": "Links uitlijnen",
     "alignCenter": "Centreren",
     "alignRight": "Rechts uitlijnen"
+  },
+  "table": {
+    "navigate": "Navigate"
+  },
+  "pagination": {
+    "label": "Paginering",
+    "previous": "Vorige",
+    "next": "Volgende"
   }
 }

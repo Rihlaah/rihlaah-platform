@@ -36,5 +36,13 @@
     "alignLeft": "محاذاة إلى اليسار",
     "alignCenter": "توسيط",
     "alignRight": "محاذاة إلى اليمين"
+  },
+  "table": {
+    "navigate": "فتح"
+  },
+  "pagination": {
+    "label": "ترقيم الصفحات",
+    "previous": "السابق",
+    "next": "التالي"
   }
 }
