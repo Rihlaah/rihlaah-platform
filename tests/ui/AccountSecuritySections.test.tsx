@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ChangeEmailSection, {
   EMAIL_CHANGE_REQUESTED_NOTICE,
@@ -21,6 +21,19 @@ vi.mock('@/lib/supabase/client', () => ({ supabase: { auth: { signOut } } }));
 vi.mock('@/components/auth/AccountToasts', () => ({
   showAccountSuccessToast: showSuccess,
   showAccountErrorToast: vi.fn(),
+}));
+
+const widget = vi.hoisted(() => ({ onToken: null as null | ((token: string) => void) }));
+vi.mock('@/lib/captcha/turnstile-script', () => ({
+  loadTurnstile: () =>
+    Promise.resolve({
+      render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
+        widget.onToken = options.callback;
+        return 'w1';
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    }),
 }));
 
 const OLD = 'Oud wachtwoord voor de test';
@@ -123,7 +136,7 @@ describe('E-mailadres wijzigen', () => {
     expect(EMAIL_CHANGE_REQUESTED_NOTICE).toBe(
       'Als dit adres beschikbaar is, staat er een bevestigingsmail in de inbox van het nieuwe adres. De link is 60 minuten geldig.',
     );
-    expect(emailApi.requestEmailChange).toHaveBeenCalledWith('nieuw@voorbeeld.nl', OLD);
+    expect(emailApi.requestEmailChange).toHaveBeenCalledWith('nieuw@voorbeeld.nl', OLD, null);
     expect(within(section).getByLabelText('Je wachtwoord')).toHaveValue('');
   });
 
@@ -137,6 +150,34 @@ describe('E-mailadres wijzigen', () => {
     expect(await within(section).findByText('Het wachtwoord is onjuist.')).toBeVisible();
     expect(within(section).getByLabelText('Je wachtwoord')).toHaveValue('');
     expect(within(section).queryByText(EMAIL_CHANGE_REQUESTED_NOTICE)).toBeNull();
+  });
+});
+
+describe('E-mailadres wijzigen: captcha (card #690)', () => {
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('shows the widget on captcha_required, keeps the password and resends with the token', async () => {
+    emailApi.requestEmailChange.mockResolvedValueOnce(refusal('captcha_required', 'x'));
+    render(<ChangeEmailSection currentEmail={null} />);
+    const section = screen.getByRole('region', { name: 'E-mailadres wijzigen' });
+    await userEvent.type(within(section).getByLabelText('Nieuw e-mailadres'), 'nieuw@voorbeeld.nl');
+    await userEvent.type(within(section).getByLabelText('Je wachtwoord'), OLD);
+    await userEvent.click(within(section).getByRole('button', { name: 'E-mailadres wijzigen' }));
+
+    expect(await within(section).findByTestId('turnstile-widget')).toBeInTheDocument();
+    expect(within(section).getByLabelText('Je wachtwoord')).toHaveValue(OLD);
+    await vi.waitFor(() => expect(widget.onToken).not.toBeNull());
+    act(() => widget.onToken?.('tok-1'));
+    emailApi.requestEmailChange.mockResolvedValueOnce(OK);
+    await userEvent.click(within(section).getByRole('button', { name: 'E-mailadres wijzigen' }));
+
+    expect(emailApi.requestEmailChange).toHaveBeenLastCalledWith(
+      'nieuw@voorbeeld.nl',
+      OLD,
+      'tok-1',
+    );
+    expect(await within(section).findByText(EMAIL_CHANGE_REQUESTED_NOTICE)).toBeVisible();
   });
 });
 

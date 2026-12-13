@@ -3,7 +3,9 @@
 import { useState } from 'react';
 
 import { requestEmailChange } from '@/lib/services/auth/flows/email-change-client';
+import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
 import PasswordInput from '@/components/forms/PasswordInput';
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
 import { AccountForm, AccountSection } from './AccountSection';
 
@@ -18,21 +20,30 @@ function useEmailChangeRequest() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const captcha = useCaptchaChallenge();
+
   const submit = async () => {
+    const sentToken = captcha.token;
     setBusy(true);
     setError(null);
     setNotice(null);
-    const result = await requestEmailChange(newEmail, password);
+    const result = await requestEmailChange(newEmail, password, sentToken);
     setBusy(false);
-    setPassword('');
     if (result.ok) {
+      setPassword('');
       setNotice(EMAIL_CHANGE_REQUESTED_NOTICE);
       setNewEmail('');
-    } else {
-      setError(result.message);
+      return;
     }
+    // Card #690: after a captcha answer the password stays, so one more click
+    // sends the same request with the solved token.
+    const shownByWidget = captcha.settle(result, sentToken) && captcha.enabled;
+    if (!shownByWidget) {
+      setPassword('');
+    }
+    setError(shownByWidget ? null : result.message);
   };
-  return { newEmail, setNewEmail, password, setPassword, busy, error, notice, submit };
+  return { newEmail, setNewEmail, password, setPassword, busy, error, notice, submit, captcha };
 }
 
 export default function ChangeEmailSection({ currentEmail }: { currentEmail: string | null }) {
@@ -50,7 +61,7 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
         submitLabel="E-mailadres wijzigen"
         busyLabel="Bezig..."
         busy={form.busy}
-        canSubmit={form.newEmail.trim() !== '' && form.password !== ''}
+        canSubmit={form.newEmail.trim() !== '' && form.password !== '' && form.captcha.canSubmit}
       >
         <div>
           <label
@@ -77,6 +88,7 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
           autoComplete="current-password"
           disabled={form.busy}
         />
+        <CaptchaChallenge captcha={form.captcha} />
       </AccountForm>
     </AccountSection>
   );
