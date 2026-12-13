@@ -30,6 +30,21 @@ const WOMEN_ONLY_REFUSAL: TripRefusal = {
   error: 'Deze kamer is voor vrouwen.',
 };
 
+/** Card #680: the refusals of `rpc_assign_guide_room` that a pilgrim placement never raises. */
+const GUIDE_NOT_ON_TRIP_REFUSAL: TripRefusal = {
+  code: 'GUIDE_NOT_ON_TRIP',
+  error: 'Deze gids hoort niet bij deze reis.',
+};
+const GUIDE_ALREADY_IN_ROOM_REFUSAL: TripRefusal = {
+  code: 'GUIDE_ALREADY_IN_ROOM',
+  error: 'Deze gids staat al in een kamer van dit hotel.',
+};
+const GUIDE_GENDER_UNKNOWN_REFUSAL: TripRefusal = {
+  code: 'GUIDE_GENDER_UNKNOWN',
+  error:
+    'Het geslacht van deze gids is niet ingevuld. Vul dit in bij de gids of kies een kamer zonder geslacht.',
+};
+
 export interface ManualAssignmentContext {
   trip: ArchivableTrip;
   roomGenderType: RoomGenderType | null;
@@ -74,9 +89,12 @@ const REFUSAL_BY_RPC_MESSAGE: Record<string, TripRefusal> = {
   'ROOM_GENDER_LOCKED:men': MEN_ONLY_REFUSAL,
   'ROOM_GENDER_LOCKED:women': WOMEN_ONLY_REFUSAL,
   FORBIDDEN: { code: 'FORBIDDEN', error: 'Geen toegang.' },
+  GUIDE_NOT_ON_TRIP: GUIDE_NOT_ON_TRIP_REFUSAL,
+  GUIDE_ALREADY_IN_ROOM: GUIDE_ALREADY_IN_ROOM_REFUSAL,
+  GUIDE_GENDER_UNKNOWN: GUIDE_GENDER_UNKNOWN_REFUSAL,
 };
 
-/** Maps a RAISE message of `rpc_assign_pilgrim_room` to its refusal, else null. */
+/** Maps a RAISE message of `rpc_assign_pilgrim_room` or `rpc_assign_guide_room` to its refusal, else null. */
 export function refusalFromRpcMessage(message: string | undefined): TripRefusal | null {
   if (!message) {
     return null;
