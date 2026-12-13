@@ -67,6 +67,8 @@ describe('countBedOccupants', () => {
   });
 });
 
+const TWO_PILGRIMS_AND_A_GUIDE = 3;
+
 function guideAssignment(guideId: string): RoomGuideAssignment {
   return {
     id: `guide-assignment-${guideId}`,
@@ -96,7 +98,7 @@ describe('countBedsTaken', () => {
       guide_assignments: [guideAssignment('g1')],
     };
 
-    expect(countBedsTaken(room)).toBe(3);
+    expect(countBedsTaken(room)).toBe(TWO_PILGRIMS_AND_A_GUIDE);
   });
 
   it('does not count a bedless pilgrim, but still counts the guide', () => {
