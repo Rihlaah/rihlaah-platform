@@ -8,12 +8,14 @@ import { loadMessages } from '@/lib/i18n/messages/load-messages';
 
 import { resolveRequestAppLocale } from './request-app-locale';
 
+import type { Translate } from '@/lib/i18n/translate';
+
 // Card #703: the translator for code outside React rendering: route handlers,
 // services and e-mails. Server components use getTranslations from
 // next-intl/server; both read the same catalogs. The Intl tag keeps Arabic on
 // Western digits and the Gregorian calendar for ICU numbers and dates.
 
-export type ServerTranslator = (key: string, values?: Record<string, string | number>) => string;
+export type ServerTranslator = Translate;
 
 /** A translator for a known language, e.g. an e-mail recipient's. */
 export async function translatorFor(
