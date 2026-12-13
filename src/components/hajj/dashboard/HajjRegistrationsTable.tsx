@@ -71,6 +71,7 @@ export default function HajjRegistrationsTable({ rows }: HajjRegistrationsTableP
   const router = useRouter();
   return (
     <DashboardTable
+      maskRows
       data={rows}
       columns={COLUMNS}
       onRowClick={(row) => router.push(hajjRegistrationDashboardPath(row.id))}

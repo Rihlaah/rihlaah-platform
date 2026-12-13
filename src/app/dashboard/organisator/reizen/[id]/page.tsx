@@ -4270,6 +4270,7 @@ function TripDetailContent() {
                         return (
                           <>
                             <DashboardTable
+                              maskRows
                               columns={columns}
                               data={getCurrentPagePilgrims()}
                               onRowClick={(pilgrim) => {
@@ -4616,6 +4617,7 @@ function TripDetailContent() {
 
                           return (
                             <DashboardTable
+                              maskRows
                               columns={columns}
                               data={bookings}
                               onRowClick={(booking) => {

@@ -911,6 +911,7 @@ function OrganizersSection({
 
       {organizers.length > 0 ? (
         <DashboardTable
+          maskRows
           columns={columns}
           data={organizers}
           onRowClick={(organizer) => onEditOrganizer(organizer.id)}
