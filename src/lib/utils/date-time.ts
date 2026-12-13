@@ -7,9 +7,13 @@
 // formatted from their parts and never through `new Date('YYYY-MM-DD')`,
 // which parses as UTC midnight and shifts the day in western time zones.
 
+import { type EnabledLocale, intlTagOf } from '@/lib/i18n/locale-registry';
+
 export const DEFAULT_ORGANIZATION_TIME_ZONE = 'Europe/Amsterdam';
 
-const DUTCH_LOCALE = 'nl-NL';
+// Card #703: every formatter takes the reader's language as its last argument
+// and writes Dutch when none is given, so untranslated callers do not change.
+const DEFAULT_LOCALE: EnabledLocale = 'nl';
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_INDEX_OFFSET = 1;
 
@@ -50,6 +54,7 @@ function formatWithOptions(
   value: DateInput,
   options: Intl.DateTimeFormatOptions,
   timeZone: string,
+  locale: EnabledLocale,
 ): Intl.DateTimeFormatPart[] | null {
   const dateOnly = parseDateOnly(value);
   const instant = dateOnly ? dateOnlyToUtcDate(dateOnly) : toValidDate(value);
@@ -57,7 +62,7 @@ function formatWithOptions(
     return null;
   }
   const effectiveZone = dateOnly ? 'UTC' : timeZone;
-  return new Intl.DateTimeFormat(DUTCH_LOCALE, {
+  return new Intl.DateTimeFormat(intlTagOf(locale), {
     ...options,
     timeZone: effectiveZone,
   }).formatToParts(instant);
@@ -73,8 +78,9 @@ const NUMERIC_DATE: Intl.DateTimeFormatOptions = {
 export function formatDateNumeric(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
-  const parts = formatWithOptions(value, NUMERIC_DATE, timeZone);
+  const parts = formatWithOptions(value, NUMERIC_DATE, timeZone, locale);
   if (!parts) {
     return '';
   }
@@ -85,11 +91,13 @@ export function formatDateNumeric(
 export function formatDateTimeNumeric(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
   const parts = formatWithOptions(
     value,
     { ...NUMERIC_DATE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
     timeZone,
+    locale,
   );
   if (!parts) {
     return '';
@@ -102,11 +110,13 @@ export function formatDateTimeNumeric(
 export function formatDateLong(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
   const parts = formatWithOptions(
     value,
     { day: 'numeric', month: 'long', year: 'numeric' },
     timeZone,
+    locale,
   );
   if (!parts) {
     return '';
@@ -118,11 +128,13 @@ export function formatDateLong(
 export function formatDateShortWeekday(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
   const parts = formatWithOptions(
     value,
     { weekday: 'short', day: 'numeric', month: 'short' },
     timeZone,
+    locale,
   );
   if (!parts) {
     return '';
