@@ -3,6 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 
+import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
+
 export interface Column<T> {
   header: string;
   accessor?: keyof T;
@@ -26,6 +28,8 @@ interface DashboardTableProps<T> {
   scrollRegionLabel?: string;
   /** Tighter cells and a plain last (arrow) column instead of a sticky one, for tables that must fit without scrolling. */
   compact?: boolean;
+  /** Masks the body rows in session replays. Set it when the rows show personal data. */
+  maskRows?: boolean;
 }
 
 const COMPACT_ACTION_TH = 'py-3 pr-3 pl-1 text-right align-middle';
@@ -252,6 +256,7 @@ interface TableContentProps<T extends Record<string, any>> {
   getRowId: (item: T) => string | number;
   showActionColumn: boolean;
   compact?: boolean;
+  maskRows?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -265,6 +270,7 @@ function TableContent<T extends Record<string, any>>({
   getRowId,
   showActionColumn,
   compact,
+  maskRows,
 }: TableContentProps<T>) {
   return (
     <table className="min-w-full divide-y divide-gray-200">
@@ -283,7 +289,10 @@ function TableContent<T extends Record<string, any>>({
           {showActionColumn && <th className={compact ? COMPACT_ACTION_TH : STICKY_ACTION_TH}></th>}
         </tr>
       </thead>
-      <tbody className="divide-y divide-gray-200 bg-white">
+      <tbody
+        className="divide-y divide-gray-200 bg-white"
+        {...(maskRows ? { [POSTHOG_MASK_ATTRIBUTE]: '' } : {})}
+      >
         <TableBodyRows
           data={data}
           columns={columns}
@@ -314,6 +323,7 @@ export default function DashboardTable<T extends Record<string, any>>({
   showActionColumn = true,
   scrollRegionLabel,
   compact,
+  maskRows,
 }: DashboardTableProps<T>) {
   if (loading) {
     return (
@@ -338,6 +348,7 @@ export default function DashboardTable<T extends Record<string, any>>({
           getRowId={getRowId}
           showActionColumn={showActionColumn}
           compact={compact}
+          maskRows={maskRows}
         />
       </div>
     </div>

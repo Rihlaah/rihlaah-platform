@@ -29,3 +29,20 @@ describe('DashboardTable scroll region', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 });
+
+describe('DashboardTable replay masking', () => {
+  it('does not mask the rows by default', () => {
+    const { container } = render(<DashboardTable data={rows} columns={columns} />);
+
+    expect(container.querySelector('[data-ph-mask]')).toBeNull();
+  });
+
+  it('masks only the body rows when maskRows is set', () => {
+    const { container } = render(<DashboardTable data={rows} columns={columns} maskRows />);
+
+    const masked = container.querySelectorAll('[data-ph-mask]');
+    expect(masked).toHaveLength(1);
+    expect(masked[0].tagName).toBe('TBODY');
+    expect(masked[0]).toHaveTextContent('Betaling 1');
+  });
+});
