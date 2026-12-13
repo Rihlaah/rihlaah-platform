@@ -3,9 +3,11 @@
 import { useState } from 'react';
 
 import { requestEmailChange } from '@/lib/services/auth/flows/email-change-client';
-import PasswordInput from '@/components/forms/PasswordInput';
+import { useReauthProof } from '@/hooks/useReauthProof';
+import { useTwoFactorStatus } from '@/hooks/useTwoFactorStatus';
 
 import { AccountForm, AccountSection } from './AccountSection';
+import ReauthProofFields from './ReauthProofFields';
 
 /** The same text after every 200: it never says whether the address was free. */
 export const EMAIL_CHANGE_REQUESTED_NOTICE =
@@ -13,18 +15,21 @@ export const EMAIL_CHANGE_REQUESTED_NOTICE =
 
 function useEmailChangeRequest() {
   const [newEmail, setNewEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const reauth = useReauthProof();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const submit = async () => {
+    if (!reauth.proof) {
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
-    const result = await requestEmailChange(newEmail, password);
+    const result = await requestEmailChange(newEmail, reauth.proof);
     setBusy(false);
-    setPassword('');
+    reauth.clear();
     if (result.ok) {
       setNotice(EMAIL_CHANGE_REQUESTED_NOTICE);
       setNewEmail('');
@@ -32,11 +37,12 @@ function useEmailChangeRequest() {
       setError(result.message);
     }
   };
-  return { newEmail, setNewEmail, password, setPassword, busy, error, notice, submit };
+  return { newEmail, setNewEmail, reauth, busy, error, notice, submit };
 }
 
 export default function ChangeEmailSection({ currentEmail }: { currentEmail: string | null }) {
   const form = useEmailChangeRequest();
+  const { status } = useTwoFactorStatus();
   return (
     <AccountSection
       id="change-email-heading"
@@ -50,7 +56,7 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
         submitLabel="E-mailadres wijzigen"
         busyLabel="Bezig..."
         busy={form.busy}
-        canSubmit={form.newEmail.trim() !== '' && form.password !== ''}
+        canSubmit={form.newEmail.trim() !== '' && form.reauth.proof !== null}
       >
         <div>
           <label
@@ -69,12 +75,10 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
             className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:opacity-60"
           />
         </div>
-        <PasswordInput
-          id="change-email-password"
-          label="Je wachtwoord"
-          value={form.password}
-          onChange={form.setPassword}
-          autoComplete="current-password"
+        <ReauthProofFields
+          idPrefix="change-email"
+          state={form.reauth}
+          twoFactorOn={status?.enabled === true}
           disabled={form.busy}
         />
       </AccountForm>
