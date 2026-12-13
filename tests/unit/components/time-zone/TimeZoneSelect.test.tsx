@@ -110,3 +110,42 @@ describe('TimeZoneSelect', () => {
     expect(screen.queryByRole('button', { name: /Gebruik GMT/ })).not.toBeInTheDocument();
   });
 });
+
+describe('TimeZoneSelect label and placeholder', () => {
+  it('uses the given label and names the search box after it', () => {
+    render(
+      <TimeZoneSelect
+        value="Asia/Riyadh"
+        onChange={vi.fn()}
+        date="2026-12-14"
+        label="Tijdzone vertrek"
+        id="flight-zone"
+      />,
+    );
+
+    expect(screen.getByLabelText('Tijdzone vertrek')).toHaveValue('Asia/Riyadh');
+    expect(screen.getByLabelText('Zoek tijdzone vertrek')).toBeInTheDocument();
+  });
+
+  it('shows the placeholder option while nothing is chosen', () => {
+    render(
+      <TimeZoneSelect value="" onChange={vi.fn()} date="2026-12-14" placeholder="Kies tijdzone" />,
+    );
+
+    expect(screen.getByRole('option', { name: 'Kies tijdzone' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Tijdzone')).toHaveValue('');
+  });
+
+  it('has no placeholder option once a zone is chosen', () => {
+    render(
+      <TimeZoneSelect
+        value="Asia/Riyadh"
+        onChange={vi.fn()}
+        date="2026-12-14"
+        placeholder="Kies tijdzone"
+      />,
+    );
+
+    expect(screen.queryByRole('option', { name: 'Kies tijdzone' })).not.toBeInTheDocument();
+  });
+});
