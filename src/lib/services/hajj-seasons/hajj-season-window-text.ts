@@ -1,22 +1,41 @@
-import { formatDutchDate } from '@/lib/services/hajj/hajj-season-dates';
+import { formatCalendarDate } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 // Card #683: the registration window of a season as one line. The ends are Amsterdam civil time
 // ("2027-04-10T18:00"); an empty end means no limit.
+// Card #703: in the reader's language; `translate` is scoped to `hajjSeasons.window`.
 
-function moment(local: string): string {
+interface RegistrationWindow {
+  opensAt: string | null;
+  closesAt: string | null;
+}
+
+interface WindowText {
+  translate: Translate;
+  locale: EnabledLocale;
+}
+
+function moment(local: string, locale: EnabledLocale): string {
   const [date, time] = local.split('T');
-  return `${formatDutchDate(date)} ${time}`;
+  return `${formatCalendarDate(date, locale)} ${time}`;
 }
 
 export function describeRegistrationWindow(
-  opensAt: string | null,
-  closesAt: string | null,
+  { opensAt, closesAt }: RegistrationWindow,
+  { translate, locale }: WindowText,
 ): string {
   if (opensAt && closesAt) {
-    return `${moment(opensAt)} – ${moment(closesAt)}`;
+    return translate('range', {
+      opensAt: moment(opensAt, locale),
+      closesAt: moment(closesAt, locale),
+    });
   }
   if (opensAt) {
-    return `Vanaf ${moment(opensAt)}`;
+    return translate('from', { moment: moment(opensAt, locale) });
   }
-  return closesAt ? `Tot ${moment(closesAt)}` : 'Geen begin- of einddatum';
+  return closesAt
+    ? translate('until', { moment: moment(closesAt, locale) })
+    : translate('unlimited');
 }
