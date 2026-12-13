@@ -167,3 +167,18 @@ describe('hit recording', () => {
     expect((await pending).status).toBe(HTTP_UNAVAILABLE);
   });
 });
+
+describe('malformed fault lookup fails open', () => {
+  const malformedPayloads: Array<[string, unknown]> = [
+    ['org_ids null', [makeFault({ org_ids: null as unknown as string[] })]],
+    ['a non-object row', [null, 'junk', 42]],
+    ['data as a non-array object', { not: 'an array' }],
+  ];
+
+  it.each(malformedPayloads)('proceeds with the real fetch for %s', async (_name, data) => {
+    rpc.mockResolvedValue({ data, error: null });
+    const response = await call();
+    expect(await response.text()).toBe('real');
+    expect(realFetch).toHaveBeenCalledTimes(1);
+  });
+});

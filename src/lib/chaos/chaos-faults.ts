@@ -42,21 +42,38 @@ function cachedActiveFaults(): Promise<ChaosFault[]> {
   return cache.faults;
 }
 
+function isWellFormed(fault: unknown): fault is ChaosFault {
+  return (
+    typeof fault === 'object' && fault !== null && Array.isArray((fault as ChaosFault).org_ids)
+  );
+}
+
 function matchesScope(fault: ChaosFault, organizationId: string): boolean {
   return (
     fault.org_ids.includes(organizationId) && new Date(fault.expires_at).getTime() > Date.now()
   );
 }
 
-// Only looks anything up inside a scope; the rate decides whether a matching fault fires.
+async function findFault(target: string, organizationId: string): Promise<ChaosFault | null> {
+  const faults = await cachedActiveFaults();
+  const fault = faults.find(
+    (candidate) =>
+      isWellFormed(candidate) &&
+      candidate.target === target &&
+      matchesScope(candidate, organizationId),
+  );
+  return fault && Math.random() < fault.rate ? fault : null;
+}
+
+// Only looks anything up inside a scope. Total: any error means "no fault" (fail open).
 export async function matchFault(target: string): Promise<ChaosFault | null> {
   const scope = currentChaosScope();
   if (!scope) {
     return null;
   }
-  const faults = await cachedActiveFaults();
-  const fault = faults.find(
-    (candidate) => candidate.target === target && matchesScope(candidate, scope.organizationId),
-  );
-  return fault && Math.random() < fault.rate ? fault : null;
+  try {
+    return await findFault(target, scope.organizationId);
+  } catch {
+    return null;
+  }
 }

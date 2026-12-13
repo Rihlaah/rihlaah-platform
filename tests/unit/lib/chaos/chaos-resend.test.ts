@@ -85,3 +85,17 @@ describe('withChaosFaults', () => {
     expect(get).toHaveBeenCalledWith('1');
   });
 });
+
+describe('malformed fault lookup fails open', () => {
+  const malformedPayloads: Array<[string, unknown]> = [
+    ['org_ids null', [makeFault({ target: 'resend', org_ids: null as unknown as string[] })]],
+    ['a non-object row', [null, 'junk', 42]],
+    ['data as a non-array object', { not: 'an array' }],
+  ];
+
+  it.each(malformedPayloads)('calls the real send once for %s', async (_name, data) => {
+    rpc.mockResolvedValue({ data, error: null });
+    expect((await sendInScope()).data).toEqual({ id: 'real-id' });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
