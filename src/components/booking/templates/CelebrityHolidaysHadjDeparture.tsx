@@ -1,5 +1,7 @@
 'use client';
 
+import { journeyDurationMinutes } from '@/lib/utils/flight-journey';
+
 import { CHH_ASSETS, CHH_COLORS } from './CelebrityHolidaysHadjTheme';
 import {
   AankomstIcon,
@@ -14,6 +16,10 @@ export interface TemplateFlightItem {
   flight_date?: string;
   departure_time?: string;
   arrival_time?: string;
+  /** IANA zone of the departure airport; null for rows from before card #681. */
+  departure_time_zone?: string | null;
+  /** IANA zone of the arrival airport; null for rows from before card #681. */
+  arrival_time_zone?: string | null;
   departure_airport?: string;
   arrival_airport?: string;
   arrival_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
@@ -33,13 +39,6 @@ function isOutbound(flight: TemplateFlightItem): boolean {
   return flight.flight_type === 'heen' || flight.flight_type === 'heenreis';
 }
 
-function formatTime(time: string | undefined): string {
-  if (!time) {
-    return '--:--';
-  }
-  return time.slice(0, 5);
-}
-
 function directionLegs(flights: TemplateFlightItem[], outbound: boolean): TemplateFlightItem[] {
   return flights
     .filter((flight) => isOutbound(flight) === outbound)
@@ -47,30 +46,24 @@ function directionLegs(flights: TemplateFlightItem[], outbound: boolean): Templa
 }
 
 // The reference site prints a flight duration ("10u 45m") between the legs
-// (spec §7). We only have times-of-day, not full timestamps, so this is a
-// same-day approximation: a leg that appears to cross midnight (or has an
-// unparsable time) simply omits the duration rather than showing a wrong one.
-function computeDurationLabel(
-  departureTime: string | undefined,
-  arrivalTime: string | undefined,
-): string | null {
-  const start = formatTime(departureTime);
-  const end = formatTime(arrivalTime);
-  if (start === '--:--' || end === '--:--') {
-    return null;
-  }
-  const [startHour, startMinute] = start.split(':').map(Number);
-  const [endHour, endMinute] = end.split(':').map(Number);
-  if ([startHour, startMinute, endHour, endMinute].some(Number.isNaN)) {
-    return null;
-  }
-  const minutesElapsed = endHour * 60 + endMinute - (startHour * 60 + startMinute);
-  if (minutesElapsed <= 0) {
+// (spec §7). It is measured with the zones of both airports (card #681): a
+// journey with an unknown zone, or without a date, omits the duration rather
+// than showing a wrong one.
+function computeDurationLabel(legs: TemplateFlightItem[]): string | null {
+  const minutesElapsed = journeyDurationMinutes(legs);
+  if (minutesElapsed === null || minutesElapsed <= 0) {
     return null;
   }
   const hours = Math.floor(minutesElapsed / 60);
   const minutes = minutesElapsed % 60;
   return `${hours}u ${minutes.toString().padStart(2, '0')}m`;
+}
+
+function formatTime(time: string | undefined): string {
+  if (!time) {
+    return '--:--';
+  }
+  return time.slice(0, 5);
 }
 
 // Dotted / dashed rules are the muted body-text color at ~40% opacity.
@@ -263,10 +256,12 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
   if (legs.length === 0) {
     return null;
   }
-  const first = legs[0];
-  const last = legs[legs.length - 1];
+  // A segment without its own date departs on the date of the card.
+  const datedLegs = legs.map((leg) => ({ ...leg, departure_date: leg.departure_date || legDate }));
+  const first = datedLegs[0];
+  const last = datedLegs[datedLegs.length - 1];
   const viaLabel = stopoverLabel(legs);
-  const durationLabel = computeDurationLabel(first.departure_time, last.arrival_time);
+  const durationLabel = computeDurationLabel(datedLegs);
   const durationText = durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel;
 
   // The airport columns (1 & 3) get 2x the middle column's share so a name
