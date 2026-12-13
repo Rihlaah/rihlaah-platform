@@ -40,6 +40,13 @@ const sentryConnectHosts = process.env.NEXT_PUBLIC_SENTRY_DSN
   ? ' https://*.sentry.io https://*.ingest.sentry.io'
   : '';
 
+// Card #690: Cloudflare Turnstile loads api.js and renders in an iframe from
+// this host. Allowed only when a site key is configured for this build, so
+// environments without the captcha keep the tighter policy unchanged.
+const turnstileHost = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  ? ' https://challenges.cloudflare.com'
+  : '';
+
 /**
  * The Supabase origin this build actually talks to, derived from the same env
  * var the clients use rather than hardcoded.
@@ -108,7 +115,7 @@ function scriptSources(nonce: string): string {
   // is allow-listed explicitly below; other vendors' hosts would still need a
   // deliberate, separate decision.
   const devEval = isDev ? " 'unsafe-eval'" : '';
-  return `script-src 'self' 'nonce-${nonce}'${devEval}${vercelToolbarHost} https://www.googletagmanager.com https://connect.facebook.net`;
+  return `script-src 'self' 'nonce-${nonce}'${devEval}${vercelToolbarHost}${turnstileHost} https://www.googletagmanager.com https://connect.facebook.net`;
 }
 
 /**
@@ -158,7 +165,7 @@ export function buildContentSecurityPolicy(nonce: string): string {
     `font-src 'self' data:${vercelToolbarFontHosts}`,
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts}${GA4_BEACON_HOSTS} https://www.googletagmanager.com ${META_PIXEL_HOSTS}`,
     // GTM's Preview / Tag Assistant debug badge is an iframe from this host.
-    `frame-src 'self'${vercelToolbarHost} https://www.googletagmanager.com`,
+    `frame-src 'self'${vercelToolbarHost}${turnstileHost} https://www.googletagmanager.com`,
     // The HEIC-to-JPEG converter (heic2any) runs in a blob: Web Worker.
     // Without this, worker-src falls back to script-src, which has no blob:.
     "worker-src 'self' blob:",
