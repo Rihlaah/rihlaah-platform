@@ -13,7 +13,8 @@ import CelebrityHolidaysHadjSummary, {
 // calendar day in every zone.
 
 const ORIGINAL_TZ = process.env.TZ;
-const ISO_DATE = /\d{4}-\d{2}-\d{2}/;
+// The lookarounds keep two Dutch dates written next to each other from matching.
+const ISO_DATE = /(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)/;
 const VISITOR_ZONES = ['Europe/Amsterdam', 'America/Los_Angeles', 'Asia/Jakarta'];
 
 afterEach(() => {
