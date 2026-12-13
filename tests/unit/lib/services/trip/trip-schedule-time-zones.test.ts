@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // and Saudi wall times with nothing recording which.
 
 interface FakeState {
-  trip: Record<string, unknown>;
+  trip: object;
   existing: Record<string, unknown>[];
   updates: { id: string; payload: Record<string, unknown> }[];
   inserts: Record<string, unknown>[];
@@ -65,6 +65,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 const { generateActivitiesFromTripData, generateBulkActivities } =
   await import('@/lib/services/trip/trip-schedule-service');
 
+type TripInput = Parameters<typeof generateActivitiesFromTripData>[0];
+
 const AMSTERDAM = 'Europe/Amsterdam';
 const RIYADH = 'Asia/Riyadh';
 
@@ -84,7 +86,7 @@ function flight(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function tripWithAllSources(overrides: Record<string, unknown> = {}) {
+function tripWithAllSources(overrides: Record<string, unknown> = {}): TripInput {
   return {
     id: 'trip-1',
     start_date: '2026-12-05',
@@ -122,7 +124,7 @@ function tripWithAllSources(overrides: Record<string, unknown> = {}) {
       },
     ],
     ...overrides,
-  };
+  } as TripInput;
 }
 
 function zoneByName(activities: ReturnType<typeof generateActivitiesFromTripData>) {
