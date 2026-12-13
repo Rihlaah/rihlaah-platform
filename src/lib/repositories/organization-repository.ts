@@ -1,3 +1,4 @@
+import { isEnabledLocale } from '@/lib/i18n/locale-registry';
 import { supabase } from '@/lib/supabase/client';
 
 import { organizerService } from './organizer-repository';
@@ -154,6 +155,7 @@ function buildOrganizationUpdatePayload(
     billing_email: formData.billingEmail,
     coc_number: formData.cocNumber,
     subscription_plan: formData.subscription_plan,
+    default_locale: formData.defaultLocale,
     updated_at: new Date().toISOString(),
   };
 }
@@ -170,6 +172,10 @@ export const organizationService = {
   },
 
   async update(id: string, formData: Partial<OrganizationFormData>): Promise<Organization> {
+    // Card #703: only an enabled language can be an organisation's default.
+    if (formData.defaultLocale !== undefined && !isEnabledLocale(formData.defaultLocale)) {
+      throw new Error('INVALID_DEFAULT_LOCALE');
+    }
     const currentStatus = await fetchCurrentOrganizationStatus(id);
     await handleStatusTransition(id, currentStatus, formData.status);
 
