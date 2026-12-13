@@ -1,0 +1,12 @@
+{
+  "defaultLanguage": {
+    "title": "Language",
+    "description": "The language of emails and public pages for people whose language we do not know yet.",
+    "label": "Default language",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Default language saved",
+    "saveFailed": "The default language could not be saved. Please try again."
+  },
+  "detailsSaved": "Organisation details saved"
+}

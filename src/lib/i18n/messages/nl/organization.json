@@ -1,0 +1,12 @@
+{
+  "defaultLanguage": {
+    "title": "Taal",
+    "description": "De taal van e-mails en openbare pagina's voor mensen van wie we de taal nog niet kennen.",
+    "label": "Standaardtaal",
+    "save": "Opslaan",
+    "saving": "Opslaan...",
+    "saved": "Standaardtaal opgeslagen",
+    "saveFailed": "De standaardtaal kon niet worden opgeslagen. Probeer het opnieuw."
+  },
+  "detailsSaved": "Organisatiegegevens opgeslagen"
+}
