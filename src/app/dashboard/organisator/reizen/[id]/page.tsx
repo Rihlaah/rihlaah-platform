@@ -58,6 +58,14 @@ import {
 } from '@/lib/utils/flight-options';
 import { flightZonePayload, zonePatchForAirport } from '@/lib/utils/flight-zones';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { readDeviceTimeZone } from '@/lib/utils/time-zone/device-time-zone';
+import {
+  resolveAccommodationFormZone,
+  resolveTransportFormZone,
+  withStorableZone,
+  zoneFieldPayload,
+} from '@/lib/utils/time-zone/item-zones';
+import { findStayZone } from '@/lib/utils/time-zone/stay-zone';
 import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -96,6 +104,8 @@ import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeRead
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
 import PieChart from '@/components/PieChart';
+import DatedPlaceTime from '@/components/time-zone/DatedPlaceTime';
+import TimeZoneSelect from '@/components/time-zone/TimeZoneSelect';
 import TripSchedule from '@/components/TripSchedule';
 import EditButton from '@/components/ui/EditButton';
 import RichTextEditor from '@/components/ui/RichTextEditor';
@@ -128,6 +138,7 @@ import type {
   Pilgrim,
   RoomAssignment,
   RoomTypeCount,
+  TripAccommodation,
   TripFlight,
   TripWithDetails,
 } from '@/lib/types';
@@ -248,6 +259,8 @@ interface AccommodationDisplay {
   check_out_date?: string;
   check_in_time?: string;
   check_out_time?: string;
+  /** IANA zone of the stay; '' while the form has no zone for it yet. */
+  time_zone?: string | null;
 }
 
 interface AccommodationHotelRowState {
@@ -1890,13 +1903,6 @@ function TripDetailContent() {
     return formatDateNumeric(dateString) || '-';
   };
 
-  const formatTime = (timeString: string | null | undefined) => {
-    if (!timeString) {
-      return '-';
-    }
-    return timeString.substring(0, 5); // Remove seconds if present
-  };
-
   const formatCurrency = (amount: number | null | undefined): string => {
     if (amount === null || amount === undefined) {
       return '€ 0,00';
@@ -1909,6 +1915,23 @@ function TripDetailContent() {
     }).format(amount);
   };
 
+  // The zone shown for a stay: its own, else the one of its city (card #681).
+  const toAccommodationEditRow = (acc: TripAccommodation) => ({
+    id: acc.id,
+    city: acc.city,
+    hotel_name: acc.hotel_name,
+    check_in_date: acc.check_in_date,
+    check_out_date: acc.check_out_date,
+    check_in_time: acc.check_in_time || '',
+    check_out_time: acc.check_out_time || '',
+    time_zone: resolveAccommodationFormZone({
+      storedZone: acc.time_zone,
+      city: acc.city,
+      cities,
+      deviceZone: readDeviceTimeZone(),
+    }),
+  });
+
   const initTripBasicEditData = () => {
     if (!trip) {
       return;
@@ -1919,15 +1942,7 @@ function TripDetailContent() {
       end_date: trip.end_date,
       city_count: trip.city_count,
       lead_guide_id: trip.lead_guide_id ?? null,
-      accommodations: trip.accommodations.map((acc) => ({
-        id: acc.id,
-        city: acc.city,
-        hotel_name: acc.hotel_name,
-        check_in_date: acc.check_in_date,
-        check_out_date: acc.check_out_date,
-        check_in_time: acc.check_in_time || '',
-        check_out_time: acc.check_out_time || '',
-      })),
+      accommodations: trip.accommodations.map(toAccommodationEditRow),
     });
     setDeletedAccommodationIds([]);
   };
@@ -1960,15 +1975,7 @@ function TripDetailContent() {
       return;
     }
     setEditData({
-      accommodations: trip.accommodations.map((acc) => ({
-        id: acc.id,
-        city: acc.city,
-        hotel_name: acc.hotel_name,
-        check_in_date: acc.check_in_date,
-        check_out_date: acc.check_out_date,
-        check_in_time: acc.check_in_time || '',
-        check_out_time: acc.check_out_time || '',
-      })),
+      accommodations: trip.accommodations.map(toAccommodationEditRow),
     });
   };
 
@@ -1983,6 +1990,12 @@ function TripDetailContent() {
         transport_type: trans.transport_type,
         transport_date: trans.transport_date,
         transport_time: trans.transport_time,
+        time_zone: resolveTransportFormZone({
+          storedZone: trans.time_zone,
+          date: trans.transport_date,
+          stays: trip.accommodations,
+          deviceZone: readDeviceTimeZone(),
+        }),
       })),
     });
   };
@@ -2027,7 +2040,7 @@ function TripDetailContent() {
       payload.check_out_time = accommodation.check_out_time;
     }
 
-    return payload;
+    return { ...payload, ...zoneFieldPayload(accommodation.time_zone) };
   };
 
   const buildAccommodationUpdatePayload = (
@@ -2052,7 +2065,7 @@ function TripDetailContent() {
     if (accommodation.check_out_time !== undefined) {
       updatePayload.check_out_time = accommodation.check_out_time || null;
     }
-    return updatePayload;
+    return { ...updatePayload, ...zoneFieldPayload(accommodation.time_zone) };
   };
 
   const saveAccommodationChanges = async (options: {
@@ -2157,9 +2170,10 @@ function TripDetailContent() {
           check_out_date: accommodation.check_out_date,
           check_in_time: accommodation.check_in_time || null,
           check_out_time: accommodation.check_out_time || null,
+          ...zoneFieldPayload(accommodation.time_zone),
         });
       } else {
-        await tripService.updateAccommodation(accommodation.id, accommodation);
+        await tripService.updateAccommodation(accommodation.id, withStorableZone(accommodation));
       }
     }
 
@@ -2170,7 +2184,7 @@ function TripDetailContent() {
 
   const saveTransportSection = async () => {
     for (const transport of editData.transport) {
-      await tripService.updateTransport(transport.id, transport);
+      await tripService.updateTransport(transport.id, withStorableZone(transport));
     }
   };
 
@@ -2716,7 +2730,14 @@ function TripDetailContent() {
   const updateAccommodationCity = (index: number, cityName: string) => {
     const updated = [...editData.accommodations];
     // Changing the city invalidates the previously selected hotel.
-    updated[index] = { ...updated[index], city: cityName, hotel_name: '' };
+    // The zone follows the new city (the server derives it the same way).
+    const time_zone = resolveAccommodationFormZone({
+      storedZone: null,
+      city: cityName,
+      cities,
+      deviceZone: readDeviceTimeZone(),
+    });
+    updated[index] = { ...updated[index], city: cityName, hotel_name: '', time_zone };
     setEditData({ ...editData, accommodations: updated });
   };
 
@@ -2766,8 +2787,12 @@ function TripDetailContent() {
     }
     return (
       <p className="text-lg text-gray-900">
-        {formatDate(accommodation.check_in_date)}
-        {accommodation.check_in_time && ` ${accommodation.check_in_time.substring(0, 5)}`}
+        <DatedPlaceTime
+          date={accommodation.check_in_date ?? ''}
+          dateLabel={formatDate(accommodation.check_in_date)}
+          time={accommodation.check_in_time}
+          zone={accommodation.time_zone}
+        />
       </p>
     );
   };
@@ -2794,6 +2819,17 @@ function TripDetailContent() {
 
     return { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage };
   };
+
+  // Zone of the stay, derived from its city; the organiser may change it (card #681).
+  const renderAccommodationZoneField = (accommodation: AccommodationDisplay, index: number) => (
+    <TimeZoneSelect
+      id={`accommodation-time-zone-${index}`}
+      placeholder="Kies tijdzone"
+      value={editData.accommodations?.[index]?.time_zone ?? ''}
+      date={editData.accommodations?.[index]?.check_in_date || accommodation.check_in_date}
+      onChange={(zone) => updateAccommodationField(index, 'time_zone', zone)}
+    />
+  );
 
   const renderAccommodationHotelField = (accommodation: AccommodationDisplay, index: number) => {
     if (!isAccommodationEditMode) {
@@ -2851,8 +2887,12 @@ function TripDetailContent() {
     }
     return (
       <p className="text-lg text-gray-900">
-        {formatDate(accommodation.check_out_date)}
-        {accommodation.check_out_time && ` ${accommodation.check_out_time.substring(0, 5)}`}
+        <DatedPlaceTime
+          date={accommodation.check_out_date ?? ''}
+          dateLabel={formatDate(accommodation.check_out_date)}
+          time={accommodation.check_out_time}
+          zone={accommodation.time_zone}
+        />
       </p>
     );
   };
@@ -2870,6 +2910,7 @@ function TripDetailContent() {
             <p className="text-lg font-bold text-gray-900">Check-in</p>
             {renderAccommodationCheckinField(accommodation, index)}
           </div>
+          {isAccommodationEditMode && renderAccommodationZoneField(accommodation, index)}
         </div>
         <div className="w-27"></div>
         <div className="space-y-6">
@@ -2939,16 +2980,29 @@ function TripDetailContent() {
     return <p className="text-lg text-gray-900">{transport.transport_type}</p>;
   };
 
-  const renderTransportDateTimeField = (
+  // Zone of the transfer, with a hint when the group stays in another zone that day.
+  const renderTransportZoneField = (index: number, date: string) => (
+    <TimeZoneSelect
+      id={`transport-time-zone-${index}`}
+      placeholder="Kies tijdzone"
+      value={editData.transport?.[index]?.time_zone ?? ''}
+      date={date}
+      stay={findStayZone(trip?.accommodations ?? [], date)}
+      onChange={(zone) => updateTransportField(index, 'time_zone', zone)}
+    />
+  );
+
+  const renderTransportDateTimeInputs = (
     transport: { transport_date: string; transport_time: string },
     index: number,
   ) => {
-    if (editingSection === 'transport') {
-      return (
+    const date = editData.transport?.[index]?.transport_date || transport.transport_date;
+    return (
+      <div className="space-y-3">
         <div className="flex space-x-2">
           <input
             type="date"
-            value={editData.transport?.[index]?.transport_date || transport.transport_date}
+            value={date}
             onChange={(e) => updateTransportField(index, 'transport_date', e.target.value)}
             className="h-9 flex-1 rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
           />
@@ -2959,11 +3013,27 @@ function TripDetailContent() {
             className="h-9 flex-1 rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
           />
         </div>
-      );
+        {renderTransportZoneField(index, date)}
+      </div>
+    );
+  };
+
+  const renderTransportDateTimeField = (
+    transport: { transport_date: string; transport_time: string; time_zone?: string | null },
+    index: number,
+  ) => {
+    if (editingSection === 'transport') {
+      return renderTransportDateTimeInputs(transport, index);
     }
     return (
       <p className="text-lg text-gray-900">
-        {formatDate(transport.transport_date)} - {formatTime(transport.transport_time)}
+        <DatedPlaceTime
+          date={transport.transport_date}
+          dateLabel={formatDate(transport.transport_date)}
+          time={transport.transport_time}
+          zone={transport.time_zone}
+          separator=" - "
+        />
       </p>
     );
   };
@@ -2975,6 +3045,7 @@ function TripDetailContent() {
       transport_type: string;
       transport_date: string;
       transport_time: string;
+      time_zone?: string | null;
     },
     index: number,
   ) => (
@@ -3752,6 +3823,7 @@ function TripDetailContent() {
                                 check_out_date: '',
                                 check_in_time: '',
                                 check_out_time: '',
+                                time_zone: '',
                               });
                             }
 
