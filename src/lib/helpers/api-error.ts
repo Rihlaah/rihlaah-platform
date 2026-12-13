@@ -106,6 +106,10 @@ export const API_ERROR_CODES = {
     message:
       'Boeking niet gevonden. Probeer het opnieuw of neem contact op met de reisorganisatie.',
   },
+  BOOKING_VERSION_CONFLICT: {
+    status: HTTP_CONFLICT,
+    message: 'De boeking is gewijzigd. Laad de pagina opnieuw om verder te gaan.',
+  },
   BOOKING_NOT_PENDING: {
     status: HTTP_CONFLICT,
     message: 'Deze boeking kan niet meer betaald worden.',

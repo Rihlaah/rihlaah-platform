@@ -79,7 +79,6 @@ describe('organizer routes never leak OrganizerDatabaseError.message to the clie
       getInvoiceData: vi
         .fn()
         .mockRejectedValue(new OrganizerDatabaseError(`Invoice query failed: ${RAW_DB_DETAIL}`)),
-      updateInvoiceNumber: vi.fn(),
     }));
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 

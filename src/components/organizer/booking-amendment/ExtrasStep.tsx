@@ -1,0 +1,197 @@
+'use client';
+
+import { formatEuro } from '@/lib/booking-amendment/amendment-money-input';
+import {
+  activeOffer,
+  baselineExtraQuantity,
+  effectiveExtraQuantity,
+  fullName,
+  remainingPersons,
+  type WizardContext,
+} from '@/lib/booking-amendment/amendment-wizard-persons';
+
+import { FieldLabel, TextInput } from './WizardControls';
+
+import type { WizardAction, WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
+import type { AmendmentOptionPerson } from '@/lib/services/booking/amendment/amendment-options';
+import type { ExtraOffer } from '@/lib/services/booking/amendment/amendment-types';
+import type { Dispatch } from 'react';
+
+interface StepProps {
+  state: WizardState;
+  context: WizardContext;
+  dispatch: Dispatch<WizardAction>;
+}
+
+const MAX_QUANTITY = 50;
+
+function QuantityField(
+  props: StepProps & { ownerKey: string | null; extra: ExtraOffer; label: string },
+) {
+  const { state, context, dispatch, ownerKey, extra } = props;
+  const id = `amendment-extra-${ownerKey ?? 'booking'}-${extra.code}`;
+  const value = effectiveExtraQuantity(state, context.base, { ownerKey, code: extra.code });
+  const change = (text: string) => {
+    const quantity = Math.min(Math.max(Math.trunc(Number(text) || 0), 0), MAX_QUANTITY);
+    dispatch({ type: 'setExtra', ownerKey, code: extra.code, quantity });
+  };
+  return (
+    <div>
+      <FieldLabel htmlFor={id}>{props.label}</FieldLabel>
+      <TextInput
+        id={id}
+        type="number"
+        min={0}
+        max={MAX_QUANTITY}
+        value={value}
+        onChange={(event) => change(event.target.value)}
+      />
+    </div>
+  );
+}
+
+function BookingExtraCheckbox({
+  state,
+  context,
+  dispatch,
+  extra,
+}: StepProps & { extra: ExtraOffer }) {
+  const owner = { ownerKey: null, code: extra.code };
+  const checked = effectiveExtraQuantity(state, context.base, owner) > 0;
+  return (
+    <label className="flex items-center gap-2">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) =>
+          dispatch({
+            type: 'setExtra',
+            ownerKey: null,
+            code: extra.code,
+            quantity: event.target.checked ? 1 : 0,
+          })
+        }
+      />
+      {extra.name} ({formatEuro(extra.unit_price)} per boeking)
+    </label>
+  );
+}
+
+function heldSummary(context: WizardContext, id: string): string {
+  return context.base.extras_held
+    .filter((item) => item.booking_pilgrim_id === id && item.quantity > 0)
+    .map((item) => `${item.quantity}× ${item.name}`)
+    .join(', ');
+}
+
+function RemovedExtrasChoice(props: StepProps & { person: AmendmentOptionPerson }) {
+  const { state, context, dispatch, person } = props;
+  const id = person.booking_pilgrim_id;
+  const choice = state.removed[id];
+  const selected = choice?.extras === 'reassign' ? choice.reassign_to : 'drop';
+  const set = (value: string) =>
+    dispatch({
+      type: 'setRemovedExtras',
+      bookingPilgrimId: id,
+      choice:
+        value === 'drop'
+          ? { extras: 'drop', reassign_to: null }
+          : { extras: 'reassign', reassign_to: value },
+    });
+  const name = fullName(person.first_name, person.last_name);
+  return (
+    <fieldset
+      className="rounded-lg border border-yellow-300 bg-yellow-50 p-4"
+      data-testid={`amendment-removed-extras-${id}`}
+    >
+      <legend className="px-1 font-medium text-gray-900">
+        Extra&apos;s van {name} (verwijderd): {heldSummary(context, id)}
+      </legend>
+      {[
+        { key: 'drop', label: 'Vervallen' },
+        ...remainingPersons(state, context).map((other) => ({
+          key: other.key,
+          label: `Koppelen aan ${other.name}`,
+        })),
+      ].map((option) => (
+        <label key={option.key} className="flex items-center gap-2 py-1">
+          <input
+            type="radio"
+            name={`amendment-removed-extras-${id}`}
+            checked={selected === option.key}
+            onChange={() => set(option.key)}
+          />
+          {option.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function PersonExtras(props: StepProps & { extras: ExtraOffer[] }) {
+  return remainingPersons(props.state, props.context).map((person) => (
+    <div key={person.key} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {props.extras.map((extra) => (
+        <QuantityField
+          key={extra.code}
+          {...props}
+          ownerKey={person.key}
+          extra={extra}
+          label={`${extra.name} — ${person.name}`}
+        />
+      ))}
+    </div>
+  ));
+}
+
+function BookingExtras(props: StepProps & { perPerson: ExtraOffer[]; perBooking: ExtraOffer[] }) {
+  const pool = props.perPerson.filter(
+    (extra) =>
+      baselineExtraQuantity(props.state, props.context.base, { ownerKey: null, code: extra.code }) >
+      0,
+  );
+  if (props.perBooking.length === 0 && pool.length === 0) {
+    return null;
+  }
+  return (
+    <div className="space-y-2 border-t border-gray-100 pt-4">
+      <h4 className="font-medium text-gray-900">Per boeking</h4>
+      {props.perBooking.map((extra) => (
+        <BookingExtraCheckbox key={extra.code} {...props} extra={extra} />
+      ))}
+      {pool.map((extra) => (
+        <QuantityField
+          key={extra.code}
+          {...props}
+          ownerKey={null}
+          extra={extra}
+          label={`${extra.name} — nog niet toegewezen`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Card #646 step 3 — Extra's: per-person quantities, booking-level extras, extras of removed persons. */
+export default function ExtrasStep(props: StepProps) {
+  const extras = activeOffer(props.state, props.context).extras;
+  const perBooking = extras.filter((extra) => extra.price_type === 'per_booking');
+  const perPerson = extras.filter((extra) => extra.price_type !== 'per_booking');
+  const removedWithExtras = props.context.base.persons.filter(
+    (person) =>
+      props.state.removed[person.booking_pilgrim_id] &&
+      heldSummary(props.context, person.booking_pilgrim_id),
+  );
+  return (
+    <div className="space-y-4" data-testid="amendment-step-extras">
+      {removedWithExtras.map((person) => (
+        <RemovedExtrasChoice key={person.booking_pilgrim_id} {...props} person={person} />
+      ))}
+      <PersonExtras {...props} extras={perPerson} />
+      <BookingExtras {...props} perPerson={perPerson} perBooking={perBooking} />
+      {extras.length === 0 && (
+        <p className="text-sm text-gray-600">Deze reis heeft geen extra&apos;s.</p>
+      )}
+    </div>
+  );
+}

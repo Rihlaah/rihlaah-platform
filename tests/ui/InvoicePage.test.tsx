@@ -175,3 +175,30 @@ describe('Card #240 P3: invoice page renders fixed lines from person_types', () 
     expect(screen.getByText('Kinderen zonder bed')).toBeInTheDocument();
   });
 });
+
+// Card #634: an invoice with a frozen snapshot renders the lines the server
+// built from it (rooms, extras with different prices, the amendment fee).
+describe('Card #634: invoice page renders snapshot lines', () => {
+  it('shows the snapshot lines instead of deriving them from the live booking', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ...invoiceApiPayload,
+        amounts: { total: 3240 },
+        lines: [
+          { description: 'Volwassene - Standaard', quantity: 2, unitPrice: 1925, total: 3850 },
+          { description: 'Rolstoel', quantity: 1, unitPrice: 100, total: 100 },
+          { description: 'Rolstoel', quantity: 1, unitPrice: 120, total: 120 },
+          { description: 'Wijzigingskosten', quantity: 1, unitPrice: 90, total: 90 },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    render(<InvoicePage />);
+
+    expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
+    expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
+    expect(screen.getAllByText('Rolstoel')).toHaveLength(2);
+    expect(screen.getByText('Wijzigingskosten')).toBeInTheDocument();
+  });
+});

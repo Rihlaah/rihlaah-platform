@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import {
-  getInvoiceData,
-  updateInvoiceNumber,
-} from '@/lib/services/organizer/organizer-invoice-service';
+import { getInvoiceData } from '@/lib/services/organizer/organizer-invoice-service';
 import {
   OrganizerAuthError,
   OrganizerDatabaseError,
@@ -54,26 +51,5 @@ export async function GET(
     return NextResponse.json(result);
   } catch (error: unknown) {
     return mapServiceError(error, 'organizer-invoice-get');
-  }
-}
-
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ bookingId: string }> },
-) {
-  try {
-    const { bookingId } = await params;
-    const body = await req.json();
-
-    const invoice = await updateInvoiceNumber({
-      bookingId,
-      authHeader: req.headers.get('authorization'),
-      organizationId: req.headers.get('x-organization-id'),
-      invoiceNumber: body.invoice_number,
-    });
-
-    return NextResponse.json({ invoice });
-  } catch (error: unknown) {
-    return mapServiceError(error, 'organizer-invoice-patch');
   }
 }

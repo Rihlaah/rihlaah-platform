@@ -49,4 +49,10 @@ export interface PilgrimForRoomAssignment extends Pilgrim {
 
 export interface PilgrimWithGroup extends Pilgrim {
   group_name?: string | null;
+  /** Card #636: trip_pilgrims.booking_pilgrim_id; null/absent = on the trip without a booking. */
+  booking_pilgrim_id?: string | null;
+  /** Card #636: number of the booking the pilgrim is on the trip through. */
+  booking_number?: string | null;
+  /** Card #636: id of that booking, for the link to its detail page. */
+  booking_id?: string | null;
 }

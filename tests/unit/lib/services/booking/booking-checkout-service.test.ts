@@ -329,6 +329,7 @@ describe('processCheckout conflict guard (TC-PAY-02)', () => {
   it.each([
     ['paid', 'PAYMENT_ALREADY_COMPLETED'],
     ['deposit_paid', 'PAYMENT_ALREADY_COMPLETED'],
+    ['overpaid', 'PAYMENT_ALREADY_COMPLETED'],
     ['partially_paid', 'BOOKING_NOT_PENDING'],
   ])('refuses a booking whose payment_status is %s with %s', async (paymentStatus, code) => {
     booking = defaultBooking({ payment_status: paymentStatus });

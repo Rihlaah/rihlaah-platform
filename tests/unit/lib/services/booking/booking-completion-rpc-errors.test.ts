@@ -54,7 +54,11 @@ vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
 }));
 
 async function answerFor(error: { message: string; code?: string }) {
-  rpc.mockResolvedValue({ data: null, error });
+  rpc.mockImplementation(async (name: string) =>
+    name === 'rpc_booking_completion_view'
+      ? { data: { is_partial: false, booking_pilgrim_ids: [] }, error: null }
+      : { data: null, error },
+  );
   const { processCompletion } = await import('@/lib/services/booking/booking-completion-service');
   const { mapBookingErrorToResponse } = await import('@/lib/services/booking/booking-error-mapper');
   const failure = await processCompletion({
@@ -85,8 +89,14 @@ describe('known completion RPC errors', () => {
     [
       'Version mismatch: expected 1, got 2',
       HTTP_CONFLICT,
-      'CONFLICT',
-      'Uw boeking is intussen gewijzigd. Ververs de pagina en probeer het opnieuw.',
+      'BOOKING_VERSION_CONFLICT',
+      'De boeking is gewijzigd. Laad de pagina opnieuw om verder te gaan.',
+    ],
+    [
+      'BOOKING_VERSION_CONFLICT: Version mismatch',
+      HTTP_CONFLICT,
+      'BOOKING_VERSION_CONFLICT',
+      'De boeking is gewijzigd. Laad de pagina opnieuw om verder te gaan.',
     ],
     ['BOOKING_PILGRIM_COUNT_MISMATCH', HTTP_BAD_REQUEST, 'VALIDATION_FAILED', COUNT_SENTENCE],
     [

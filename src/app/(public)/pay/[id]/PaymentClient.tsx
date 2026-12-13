@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { paymentCheckoutErrorText } from '@/lib/services/payment/payment-checkout-error';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 interface PaymentClientProps {
@@ -25,8 +26,8 @@ async function initiateCheckout(paymentId: string): Promise<string> {
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: { message: 'Unknown error' } }));
-    throw new Error(errorData.error?.message || 'Fout bij het aanmaken van betaalsessie');
+    const errorData: unknown = await response.json().catch(() => null);
+    throw new Error(paymentCheckoutErrorText(errorData));
   }
 
   const { url } = await response.json();

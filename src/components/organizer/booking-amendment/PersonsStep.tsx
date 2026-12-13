@@ -1,0 +1,190 @@
+'use client';
+
+import { type Dispatch, useState } from 'react';
+
+import {
+  activeOffer,
+  fullName,
+  mainBookerMustChange,
+  remainingPersons,
+  type WizardContext,
+} from '@/lib/booking-amendment/amendment-wizard-persons';
+
+import AmendmentPersonForm, { type PersonFormValues } from './AmendmentPersonForm';
+import { WizardButton } from './WizardControls';
+
+import type { WizardAction, WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
+import type { AmendmentOptionPerson } from '@/lib/services/booking/amendment/amendment-options';
+
+interface StepProps {
+  state: WizardState;
+  context: WizardContext;
+  dispatch: Dispatch<WizardAction>;
+}
+
+type OpenForm = { kind: 'add' } | { kind: 'replace'; id: string } | null;
+
+function personStatus(state: WizardState, person: AmendmentOptionPerson): string | null {
+  const replacement = state.replaced[person.booking_pilgrim_id];
+  if (state.removed[person.booking_pilgrim_id]) {
+    return 'Wordt verwijderd';
+  }
+  return replacement
+    ? `Wordt vervangen door ${fullName(replacement.first_name, replacement.last_name)}`
+    : null;
+}
+
+function PersonRow(props: StepProps & { person: AmendmentOptionPerson; onReplace: () => void }) {
+  const { state, person, dispatch } = props;
+  const id = person.booking_pilgrim_id;
+  const name = fullName(person.first_name, person.last_name);
+  const status = personStatus(state, person);
+  const undo = () =>
+    dispatch(
+      state.removed[id]
+        ? { type: 'undoRemove', bookingPilgrimId: id }
+        : { type: 'undoReplace', bookingPilgrimId: id },
+    );
+  return (
+    <li
+      className="flex flex-wrap items-center justify-between gap-2 py-2"
+      data-testid={`amendment-person-${id}`}
+    >
+      <div>
+        <span className="font-medium text-gray-900">{name}</span>
+        {person.type === 'main' && (
+          <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs">Hoofdboeker</span>
+        )}
+        {status && <p className="text-sm text-gray-600">{status}</p>}
+      </div>
+      <div className="flex gap-3">
+        {status ? (
+          <WizardButton variant="link" onClick={undo} aria-label={`Ongedaan maken ${name}`}>
+            Ongedaan maken
+          </WizardButton>
+        ) : (
+          <>
+            <WizardButton variant="link" onClick={props.onReplace} aria-label={`Vervangen ${name}`}>
+              Vervangen
+            </WizardButton>
+            <WizardButton
+              variant="danger"
+              onClick={() => dispatch({ type: 'removePerson', bookingPilgrimId: id })}
+              aria-label={`Verwijderen ${name}`}
+            >
+              Verwijderen
+            </WizardButton>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function AddedRows({ state, dispatch }: Pick<StepProps, 'state' | 'dispatch'>) {
+  return state.added.map((person) => {
+    const name = fullName(person.first_name, person.last_name);
+    return (
+      <li key={person.client_ref} className="flex items-center justify-between py-2">
+        <div>
+          <span className="font-medium text-gray-900">{name}</span>
+          <p className="text-sm text-gray-600">Wordt toegevoegd</p>
+        </div>
+        <WizardButton
+          variant="danger"
+          onClick={() => dispatch({ type: 'removeAdded', clientRef: person.client_ref })}
+          aria-label={`Verwijderen ${name}`}
+        >
+          Verwijderen
+        </WizardButton>
+      </li>
+    );
+  });
+}
+
+function MainBookerChoice({ state, context, dispatch }: StepProps) {
+  if (!mainBookerMustChange(state, context.base)) {
+    return null;
+  }
+  return (
+    <fieldset
+      className="rounded-lg border border-yellow-300 bg-yellow-50 p-4"
+      data-testid="amendment-main-booker"
+    >
+      <legend className="px-1 font-medium text-gray-900">Nieuwe hoofdboeker</legend>
+      <p className="mb-2 text-sm text-gray-700">De hoofdboeker heeft een e-mailadres nodig.</p>
+      {remainingPersons(state, context).map((person) => (
+        <label key={person.key} className="flex items-center gap-2 py-1">
+          <input
+            type="radio"
+            name="amendment-main-booker"
+            value={person.key}
+            checked={state.mainBooker === person.key}
+            onChange={() => dispatch({ type: 'setMainBooker', key: person.key })}
+          />
+          {person.name}
+          {!person.email && <span className="text-sm text-gray-500">(geen e-mailadres)</span>}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function PersonFormFor(props: StepProps & { open: OpenForm; close: () => void }) {
+  const { open, dispatch, close } = props;
+  if (!open) {
+    return null;
+  }
+  if (open.kind === 'add') {
+    const save = (person: PersonFormValues) => {
+      dispatch({ type: 'addPerson', person });
+      close();
+    };
+    const types = activeOffer(props.state, props.context).person_types;
+    return (
+      <AmendmentPersonForm
+        title="Persoon toevoegen"
+        personTypes={types}
+        onSave={save}
+        onCancel={close}
+      />
+    );
+  }
+  const save = ({ person_type_label: _type, ...person }: PersonFormValues) => {
+    dispatch({ type: 'replacePerson', bookingPilgrimId: open.id, person });
+    close();
+  };
+  return (
+    <AmendmentPersonForm
+      title="Persoon vervangen"
+      personTypes={null}
+      onSave={save}
+      onCancel={close}
+    />
+  );
+}
+
+/** Card #646 step 1 — Personen: replace, remove and add persons; a new main booker when needed. */
+export default function PersonsStep(props: StepProps) {
+  const [open, setOpen] = useState<OpenForm>(null);
+  return (
+    <div className="space-y-4" data-testid="amendment-step-persons">
+      <ul className="divide-y divide-gray-100">
+        {props.context.base.persons.map((person) => (
+          <PersonRow
+            key={person.booking_pilgrim_id}
+            {...props}
+            person={person}
+            onReplace={() => setOpen({ kind: 'replace', id: person.booking_pilgrim_id })}
+          />
+        ))}
+        <AddedRows state={props.state} dispatch={props.dispatch} />
+      </ul>
+      <PersonFormFor {...props} open={open} close={() => setOpen(null)} />
+      {!open && (
+        <WizardButton onClick={() => setOpen({ kind: 'add' })}>Persoon toevoegen</WizardButton>
+      )}
+      <MainBookerChoice {...props} />
+    </div>
+  );
+}

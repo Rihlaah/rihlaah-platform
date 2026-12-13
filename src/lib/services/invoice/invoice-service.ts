@@ -6,7 +6,13 @@ import { getOrganizationBranding } from '@/lib/services/branding/branding-servic
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { generateInvoiceLines } from './invoice-line-generator';
+import {
+  buildInvoiceLinesFromSnapshot,
+  describeCreditedInvoice,
+  isInvoiceSnapshot,
+} from './invoice-snapshot-lines';
 
+import type { InvoiceSnapshot } from './invoice-snapshot-lines';
 import type { InvoiceLine } from '@/emails/InvoiceEmail';
 
 export interface EmailInvoiceResult {
@@ -15,16 +21,18 @@ export interface EmailInvoiceResult {
   email?: string;
 }
 
-interface InvoiceData {
+export interface InvoiceData {
   id: string;
   invoice_number: string;
   total_amount: number;
   type: string;
   invoice_date: string | null;
   created_at: string;
+  snapshot: InvoiceSnapshot | null;
+  credits_invoice_id: string | null;
 }
 
-interface BookingData {
+export interface BookingData {
   id: string;
   booking_number: string;
   organization_id: string;
@@ -45,7 +53,9 @@ async function fetchInvoiceData(bookingId: string, invoiceId: string): Promise<I
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('invoices')
-    .select('id, invoice_number, total_amount, type, invoice_date, created_at')
+    .select(
+      'id, invoice_number, total_amount, type, invoice_date, created_at, snapshot, credits_invoice_id',
+    )
     .eq('id', invoiceId)
     .eq('booking_id', bookingId)
     .single();
@@ -87,6 +97,18 @@ async function fetchAllPilgrims(bookingId: string) {
   return data ?? [];
 }
 
+async function fetchCreditedInvoiceNumber(creditsInvoiceId: string | null) {
+  if (!creditsInvoiceId) {
+    return null;
+  }
+  const { data } = await getSupabaseAdmin()
+    .from('invoices')
+    .select('invoice_number')
+    .eq('id', creditsInvoiceId)
+    .maybeSingle();
+  return (data?.invoice_number as string | undefined) ?? null;
+}
+
 async function fetchTripName(bookingId: string): Promise<string> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
@@ -98,18 +120,18 @@ async function fetchTripName(bookingId: string): Promise<string> {
   return trip?.trip_name ?? '';
 }
 
-interface BuildInvoiceLinesInput {
+export interface BuildInvoiceLinesInput {
   invoice: InvoiceData;
   booking: BookingData;
   pilgrims: { person_type_label: string | null; preferred_roomtype: string | null }[];
   tripName: string;
 }
 
-function buildCreditNoteLine(bookingNumber: string, amount: number): InvoiceLine[] {
+function buildCreditNoteLine(description: string, amount: number): InvoiceLine[] {
   const absoluteAmount = Math.abs(amount);
   return [
     {
-      description: `Creditering factuur ${bookingNumber}`,
+      description,
       quantity: 1,
       unitPrice: absoluteAmount,
       total: absoluteAmount,
@@ -140,14 +162,40 @@ async function resolveInvoicePersonTypes(booking: BookingData) {
   );
 }
 
-async function buildInvoiceLines({
+async function buildCreditNoteLines(invoice: InvoiceData, booking: BookingData) {
+  const creditedNumber = await fetchCreditedInvoiceNumber(invoice.credits_invoice_id);
+  const description = describeCreditedInvoice(creditedNumber, booking.booking_number);
+  return buildCreditNoteLine(description, invoice.total_amount || 0);
+}
+
+async function buildSnapshotLines(
+  invoice: InvoiceData,
+  snapshot: InvoiceSnapshot,
+  booking: BookingData,
+): Promise<InvoiceLine[]> {
+  const personTypes = await resolveInvoicePersonTypes({
+    ...booking,
+    person_types_snapshot: snapshot.person_types_snapshot ?? null,
+  });
+  return buildInvoiceLinesFromSnapshot({
+    snapshot,
+    personTypes,
+    invoiceTotal: invoice.total_amount || 0,
+  });
+}
+
+export async function buildInvoiceLines({
   invoice,
   booking,
   pilgrims,
   tripName,
 }: BuildInvoiceLinesInput): Promise<InvoiceLine[]> {
   if (invoice.type === 'credit_note') {
-    return buildCreditNoteLine(booking.booking_number, invoice.total_amount || 0);
+    return buildCreditNoteLines(invoice, booking);
+  }
+
+  if (isInvoiceSnapshot(invoice.snapshot)) {
+    return buildSnapshotLines(invoice, invoice.snapshot, booking);
   }
 
   const personTypes = await resolveInvoicePersonTypes(booking);
@@ -174,8 +222,10 @@ function formatInvoiceDate(invoice: InvoiceData): string {
   return new Date(dateSource).toLocaleDateString('nl-NL');
 }
 
-function formatCustomerName(pilgrim: MainPilgrim): string {
-  return `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.trim() || 'Klant';
+function formatCustomerName(pilgrim: MainPilgrim, snapshot?: InvoiceSnapshot | null): string {
+  const source =
+    isInvoiceSnapshot(snapshot) && snapshot.main_booker ? snapshot.main_booker : pilgrim;
+  return `${source.first_name || ''} ${source.last_name || ''}`.trim() || 'Klant';
 }
 
 interface EmailInvoiceInput {
@@ -237,7 +287,7 @@ export async function emailInvoiceToCustomer({
     const { invoice, booking, mainPilgrim } = result;
 
     const [pilgrims, tripName, { branding }] = await Promise.all([
-      fetchAllPilgrims(bookingId),
+      invoice.snapshot ? Promise.resolve([]) : fetchAllPilgrims(bookingId),
       fetchTripName(bookingId),
       getOrganizationBranding(booking.organization_id),
     ]);
@@ -246,10 +296,10 @@ export async function emailInvoiceToCustomer({
 
     const emailResult = await sendBrandedInvoiceEmail({
       to: mainPilgrim.email,
-      customerName: formatCustomerName(mainPilgrim),
+      customerName: formatCustomerName(mainPilgrim, invoice.snapshot),
       invoiceNumber: invoice.invoice_number,
       invoiceDate: formatInvoiceDate(invoice),
-      bookingNumber: booking.booking_number,
+      bookingNumber: invoice.snapshot?.booking_number ?? booking.booking_number,
       lines: invoiceLines,
       totalAmount: Math.abs(invoice.total_amount || booking.total_amount || 0),
       isCreditNote: invoice.type === 'credit_note',

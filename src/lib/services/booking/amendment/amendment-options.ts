@@ -1,0 +1,193 @@
+import { isTripArchived } from '@/lib/helpers/trip-archive';
+import { hasTripDeparted } from '@/lib/helpers/trip-departure';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import { fetchOrganizationBooking } from './amendment-booking-loader';
+import { AmendmentDataError } from './amendment-errors';
+import { holdingQuantity } from './amendment-extra-holdings';
+import { loadAmendmentInput } from './amendment-input-loader';
+import { priceAmendment } from './amendment-pricer';
+import { amendmentRequestSchema } from './amendment-request.schema';
+import { toTripSummary, type TripRow } from './amendment-trip-loader';
+
+import type {
+  AmendmentBooking,
+  AmendmentPerson,
+  AmendmentPricing,
+  BookingPersonRow,
+  ExtraOffer,
+  RoomTypeOffer,
+  RoomTypeSuggestion,
+  TripOffer,
+  TripSummary,
+} from './amendment-types';
+
+/**
+ * Card #646: what the "Boeking wijzigen" wizard needs to build its steps —
+ * the booking as it is now (persons with their room type, extras per person
+ * and the unassigned pool), the trips it may move to, and the room types,
+ * extras and person types of the current trip or of `tripId`. Read-only; the
+ * same loaders and refusals as the preview.
+ */
+
+export interface AmendmentOptionTrip {
+  id: string;
+  name: string;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+export interface AmendmentOptionPerson {
+  booking_pilgrim_id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  type: string;
+  person_type_label: string;
+  room_places: number;
+  room_type_count_id: string | null;
+  room_type: string | null;
+}
+
+export interface AmendmentOptionExtra {
+  booking_pilgrim_id: string | null;
+  extra_code: string;
+  name: string;
+  price_type: string;
+  quantity: number;
+}
+
+export interface AmendmentOptionPersonType {
+  name: string;
+  label: string;
+  room_places: number;
+}
+
+export interface AmendmentOptions {
+  version: number;
+  current_trip: AmendmentOptionTrip;
+  /** The trip whose room types, extras and person types are listed. */
+  offer_trip: AmendmentOptionTrip;
+  /** Other trips of the organization that have not departed and are not archived. */
+  trips: AmendmentOptionTrip[];
+  room_types: RoomTypeOffer[];
+  extras: ExtraOffer[];
+  person_types: AmendmentOptionPersonType[];
+  persons: AmendmentOptionPerson[];
+  extras_held: AmendmentOptionExtra[];
+  discount_code: string | null;
+  /** On a trip change: the new trip's room type with the same name, per person. */
+  room_type_suggestions: RoomTypeSuggestion[];
+}
+
+export interface AmendmentOptionsTarget {
+  bookingId: string;
+  organizationId: string;
+  tripId: string | null;
+}
+
+const TRIP_COLUMNS = 'id, trip_name, start_date, end_date, status, organization_id';
+
+function optionTrip(trip: TripSummary): AmendmentOptionTrip {
+  return { id: trip.id, name: trip.name, start_date: trip.start_date, end_date: trip.end_date };
+}
+
+function isOpenTrip(row: TripRow): boolean {
+  return !isTripArchived(row) && !hasTripDeparted(row.start_date);
+}
+
+async function fetchOpenTrips(organizationId: string): Promise<AmendmentOptionTrip[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('trips')
+    .select(TRIP_COLUMNS)
+    .eq('organization_id', organizationId)
+    .order('start_date', { ascending: true });
+  if (error) {
+    throw new AmendmentDataError(`trips read failed: ${error.message}`);
+  }
+  return ((data ?? []) as TripRow[])
+    .filter(isOpenTrip)
+    .map((row) => optionTrip(toTripSummary(row)));
+}
+
+function optionPerson(row: BookingPersonRow, person: AmendmentPerson): AmendmentOptionPerson {
+  return {
+    booking_pilgrim_id: row.id,
+    first_name: row.first_name,
+    last_name: row.last_name,
+    email: row.email,
+    type: row.type,
+    person_type_label: person.personTypeName,
+    room_places: person.roomPlaces,
+    room_type_count_id: person.oldRoom?.roomTypeCountId ?? null,
+    room_type: person.oldRoom?.roomTypeLabel ?? null,
+  };
+}
+
+// No change is requested, so every booked person is in `pricing.persons`.
+function optionPersons(booking: AmendmentBooking, pricing: AmendmentPricing) {
+  const byKey = new Map(pricing.persons.map((person) => [person.key, person] as const));
+  return booking.persons
+    .filter((row) => byKey.has(row.id))
+    .map((row) => optionPerson(row, byKey.get(row.id) as AmendmentPerson));
+}
+
+function optionExtras(pricing: AmendmentPricing): AmendmentOptionExtra[] {
+  return pricing.oldExtraHoldings.map((holding) => ({
+    booking_pilgrim_id: holding.ownerKey,
+    extra_code: holding.extraCode,
+    name: holding.name,
+    price_type: holding.priceType,
+    quantity: holdingQuantity(holding),
+  }));
+}
+
+function optionPersonTypes(offer: TripOffer): AmendmentOptionPersonType[] {
+  return offer.personTypes
+    .filter((type) => type.active !== false)
+    .map((type) => ({
+      name: type.name,
+      label: type.label_singular || type.name,
+      room_places: type.room_places,
+    }));
+}
+
+function buildOptions(input: {
+  booking: AmendmentBooking;
+  pricing: AmendmentPricing;
+  offer: TripOffer;
+  trips: AmendmentOptionTrip[];
+}): AmendmentOptions {
+  const { booking, pricing, offer } = input;
+  return {
+    version: booking.version,
+    current_trip: optionTrip(pricing.oldTrip),
+    offer_trip: optionTrip(offer.trip),
+    trips: input.trips.filter((trip) => trip.id !== pricing.oldTrip.id),
+    room_types: offer.roomTypes,
+    extras: offer.extras,
+    person_types: optionPersonTypes(offer),
+    persons: optionPersons(booking, pricing),
+    extras_held: optionExtras(pricing),
+    discount_code: booking.discountCode,
+    room_type_suggestions: pricing.roomTypeSuggestions,
+  };
+}
+
+/** Refuses like the preview: cancelled booking, departed/archived (target) trip, other org. */
+export async function loadAmendmentOptions(
+  target: AmendmentOptionsTarget,
+): Promise<AmendmentOptions> {
+  const row = await fetchOrganizationBooking(target.bookingId, target.organizationId);
+  const request = amendmentRequestSchema.parse({
+    expected_version: Number(row.version) || 0,
+    trip_change: target.tripId ? { to_trip_id: target.tripId } : null,
+  });
+  const [{ booking, changes }, trips] = await Promise.all([
+    loadAmendmentInput({ ...target, request }),
+    fetchOpenTrips(target.organizationId),
+  ]);
+  const pricing = priceAmendment(booking, changes);
+  const offer = changes.targetTrip ?? changes.currentTrip;
+  return buildOptions({ booking, pricing, offer, trips });
+}

@@ -1,0 +1,128 @@
+import { extraKey, type WizardState } from './amendment-wizard-state';
+
+import type {
+  AmendmentOptionPerson,
+  AmendmentOptions,
+} from '@/lib/services/booking/amendment/amendment-options';
+
+/**
+ * Card #646: the persons of the booking as the wizard sees them after its
+ * changes, and what each of them holds (room type, extras quantities).
+ */
+
+export interface WizardContext {
+  version: number;
+  /** Options of the booking's current trip (persons, extras, trips). */
+  base: AmendmentOptions;
+  /** Options of the chosen target trip; null while loading or without trip change. */
+  target: AmendmentOptions | null;
+}
+
+export interface WizardPerson {
+  key: string;
+  bookingPilgrimId: string | null;
+  clientRef: string | null;
+  name: string;
+  email: string | null;
+  roomPlaces: number;
+  isNew: boolean;
+}
+
+const DEFAULT_ROOM_PLACES = 1;
+
+/** The trip offer the steps show: the target trip on a trip change, else the current one. */
+export function activeOffer(state: WizardState, context: WizardContext): AmendmentOptions {
+  return state.tripId && context.target ? context.target : context.base;
+}
+
+export function fullName(first: string | null, last: string | null): string {
+  return [first, last].filter(Boolean).join(' ').trim() || 'Onbekend';
+}
+
+export function mainBookerId(base: AmendmentOptions): string | null {
+  return base.persons.find((person) => person.type === 'main')?.booking_pilgrim_id ?? null;
+}
+
+/** The main booker is removed or replaced: the wizard needs a new main booker. */
+export function mainBookerMustChange(state: WizardState, base: AmendmentOptions): boolean {
+  const id = mainBookerId(base);
+  return Boolean(id && (state.removed[id] || state.replaced[id]));
+}
+
+function existingPerson(state: WizardState, person: AmendmentOptionPerson): WizardPerson {
+  const replacement = state.replaced[person.booking_pilgrim_id];
+  const source = replacement ?? person;
+  return {
+    key: person.booking_pilgrim_id,
+    bookingPilgrimId: person.booking_pilgrim_id,
+    clientRef: null,
+    name: fullName(source.first_name, source.last_name),
+    email: source.email?.trim() || null,
+    roomPlaces: person.room_places,
+    isNew: false,
+  };
+}
+
+function addedRoomPlaces(label: string, offer: AmendmentOptions): number {
+  const type = offer.person_types.find((item) => item.name === label || item.label === label);
+  return type?.room_places ?? DEFAULT_ROOM_PLACES;
+}
+
+/** Persons after the change, in booking order, added persons last. */
+export function remainingPersons(state: WizardState, context: WizardContext): WizardPerson[] {
+  const offer = activeOffer(state, context);
+  const existing = context.base.persons
+    .filter((person) => !state.removed[person.booking_pilgrim_id])
+    .map((person) => existingPerson(state, person));
+  const added = state.added.map((person) => ({
+    key: person.client_ref,
+    bookingPilgrimId: null,
+    clientRef: person.client_ref,
+    name: fullName(person.first_name, person.last_name),
+    email: person.email.trim() || null,
+    roomPlaces: addedRoomPlaces(person.person_type_label, offer),
+    isNew: true,
+  }));
+  return [...existing, ...added];
+}
+
+/** Room type the person holds after the change (null = still to choose). */
+export function effectiveRoom(
+  state: WizardState,
+  context: WizardContext,
+  person: WizardPerson,
+): string | null {
+  const chosen = state.rooms[person.key];
+  if (chosen || person.isNew || state.tripId) {
+    return chosen ?? null;
+  }
+  const booked = context.base.persons.find((item) => item.booking_pilgrim_id === person.key);
+  return booked?.room_type_count_id ?? null;
+}
+
+function heldQuantity(base: AmendmentOptions, ownerKey: string | null, code: string): number {
+  return base.extras_held
+    .filter((item) => item.booking_pilgrim_id === ownerKey && item.extra_code === code)
+    .reduce((total, item) => total + item.quantity, 0);
+}
+
+/** What the owner holds before the organizer edits it: booked + extras moved onto it. */
+export function baselineExtraQuantity(
+  state: WizardState,
+  base: AmendmentOptions,
+  owner: { ownerKey: string | null; code: string },
+): number {
+  const moved = Object.entries(state.removed)
+    .filter(([, choice]) => choice.extras === 'reassign' && choice.reassign_to === owner.ownerKey)
+    .reduce((total, [id]) => total + heldQuantity(base, id, owner.code), 0);
+  return heldQuantity(base, owner.ownerKey, owner.code) + (owner.ownerKey ? moved : 0);
+}
+
+export function effectiveExtraQuantity(
+  state: WizardState,
+  base: AmendmentOptions,
+  owner: { ownerKey: string | null; code: string },
+): number {
+  const chosen = state.extras[extraKey(owner.ownerKey, owner.code)];
+  return chosen ?? baselineExtraQuantity(state, base, owner);
+}

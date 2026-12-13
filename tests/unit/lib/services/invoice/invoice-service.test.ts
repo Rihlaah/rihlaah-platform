@@ -22,6 +22,8 @@ interface InvoiceFixture {
   type: string;
   invoice_date: string | null;
   created_at: string;
+  snapshot?: unknown;
+  credits_invoice_id?: string | null;
 }
 
 interface BookingFixture {
@@ -41,7 +43,12 @@ let allPilgrims: Array<{ person_type_label: string | null; preferred_roomtype: s
 
 const CREDIT_NOTE_AMOUNT = 500;
 
-function resolveSingle(table: string) {
+let creditedInvoice: { invoice_number: string } | null = null;
+
+function resolveSingle(table: string, filters: Record<string, unknown> = {}) {
+  if (table === 'invoices' && filters.id === 'inv-original') {
+    return { data: creditedInvoice, error: null };
+  }
   if (table === 'invoices') {
     return invoice ? { data: invoice, error: null } : { data: null, error: null };
   }
@@ -62,14 +69,18 @@ function resolveAwait(table: string) {
 }
 
 function makeQueryBuilder(table: string) {
+  const filters: Record<string, unknown> = {};
   const builder = {
     select: () => builder,
-    eq: () => builder,
-    single: () => Promise.resolve(resolveSingle(table)),
+    eq: (column: string, value: unknown) => {
+      filters[column] = value;
+      return builder;
+    },
+    single: () => Promise.resolve(resolveSingle(table, filters)),
     // Used by fetchPersonTypesForTrip's organization/trip settings lookups;
     // any table not covered by resolveSingle resolves to { data: null }, so
     // resolveBookingPersonTypes falls back to DEFAULT_PERSON_TYPES.
-    maybeSingle: () => Promise.resolve(resolveSingle(table)),
+    maybeSingle: () => Promise.resolve(resolveSingle(table, filters)),
     then: (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
       Promise.resolve(resolveAwait(table)).then(onFulfilled, onRejected),
   };
@@ -102,6 +113,7 @@ beforeEach(() => {
   };
   mainPilgrim = { first_name: 'Fatima', last_name: 'Al-Zahra', email: 'fatima@example.com' };
   allPilgrims = [];
+  creditedInvoice = null;
   sendBrandedInvoiceEmailMock.mockReset();
   sendBrandedInvoiceEmailMock.mockResolvedValue({ success: true });
   fromMock.mockClear();
@@ -194,5 +206,119 @@ describe('emailInvoiceToCustomer pilgrim-derived lines (card #240 P3)', () => {
       { description: 'Volwassene - Standaard', quantity: 1, unitPrice: 1925, total: 1925 },
       { description: 'Baby (op kamer bij ouders)', quantity: 1, unitPrice: 0, total: 0 },
     ]);
+  });
+});
+
+const SNAPSHOT_ROOM_PRICE = 1925;
+const FEE_AMOUNT = 90;
+const TOTAL_WITH_FEE = 3240;
+
+function buildSnapshot(overrides: Record<string, unknown> = {}) {
+  return {
+    version: 1,
+    booking_number: 'BK-SNAP',
+    trip_name: 'Umrah Reis',
+    main_booker: { first_name: 'Snap', last_name: 'Booker', email: 'snap@example.com' },
+    room_selection: [{ room_type_label: 'Standaard', unit_price_per_person: SNAPSHOT_ROOM_PRICE }],
+    extras_selection: [
+      {
+        name: 'Rolstoel',
+        extra_code: 'wheelchair',
+        quantity: 1,
+        unit_price: 100,
+        total_price: 100,
+      },
+      {
+        name: 'Rolstoel',
+        extra_code: 'wheelchair',
+        quantity: 1,
+        unit_price: 120,
+        total_price: 120,
+      },
+    ],
+    person_types_snapshot: null,
+    pilgrims: [{ person_type_label: 'Volwassenen', preferred_roomtype: 'Standaard' }],
+    discount: null,
+    extra_lines: [{ description: 'Wijzigingskosten', amount: FEE_AMOUNT }],
+    amounts: { total_amount: TOTAL_WITH_FEE },
+    ...overrides,
+  };
+}
+
+async function sendAndGetLines() {
+  const { emailInvoiceToCustomer } = await importService();
+  await emailInvoiceToCustomer({
+    bookingId: 'bk-1',
+    invoiceId: 'inv-1',
+    pdfBase64: Buffer.from('test pdf').toString('base64'),
+  });
+  return sendBrandedInvoiceEmailMock.mock.calls[0][0];
+}
+
+describe('emailInvoiceToCustomer snapshot lines (card #634)', () => {
+  beforeEach(() => {
+    invoice = {
+      ...invoice!,
+      type: 'invoice',
+      total_amount: TOTAL_WITH_FEE,
+      snapshot: buildSnapshot(),
+    };
+  });
+
+  it('builds lines only from the snapshot, with two extras lines of the same code and one fee line', async () => {
+    // The live booking has different data; it must be ignored.
+    booking = {
+      ...booking!,
+      room_selection: [{ room_type_label: 'Standaard', unit_price_per_person: 1 }],
+    };
+    allPilgrims = [{ person_type_label: 'Kinderen', preferred_roomtype: 'Standaard' }];
+
+    const callArgs = await sendAndGetLines();
+
+    expect(callArgs.lines).toEqual([
+      {
+        description: 'Volwassene - Standaard',
+        quantity: 1,
+        unitPrice: SNAPSHOT_ROOM_PRICE,
+        total: SNAPSHOT_ROOM_PRICE,
+      },
+      { description: 'Rolstoel', quantity: 1, unitPrice: 100, total: 100 },
+      { description: 'Rolstoel', quantity: 1, unitPrice: 120, total: 120 },
+      { description: 'Wijzigingskosten', quantity: 1, unitPrice: FEE_AMOUNT, total: FEE_AMOUNT },
+    ]);
+  });
+
+  it('uses the snapshot booking number and main booker name', async () => {
+    const callArgs = await sendAndGetLines();
+
+    expect(callArgs.bookingNumber).toBe('BK-SNAP');
+    expect(callArgs.customerName).toBe('Snap Booker');
+  });
+
+  it('adds a negative discount line from the snapshot', async () => {
+    invoice = { ...invoice!, snapshot: buildSnapshot({ discount: { code: 'ZOMER', amount: 50 } }) };
+
+    const callArgs = await sendAndGetLines();
+
+    expect(callArgs.lines).toContainEqual({
+      description: 'Korting: ZOMER',
+      quantity: 1,
+      unitPrice: -50,
+      total: -50,
+    });
+  });
+
+  it('names the credited invoice number on a credit note via credits_invoice_id', async () => {
+    invoice = {
+      ...invoice!,
+      type: 'credit_note',
+      total_amount: -CREDIT_NOTE_AMOUNT,
+      credits_invoice_id: 'inv-original',
+    };
+    creditedInvoice = { invoice_number: 'INV-ORIG' };
+
+    const callArgs = await sendAndGetLines();
+
+    expect(callArgs.lines[0].description).toBe('Creditering factuur INV-ORIG');
   });
 });

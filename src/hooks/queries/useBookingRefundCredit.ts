@@ -1,0 +1,60 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import {
+  classifyRefundResponse,
+  GENERIC_REFUND_ERROR,
+  type RefundCreditOutcome,
+  type RefundCreditRequest,
+} from '@/lib/booking-refund/refund-credit-response';
+import { withFunctionRegion } from '@/lib/supabase/function-region';
+
+import {
+  authHeaders,
+  BOOKING_WRITE_CASCADE,
+  buildSupabaseBaseUrl,
+  fetchAccessToken,
+  invalidateRoots,
+} from './useBookings';
+
+/**
+ * Card #648: the organizer calls `booking-refund-credit` (ticket 11) straight from the
+ * browser with their session token, like `cancel-booking`.
+ */
+
+async function readBody(response: Response): Promise<Record<string, unknown> | null> {
+  const body = await response.json().catch(() => null);
+  return body && typeof body === 'object' ? (body as Record<string, unknown>) : null;
+}
+
+export async function submitRefundCredit(
+  request: RefundCreditRequest,
+): Promise<RefundCreditOutcome> {
+  try {
+    const accessToken = await fetchAccessToken();
+    const url = withFunctionRegion(`${buildSupabaseBaseUrl()}/functions/v1/booking-refund-credit`);
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: authHeaders(accessToken),
+      body: JSON.stringify(request),
+    });
+    return classifyRefundResponse(response, await readBody(response));
+  } catch {
+    return { kind: 'unreachable' };
+  }
+}
+
+/** Refund a credit; a success or partial failure refetches the booking, invoices and lists. */
+export function useRefundCredit() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: RefundCreditRequest) => submitRefundCredit(request),
+    onSuccess: (outcome) =>
+      outcome.kind === 'success' || outcome.kind === 'partial'
+        ? invalidateRoots(queryClient, BOOKING_WRITE_CASCADE)
+        : undefined,
+  });
+}
+
+export const REFUND_UNREACHABLE_TEXT = `${GENERIC_REFUND_ERROR} Bevestig opnieuw: er wordt niet dubbel terugbetaald.`;
