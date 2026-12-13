@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const authenticateOrganizer = vi.fn();
 const priceAmendmentForBooking = vi.fn();
 const fetchBookingBalance = vi.fn();
-const findOrCreateAuthUser = vi.fn();
-const upsertPublicUser = vi.fn();
+const provisionPilgrimLogin = vi.fn();
+const ensurePublicUser = vi.fn();
 const buildAmendmentPayload = vi.fn();
 const insert = vi.fn();
 const from = vi.fn();
@@ -26,9 +26,9 @@ vi.mock('@/lib/services/booking/amendment/amendment-preview', async (importOrigi
 vi.mock('@/lib/services/booking/amendment/amendment-payload', () => ({
   buildAmendmentPayload: (...args: unknown[]) => buildAmendmentPayload(...args),
 }));
-vi.mock('@/lib/services/pilgrim/pilgrim-creation-service', () => ({
-  findOrCreateAuthUser: (...args: unknown[]) => findOrCreateAuthUser(...args),
-  upsertPublicUser: (...args: unknown[]) => upsertPublicUser(...args),
+vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
+  provisionPilgrimLogin: (...args: unknown[]) => provisionPilgrimLogin(...args),
+  ensurePublicUser: (...args: unknown[]) => ensurePublicUser(...args),
 }));
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ from }) }));
 vi.mock('@/lib/monitoring/alert', () => ({
@@ -106,8 +106,8 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
     vi.stubGlobal('fetch', fetchMock);
     authenticateOrganizer.mockResolvedValue({ organizationId: ORG_ID, userId: USER_ID });
     setPricing(5240, 945);
-    findOrCreateAuthUser.mockImplementation(async (email: string) => `auth-${email}`);
-    upsertPublicUser.mockResolvedValue(undefined);
+    provisionPilgrimLogin.mockImplementation(async (email: string) => `auth-${email}`);
+    ensurePublicUser.mockResolvedValue(undefined);
     buildAmendmentPayload.mockReturnValue(PAYLOAD);
     insert.mockResolvedValue({ error: null });
     from.mockReturnValue({ insert });
@@ -244,8 +244,9 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
         }),
       );
       expect(res.status).toBe(200);
-      expect(findOrCreateAuthUser).toHaveBeenCalledTimes(2);
-      expect(upsertPublicUser).toHaveBeenCalledWith({
+      expect(provisionPilgrimLogin).toHaveBeenCalledTimes(2);
+      expect(provisionPilgrimLogin).toHaveBeenCalledWith('ilyas@example.test', ORG_ID);
+      expect(ensurePublicUser).toHaveBeenCalledWith({
         authUserId: 'auth-ilyas@example.test',
         organizationId: ORG_ID,
         email: 'ilyas@example.test',
@@ -264,8 +265,8 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
     });
 
     it('answers a generic 500 without the email when a login fails', async () => {
-      findOrCreateAuthUser.mockRejectedValue(
-        new Error('Failed to create user account for ilyas@example.test'),
+      provisionPilgrimLogin.mockRejectedValue(
+        new Error('Failed to provision the login for ilyas@example.test'),
       );
       const res = await callRoute(request({ add: [added('ilyas@example.test')] }));
       expect(res.status).toBe(500);
@@ -362,7 +363,7 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
       expect(res.status).toBe(500);
       expect((await res.json()).error).toBe('Server configuration error');
       expect(priceAmendmentForBooking).not.toHaveBeenCalled();
-      expect(findOrCreateAuthUser).not.toHaveBeenCalled();
+      expect(provisionPilgrimLogin).not.toHaveBeenCalled();
       expect(insert).not.toHaveBeenCalled();
       expect(fetchMock).not.toHaveBeenCalled();
     });
