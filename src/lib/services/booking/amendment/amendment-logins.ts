@@ -1,7 +1,7 @@
 import {
-  findOrCreateAuthUser,
-  upsertPublicUser,
-} from '@/lib/services/pilgrim/pilgrim-creation-service';
+  ensurePublicUser,
+  provisionPilgrimLogin,
+} from '@/lib/services/pilgrim/pilgrim-account-service';
 
 import { AmendmentLoginError } from './amendment-apply-errors';
 
@@ -33,8 +33,8 @@ function loginCandidates(request: AmendmentRequest): LoginCandidate[] {
 
 async function createLogin(candidate: LoginCandidate, organizationId: string): Promise<string> {
   const email = candidate.email?.trim() ?? '';
-  const authUserId = await findOrCreateAuthUser(email);
-  await upsertPublicUser({
+  const authUserId = await provisionPilgrimLogin(email, organizationId);
+  await ensurePublicUser({
     authUserId,
     organizationId,
     email,
@@ -45,10 +45,11 @@ async function createLogin(candidate: LoginCandidate, organizationId: string): P
 }
 
 /**
- * Same as the completion flow: find or create the auth user and the public user for every
- * added / replacing person WITH an email. Returns auth_user_id per person key, persons
- * without an email are absent (the payload then carries null). Errors never carry the
- * email (the underlying messages may contain it), only a generic AmendmentLoginError.
+ * Same as the completion flow: provision the login through the backend (card #587) and
+ * ensure the public user for every added / replacing person WITH an email. Returns
+ * auth_user_id per person key, persons without an email are absent (the payload then
+ * carries null). Errors never carry the email (the underlying messages may contain it),
+ * only a generic AmendmentLoginError.
  */
 export async function createAmendmentLogins(
   request: AmendmentRequest,
