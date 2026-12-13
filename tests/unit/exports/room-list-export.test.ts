@@ -67,6 +67,26 @@ describe('checkRoomList', () => {
     expect((await checkRoomList(request)).hotel_format).toBeNull();
   });
 
+  it('passes the guide counts of the check report through', async () => {
+    stubFetch(
+      Response.json({
+        pilgrim_count: 3,
+        guide_count: 2,
+        sections: [{ label: '3PK', places: 3, room_count: 1, pilgrim_count: 3, guide_count: 2 }],
+      }),
+    );
+    const check = await checkRoomList(request);
+
+    expect(check.guide_count).toBe(2);
+    expect(check.pilgrim_count).toBe(3);
+    expect(check.sections[0]?.guide_count).toBe(2);
+  });
+
+  it('counts no guides when an older backend sends no guide_count', async () => {
+    stubFetch(Response.json({ pilgrim_count: 3, sections: [] }));
+    expect((await checkRoomList(request)).guide_count).toBe(0);
+  });
+
   it('maps a 403 to the access error', async () => {
     stubFetch(Response.json({ error: { message: 'Forbidden' } }, { status: 403 }));
     await expect(checkRoomList(request)).rejects.toMatchObject({ kind: 'forbidden' });
