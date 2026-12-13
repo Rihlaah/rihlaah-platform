@@ -1,6 +1,8 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+import createNextIntlPlugin from 'next-intl/plugin';
+
 import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
 import { resolveBuildInfo } from '@/lib/build-info';
 import { posthogProxyRewrites } from '@/lib/observability/posthog/posthog-proxy';
@@ -169,4 +171,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Card #703: translations through next-intl, without locale routing (no
+// /en/... prefixes); the request locale is decided in src/lib/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
+
+export default withNextIntl(nextConfig);
