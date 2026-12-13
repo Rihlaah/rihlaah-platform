@@ -17,9 +17,11 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 function CheckStats({ check }: { check: RoomListCheck }) {
+  const guideCount = check.guide_count ?? 0;
   return (
     <dl className="space-y-1 text-sm text-gray-800">
       <Stat label="Aantal pelgrims" value={check.pilgrim_count} />
+      {guideCount > 0 && <Stat label="Gidsen" value={guideCount} />}
       <Stat label="Met diner" value={check.dinner_count} />
       <Stat label="Zonder bed" value={check.bedless_count} />
     </dl>
