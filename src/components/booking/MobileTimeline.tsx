@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 
+import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { isIntercityTransport, toYMD } from '@/lib/utils/booking-transport-utils';
 
 import type { BookingAccommodation } from '@/components/booking/DesktopBookingView';
@@ -147,17 +148,6 @@ function buildLabelFromRouteName(
   const origin = fromCity || parts[0]?.trim() || '?';
   const destination = toCity || parts[1]?.trim() || '?';
   return `${origin} \u2192 ${destination}`;
-}
-
-function formatDateRange(start_date: string, end_date: string): string {
-  const options: Intl.DateTimeFormatOptions = {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  };
-  const start = new Date(start_date).toLocaleDateString('nl-NL', options);
-  const end = new Date(end_date).toLocaleDateString('nl-NL', options);
-  return `${start} t/m ${end}`;
 }
 
 function isUmrahActivity(activity: Record<string, unknown>): boolean {
@@ -655,7 +645,7 @@ export default function MobileTimeline({
   const itemStyle = { backgroundColor: buttonColor || '#b8860b' };
   const timelineWidth = Math.max(days.length * COLUMN_WIDTH, 350);
   const dateRange =
-    trip.start_date && trip.end_date ? formatDateRange(trip.start_date, trip.end_date) : '';
+    trip.start_date && trip.end_date ? formatBookingDateRange(trip.start_date, trip.end_date) : '';
 
   return (
     <div className="mx-4 mb-8 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
