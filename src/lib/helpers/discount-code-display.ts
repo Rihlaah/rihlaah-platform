@@ -1,3 +1,4 @@
+import { discountCodeDay, dutchToday } from '@/lib/helpers/discount-code-day';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 
 import type { DiscountCodeWithTrips } from '@/lib/types';
@@ -7,29 +8,25 @@ export interface DiscountStatusBadge {
   color: string;
 }
 
-export function normalizeToStartOfDay(date: Date): Date {
-  const normalized = new Date(date);
-  normalized.setHours(0, 0, 0, 0);
-  return normalized;
-}
-
 export function buildDiscountStatusBadge(
   code: DiscountCodeWithTrips,
   now: Date,
 ): DiscountStatusBadge {
-  const startsAt = code.starts_at ? normalizeToStartOfDay(new Date(code.starts_at)) : null;
-  const expiresAt = code.expires_at ? normalizeToStartOfDay(new Date(code.expires_at)) : null;
+  // Whole Dutch days, as fn_apply_discount_code decides (card #681, bug 10).
+  const today = dutchToday(now);
+  const startsOn = discountCodeDay(code.starts_at);
+  const expiresOn = discountCodeDay(code.expires_at);
 
   if (code.is_active === false) {
     return { label: 'Gedeactiveerd', color: 'bg-gray-200 text-gray-700' };
   }
-  if (expiresAt && now > expiresAt) {
+  if (expiresOn && today > expiresOn) {
     return { label: 'Verlopen', color: 'bg-gray-100 text-gray-800' };
   }
   if (code.max_uses !== null && code.used_count >= code.max_uses) {
     return { label: 'Limiet bereikt', color: 'bg-red-100 text-red-800' };
   }
-  if (startsAt && now < startsAt) {
+  if (startsOn && today < startsOn) {
     return { label: 'Ingepland', color: 'bg-blue-100 text-blue-800' };
   }
   return { label: 'Actief', color: 'bg-green-100 text-green-800' };
