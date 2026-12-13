@@ -72,3 +72,11 @@ export function resolveTransportFormZone(input: TransportFormZoneInput): string 
 export function zoneFieldPayload(zone: string | null | undefined): { time_zone?: string } {
   return isStorableTimeZone(zone) ? { time_zone: zone } : {};
 }
+
+/** A save payload without an empty zone: the field is only sent when it holds a zone the server would store. */
+export function withStorableZone<Item extends object>(
+  item: Item & { time_zone?: string | null },
+): Omit<Item, 'time_zone'> & { time_zone?: string } {
+  const { time_zone: zone, ...rest } = item;
+  return { ...rest, ...zoneFieldPayload(zone) };
+}
