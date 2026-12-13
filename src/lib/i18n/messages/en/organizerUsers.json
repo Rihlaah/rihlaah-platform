@@ -1,0 +1,6 @@
+{
+  "errors": {
+    "invalidUser": "Invalid user.",
+    "userNotFound": "User not found."
+  }
+}

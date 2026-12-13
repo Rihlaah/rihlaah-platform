@@ -3,6 +3,12 @@
 // create the file in nl, en and ar in the same commit; the catalog test checks
 // that every language has the same files, keys and placeholders.
 
-export const MESSAGE_NAMESPACES = ['common', 'auth', 'profile', 'organization'] as const;
+export const MESSAGE_NAMESPACES = [
+  'common',
+  'auth',
+  'profile',
+  'organization',
+  'organizerUsers',
+] as const;
 
 export type MessageNamespace = (typeof MESSAGE_NAMESPACES)[number];
