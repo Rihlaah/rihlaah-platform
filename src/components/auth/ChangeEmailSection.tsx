@@ -3,6 +3,8 @@
 import { useState } from 'react';
 
 import { requestEmailChange } from '@/lib/services/auth/flows/email-change-client';
+import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 import { useReauthProof } from '@/hooks/useReauthProof';
 import { useTwoFactorStatus } from '@/hooks/useTwoFactorStatus';
 
@@ -20,24 +22,33 @@ function useEmailChangeRequest() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const captcha = useCaptchaChallenge();
+
   const submit = async () => {
     if (!reauth.proof) {
       return;
     }
+    const sentToken = captcha.token;
     setBusy(true);
     setError(null);
     setNotice(null);
-    const result = await requestEmailChange(newEmail, reauth.proof);
+    const result = await requestEmailChange(newEmail, reauth.proof, sentToken);
     setBusy(false);
-    reauth.clear();
     if (result.ok) {
+      reauth.clear();
       setNotice(EMAIL_CHANGE_REQUESTED_NOTICE);
       setNewEmail('');
-    } else {
-      setError(result.message);
+      return;
     }
+    // Card #690: after a captcha answer the password stays, so one more click
+    // sends the same request with the solved token.
+    const shownByWidget = captcha.settle(result, sentToken) && captcha.enabled;
+    if (!shownByWidget) {
+      reauth.clear();
+    }
+    setError(shownByWidget ? null : result.message);
   };
-  return { newEmail, setNewEmail, reauth, busy, error, notice, submit };
+  return { newEmail, setNewEmail, reauth, busy, error, notice, submit, captcha };
 }
 
 export default function ChangeEmailSection({ currentEmail }: { currentEmail: string | null }) {
@@ -56,7 +67,9 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
         submitLabel="E-mailadres wijzigen"
         busyLabel="Bezig..."
         busy={form.busy}
-        canSubmit={form.newEmail.trim() !== '' && form.reauth.proof !== null}
+        canSubmit={
+          form.newEmail.trim() !== '' && form.reauth.proof !== null && form.captcha.canSubmit
+        }
       >
         <div>
           <label
@@ -81,6 +94,7 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
           twoFactorOn={status?.enabled === true}
           disabled={form.busy}
         />
+        <CaptchaChallenge captcha={form.captcha} />
       </AccountForm>
     </AccountSection>
   );

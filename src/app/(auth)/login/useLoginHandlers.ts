@@ -25,6 +25,7 @@ import { startSecondFactor } from './secondFactorState';
 import { type SecondFactorHandlers, useSecondFactorStep } from './useSecondFactorStep';
 
 import type { LoginState } from './loginTypes';
+import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
 type StateUpdater = (updater: (prev: LoginState) => LoginState) => void;
 type CompleteLoginFn = (role?: string) => Promise<void>;
@@ -313,7 +314,11 @@ function useModalHandlers(
   return { handleOrganizationSelect, handleRoleSelect, handleOrganizationClose, handleRoleClose };
 }
 
-export function useLoginHandlers(state: LoginState, setState: StateUpdater): LoginHandlers {
+export function useLoginHandlers(
+  state: LoginState,
+  setState: StateUpdater,
+  captcha: CaptchaChallenge,
+): LoginHandlers {
   const completeLogin = useCompleteLogin();
   const router = useRouter();
 
@@ -335,18 +340,26 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!captcha.canSubmit) {
+      return;
+    }
+    const sentToken = captcha.token;
     setState((prev) => ({ ...prev, loading: true, error: '' }));
     try {
       const signedIn = await signInThroughGateway({
         email: state.email,
         password: state.password,
+        captchaToken: sentToken,
       });
       if (!signedIn.ok && signedIn.errorCode === MFA_REQUIRED_CODE) {
         setState((prev) => startSecondFactor(prev));
         return;
       }
       if (!signedIn.ok) {
-        setState((prev) => ({ ...prev, error: signedIn.message }));
+        // The widget shows its own neutral line; without a widget the same
+        // neutral line from the sign-in client goes in the error box.
+        const shownByWidget = captcha.settle(signedIn, sentToken) && captcha.enabled;
+        setState((prev) => ({ ...prev, error: shownByWidget ? '' : signedIn.message }));
         return;
       }
       await finishSignIn(signedIn.data.id);

@@ -88,6 +88,34 @@ describe('describeFlowError', () => {
   });
 });
 
+describe('captcha token pass-through', () => {
+  it('forgot-password sends captcha_token only when given', async () => {
+    answer(200, { success: true });
+    await requestPasswordReset('a@b.nl', 'tok');
+    expect(lastRequest().body).toEqual({ email: 'a@b.nl', platform: 'web', captcha_token: 'tok' });
+  });
+
+  it('forgot-password turns captcha_required into a code and a neutral line', async () => {
+    answer(400, { success: false, error_code: 'captcha_required' });
+    expect(await requestPasswordReset('a@b.nl')).toMatchObject({
+      ok: false,
+      errorCode: 'captcha_required',
+      message: 'Bevestig hieronder dat je een mens bent en probeer het opnieuw.',
+    });
+  });
+
+  it('request-email-change sends captcha_token only when given', async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: 'jwt-1' } } });
+    answer(200, { success: true });
+    await requestEmailChange('n@x.nl', 'geheim', 'tok');
+    expect(lastRequest().body).toEqual({
+      new_email: 'n@x.nl',
+      password: 'geheim',
+      captcha_token: 'tok',
+    });
+  });
+});
+
 describe('password reset client', () => {
   it('forgot-password: posts the address and returns ok for any 200', async () => {
     answer(200, { success: true });

@@ -16,7 +16,9 @@ import {
   transitionAfterResend,
   weakPasswordProblems,
 } from '@/lib/activation/activation-page-state';
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
+import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
 export interface ActivationFlow {
@@ -27,6 +29,8 @@ export interface ActivationFlow {
   weakProblems: PasswordProblem[] | null;
   submitPassword: (password: string) => Promise<void>;
   requestNewLink: () => Promise<void>;
+  /** Turnstile step of the expired-link screen (card #690). */
+  captcha: CaptchaChallenge;
 }
 
 // Opening the page only VALIDATES the token (read-only), so a mail scanner or
@@ -62,6 +66,7 @@ export function useActivationFlow(): ActivationFlow {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [weakProblems, setWeakProblems] = useState<PasswordProblem[] | null>(null);
+  const captcha = useCaptchaChallenge();
 
   const run = useCallback(
     async (action: (token: string) => Promise<ActivationTransition>) => {
@@ -93,9 +98,16 @@ export function useActivationFlow(): ActivationFlow {
   );
 
   const requestNewLink = useCallback(
-    () => run(async (token) => transitionAfterResend(state, await resendActivationByToken(token))),
-    [run, state],
+    () =>
+      run(async (token) => {
+        const sentToken = captcha.token;
+        const result = await resendActivationByToken(token, sentToken);
+        const transition = transitionAfterResend(state, result);
+        const shownByWidget = !result.ok && captcha.settle(result, sentToken) && captcha.enabled;
+        return shownByWidget ? { ...transition, error: null } : transition;
+      }),
+    [run, state, captcha],
   );
 
-  return { state, error, busy, weakProblems, submitPassword, requestNewLink };
+  return { state, error, busy, weakProblems, submitPassword, requestNewLink, captcha };
 }

@@ -197,3 +197,29 @@ describe('buildContentSecurityPolicy with a configured Supabase origin', () => {
     expect(directive(policy, 'connect-src')).toContain('https://*.supabase.co');
   });
 });
+
+describe('buildContentSecurityPolicy and Turnstile (card #690)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function policyWith(siteKey: string): Promise<string> {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', siteKey);
+    vi.resetModules();
+    const { buildContentSecurityPolicy: build } =
+      await import('@/lib/security/content-security-policy');
+    return build('n');
+  }
+
+  it('allows challenges.cloudflare.com for script-src and frame-src when a site key is set', async () => {
+    const policy = await policyWith('1x00000000000000000000AA');
+    expect(directive(policy, 'script-src')).toContain('https://challenges.cloudflare.com');
+    expect(directive(policy, 'frame-src')).toContain('https://challenges.cloudflare.com');
+    expect(directive(policy, 'connect-src')).not.toContain('challenges.cloudflare.com');
+  });
+
+  it('keeps the policy unchanged without a site key', async () => {
+    expect(await policyWith('')).not.toContain('challenges.cloudflare.com');
+  });
+});

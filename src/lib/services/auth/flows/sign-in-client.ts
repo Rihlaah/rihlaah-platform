@@ -1,5 +1,7 @@
+import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
 import { supabase } from '@/lib/supabase/client';
 
+import { CAPTCHA_FAILED_MESSAGE, CAPTCHA_REQUIRED_MESSAGE } from './auth-flow-messages';
 import { callAuthFunction, type FlowResult } from './auth-function-call';
 import { getSignInDeviceId } from './sign-in-device-id';
 
@@ -28,6 +30,8 @@ const SIGN_IN_MESSAGES: Readonly<Record<string, string>> = {
   account_inactive: ACCOUNT_INACTIVE_MESSAGE,
   try_again: SIGN_IN_UNAVAILABLE_MESSAGE,
   mfa_code_invalid: MFA_CODE_INVALID_MESSAGE,
+  captcha_required: CAPTCHA_REQUIRED_MESSAGE,
+  captcha_failed: CAPTCHA_FAILED_MESSAGE,
 };
 
 export interface SignInInput {
@@ -37,6 +41,8 @@ export interface SignInInput {
   mfaCode?: string;
   /** Card #691: one of the 10 recovery codes (used instead of `mfaCode`). */
   recoveryCode?: string;
+  /** Turnstile token, only once the backend asked for one (card #690). */
+  captchaToken?: string | null;
 }
 
 export interface SignedInUser {
@@ -90,13 +96,16 @@ function secondFactorFields(input: SignInInput): Record<string, string> {
 export async function signInThroughGateway(input: SignInInput): Promise<FlowResult<SignedInUser>> {
   const answer = await callAuthFunction({
     name: 'auth-sign-in',
-    body: {
-      email: input.email,
-      password: input.password,
-      client: 'platform',
-      device_id: getSignInDeviceId(),
-      ...secondFactorFields(input),
-    },
+    body: withCaptchaToken(
+      {
+        email: input.email,
+        password: input.password,
+        client: 'platform',
+        device_id: getSignInDeviceId(),
+        ...secondFactorFields(input),
+      },
+      input.captchaToken,
+    ),
   });
   if (!answer.ok) {
     return unavailable(answer.errorCode);

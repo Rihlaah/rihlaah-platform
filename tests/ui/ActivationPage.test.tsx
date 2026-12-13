@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,18 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/activation/activation-api', () => api);
+const widget = vi.hoisted(() => ({ onToken: null as null | ((token: string) => void) }));
+vi.mock('@/lib/captcha/turnstile-script', () => ({
+  loadTurnstile: () =>
+    Promise.resolve({
+      render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
+        widget.onToken = options.callback;
+        return 'w1';
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    }),
+}));
 vi.mock('next/font/google', () => ({
   Lexend_Deca: () => ({ className: 'lexend-deca-mock' }),
 }));
@@ -160,7 +172,31 @@ describe('/activeren page', () => {
     );
 
     expect(await screen.findByText('Nieuwe activatielink verstuurd')).toBeInTheDocument();
-    expect(api.resendActivationByToken).toHaveBeenCalledWith(TOKEN);
+    expect(api.resendActivationByToken).toHaveBeenCalledWith(TOKEN, null);
+  });
+
+  it('asks for a captcha on captcha_required and resends with the token (card #690)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    api.validateActivationToken.mockResolvedValue({
+      ok: true,
+      data: { status: 'expired', displayName: null },
+    });
+    api.resendActivationByToken.mockResolvedValueOnce({ ok: false, errorCode: 'captcha_required' });
+    openWithToken(TOKEN);
+    const resend = await screen.findByRole('button', { name: 'Stuur nieuwe activatielink' });
+    await userEvent.click(resend);
+
+    expect(await screen.findByTestId('turnstile-widget')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Bevestig hieronder');
+    expect(resend).toBeDisabled();
+    await waitFor(() => expect(widget.onToken).not.toBeNull());
+    act(() => widget.onToken?.('tok-1'));
+    api.resendActivationByToken.mockResolvedValueOnce({ ok: true, data: { expiresAt: null } });
+    await userEvent.click(resend);
+
+    expect(await screen.findByText('Nieuwe activatielink verstuurd')).toBeInTheDocument();
+    expect(api.resendActivationByToken).toHaveBeenLastCalledWith(TOKEN, 'tok-1');
+    vi.unstubAllEnvs();
   });
 
   it('explains a revoked token and offers a new link', async () => {
