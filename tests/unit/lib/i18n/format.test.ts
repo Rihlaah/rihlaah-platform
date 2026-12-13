@@ -51,7 +51,8 @@ describe('formatCalendarDateRange', () => {
 
 describe('numbers and money', () => {
   it('keeps the Dutch euro format', () => {
-    expect(formatCurrency(100, 'nl')).toBe('€ 100,00');
+    // Intl puts a no-break space after the euro sign, as the old nl-NL code did.
+    expect(formatCurrency(100, 'nl')).toBe('€\u00a0100,00');
     expect(formatNumber(AMOUNT, 'nl')).toBe('1.234,5');
   });
 
