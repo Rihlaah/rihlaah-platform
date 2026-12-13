@@ -12,6 +12,8 @@ const ORG_B = 'org-b';
 
 let callerRow: { id?: string; organization_id: string; role: string[] } | null = null;
 let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
+// public.booking_balance as the reminder reads it (card #632); null = unreadable.
+let openBalance: number | null = 0;
 
 vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
   ...(await importOriginal<typeof ActingContextModule>()),
@@ -39,13 +41,28 @@ vi.mock('@/lib/supabase/admin', () => ({
       const chain = {
         select: () => chain,
         eq: () => chain,
-        // Fully paid booking: an authorized caller stops at "no outstanding amount".
-        in: async () => ({ data: [{ amount: 100, stripe_status: 'paid' }], error: null }),
         single: async () =>
           table === 'users' ? { data: callerRow, error: null } : { data: bookingRow, error: null },
       };
       return chain;
     },
+    // By default a fully paid booking: an authorized caller stops at "no outstanding amount".
+    rpc: async () =>
+      openBalance === null
+        ? { data: null, error: { message: 'booking_balance unavailable' } }
+        : {
+            data: [
+              {
+                total_amount: 100,
+                received: 100 - openBalance,
+                refunded: 0,
+                refund_pending: 0,
+                net_paid: 100 - openBalance,
+                balance: openBalance,
+              },
+            ],
+            error: null,
+          },
   }),
 }));
 
@@ -56,6 +73,7 @@ const params = { bookingId: 'booking-1', deadline: '2026-12-01' };
 
 beforeEach(() => {
   callerRow = null;
+  openBalance = 0;
   actingContext = { kind: 'organizer', roles: ['organizer'] };
 });
 
@@ -95,5 +113,48 @@ describe('sendManualPaymentReminder authorization', () => {
       success: false,
       message: 'Deze boeking heeft geen openstaand bedrag.',
     });
+  });
+});
+
+describe('sendManualPaymentReminder reads booking_balance (card #632)', () => {
+  const NO_OPEN_AMOUNT = {
+    success: false,
+    message: 'Deze boeking heeft geen openstaand bedrag.',
+  };
+
+  const CREDIT_AMOUNT = 50;
+  const OPEN_AMOUNT = 40;
+
+  beforeEach(() => {
+    callerRow = { organization_id: ORG_A, role: ['organizer'] };
+  });
+
+  it('sends nothing when the booking is settled', async () => {
+    openBalance = 0;
+
+    expect(await sendManualPaymentReminder(params)).toEqual(NO_OPEN_AMOUNT);
+  });
+
+  it('sends nothing when the booking is in credit (balance below zero)', async () => {
+    openBalance = -CREDIT_AMOUNT;
+
+    expect(await sendManualPaymentReminder(params)).toEqual(NO_OPEN_AMOUNT);
+  });
+
+  it('goes on to the recipient check when an amount is open', async () => {
+    openBalance = OPEN_AMOUNT;
+
+    const result = await sendManualPaymentReminder(params);
+
+    expect(result.message).toBe('Geen e-mailadres gevonden voor de hoofdboeker');
+  });
+
+  it('refuses to guess when the balance cannot be read', async () => {
+    openBalance = null;
+
+    const result = await sendManualPaymentReminder(params);
+
+    expect(result.success).toBe(false);
+    expect(result.message).toBe('Het openstaande bedrag kon niet worden bepaald.');
   });
 });

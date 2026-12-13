@@ -5,7 +5,7 @@ import Image from 'next/image';
 import {
   bedlessPersonTypeLabels,
   buildBedlessOccupancySuffix,
-  countBedOccupants,
+  countBedsTaken,
   personTypeSingularName,
 } from '@/lib/utils/room-occupancy-label';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -13,6 +13,9 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import RoomGuideRows from '@/components/organizer/room-guides/RoomGuideRows';
+import RoomOccupantNames from '@/components/organizer/room-guides/RoomOccupantNames';
+import TripGuidesPanel from '@/components/organizer/room-guides/TripGuidesPanel';
 
 import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
 import {
@@ -21,7 +24,7 @@ import {
   useEditRoomAssignment,
 } from './use-edit-room-assignment';
 
-import type { Pilgrim, RoomAvailability } from '@/lib/types';
+import type { GroupGuide, Pilgrim, RoomAvailability } from '@/lib/types';
 
 interface OccupancyDisplayProps {
   room: RoomAvailability;
@@ -68,10 +71,23 @@ interface DeleteRoomModalProps {
   onCancel: () => void;
 }
 
+function describeRoomOccupants(selectedRoom: RoomAvailability): string {
+  const pilgrimCount = selectedRoom.assignments?.length ?? 0;
+  const guideCount = selectedRoom.guide_assignments?.length ?? 0;
+  const parts: string[] = [];
+  if (pilgrimCount > 0) {
+    parts.push(`${pilgrimCount} pelgrim(s)`);
+  }
+  if (guideCount > 0) {
+    parts.push(`${guideCount} gids(en)`);
+  }
+  return parts.join(' en ');
+}
+
 function buildDeleteRoomMessage(selectedRoom: RoomAvailability): string {
-  const hasAssignments = selectedRoom.assignments && selectedRoom.assignments.length > 0;
-  if (hasAssignments) {
-    return `Weet je zeker dat je kamer ${selectedRoom.room_number} wilt verwijderen? De ${selectedRoom.assignments!.length} pelgrim(s) in deze kamer worden uit de kamer verwijderd.`;
+  const occupants = describeRoomOccupants(selectedRoom);
+  if (occupants) {
+    return `Weet je zeker dat je kamer ${selectedRoom.room_number} wilt verwijderen? De ${occupants} in deze kamer worden uit de kamer verwijderd.`;
   }
   return `Weet je zeker dat je kamer ${selectedRoom.room_number} wilt verwijderen?`;
 }
@@ -132,7 +148,7 @@ function OccupancyDisplay({ room }: OccupancyDisplayProps) {
   );
   return (
     <>
-      {countBedOccupants(assignments)}/{room.places}
+      {countBedsTaken(room)}/{room.places}
       {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
     </>
   );
@@ -285,6 +301,8 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
     newRoomName,
     searchQuery,
     showDeleteRoomModal,
+    guideEntries,
+    tripGuides,
   } = state;
   const filteredRoomAvailability = filterRoomsByQuery(roomAvailability, searchQuery);
   return (
@@ -308,6 +326,7 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
                 filteredRoomAvailability={filteredRoomAvailability}
                 selectedRoom={selectedRoom}
                 searchQuery={searchQuery}
+                tripGuides={tripGuides}
                 onRoomSelect={handlers.handleRoomSelect}
               />
             </div>
@@ -332,7 +351,9 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
                     selectedRoom={selectedRoom}
                     editingRoomName={editingRoomName}
                     saving={saving}
+                    tripGuides={tripGuides}
                     onRemovePilgrim={handlers.handleRemovePilgrim}
+                    onRemoveGuide={handlers.handleRemoveGuide}
                     onDeleteRoom={handlers.handleDeleteRoom}
                   />
                 )}
@@ -342,6 +363,13 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
                 selectedRoom={selectedRoom}
                 saving={saving}
                 onAddPilgrim={handlers.handleAddPilgrim}
+              />
+              <TripGuidesPanel
+                entries={guideEntries}
+                selectedRoom={selectedRoom}
+                saving={saving}
+                onAddGuide={handlers.handleAddGuide}
+                onMoveGuide={handlers.handleMoveGuide}
               />
             </div>
           </div>
@@ -374,6 +402,7 @@ interface RoomListTableProps {
   filteredRoomAvailability: RoomAvailability[];
   selectedRoom: RoomAvailability | null;
   searchQuery: string;
+  tripGuides: GroupGuide[];
   onRoomSelect: (room: RoomAvailability) => void;
 }
 
@@ -381,6 +410,7 @@ function RoomListTable({
   filteredRoomAvailability,
   selectedRoom,
   searchQuery,
+  tripGuides,
   onRoomSelect,
 }: RoomListTableProps) {
   return (
@@ -416,12 +446,11 @@ function RoomListTable({
                   {room.room_number}
                 </td>
                 <td className="px-4 py-3 text-center text-gray-700">
-                  {room.assignments?.map((assignment, idx) => (
-                    <span key={assignment.id}>
-                      {assignment.pilgrim?.first_name} {assignment.pilgrim?.last_name}
-                      {idx < (room.assignments?.length ?? 0) - 1 ? ', ' : ''}
-                    </span>
-                  ))}
+                  <RoomOccupantNames
+                    assignments={room.assignments ?? []}
+                    guideAssignments={room.guide_assignments ?? []}
+                    tripGuides={tripGuides}
+                  />
                 </td>
                 <td className="px-4 py-3 text-center text-gray-800">
                   <OccupancyDisplay room={room} />
@@ -448,7 +477,9 @@ interface SelectedRoomContentProps {
   selectedRoom: RoomAvailability;
   editingRoomName: boolean;
   saving: boolean;
+  tripGuides: GroupGuide[];
   onRemovePilgrim: (assignmentId: string, pilgrimId: string) => void;
+  onRemoveGuide: (assignmentId: string) => void;
   onDeleteRoom: () => void;
 }
 
@@ -456,7 +487,9 @@ function SelectedRoomContent({
   selectedRoom,
   editingRoomName,
   saving,
+  tripGuides,
   onRemovePilgrim,
+  onRemoveGuide,
   onDeleteRoom,
 }: SelectedRoomContentProps) {
   return (
@@ -486,6 +519,13 @@ function SelectedRoomContent({
             </button>
           </div>
         ))}
+
+        <RoomGuideRows
+          guideAssignments={selectedRoom.guide_assignments ?? []}
+          saving={saving}
+          tripGuides={tripGuides}
+          onRemoveGuide={onRemoveGuide}
+        />
 
         {editingRoomName && (
           <div style={{ marginTop: '170px' }}>

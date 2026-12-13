@@ -1,6 +1,6 @@
 import { personTypeByName } from '@/lib/services/booking/pricing/person-type-lookup';
 
-import type { RoomAssignment } from '@/lib/types';
+import type { RoomAssignment, RoomAvailability } from '@/lib/types';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 /** Fallback for a bedless occupant whose booking carries no person-type label. */
@@ -19,6 +19,18 @@ function usesBed(assignment: RoomAssignment): boolean {
 
 export function countBedOccupants(assignments: RoomAssignment[]): number {
   return assignments.filter(usesBed).length;
+}
+
+/** Card #680: guides placed in the room. */
+export function countRoomGuides(room: Pick<RoomAvailability, 'guide_assignments'>): number {
+  return (room.guide_assignments ?? []).length;
+}
+
+/** Beds taken in a room: the bed-taking pilgrims plus the guides (each guide takes a bed). */
+export function countBedsTaken(
+  room: Pick<RoomAvailability, 'assignments' | 'guide_assignments'>,
+): number {
+  return countBedOccupants(room.assignments ?? []) + countRoomGuides(room);
 }
 
 /**

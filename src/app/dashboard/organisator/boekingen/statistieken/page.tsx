@@ -35,6 +35,8 @@ interface StatsData {
       paid: number;
       deposit_paid: number;
       unpaid: number;
+      // Only sent by a backend that counts the overpaid status (card #631).
+      overpaid?: number;
     };
     overdue_count: number;
   };
@@ -336,6 +338,18 @@ function useStatistiekenData(
   };
 }
 
+function OverpaidCountRow({ count }: { count: number | undefined }) {
+  if (!count) {
+    return null;
+  }
+  return (
+    <div className="flex justify-between">
+      <span className="text-base text-gray-600">Tegoed:</span>
+      <span className="text-base font-semibold text-blue-600">{count}</span>
+    </div>
+  );
+}
+
 export default function StatistiekenPage() {
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
@@ -496,11 +510,12 @@ export default function StatistiekenPage() {
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-base text-gray-600">Aanbetaald:</span>
+                    <span className="text-base text-gray-600">Deels betaald:</span>
                     <span className="text-base font-semibold text-orange-600">
                       {statsData.kpis.payment_status_counts.deposit_paid}
                     </span>
                   </div>
+                  <OverpaidCountRow count={statsData.kpis.payment_status_counts.overpaid} />
                   <div className="flex justify-between">
                     <span className="text-base text-gray-600">Niet betaald:</span>
                     <span className="text-base font-semibold text-red-600">

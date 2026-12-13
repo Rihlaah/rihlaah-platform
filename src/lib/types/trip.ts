@@ -188,6 +188,17 @@ export interface RoomAvailability {
   created_at: string;
   updated_at: string;
   assignments?: RoomAssignment[];
+  /** Card #680: guides placed in this room; each one takes a bed. */
+  guide_assignments?: RoomGuideAssignment[];
+}
+
+/** A guide of the trip placed in a hotel room (card #680). */
+export interface RoomGuideAssignment {
+  id: string;
+  guide_id: string;
+  assigned_at: string;
+  guide?:
+    (Pick<Guide, 'id' | 'first_name' | 'last_name'> & { gender?: Guide['gender'] | null }) | null;
 }
 
 export interface RoomAssignment {

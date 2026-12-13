@@ -15,7 +15,12 @@ import { type BookingLine, buildBookingLines } from '@/lib/services/booking/book
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
 import { GENERIC_ERROR_MESSAGE } from '@/lib/utils/backend-error-message';
-import { canRegisterPayment, computeOutstandingBalance } from '@/lib/utils/booking-balance';
+import {
+  type BookingBalance,
+  canRegisterPayment,
+  resolveBookingBalance,
+  summarizeBalance,
+} from '@/lib/utils/booking-balance-summary';
 import {
   getBookingPaymentStatusLabel,
   getPaymentTypeLabel,
@@ -39,6 +44,11 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
+import BookingAmendmentButton from '@/components/organizer/booking-amendment/BookingAmendmentButton';
+import BookingAmendmentWizard from '@/components/organizer/booking-amendment/BookingAmendmentWizard';
+import BookingRefundCard from '@/components/organizer/booking-refund/BookingRefundCard';
+import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
+import PilgrimsCard from '@/components/organizer/PilgrimsCard';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import {
@@ -83,6 +93,12 @@ interface BookingDetail {
     discount_code_name?: string | null;
     payment_status: string;
     booking_status: string;
+    // Card #632: public.booking_balance as returned by organizer-booking-detail.
+    // Optional until that backend deploy lands (see readBookingBalance).
+    balance?: unknown;
+    // Card #646: bookings.version (B15) and the online refund maximum (ticket 11).
+    version?: number | null;
+    refundable_online?: number | null;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
     // Card #240 P3: resolved person types from the organizer-booking-detail
@@ -101,6 +117,8 @@ interface BookingDetail {
       start_date: string;
       end_date: string;
       guide_name: string | null;
+      // Card #646: 'archived' disables "Boeking wijzigen".
+      status?: string | null;
     } | null;
     pilgrims: Array<{
       id: string;
@@ -112,6 +130,8 @@ interface BookingDetail {
       type: string;
       person_type_label: string | null;
       preferred_roomtype: string | null;
+      // Card #636: 0 = no room place. Optional until the backend deploy lands.
+      room_places?: number | null;
       pilgrim: {
         id: string;
         email: string | null;
@@ -143,6 +163,8 @@ interface BookingDetail {
       description: string | null;
       payment_link: string | null;
       created_at: string;
+      // Card #648: per original payment, what was already refunded from it.
+      refunded_amount?: number | null;
     }>;
   };
 }
@@ -160,6 +182,10 @@ interface Invoice {
   invoice_number: string;
   type: string;
   created_at: string;
+  invoice_date?: string | null;
+  total_amount?: number | null;
+  credits_invoice_id?: string | null;
+  is_current?: boolean;
   isVirtual?: boolean;
 }
 
@@ -197,6 +223,8 @@ function getPaymentStatusColor(status: string): string {
       return 'text-green-700';
     case 'deposit_paid':
       return 'text-orange-600';
+    case 'overpaid':
+      return 'text-blue-600';
     case 'unpaid':
     case 'awaiting_payment':
     case 'failed':
@@ -309,18 +337,20 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
 
 // --- Amount calculations ---
 
-function sumPaidPayments(payments: BookingDetail['booking']['payments']): number {
-  return payments
-    .filter((payment) => payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded')
-    .reduce((sum, payment) => sum + (parseFloat(payment.amount.toString()) || 0), 0);
-}
-
-function computeOutstandingAmount(booking: BookingDetail['booking']): number {
-  return computeOutstandingBalance({
+function readBookingBalance(booking: BookingDetail['booking']): BookingBalance {
+  return resolveBookingBalance(booking.balance, {
     totalAmount: booking.total_amount ?? 0,
-    paidAmount: sumPaidPayments(booking.payments ?? []),
+    payments: booking.payments ?? [],
     isCancelled: booking.booking_status === 'cancelled',
   });
+}
+
+// Open amount for actions (payment, link, reminder): nothing to collect once cancelled.
+function computeOutstandingAmount(booking: BookingDetail['booking']): number {
+  if (booking.booking_status === 'cancelled') {
+    return 0;
+  }
+  return summarizeBalance(readBookingBalance(booking)).outstanding;
 }
 
 // --- Sub-components ---
@@ -394,33 +424,10 @@ function ProductsCard({ booking }: ProductsCardProps) {
   );
 }
 
-interface PaymentSummaryBlockProps {
-  booking: BookingDetail['booking'];
-}
-
-function PaymentSummaryBlock({ booking }: PaymentSummaryBlockProps) {
-  const totalAmount = booking.total_amount ?? 0;
-  const paidAmount = sumPaidPayments(booking.payments ?? []);
-  const outstandingAmount = computeOutstandingAmount(booking);
-
-  return (
-    <div className="mx-auto mb-8 flex w-full max-w-full flex-wrap items-center justify-center gap-6 rounded-lg bg-[#fcf0d3] p-4 sm:w-fit sm:gap-20 sm:p-8">
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Totaal te betalen</div>
-        <div className="text-base text-gray-900">{formatCurrency(totalAmount)}</div>
-      </div>
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Betaald</div>
-        <div className="text-base text-gray-900">{formatCurrency(paidAmount)}</div>
-      </div>
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Openstaand</div>
-        <div className={`text-base ${outstandingAmount > 0 ? 'text-red-600' : 'text-gray-900'}`}>
-          {formatCurrency(outstandingAmount)}
-        </div>
-      </div>
-    </div>
-  );
+function PaymentSummaryBlock({ booking }: { booking: BookingDetail['booking'] }) {
+  const summary = summarizeBalance(readBookingBalance(booking));
+  const outstanding = computeOutstandingAmount(booking);
+  return <BookingBalanceSummary summary={{ ...summary, outstanding }} />;
 }
 
 interface PaymentLinkCellProps {
@@ -585,53 +592,6 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
   );
 }
 
-interface PilgrimsCardProps {
-  pilgrims: BookingDetail['booking']['pilgrims'];
-  onPilgrimClick: (pilgrimId: string) => void;
-}
-
-function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
-  type Pilgrim = BookingDetail['booking']['pilgrims'][0];
-
-  const columns: Column<Pilgrim>[] = [
-    {
-      header: 'Voornaam',
-      render: (pilgrim) => pilgrim.first_name ?? '-',
-      className: 'text-left',
-    },
-    {
-      header: 'Achternaam',
-      render: (pilgrim) => pilgrim.last_name ?? '-',
-      className: 'text-left',
-    },
-    {
-      header: 'E-mailadres',
-      render: (pilgrim) => pilgrim.pilgrim?.email ?? pilgrim.email ?? '-',
-      className: 'text-left',
-    },
-  ];
-
-  return (
-    <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Pelgrims" className="mb-4" />
-      {pilgrims && pilgrims.length > 0 ? (
-        <DashboardTable
-          columns={columns}
-          data={pilgrims}
-          scrollRegionLabel="Pelgrims"
-          onRowClick={(pilgrim) => {
-            if (pilgrim.pilgrim_id) {
-              onPilgrimClick(pilgrim.pilgrim_id);
-            }
-          }}
-        />
-      ) : (
-        <div className="py-4 text-gray-900">Geen pelgrims gevonden</div>
-      )}
-    </div>
-  );
-}
-
 interface DocumentsCardProps {
   booking: BookingDetail['booking'];
   invoices: Invoice[];
@@ -661,6 +621,29 @@ function buildDocumentItems(booking: BookingDetail['booking'], invoices: Invoice
     },
     ...creditNotes,
   ];
+}
+
+function describeDocument(invoice: Invoice, invoices: Invoice[]): string | null {
+  if (invoice.type === 'credit_note') {
+    const credited = invoices.find((candidate) => candidate.id === invoice.credits_invoice_id);
+    return credited ? `Creditnota bij ${credited.invoice_number}` : 'Creditnota';
+  }
+  if (invoice.is_current) {
+    return 'Geldend';
+  }
+  const isCredited = invoices.some((candidate) => candidate.credits_invoice_id === invoice.id);
+  return isCredited ? 'Gecrediteerd' : null;
+}
+
+function DocumentLabel({ text }: { text: string | null }) {
+  if (!text) {
+    return null;
+  }
+  return (
+    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+      {text}
+    </span>
+  );
 }
 
 function DocumentsCard({ booking, invoices, bookingId, onNavigate }: DocumentsCardProps) {
@@ -703,9 +686,13 @@ function DocumentsCard({ booking, invoices, bookingId, onNavigate }: DocumentsCa
                       : invoice.invoice_number}
                   </div>
                   <div className="text-sm text-gray-500">
-                    {invoice.isVirtual ? 'Concept' : formatDate(invoice.created_at)}
+                    {invoice.isVirtual
+                      ? 'Concept'
+                      : formatDate(invoice.invoice_date ?? invoice.created_at)}
+                    {invoice.total_amount != null && ` · ${formatCurrency(invoice.total_amount)}`}
                   </div>
                 </div>
+                <DocumentLabel text={describeDocument(invoice, allItems)} />
               </div>
               <button
                 type="button"
@@ -1416,6 +1403,7 @@ interface BeheerCardProps {
   onResendEmail: () => void;
   onOpenReminderModal: () => void;
   onOpenCancelModal: () => void;
+  onOpenAmendModal: () => void;
 }
 
 function BeheerCard({
@@ -1427,6 +1415,7 @@ function BeheerCard({
   onResendEmail,
   onOpenReminderModal,
   onOpenCancelModal,
+  onOpenAmendModal,
 }: BeheerCardProps) {
   return (
     <div className="mt-6 rounded-xl bg-white p-6 shadow-sm">
@@ -1442,7 +1431,7 @@ function BeheerCard({
           {resendMessage.text}
         </div>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <ResendEmailButton
           isResendingEmail={isResendingEmail}
           completionToken={completionToken}
@@ -1457,6 +1446,7 @@ function BeheerCard({
         >
           Stuur betalingsherinnering
         </button>
+        <BookingAmendmentButton booking={booking} onOpen={onOpenAmendModal} />
         <button
           type="button"
           onClick={onOpenCancelModal}
@@ -1537,6 +1527,7 @@ function BookingDetailContent() {
   const params = useParams();
   const router = useRouter();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isAmendModalOpen, setIsAmendModalOpen] = useState(false);
 
   const bookingId = params.id as string;
 
@@ -1599,8 +1590,11 @@ function BookingDetailContent() {
           onAddPayment={paymentModal.openPaymentModal}
         />
 
+        <BookingRefundCard booking={booking} />
+
         <PilgrimsCard
           pilgrims={booking.pilgrims}
+          personTypes={booking.person_types}
           onPilgrimClick={(pilgrimId) =>
             router.push(`/dashboard/organisator/pelgrims/${pilgrimId}`)
           }
@@ -1624,6 +1618,7 @@ function BookingDetailContent() {
           onResendEmail={bookingActions.handleResendCompletionEmail}
           onOpenReminderModal={() => bookingActions.setIsPaymentReminderModalOpen(true)}
           onOpenCancelModal={() => setIsCancelModalOpen(true)}
+          onOpenAmendModal={() => setIsAmendModalOpen(true)}
         />
       </div>
 
@@ -1632,6 +1627,12 @@ function BookingDetailContent() {
         onClose={() => setIsCancelModalOpen(false)}
         bookingId={bookingId}
         bookingNumber={booking.booking_number}
+      />
+
+      <BookingAmendmentWizard
+        isOpen={isAmendModalOpen}
+        onClose={() => setIsAmendModalOpen(false)}
+        booking={booking}
       />
 
       <PaymentReminderModal

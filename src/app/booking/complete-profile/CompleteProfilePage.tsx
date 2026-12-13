@@ -1,7 +1,11 @@
 import Image from 'next/image';
 
+import { scopeExtrasToPersons } from '@/lib/booking-extras/partial-extras';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
+import { BookingTokenError } from '@/lib/services/booking/booking-errors';
 import { fetchBookingExtrasAssignment } from '@/lib/services/booking/booking-extras-service';
+import { scopeBookingToToken } from '@/lib/services/booking/complete-profile-scope';
+import { fetchCompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
@@ -10,6 +14,7 @@ import PublicPageLayout from '@/components/public/PublicPageLayout';
 import CompleteProfileForm from './CompleteProfileForm';
 
 import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
+import type { CompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
 
 interface PageProps {
   searchParams: Promise<{ token?: string }>;
@@ -68,6 +73,8 @@ interface BookingRecord {
   payment_status: string;
   booking_status: string;
   organization_id: string;
+  version?: number | null;
+  main_booker_context?: BookingPilgrim | null;
   room_selection: RoomSelectionItem[] | null;
   person_types_snapshot: unknown;
   trip: {
@@ -222,7 +229,7 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
     .select(
       `id, booking_id, expires_at, used_at,
       bookings!inner(
-        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection, person_types_snapshot,
+        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, version, room_selection, person_types_snapshot,
         trip:trips!left(id, trip_name, start_date, end_date),
         booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
       )`,
@@ -384,9 +391,35 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     return result.error;
   }
 
-  const resetBooking = applySoftReset(result.booking);
+  const scope = await resolveScope(token);
 
-  return renderProfileForm(resetBooking, token);
+  if ('error' in scope) {
+    return scope.error;
+  }
+
+  // A partial link must not reset room choices of persons who are already complete.
+  const booking = scope.value.isPartial ? result.booking : applySoftReset(result.booking);
+
+  return renderProfileForm({ booking, token, scope: scope.value });
+}
+
+async function resolveScope(token: string) {
+  try {
+    return { value: await fetchCompletionTokenScope(token) };
+  } catch (error) {
+    if (error instanceof BookingTokenError) {
+      return {
+        error: await renderErrorPage(
+          'Link niet meer geldig',
+          'Deze link is niet meer geldig of bestaat niet.',
+        ),
+      };
+    }
+    console.error('[complete-profile] could not resolve the persons of the link', error);
+    return {
+      error: await renderErrorPage('Fout opgetreden', 'De gegevens konden niet worden opgehaald.'),
+    };
+  }
 }
 
 /**
@@ -428,21 +461,35 @@ async function fetchOrgAndSettings(organizationId: string) {
  * failure must not lock the booker out of the form: the final completion RPC
  * still refuses unassigned extras on its own.
  */
-async function loadBookedExtras(booking: BookingRecord, token: string) {
+async function loadBookedExtras(
+  booking: BookingRecord,
+  token: string,
+  scope: CompletionTokenScope,
+) {
   try {
-    return await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
+    const extras = await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
+    return scope.isPartial ? scopeExtrasToPersons(extras, scope.bookingPilgrimIds) : extras;
   } catch (error) {
     console.error('[complete-profile] could not load booked extras', error);
     return [] as BookedExtraAssignment[];
   }
 }
 
-async function renderProfileForm(booking: BookingRecord, token: string) {
+interface RenderFormInput {
+  booking: BookingRecord;
+  token: string;
+  scope: CompletionTokenScope;
+}
+
+async function renderProfileForm({ booking: fullBooking, token, scope }: RenderFormInput) {
   const [[orgResult, settingsResult], personTypes, extras] = await Promise.all([
-    fetchOrgAndSettings(booking.organization_id),
-    resolveBookingPersonTypes(booking),
-    loadBookedExtras(booking, token),
+    fetchOrgAndSettings(fullBooking.organization_id),
+    resolveBookingPersonTypes(fullBooking),
+    loadBookedExtras(fullBooking, token, scope),
   ]);
+  const booking = scope.isPartial
+    ? scopeBookingToToken(fullBooking, scope, personTypes)
+    : fullBooking;
 
   if (!orgResult.data) {
     return renderErrorPage(
@@ -479,6 +526,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         organization={organization}
         personTypes={personTypes}
         extras={extras}
+        isPartial={scope.isPartial}
       />
     </PublicPageLayout>
   );

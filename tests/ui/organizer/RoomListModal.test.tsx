@@ -192,6 +192,31 @@ describe('RoomListModal check and export', () => {
     ]);
   });
 
+  it('shows the guide count next to the pilgrim count when the room list holds guides', async () => {
+    const withGuides = { ...cleanCheck('Medina'), guide_count: 2 };
+    checkMock.mockImplementation(checkByAccommodation({ 'acc-medina': withGuides }));
+    renderModal([medina]);
+    await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
+
+    const card = await screen.findByTestId('room-list-entry-acc-medina');
+    await within(card).findByText('Gidsen');
+    expect(within(card).getByText('Gidsen').nextSibling).toHaveTextContent('2');
+    expect(within(card).getByText('Aantal pelgrims').nextSibling).toHaveTextContent('64');
+  });
+
+  it('shows no guide count when the report has no guides or no guide_count', async () => {
+    const withoutGuides = { ...cleanCheck('Medina'), guide_count: 0 };
+    checkMock.mockImplementation(
+      checkByAccommodation({ 'acc-medina': withoutGuides, 'acc-mekka': cleanCheck('Mekka') }),
+    );
+    renderModal([medina, mekka]);
+    await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
+
+    await screen.findByTestId('room-list-entry-acc-medina');
+    await screen.findAllByText('Aantal pelgrims');
+    expect(screen.queryByText('Gidsen')).not.toBeInTheDocument();
+  });
+
   it('exports only the accommodation that stays checked', async () => {
     checkMock.mockImplementation(checkByAccommodation({ 'acc-mekka': cleanCheck('Mekka') }));
     renderModal([medina, mekka]);

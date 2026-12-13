@@ -61,8 +61,12 @@ interface OrganizerBookingDetailResponse {
     // Optional until the organizer-booking-detail backend deploy lands.
     discount_amount?: number | null;
     discount_code_name?: string | null;
+    // Card #632: money position from public.booking_balance. Absent on a
+    // backend that predates it; the page then falls back to its own sums.
+    balance?: unknown;
     [key: string]: unknown;
   };
+  balance?: unknown;
 }
 
 interface BookingInvoice {
@@ -89,14 +93,14 @@ interface BookingNotePayload {
 
 // --- Shared helpers ---
 
-function invalidateRoots(
+export function invalidateRoots(
   queryClient: QueryClient,
   keys: readonly (readonly unknown[])[],
 ): Promise<unknown> {
   return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 
-async function fetchAccessToken(): Promise<string> {
+export async function fetchAccessToken(): Promise<string> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -106,7 +110,7 @@ async function fetchAccessToken(): Promise<string> {
   return session.access_token;
 }
 
-function buildSupabaseBaseUrl(): string {
+export function buildSupabaseBaseUrl(): string {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!supabaseUrl) {
     throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
@@ -114,7 +118,7 @@ function buildSupabaseBaseUrl(): string {
   return supabaseUrl.replace(/\/$/, '');
 }
 
-function authHeaders(accessToken: string): Record<string, string> {
+export function authHeaders(accessToken: string): Record<string, string> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
@@ -198,7 +202,17 @@ async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDe
   if (!response.ok) {
     throw new Error('Boekingsgegevens laden mislukt');
   }
-  return (await response.json()) as OrganizerBookingDetailResponse;
+  return withBalanceOnBooking((await response.json()) as OrganizerBookingDetailResponse);
+}
+
+// The backend may put `balance` beside or inside `booking`; readers only look inside.
+function withBalanceOnBooking(
+  detail: OrganizerBookingDetailResponse,
+): OrganizerBookingDetailResponse {
+  if (detail.booking && detail.booking.balance === undefined && detail.balance !== undefined) {
+    return { ...detail, booking: { ...detail.booking, balance: detail.balance } };
+  }
+  return detail;
 }
 
 async function fetchBookingInvoices(bookingId: string): Promise<BookingInvoice[]> {
@@ -341,7 +355,7 @@ async function importBookingsCsv(vars: { file: File; dryRun: boolean }): Promise
   return json;
 }
 
-const BOOKING_WRITE_CASCADE = [
+export const BOOKING_WRITE_CASCADE = [
   queryKeys.bookings.root,
   queryKeys.rooms.root,
   queryKeys.trips.root,

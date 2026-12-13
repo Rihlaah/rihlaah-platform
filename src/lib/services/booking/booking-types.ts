@@ -125,6 +125,8 @@ export interface PilgrimCompletionData {
 export interface ProcessCompletionParams {
   token: string;
   pilgrims: PilgrimCompletionData[];
+  /** Booking version the form was loaded with; absent = read at submit (old clients). */
+  expectedVersion?: number | null;
 }
 
 export interface ProcessCompletionResult {

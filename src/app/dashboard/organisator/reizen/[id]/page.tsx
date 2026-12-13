@@ -39,6 +39,7 @@ import {
   getTripStatusText,
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
+import { TripArchivedError, TripPilgrimBookedError } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 import {
@@ -80,6 +81,10 @@ import {
 import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
 import PilgrimExtrasCell from '@/components/dashboard/PilgrimExtrasCell';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
+import {
+  TripPilgrimBookingCell,
+  TripPilgrimRemoveAction,
+} from '@/components/dashboard/TripPilgrimBooking';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
@@ -143,6 +148,7 @@ import type {
   TripWithDetails,
 } from '@/lib/types';
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
+import type { PilgrimWithGroup } from '@/lib/types/pilgrim';
 import type { SelectOption } from '@/lib/utils/accommodation-options';
 
 interface RoomOccupancyRoom {
@@ -2428,8 +2434,12 @@ function TripDetailContent() {
       // Refetch the cached trip to refresh the pilgrim list.
       await refreshTrip();
       setPilgrimToRemove(null);
-    } catch {
-      setError('Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.');
+    } catch (removeError) {
+      setError(
+        removeError instanceof TripPilgrimBookedError || removeError instanceof TripArchivedError
+          ? removeError.message
+          : 'Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.',
+      );
     } finally {
       setRemovingPilgrim(null);
     }
@@ -4354,25 +4364,26 @@ function TripDetailContent() {
                             ),
                           },
                           {
+                            header: 'Boeking',
+                            render: (pilgrim) => (
+                              <TripPilgrimBookingCell pilgrim={pilgrim as PilgrimWithGroup} />
+                            ),
+                          },
+                          {
                             header: '',
                             render: (pilgrim) =>
                               trip?.status !== 'archived' ? (
                                 <div className="flex items-center justify-center">
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
+                                  <TripPilgrimRemoveAction
+                                    pilgrim={pilgrim as PilgrimWithGroup}
+                                    isRemoving={removingPilgrim === pilgrim.id}
+                                    onRemove={() =>
                                       handleRemovePilgrimClick(
                                         pilgrim.id,
                                         `${pilgrim.first_name} ${pilgrim.last_name}`,
-                                      );
-                                    }}
-                                    disabled={removingPilgrim === pilgrim.id}
-                                    className="rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                  >
-                                    {removingPilgrim === pilgrim.id
-                                      ? 'Verwijderen...'
-                                      : 'Verwijder'}
-                                  </button>
+                                      )
+                                    }
+                                  />
                                 </div>
                               ) : null,
                           },

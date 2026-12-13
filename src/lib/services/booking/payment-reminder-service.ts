@@ -4,6 +4,7 @@ import { getOrganizationBranding } from '@/lib/actions/branding';
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { sendBrandedPaymentReminder } from '@/lib/email';
+import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -80,21 +81,10 @@ async function fetchBookingForReminder(bookingId: string): Promise<BookingForRem
   return data as unknown as BookingForReminder;
 }
 
-async function calculateOutstandingBalance(
-  bookingId: string,
-  totalAmount: number,
-): Promise<number> {
-  const { data: payments } = await getSupabaseAdmin()
-    .from('booking_payments')
-    .select('amount, stripe_status')
-    .eq('booking_id', bookingId)
-    .in('stripe_status', ['paid', 'succeeded']);
-
-  const paidAmount = (payments || []).reduce((sum, payment) => {
-    return sum + (Number(payment.amount) || 0);
-  }, 0);
-
-  return Math.max(0, totalAmount - paidAmount);
+// Open amount straight from booking_balance; null when it cannot be read.
+async function calculateOutstandingBalance(bookingId: string): Promise<number | null> {
+  const bookingBalance = await fetchBookingBalance(bookingId);
+  return bookingBalance ? Math.max(0, bookingBalance.balance) : null;
 }
 
 async function fetchPendingPaymentLink(
@@ -242,10 +232,10 @@ async function validateAndSendReminder(params: {
   booking: BookingForReminder;
   deadline: string;
 }): Promise<BookingEmailResult> {
-  const balance = await calculateOutstandingBalance(
-    params.booking.id,
-    Number(params.booking.total_amount),
-  );
+  const balance = await calculateOutstandingBalance(params.booking.id);
+  if (balance === null) {
+    return { success: false, message: 'Het openstaande bedrag kon niet worden bepaald.' };
+  }
   if (balance <= 0) {
     return { success: false, message: 'Deze boeking heeft geen openstaand bedrag.' };
   }

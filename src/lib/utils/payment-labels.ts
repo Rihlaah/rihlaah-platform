@@ -25,6 +25,8 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
   pending: 'In behandeling',
   initiated: 'Gestart',
+  requires_action: 'In behandeling',
+  queued: 'Wacht op saldo bij Mollie',
   paid: 'Betaald',
   succeeded: 'Betaald',
   failed: 'Mislukt',
@@ -95,8 +97,9 @@ const PAYMENT_TYPE_LABELS: Record<string, string> = {
 const BOOKING_PAYMENT_STATUS_LABELS: Record<string, string> = {
   unpaid: 'Niet betaald',
   awaiting_payment: 'Niet betaald',
-  deposit_paid: 'Aanbetaald',
+  deposit_paid: 'Deels betaald',
   paid: 'Betaald',
+  overpaid: 'Tegoed',
   failed: 'Mislukt',
   partially_refunded: 'Deels terugbetaald',
   refunded: 'Terugbetaald',

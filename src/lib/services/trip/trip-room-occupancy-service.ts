@@ -131,6 +131,28 @@ async function fetchRoomAssignmentsForRooms(roomIds: string[]): Promise<RoomAssi
   return data as RoomAssignmentRow[];
 }
 
+/** Card #680: a guide placed in a room takes a place, like a pilgrim does. */
+async function fetchRoomGuideAssignmentsForRooms(roomIds: string[]): Promise<RoomAssignmentRow[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('room_guide_assignments')
+    .select('room_availability_id')
+    .in('room_availability_id', roomIds);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data as RoomAssignmentRow[];
+}
+
+async function fetchPlacesTakenForRooms(roomIds: string[]): Promise<RoomAssignmentRow[]> {
+  const [pilgrimAssignments, guideAssignments] = await Promise.all([
+    fetchRoomAssignmentsForRooms(roomIds),
+    fetchRoomGuideAssignmentsForRooms(roomIds),
+  ]);
+  return [...pilgrimAssignments, ...guideAssignments];
+}
+
 function countAssignmentsForRoom(roomId: string, assignments: RoomAssignmentRow[]): number {
   return assignments.filter((assignment) => assignment.room_availability_id === roomId).length;
 }
@@ -251,8 +273,7 @@ export async function getRoomOccupancyForTrip(
   }
 
   const allRoomIds = allRooms.map((room) => room.id);
-  const allAssignments =
-    allRoomIds.length > 0 ? await fetchRoomAssignmentsForRooms(allRoomIds) : [];
+  const allAssignments = allRoomIds.length > 0 ? await fetchPlacesTakenForRooms(allRoomIds) : [];
 
   const assignmentsByRoom = new Map<string, RoomAssignmentRow[]>();
   for (const assignment of allAssignments) {

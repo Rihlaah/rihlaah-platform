@@ -19,19 +19,24 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { isPassportValidForTrip, requiredPassportExpiryDate } from '@/lib/utils/passport-validity';
 
 import {
-  BookingConflictError,
   BookingNotFoundError,
   BookingRefusalError,
   BookingRpcError,
   BookingTokenError,
   BookingValidationError,
 } from './booking-errors';
+import {
+  assertPersonsWithinScope,
+  bookingPilgrimIdsOf,
+  fetchCompletionTokenScope,
+} from './completion-token-scope';
 
 import type {
   PilgrimCompletionData,
   ProcessCompletionParams,
   ProcessCompletionResult,
 } from './booking-types';
+import type { CompletionTokenScope } from './completion-token-scope';
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
@@ -47,6 +52,7 @@ export async function processCompletion(
   validateCompletionInput(params);
 
   const context = await fetchTokenContext(params.token);
+  const scope = await assertSubmissionMatchesToken(params);
 
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
@@ -56,7 +62,7 @@ export async function processCompletion(
   const rpcResult = await callCompletionRpc({
     token: params.token,
     enrichedPilgrims,
-    expectedVersion: context.bookingVersion,
+    expectedVersion: params.expectedVersion ?? context.bookingVersion,
   });
 
   await runPostCompletionTasks({
@@ -64,6 +70,7 @@ export async function processCompletion(
     organizationId: context.organizationId,
     tripId: context.tripId,
     bookingId: rpcResult.booking_id,
+    scopedBookingPilgrimIds: scope.isPartial ? scope.bookingPilgrimIds : null,
   });
 
   return buildCompletionResult(rpcResult);
@@ -78,6 +85,20 @@ function validateCompletionInput(params: ProcessCompletionParams): void {
   if (!params.pilgrims?.length) {
     throw new BookingValidationError('Pilgrims array is required and must not be empty');
   }
+}
+
+// A partial token (card #647) completes only its own persons; the backend
+// enforces it too (BOOKING_PILGRIM_NOT_IN_TOKEN, count check on the list).
+async function assertSubmissionMatchesToken(
+  params: ProcessCompletionParams,
+): Promise<CompletionTokenScope> {
+  const scope = await fetchCompletionTokenScope(params.token);
+  assertPersonsWithinScope({
+    scope,
+    submittedIds: bookingPilgrimIdsOf(params.pilgrims as unknown as Array<Record<string, unknown>>),
+    requireAll: true,
+  });
+  return scope;
 }
 
 // --- Token & context ---
@@ -319,16 +340,16 @@ const PILGRIM_COUNT_MESSAGE =
 const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
   [
     { marker: 'PASSPORT_PHOTO_MISSING', build: passportPhotoMissingError },
+    { marker: 'Token', build: () => new BookingTokenError(TOKEN_UNUSABLE_MESSAGE) },
+    // Backend ticket 13 sends the stable code; older backends only "Version mismatch".
+    ...['BOOKING_VERSION_CONFLICT', 'Version mismatch'].map((marker) => ({
+      marker,
+      build: () => new BookingRefusalError('BOOKING_VERSION_CONFLICT'),
+    })),
     {
-      marker: 'Token',
-      build: () => new BookingTokenError(TOKEN_UNUSABLE_MESSAGE),
-    },
-    {
-      marker: 'Version mismatch',
+      marker: 'BOOKING_PILGRIM_NOT_IN_TOKEN',
       build: () =>
-        new BookingConflictError(
-          'Uw boeking is intussen gewijzigd. Ververs de pagina en probeer het opnieuw.',
-        ),
+        new BookingValidationError('Deze link geldt niet voor alle ingevulde reizigers.'),
     },
     {
       marker: 'BOOKING_EXTRAS_UNASSIGNED',
@@ -378,11 +399,16 @@ interface PostCompletionInput {
   organizationId: string;
   tripId: string;
   bookingId: string;
+  /** Partial token (card #647): the only persons the post-completion steps may act on. */
+  scopedBookingPilgrimIds?: string[] | null;
 }
 
 interface PostCompletionContext {
   input: PostCompletionInput;
+  /** The persons the steps act on: everyone, or only the token's persons. */
   bookingPilgrims: BookingPilgrimRecord[];
+  /** Main booker's name, taken from the whole booking (dependents are mailed on their behalf). */
+  mainBookerName: string | null;
   tripName: string;
   tripId: string | null;
   tripStartDate: string | null;
@@ -441,9 +467,14 @@ function assemblePostCompletionContext(args: {
   brandingResult: BrandingResult;
 }): PostCompletionContext {
   const tripInfo = extractTripInfo(args.bookingData);
+  const everyone = (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [];
+  const scopedIds = args.input.scopedBookingPilgrimIds;
   return {
     input: args.input,
-    bookingPilgrims: (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
+    bookingPilgrims: scopedIds
+      ? everyone.filter((entry) => scopedIds.includes(entry.id))
+      : everyone,
+    mainBookerName: findMainBookerName(everyone),
     tripName: tripInfo.name,
     tripId: tripInfo.id,
     tripStartDate: tripInfo.startDate,
@@ -676,7 +707,7 @@ async function activatePilgrims(
     return [];
   }
 
-  const mainBookerName = findMainBookerName(context.bookingPilgrims);
+  const mainBookerName = context.mainBookerName;
   return Promise.all(
     context.bookingPilgrims.map((pilgrim) =>
       processSinglePilgrimActivation({

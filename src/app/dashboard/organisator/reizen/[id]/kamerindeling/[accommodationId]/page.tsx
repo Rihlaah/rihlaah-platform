@@ -1,10 +1,11 @@
 'use client';
 
+import { buildRoomRemovalMessage } from '@/lib/helpers/room-removal-message';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import {
   bedlessPersonTypeLabels,
   buildBedlessOccupancySuffix,
-  countBedOccupants,
+  countBedsTaken,
 } from '@/lib/utils/room-occupancy-label';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
@@ -15,6 +16,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import RoomOccupantNames from '@/components/organizer/room-guides/RoomOccupantNames';
 import EditButton from '@/components/ui/EditButton';
 
 import { useOccupancyPersonTypes } from './use-occupancy-person-types';
@@ -359,15 +361,13 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
             <div className="col-span-2 text-center text-gray-800">{room.room_number}</div>
             <div className="col-span-3 text-center text-gray-800">{room.room_type}</div>
             <div className="col-span-5 text-center text-gray-800">
-              {room.assignments?.map((assignment, idx) => (
-                <span key={assignment.id}>
-                  {assignment.pilgrim?.first_name} {assignment.pilgrim?.last_name}
-                  {idx < (room.assignments?.length || 0) - 1 ? ', ' : ''}
-                </span>
-              ))}
+              <RoomOccupantNames
+                assignments={assignments}
+                guideAssignments={room.guide_assignments ?? []}
+              />
             </div>
             <div className="col-span-2 text-center text-gray-800">
-              {countBedOccupants(assignments)}/{room.places}
+              {countBedsTaken(room)}/{room.places}
               {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
             </div>
           </div>
@@ -659,7 +659,7 @@ function PageModals({ state, handlers }: PageModalsProps) {
         onCancel={handlers.handleCancelRoomRemoval}
         onConfirm={handlers.handleConfirmRoomRemoval}
         title="Kamers verwijderen?"
-        message={`De volgende kamers worden verwijderd: ${pendingRoomChanges?.affectedRooms?.map((room) => `Kamer ${room.room_number} (${room.room_type})`).join(', ') || 'Onbekend'}. ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald.`}
+        message={buildRoomRemovalMessage(pendingRoomChanges)}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
         isLoading={isConfirmingRemoval}
@@ -669,7 +669,7 @@ function PageModals({ state, handlers }: PageModalsProps) {
         onCancel={handlers.handleCancelRoomAssignment}
         onConfirm={handlers.handleStartRoomAssignment}
         title="Kamerindeling starten?"
-        message="De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?"
+        message="De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een gids in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?"
         confirmButtonText="Start"
         cancelButtonText="Later"
         isLoading={isAssigningRooms}

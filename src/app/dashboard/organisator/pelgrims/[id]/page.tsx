@@ -1051,7 +1051,9 @@ function getPaymentStatusText(status: string) {
     case 'paid':
       return <span className="text-base font-medium text-gray-900">Betaald</span>;
     case 'deposit_paid':
-      return <span className="text-base font-medium text-orange-600">Aanbetaald</span>;
+      return <span className="text-base font-medium text-orange-600">Deels betaald</span>;
+    case 'overpaid':
+      return <span className="text-base font-medium text-blue-600">Tegoed</span>;
     case 'unpaid':
     case 'awaiting_payment':
       return <span className="text-base font-medium text-red-600">Niet betaald</span>;

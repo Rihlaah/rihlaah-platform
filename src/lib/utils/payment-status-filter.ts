@@ -7,6 +7,7 @@ const FILTERABLE_PAYMENT_STATUSES = [
   'unpaid',
   'deposit_paid',
   'paid',
+  'overpaid',
   'failed',
   'refund_pending',
   'refunded',
