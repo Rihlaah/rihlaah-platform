@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import FlightZoneField from '@/components/organizer/FlightZoneField';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 describe('FlightZoneField', () => {
   it('names the zone of the airport and offers no select when the airport has one', () => {
@@ -14,6 +22,7 @@ describe('FlightZoneField', () => {
         date="2026-12-05"
         onChange={vi.fn()}
       />,
+      { wrapper },
     );
 
     expect(screen.getByTestId('flight-zone-from-airport')).toHaveTextContent(
@@ -32,6 +41,7 @@ describe('FlightZoneField', () => {
         date="2026-12-05"
         onChange={onChange}
       />,
+      { wrapper },
     );
 
     expect(screen.getByText('Deze luchthaven heeft nog geen tijdzone.')).toBeInTheDocument();
@@ -51,6 +61,7 @@ describe('FlightZoneField', () => {
         date="2026-12-05"
         onChange={vi.fn()}
       />,
+      { wrapper },
     );
 
     expect(screen.getByLabelText('Tijdzone aankomst')).toHaveValue('Europe/Istanbul');
@@ -65,6 +76,7 @@ describe('FlightZoneField', () => {
         date="2026-12-05"
         onChange={vi.fn()}
       />,
+      { wrapper },
     );
 
     expect(screen.getByLabelText('Tijdzone vertrek')).toBeInTheDocument();

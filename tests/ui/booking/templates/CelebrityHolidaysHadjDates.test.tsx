@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import CelebrityHolidaysHadjDeparture, {
   type TemplateFlightItem,
@@ -7,6 +7,14 @@ import CelebrityHolidaysHadjDeparture, {
 import CelebrityHolidaysHadjSummary, {
   type CelebrityHolidaysHadjSummaryProps,
 } from '@/components/booking/templates/CelebrityHolidaysHadjSummary';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #681, bug 7: the Hadj template wrote trip and leg dates as the raw
 // "2037-11-12" text. A visitor now reads them as a Dutch date, on the same
@@ -80,6 +88,7 @@ describe.each(VISITOR_ZONES)('Hadj template dates for a visitor in %s', (zone) =
         durationDays={10}
         flights={[OUTBOUND, RETURN]}
       />,
+      { wrapper },
     );
 
     // Once in the period card and once under the flight card of that leg.
@@ -90,7 +99,7 @@ describe.each(VISITOR_ZONES)('Hadj template dates for a visitor in %s', (zone) =
 
   it('writes the departure and return day of the order summary as Dutch dates', () => {
     process.env.TZ = zone;
-    const { container } = render(<CelebrityHolidaysHadjSummary {...SUMMARY_PROPS} />);
+    const { container } = render(<CelebrityHolidaysHadjSummary {...SUMMARY_PROPS} />, { wrapper });
 
     expect(screen.getByText('12-11-2037')).toBeInTheDocument();
     expect(screen.getByText('21-11-2037')).toBeInTheDocument();
@@ -100,7 +109,9 @@ describe.each(VISITOR_ZONES)('Hadj template dates for a visitor in %s', (zone) =
 
 describe('Hadj template summary without dates', () => {
   it('keeps the dash for a missing date', () => {
-    render(<CelebrityHolidaysHadjSummary {...SUMMARY_PROPS} startDate={null} endDate={null} />);
+    render(<CelebrityHolidaysHadjSummary {...SUMMARY_PROPS} startDate={null} endDate={null} />, {
+      wrapper,
+    });
 
     expect(screen.getAllByText('-')).toHaveLength(2);
   });

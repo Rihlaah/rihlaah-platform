@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import HajjRegistrationFacts from '@/components/hajj/dashboard/HajjRegistrationFacts';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const REGISTRATION: HajjRegistrationDetail = {
   id: 'r-1',
@@ -33,7 +41,7 @@ function maskedValue(text: string): boolean {
 // Card #667: replays must not show the main booker's personal data.
 describe('HajjRegistrationFacts replay masking', () => {
   it('masks the main booker details', () => {
-    render(<HajjRegistrationFacts registration={REGISTRATION} />);
+    render(<HajjRegistrationFacts registration={REGISTRATION} />, { wrapper });
 
     expect(maskedValue('Jan')).toBe(true);
     expect(maskedValue('jan@example.com')).toBe(true);
@@ -41,7 +49,7 @@ describe('HajjRegistrationFacts replay masking', () => {
   });
 
   it('leaves the registration number, season and labels readable', () => {
-    render(<HajjRegistrationFacts registration={REGISTRATION} />);
+    render(<HajjRegistrationFacts registration={REGISTRATION} />, { wrapper });
 
     expect(maskedValue('HJ-0001')).toBe(false);
     expect(maskedValue('Hajj 2027')).toBe(false);
@@ -52,7 +60,7 @@ describe('HajjRegistrationFacts replay masking', () => {
 describe('HajjRegistrationFacts registration moment (card #681)', () => {
   it('shows the moment of the registration in the viewer zone with a GMT badge', () => {
     process.env.TZ = 'Asia/Riyadh';
-    render(<HajjRegistrationFacts registration={REGISTRATION} />);
+    render(<HajjRegistrationFacts registration={REGISTRATION} />, { wrapper });
 
     expect(screen.getByText(/01-12-2026 13:00/)).toBeInTheDocument();
     expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();

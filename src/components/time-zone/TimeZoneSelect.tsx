@@ -1,10 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { dateOnlyToNoonUtc } from '@/lib/utils/time-zone/date-only';
 import { buildStayHint } from '@/lib/utils/time-zone/stay-zone';
 import { buildTimeZoneOptions, filterTimeZoneOptions } from '@/lib/utils/time-zone/zone-options';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDeviceTimeZone } from '@/hooks/useDeviceTimeZone';
 
 import type { StayZone } from '@/lib/utils/time-zone/stay-zone';
@@ -31,7 +33,6 @@ interface TimeZoneSelectProps {
 
 const FIELD_CLASS =
   'h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none';
-const DEFAULT_LABEL = 'Tijdzone';
 const LABEL_CLASS = 'mb-2 block text-sm font-medium text-gray-700';
 
 function visibleOptions(
@@ -56,6 +57,8 @@ interface VisibleZoneOptionsInput {
 // Options for the date of the form, narrowed by the search box.
 function useVisibleZoneOptions({ value, date, query }: VisibleZoneOptionsInput) {
   const deviceZone = useDeviceTimeZone();
+  const translate = useTranslations('trips.timeZone');
+  const locale = useAppLocale();
   const dateKey = date ?? '';
   const options = useMemo(
     () =>
@@ -63,8 +66,10 @@ function useVisibleZoneOptions({ value, date, query }: VisibleZoneOptionsInput) 
         deviceZone,
         instant: dateOnlyToNoonUtc(dateKey) ?? new Date(),
         includeZones: [value],
+        translate,
+        locale,
       }),
-    [deviceZone, dateKey, value],
+    [deviceZone, dateKey, value, translate, locale],
   );
   return visibleOptions(options, query, value);
 }
@@ -77,7 +82,15 @@ interface StayHintProps {
 }
 
 function StayHintLine({ stay, selectedZone, date, onUse }: StayHintProps) {
-  const hint = buildStayHint({ stay: stay ?? null, selectedZone, date: date ?? '' });
+  const translate = useTranslations('trips.timeZone');
+  const locale = useAppLocale();
+  const hint = buildStayHint({
+    stay: stay ?? null,
+    selectedZone,
+    date: date ?? '',
+    translate,
+    locale,
+  });
   if (!hint) {
     return null;
   }
@@ -95,6 +108,30 @@ function StayHintLine({ stay, selectedZone, date, onUse }: StayHintProps) {
   );
 }
 
+interface ZoneSearchBoxProps {
+  label: string;
+  value: string;
+  onChange: (query: string) => void;
+  disabled: boolean | undefined;
+}
+
+function ZoneSearchBox({ label, value, onChange, disabled }: ZoneSearchBoxProps) {
+  const translate = useTranslations('trips.timeZone');
+  return (
+    <input
+      type="search"
+      aria-label={translate('searchAria', { label: label.toLowerCase() })}
+      placeholder={translate('searchPlaceholder')}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      disabled={disabled}
+      dir="auto"
+      className={`${FIELD_CLASS} mb-2`}
+      data-testid="time-zone-search"
+    />
+  );
+}
+
 /**
  * "Tijdzone" select: every IANA zone as "GMT+X (Plaats)", searchable by place
  * and by offset, the device zone marked "lokale tijd", and a one-tap hint when
@@ -106,34 +143,28 @@ export default function TimeZoneSelect({
   date,
   stay,
   id = 'time-zone-select',
-  label = DEFAULT_LABEL,
+  label,
   placeholder,
   disabled,
   className,
   labelClassName = LABEL_CLASS,
 }: TimeZoneSelectProps) {
+  const translate = useTranslations('trips.timeZone');
+  const fieldLabel = label ?? translate('label');
   const [query, setQuery] = useState('');
   const shown = useVisibleZoneOptions({ value, date, query });
   return (
     <div className={className} data-testid="time-zone-select">
       <label htmlFor={id} className={labelClassName}>
-        {label}
+        {fieldLabel}
       </label>
-      <input
-        type="search"
-        aria-label={`Zoek ${label.toLowerCase()}`}
-        placeholder="Zoek op plaats of GMT+3"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        disabled={disabled}
-        className={`${FIELD_CLASS} mb-2`}
-        data-testid="time-zone-search"
-      />
+      <ZoneSearchBox label={fieldLabel} value={query} onChange={setQuery} disabled={disabled} />
       <select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
+        dir="auto"
         className={FIELD_CLASS}
       >
         {placeholder && !value ? <option value="">{placeholder}</option> : null}

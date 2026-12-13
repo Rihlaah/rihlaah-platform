@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { formatGuideName, toggleGuideId } from '@/lib/helpers/group-guides';
 
 import type { GroupGuide } from '@/lib/types';
@@ -18,13 +20,16 @@ export default function GuideCheckboxList({
   selectedIds,
   onChange,
   disabled = false,
-  legend = 'Begeleiders',
+  legend,
 }: GuideCheckboxListProps) {
+  const translate = useTranslations('trips.guides.checkbox');
   return (
     <fieldset disabled={disabled}>
-      <legend className="mb-1 block text-sm font-medium text-gray-700">{legend}</legend>
+      <legend className="mb-1 block text-sm font-medium text-gray-700">
+        {legend ?? translate('legend')}
+      </legend>
       {guides.length === 0 ? (
-        <p className="text-sm text-gray-500">Er zijn nog geen begeleiders in deze organisatie</p>
+        <p className="text-sm text-gray-500">{translate('empty')}</p>
       ) : (
         <ul className="max-h-60 space-y-1 overflow-auto border-b-2 border-yellow-400 py-2">
           {guides.map((guide) => (
