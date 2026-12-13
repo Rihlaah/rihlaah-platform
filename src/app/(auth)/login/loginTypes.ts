@@ -1,5 +1,8 @@
 import type { UserOrganization } from '@/lib/types';
 
+/** Card #691: which code the second step of the sign-in asks for (null = no step). */
+export type SecondFactorKind = 'code' | 'recovery';
+
 export interface LoginState {
   email: string;
   password: string;
@@ -11,6 +14,10 @@ export interface LoginState {
   userRoles: string[];
   selectedOrganizationId: string | null;
   authUserId: string | null;
+  secondFactor: SecondFactorKind | null;
+  secondFactorCode: string;
+  /** Set after a recovery code was spent: 2FA is off, the user must read it. */
+  recoveryNoticeUserId: string | null;
 }
 
 export const INITIAL_LOGIN_STATE: LoginState = {
@@ -24,4 +31,7 @@ export const INITIAL_LOGIN_STATE: LoginState = {
   userRoles: [],
   selectedOrganizationId: null,
   authUserId: null,
+  secondFactor: null,
+  secondFactorCode: '',
+  recoveryNoticeUserId: null,
 };
