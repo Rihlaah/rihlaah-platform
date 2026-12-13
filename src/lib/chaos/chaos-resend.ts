@@ -13,6 +13,7 @@ const DEFAULT_ERROR_STATUS = 503;
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_LATENCY_MS = 2_000;
 const TOO_MANY_REQUESTS = 429;
+const HTTP_OK = 200;
 
 function errorResult(statusCode: number, name: string, message: string): SendResult {
   return { data: null, error: { statusCode, name, message }, headers: null } as SendResult;
@@ -23,7 +24,7 @@ async function faultedResult(fault: ChaosFault): Promise<SendResult> {
     case 'rate_limit':
       return errorResult(TOO_MANY_REQUESTS, 'rate_limit_exceeded', 'chaos rate limit');
     case 'malformed':
-      return errorResult(200, 'application_error', 'chaos malformed response');
+      return errorResult(HTTP_OK, 'application_error', 'chaos malformed response');
     case 'timeout':
       await sleep(fault.latency_ms ?? DEFAULT_TIMEOUT_MS);
       throw new DOMException('chaos timeout (resend)', 'TimeoutError');

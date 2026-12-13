@@ -9,6 +9,8 @@ import { enableChaosEnv, makeFault, ORG_ID } from './chaos-test-helpers';
 import type { ChaosFault } from '@/lib/chaos/chaos-faults';
 import type { Resend } from 'resend';
 
+const TIMEOUT_DELAY_MS = 3000;
+
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ rpc }) }));
 
@@ -61,10 +63,10 @@ describe('withChaosFaults', () => {
 
   it('timeout: rejects with a TimeoutError after the delay', async () => {
     vi.useFakeTimers();
-    armFault({ kind: 'timeout', latency_ms: 3000 });
+    armFault({ kind: 'timeout', latency_ms: TIMEOUT_DELAY_MS });
     const pending = sendInScope();
     const assertion = expect(pending).rejects.toMatchObject({ name: 'TimeoutError' });
-    await vi.advanceTimersByTimeAsync(3001);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_DELAY_MS + 1);
     await assertion;
     expect(send).not.toHaveBeenCalled();
   });

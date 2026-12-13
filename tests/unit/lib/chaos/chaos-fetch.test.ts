@@ -8,6 +8,15 @@ import { enableChaosEnv, makeFault, ORG_ID } from './chaos-test-helpers';
 
 import type { ChaosFault } from '@/lib/chaos/chaos-faults';
 
+const HTTP_OK = 200;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
+const HTTP_UNAVAILABLE = 503;
+const TIMEOUT_DELAY_MS = 4000;
+const LATENCY_DELAY_MS = 1500;
+const LONG_DELAY_MS = 60_000;
+const PAST_HIT_TIMEOUT_MS = 501;
+
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ rpc }) }));
 
@@ -59,44 +68,44 @@ describe('chaosFetch', () => {
   it('error: resolves a 503 by default with the chaos header', async () => {
     armFault({ kind: 'error' });
     const response = await call();
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(HTTP_UNAVAILABLE);
     expect(response.headers.get('x-chaos-fault')).toBe('stripe:error');
     expect(await response.json()).toEqual({ error: 'chaos', target: 'stripe' });
     expect(realFetch).not.toHaveBeenCalled();
   });
 
   it('error: uses the configured status', async () => {
-    armFault({ kind: 'error', status: 500 });
-    expect((await call()).status).toBe(500);
+    armFault({ kind: 'error', status: HTTP_SERVER_ERROR });
+    expect((await call()).status).toBe(HTTP_SERVER_ERROR);
   });
 
   it('rate_limit: resolves 429 with Retry-After', async () => {
     armFault({ kind: 'rate_limit' });
     const response = await call();
-    expect(response.status).toBe(429);
+    expect(response.status).toBe(HTTP_TOO_MANY_REQUESTS);
     expect(response.headers.get('retry-after')).toBe('1');
   });
 
   it('malformed: resolves 200 html', async () => {
     armFault({ kind: 'malformed' });
     const response = await call();
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(HTTP_OK);
     expect(response.headers.get('content-type')).toBe('text/html');
     expect(await response.text()).toBe('<html><body>chaos</body></html>');
   });
 
   it('timeout: rejects with a TimeoutError after the delay', async () => {
     vi.useFakeTimers();
-    armFault({ kind: 'timeout', latency_ms: 4000 });
+    armFault({ kind: 'timeout', latency_ms: TIMEOUT_DELAY_MS });
     const pending = call();
     const assertion = expect(pending).rejects.toMatchObject({ name: 'TimeoutError' });
-    await vi.advanceTimersByTimeAsync(4001);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_DELAY_MS + 1);
     await assertion;
     expect(realFetch).not.toHaveBeenCalled();
   });
 
   it('timeout: stops waiting when the caller aborts', async () => {
-    armFault({ kind: 'timeout', latency_ms: 60_000 });
+    armFault({ kind: 'timeout', latency_ms: LONG_DELAY_MS });
     const controller = new AbortController();
     const pending = call({ signal: controller.signal });
     const assertion = expect(pending).rejects.toMatchObject({ name: 'AbortError' });
@@ -107,11 +116,11 @@ describe('chaosFetch', () => {
 
   it('latency: waits, then does the real call', async () => {
     vi.useFakeTimers();
-    armFault({ kind: 'latency', latency_ms: 1500 });
+    armFault({ kind: 'latency', latency_ms: LATENCY_DELAY_MS });
     const pending = call();
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(LATENCY_DELAY_MS - 1);
     expect(realFetch).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(2);
     expect(await (await pending).text()).toBe('real');
   });
 
@@ -142,7 +151,7 @@ describe('hit recording', () => {
         ? Promise.resolve({ data: [fault], error: null })
         : Promise.reject(new Error('down')),
     );
-    expect((await call()).status).toBe(503);
+    expect((await call()).status).toBe(HTTP_UNAVAILABLE);
   });
 
   it('waits at most 500 ms for the hit recording', async () => {
@@ -154,7 +163,7 @@ describe('hit recording', () => {
         : new Promise(() => undefined),
     );
     const pending = call();
-    await vi.advanceTimersByTimeAsync(501);
-    expect((await pending).status).toBe(503);
+    await vi.advanceTimersByTimeAsync(PAST_HIT_TIMEOUT_MS);
+    expect((await pending).status).toBe(HTTP_UNAVAILABLE);
   });
 });

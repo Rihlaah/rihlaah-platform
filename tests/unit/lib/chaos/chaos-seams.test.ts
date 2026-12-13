@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { enableChaosEnv } from './chaos-test-helpers';
 
+const FAULT_TTL_MS = 60_000;
+
 const stripeConstructor = vi.hoisted(() => vi.fn());
 const createFetchHttpClient = vi.hoisted(() => vi.fn(() => ({ marker: 'chaos-http-client' })));
 vi.mock('stripe', () => {
@@ -97,7 +99,7 @@ describe('chaos enabled', () => {
       status: 500,
       rate: 1,
       latency_ms: null,
-      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      expires_at: new Date(Date.now() + FAULT_TTL_MS).toISOString(),
     };
     rpc.mockResolvedValue({ data: [fault], error: null });
     const { mollieFetch } = await import('@/lib/services/payments/mollie/client');

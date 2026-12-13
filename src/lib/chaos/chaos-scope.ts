@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { isChaosEnabled } from './chaos-config';
+import { type ChaosEnv, isChaosEnabled } from './chaos-config';
 
 export interface ChaosScope {
   organizationId: string;
@@ -16,7 +16,7 @@ export function currentChaosScope(): ChaosScope | undefined {
 export function runWithChaosScope<T>(
   scope: ChaosScope,
   run: () => T,
-  env: NodeJS.ProcessEnv = process.env,
+  env: ChaosEnv = process.env,
 ): T {
   if (!isChaosEnabled(env)) {
     return run();

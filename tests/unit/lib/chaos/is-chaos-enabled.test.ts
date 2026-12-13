@@ -6,13 +6,15 @@ const DEVELOP_URL = 'https://xrbciziqiuxjadendhdg.supabase.co';
 const STAGING_URL = 'https://wuvoglhagtozifrocfwy.supabase.co';
 const PRODUCTION_URL = 'https://wtukjbzgkimqfrotrneg.supabase.co';
 
-function env(overrides: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
+function env(
+  overrides: Record<string, string | undefined> = {},
+): Record<string, string | undefined> {
   return {
     CHAOS_FAULTS_ENABLED: 'true',
     VERCEL_ENV: 'preview',
     NEXT_PUBLIC_SUPABASE_URL: DEVELOP_URL,
     ...overrides,
-  } as NodeJS.ProcessEnv;
+  };
 }
 
 describe('isChaosEnabled', () => {

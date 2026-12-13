@@ -9,6 +9,8 @@ const NON_PRODUCTION_HOSTS = [
   'localhost',
 ];
 
+export type ChaosEnv = Readonly<Record<string, string | undefined>>;
+
 function parseHostname(url: string | undefined): string | null {
   if (!url) {
     return null;
@@ -29,7 +31,7 @@ function isAllowedHost(hostname: string): boolean {
   );
 }
 
-export function isChaosEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isChaosEnabled(env: ChaosEnv = process.env): boolean {
   if (env.CHAOS_FAULTS_ENABLED !== 'true' || env.VERCEL_ENV === 'production') {
     return false;
   }

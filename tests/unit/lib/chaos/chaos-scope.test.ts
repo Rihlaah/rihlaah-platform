@@ -16,7 +16,7 @@ describe('runWithChaosScope', () => {
         await Promise.resolve();
         return currentChaosScope();
       },
-      ENABLED_ENV as NodeJS.ProcessEnv,
+      ENABLED_ENV,
     );
 
     expect(seen).toEqual({ organizationId: 'org-1' });
@@ -29,7 +29,7 @@ describe('runWithChaosScope', () => {
   it('runs the callback without a scope when disabled', async () => {
     const seen = await runWithChaosScope({ organizationId: 'org-1' }, () => currentChaosScope(), {
       NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
-    } as NodeJS.ProcessEnv);
+    });
 
     expect(seen).toBeUndefined();
   });

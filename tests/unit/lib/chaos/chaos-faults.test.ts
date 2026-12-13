@@ -5,6 +5,12 @@ import { runWithChaosScope } from '@/lib/chaos/chaos-scope';
 
 import { enableChaosEnv, makeFault, ORG_ID, OTHER_ORG_ID } from './chaos-test-helpers';
 
+const RATE = 0.25;
+const RATE_ROLL_HIT = 0.2;
+const RATE_ROLL_MISS = 0.3;
+const PAST_CACHE_TTL_MS = 5_001;
+const PAST_LOOKUP_TIMEOUT_MS = 501;
+
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ rpc }) }));
 
@@ -50,8 +56,8 @@ describe('matchFault', () => {
   });
 
   it('lets the rate decide', async () => {
-    rpc.mockResolvedValue({ data: [makeFault({ rate: 0.25 })], error: null });
-    vi.spyOn(Math, 'random').mockReturnValueOnce(0.2).mockReturnValueOnce(0.3);
+    rpc.mockResolvedValue({ data: [makeFault({ rate: RATE })], error: null });
+    vi.spyOn(Math, 'random').mockReturnValueOnce(RATE_ROLL_HIT).mockReturnValueOnce(RATE_ROLL_MISS);
     expect(await inScope(ORG_ID, () => matchFault('stripe'))).not.toBeNull();
     expect(await inScope(ORG_ID, () => matchFault('stripe'))).toBeNull();
   });
@@ -64,7 +70,7 @@ describe('lookup cache and fail-open', () => {
     await inScope(ORG_ID, () => matchFault('stripe'));
     expect(rpc).toHaveBeenCalledTimes(1);
 
-    vi.advanceTimersByTime(5_001);
+    vi.advanceTimersByTime(PAST_CACHE_TTL_MS);
     await inScope(ORG_ID, () => matchFault('stripe'));
     expect(rpc).toHaveBeenCalledTimes(2);
   });
@@ -83,7 +89,7 @@ describe('lookup cache and fail-open', () => {
     vi.useFakeTimers();
     rpc.mockReturnValue(new Promise(() => undefined));
     const pending = inScope(ORG_ID, () => matchFault('stripe'));
-    await vi.advanceTimersByTimeAsync(501);
+    await vi.advanceTimersByTimeAsync(PAST_LOOKUP_TIMEOUT_MS);
     expect(await pending).toBeNull();
   });
 });
