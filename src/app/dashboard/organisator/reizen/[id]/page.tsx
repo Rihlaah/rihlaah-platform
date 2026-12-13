@@ -3985,8 +3985,8 @@ function TripDetailContent() {
                                 </div>
                               </div>
 
-                              <div className="flex items-center justify-between">
-                                <div className="min-w-0 flex-1">
+                              <div className="flex items-stretch justify-between">
+                                <div className="flex min-w-0 flex-1 flex-col">
                                   <div className="text-xl font-bold text-gray-900">
                                     <FlightEndTime
                                       flight={flight}
@@ -3998,14 +3998,14 @@ function TripDetailContent() {
                                     {formatDateShortWeekday(flight.departure_date)}
                                   </div>
                                   <div
-                                    className="mt-1 truncate text-sm text-gray-600"
+                                    className="mt-auto truncate pt-1 text-sm text-gray-600"
                                     title={flight.departure_airport}
                                   >
                                     {flight.departure_airport}
                                   </div>
                                 </div>
 
-                                <div className="flex flex-col items-center justify-center px-4">
+                                <div className="flex flex-col items-center justify-start px-4 pt-1.5">
                                   <div className="flex items-center gap-1">
                                     <div className="h-2 w-2 rounded-full bg-gray-300"></div>
                                     <div className="h-[2px] w-12 bg-gray-300"></div>
@@ -4015,7 +4015,7 @@ function TripDetailContent() {
                                   </div>
                                 </div>
 
-                                <div className="min-w-0 flex-1 text-right">
+                                <div className="flex min-w-0 flex-1 flex-col text-right">
                                   <div className="text-xl font-bold text-gray-900">
                                     <FlightEndTime
                                       flight={flight}
@@ -4030,7 +4030,7 @@ function TripDetailContent() {
                                     &nbsp;
                                   </div>
                                   <div
-                                    className="mt-1 truncate text-sm text-gray-600"
+                                    className="mt-auto truncate pt-1 text-sm text-gray-600"
                                     title={flight.arrival_airport}
                                   >
                                     {flight.arrival_airport}
@@ -4094,8 +4094,8 @@ function TripDetailContent() {
                                 </div>
                               </div>
 
-                              <div className="flex items-center justify-between">
-                                <div className="min-w-0 flex-1">
+                              <div className="flex items-stretch justify-between">
+                                <div className="flex min-w-0 flex-1 flex-col">
                                   <div className="text-xl font-bold text-gray-900">
                                     <FlightEndTime
                                       flight={flight}
@@ -4107,14 +4107,14 @@ function TripDetailContent() {
                                     {formatDateShortWeekday(flight.departure_date)}
                                   </div>
                                   <div
-                                    className="mt-1 truncate text-sm text-gray-600"
+                                    className="mt-auto truncate pt-1 text-sm text-gray-600"
                                     title={flight.departure_airport}
                                   >
                                     {flight.departure_airport}
                                   </div>
                                 </div>
 
-                                <div className="flex flex-col items-center justify-center px-4">
+                                <div className="flex flex-col items-center justify-start px-4 pt-1.5">
                                   <div className="flex items-center gap-1">
                                     <div className="h-2 w-2 rounded-full bg-gray-300"></div>
                                     <div className="h-[2px] w-12 bg-gray-300"></div>
@@ -4124,7 +4124,7 @@ function TripDetailContent() {
                                   </div>
                                 </div>
 
-                                <div className="min-w-0 flex-1 text-right">
+                                <div className="flex min-w-0 flex-1 flex-col text-right">
                                   <div className="text-xl font-bold text-gray-900">
                                     <FlightEndTime
                                       flight={flight}
@@ -4139,7 +4139,7 @@ function TripDetailContent() {
                                     &nbsp;
                                   </div>
                                   <div
-                                    className="mt-1 truncate text-sm text-gray-600"
+                                    className="mt-auto truncate pt-1 text-sm text-gray-600"
                                     title={flight.arrival_airport}
                                   >
                                     {flight.arrival_airport}
