@@ -35,6 +35,40 @@ function codeFieldsOf(state: LoginState): { mfaCode?: string; recoveryCode?: str
     : { mfaCode: state.secondFactorCode };
 }
 
+function useRecoveryNoticeContinue(
+  state: LoginState,
+  setState: StateUpdater,
+  finishSignIn: FinishSignIn,
+): () => Promise<void> {
+  return async () => {
+    const userId = state.recoveryNoticeUserId;
+    if (!userId) {
+      return;
+    }
+    setState((prev) => ({ ...prev, recoveryNoticeUserId: null, loading: true }));
+    try {
+      await finishSignIn(userId);
+    } catch {
+      setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
+    } finally {
+      setState((prev) => ({ ...prev, loading: false }));
+    }
+  };
+}
+
+function useSecondFactorEditing(setState: StateUpdater) {
+  return {
+    handleSecondFactorCodeChange: (value: string) =>
+      setState((prev) => ({
+        ...prev,
+        secondFactorCode:
+          prev.secondFactor === 'recovery' ? cleanRecoveryCode(value) : cleanTotpCode(value),
+      })),
+    handleSecondFactorSwitch: () => setState((prev) => switchSecondFactorKind(prev)),
+    handleSecondFactorCancel: () => setState((prev) => ({ ...leaveSecondFactor(prev), error: '' })),
+  };
+}
+
 export function useSecondFactorStep(
   state: LoginState,
   setState: StateUpdater,
@@ -66,32 +100,10 @@ export function useSecondFactorStep(
     }
   };
 
-  const handleRecoveryNoticeContinue = async () => {
-    const userId = state.recoveryNoticeUserId;
-    if (!userId) {
-      return;
-    }
-    setState((prev) => ({ ...prev, recoveryNoticeUserId: null, loading: true }));
-    try {
-      await finishSignIn(userId);
-    } catch {
-      setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
-    } finally {
-      setState((prev) => ({ ...prev, loading: false }));
-    }
-  };
-
   return {
     handleSecondFactorSubmit,
-    handleSecondFactorCodeChange: (value) =>
-      setState((prev) => ({
-        ...prev,
-        secondFactorCode:
-          prev.secondFactor === 'recovery' ? cleanRecoveryCode(value) : cleanTotpCode(value),
-      })),
-    handleSecondFactorSwitch: () => setState((prev) => switchSecondFactorKind(prev)),
-    handleSecondFactorCancel: () => setState((prev) => ({ ...leaveSecondFactor(prev), error: '' })),
-    handleRecoveryNoticeContinue,
+    ...useSecondFactorEditing(setState),
+    handleRecoveryNoticeContinue: useRecoveryNoticeContinue(state, setState, finishSignIn),
   };
 }
 

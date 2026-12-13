@@ -9,9 +9,11 @@ import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
 
 import { INITIAL_LOGIN_STATE } from './loginTypes';
+import { RecoveryCodeUsedNotice, SecondFactorForm } from './SecondFactorForm';
 import { useLoginHandlers } from './useLoginHandlers';
 
 import type { LoginState } from './loginTypes';
+import type { LoginHandlers } from './useLoginHandlers';
 
 interface LoginFormViewProps {
   state: LoginState;
@@ -78,6 +80,47 @@ function LoginFormView({ state, onEmailChange, onPasswordChange, onSubmit }: Log
   );
 }
 
+function LoginShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
+      <div className="w-full max-w-md">
+        <div className="mb-12 text-center">
+          <Logo size="2xl" showTagline={true} />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Card #691: after the password, an account with 2FA gets the code step.
+function SecondFactorStep({ state, handlers }: { state: LoginState; handlers: LoginHandlers }) {
+  if (state.recoveryNoticeUserId) {
+    return (
+      <LoginShell>
+        <RecoveryCodeUsedNotice
+          onContinue={handlers.handleRecoveryNoticeContinue}
+          loading={state.loading}
+        />
+      </LoginShell>
+    );
+  }
+  return (
+    <LoginShell>
+      <SecondFactorForm
+        kind={state.secondFactor ?? 'code'}
+        code={state.secondFactorCode}
+        error={state.error}
+        loading={state.loading}
+        onCodeChange={handlers.handleSecondFactorCodeChange}
+        onSubmit={handlers.handleSecondFactorSubmit}
+        onSwitch={handlers.handleSecondFactorSwitch}
+        onCancel={handlers.handleSecondFactorCancel}
+      />
+    </LoginShell>
+  );
+}
+
 export default function LoginPage() {
   const [state, setState] = useState(INITIAL_LOGIN_STATE);
   const handlers = useLoginHandlers(state, setState);
@@ -90,14 +133,20 @@ export default function LoginPage() {
     }
   }, []);
 
+  const inSecondFactorStep = state.secondFactor !== null || state.recoveryNoticeUserId !== null;
+
   return (
     <>
-      <LoginFormView
-        state={state}
-        onEmailChange={(value) => setState((prev) => ({ ...prev, email: value }))}
-        onPasswordChange={(value) => setState((prev) => ({ ...prev, password: value }))}
-        onSubmit={handlers.handleLogin}
-      />
+      {inSecondFactorStep ? (
+        <SecondFactorStep state={state} handlers={handlers} />
+      ) : (
+        <LoginFormView
+          state={state}
+          onEmailChange={(value) => setState((prev) => ({ ...prev, email: value }))}
+          onPasswordChange={(value) => setState((prev) => ({ ...prev, password: value }))}
+          onSubmit={handlers.handleLogin}
+        />
+      )}
       <OrganizationSelectModal
         isOpen={state.showOrganizationModal}
         organizations={state.userOrganizations}
