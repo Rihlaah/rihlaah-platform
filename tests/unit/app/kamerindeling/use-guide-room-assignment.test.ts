@@ -60,14 +60,18 @@ const actions = {
 
 function setup(
   overrides: {
-    trip?: TripWithDetails;
+    trip?: TripWithDetails | null;
     rooms?: RoomAvailability[];
     selected?: RoomAvailability | null;
   } = {},
 ) {
   const rooms = overrides.rooms ?? [room('r1', 2), room('r2', 2)];
   const selectedRoom = overrides.selected === undefined ? rooms[0] : overrides.selected;
-  const read = { trip: overrides.trip ?? RUNNING_TRIP, roomAvailability: rooms, selectedRoom };
+  const read = {
+    trip: overrides.trip === undefined ? RUNNING_TRIP : overrides.trip,
+    roomAvailability: rooms,
+    selectedRoom,
+  };
   return renderHook(() => useGuideRoomAssignment(read, actions)).result;
 }
 
@@ -88,7 +92,7 @@ describe('useGuideRoomAssignment: what is offered', () => {
   });
 
   it('offers no guide while the trip is still loading', () => {
-    const result = setup({ trip: undefined as never });
+    const result = setup({ trip: null });
 
     expect(result.current.entries).toEqual([]);
   });
