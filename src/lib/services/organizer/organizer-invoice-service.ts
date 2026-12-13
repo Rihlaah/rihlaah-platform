@@ -1,6 +1,7 @@
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { resolveBookingPersonTypes } from '@/lib/services/booking/booking-line-builder';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { DEFAULT_ORGANIZATION_TIME_ZONE } from '@/lib/utils/date-time';
 
 import { authenticateOrganizer } from './organizer-auth';
 import {
@@ -299,10 +300,12 @@ function calculateInvoiceAmounts(params: {
 function formatInvoiceDate(invoice: Record<string, unknown>): string {
   const dateValue = (invoice.invoice_date || invoice.created_at) as string | null;
   const date = dateValue ? new Date(dateValue) : new Date();
+  // The invoice date is the Dutch calendar day, whatever zone the server runs in.
   return date.toLocaleDateString('nl-NL', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
+    timeZone: DEFAULT_ORGANIZATION_TIME_ZONE,
   });
 }
 
