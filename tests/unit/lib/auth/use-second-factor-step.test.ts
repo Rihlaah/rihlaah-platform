@@ -34,7 +34,7 @@ function harness(overrides: Partial<LoginState> = {}) {
     return {
       state,
       captcha,
-      handlers: useSecondFactorStep(state, setState, finishSignIn, captcha),
+      handlers: useSecondFactorStep(state, setState, { finishSignIn, captcha }),
     };
   });
 }

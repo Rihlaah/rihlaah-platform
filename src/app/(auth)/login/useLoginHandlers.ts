@@ -314,17 +314,11 @@ function useModalHandlers(
   return { handleOrganizationSelect, handleRoleSelect, handleOrganizationClose, handleRoleClose };
 }
 
-export function useLoginHandlers(
-  state: LoginState,
-  setState: StateUpdater,
-  captcha: CaptchaChallenge,
-): LoginHandlers {
-  const completeLogin = useCompleteLogin();
+// Everything after a signed-in session: used by the password form and by the
+// second factor step (card #691).
+function useFinishSignIn(setState: StateUpdater, completeLogin: CompleteLoginFn) {
   const router = useRouter();
-
-  // Everything after a signed-in session: used by the password form and by
-  // the second factor step (card #691).
-  const finishSignIn = async (userId: string) => {
+  return async (userId: string) => {
     const accessResult = await validateWebAccess(userId);
     if (!accessResult.allowed) {
       setState((prev) => ({ ...prev, error: accessResult.error || '' }));
@@ -337,6 +331,15 @@ export function useLoginHandlers(
     setRlsOrganization();
     await processUserOrganizations(userId, setState, completeLogin);
   };
+}
+
+export function useLoginHandlers(
+  state: LoginState,
+  setState: StateUpdater,
+  captcha: CaptchaChallenge,
+): LoginHandlers {
+  const completeLogin = useCompleteLogin();
+  const finishSignIn = useFinishSignIn(setState, completeLogin);
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -351,16 +354,15 @@ export function useLoginHandlers(
         password: state.password,
         captchaToken: sentToken,
       });
-      if (!signedIn.ok && signedIn.errorCode === MFA_REQUIRED_CODE) {
-        // The token that got us here is spent; the code step asks for a new one.
-        captcha.settle(signedIn, sentToken);
-        setState((prev) => startSecondFactor(prev));
-        return;
-      }
       if (!signedIn.ok) {
         // The widget shows its own neutral line; without a widget the same
-        // neutral line from the sign-in client goes in the error box.
+        // neutral line from the sign-in client goes in the error box. A spent
+        // token is cleared here too, so the code step asks for a new one.
         const shownByWidget = captcha.settle(signedIn, sentToken) && captcha.enabled;
+        if (signedIn.errorCode === MFA_REQUIRED_CODE) {
+          setState((prev) => startSecondFactor(prev));
+          return;
+        }
         setState((prev) => ({ ...prev, error: shownByWidget ? '' : signedIn.message }));
         return;
       }
@@ -373,7 +375,7 @@ export function useLoginHandlers(
   };
 
   const modalHandlers = useModalHandlers(state, setState, completeLogin);
-  const secondFactorHandlers = useSecondFactorStep(state, setState, finishSignIn, captcha);
+  const secondFactorHandlers = useSecondFactorStep(state, setState, { finishSignIn, captcha });
 
   return { handleLogin, ...modalHandlers, ...secondFactorHandlers };
 }

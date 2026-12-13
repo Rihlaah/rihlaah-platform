@@ -23,6 +23,11 @@ type FinishSignIn = (userId: string) => Promise<void>;
 const GENERIC_ERROR = 'Er is een fout opgetreden. Probeer het opnieuw.';
 const WRONG_CODE_ERROR_CODE = 'mfa_code_invalid';
 
+export interface SecondFactorDependencies {
+  finishSignIn: FinishSignIn;
+  captcha: CaptchaChallenge;
+}
+
 export interface SecondFactorHandlers {
   handleSecondFactorSubmit: (event: React.FormEvent) => Promise<void>;
   handleSecondFactorCodeChange: (value: string) => void;
@@ -74,8 +79,7 @@ function useSecondFactorEditing(setState: StateUpdater) {
 export function useSecondFactorStep(
   state: LoginState,
   setState: StateUpdater,
-  finishSignIn: FinishSignIn,
-  captcha: CaptchaChallenge,
+  { finishSignIn, captcha }: SecondFactorDependencies,
 ): SecondFactorHandlers {
   const handleSecondFactorSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
