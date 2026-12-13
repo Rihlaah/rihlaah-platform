@@ -2,10 +2,16 @@ import { sendAlert } from '@/lib/monitoring/alert';
 import { TRIP_ARCHIVED_CODE, TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import {
+  fetchFrozenGuideRooms,
+  fetchFrozenRoomOccupants,
+  planFrozenRooms,
+} from './frozen-guide-rooms';
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
 import { replaceUnplacedReasons } from './unplaced-reasons-store';
 
+import type { FrozenRoomsPlan } from './frozen-guide-rooms';
 import type {
   AllocationOutcome,
   AssignmentResult,
@@ -83,7 +89,11 @@ function normalizeGender(value: string | null | undefined): 'male' | 'female' {
   return lowered === 'female' ? 'female' : 'male';
 }
 
-async function wipeExistingAssignmentsForAccommodation(accommodationId: string): Promise<void> {
+/** Wipes the accommodation's pilgrim assignments, except those of the frozen guide rooms. */
+async function wipeExistingAssignmentsForAccommodation(
+  accommodationId: string,
+  frozenRoomIds: ReadonlySet<string>,
+): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { data: roomRows, error: fetchError } = await supabase
     .from('room_availability')
@@ -92,7 +102,7 @@ async function wipeExistingAssignmentsForAccommodation(accommodationId: string):
   if (fetchError) {
     throw new Error(`Fetch Room IDs Error: ${fetchError.message}`);
   }
-  const roomIds = (roomRows || []).map((row) => row.id);
+  const roomIds = (roomRows || []).map((row) => row.id).filter((id) => !frozenRoomIds.has(id));
   if (roomIds.length === 0) {
     return;
   }
@@ -214,6 +224,34 @@ function buildSuccessOutcome(
   };
 }
 
+interface AllocationInputs {
+  roomRows: RoomRow[];
+  pilgrims: PilgrimForAssignment[];
+  roomTypePlaces: RoomTypePlaces;
+  frozen: FrozenRoomsPlan;
+}
+
+/**
+ * Allocates the pilgrims that are not placed yet over the rooms that are not frozen. With no
+ * frozen room that is every pilgrim over every room, exactly as before card #680.
+ */
+function allocateOutsideFrozenRooms({
+  roomRows,
+  pilgrims,
+  roomTypePlaces,
+  frozen,
+}: AllocationInputs) {
+  const rooms = buildRoomDefinitions(
+    roomRows.filter((row) => !frozen.roomIds.has(row.id)),
+    roomTypePlaces,
+  );
+  const pool = pilgrims.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id));
+  const { adults, babies } = partitionPilgrims(pool);
+  const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
+  attachBabiesToBookingRooms(babies, allocation, pool);
+  return { allocation, rooms };
+}
+
 export async function performAutomaticRoomAssignment(
   accommodationId: string,
   tripId: string,
@@ -221,22 +259,28 @@ export async function performAutomaticRoomAssignment(
   assignedBy: string | null,
 ): Promise<RoomAssignmentOutcome> {
   try {
-    await wipeExistingAssignmentsForAccommodation(accommodationId);
-    const [roomRows, pilgrims, roomTypePlaces] = await Promise.all([
+    const frozenRooms = await fetchFrozenGuideRooms(accommodationId);
+    const frozenRoomIds = frozenRooms.map((room) => room.roomId);
+    await wipeExistingAssignmentsForAccommodation(accommodationId, new Set(frozenRoomIds));
+    const [roomRows, pilgrims, roomTypePlaces, occupants] = await Promise.all([
       fetchRooms(accommodationId),
       fetchPilgrims(tripId),
       getRoomTypePlacesForAccommodation(accommodationId),
+      fetchFrozenRoomOccupants(frozenRoomIds),
     ]);
     if (pilgrims.length === 0) {
       await replaceUnplacedReasons(accommodationId, []);
       return buildEmptyOutcome();
     }
-    const rooms = buildRoomDefinitions(roomRows, roomTypePlaces);
-    const { adults, babies } = partitionPilgrims(pilgrims);
-    const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
-    attachBabiesToBookingRooms(babies, allocation, pilgrims);
+    const frozen = planFrozenRooms({ frozenRooms, occupants, pilgrims });
+    const { allocation, rooms } = allocateOutsideFrozenRooms({
+      roomRows,
+      pilgrims,
+      roomTypePlaces,
+      frozen,
+    });
     await persistAssignments(allocation.assignments, assignedBy);
-    await persistRoomGenderTypes(allocation.roomGenderUpdates);
+    await persistRoomGenderTypes([...allocation.roomGenderUpdates, ...frozen.genderUpdates]);
     await replaceUnplacedReasons(accommodationId, allocation.unassigned);
     return buildSuccessOutcome(allocation, rooms);
   } catch (error) {

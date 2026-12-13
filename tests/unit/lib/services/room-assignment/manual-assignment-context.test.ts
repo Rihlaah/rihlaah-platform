@@ -5,6 +5,7 @@ import type { ContextSources } from '@/lib/services/room-assignment/manual-assig
 const TRIP_ID = 'trip-1';
 const ROOM_ID = 'room-1';
 const TRIPLE = '3-persoons';
+const TRIPLE_PLACES = 3;
 
 interface Rows {
   occupantIds: string[];
@@ -59,7 +60,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 vi.mock('@/lib/services/room-assignment/room-type-counts-fetch-service', () => ({
-  getRoomTypePlacesForAccommodation: () => Promise.resolve({ [TRIPLE]: 3 }),
+  getRoomTypePlacesForAccommodation: () => Promise.resolve({ [TRIPLE]: TRIPLE_PLACES }),
 }));
 
 const { buildManualAssignmentContext, countBedUsersInRoom } =
@@ -90,7 +91,7 @@ describe('countBedUsersInRoom', () => {
       guideAssignmentIds: ['g1'],
     });
 
-    expect(await countBedUsersInRoom(TRIP_ID, ROOM_ID)).toBe(3);
+    expect(await countBedUsersInRoom(TRIP_ID, ROOM_ID)).toBe(TRIPLE_PLACES);
     expect(guideSelectEq).toHaveBeenCalledWith('room_availability_id', ROOM_ID);
   });
 
