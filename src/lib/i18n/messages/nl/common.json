@@ -23,5 +23,18 @@
   "confirmation": {
     "typePrompt": "Typ \"{text}\" om te bevestigen",
     "mismatch": "Voer exact \"{text}\" in om te bevestigen"
+  },
+  "editor": {
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bold": "Vet",
+    "italic": "Cursief",
+    "underline": "Onderstrepen",
+    "bulletList": "Opsomming",
+    "numberedList": "Genummerde lijst",
+    "alignLeft": "Links uitlijnen",
+    "alignCenter": "Centreren",
+    "alignRight": "Rechts uitlijnen"
   }
 }

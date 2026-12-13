@@ -1,10 +1,18 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BookingExtrasEditor, {
   EXTRAS_LOCKED_NOTICE,
 } from '@/components/dashboard/BookingExtrasEditor';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const mutateAsync = vi.fn();
 const extrasData = [
@@ -39,6 +47,7 @@ function renderEditor(tripStartDate: string, isCancelled = false) {
       isCancelled={isCancelled}
       pilgrims={pilgrims}
     />,
+    { wrapper },
   );
 }
 

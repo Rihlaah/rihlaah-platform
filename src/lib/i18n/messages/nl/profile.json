@@ -62,5 +62,22 @@
       "done": "Klaar",
       "regenerate": "Herstelcodes opnieuw maken"
     }
+  },
+  "page": {
+    "title": "Mijn profiel",
+    "loadError": "Profielgegevens konden niet worden geladen.",
+    "personalDetails": "Persoonsgegevens",
+    "name": "Naam",
+    "email": "E-mailadres",
+    "mobile": "Mobiel",
+    "primaryRole": "Primaire rol",
+    "allRoles": "Alle rollen",
+    "organization": "Organisatie"
+  },
+  "roles": {
+    "admin": "Beheerder",
+    "organizer": "Organisator",
+    "guide": "Begeleider",
+    "pilgrim": "Pelgrim"
   }
 }

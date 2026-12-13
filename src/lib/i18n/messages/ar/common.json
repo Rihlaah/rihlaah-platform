@@ -23,5 +23,18 @@
   "confirmation": {
     "typePrompt": "اكتب \"{text}\" للتأكيد",
     "mismatch": "أدخل \"{text}\" كما هو تماماً للتأكيد"
+  },
+  "editor": {
+    "heading1": "عنوان 1",
+    "heading2": "عنوان 2",
+    "heading3": "عنوان 3",
+    "bold": "غامق",
+    "italic": "مائل",
+    "underline": "تسطير",
+    "bulletList": "قائمة نقطية",
+    "numberedList": "قائمة مرقمة",
+    "alignLeft": "محاذاة إلى اليسار",
+    "alignCenter": "توسيط",
+    "alignRight": "محاذاة إلى اليمين"
   }
 }

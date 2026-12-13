@@ -23,5 +23,18 @@
   "confirmation": {
     "typePrompt": "Type \"{text}\" to confirm",
     "mismatch": "Enter exactly \"{text}\" to confirm"
+  },
+  "editor": {
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "bulletList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "alignLeft": "Align left",
+    "alignCenter": "Center",
+    "alignRight": "Align right"
   }
 }

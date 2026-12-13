@@ -62,5 +62,22 @@
       "done": "Done",
       "regenerate": "Create recovery codes again"
     }
+  },
+  "page": {
+    "title": "My profile",
+    "loadError": "Profile details could not be loaded.",
+    "personalDetails": "Personal details",
+    "name": "Name",
+    "email": "Email address",
+    "mobile": "Mobile",
+    "primaryRole": "Primary role",
+    "allRoles": "All roles",
+    "organization": "Organisation"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "organizer": "Organizer",
+    "guide": "Guide",
+    "pilgrim": "Pilgrim"
   }
 }

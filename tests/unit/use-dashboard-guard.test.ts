@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Hoisted so the vi.mock factories below can close over them without hitting
 // the temporal dead zone when the mocked modules are first imported.
@@ -32,7 +40,7 @@ describe('useDashboardGuard', () => {
   });
 
   it('stays put while the current-user query is pending', () => {
-    renderHook(() => useDashboardGuard());
+    renderHook(() => useDashboardGuard(), { wrapper });
 
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -40,7 +48,7 @@ describe('useDashboardGuard', () => {
   it('stays put when the current-user query failed transiently', () => {
     givenCurrentUser({ isPending: false, isError: true });
 
-    renderHook(() => useDashboardGuard());
+    renderHook(() => useDashboardGuard(), { wrapper });
 
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -48,7 +56,7 @@ describe('useDashboardGuard', () => {
   it('keeps a resolved user on the page', () => {
     givenCurrentUser({ data: ORGANIZER, isPending: false });
 
-    renderHook(() => useDashboardGuard());
+    renderHook(() => useDashboardGuard(), { wrapper });
 
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -57,7 +65,7 @@ describe('useDashboardGuard', () => {
   it('redirects a resolved signed-out visitor with replace, never push', () => {
     givenCurrentUser({ data: null, isPending: false });
 
-    renderHook(() => useDashboardGuard());
+    renderHook(() => useDashboardGuard(), { wrapper });
 
     expect(router.replace).toHaveBeenCalledWith('/login');
     expect(router.push).not.toHaveBeenCalled();
@@ -66,7 +74,7 @@ describe('useDashboardGuard', () => {
   it('sends a signed-in user without the required role to the dispatcher', () => {
     givenCurrentUser({ data: ORGANIZER, isPending: false });
 
-    renderHook(() => useDashboardGuard(false));
+    renderHook(() => useDashboardGuard(false), { wrapper });
 
     expect(router.replace).toHaveBeenCalledWith('/dashboard');
   });
@@ -74,7 +82,7 @@ describe('useDashboardGuard', () => {
   it('does not act on a failed role check while the user is still pending', () => {
     givenCurrentUser({ data: undefined, isPending: true });
 
-    renderHook(() => useDashboardGuard(false));
+    renderHook(() => useDashboardGuard(false), { wrapper });
 
     expect(router.replace).not.toHaveBeenCalled();
   });
