@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { runWithChaosScope } from '@/lib/chaos/chaos-scope';
 import { apiErrorCode } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
@@ -104,7 +105,10 @@ export async function POST(req: NextRequest) {
 
     // createBooking checks the request and supersedes the booker's earlier
     // open booking itself, so a refused request changes nothing.
-    const result = await createBooking(validation.data);
+    const result = await runWithChaosScope(
+      { organizationId: validation.data.organization_id },
+      () => createBooking(validation.data),
+    );
     const response = withBookingResultCookie(NextResponse.json(result), result.booking.id);
     return withPendingBookingCookie(response, {
       bookingId: result.booking.id,

@@ -1,3 +1,4 @@
+import { runWithChaosScope } from '@/lib/chaos/chaos-scope';
 import {
   resolveProcessorForOrganization,
   validateProcessorReady,
@@ -42,7 +43,16 @@ type ProcessorCheckoutInput = StripeCheckoutInput & { organization: Organization
 
 export async function processCheckout(params: CheckoutParams): Promise<CheckoutResult> {
   const booking = await fetchBooking(params.bookingId);
+  // Card #684: the organisation is known once the booking is loaded.
+  return runWithChaosScope({ organizationId: booking.organization_id }, () =>
+    checkoutBooking(params, booking),
+  );
+}
 
+async function checkoutBooking(
+  params: CheckoutParams,
+  booking: BookingRecord,
+): Promise<CheckoutResult> {
   validateBookingStatus(booking);
   validatePaymentStatus(booking);
   await assertTripNotDeparted(booking.trip_id);

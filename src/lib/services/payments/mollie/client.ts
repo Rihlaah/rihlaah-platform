@@ -1,3 +1,5 @@
+import { chaosFetch } from '@/lib/chaos/chaos-fetch';
+
 import { MollieAuthError, MollieTransientError, MollieValidationError } from '../types';
 
 // Thin fetch wrapper around the Mollie REST API. Errors are mapped onto the
@@ -47,7 +49,7 @@ export async function fetchWithTimeout(
 }
 
 export async function mollieFetch<T>(path: string, options: MollieFetchOptions): Promise<T> {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? chaosFetch('mollie');
   const response = await fetchWithTimeout(fetchImpl, buildMollieUrl(path, options), {
     method: options.method ?? 'GET',
     headers: buildHeaders(options),

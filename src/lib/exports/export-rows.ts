@@ -63,3 +63,43 @@ export function sortFlightsForExport<Flight extends ExportFlight>(flights: Fligh
 export function preselectedFlightId(flights: ExportFlight[]): string | null {
   return flights.length === 1 ? flights[0].id : null;
 }
+
+export const NO_ACCOMMODATIONS_REASON = 'Voeg eerst een accommodatie toe aan deze reis.';
+export const NO_ROOM_ASSIGNMENT_REASON = 'Maak eerst een kamerindeling.';
+export const NO_ROOM_LIST_YET_LABEL = 'Nog geen kamerindeling';
+
+/** An accommodation as the room list modal lists it. */
+export interface ExportAccommodation {
+  id: string;
+  hotel_name: string;
+  city: string;
+  check_in_date: string;
+  check_out_date: string;
+  /** True once at least one pilgrim sits in a room of this accommodation. */
+  hasRoomAssignment: boolean;
+}
+
+export function roomListDisabledReason(accommodations: ExportAccommodation[]): string | null {
+  if (accommodations.length === 0) {
+    return NO_ACCOMMODATIONS_REASON;
+  }
+  return accommodations.some((accommodation) => accommodation.hasRoomAssignment)
+    ? null
+    : NO_ROOM_ASSIGNMENT_REASON;
+}
+
+/** Accommodations in itinerary order (check-in date), so Medina comes before Mekka. */
+export function sortAccommodationsForExport<Accommodation extends ExportAccommodation>(
+  accommodations: Accommodation[],
+): Accommodation[] {
+  return [...accommodations].sort((first, second) =>
+    first.check_in_date.localeCompare(second.check_in_date),
+  );
+}
+
+/** Accommodations that are checked by default: every one that has a room assignment. */
+export function defaultSelectedAccommodationIds(accommodations: ExportAccommodation[]): string[] {
+  return accommodations
+    .filter((accommodation) => accommodation.hasRoomAssignment)
+    .map((accommodation) => accommodation.id);
+}
