@@ -23,6 +23,22 @@ function lastCall() {
 }
 
 describe('activation api client', () => {
+  it('sends captcha_token only when given and keeps the captcha codes', async () => {
+    fetchMock.mockReturnValue(answer(HTTP_OK, { success: true }));
+    await resendActivationByToken('raw-token', 'tok');
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({
+      token: 'raw-token',
+      captcha_token: 'tok',
+    });
+    fetchMock.mockReturnValue(
+      answer(HTTP_BAD_REQUEST, { success: false, error_code: 'captcha_required' }),
+    );
+    expect(await resendActivationByToken('raw-token')).toMatchObject({
+      ok: false,
+      errorCode: 'captcha_required',
+    });
+  });
+
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key');

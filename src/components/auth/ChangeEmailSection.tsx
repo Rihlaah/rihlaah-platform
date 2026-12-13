@@ -3,9 +3,13 @@
 import { useState } from 'react';
 
 import { requestEmailChange } from '@/lib/services/auth/flows/email-change-client';
-import PasswordInput from '@/components/forms/PasswordInput';
+import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
+import { useReauthProof } from '@/hooks/useReauthProof';
+import { useTwoFactorStatus } from '@/hooks/useTwoFactorStatus';
 
 import { AccountForm, AccountSection } from './AccountSection';
+import ReauthProofFields from './ReauthProofFields';
 
 /** The same text after every 200: it never says whether the address was free. */
 export const EMAIL_CHANGE_REQUESTED_NOTICE =
@@ -13,30 +17,43 @@ export const EMAIL_CHANGE_REQUESTED_NOTICE =
 
 function useEmailChangeRequest() {
   const [newEmail, setNewEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const reauth = useReauthProof();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const captcha = useCaptchaChallenge();
+
   const submit = async () => {
+    if (!reauth.proof) {
+      return;
+    }
+    const sentToken = captcha.token;
     setBusy(true);
     setError(null);
     setNotice(null);
-    const result = await requestEmailChange(newEmail, password);
+    const result = await requestEmailChange(newEmail, reauth.proof, sentToken);
     setBusy(false);
-    setPassword('');
     if (result.ok) {
+      reauth.clear();
       setNotice(EMAIL_CHANGE_REQUESTED_NOTICE);
       setNewEmail('');
-    } else {
-      setError(result.message);
+      return;
     }
+    // Card #690: after a captcha answer the password stays, so one more click
+    // sends the same request with the solved token.
+    const shownByWidget = captcha.settle(result, sentToken) && captcha.enabled;
+    if (!shownByWidget) {
+      reauth.clear();
+    }
+    setError(shownByWidget ? null : result.message);
   };
-  return { newEmail, setNewEmail, password, setPassword, busy, error, notice, submit };
+  return { newEmail, setNewEmail, reauth, busy, error, notice, submit, captcha };
 }
 
 export default function ChangeEmailSection({ currentEmail }: { currentEmail: string | null }) {
   const form = useEmailChangeRequest();
+  const { status } = useTwoFactorStatus();
   return (
     <AccountSection
       id="change-email-heading"
@@ -50,7 +67,9 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
         submitLabel="E-mailadres wijzigen"
         busyLabel="Bezig..."
         busy={form.busy}
-        canSubmit={form.newEmail.trim() !== '' && form.password !== ''}
+        canSubmit={
+          form.newEmail.trim() !== '' && form.reauth.proof !== null && form.captcha.canSubmit
+        }
       >
         <div>
           <label
@@ -69,14 +88,13 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
             className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:opacity-60"
           />
         </div>
-        <PasswordInput
-          id="change-email-password"
-          label="Je wachtwoord"
-          value={form.password}
-          onChange={form.setPassword}
-          autoComplete="current-password"
+        <ReauthProofFields
+          idPrefix="change-email"
+          state={form.reauth}
+          twoFactorOn={status?.enabled === true}
           disabled={form.busy}
         />
+        <CaptchaChallenge captcha={form.captcha} />
       </AccountForm>
     </AccountSection>
   );

@@ -9,6 +9,9 @@ export const RATE_LIMITED_MESSAGE = 'Te veel pogingen. Probeer het over 15 minut
 export const REAUTH_FAILED_MESSAGE = 'Het wachtwoord is onjuist.';
 export const INVALID_EMAIL_MESSAGE = 'Vul een geldig e-mailadres in.';
 export const SAME_PASSWORD_MESSAGE = 'Kies een ander wachtwoord dan je huidige.';
+export const CAPTCHA_REQUIRED_MESSAGE =
+  'Bevestig hieronder dat je een mens bent en probeer het opnieuw.';
+export const CAPTCHA_FAILED_MESSAGE = 'De controle is niet gelukt. Probeer het opnieuw.';
 export const NO_LOGIN_MESSAGE = 'Deze persoon heeft nog geen inlogaccount.';
 
 const FLOW_ERROR_MESSAGES: Readonly<Record<string, string>> = {
@@ -25,6 +28,9 @@ const FLOW_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   no_login: NO_LOGIN_MESSAGE,
   token_not_usable: 'Deze link werkt niet meer. Vraag een nieuwe aan.',
   rate_limited: RATE_LIMITED_MESSAGE,
+  captcha_required: CAPTCHA_REQUIRED_MESSAGE,
+  captcha_failed: CAPTCHA_FAILED_MESSAGE,
+  try_again: GENERIC_FLOW_MESSAGE,
   internal_error: GENERIC_FLOW_MESSAGE,
   network_error: GENERIC_FLOW_MESSAGE,
 };

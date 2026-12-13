@@ -2,7 +2,9 @@
 import { useState } from 'react';
 
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
 import type { LoginState } from '@/app/(auth)/login/loginTypes';
 import type { UserOrganization } from '@/lib/types';
@@ -97,8 +99,9 @@ function makeOrganization(organizationId: string): UserOrganization {
 
 function useHarness(initial: LoginState) {
   const [state, setState] = useState(initial);
-  const handlers = useLoginHandlers(state, setState);
-  return { state, handlers };
+  const captcha = useCaptchaChallenge();
+  const handlers = useLoginHandlers(state, setState, captcha);
+  return { state, handlers, captcha };
 }
 
 function fakeSubmitEvent(): React.FormEvent {
@@ -141,6 +144,73 @@ describe('TC-AUTH-002: handleLogin with an invalid password', () => {
     );
     expect(result.current.state.loading).toBe(false);
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleLogin and the captcha (card #690)', () => {
+  const TEST_SITE_KEY = '1x00000000000000000000AA';
+
+  async function submit(result: { current: ReturnType<typeof useHarness> }) {
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+  }
+
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', TEST_SITE_KEY));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('a correct first sign-in sends no token and never shows the widget', async () => {
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
+    usersTableRows = [{ role: ['admin'] }];
+    const { result } = renderHook(() => useHarness(loginState()));
+    await submit(result);
+    expect(signInMock.mock.calls[0][0].captchaToken).toBeNull();
+    expect(result.current.captcha.state.visible).toBe(false);
+  });
+
+  it('captcha_required shows the widget with a neutral line, not the credentials error', async () => {
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_required', message: 'x' });
+    const { result } = renderHook(() => useHarness(loginState()));
+    await submit(result);
+    expect(result.current.captcha.state.visible).toBe(true);
+    expect(result.current.state.error).toBe('');
+    expect(result.current.state.loading).toBe(false);
+  });
+
+  it('does not send while the challenge is unsolved, then resends with the token', async () => {
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_required', message: 'x' });
+    const { result } = renderHook(() => useHarness(loginState()));
+    await submit(result);
+    await submit(result);
+    expect(signInMock).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.captcha.onToken('tok-1'));
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
+    usersTableRows = [{ role: ['admin'] }];
+    await submit(result);
+    expect(signInMock).toHaveBeenCalledTimes(2);
+    expect(signInMock.mock.calls[1][0].captchaToken).toBe('tok-1');
+  });
+
+  it('captcha_failed resets the widget and drops the token', async () => {
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_required', message: 'x' });
+    const { result } = renderHook(() => useHarness(loginState()));
+    await submit(result);
+    act(() => result.current.captcha.onToken('tok-1'));
+    const resetsBefore = result.current.captcha.state.resetCount;
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_failed', message: 'x' });
+    await submit(result);
+    expect(result.current.captcha.token).toBeNull();
+    expect(result.current.captcha.state.resetCount).toBe(resetsBefore + 1);
+    expect(result.current.state.error).toBe('');
+  });
+
+  it('without a site key the captcha message is shown as the error instead', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '');
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_required', message: 'Neutraal' });
+    const { result } = renderHook(() => useHarness(loginState()));
+    await submit(result);
+    expect(result.current.state.error).toBe('Neutraal');
   });
 });
 
@@ -395,5 +465,56 @@ describe('handleLogin gateway refusals', () => {
     expect(result.current.state.error).toBe(message);
     expect(router.push).not.toHaveBeenCalled();
     expect(getUserOrganizationsMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleLogin when the account has 2FA', () => {
+  it('opens the code step on mfa_required, keeps the password and signs nothing in', async () => {
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'mfa_required', message: 'x' });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state).toMatchObject({
+      secondFactor: 'code',
+      password: 'secret123',
+      error: '',
+      loading: false,
+    });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('spends the token that opened the step, so the code step asks for a new one', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_required', message: 'x' });
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+    act(() => result.current.captcha.onToken('tok-1'));
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'mfa_required', message: 'x' });
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+    expect(result.current.state.secondFactor).toBe('code');
+    expect(result.current.captcha.token).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it('finishes the normal sign-in after a correct code', async () => {
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
+    usersTableRows = [{ role: ['admin'] }];
+
+    const { result } = renderHook(() =>
+      useHarness(loginState({ secondFactor: 'code', secondFactorCode: '123456' })),
+    );
+    await act(async () => {
+      await result.current.handlers.handleSecondFactorSubmit(fakeSubmitEvent());
+    });
+
+    expect(router.push).toHaveBeenCalledWith('/select-organization');
+    expect(result.current.state.password).toBe('');
   });
 });

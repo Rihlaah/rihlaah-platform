@@ -1,4 +1,8 @@
 import { WEAK_PASSWORD_FALLBACK_MESSAGE } from '@/lib/auth-policy/password-messages';
+import {
+  CAPTCHA_FAILED_MESSAGE,
+  CAPTCHA_REQUIRED_MESSAGE,
+} from '@/lib/services/auth/flows/auth-flow-messages';
 
 import type { ActivationErrorCode } from './activation-api';
 
@@ -21,6 +25,9 @@ const ACTIVATION_ERROR_MESSAGES: Record<ActivationErrorCode, string> = {
   unauthorized: 'Je sessie is verlopen. Log opnieuw in en probeer het nog eens.',
   forbidden: 'Je hebt geen rechten om een activatielink te versturen.',
   send_failed: 'De e-mail kon niet worden verstuurd. Probeer het later opnieuw.',
+  captcha_required: CAPTCHA_REQUIRED_MESSAGE,
+  captcha_failed: CAPTCHA_FAILED_MESSAGE,
+  try_again: GENERIC_ERROR,
   internal_error: GENERIC_ERROR,
   network_error: 'Geen verbinding met de server. Controleer je internetverbinding.',
 };

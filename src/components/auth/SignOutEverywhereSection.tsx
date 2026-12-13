@@ -5,21 +5,26 @@ import { useRouter } from 'next/navigation';
 
 import { signOutEverywhere } from '@/lib/services/auth/flows/own-password-client';
 import { supabase } from '@/lib/supabase/client';
-import PasswordInput from '@/components/forms/PasswordInput';
+import { useReauthProof } from '@/hooks/useReauthProof';
+import { useTwoFactorStatus } from '@/hooks/useTwoFactorStatus';
 
 import { AccountForm, AccountSection } from './AccountSection';
+import ReauthProofFields from './ReauthProofFields';
 
 function useSignOutEverywhere() {
   const router = useRouter();
-  const [password, setPassword] = useState('');
+  const reauth = useReauthProof();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
+    if (!reauth.proof) {
+      return;
+    }
     setBusy(true);
     setError(null);
-    const result = await signOutEverywhere(password);
-    setPassword('');
+    const result = await signOutEverywhere(reauth.proof);
+    reauth.clear();
     if (!result.ok) {
       setBusy(false);
       setError(result.message);
@@ -28,11 +33,12 @@ function useSignOutEverywhere() {
     await supabase.auth.signOut({ scope: 'local' });
     router.push('/login');
   };
-  return { password, setPassword, busy, error, submit };
+  return { reauth, busy, error, submit };
 }
 
 export default function SignOutEverywhereSection() {
   const form = useSignOutEverywhere();
+  const { status } = useTwoFactorStatus();
   return (
     <AccountSection
       id="sign-out-everywhere-heading"
@@ -45,14 +51,12 @@ export default function SignOutEverywhereSection() {
         submitLabel="Overal uitloggen"
         busyLabel="Bezig..."
         busy={form.busy}
-        canSubmit={form.password !== ''}
+        canSubmit={form.reauth.proof !== null}
       >
-        <PasswordInput
-          id="sign-out-everywhere-password"
-          label="Je wachtwoord"
-          value={form.password}
-          onChange={form.setPassword}
-          autoComplete="current-password"
+        <ReauthProofFields
+          idPrefix="sign-out-everywhere"
+          state={form.reauth}
+          twoFactorOn={status?.enabled === true}
           disabled={form.busy}
         />
       </AccountForm>

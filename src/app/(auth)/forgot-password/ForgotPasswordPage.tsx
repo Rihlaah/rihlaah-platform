@@ -4,7 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import { requestPasswordReset } from '@/lib/services/auth/flows/password-reset-client';
+import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
 import Logo from '@/components/layout/Logo';
+import {
+  type CaptchaChallenge as CaptchaChallengeState,
+  useCaptchaChallenge,
+} from '@/hooks/useCaptchaChallenge';
 
 function PageHeader({ subtitle }: { subtitle: string }) {
   return (
@@ -58,6 +63,7 @@ function SuccessView({ email }: { email: string }) {
 }
 
 interface ResetFormViewProps {
+  captcha: CaptchaChallengeState;
   email: string;
   error: string;
   loading: boolean;
@@ -65,7 +71,8 @@ interface ResetFormViewProps {
   onSubmit: (event: React.FormEvent) => Promise<void>;
 }
 
-function ResetFormView({ email, error, loading, onEmailChange, onSubmit }: ResetFormViewProps) {
+function ResetFormView(props: ResetFormViewProps) {
+  const { captcha, email, error, loading, onEmailChange, onSubmit } = props;
   return (
     <div className="flex min-h-screen flex-col justify-center bg-gray-50 py-12 sm:px-6 lg:px-8">
       <PageHeader subtitle="Vul je e-mailadres in en we sturen je een link om je wachtwoord te resetten." />
@@ -85,9 +92,10 @@ function ResetFormView({ email, error, loading, onEmailChange, onSubmit }: Reset
               required
               className="w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
+            <CaptchaChallenge captcha={captcha} />
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !captcha.canSubmit}
               className="w-full rounded-md bg-yellow-400 px-4 py-3 font-bold text-white transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? 'Verzenden...' : 'Reset link verzenden'}
@@ -106,16 +114,23 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
+  const captcha = useCaptchaChallenge();
+
   const handleResetPassword = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!captcha.canSubmit) {
+      return;
+    }
+    const sentToken = captcha.token;
     setLoading(true);
     setError('');
 
-    const result = await requestPasswordReset(email);
+    const result = await requestPasswordReset(email, sentToken);
     if (result.ok) {
       setSuccess(true);
     } else {
-      setError(result.message);
+      const shownByWidget = captcha.settle(result, sentToken) && captcha.enabled;
+      setError(shownByWidget ? '' : result.message);
     }
     setLoading(false);
   };
@@ -126,6 +141,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <ResetFormView
+      captcha={captcha}
       email={email}
       error={error}
       loading={loading}

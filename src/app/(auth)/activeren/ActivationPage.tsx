@@ -40,6 +40,7 @@ function renderState(flow: ActivationFlow) {
           reason={state.reason}
           error={error}
           busy={busy}
+          captcha={flow.captcha}
           onResend={() => void flow.requestNewLink()}
         />
       );

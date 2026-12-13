@@ -1,4 +1,5 @@
 import { type SignInClient, toSignInClient } from '@/lib/auth/sign-in-link';
+import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
 
 import {
   INVALID_EMAIL_MESSAGE,
@@ -13,10 +14,13 @@ import { callAuthAction, callAuthFunction, type FlowResult } from './auth-functi
 const FORGOT_MESSAGES = { invalid_request: INVALID_EMAIL_MESSAGE } as const;
 
 /** The same answer for every address: the backend never says if one has an account. */
-export function requestPasswordReset(email: string): Promise<FlowResult> {
+export function requestPasswordReset(
+  email: string,
+  captchaToken?: string | null,
+): Promise<FlowResult> {
   return callAuthAction({
     name: 'forgot-password',
-    body: { email: email.trim(), platform: 'web' },
+    body: withCaptchaToken({ email: email.trim(), platform: 'web' }, captchaToken),
     messages: FORGOT_MESSAGES,
   });
 }
