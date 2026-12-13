@@ -89,7 +89,7 @@ describe('withChaosFaults', () => {
 describe('malformed fault lookup fails open', () => {
   const malformedPayloads: Array<[string, unknown]> = [
     ['org_ids null', [makeFault({ target: 'resend', org_ids: null as unknown as string[] })]],
-    ['a non-object row', [null, 'junk', 42]],
+    ['a non-object row', [null, 'junk', true]],
     ['data as a non-array object', { not: 'an array' }],
   ];
 
