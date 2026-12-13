@@ -20,6 +20,11 @@ import {
   WEB_ACCESS_DENIED_NOTICE,
 } from '@/lib/auth/session-guard';
 import {
+  PUBLIC_PAGE_CONTEXT_HEADER,
+  publicPageContextOf,
+  serializePublicPageContext,
+} from '@/lib/i18n/public-page-context';
+import {
   isPosthogProxyPath,
   posthogProxyRequestHeaders,
 } from '@/lib/observability/posthog/posthog-proxy';
@@ -106,10 +111,23 @@ function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
   }
 }
 
+// Card #703: the organisation context of a public page, for the request
+// locale (custom templates stay Dutch). Always set or removed here, so a
+// browser cannot send its own.
+function forwardPublicPageContext(request: NextRequest, url: URL) {
+  const context = publicPageContextOf(url.pathname, url.searchParams);
+  if (context) {
+    request.headers.set(PUBLIC_PAGE_CONTEXT_HEADER, serializePublicPageContext(context));
+  } else {
+    request.headers.delete(PUBLIC_PAGE_CONTEXT_HEADER);
+  }
+}
+
 function bookingRewrite(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   forwardBookingOrgSlug(request, pathname);
+  forwardPublicPageContext(request, url);
   return NextResponse.rewrite(url, { request: { headers: request.headers } });
 }
 
@@ -565,6 +583,7 @@ export async function proxy(request: NextRequest) {
   // these headers, and Next.js reads the nonce off the request while server
   // rendering to stamp it onto the inline scripts it emits.
   forwardBookingOrgSlug(request, request.nextUrl.pathname);
+  forwardPublicPageContext(request, request.nextUrl);
   request.headers.set('x-nonce', nonce);
   request.headers.set('Content-Security-Policy', contentSecurityPolicy);
 
