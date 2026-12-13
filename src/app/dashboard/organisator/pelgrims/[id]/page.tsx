@@ -57,6 +57,7 @@ import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal
 import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
+import NoteTimestamp from '@/components/pilgrim/NoteTimestamp';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -1749,11 +1750,7 @@ function NoteContent({
         <span>Door: {note.user_name}</span>
         <span>•</span>
         <span>
-          {formatDateNumericDutch(note.created_at)},{' '}
-          {new Date(note.created_at).toLocaleTimeString('nl-NL', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
+          <NoteTimestamp createdAt={note.created_at} />
         </span>
         <span>•</span>
         <span>{note.contact_method}</span>
@@ -1879,9 +1876,7 @@ function KlantcontactSection({
 }: KlantcontactSectionProps) {
   const registration_date = pilgrim.created_at ? formatDateNumericDutch(pilgrim.created_at) : '-';
   const lastInteraction =
-    notes.length > 0
-      ? `${formatDateNumericDutch(notes[0].created_at)}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
-      : 'Geen';
+    notes.length > 0 ? <NoteTimestamp createdAt={notes[0].created_at} /> : 'Geen';
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
@@ -1930,7 +1925,7 @@ function KlantcontactFields({
 }: {
   pilgrim: Pilgrim;
   registration_date: string;
-  lastInteraction: string;
+  lastInteraction: React.ReactNode;
   editingSection: string | null;
   editData: Partial<Pilgrim>;
   setEditData: (data: Partial<Pilgrim>) => void;
