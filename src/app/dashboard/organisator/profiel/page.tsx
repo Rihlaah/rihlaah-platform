@@ -5,6 +5,7 @@ import ChangeEmailSection from '@/components/auth/ChangeEmailSection';
 import ChangePasswordSection from '@/components/auth/ChangePasswordSection';
 import SignOutEverywhereSection from '@/components/auth/SignOutEverywhereSection';
 import TwoFactorSection from '@/components/auth/two-factor/TwoFactorSection';
+import LanguagePreferenceSection from '@/components/i18n/LanguagePreferenceSection';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -106,6 +107,7 @@ function passwordContextOf(user: UserWithOrganization): PasswordContext {
 function AccountSecurity({ user }: { user: UserWithOrganization }) {
   return (
     <div className="mt-6 space-y-6">
+      <LanguagePreferenceSection />
       <ChangePasswordSection context={passwordContextOf(user)} />
       <ChangeEmailSection currentEmail={user.email ?? null} />
       <TwoFactorSection />
