@@ -14,18 +14,21 @@ interface Rows {
 const rows: Rows = { rooms: [], pilgrimAssignmentRoomIds: [], guideAssignmentRoomIds: [] };
 const inMock = vi.fn();
 
-function queryable(data: unknown) {
-  const builder: Promise<{ data: unknown; error: null }> & Record<string, unknown> = Object.assign(
-    Promise.resolve({ data, error: null }),
-    {
-      eq: () => builder,
-      in: (column: string, values: string[]) => {
-        inMock(column, values);
-        return builder;
-      },
-      order: () => builder,
+interface FakeQuery extends Promise<{ data: unknown; error: null }> {
+  eq: () => FakeQuery;
+  in: (column: string, values: string[]) => FakeQuery;
+  order: () => FakeQuery;
+}
+
+function queryable(data: unknown): FakeQuery {
+  const builder: FakeQuery = Object.assign(Promise.resolve({ data, error: null }), {
+    eq: () => builder,
+    in: (column: string, values: string[]) => {
+      inMock(column, values);
+      return builder;
     },
-  );
+    order: () => builder,
+  });
   return builder;
 }
 
