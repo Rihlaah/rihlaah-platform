@@ -1,0 +1,10 @@
+{
+  "language": {
+    "title": "Language",
+    "description": "The language of the platform and of the emails you receive from us. With browser language we follow the language of your browser.",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Language saved",
+    "saveFailed": "The language could not be saved. Please try again."
+  }
+}

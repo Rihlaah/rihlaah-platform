@@ -1,0 +1,10 @@
+{
+  "language": {
+    "title": "Taal",
+    "description": "De taal van het platform en van de e-mails die je van ons krijgt. Met browsertaal volgen we de taal van je browser.",
+    "save": "Opslaan",
+    "saving": "Opslaan...",
+    "saved": "Taal opgeslagen",
+    "saveFailed": "De taal kon niet worden opgeslagen. Probeer het opnieuw."
+  }
+}
