@@ -14,5 +14,10 @@
     "continue": "Continue",
     "retry": "Try again",
     "edit": "Edit"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "unexpected": "An unexpected error occurred. Try reloading the page.",
+    "reloadOrSupport": "Try reloading the page. If the problem persists, contact support."
   }
 }

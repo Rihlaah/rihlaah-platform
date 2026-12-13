@@ -7,6 +7,7 @@ export const MESSAGE_NAMESPACES = [
   'common',
   'auth',
   'profile',
+  'navigation',
   'organization',
   'organizerUsers',
   'bookingNotes',

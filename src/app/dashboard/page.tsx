@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { fetchAdminGrant } from '@/lib/admin-org-session/client';
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
@@ -87,6 +88,8 @@ export default function DashboardPage() {
   const [showOrganizationModal, setShowOrganizationModal] = useState(false);
   const [userOrganizations, setUserOrganizations] = useState<UserOrganization[]>([]);
   const router = useRouter();
+  const translateStatus = useTranslations('common.status');
+  const translateNavigation = useTranslations('navigation.dispatch');
 
   useEffect(() => {
     const promptOrganizationSelection = (organizations: UserOrganization[]) => {
@@ -221,7 +224,7 @@ export default function DashboardPage() {
       <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="text-center">
           <Logo size="2xl" showTagline={true} className="mb-4" />
-          <p className="text-gray-500">Laden...</p>
+          <p className="text-gray-500">{translateStatus('loading')}</p>
         </div>
       </div>
     );
@@ -277,7 +280,7 @@ export default function DashboardPage() {
       <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="text-center">
           <Logo size="2xl" showTagline={true} className="mb-4" />
-          <p className="text-gray-500">Doorsturen naar dashboard...</p>
+          <p className="text-gray-500">{translateNavigation('redirecting')}</p>
         </div>
       </div>
 

@@ -14,5 +14,10 @@
     "continue": "Doorgaan",
     "retry": "Opnieuw proberen",
     "edit": "Bewerken"
+  },
+  "errors": {
+    "title": "Er is iets misgegaan",
+    "unexpected": "Er is een onverwachte fout opgetreden. Probeer de pagina opnieuw te laden.",
+    "reloadOrSupport": "Probeer de pagina opnieuw te laden. Als het probleem aanhoudt, neem dan contact op met support."
   }
 }

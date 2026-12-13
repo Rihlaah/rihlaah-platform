@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { BarChart3, CalendarDays, ClipboardList } from 'lucide-react';
 
@@ -15,9 +16,9 @@ import { isHajjTabActive } from '@/components/hajj/seasons/HajjSectionNav';
 const ITEM_BASE = 'flex items-center gap-3 p-3 transition-colors mx-2 rounded-lg';
 
 const ITEMS = [
-  { label: 'Aanmeldingen', href: HAJJ_DASHBOARD_LIST_PATH, Icon: ClipboardList },
-  { label: 'Seizoenen', href: HAJJ_SEASONS_PATH, Icon: CalendarDays },
-  { label: 'Analytics', href: HAJJ_ANALYTICS_PATH, Icon: BarChart3 },
+  { labelKey: 'hajj.applications', href: HAJJ_DASHBOARD_LIST_PATH, Icon: ClipboardList },
+  { labelKey: 'hajj.seasons', href: HAJJ_SEASONS_PATH, Icon: CalendarDays },
+  { labelKey: 'hajj.analytics', href: HAJJ_ANALYTICS_PATH, Icon: BarChart3 },
 ];
 
 function itemClass(isActive: boolean): string {
@@ -42,9 +43,10 @@ function Chevron({ isOpen }: { isOpen: boolean }) {
 
 function HajjDropdownMenu({ onClose }: { onClose: () => void }) {
   const pathname = usePathname();
+  const translate = useTranslations('navigation');
   return (
-    <div className="ring-opacity-5 absolute top-full left-0 z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
-      {ITEMS.map(({ label, href, Icon }) => {
+    <div className="ring-opacity-5 absolute start-0 top-full z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
+      {ITEMS.map(({ labelKey, href, Icon }) => {
         const active = isHajjTabActive(href, pathname);
         return (
           <Link
@@ -55,7 +57,7 @@ function HajjDropdownMenu({ onClose }: { onClose: () => void }) {
             onClick={onClose}
           >
             <Icon className="h-5 w-5 shrink-0" />
-            <span className="text-base font-medium">{label}</span>
+            <span className="text-base font-medium">{translate(labelKey)}</span>
           </Link>
         );
       })}
@@ -76,6 +78,7 @@ export default function HajjDropdown({
   onClose,
   navLinkClass,
 }: HajjDropdownProps) {
+  const translate = useTranslations('navigation');
   return (
     <div className="relative">
       <button
@@ -84,7 +87,7 @@ export default function HajjDropdown({
         aria-expanded={isOpen}
         className={`${navLinkClass} flex items-center gap-1.5`}
       >
-        <span>Hadj</span>
+        <span>{translate('hajj.menu')}</span>
         <Chevron isOpen={isOpen} />
       </button>
       {isOpen && <HajjDropdownMenu onClose={onClose} />}
