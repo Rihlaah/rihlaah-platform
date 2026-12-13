@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import { resolveLoginNotice } from '@/lib/auth/session-guard';
+import { loginNoticeKey } from '@/lib/auth/session-guard';
 import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
 import Logo from '@/components/layout/Logo';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
@@ -151,17 +151,18 @@ function SecondFactorStep({ state, handlers, captcha }: SecondFactorStepProps) {
 }
 
 export default function LoginPage() {
+  const translate = useTranslations('auth');
   const [state, setState] = useState(INITIAL_LOGIN_STATE);
   const captcha = useCaptchaChallenge();
   const handlers = useLoginHandlers(state, setState, captcha);
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('error');
-    const notice = resolveLoginNotice(code);
-    if (notice) {
-      setState((prev) => ({ ...prev, error: notice }));
+    const noticeKey = loginNoticeKey(code);
+    if (noticeKey) {
+      setState((prev) => ({ ...prev, error: translate(noticeKey) }));
     }
-  }, []);
+  }, [translate]);
 
   const inSecondFactorStep = state.secondFactor !== null || state.recoveryNoticeUserId !== null;
 

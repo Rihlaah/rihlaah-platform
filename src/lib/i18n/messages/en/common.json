@@ -2,5 +2,17 @@
   "language": {
     "label": "Language",
     "automatic": "Browser language (automatic)"
+  },
+  "status": {
+    "loading": "Loading...",
+    "busy": "Working..."
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "continue": "Continue",
+    "retry": "Try again",
+    "edit": "Edit"
   }
 }

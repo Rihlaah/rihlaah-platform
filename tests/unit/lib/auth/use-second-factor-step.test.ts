@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { MFA_CODE_INVALID_MESSAGE } from '@/lib/services/auth/flows/sign-in-client';
 import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
@@ -34,7 +35,11 @@ function harness(overrides: Partial<LoginState> = {}) {
     return {
       state,
       captcha,
-      handlers: useSecondFactorStep(state, setState, { finishSignIn, captcha }),
+      handlers: useSecondFactorStep(state, setState, {
+        finishSignIn,
+        captcha,
+        translate: dutchText('auth'),
+      }),
     };
   });
 }

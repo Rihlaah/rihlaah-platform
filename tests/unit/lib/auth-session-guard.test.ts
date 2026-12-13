@@ -6,6 +6,7 @@ import {
   draftStorageKey,
   isUnauthorizedFailure,
   isUnreachableError,
+  loginNoticeKey,
   resolveLoginNotice,
   resolveSafeNextPath,
   saveDraft,
@@ -93,5 +94,17 @@ describe('login url helpers', () => {
   it('maps middleware error codes to Dutch notices', () => {
     expect(resolveLoginNotice('account_deactivated')).toBe('Je account is gedeactiveerd.');
     expect(resolveLoginNotice('nope')).toBe('');
+  });
+});
+
+describe('loginNoticeKey', () => {
+  it('names the catalog key of the notice for a login error code', () => {
+    expect(loginNoticeKey('session_expired')).toBe('session.expired');
+    expect(loginNoticeKey('web_access_denied')).toBe('flowErrors.roleNotAllowed');
+  });
+
+  it('has no key for an unknown or missing code', () => {
+    expect(loginNoticeKey('nope')).toBeNull();
+    expect(loginNoticeKey(null)).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { isCaptchaAnswer } from '@/lib/captcha/captcha-challenge-state';
+import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { signInThroughGateway } from '@/lib/services/auth/flows/sign-in-client';
 
 import {
@@ -13,6 +14,7 @@ import {
 
 import type { LoginState } from './loginTypes';
 import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
+import type { Translate } from '@/lib/i18n/translate';
 
 // Card #691: the code step after a correct password. The password is resent
 // from memory once and wiped when the step ends; nothing is stored.
@@ -20,12 +22,14 @@ import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 type StateUpdater = (updater: (prev: LoginState) => LoginState) => void;
 type FinishSignIn = (userId: string) => Promise<void>;
 
-const GENERIC_ERROR = 'Er is een fout opgetreden. Probeer het opnieuw.';
+const GENERIC_ERROR_KEY = 'login.genericError';
 const WRONG_CODE_ERROR_CODE = 'mfa_code_invalid';
 
 export interface SecondFactorDependencies {
   finishSignIn: FinishSignIn;
   captcha: CaptchaChallenge;
+  /** The translator of the `auth` namespace. */
+  translate: Translate;
 }
 
 export interface SecondFactorHandlers {
@@ -45,7 +49,7 @@ function codeFieldsOf(state: LoginState): { mfaCode?: string; recoveryCode?: str
 function useRecoveryNoticeContinue(
   state: LoginState,
   setState: StateUpdater,
-  finishSignIn: FinishSignIn,
+  { finishSignIn, translate }: Pick<SecondFactorDependencies, 'finishSignIn' | 'translate'>,
 ): () => Promise<void> {
   return async () => {
     const userId = state.recoveryNoticeUserId;
@@ -56,7 +60,7 @@ function useRecoveryNoticeContinue(
     try {
       await finishSignIn(userId);
     } catch {
-      setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
+      setState((prev) => ({ ...prev, error: translate(GENERIC_ERROR_KEY) }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
     }
@@ -79,7 +83,7 @@ function useSecondFactorEditing(setState: StateUpdater) {
 export function useSecondFactorStep(
   state: LoginState,
   setState: StateUpdater,
-  { finishSignIn, captcha }: SecondFactorDependencies,
+  { finishSignIn, captcha, translate }: SecondFactorDependencies,
 ): SecondFactorHandlers {
   const handleSecondFactorSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -97,7 +101,8 @@ export function useSecondFactorStep(
       });
       if (!signedIn.ok) {
         const shownByWidget = captcha.settle(signedIn, sentToken) && captcha.enabled;
-        setState((prev) => rejectedState(prev, signedIn, shownByWidget));
+        const message = flowFailureText(translate, signedIn);
+        setState((prev) => rejectedState(prev, { ...signedIn, message }, shownByWidget));
         return;
       }
       if (signedIn.data.recoveryCodeUsed) {
@@ -107,7 +112,7 @@ export function useSecondFactorStep(
       setState((prev) => leaveSecondFactor(prev));
       await finishSignIn(signedIn.data.id);
     } catch {
-      setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
+      setState((prev) => ({ ...prev, error: translate(GENERIC_ERROR_KEY) }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
     }
@@ -116,7 +121,10 @@ export function useSecondFactorStep(
   return {
     handleSecondFactorSubmit,
     ...useSecondFactorEditing(setState),
-    handleRecoveryNoticeContinue: useRecoveryNoticeContinue(state, setState, finishSignIn),
+    handleRecoveryNoticeContinue: useRecoveryNoticeContinue(state, setState, {
+      finishSignIn,
+      translate,
+    }),
   };
 }
 

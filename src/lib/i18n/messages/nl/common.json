@@ -2,5 +2,17 @@
   "language": {
     "label": "Taal",
     "automatic": "Browsertaal (automatisch)"
+  },
+  "status": {
+    "loading": "Laden...",
+    "busy": "Bezig..."
+  },
+  "actions": {
+    "cancel": "Annuleren",
+    "confirm": "Bevestigen",
+    "close": "Sluiten",
+    "continue": "Doorgaan",
+    "retry": "Opnieuw proberen",
+    "edit": "Bewerken"
   }
 }
