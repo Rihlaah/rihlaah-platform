@@ -1,0 +1,27 @@
+{
+  "list": {
+    "title": "Seizoenen",
+    "newSeason": "Nieuw seizoen",
+    "empty": "Er is nog geen seizoen.",
+    "loading": "Laden",
+    "loadError": "Er is een fout opgetreden bij het ophalen van de seizoenen."
+  },
+  "status": {
+    "draft": "Concept",
+    "published": "Gepubliceerd",
+    "archived": "Gearchiveerd"
+  },
+  "row": {
+    "hijriYear": "Hijri-jaar {year}",
+    "registrations": "{count, plural, one {1 aanmelding} other {{count} aanmeldingen}}",
+    "edit": "Bewerken",
+    "preview": "Voorbeeld",
+    "open": "Openen"
+  },
+  "window": {
+    "from": "Vanaf {moment}",
+    "until": "Tot {moment}",
+    "range": "{opensAt} – {closesAt}",
+    "unlimited": "Geen begin- of einddatum"
+  }
+}
