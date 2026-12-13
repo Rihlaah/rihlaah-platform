@@ -24,7 +24,6 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
-import { formatDateTimeNumeric } from '@/lib/utils/date-time';
 import { formatDateNumericDutch } from '@/lib/utils/date-utils';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
 import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
@@ -58,6 +57,7 @@ import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import NoteTimestamp from '@/components/pilgrim/NoteTimestamp';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -1082,13 +1082,6 @@ function formatDate(dateString: string): string {
   return formatDateNumericDutch(dateString);
 }
 
-function formatDateTime(dateString: string): string {
-  if (!dateString) {
-    return '-';
-  }
-  return formatDateTimeNumeric(dateString) || '-';
-}
-
 function getStatusColor(status: string): string {
   return status?.toLowerCase() === 'active'
     ? 'text-green-600 bg-green-100'
@@ -1602,7 +1595,7 @@ function DocumentRow({
         {documentTypeLabel(doc.document_type)}
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-        {formatDateTime(doc.upload_date)}
+        <LocalDateTime value={doc.upload_date} fallback="-" />
       </td>
       <td className="px-6 py-4 font-medium whitespace-nowrap">
         <div className="flex items-center justify-end space-x-4" style={{ marginRight: '50px' }}>
@@ -2065,7 +2058,7 @@ function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
         />
         <DataField
           label="Laatste app login"
-          value={pilgrimUser?.last_login ? formatDateTime(pilgrimUser.last_login) : 'Geen'}
+          value={<LocalDateTime value={pilgrimUser?.last_login} fallback="Geen" />}
         />
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-500">
