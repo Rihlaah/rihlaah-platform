@@ -1,11 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HajjDocumentsBlock from '@/components/hajj/dashboard/HajjDocumentsBlock';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { HajjMainBookerDocuments } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #683: the documents block of a registration. A stored file opens through the secure flow; a
 // missing file the season asks for can be added with the same photo tool as the public form (without
@@ -43,6 +51,7 @@ function renderBlock(documents: HajjMainBookerDocuments | null) {
     <QueryClientProvider client={queryClient}>
       <HajjDocumentsBlock registrationId="reg-1" documents={documents} />
     </QueryClientProvider>,
+    { wrapper },
   );
 }
 

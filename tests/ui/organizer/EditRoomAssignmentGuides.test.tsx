@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import type {
   EditRoomAssignmentHandlers,
@@ -9,6 +11,12 @@ import type {
 import type { GroupGuide, Pilgrim, RoomAvailability } from '@/lib/types';
 
 import EditRoomAssignmentPage from '@/app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 /**
  * Card #680: the "Kamerindeling wijzigen" screen shows the guides in the rooms, lets the
@@ -134,7 +142,7 @@ function stateFor(overrides: Partial<EditRoomAssignmentState> = {}): EditRoomAss
 
 function renderPage(overrides: Partial<EditRoomAssignmentState> = {}) {
   hook.state = stateFor(overrides);
-  render(<EditRoomAssignmentPage />);
+  render(<EditRoomAssignmentPage />, { wrapper });
 }
 
 beforeEach(() => {

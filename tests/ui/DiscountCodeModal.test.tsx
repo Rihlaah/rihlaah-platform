@@ -1,10 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import DiscountCodeModal from '@/components/booking/DiscountCodeModal';
 
+import { intlWrapper } from '../stubs/intl-wrapper';
+
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // The modal only loads bookings when the "Boekingen" tab is opened (out of
 // scope for this fix), but the import is eager, so stub it to keep the test
@@ -73,7 +81,7 @@ function renderModal(overrides: Partial<RenderModalOverrides> = {}) {
     organizationId: 'org-1',
     ...overrides,
   };
-  return { props, ...render(<DiscountCodeModal {...props} />) };
+  return { props, ...render(<DiscountCodeModal {...props} />, { wrapper }) };
 }
 
 function getSpinbuttons() {

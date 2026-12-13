@@ -7,6 +7,8 @@ import { expect, vi } from 'vitest';
 
 import BookingAmendmentWizard from '@/components/organizer/booking-amendment/BookingAmendmentWizard';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { AmendmentOptions } from '@/lib/services/booking/amendment/amendment-options';
 import type { AmendmentPreview } from '@/lib/services/booking/amendment/amendment-preview';
 
@@ -75,6 +77,9 @@ export function previewFixture(overrides: Partial<AmendmentPreview> = {}): Amend
   };
 }
 
+// Card #703: the wizard's modal reads its labels from the catalogs.
+const intlProvider = await intlWrapper('nl');
+
 export function renderWizard(
   booking: { version?: number; refundable_online?: number | null } = {},
 ) {
@@ -91,6 +96,7 @@ export function renderWizard(
         booking={{ id: BOOKING_ID, version: 7, ...booking }}
       />
     </QueryClientProvider>,
+    { wrapper: intlProvider },
   );
   return { user: userEvent.setup(), invalidate, onClose };
 }

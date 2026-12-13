@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import HajjSeasonPublishPanel from '@/components/hajj/seasons/HajjSeasonPublishPanel';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #683: publish and withdraw, each behind a confirmation that says what happens. There is no
 // archive and no delete button.
@@ -15,6 +23,7 @@ function renderPanel(status: 'draft' | 'published' | 'archived', onChange = vi.f
       errorMessage={null}
       onChange={onChange}
     />,
+    { wrapper },
   );
   return onChange;
 }
@@ -73,6 +82,7 @@ describe('HajjSeasonPublishPanel', () => {
         errorMessage="U heeft geen rechten om seizoenen te wijzigen."
         onChange={vi.fn()}
       />,
+      { wrapper },
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent(

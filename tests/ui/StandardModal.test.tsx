@@ -1,7 +1,15 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import StandardModal from '@/components/modals/StandardModal';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // UC-PLAT-246: the cancel-booking modal (a StandardModal) at 390 px.
 describe('StandardModal accessibility', () => {
@@ -10,6 +18,7 @@ describe('StandardModal accessibility', () => {
       <StandardModal isOpen title="Boeking Annuleren" onClose={vi.fn()} showCloseButton={false}>
         <p>Inhoud</p>
       </StandardModal>,
+      { wrapper },
     );
   }
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 
 import type { StaffPasswordReset } from '@/hooks/useStaffPasswordReset';
@@ -15,12 +17,13 @@ export default function StaffPasswordResetModal({
   reset,
   personLabel,
 }: StaffPasswordResetModalProps) {
+  const translate = useTranslations('auth.staffReset');
   return (
     <ConfirmationModal
       isOpen={reset.isOpen}
-      title="Wachtwoord resetten"
-      message={`Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${personLabel}? De mail gaat naar het e-mailadres waarmee deze persoon inlogt.`}
-      confirmButtonText="Mail versturen"
+      title={translate('title')}
+      message={translate('message', { person: personLabel })}
+      confirmButtonText={translate('send')}
       onConfirm={() => void reset.confirm()}
       onCancel={reset.close}
       isLoading={reset.isSending}

@@ -1,12 +1,20 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HajjSeasonApiError } from '@/lib/repositories/hajj-season-api-error';
 import { EMPTY_SEASON_FORM_VALUES } from '@/lib/services/hajj-seasons/hajj-season-form-values';
 import HajjSeasonFormPage from '@/components/hajj/seasons/HajjSeasonFormPage';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { HajjSeasonDetail } from '@/lib/services/hajj-seasons/hajj-season-types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #683: create and edit page. The slug is never asked; on edit it is shown read-only with the
 // public addresses; publishing sits behind its own panel.
@@ -63,7 +71,7 @@ describe('HajjSeasonFormPage, new season', () => {
   it('has no slug, no addresses and no publish panel, and opens the new season after saving', async () => {
     const user = userEvent.setup();
     mocks.create.mockResolvedValue(SEASON);
-    render(<HajjSeasonFormPage seasonId={null} />);
+    render(<HajjSeasonFormPage seasonId={null} />, { wrapper });
 
     expect(screen.queryByText('hadj-mei-2027')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Publiceren' })).toBeNull();
@@ -84,7 +92,7 @@ describe('HajjSeasonFormPage, new season', () => {
         hijriYear: ['Deze organisatie heeft al een seizoen voor dit Hijri-jaar.'],
       }),
     );
-    render(<HajjSeasonFormPage seasonId={null} />);
+    render(<HajjSeasonFormPage seasonId={null} />, { wrapper });
     await user.type(screen.getByLabelText('Naam'), 'Hadj 2027');
     await user.type(screen.getByLabelText('Hijri-jaar'), '1448');
     await user.type(screen.getByLabelText('Verwachte begindatum'), '2027-05-01');
@@ -102,7 +110,7 @@ describe('HajjSeasonFormPage, existing season', () => {
   it('shows the slug read-only with the Rihlaah and the own address', () => {
     mocks.detail.mockReturnValue({ data: SEASON, isPending: false, error: null });
 
-    render(<HajjSeasonFormPage seasonId="s1" />);
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
 
     expect(screen.getByText('hadj-mei-2027')).toBeInTheDocument();
     expect(screen.getByText(SEASON.addresses.rihlaahUrl as string)).toBeInTheDocument();
@@ -117,7 +125,7 @@ describe('HajjSeasonFormPage, existing season', () => {
       error: null,
     });
 
-    render(<HajjSeasonFormPage seasonId="s1" />);
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
 
     expect(screen.getByText('/hadj/umrah/hadj-mei-2027')).toBeInTheDocument();
   });
@@ -126,7 +134,7 @@ describe('HajjSeasonFormPage, existing season', () => {
     const user = userEvent.setup();
     mocks.detail.mockReturnValue({ data: SEASON, isPending: false, error: null });
     mocks.update.mockResolvedValue(SEASON);
-    render(<HajjSeasonFormPage seasonId="s1" />);
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
 
     await user.click(screen.getByRole('button', { name: 'Opslaan' }));
 
@@ -138,7 +146,7 @@ describe('HajjSeasonFormPage, existing season', () => {
     const user = userEvent.setup();
     mocks.detail.mockReturnValue({ data: SEASON, isPending: false, error: null });
     mocks.status.mockResolvedValue({ ...SEASON, status: 'published' });
-    render(<HajjSeasonFormPage seasonId="s1" />);
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
 
     await user.click(screen.getByRole('button', { name: 'Publiceren' }));
     await user.click(screen.getByRole('button', { name: 'Ja, publiceren' }));
@@ -152,7 +160,7 @@ describe('HajjSeasonFormPage, existing season', () => {
     mocks.status.mockRejectedValue(
       new HajjSeasonApiError(403, 'U heeft geen rechten om seizoenen te wijzigen.'),
     );
-    render(<HajjSeasonFormPage seasonId="s1" />);
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
 
     await user.click(screen.getByRole('button', { name: 'Publiceren' }));
     await user.click(screen.getByRole('button', { name: 'Ja, publiceren' }));
@@ -169,6 +177,8 @@ describe('HajjSeasonFormPage, existing season', () => {
       error: new HajjSeasonApiError(404),
     });
 
-    expect(() => render(<HajjSeasonFormPage seasonId="nope" />)).toThrow('NEXT_NOT_FOUND');
+    expect(() => render(<HajjSeasonFormPage seasonId="nope" />, { wrapper })).toThrow(
+      'NEXT_NOT_FOUND',
+    );
   });
 });
