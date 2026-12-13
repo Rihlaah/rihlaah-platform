@@ -15,6 +15,8 @@ vi.mock('@/lib/services/auth/flows/sign-in-client', async (importOriginal) => ({
   signInThroughGateway: signInMock,
 }));
 
+vi.mock('@/lib/supabase/client', () => ({ supabase: { auth: {} } }));
+
 const finishSignIn = vi.fn();
 
 function harness(overrides: Partial<LoginState> = {}) {

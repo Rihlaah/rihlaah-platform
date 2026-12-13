@@ -14,11 +14,15 @@ import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import {
   ACCOUNT_INACTIVE_MESSAGE,
+  MFA_REQUIRED_CODE,
   signInThroughGateway,
 } from '@/lib/services/auth/flows/sign-in-client';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
+
+import { startSecondFactor } from './secondFactorState';
+import { type SecondFactorHandlers, useSecondFactorStep } from './useSecondFactorStep';
 
 import type { LoginState } from './loginTypes';
 
@@ -227,7 +231,7 @@ async function applyOrganizationSelection(options: ResolveOrganizationOptions) {
   await completeLogin(roleCheck.roleToUse);
 }
 
-export interface LoginHandlers {
+export interface LoginHandlers extends SecondFactorHandlers {
   handleLogin: (event: React.FormEvent) => Promise<void>;
   handleOrganizationSelect: (organizationId: string) => Promise<void>;
   handleRoleSelect: (role: string) => Promise<void>;
@@ -313,6 +317,22 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
   const completeLogin = useCompleteLogin();
   const router = useRouter();
 
+  // Everything after a signed-in session: used by the password form and by
+  // the second factor step (card #691).
+  const finishSignIn = async (userId: string) => {
+    const accessResult = await validateWebAccess(userId);
+    if (!accessResult.allowed) {
+      setState((prev) => ({ ...prev, error: accessResult.error || '' }));
+      return;
+    }
+    if (accessResult.isAdmin) {
+      router.push(ADMIN_ORG_PICKER_PATH);
+      return;
+    }
+    setRlsOrganization();
+    await processUserOrganizations(userId, setState, completeLogin);
+  };
+
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     setState((prev) => ({ ...prev, loading: true, error: '' }));
@@ -321,21 +341,15 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
         email: state.email,
         password: state.password,
       });
+      if (!signedIn.ok && signedIn.errorCode === MFA_REQUIRED_CODE) {
+        setState((prev) => startSecondFactor(prev));
+        return;
+      }
       if (!signedIn.ok) {
         setState((prev) => ({ ...prev, error: signedIn.message }));
         return;
       }
-      const accessResult = await validateWebAccess(signedIn.data.id);
-      if (!accessResult.allowed) {
-        setState((prev) => ({ ...prev, error: accessResult.error || '' }));
-        return;
-      }
-      if (accessResult.isAdmin) {
-        router.push(ADMIN_ORG_PICKER_PATH);
-        return;
-      }
-      setRlsOrganization();
-      await processUserOrganizations(signedIn.data.id, setState, completeLogin);
+      await finishSignIn(signedIn.data.id);
     } catch {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
     } finally {
@@ -344,6 +358,7 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
   };
 
   const modalHandlers = useModalHandlers(state, setState, completeLogin);
+  const secondFactorHandlers = useSecondFactorStep(state, setState, finishSignIn);
 
-  return { handleLogin, ...modalHandlers };
+  return { handleLogin, ...modalHandlers, ...secondFactorHandlers };
 }

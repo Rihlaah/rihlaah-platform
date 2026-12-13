@@ -397,3 +397,37 @@ describe('handleLogin gateway refusals', () => {
     expect(getUserOrganizationsMock).not.toHaveBeenCalled();
   });
 });
+
+describe('handleLogin when the account has 2FA', () => {
+  it('opens the code step on mfa_required, keeps the password and signs nothing in', async () => {
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'mfa_required', message: 'x' });
+
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(result.current.state).toMatchObject({
+      secondFactor: 'code',
+      password: 'secret123',
+      error: '',
+      loading: false,
+    });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('finishes the normal sign-in after a correct code', async () => {
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
+    usersTableRows = [{ role: ['admin'] }];
+
+    const { result } = renderHook(() =>
+      useHarness(loginState({ secondFactor: 'code', secondFactorCode: '123456' })),
+    );
+    await act(async () => {
+      await result.current.handlers.handleSecondFactorSubmit(fakeSubmitEvent());
+    });
+
+    expect(router.push).toHaveBeenCalledWith('/select-organization');
+    expect(result.current.state.password).toBe('');
+  });
+});
