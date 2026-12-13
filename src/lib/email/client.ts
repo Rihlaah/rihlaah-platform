@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 
+import { withChaosFaults } from '@/lib/chaos/chaos-resend';
 import { shouldSuppressEmail } from '@/lib/email/loadtest-suppression';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -57,7 +58,7 @@ function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
 
 export const resend: Pick<Resend, 'emails'> = {
   get emails() {
-    return withLoadTestSuppression(getResendClient().emails);
+    return withChaosFaults(withLoadTestSuppression(getResendClient().emails));
   },
 };
 

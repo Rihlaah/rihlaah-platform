@@ -1,5 +1,7 @@
 import Stripe from 'stripe';
 
+import { isChaosEnabled } from '@/lib/chaos/chaos-config';
+import { chaosFetch } from '@/lib/chaos/chaos-fetch';
 import { BookingConfigError } from '@/lib/services/booking/booking-errors';
 
 import type { CheckoutOutcome } from './types';
@@ -19,9 +21,14 @@ export function getBookingStripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) {
     throw new BookingConfigError('Stripe is not configured');
   }
-  stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: '2026-08-26.dahlia',
-  });
+  stripeClient = isChaosEnabled()
+    ? new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2026-08-26.dahlia',
+        httpClient: Stripe.createFetchHttpClient(chaosFetch('stripe')),
+      })
+    : new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2026-08-26.dahlia',
+      });
   return stripeClient;
 }
 
