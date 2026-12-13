@@ -8,7 +8,7 @@ import dayjs from 'dayjs';
 
 import { useActivityFormZone } from '@/hooks/useActivityFormZone';
 
-import ActivityTimeZoneRow from './ActivityTimeZoneRow';
+import ActivityTimeZoneRow, { ActivityDeadlineZoneNote } from './ActivityTimeZoneRow';
 import StandardModal from './StandardModal';
 
 import type { StayZone, StayZoneSource } from '@/lib/utils/time-zone/stay-zone';
@@ -482,12 +482,17 @@ function ActivityDateAndTimeRow({ datum, starttijd, onInputChange }: DateAndTime
 
 interface DeadlineRowProps {
   deadline: string;
+  timeZone: string;
+  date: string;
   onInputChange: FieldChangeHandler;
 }
 
-function ActivityDeadlineRow({ deadline, onInputChange }: DeadlineRowProps) {
+function ActivityDeadlineRow({ deadline, timeZone, date, onInputChange }: DeadlineRowProps) {
   return (
-    <div className="grid grid-cols-2 items-center gap-6">
+    <div
+      className="grid grid-cols-1 items-end gap-x-6 gap-y-2 sm:grid-cols-2"
+      data-testid="activity-deadline-row"
+    >
       <div>
         <label className="mb-2 block text-sm font-medium text-gray-700">Deadline (optioneel)</label>
         <input
@@ -498,7 +503,9 @@ function ActivityDeadlineRow({ deadline, onInputChange }: DeadlineRowProps) {
           title="Deadline"
         />
       </div>
-      <div></div>
+      <div className="sm:pb-2.5">
+        <ActivityDeadlineZoneNote zone={timeZone} date={date} />
+      </div>
     </div>
   );
 }
@@ -648,7 +655,12 @@ function ActivityFormFields({
         stay={stay}
         onChange={(zone) => onInputChange('time_zone', zone)}
       />
-      <ActivityDeadlineRow deadline={formData.deadline} onInputChange={onInputChange} />
+      <ActivityDeadlineRow
+        deadline={formData.deadline}
+        timeZone={timeZone}
+        date={formData.datum}
+        onInputChange={onInputChange}
+      />
       <ActivitySendMethodRow
         verzendNotificatie={formData.verzendNotificatie}
         toonInSchema={formData.toonInSchema}
