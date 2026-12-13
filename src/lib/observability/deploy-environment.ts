@@ -12,6 +12,9 @@ export type DeployEnvironment = 'prod' | 'staging' | 'develop' | 'preview' | 'de
 const HOST_ENVIRONMENTS: Record<string, DeployEnvironment> = {
   'app.rihlaah.com': 'prod',
   'staging.app.rihlaah.com': 'staging',
+  'book.rihlaah.com': 'prod',
+  'staging.book.rihlaah.com': 'staging',
+  'test.book.rihlaah.com': 'develop',
 };
 
 const BRANCH_ENVIRONMENTS: Record<string, DeployEnvironment> = {
@@ -36,7 +39,10 @@ function environmentFromBuild(vercelEnv?: string | null, gitBranch?: string | nu
   return vercelEnv === 'preview' ? 'preview' : 'development';
 }
 
-/** The host decides when it is a known app host, else the Vercel build. */
+/**
+ * The host decides when it is a known app or booking host, else the Vercel
+ * build (organization custom domains: production => prod, branch staging).
+ */
 export function resolveDeployEnvironment(sources: DeployEnvironmentSources): DeployEnvironment {
   const hostEnvironment = sources.hostname
     ? HOST_ENVIRONMENTS[sources.hostname.toLowerCase()]

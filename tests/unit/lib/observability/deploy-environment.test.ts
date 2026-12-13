@@ -7,8 +7,19 @@ describe('resolveDeployEnvironment', () => {
     ['app.rihlaah.com', 'prod'],
     ['staging.app.rihlaah.com', 'staging'],
     ['STAGING.APP.RIHLAAH.COM', 'staging'],
+    ['book.rihlaah.com', 'prod'],
+    ['staging.book.rihlaah.com', 'staging'],
+    ['test.book.rihlaah.com', 'develop'],
   ] as const)('derives %s from the host', (hostname, expected) => {
     expect(resolveDeployEnvironment({ hostname, vercelEnv: 'preview' })).toBe(expected);
+  });
+
+  it('lets an organization custom domain follow the Vercel build', () => {
+    const hostname = 'product.celebrityhajj.nl';
+    expect(resolveDeployEnvironment({ hostname, vercelEnv: 'production' })).toBe('prod');
+    expect(resolveDeployEnvironment({ hostname, vercelEnv: 'preview', gitBranch: 'staging' })).toBe(
+      'staging',
+    );
   });
 
   it('falls back to the Vercel production environment', () => {
