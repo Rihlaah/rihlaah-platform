@@ -271,12 +271,17 @@ interface SettingRowProps {
 
 function SettingRow({ label, hint, hasBorder, children }: SettingRowProps) {
   const borderClass = hasBorder ? 'border-b border-[#c2c2c2]' : '';
+  const labelElement = <label className="text-sm font-medium text-gray-700">{label}</label>;
   return (
     <div className={`flex items-center justify-between gap-4 pb-4 ${borderClass}`}>
-      <div>
-        <label className="text-sm font-medium text-gray-700">{label}</label>
-        {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
-      </div>
+      {hint ? (
+        <div>
+          {labelElement}
+          <p className="mt-1 text-xs text-gray-500">{hint}</p>
+        </div>
+      ) : (
+        labelElement
+      )}
       {children}
     </div>
   );
