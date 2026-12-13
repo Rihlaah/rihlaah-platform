@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import HajjRegistrationFacts from '@/components/hajj/dashboard/HajjRegistrationFacts';
 
@@ -15,6 +15,16 @@ const REGISTRATION: HajjRegistrationDetail = {
   contact: { firstName: 'Jan', lastName: 'Jansen', email: 'jan@example.com', phone: '0612345678' },
   mainBooker: null,
 };
+
+const ORIGINAL_TZ = process.env.TZ;
+
+afterEach(() => {
+  if (ORIGINAL_TZ === undefined) {
+    delete process.env.TZ;
+    return;
+  }
+  process.env.TZ = ORIGINAL_TZ;
+});
 
 function maskedValue(text: string): boolean {
   return screen.getByText(text).closest('[data-ph-mask]') !== null;
@@ -36,5 +46,15 @@ describe('HajjRegistrationFacts replay masking', () => {
     expect(maskedValue('HJ-0001')).toBe(false);
     expect(maskedValue('Hajj 2027')).toBe(false);
     expect(maskedValue('E-mail')).toBe(false);
+  });
+});
+
+describe('HajjRegistrationFacts registration moment (card #681)', () => {
+  it('shows the moment of the registration in the viewer zone with a GMT badge', () => {
+    process.env.TZ = 'Asia/Riyadh';
+    render(<HajjRegistrationFacts registration={REGISTRATION} />);
+
+    expect(screen.getByText(/01-12-2026 13:00/)).toBeInTheDocument();
+    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
   });
 });
