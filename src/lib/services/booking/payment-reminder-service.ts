@@ -203,6 +203,7 @@ async function sendReminderEmail(params: {
     startDate: formatDateNl(trip?.start_date ?? null),
     startDateIso: trip?.start_date,
     outstandingBalance: params.outstandingBalance,
+    outstandingAmount: params.outstandingAmount,
     paymentLink,
     deadline: params.deadline,
     branding,
