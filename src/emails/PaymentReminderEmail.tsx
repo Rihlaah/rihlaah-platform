@@ -2,9 +2,14 @@ import * as React from 'react';
 
 import { Column, Link, Row, Section, Text } from '@react-email/components';
 
-import { calculateTimeUntilTrip } from '@/lib/email/time-until-trip';
+import {
+  DUTCH_EMAIL_LANGUAGE,
+  type EmailLanguage,
+  isRightToLeft,
+} from '@/lib/email/email-language';
+import { describeTripCountdown, tripCountdownOf } from '@/lib/email/time-until-trip';
 
-import EmailLayout, { type EmailBranding } from './EmailLayout';
+import EmailLayout, { type EmailBranding, LeftToRight } from './EmailLayout';
 
 // ============================================
 // Types
@@ -32,6 +37,10 @@ interface PaymentReminderEmailProps {
 
   // Branding
   branding: EmailBranding;
+
+  // Card #703: the recipient's language. The caller passes startDate,
+  // outstandingBalance and deadline already written in it. Default: Dutch.
+  language?: EmailLanguage;
 }
 
 // ============================================
@@ -41,68 +50,142 @@ interface PaymentReminderEmailProps {
 const OutstandingAmountBox = ({
   outstandingBalance,
   startDate,
+  language,
 }: {
   outstandingBalance: string;
   startDate: string;
+  language: EmailLanguage;
 }) => (
   <Section style={styles.financialBox}>
-    <Row style={styles.boxRow}>
+    <Row style={isRightToLeft(language) ? styles.boxRowRtl : styles.boxRow}>
       <Column style={styles.boxColumn}>
-        <Text style={styles.boxTitle}>Openstaand bedrag</Text>
-        <Text style={styles.outstandingAmount}>{outstandingBalance}</Text>
-        <Text style={styles.boxSubtext}>Vertrekdatum: {startDate}</Text>
+        <Text style={styles.boxTitle}>
+          {language.translate('paymentReminder.outstandingTitle')}
+        </Text>
+        <Text style={styles.outstandingAmount}>
+          <LeftToRight>{outstandingBalance}</LeftToRight>
+        </Text>
+        <Text style={styles.boxSubtext}>
+          {language.translate('paymentReminder.departureDate', { startDate })}
+        </Text>
       </Column>
     </Row>
   </Section>
 );
 
-const PaymentTermText = ({ deadline }: { deadline?: string }) =>
-  deadline ? (
-    <Text style={styles.paragraph}>
-      Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
-    </Text>
-  ) : (
-    <Text style={styles.paragraph}>Gelieve dit bedrag zo spoedig mogelijk te voldoen.</Text>
-  );
+const PaymentTermText = ({
+  deadline,
+  language,
+}: {
+  deadline?: string;
+  language: EmailLanguage;
+}) => (
+  <Text style={styles.paragraph}>
+    {deadline
+      ? language.translate('paymentReminder.payWithin', { deadline })
+      : language.translate('paymentReminder.payAsap')}
+  </Text>
+);
 
 const PaymentInstructions = ({
   deadline,
   paymentLink,
+  language,
 }: {
   deadline?: string;
   paymentLink?: string;
+  language: EmailLanguage;
 }) => (
   <Section style={styles.section}>
-    <PaymentTermText deadline={deadline} />
-    {paymentLink ? (
-      <Text style={styles.paragraph}>Klik op de knop hieronder om direct te betalen.</Text>
-    ) : (
-      <Text style={styles.paragraph}>Neem contact met ons op om de betaling in orde te maken.</Text>
-    )}
+    <PaymentTermText deadline={deadline} language={language} />
+    <Text style={styles.paragraph}>
+      {paymentLink
+        ? language.translate('paymentReminder.clickToPay')
+        : language.translate('paymentReminder.contactToPay')}
+    </Text>
   </Section>
 );
 
 const ContactHelpSection = ({
-  companyEmail,
-  companyPhone,
+  branding,
+  language,
 }: {
-  companyEmail: string;
-  companyPhone: string;
+  branding: EmailBranding;
+  language: EmailLanguage;
 }) => (
   <Section style={styles.section}>
     <Text style={styles.paragraph}>
-      Heb je vragen over deze betaling? Neem dan contact met ons op via{' '}
-      <Link href={`mailto:${companyEmail}`} style={styles.link}>
-        {companyEmail}
-      </Link>{' '}
-      of bel{' '}
-      <Link href={`tel:${companyPhone}`} style={styles.link}>
-        {companyPhone}
-      </Link>
-      .
+      {language.translate.rich('paymentReminder.questions', {
+        companyEmail: branding.companyEmail,
+        companyPhone: branding.companyPhone,
+        email: (chunks) => (
+          <Link href={`mailto:${branding.companyEmail}`} style={styles.link}>
+            <LeftToRight>{chunks}</LeftToRight>
+          </Link>
+        ),
+        phone: (chunks) => (
+          <Link href={`tel:${branding.companyPhone}`} style={styles.link}>
+            <LeftToRight>{chunks}</LeftToRight>
+          </Link>
+        ),
+      })}
     </Text>
   </Section>
 );
+
+const IntroSection = ({
+  customerName,
+  bookingNumber,
+  tripName,
+  startDateIso,
+  language,
+}: {
+  customerName: string;
+  bookingNumber: string;
+  tripName: string;
+  startDateIso: string;
+  language: EmailLanguage;
+}) => {
+  const { translate } = language;
+  const countdown = tripCountdownOf(startDateIso);
+  return (
+    <Section style={styles.section}>
+      <Text style={styles.greeting}>{translate('paymentReminder.greeting', { customerName })}</Text>
+      <Text style={styles.paragraph}>
+        {translate.rich('paymentReminder.departure', {
+          when: countdown.unit === 'soon' ? 'soon' : 'later',
+          timeUntilTrip: describeTripCountdown(countdown, translate),
+          tripName,
+          strong: (chunks) => <strong>{chunks}</strong>,
+        })}
+      </Text>
+      <Text style={styles.paragraph}>
+        {translate.rich('paymentReminder.unpaid', {
+          bookingNumber,
+          code: (chunks) => (
+            <strong>
+              <LeftToRight>{chunks}</LeftToRight>
+            </strong>
+          ),
+        })}
+      </Text>
+    </Section>
+  );
+};
+
+/** The subject line, also used as the preview text. */
+export function paymentReminderSubject(
+  tripName: string,
+  startDateIso: string,
+  language: EmailLanguage,
+): string {
+  const countdown = tripCountdownOf(startDateIso);
+  return language.translate('paymentReminder.subject', {
+    when: countdown.unit === 'soon' ? 'soon' : 'later',
+    timeUntilTrip: describeTripCountdown(countdown, language.translate),
+    tripName,
+  });
+}
 
 // ============================================
 // Payment Reminder Email Component
@@ -118,38 +201,38 @@ export const PaymentReminderEmail = ({
   paymentLink,
   deadline,
   branding,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: PaymentReminderEmailProps) => {
-  const timeUntilTrip = calculateTimeUntilTrip(startDateIso ?? startDate);
-  const previewText = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
+  const { translate } = language;
+  const tripDate = startDateIso ?? startDate;
 
   return (
     <EmailLayout
-      previewText={previewText}
-      headerTitle="Betalingsherinnering"
+      previewText={paymentReminderSubject(tripName, tripDate, language)}
+      headerTitle={translate('paymentReminder.headerTitle')}
       branding={branding}
-      cta={paymentLink ? { text: 'Betaal nu', link: paymentLink } : undefined}
+      language={language}
+      cta={
+        paymentLink ? { text: translate('paymentReminder.payNow'), link: paymentLink } : undefined
+      }
     >
-      <Section style={styles.section}>
-        <Text style={styles.greeting}>Beste {customerName},</Text>
-        <Text style={styles.paragraph}>
-          Over {timeUntilTrip} vertrekt je reis <strong>{tripName}</strong> in shaa Allah. We kijken
-          er naar uit!
-        </Text>
-        <Text style={styles.paragraph}>
-          We zien echter dat de betaling voor boeking <strong>{bookingNumber}</strong> nog niet
-          volledig is voldaan.
-        </Text>
-      </Section>
-
-      <OutstandingAmountBox outstandingBalance={outstandingBalance} startDate={startDate} />
-      <PaymentInstructions deadline={deadline} paymentLink={paymentLink} />
-      <ContactHelpSection
-        companyEmail={branding.companyEmail}
-        companyPhone={branding.companyPhone}
+      <IntroSection
+        customerName={customerName}
+        bookingNumber={bookingNumber}
+        tripName={tripName}
+        startDateIso={tripDate}
+        language={language}
       />
+      <OutstandingAmountBox
+        outstandingBalance={outstandingBalance}
+        startDate={startDate}
+        language={language}
+      />
+      <PaymentInstructions deadline={deadline} paymentLink={paymentLink} language={language} />
+      <ContactHelpSection branding={branding} language={language} />
 
       <Section style={styles.section}>
-        <Text style={styles.closing}>We zien je graag op {startDate}!</Text>
+        <Text style={styles.closing}>{translate('paymentReminder.closing', { startDate })}</Text>
       </Section>
     </EmailLayout>
   );
@@ -158,6 +241,14 @@ export const PaymentReminderEmail = ({
 // ============================================
 // Styles
 // ============================================
+
+const boxRowStyle = {
+  backgroundColor: '#FEF3C7', // yellow-100
+  borderLeft: '4px solid #F59E0B', // yellow-500
+  borderRadius: '8px',
+  padding: '24px',
+  marginBottom: '20px',
+};
 
 const styles = {
   section: {
@@ -178,12 +269,12 @@ const styles = {
   financialBox: {
     margin: '20px 0',
   },
-  boxRow: {
-    backgroundColor: '#FEF3C7', // yellow-100
-    borderLeft: '4px solid #F59E0B', // yellow-500
-    borderRadius: '8px',
-    padding: '24px',
-    marginBottom: '20px',
+  boxRow: boxRowStyle,
+  // Card #703: the accent bar sits on the reading start, the right in Arabic.
+  boxRowRtl: {
+    ...boxRowStyle,
+    borderLeft: 'none',
+    borderRight: '4px solid #F59E0B', // yellow-500
   },
   boxColumn: {
     padding: '0',
