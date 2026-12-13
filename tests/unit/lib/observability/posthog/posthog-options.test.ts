@@ -47,6 +47,22 @@ describe('buildPosthogOptions', () => {
     buildPosthogOptions('prod').loaded?.({ register } as unknown as PostHog);
     expect(register).toHaveBeenCalledWith({ environment: 'prod', surface: 'app' });
   });
+
+  it('starts recording public pages at once, with their surface and organization', () => {
+    const register = vi.fn();
+    const publicOptions = buildPosthogOptions('prod', {
+      surface: 'hajj',
+      organizationSlug: 'celebrityhajj',
+    });
+    publicOptions.loaded?.({ register } as unknown as PostHog);
+
+    expect(publicOptions.disable_session_recording).toBe(false);
+    expect(register).toHaveBeenCalledWith({
+      environment: 'prod',
+      surface: 'hajj',
+      organization_slug: 'celebrityhajj',
+    });
+  });
 });
 
 describe('scrubPosthogUrl', () => {
@@ -60,6 +76,21 @@ describe('scrubPosthogUrl', () => {
     expect(
       scrubPosthogUrl(`/reset-app#access_token=${RAW}&refresh_token=${RAW}&type=recovery`),
     ).toBe('/reset-app#access_token=[redacted]&refresh_token=[redacted]&type=recovery');
+  });
+
+  it('masks the booking ids of the Stripe and Mollie return pages', () => {
+    expect(scrubPosthogUrl(`/booking/success?booking_id=${RAW}&session_id=cs_live_${RAW}`)).toBe(
+      '/booking/success?booking_id=[redacted]&session_id=[redacted]',
+    );
+    expect(scrubPosthogUrl(`/booking/return?booking_id=${RAW}&payment_id=${RAW}`)).toBe(
+      '/booking/return?booking_id=[redacted]&payment_id=[redacted]',
+    );
+  });
+
+  it('masks the id of a pay link', () => {
+    expect(scrubPosthogUrl(`https://book.rihlaah.com/pay/${RAW}?x=1`)).toBe(
+      'https://book.rihlaah.com/pay/[redacted]?x=1',
+    );
   });
 
   it('leaves other URLs alone', () => {
@@ -107,21 +138,5 @@ describe('scrubPosthogNetworkRequest', () => {
     expect(scrubPosthogNetworkRequest(request as CapturedNetworkRequest).name).toBe(
       'https://app.rihlaah.com/activeren?token=[redacted]',
     );
-  });
-
-  it('starts recording public pages at once, with their surface and organization', () => {
-    const register = vi.fn();
-    const publicOptions = buildPosthogOptions('prod', {
-      surface: 'hajj',
-      organizationSlug: 'celebrityhajj',
-    });
-    publicOptions.loaded?.({ register } as unknown as PostHog);
-
-    expect(publicOptions.disable_session_recording).toBe(false);
-    expect(register).toHaveBeenCalledWith({
-      environment: 'prod',
-      surface: 'hajj',
-      organization_slug: 'celebrityhajj',
-    });
   });
 });
