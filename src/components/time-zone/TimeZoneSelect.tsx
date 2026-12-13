@@ -25,6 +25,8 @@ interface TimeZoneSelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** Replaces the default label style, for forms whose other labels look different. */
+  labelClassName?: string;
 }
 
 const FIELD_CLASS =
@@ -108,12 +110,13 @@ export default function TimeZoneSelect({
   placeholder,
   disabled,
   className,
+  labelClassName = LABEL_CLASS,
 }: TimeZoneSelectProps) {
   const [query, setQuery] = useState('');
   const shown = useVisibleZoneOptions({ value, date, query });
   return (
     <div className={className} data-testid="time-zone-select">
-      <label htmlFor={id} className={LABEL_CLASS}>
+      <label htmlFor={id} className={labelClassName}>
         {label}
       </label>
       <input
