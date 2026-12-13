@@ -2,9 +2,10 @@
 import { useState } from 'react';
 
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MFA_CODE_INVALID_MESSAGE } from '@/lib/services/auth/flows/sign-in-client';
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
 import { INITIAL_LOGIN_STATE, type LoginState } from '@/app/(auth)/login/loginTypes';
 import { useSecondFactorStep } from '@/app/(auth)/login/useSecondFactorStep';
@@ -29,7 +30,12 @@ function harness(overrides: Partial<LoginState> = {}) {
       secondFactorCode: '123456',
       ...overrides,
     });
-    return { state, handlers: useSecondFactorStep(state, setState, finishSignIn) };
+    const captcha = useCaptchaChallenge();
+    return {
+      state,
+      captcha,
+      handlers: useSecondFactorStep(state, setState, finishSignIn, captcha),
+    };
   });
 }
 
@@ -49,6 +55,7 @@ describe('useSecondFactorStep submit', () => {
       email: 'a@b.nl',
       password: 'geheim-wachtwoord',
       mfaCode: '123456',
+      captchaToken: null,
     });
     expect(finishSignIn).toHaveBeenCalledWith('u1');
     expect(result.current.state.password).toBe('');
@@ -128,5 +135,76 @@ describe('useSecondFactorStep editing', () => {
     expect(result.current.state.secondFactorCode).toBe('ABCDE-FGH23');
     act(() => result.current.handlers.handleSecondFactorCancel());
     expect(result.current.state).toMatchObject({ secondFactor: null, password: '' });
+  });
+});
+
+describe('useSecondFactorStep and the captcha (card #690 + #691)', () => {
+  const SITE_KEY = '1x00000000000000000000AA';
+  const required = { ok: false, errorCode: 'captcha_required', message: 'x' };
+
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', SITE_KEY));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('captcha_required keeps the code step, shows the widget and keeps the code', async () => {
+    signInMock.mockResolvedValue(required);
+    const { result } = harness();
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    expect(result.current.captcha.state.visible).toBe(true);
+    expect(result.current.state).toMatchObject({
+      secondFactor: 'code',
+      secondFactorCode: '123456',
+      password: 'geheim-wachtwoord',
+      error: '',
+      loading: false,
+    });
+  });
+
+  it('does not send while the challenge is unsolved, then resends code and token', async () => {
+    signInMock.mockResolvedValue(required);
+    const { result } = harness();
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    expect(signInMock).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.captcha.onToken('tok-2'));
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'u1' } });
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    expect(signInMock.mock.calls[1][0]).toMatchObject({ mfaCode: '123456', captchaToken: 'tok-2' });
+    expect(finishSignIn).toHaveBeenCalledWith('u1');
+  });
+
+  it('captcha_failed resets the widget and keeps the step', async () => {
+    signInMock.mockResolvedValue(required);
+    const { result } = harness();
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    act(() => result.current.captcha.onToken('tok-2'));
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_failed', message: 'x' });
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    expect(result.current.captcha.token).toBeNull();
+    expect(result.current.captcha.state.failed).toBe(true);
+    expect(result.current.state).toMatchObject({ secondFactor: 'code', error: '' });
+  });
+
+  it('a wrong code after a solved captcha spends the token and keeps the step', async () => {
+    signInMock.mockResolvedValue(required);
+    const { result } = harness();
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    act(() => result.current.captcha.onToken('tok-2'));
+    signInMock.mockResolvedValue({
+      ok: false,
+      errorCode: 'mfa_code_invalid',
+      message: MFA_CODE_INVALID_MESSAGE,
+    });
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    expect(result.current.captcha.token).toBeNull();
+    expect(result.current.state.error).toBe(MFA_CODE_INVALID_MESSAGE);
+  });
+
+  it('without a site key the captcha message shows in the step instead', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '');
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_required', message: 'Neutraal' });
+    const { result } = harness();
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    expect(result.current.state).toMatchObject({ secondFactor: 'code', error: 'Neutraal' });
   });
 });

@@ -486,6 +486,23 @@ describe('handleLogin when the account has 2FA', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('spends the token that opened the step, so the code step asks for a new one', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'captcha_required', message: 'x' });
+    const { result } = renderHook(() => useHarness(loginState()));
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+    act(() => result.current.captcha.onToken('tok-1'));
+    signInMock.mockResolvedValue({ ok: false, errorCode: 'mfa_required', message: 'x' });
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+    expect(result.current.state.secondFactor).toBe('code');
+    expect(result.current.captcha.token).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it('finishes the normal sign-in after a correct code', async () => {
     signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
     usersTableRows = [{ role: ['admin'] }];

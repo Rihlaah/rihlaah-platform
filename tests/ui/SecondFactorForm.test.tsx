@@ -1,10 +1,30 @@
-import { render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
+
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { CAPTCHA_REQUIRED_NOTICE } from '@/lib/captcha/captcha-challenge-state';
+import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
 import { RecoveryCodeUsedNotice, SecondFactorForm } from '@/app/(auth)/login/SecondFactorForm';
 
-function renderForm(overrides: Partial<React.ComponentProps<typeof SecondFactorForm>> = {}) {
+vi.mock('@/lib/captcha/turnstile-script', () => ({
+  loadTurnstile: vi.fn().mockResolvedValue({ render: vi.fn(), reset: vi.fn(), remove: vi.fn() }),
+}));
+
+type Captcha = ReturnType<typeof useCaptchaChallenge>;
+const latestCaptcha: { current: Captcha | null } = { current: null };
+
+function FormWithCaptcha(props: Omit<React.ComponentProps<typeof SecondFactorForm>, 'captcha'>) {
+  const captcha = useCaptchaChallenge();
+  useEffect(() => {
+    latestCaptcha.current = captcha;
+  });
+  return <SecondFactorForm {...props} captcha={captcha} />;
+}
+
+function renderForm(overrides: Partial<React.ComponentProps<typeof FormWithCaptcha>> = {}) {
   const props = {
     kind: 'code' as const,
     code: '',
@@ -16,7 +36,7 @@ function renderForm(overrides: Partial<React.ComponentProps<typeof SecondFactorF
     onCancel: vi.fn(),
     ...overrides,
   };
-  render(<SecondFactorForm {...props} />);
+  render(<FormWithCaptcha {...props} />);
   return props;
 }
 
@@ -58,6 +78,27 @@ describe('SecondFactorForm', () => {
   it('shows an error as an alert', () => {
     renderForm({ error: 'Deze code is onjuist of verlopen.' });
     expect(screen.getByRole('alert')).toHaveTextContent('Deze code is onjuist of verlopen.');
+  });
+});
+
+describe('SecondFactorForm and the captcha (card #690)', () => {
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('shows no widget until the backend asks for one', () => {
+    renderForm({ code: '123456' });
+    expect(screen.queryByTestId('turnstile-widget')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Inloggen' })).toBeEnabled();
+  });
+
+  it('shows the widget and blocks Inloggen until it is solved', async () => {
+    renderForm({ code: '123456' });
+    act(() => latestCaptcha.current?.settle({ ok: false, errorCode: 'captcha_required' }, null));
+    expect(await screen.findByTestId('turnstile-widget')).toBeInTheDocument();
+    expect(screen.getByText(CAPTCHA_REQUIRED_NOTICE)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Inloggen' })).toBeDisabled();
+    act(() => latestCaptcha.current?.onToken('tok'));
+    expect(screen.getByRole('button', { name: 'Inloggen' })).toBeEnabled();
   });
 });
 
