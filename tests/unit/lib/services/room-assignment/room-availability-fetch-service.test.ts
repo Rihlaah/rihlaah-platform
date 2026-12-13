@@ -18,10 +18,14 @@ interface QueryResult {
 
 const orderMock = vi.fn();
 const eqMock = vi.fn();
+const selectMock = vi.fn();
 
 function makeRoomAvailabilityBuilder(result: QueryResult) {
   const builder = {
-    select: () => builder,
+    select: (columns: string) => {
+      selectMock(columns);
+      return builder;
+    },
     eq: (column: string, value: string) => {
       eqMock(column, value);
       return builder;
@@ -46,6 +50,7 @@ const { getRoomAvailabilityForAccommodation } =
 beforeEach(() => {
   orderMock.mockClear();
   eqMock.mockClear();
+  selectMock.mockClear();
   fromMock.mockClear();
 });
 
@@ -69,6 +74,24 @@ describe('getRoomAvailabilityForAccommodation', () => {
     expect(result).toHaveLength(2);
     expect(assignment).toBeDefined();
     expect(assignment.pilgrim).toHaveProperty('first_name', 'Ahmed');
+  });
+
+  // Card #680: guides placed in a room travel with the room, through the
+  // table's own foreign keys (never guides!room_guide_assignments: PGRST201).
+  it('embeds the guides placed in each room through room_guide_assignments', async () => {
+    await getRoomAvailabilityForAccommodation(ACCOMMODATION_ID);
+
+    const columns = selectMock.mock.calls[0][0] as string;
+    expect(columns).toContain(
+      'guide_assignments:room_guide_assignments(id, guide_id, assigned_at, guide:guides(id, first_name, last_name, gender))',
+    );
+    expect(columns).not.toContain('guides!');
+  });
+
+  it('keeps the pilgrim assignments embed next to the guide embed', async () => {
+    await getRoomAvailabilityForAccommodation(ACCOMMODATION_ID);
+
+    expect(selectMock.mock.calls[0][0]).toContain('assignments:room_assignments(');
   });
 
   it('throws a generic error when the query fails', async () => {
