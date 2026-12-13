@@ -44,6 +44,17 @@ describe('formatMoment', () => {
     });
   });
 
+  it('shows only the clock time, with a badge, for the time format', () => {
+    expect(formatMoment('2026-12-13T23:30:00Z', 'Asia/Riyadh', 'time')).toEqual({
+      text: '02:30',
+      badge: 'GMT+3',
+    });
+  });
+
+  it('has no clock time to show for a date-only value in the time format', () => {
+    expect(formatMoment('2026-12-13', 'Asia/Riyadh', 'time')).toBeNull();
+  });
+
   it('shows a date-only value as the same calendar day without a badge', () => {
     expect(formatMoment('2026-12-13', 'America/Los_Angeles')).toEqual({
       text: '13-12-2026',

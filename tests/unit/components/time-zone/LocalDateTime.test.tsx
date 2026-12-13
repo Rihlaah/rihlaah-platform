@@ -43,6 +43,13 @@ describe('LocalDateTime', () => {
     expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 
+  it('shows only the clock time and the badge for the time format', () => {
+    process.env.TZ = 'Asia/Riyadh';
+    render(<LocalDateTime value="2026-12-13T23:30:00Z" format="time" />);
+    expect(screen.getByText('02:30')).toBeInTheDocument();
+    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+  });
+
   it('shows the fallback for an empty value', () => {
     render(<LocalDateTime value={null} fallback="Geen" />);
     expect(screen.getByText('Geen')).toBeInTheDocument();
