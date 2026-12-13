@@ -4518,6 +4518,7 @@ function TripDetailContent() {
                   startDate={trip?.start_date || ''}
                   endDate={trip?.end_date || ''}
                   tripStatus={trip?.status}
+                  accommodations={trip?.accommodations}
                 />
               ) : (
                 <p className="text-gray-500">Geen reisschema beschikbaar</p>

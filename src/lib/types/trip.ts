@@ -130,6 +130,8 @@ export interface TripAccommodation {
   check_out_date: string;
   check_in_time?: string;
   check_out_time?: string;
+  /** IANA zone of the stay's place, derived from the city (card #681); null when unknown. */
+  time_zone?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -141,6 +143,8 @@ export interface TripTransport {
   transport_type: string;
   transport_date: string;
   transport_time: string;
+  /** IANA zone of the place where the transfer happens (card #681); null for old rows. */
+  time_zone?: string | null;
   created_at: string;
   updated_at: string;
 }
