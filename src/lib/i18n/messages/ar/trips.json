@@ -80,7 +80,73 @@
         "extraCategoryRequired": "اختر فئة لكل إضافة قبل الحفظ.",
         "fixInvalidRows": "صحّح الصفوف غير الصالحة قبل الحفظ."
       },
-      "saved": "تم حفظ الإعدادات بنجاح"
+      "saved": "تم حفظ الإعدادات بنجاح",
+      "bookingUrl": "رابط الحجز",
+      "copyUrl": "نسخ الرابط",
+      "sections": {
+        "bookable": "الرحلة متاحة للحجز عبر الإنترنت",
+        "modal": "نافذة معلومات الرحلة",
+        "persons": "الأشخاص",
+        "roomTypes": "أنواع الغرف",
+        "extras": "الإضافات",
+        "deposit": "الدفعة المقدمة",
+        "paymentMethods": "طرق الدفع",
+        "tripInfo": "معلومات الرحلة",
+        "faq": "الأسئلة الشائعة"
+      },
+      "soldOut": "الرحلة نفدت",
+      "departedToggleTooltip": "لا يمكن نشر هذه الرحلة عبر الإنترنت بعد الآن لأن الرحلة قد بدأت.",
+      "departedUrlNote": "لم تعد صفحة الحجز هذه متاحة عبر الإنترنت لأن الرحلة قد بدأت.",
+      "coverPhoto": "صورة الغلاف",
+      "currentCoverPhoto": "صورة الغلاف الحالية",
+      "replaceCoverPhoto": "استبدال صورة الغلاف",
+      "uploadCoverPhoto": "رفع صورة الغلاف",
+      "replaceCoverPhotoHint": "انقر على \"استبدال صورة الغلاف\" لرفع صورة غلاف جديدة",
+      "noCoverPhoto": "لم يتم رفع صورة غلاف",
+      "promotionLabel": "ملصق العرض",
+      "promotionPlaceholder": "عرض ضخم!",
+      "textField": "حقل النص {number}",
+      "headers": {
+        "order": "الترتيب",
+        "name": "الاسم",
+        "description": "الوصف",
+        "category": "الفئة",
+        "minAge": "الحد الأدنى للعمر",
+        "maxAge": "الحد الأقصى للعمر",
+        "priceRule": "قاعدة السعر",
+        "amount": "المبلغ (€)",
+        "roomOccupancy": "الإشغال في الغرفة",
+        "singular": "صيغة المفرد",
+        "actions": "الإجراءات",
+        "age": "العمر",
+        "occupancy": "الإشغال",
+        "photo": "الصورة",
+        "pricePerPerson": "السعر للشخص",
+        "visible": "ظاهر",
+        "question": "السؤال",
+        "answer": "الجواب"
+      },
+      "noPersons": "لم يتم إعداد أي أشخاص",
+      "addType": "+ إضافة نوع",
+      "noRoomTypes": "لا توجد أنواع غرف متاحة",
+      "noRoomTypesAddAccommodations": "لا توجد أنواع غرف متاحة. أضف أماكن إقامة إلى هذه الرحلة أولًا.",
+      "noExtras": "لم يتم إعداد أي إضافات",
+      "addExtra": "+ إضافة إضافة",
+      "paymentMethods": {
+        "ideal": "iDEAL",
+        "bancontact": "Bancontact",
+        "cards": "بطاقات الائتمان/الخصم (المنطقة الاقتصادية الأوروبية)",
+        "cash": "الدفع النقدي"
+      },
+      "resetToTemplate": "إعادة التعيين إلى القالب",
+      "insertVariables": "إدراج المتغيرات:",
+      "insertVariableHint": "انقر على متغير لإدراجه في موضع المؤشر في المحرر أعلاه.",
+      "noFaq": "لم يتم إعداد أي أسئلة شائعة",
+      "addQuestion": "+ إضافة سؤال",
+      "deposit": {
+        "active": "مفعّل",
+        "percentage": "النسبة المئوية"
+      }
     },
     "flight": {
       "loading": "جارٍ التحميل…",
@@ -216,6 +282,66 @@
       "wheelchair": "كرسي متحرك",
       "noWheelchair": "بدون كرسي متحرك",
       "noWheelchairUsers": "لا يوجد مستخدمو كراسي متحركة"
+    },
+    "occupancy": {
+      "noRoomData": "لا توجد بيانات عن الغرف",
+      "noAccommodation": "لم يتم اختيار إقامة",
+      "occupiedRooms": "الغرف المشغولة",
+      "roomTitle": "الغرفة {roomNumber}: {occupied}/{places} مشغولة",
+      "free": "- فارغة",
+      "occupied": "- مشغولة"
+    },
+    "modals": {
+      "deleteTrip": {
+        "title": "حذف الرحلة",
+        "message": "هل أنت متأكد أنك تريد حذف هذه الرحلة؟ لا يمكن التراجع عن هذا الإجراء. اكتب \"حذف\" للتأكيد.",
+        "confirmWord": "حذف"
+      },
+      "overwriteSchedule": {
+        "title": "استبدال جدول الرحلة",
+        "message": "تم إنشاء جدول لهذه الرحلة بالفعل. هل تريد استبداله؟",
+        "confirm": "استبدال"
+      },
+      "zeroPrice": {
+        "title": "تحديد سعر الغرفة بـ €0؟",
+        "message": "لديك أنواع غرف بسعر €0.00. لن تظهر هذه الأنواع في صفحة الحجز. هل تريد المتابعة؟",
+        "confirm": "تأكيد"
+      },
+      "addPilgrim": {
+        "title": "إضافة مسافر إلى الرحلة",
+        "roomType": "نوع الغرفة",
+        "selectRoomType": "اختر نوع الغرفة",
+        "back": "رجوع",
+        "adding": "جارٍ الإضافة...",
+        "allLinked": "جميع المسافرين مرتبطون بالفعل برحلة.",
+        "searchByName": "البحث بالاسم..."
+      },
+      "refreshGroups": {
+        "message": "هل أنت متأكد أنك تريد إعادة تنظيم جميع المجموعات؟ سيتم حذف جميع المجموعات الحالية وإعادة توزيع المسافرين وفق الحد الأقصى الحالي لحجم المجموعة.",
+        "confirm": "إعادة التنظيم"
+      },
+      "removePilgrim": {
+        "title": "إزالة مسافر من الرحلة",
+        "message": "هل أنت متأكد أنك تريد إزالة المسافر من هذه الرحلة؟"
+      },
+      "deleteAccommodation": {
+        "title": "حذف الإقامة",
+        "instruction": "اختر الإقامة (الإقامات) التي تريد حذفها. يجب حذف {count} من الإقامات.",
+        "cityLine": "المدينة {number}: {city}",
+        "hotelLine": "الفندق: {hotel}",
+        "notFilled": "غير مُدخل",
+        "confirm": "حذف ({selected}/{required})",
+        "mustSelect": "يجب اختيار {count} من الإقامات بالضبط لحذفها"
+      },
+      "editFlight": {
+        "airline": "شركة الطيران",
+        "flightNumber": "رقم الرحلة",
+        "date": "التاريخ",
+        "departureTime": "وقت المغادرة",
+        "arrivalTime": "وقت الوصول",
+        "departureAirport": "مطار المغادرة",
+        "arrivalAirport": "مطار الوصول"
+      }
     }
   },
   "timeZone": {

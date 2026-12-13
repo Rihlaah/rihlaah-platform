@@ -45,7 +45,7 @@ function PieChartLegend({ items }: { items: PieChartDataItem[] }) {
   return (
     <div className={`space-y-1 ${items.length > 3 ? 'grid grid-cols-2 gap-x-4 gap-y-1' : ''}`}>
       {items.map((item, index) => (
-        <div key={index} className="flex items-center space-x-1">
+        <div key={index} className="flex items-center space-x-1 rtl:space-x-reverse">
           <div
             className="h-2 w-2 flex-shrink-0 rounded-full"
             style={{ backgroundColor: item.color }}

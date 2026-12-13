@@ -80,7 +80,73 @@
         "extraCategoryRequired": "Kies bij elke extra een categorie voordat je opslaat.",
         "fixInvalidRows": "Los eerst de ongeldige regels op voordat je opslaat."
       },
-      "saved": "Instellingen succesvol opgeslagen"
+      "saved": "Instellingen succesvol opgeslagen",
+      "bookingUrl": "Boekings-url",
+      "copyUrl": "Kopieer URL",
+      "sections": {
+        "bookable": "Reis online boekbaar",
+        "modal": "Reisinformatie-modal",
+        "persons": "Personen",
+        "roomTypes": "Kamertypes",
+        "extras": "Extra's",
+        "deposit": "Aanbetaling",
+        "paymentMethods": "Betaalmethoden",
+        "tripInfo": "Reisinformatie",
+        "faq": "Veelgestelde vragen"
+      },
+      "soldOut": "Reis uitverkocht",
+      "departedToggleTooltip": "Deze reis kan niet meer online worden gepubliceerd, omdat de reis al is gestart.",
+      "departedUrlNote": "Deze boekingspagina is niet meer online, omdat de reis al is gestart.",
+      "coverPhoto": "Omslagfoto",
+      "currentCoverPhoto": "Huidige omslagfoto",
+      "replaceCoverPhoto": "Omslagfoto vervangen",
+      "uploadCoverPhoto": "Omslagfoto uploaden",
+      "replaceCoverPhotoHint": "Klik op \"Omslagfoto vervangen\" om een nieuwe omslagfoto te uploaden",
+      "noCoverPhoto": "Geen omslagfoto geüpload",
+      "promotionLabel": "Promotielabel",
+      "promotionPlaceholder": "Mega deal!",
+      "textField": "Tekstveld {number}",
+      "headers": {
+        "order": "Volgorde",
+        "name": "Naam",
+        "description": "Omschrijving",
+        "category": "Categorie",
+        "minAge": "Minimumleeftijd",
+        "maxAge": "Maximumleeftijd",
+        "priceRule": "Prijsregel",
+        "amount": "Bedrag (€)",
+        "roomOccupancy": "Bezetting in kamer",
+        "singular": "Enkelvoud",
+        "actions": "Acties",
+        "age": "Leeftijd",
+        "occupancy": "Bezetting",
+        "photo": "Foto",
+        "pricePerPerson": "Prijs per persoon",
+        "visible": "Zichtbaar",
+        "question": "Vraag",
+        "answer": "Antwoord"
+      },
+      "noPersons": "Geen personen geconfigureerd",
+      "addType": "+ Type toevoegen",
+      "noRoomTypes": "Geen kamertypes beschikbaar",
+      "noRoomTypesAddAccommodations": "Geen kamertypes beschikbaar. Voeg eerst accommodaties toe aan deze reis.",
+      "noExtras": "Geen extra's geconfigureerd",
+      "addExtra": "+ Extra toevoegen",
+      "paymentMethods": {
+        "ideal": "IDEAL",
+        "bancontact": "Bancontact",
+        "cards": "Credit-/Debetkaarten (EER)",
+        "cash": "Contante betaling"
+      },
+      "resetToTemplate": "Reset naar sjabloon",
+      "insertVariables": "Variabelen invoegen:",
+      "insertVariableHint": "Klik op een variabele om deze in te voegen op de cursor positie in de editor hierboven.",
+      "noFaq": "Geen FAQ's geconfigureerd",
+      "addQuestion": "+ Vraag toevoegen",
+      "deposit": {
+        "active": "Actief",
+        "percentage": "Percentage"
+      }
     },
     "flight": {
       "loading": "Laden…",
@@ -216,6 +282,66 @@
       "wheelchair": "Rolstoel",
       "noWheelchair": "Geen wheelchair",
       "noWheelchairUsers": "Geen rolstoelgebruikers"
+    },
+    "occupancy": {
+      "noRoomData": "Geen kamergegevens beschikbaar",
+      "noAccommodation": "Geen accommodatie geselecteerd",
+      "occupiedRooms": "Bezette kamers",
+      "roomTitle": "Kamer {roomNumber}: {occupied}/{places} bezet",
+      "free": "- Vrij",
+      "occupied": "- Bezet"
+    },
+    "modals": {
+      "deleteTrip": {
+        "title": "Reis Verwijderen",
+        "message": "Weet je zeker dat je deze reis wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.",
+        "confirmWord": "verwijder"
+      },
+      "overwriteSchedule": {
+        "title": "Reisschema Overschrijven",
+        "message": "Er is al een schema aangemaakt voor deze reis. Wil je het overschrijven?",
+        "confirm": "Overschrijven"
+      },
+      "zeroPrice": {
+        "title": "Kamerprijs op €0 zetten?",
+        "message": "Je hebt kamertypes met een prijs van €0,00. Deze worden niet getoond op de boekingspagina. Wil je doorgaan?",
+        "confirm": "Bevestig"
+      },
+      "addPilgrim": {
+        "title": "Pelgrim toevoegen aan reis",
+        "roomType": "Kamertype",
+        "selectRoomType": "Selecteer kamertype",
+        "back": "Terug",
+        "adding": "Toevoegen...",
+        "allLinked": "Alle pelgrims zijn al gekoppeld aan een reis.",
+        "searchByName": "Zoeken op naam..."
+      },
+      "refreshGroups": {
+        "message": "Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.",
+        "confirm": "Opnieuw indelen"
+      },
+      "removePilgrim": {
+        "title": "Pelgrim verwijderen uit reis",
+        "message": "Weet je zeker dat je de pelgrim uit deze reis wilt verwijderen?"
+      },
+      "deleteAccommodation": {
+        "title": "Accommodatie verwijderen",
+        "instruction": "Selecteer welke accommodatie(s) u wilt verwijderen. U moet {count} accommodatie(s) verwijderen.",
+        "cityLine": "Stad {number}: {city}",
+        "hotelLine": "Hotel: {hotel}",
+        "notFilled": "Niet ingevuld",
+        "confirm": "Verwijderen ({selected}/{required})",
+        "mustSelect": "U moet precies {count} accommodatie(s) selecteren om te verwijderen"
+      },
+      "editFlight": {
+        "airline": "Airline",
+        "flightNumber": "Vluchtnummer",
+        "date": "Datum",
+        "departureTime": "Vertrektijd",
+        "arrivalTime": "Aankomsttijd",
+        "departureAirport": "Vertrek luchthaven",
+        "arrivalAirport": "Aankomst luchthaven"
+      }
     }
   },
   "timeZone": {

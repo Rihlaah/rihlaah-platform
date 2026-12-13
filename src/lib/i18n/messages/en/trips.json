@@ -80,7 +80,73 @@
         "extraCategoryRequired": "Choose a category for each extra before you save.",
         "fixInvalidRows": "Fix the invalid rows before you save."
       },
-      "saved": "Settings saved successfully"
+      "saved": "Settings saved successfully",
+      "bookingUrl": "Booking URL",
+      "copyUrl": "Copy URL",
+      "sections": {
+        "bookable": "Trip bookable online",
+        "modal": "Trip information dialog",
+        "persons": "People",
+        "roomTypes": "Room types",
+        "extras": "Extras",
+        "deposit": "Deposit",
+        "paymentMethods": "Payment methods",
+        "tripInfo": "Trip information",
+        "faq": "Frequently asked questions"
+      },
+      "soldOut": "Trip sold out",
+      "departedToggleTooltip": "This trip can no longer be published online because the trip has already started.",
+      "departedUrlNote": "This booking page is no longer online because the trip has already started.",
+      "coverPhoto": "Cover photo",
+      "currentCoverPhoto": "Current cover photo",
+      "replaceCoverPhoto": "Replace cover photo",
+      "uploadCoverPhoto": "Upload cover photo",
+      "replaceCoverPhotoHint": "Click \"Replace cover photo\" to upload a new cover photo",
+      "noCoverPhoto": "No cover photo uploaded",
+      "promotionLabel": "Promotion label",
+      "promotionPlaceholder": "Mega deal!",
+      "textField": "Text field {number}",
+      "headers": {
+        "order": "Order",
+        "name": "Name",
+        "description": "Description",
+        "category": "Category",
+        "minAge": "Minimum age",
+        "maxAge": "Maximum age",
+        "priceRule": "Price rule",
+        "amount": "Amount (€)",
+        "roomOccupancy": "Room occupancy",
+        "singular": "Singular",
+        "actions": "Actions",
+        "age": "Age",
+        "occupancy": "Occupancy",
+        "photo": "Photo",
+        "pricePerPerson": "Price per person",
+        "visible": "Visible",
+        "question": "Question",
+        "answer": "Answer"
+      },
+      "noPersons": "No people configured",
+      "addType": "+ Add type",
+      "noRoomTypes": "No room types available",
+      "noRoomTypesAddAccommodations": "No room types available. Add accommodations to this trip first.",
+      "noExtras": "No extras configured",
+      "addExtra": "+ Add extra",
+      "paymentMethods": {
+        "ideal": "iDEAL",
+        "bancontact": "Bancontact",
+        "cards": "Credit/debit cards (EEA)",
+        "cash": "Cash payment"
+      },
+      "resetToTemplate": "Reset to template",
+      "insertVariables": "Insert variables:",
+      "insertVariableHint": "Click a variable to insert it at the cursor position in the editor above.",
+      "noFaq": "No FAQs configured",
+      "addQuestion": "+ Add question",
+      "deposit": {
+        "active": "Active",
+        "percentage": "Percentage"
+      }
     },
     "flight": {
       "loading": "Loading…",
@@ -216,6 +282,66 @@
       "wheelchair": "Wheelchair",
       "noWheelchair": "No wheelchair",
       "noWheelchairUsers": "No wheelchair users"
+    },
+    "occupancy": {
+      "noRoomData": "No room data available",
+      "noAccommodation": "No accommodation selected",
+      "occupiedRooms": "Occupied rooms",
+      "roomTitle": "Room {roomNumber}: {occupied}/{places} occupied",
+      "free": "- Free",
+      "occupied": "- Occupied"
+    },
+    "modals": {
+      "deleteTrip": {
+        "title": "Delete trip",
+        "message": "Are you sure you want to delete this trip? This cannot be undone. Type 'delete' to confirm.",
+        "confirmWord": "delete"
+      },
+      "overwriteSchedule": {
+        "title": "Overwrite trip schedule",
+        "message": "A schedule has already been created for this trip. Do you want to overwrite it?",
+        "confirm": "Overwrite"
+      },
+      "zeroPrice": {
+        "title": "Set the room price to €0?",
+        "message": "You have room types with a price of €0.00. These are not shown on the booking page. Do you want to continue?",
+        "confirm": "Confirm"
+      },
+      "addPilgrim": {
+        "title": "Add pilgrim to trip",
+        "roomType": "Room type",
+        "selectRoomType": "Select room type",
+        "back": "Back",
+        "adding": "Adding...",
+        "allLinked": "All pilgrims are already linked to a trip.",
+        "searchByName": "Search by name..."
+      },
+      "refreshGroups": {
+        "message": "Are you sure you want to rearrange all groups? All existing groups will be deleted and pilgrims will be reassigned based on the current maximum group size.",
+        "confirm": "Rearrange"
+      },
+      "removePilgrim": {
+        "title": "Remove pilgrim from trip",
+        "message": "Are you sure you want to remove the pilgrim from this trip?"
+      },
+      "deleteAccommodation": {
+        "title": "Delete accommodation",
+        "instruction": "Select which accommodation(s) you want to delete. You must delete {count} accommodation(s).",
+        "cityLine": "City {number}: {city}",
+        "hotelLine": "Hotel: {hotel}",
+        "notFilled": "Not filled in",
+        "confirm": "Delete ({selected}/{required})",
+        "mustSelect": "You must select exactly {count} accommodation(s) to delete"
+      },
+      "editFlight": {
+        "airline": "Airline",
+        "flightNumber": "Flight number",
+        "date": "Date",
+        "departureTime": "Departure time",
+        "arrivalTime": "Arrival time",
+        "departureAirport": "Departure airport",
+        "arrivalAirport": "Arrival airport"
+      }
     }
   },
   "timeZone": {
