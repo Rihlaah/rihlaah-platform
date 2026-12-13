@@ -11,7 +11,10 @@ import type { MomentFormat } from '@/lib/utils/time-zone/moment-format';
 interface LocalDateTimeProps {
   /** A timestamp (ISO string or Date). A date-only value is shown as that same day. */
   value: string | Date | null | undefined;
-  /** `dateTime` (dd-mm-yyyy HH:mm + badge) or `date` (the viewer's calendar day). */
+  /**
+   * `dateTime` (dd-mm-yyyy HH:mm + badge), `date` (the viewer's calendar day)
+   * or `time` (HH:mm + badge, for a table with separate date and time columns).
+   */
   format?: MomentFormat;
   /** Text for an empty or invalid value. */
   fallback?: string;
