@@ -69,6 +69,8 @@ interface LogEmailToDBParams {
   subject: string;
   category: string;
   organizationId?: string | null;
+  /** Card #703: the language the e-mail was rendered in (mail_logs.locale). */
+  locale?: string | null;
 }
 
 async function resolveBookingId(
@@ -117,6 +119,7 @@ export async function logEmailToDB({
   subject,
   category,
   organizationId,
+  locale,
 }: LogEmailToDBParams): Promise<void> {
   try {
     let finalBookingId: string | null = bookingId || null;
@@ -141,6 +144,7 @@ export async function logEmailToDB({
       recipient_email: email,
       subject,
       category,
+      ...(locale ? { locale } : {}),
     });
   } catch {
     // intentionally ignored
