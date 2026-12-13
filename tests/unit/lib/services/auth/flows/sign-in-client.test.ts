@@ -45,6 +45,30 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe('signInThroughGateway captcha', () => {
+  it('sends no captcha_token until the form has one', async () => {
+    answer(200, { success: true, session: SESSION, user: { id: 'u1' } });
+    await signInThroughGateway(INPUT);
+    expect(request().body).not.toHaveProperty('captcha_token');
+  });
+
+  it('resends with captcha_token', async () => {
+    answer(200, { success: true, session: SESSION, user: { id: 'u1' } });
+    await signInThroughGateway({ ...INPUT, captchaToken: 'XXXX.DUMMY.TOKEN' });
+    expect(request().body.captcha_token).toBe('XXXX.DUMMY.TOKEN');
+  });
+
+  it.each(['captcha_required', 'captcha_failed'])(
+    'keeps %s as a code with a neutral line',
+    async (code) => {
+      answer(400, { success: false, error_code: code });
+      const result = await signInThroughGateway(INPUT);
+      expect(result).toMatchObject({ ok: false, errorCode: code });
+      expect(JSON.stringify(result)).not.toMatch(/wachtwoord|account/i);
+    },
+  );
+});
+
 describe('signInThroughGateway request', () => {
   it('posts the platform client with a device id to auth-sign-in', async () => {
     answer(200, { success: true, session: SESSION, user: { id: 'u1' } });

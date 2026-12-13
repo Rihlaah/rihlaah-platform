@@ -1,3 +1,5 @@
+import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
+
 import {
   INVALID_EMAIL_MESSAGE,
   type LinkTokenStatus,
@@ -18,10 +20,14 @@ export type EmailChangeLinkPurpose = 'email_change' | 'email_change_cancel';
 
 const REQUEST_MESSAGES = { invalid_request: INVALID_EMAIL_MESSAGE } as const;
 
-export function requestEmailChange(newEmail: string, password: string): Promise<FlowResult> {
+export function requestEmailChange(
+  newEmail: string,
+  password: string,
+  captchaToken?: string | null,
+): Promise<FlowResult> {
   return callAuthActionWithSession({
     name: 'request-email-change',
-    body: { new_email: newEmail.trim(), password },
+    body: withCaptchaToken({ new_email: newEmail.trim(), password }, captchaToken),
     messages: REQUEST_MESSAGES,
   });
 }
