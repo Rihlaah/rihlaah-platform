@@ -50,11 +50,15 @@ function pickPart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPar
 }
 
 // Date-only values are rendered in UTC so the stored calendar day is kept.
+interface FormatContext {
+  timeZone: string;
+  locale: EnabledLocale;
+}
+
 function formatWithOptions(
   value: DateInput,
   options: Intl.DateTimeFormatOptions,
-  timeZone: string,
-  locale: EnabledLocale,
+  { timeZone, locale }: FormatContext,
 ): Intl.DateTimeFormatPart[] | null {
   const dateOnly = parseDateOnly(value);
   const instant = dateOnly ? dateOnlyToUtcDate(dateOnly) : toValidDate(value);
@@ -80,7 +84,7 @@ export function formatDateNumeric(
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
   locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
-  const parts = formatWithOptions(value, NUMERIC_DATE, timeZone, locale);
+  const parts = formatWithOptions(value, NUMERIC_DATE, { timeZone, locale });
   if (!parts) {
     return '';
   }
@@ -96,8 +100,7 @@ export function formatDateTimeNumeric(
   const parts = formatWithOptions(
     value,
     { ...NUMERIC_DATE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
-    timeZone,
-    locale,
+    { timeZone, locale },
   );
   if (!parts) {
     return '';
@@ -115,8 +118,7 @@ export function formatDateLong(
   const parts = formatWithOptions(
     value,
     { day: 'numeric', month: 'long', year: 'numeric' },
-    timeZone,
-    locale,
+    { timeZone, locale },
   );
   if (!parts) {
     return '';
@@ -133,8 +135,7 @@ export function formatDateShortWeekday(
   const parts = formatWithOptions(
     value,
     { weekday: 'short', day: 'numeric', month: 'short' },
-    timeZone,
-    locale,
+    { timeZone, locale },
   );
   if (!parts) {
     return '';

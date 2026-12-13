@@ -4,6 +4,7 @@ import { DEFAULT_TIME_ZONE } from './format';
 import authMessages from './messages/nl/auth.json';
 import commonMessages from './messages/nl/common.json';
 import profileMessages from './messages/nl/profile.json';
+import tripsMessages from './messages/nl/trips.json';
 
 import type { MessageTree } from './messages/load-messages';
 import type { Translate } from './translate';
@@ -18,6 +19,7 @@ const DUTCH_MESSAGES: MessageTree = {
   auth: authMessages,
   common: commonMessages,
   profile: profileMessages,
+  trips: tripsMessages,
 };
 
 const DUTCH_INTL_TAG = 'nl-NL';

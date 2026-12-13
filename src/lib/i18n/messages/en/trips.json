@@ -5,7 +5,11 @@
     "archived": "Archived"
   },
   "guides": {
-    "unassigned": "Not assigned yet"
+    "unassigned": "Not assigned yet",
+    "checkbox": {
+      "legend": "Guides",
+      "empty": "There are no guides in this company yet"
+    }
   },
   "list": {
     "title": "Trips",
@@ -345,6 +349,67 @@
     }
   },
   "timeZone": {
-    "choose": "Choose time zone"
+    "choose": "Choose time zone",
+    "places": {
+      "Europe_Amsterdam": "Netherlands",
+      "Asia_Riyadh": "Saudi Arabia",
+      "Europe_Brussels": "Belgium",
+      "Europe_Berlin": "Germany",
+      "Europe_Paris": "France",
+      "Europe_London": "United Kingdom",
+      "Europe_Madrid": "Spain",
+      "Europe_Rome": "Italy",
+      "Europe_Vienna": "Austria",
+      "Europe_Zurich": "Switzerland",
+      "Europe_Stockholm": "Sweden",
+      "Europe_Oslo": "Norway",
+      "Europe_Copenhagen": "Denmark",
+      "Europe_Istanbul": "Turkey",
+      "Africa_Casablanca": "Morocco",
+      "Africa_Algiers": "Algeria",
+      "Africa_Tunis": "Tunisia",
+      "Africa_Cairo": "Egypt",
+      "Asia_Dubai": "United Arab Emirates",
+      "Asia_Qatar": "Qatar",
+      "Asia_Kuwait": "Kuwait",
+      "Asia_Amman": "Jordan",
+      "Asia_Karachi": "Pakistan",
+      "Asia_Kolkata": "India",
+      "Asia_Jakarta": "Indonesia (west)",
+      "Asia_Kuala_Lumpur": "Malaysia",
+      "America_Paramaribo": "Suriname",
+      "America_New_York": "United States (east)"
+    },
+    "label": "Time zone",
+    "searchAria": "Search {label}",
+    "searchPlaceholder": "Search by place or GMT+3",
+    "localSuffix": " · local time",
+    "accessibleName": "time zone {badge}",
+    "localLine": "= {time} local time ({gmt})",
+    "deadline": "Deadline {time}",
+    "deadlineLocal": "Deadline {time} (= {localTime} local time)",
+    "stayMessage": "On {date} the group stays in {place} ({gmt}).",
+    "stayAction": "Use {gmt}",
+    "dayOffset": "{sign}{count} {count, plural, one {day} other {days}}",
+    "flight": {
+      "departureLabel": "Departure time zone",
+      "arrivalLabel": "Arrival time zone",
+      "fromAirport": "{label}: {gmt} (from the airport)",
+      "noZone": "This airport has no time zone yet."
+    }
+  },
+  "createdBy": {
+    "text": "Created by Rihlaah administration on behalf of {organization}",
+    "fallbackOrganization": "the company"
+  },
+  "leadGuide": {
+    "label": "Guide",
+    "optional": "(optional)",
+    "none": "No guide"
+  },
+  "createGroup": {
+    "title": "Add group",
+    "create": "Create",
+    "creating": "Creating..."
   }
 }

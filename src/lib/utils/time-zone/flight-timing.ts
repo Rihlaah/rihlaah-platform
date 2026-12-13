@@ -5,9 +5,13 @@
 // instant after the departure whose wall time in the arrival zone equals the
 // arrival time (one leg is assumed shorter than 24 hours).
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import { addDaysToDateOnly, diffDateOnlyDays } from './date-only';
 import { MINUTES_PER_HOUR, MS_PER_MINUTE } from './time-constants';
 import { wallTimeToInstant } from './wall-time';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 const FIRST_CANDIDATE_OFFSET = -1;
 const LAST_CANDIDATE_OFFSET = 2;
@@ -97,11 +101,13 @@ export function formatFlightDuration(durationMinutes: number): string {
 }
 
 /** "+1 dag", "+2 dagen", "−1 dag"; '' when the flight lands on the departure day. */
-export function formatDayOffset(dayOffset: number): string {
+export function formatDayOffset(
+  dayOffset: number,
+  translate: Translate = dutchText('trips.timeZone'),
+): string {
   if (dayOffset === 0) {
     return '';
   }
   const sign = dayOffset > 0 ? '+' : MINUS_SIGN;
-  const days = Math.abs(dayOffset);
-  return `${sign}${days} ${days === 1 ? 'dag' : 'dagen'}`;
+  return translate('dayOffset', { sign, count: Math.abs(dayOffset) });
 }

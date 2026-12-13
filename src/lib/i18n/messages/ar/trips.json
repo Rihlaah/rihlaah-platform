@@ -5,7 +5,11 @@
     "archived": "مؤرشفة"
   },
   "guides": {
-    "unassigned": "لم يتم التعيين بعد"
+    "unassigned": "لم يتم التعيين بعد",
+    "checkbox": {
+      "legend": "المرشدون",
+      "empty": "لا يوجد مرشدون في هذه الشركة بعد"
+    }
   },
   "list": {
     "title": "الرحلات",
@@ -345,6 +349,67 @@
     }
   },
   "timeZone": {
-    "choose": "اختر المنطقة الزمنية"
+    "choose": "اختر المنطقة الزمنية",
+    "places": {
+      "Europe_Amsterdam": "هولندا",
+      "Asia_Riyadh": "المملكة العربية السعودية",
+      "Europe_Brussels": "بلجيكا",
+      "Europe_Berlin": "ألمانيا",
+      "Europe_Paris": "فرنسا",
+      "Europe_London": "المملكة المتحدة",
+      "Europe_Madrid": "إسبانيا",
+      "Europe_Rome": "إيطاليا",
+      "Europe_Vienna": "النمسا",
+      "Europe_Zurich": "سويسرا",
+      "Europe_Stockholm": "السويد",
+      "Europe_Oslo": "النرويج",
+      "Europe_Copenhagen": "الدنمارك",
+      "Europe_Istanbul": "تركيا",
+      "Africa_Casablanca": "المغرب",
+      "Africa_Algiers": "الجزائر",
+      "Africa_Tunis": "تونس",
+      "Africa_Cairo": "مصر",
+      "Asia_Dubai": "الإمارات العربية المتحدة",
+      "Asia_Qatar": "قطر",
+      "Asia_Kuwait": "الكويت",
+      "Asia_Amman": "الأردن",
+      "Asia_Karachi": "باكستان",
+      "Asia_Kolkata": "الهند",
+      "Asia_Jakarta": "إندونيسيا (الغرب)",
+      "Asia_Kuala_Lumpur": "ماليزيا",
+      "America_Paramaribo": "سورينام",
+      "America_New_York": "الولايات المتحدة (الشرق)"
+    },
+    "label": "المنطقة الزمنية",
+    "searchAria": "ابحث في {label}",
+    "searchPlaceholder": "ابحث بالمكان أو GMT+3",
+    "localSuffix": " · التوقيت المحلي",
+    "accessibleName": "المنطقة الزمنية {badge}",
+    "localLine": "= {time} بالتوقيت المحلي ({gmt})",
+    "deadline": "الموعد النهائي {time}",
+    "deadlineLocal": "الموعد النهائي {time} (= {localTime} بالتوقيت المحلي)",
+    "stayMessage": "في {date} تقيم المجموعة في {place} ({gmt}).",
+    "stayAction": "استخدم {gmt}",
+    "dayOffset": "{sign}{count} {count, plural, zero {يوم} one {يوم} two {يومين} few {أيام} many {يومًا} other {يوم}}",
+    "flight": {
+      "departureLabel": "المنطقة الزمنية للمغادرة",
+      "arrivalLabel": "المنطقة الزمنية للوصول",
+      "fromAirport": "{label}: {gmt} (من المطار)",
+      "noZone": "ليس لهذا المطار منطقة زمنية بعد."
+    }
+  },
+  "createdBy": {
+    "text": "أنشأه مسؤول Rihlaah نيابةً عن {organization}",
+    "fallbackOrganization": "الشركة"
+  },
+  "leadGuide": {
+    "label": "المرشد",
+    "optional": "(اختياري)",
+    "none": "بدون مرشد"
+  },
+  "createGroup": {
+    "title": "إضافة مجموعة",
+    "create": "إنشاء",
+    "creating": "جارٍ الإنشاء..."
   }
 }

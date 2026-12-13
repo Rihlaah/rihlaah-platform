@@ -3,11 +3,16 @@
 // midnight, so the day is the same in every browser and server zone. Never
 // use `new Date('YYYY-MM-DD')` + a local-zone formatter for these values.
 
+import { intlTagOf } from '@/lib/i18n/locale-registry';
+
 import { MS_PER_DAY, MS_PER_HOUR } from './time-constants';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+
+const DEFAULT_LOCALE: EnabledLocale = 'nl';
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_INDEX_OFFSET = 1;
-const DUTCH_LOCALE = 'nl-NL';
 const DATE_DIGITS = 2;
 const YEAR_DIGITS = 4;
 const NOON_HOUR = 12;
@@ -52,14 +57,15 @@ export function diffDateOnlyDays(
   return fromMs === null || toMs === null ? null : Math.round((toMs - fromMs) / MS_PER_DAY);
 }
 
-/** Dutch text of a calendar day with the given Intl options; '' for unusable input. */
+/** Text of a calendar day with the given Intl options (Dutch by default); '' for unusable input. */
 export function formatDateOnly(
   value: string | null | undefined,
   options: Intl.DateTimeFormatOptions,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
   const utcMs = dateOnlyToUtcMs(value);
   if (utcMs === null) {
     return '';
   }
-  return new Intl.DateTimeFormat(DUTCH_LOCALE, { ...options, timeZone: 'UTC' }).format(utcMs);
+  return new Intl.DateTimeFormat(intlTagOf(locale), { ...options, timeZone: 'UTC' }).format(utcMs);
 }

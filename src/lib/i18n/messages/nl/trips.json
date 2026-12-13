@@ -5,7 +5,11 @@
     "archived": "Gearchiveerd"
   },
   "guides": {
-    "unassigned": "Nog niet toegewezen"
+    "unassigned": "Nog niet toegewezen",
+    "checkbox": {
+      "legend": "Begeleiders",
+      "empty": "Er zijn nog geen begeleiders in deze organisatie"
+    }
   },
   "list": {
     "title": "Reizen",
@@ -345,6 +349,67 @@
     }
   },
   "timeZone": {
-    "choose": "Kies tijdzone"
+    "choose": "Kies tijdzone",
+    "places": {
+      "Europe_Amsterdam": "Nederland",
+      "Asia_Riyadh": "Saudi-Arabië",
+      "Europe_Brussels": "België",
+      "Europe_Berlin": "Duitsland",
+      "Europe_Paris": "Frankrijk",
+      "Europe_London": "Verenigd Koninkrijk",
+      "Europe_Madrid": "Spanje",
+      "Europe_Rome": "Italië",
+      "Europe_Vienna": "Oostenrijk",
+      "Europe_Zurich": "Zwitserland",
+      "Europe_Stockholm": "Zweden",
+      "Europe_Oslo": "Noorwegen",
+      "Europe_Copenhagen": "Denemarken",
+      "Europe_Istanbul": "Turkije",
+      "Africa_Casablanca": "Marokko",
+      "Africa_Algiers": "Algerije",
+      "Africa_Tunis": "Tunesië",
+      "Africa_Cairo": "Egypte",
+      "Asia_Dubai": "Verenigde Arabische Emiraten",
+      "Asia_Qatar": "Qatar",
+      "Asia_Kuwait": "Koeweit",
+      "Asia_Amman": "Jordanië",
+      "Asia_Karachi": "Pakistan",
+      "Asia_Kolkata": "India",
+      "Asia_Jakarta": "Indonesië (west)",
+      "Asia_Kuala_Lumpur": "Maleisië",
+      "America_Paramaribo": "Suriname",
+      "America_New_York": "Verenigde Staten (oost)"
+    },
+    "label": "Tijdzone",
+    "searchAria": "Zoek {label}",
+    "searchPlaceholder": "Zoek op plaats of GMT+3",
+    "localSuffix": " · lokale tijd",
+    "accessibleName": "tijdzone {badge}",
+    "localLine": "= {time} lokale tijd ({gmt})",
+    "deadline": "Deadline {time}",
+    "deadlineLocal": "Deadline {time} (= {localTime} lokale tijd)",
+    "stayMessage": "Op {date} verblijft de groep in {place} ({gmt}).",
+    "stayAction": "Gebruik {gmt}",
+    "dayOffset": "{sign}{count} {count, plural, one {dag} other {dagen}}",
+    "flight": {
+      "departureLabel": "Tijdzone vertrek",
+      "arrivalLabel": "Tijdzone aankomst",
+      "fromAirport": "{label}: {gmt} (van de luchthaven)",
+      "noZone": "Deze luchthaven heeft nog geen tijdzone."
+    }
+  },
+  "createdBy": {
+    "text": "Aangemaakt door Rihlaah-beheer namens {organization}",
+    "fallbackOrganization": "de organisatie"
+  },
+  "leadGuide": {
+    "label": "Begeleider",
+    "optional": "(optioneel)",
+    "none": "Geen begeleider"
+  },
+  "createGroup": {
+    "title": "Groep toevoegen",
+    "create": "Aanmaken",
+    "creating": "Aanmaken..."
   }
 }
