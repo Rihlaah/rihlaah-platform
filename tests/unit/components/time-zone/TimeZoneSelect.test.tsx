@@ -127,6 +127,22 @@ describe('TimeZoneSelect label and placeholder', () => {
     expect(screen.getByLabelText('Zoek tijdzone vertrek')).toBeInTheDocument();
   });
 
+  it('lets a form restyle the label to match its neighbours', () => {
+    render(
+      <TimeZoneSelect
+        value="Asia/Riyadh"
+        onChange={vi.fn()}
+        date="2026-12-14"
+        labelClassName="text-lg font-bold"
+      />,
+    );
+
+    const label = screen.getByText('Tijdzone', { selector: 'label' });
+
+    expect(label).toHaveClass('text-lg', 'font-bold');
+    expect(label).not.toHaveClass('text-sm');
+  });
+
   it('shows the placeholder option while nothing is chosen', () => {
     render(
       <TimeZoneSelect value="" onChange={vi.fn()} date="2026-12-14" placeholder="Kies tijdzone" />,
