@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase/client';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
 interface MailLogEntry {
   id: string;
@@ -14,21 +15,6 @@ interface MailLogEntry {
 interface MailLogSectionProps {
   email: string;
   organizationId: string;
-}
-
-function formatDate(dateString: string): string {
-  const date = new Date(dateString);
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}-${month}-${year}`;
-}
-
-function formatTime(dateString: string): string {
-  const date = new Date(dateString);
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
 }
 
 const MAIL_LOG_COLUMNS = ['Onderwerp', 'Datum', 'Tijd'] as const;
@@ -68,10 +54,10 @@ function MailLogTable({ mailLogs }: { mailLogs: MailLogEntry[] }) {
               <tr key={log.id}>
                 <td className="px-6 py-4 whitespace-nowrap text-gray-900">{log.subject}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                  {formatDate(log.created_at)}
+                  <LocalDateTime value={log.created_at} format="date" />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                  {formatTime(log.created_at)}
+                  <LocalDateTime value={log.created_at} format="time" />
                 </td>
               </tr>
             ))
