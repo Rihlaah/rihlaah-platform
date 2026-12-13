@@ -17,6 +17,7 @@ import {
   MFA_REQUIRED_CODE,
   signInThroughGateway,
 } from '@/lib/services/auth/flows/sign-in-client';
+import { syncLocaleAfterSignIn } from '@/lib/services/locale/locale-preference-client';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
@@ -324,6 +325,8 @@ function useFinishSignIn(setState: StateUpdater, completeLogin: CompleteLoginFn)
       setState((prev) => ({ ...prev, error: accessResult.error || '' }));
       return;
     }
+    // Card #703: the language cookie follows the profile before the next page.
+    await syncLocaleAfterSignIn(supabase, navigator.languages);
     if (accessResult.isAdmin) {
       router.push(ADMIN_ORG_PICKER_PATH);
       return;
