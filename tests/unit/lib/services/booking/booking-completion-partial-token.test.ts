@@ -52,7 +52,7 @@ vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: 
 vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
   checkUserIsActive: vi.fn(),
   ensurePublicUser: vi.fn(),
-  findOrCreateAuthUser: vi.fn(),
+  provisionPilgrimLogin: vi.fn(),
   findPilgrimUserRecord: vi.fn(),
   sendActivationEmail: vi.fn(),
   updatePilgrimStatus: vi.fn(),
