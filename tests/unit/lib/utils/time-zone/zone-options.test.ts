@@ -128,6 +128,12 @@ describe('filterTimeZoneOptions', () => {
     expect(valuesFor('sao paulo')).toContain('America/Sao_Paulo');
   });
 
+  it('finds the Saudi zone by the cities of the pilgrimage', () => {
+    for (const query of ['Mekka', 'makkah', 'Mecca', 'Medina', 'Madinah', 'Jeddah']) {
+      expect(valuesFor(query)).toContain('Asia/Riyadh');
+    }
+  });
+
   it('finds zones by offset, as "GMT+3", "gmt +3" or "+3"', () => {
     for (const query of ['GMT+3', 'gmt +3', '+3']) {
       const found = valuesFor(query);
