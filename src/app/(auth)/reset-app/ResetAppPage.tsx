@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { buildAppResetUrl, parseRecoveryErrorCode, resolveAppScheme } from '@/lib/auth/reset-app';
 import { parseHashRecoveryTokens } from '@/lib/auth/reset-password';
@@ -56,49 +57,47 @@ function PageShell({ children }: { children: React.ReactNode }) {
 }
 
 function LoadingView() {
+  const translate = useTranslations('common.status');
   return (
     <PageShell>
-      <p className="text-center text-gray-500">Laden...</p>
+      <p className="text-center text-gray-500">{translate('loading')}</p>
     </PageShell>
   );
 }
 
 function InvalidLinkView() {
+  const translate = useTranslations('auth.resetApp');
   return (
     <PageShell>
       <div className="rounded-md border border-red-200 bg-red-50 px-6 py-4 text-center text-red-600">
-        <h2 className="mb-2 font-semibold">Ongeldige of verlopen link</h2>
-        <p className="text-sm">
-          Deze herstel-link is niet meer geldig. Vraag in de Rihlaah app een nieuwe link aan via
-          &lsquo;Wachtwoord vergeten&rsquo;.
-        </p>
+        <h2 className="mb-2 font-semibold">{translate('invalidTitle')}</h2>
+        <p className="text-sm">{translate('invalidBody')}</p>
       </div>
     </PageShell>
   );
 }
 
 function OpenAppView({ appUrl, browserUrl }: { appUrl: string; browserUrl: string }) {
+  const translate = useTranslations('auth.resetApp');
   return (
     <PageShell>
       <div className="mb-8 text-center">
-        <h2 className="mb-2 text-2xl font-bold text-gray-800">Wachtwoord herstellen</h2>
-        <p className="text-sm text-gray-600">
-          Open de Rihlaah app om een nieuw wachtwoord in te stellen.
-        </p>
+        <h2 className="mb-2 text-2xl font-bold text-gray-800">{translate('title')}</h2>
+        <p className="text-sm text-gray-600">{translate('intro')}</p>
       </div>
       <a
         href={appUrl}
         className="block w-full rounded-md bg-yellow-400 px-4 py-3 text-center font-bold text-gray-800 transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none"
       >
-        Open de Rihlaah app
+        {translate('openApp')}
       </a>
       <p className="mt-8 text-center text-sm text-gray-600">
-        Werkt de knop niet?{' '}
+        {translate('buttonNotWorking')}{' '}
         <a
           href={browserUrl}
           className="font-medium text-yellow-600 transition-colors hover:text-yellow-700"
         >
-          Stel je wachtwoord in de browser in
+          {translate('useBrowser')}
         </a>
       </p>
     </PageShell>
