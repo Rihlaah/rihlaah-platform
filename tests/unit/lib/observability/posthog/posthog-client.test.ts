@@ -41,7 +41,7 @@ describe('initPosthog', () => {
 
     const register = vi.fn();
     posthogMock.init.mock.calls[0][1].loaded({ register });
-    expect(register).toHaveBeenCalledWith({ environment: 'staging' });
+    expect(register).toHaveBeenCalledWith({ environment: 'staging', surface: 'app' });
   });
 
   it('loads nothing without the key', async () => {
@@ -60,11 +60,42 @@ describe('initPosthog', () => {
     expect(posthogMock.init).not.toHaveBeenCalled();
   });
 
-  it('loads nothing on a booking host', async () => {
+  it('records a booking host visitor anonymously from the first page view', async () => {
     const client = await loadClient();
 
-    expect(client.initPosthog({ hostname: 'book.rihlaah.com', isWebdriver: false })).toBe(false);
-    expect(posthogMock.init).not.toHaveBeenCalled();
+    expect(
+      client.initPosthog({ hostname: 'book.rihlaah.com', isWebdriver: false, pathname: '/x' }),
+    ).toBe(true);
+    const options = posthogMock.init.mock.calls[0][1];
+    expect(options.disable_session_recording).toBe(false);
+    const register = vi.fn();
+    options.loaded({ register });
+    expect(register).toHaveBeenCalledWith({ environment: 'prod', surface: 'booking' });
+    expect(posthogMock.identify).not.toHaveBeenCalled();
+  });
+
+  it('marks Hajj pages and their organization on a shared booking host', async () => {
+    const client = await loadClient();
+
+    client.initPosthog({
+      hostname: 'staging.book.rihlaah.com',
+      isWebdriver: false,
+      pathname: '/hadj/celebrityhajj/2027',
+    });
+    const register = vi.fn();
+    posthogMock.init.mock.calls[0][1].loaded({ register });
+    expect(register).toHaveBeenCalledWith({
+      environment: 'staging',
+      surface: 'hajj',
+      organization_slug: 'celebrityhajj',
+    });
+  });
+
+  it('keeps the app host waiting for a sign-in', async () => {
+    const client = await loadClient();
+
+    client.initPosthog(STAGING_APP);
+    expect(posthogMock.init.mock.calls[0][1].disable_session_recording).toBe(true);
   });
 
   it('loads nothing on develop or locally', async () => {
@@ -151,5 +182,30 @@ describe('identity helpers', () => {
       organization_id: null,
       platform: 'web',
     });
+  });
+});
+
+describe('identity on a public host', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('never identifies or resets a booking host visitor', async () => {
+    const client = await loadClient();
+    client.initPosthog({ hostname: 'book.rihlaah.com', isWebdriver: false, pathname: '/x' });
+    const identity = await import('@/lib/observability/posthog/posthog-identity');
+
+    identity.identifyPosthogUser({ auth_user_id: 'u', role: ['guide'] });
+    identity.resetPosthogUser();
+
+    expect(posthogMock.identify).not.toHaveBeenCalled();
+    expect(posthogMock.startSessionRecording).not.toHaveBeenCalled();
+    expect(posthogMock.reset).not.toHaveBeenCalled();
   });
 });

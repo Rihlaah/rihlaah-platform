@@ -6,23 +6,34 @@ import {
 } from '@/lib/observability/deploy-environment';
 import { shouldEnablePosthog } from '@/lib/observability/posthog/posthog-enable-gate';
 import { buildPosthogOptions } from '@/lib/observability/posthog/posthog-options';
+import {
+  organizationSlugFromUrl,
+  type PosthogSurface,
+  posthogSurface,
+} from '@/lib/observability/posthog/posthog-surface';
 
 // Card #667: the browser bootstrap, called once from instrumentation-client.ts.
-// Without the key, on a booking host, outside staging/prod or under webdriver
+// Without the key, outside staging/prod or under webdriver
 // nothing is initialised, so posthog-js loads no script and sends nothing.
 
 // A Sentry link opens the replay a little before the error, to show the cause.
 const REPLAY_LOOK_BACK_SECONDS = 30;
 
 let active = false;
+let activeSurface: PosthogSurface | null = null;
 
 export interface BrowserFacts {
   hostname: string;
   isWebdriver: boolean;
+  pathname?: string;
 }
 
 function currentBrowserFacts(): BrowserFacts {
-  return { hostname: window.location.hostname, isWebdriver: navigator.webdriver === true };
+  return {
+    hostname: window.location.hostname,
+    isWebdriver: navigator.webdriver === true,
+    pathname: window.location.pathname,
+  };
 }
 
 /** The deployment of this page: its host first, then the Vercel build. */
@@ -43,9 +54,23 @@ export function initPosthog(browser: BrowserFacts = currentBrowserFacts()): bool
   if (!enabled || !projectKey) {
     return false;
   }
-  posthog.init(projectKey, buildPosthogOptions(environment));
+  const pathname = browser.pathname ?? '/';
+  const surface = posthogSurface(browser.hostname, pathname);
+  posthog.init(
+    projectKey,
+    buildPosthogOptions(environment, {
+      surface,
+      organizationSlug: organizationSlugFromUrl(browser.hostname, pathname),
+    }),
+  );
   active = true;
+  activeSurface = surface;
   return true;
+}
+
+/** Only the signed-in app identifies users; the public pages stay anonymous. */
+export function isPosthogIdentifiable(): boolean {
+  return active && activeSurface === 'app';
 }
 
 export function isPosthogActive(): boolean {

@@ -3,11 +3,12 @@
 import { useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 
-import { isPosthogActive } from '@/lib/observability/posthog/posthog-client';
+import { isPosthogIdentifiable } from '@/lib/observability/posthog/posthog-client';
 import { usePosthogIdentify, usePosthogSignOutReset } from '@/hooks/usePosthogIdentity';
 
 // Card #667: links the PostHog session to the signed-in user. Renders nothing
-// and does nothing unless instrumentation-client.ts started PostHog.
+// and does nothing unless instrumentation-client.ts started PostHog on the app host:
+// public pages record anonymous visitors and never identify them.
 
 const SIGNED_IN_AREA = '/dashboard';
 
@@ -32,6 +33,6 @@ function ActivePosthogIdentity() {
 }
 
 export default function PosthogIdentity() {
-  const active = useSyncExternalStore(subscribeToNothing, isPosthogActive, () => false);
+  const active = useSyncExternalStore(subscribeToNothing, isPosthogIdentifiable, () => false);
   return active ? <ActivePosthogIdentity /> : null;
 }

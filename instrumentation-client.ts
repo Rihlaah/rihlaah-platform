@@ -26,7 +26,7 @@ const REPLAY_SAMPLE_RATE = 0;
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 // Card #667: PostHog session replay and exception capture. A no-op without
-// NEXT_PUBLIC_POSTHOG_KEY, on booking hosts and outside staging/production.
+// NEXT_PUBLIC_POSTHOG_KEY and outside staging/production builds.
 initPosthog();
 
 function prepareSentryEvent(event: ErrorEvent): ErrorEvent {

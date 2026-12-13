@@ -45,7 +45,7 @@ describe('buildPosthogOptions', () => {
   it('registers the environment as a super property once loaded', () => {
     const register = vi.fn();
     buildPosthogOptions('prod').loaded?.({ register } as unknown as PostHog);
-    expect(register).toHaveBeenCalledWith({ environment: 'prod' });
+    expect(register).toHaveBeenCalledWith({ environment: 'prod', surface: 'app' });
   });
 });
 
@@ -107,5 +107,21 @@ describe('scrubPosthogNetworkRequest', () => {
     expect(scrubPosthogNetworkRequest(request as CapturedNetworkRequest).name).toBe(
       'https://app.rihlaah.com/activeren?token=[redacted]',
     );
+  });
+
+  it('starts recording public pages at once, with their surface and organization', () => {
+    const register = vi.fn();
+    const publicOptions = buildPosthogOptions('prod', {
+      surface: 'hajj',
+      organizationSlug: 'celebrityhajj',
+    });
+    publicOptions.loaded?.({ register } as unknown as PostHog);
+
+    expect(publicOptions.disable_session_recording).toBe(false);
+    expect(register).toHaveBeenCalledWith({
+      environment: 'prod',
+      surface: 'hajj',
+      organization_slug: 'celebrityhajj',
+    });
   });
 });

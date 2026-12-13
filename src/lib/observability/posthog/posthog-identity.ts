@@ -1,6 +1,6 @@
 import posthog from 'posthog-js';
 
-import { isPosthogActive } from '@/lib/observability/posthog/posthog-client';
+import { isPosthogActive, isPosthogIdentifiable } from '@/lib/observability/posthog/posthog-client';
 
 // Card #667: a signed-in user is known to PostHog by the auth user UUID and
 // four properties. Never a name, an e-mail address or passport data.
@@ -39,7 +39,7 @@ export function posthogIdentityProperties(user: PosthogIdentitySource): PosthogI
 
 /** Identifies the user and starts the replay, which waits for a sign-in. */
 export function identifyPosthogUser(user: PosthogIdentitySource): void {
-  if (!isPosthogActive()) {
+  if (!isPosthogIdentifiable()) {
     return;
   }
   posthog.identify(user.auth_user_id, posthogIdentityProperties(user));
@@ -48,7 +48,7 @@ export function identifyPosthogUser(user: PosthogIdentitySource): void {
 
 /** Every sign-out: stop the replay and continue under a new anonymous id. */
 export function resetPosthogUser(): void {
-  if (!isPosthogActive()) {
+  if (!isPosthogIdentifiable()) {
     return;
   }
   posthog.stopSessionRecording();

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   type PosthogGateFacts,
@@ -13,10 +13,6 @@ const STAGING_APP: PosthogGateFacts = {
 };
 
 describe('shouldEnablePosthog', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it('enables the signed-in app on staging and production', () => {
     expect(shouldEnablePosthog(STAGING_APP)).toBe(true);
     expect(
@@ -37,27 +33,21 @@ describe('shouldEnablePosthog', () => {
     expect(shouldEnablePosthog({ ...STAGING_APP, environment })).toBe(false);
   });
 
-  it.each(['book.rihlaah.com', 'staging.book.rihlaah.com', 'book.localhost'])(
-    'stays off on the booking host %s',
+  it.each(['book.rihlaah.com', 'staging.book.rihlaah.com', 'product.celebrityhajj.nl'])(
+    'records the public host %s on a prod or staging build',
     (hostname) => {
-      expect(shouldEnablePosthog({ ...STAGING_APP, hostname, environment: 'prod' })).toBe(false);
+      expect(shouldEnablePosthog({ ...STAGING_APP, hostname, environment: 'prod' })).toBe(true);
+      expect(shouldEnablePosthog({ ...STAGING_APP, hostname, environment: 'staging' })).toBe(true);
     },
   );
 
-  it('stays off on a registered custom booking domain', () => {
-    vi.stubEnv('BOOKING_CUSTOM_DOMAINS', 'product.celebrityhajj.nl=celebrityhajj');
-    expect(
-      shouldEnablePosthog({
-        ...STAGING_APP,
-        hostname: 'product.celebrityhajj.nl',
-        environment: 'prod',
-      }),
-    ).toBe(false);
-  });
-
-  it('stays off on any host that is not an app host, even unregistered', () => {
-    expect(
-      shouldEnablePosthog({ ...STAGING_APP, hostname: 'reizen.partner.nl', environment: 'prod' }),
-    ).toBe(false);
-  });
+  it.each(['test.book.rihlaah.com', 'book.localhost', 'localhost'])(
+    'stays off on %s, which is not a prod or staging build',
+    (hostname) => {
+      expect(shouldEnablePosthog({ ...STAGING_APP, hostname, environment: 'develop' })).toBe(false);
+      expect(shouldEnablePosthog({ ...STAGING_APP, hostname, environment: 'development' })).toBe(
+        false,
+      );
+    },
+  );
 });

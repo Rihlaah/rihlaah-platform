@@ -1,11 +1,10 @@
-import { isBookingHost } from '@/lib/utils/booking-domain-utils';
-
 import type { DeployEnvironment } from '@/lib/observability/deploy-environment';
 
-// Card #667: PostHog only runs for the logged-in web app on staging and
-// production. Everything else stays silent: no script, no request.
+// Card #667: PostHog runs on staging and production builds only: the app, the
+// public booking hosts and organization custom domains, without a consent
+// banner (card #670 adds the banner). Everything else stays silent: no script,
+// no request.
 
-const APP_APEX_HOST = 'app.rihlaah.com';
 const RECORDED_ENVIRONMENTS: ReadonlySet<DeployEnvironment> = new Set(['prod', 'staging']);
 
 export interface PosthogGateFacts {
@@ -17,20 +16,12 @@ export interface PosthogGateFacts {
   isWebdriver: boolean;
 }
 
-// A positive check: the browser cannot see BOOKING_CUSTOM_DOMAINS, so an
-// organization's own domain is only excluded by not being an app host.
-function isAppHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return host === APP_APEX_HOST || host.endsWith(`.${APP_APEX_HOST}`);
-}
-
-// Booking hosts (book.rihlaah.com and custom domains) wait for the consent
-// banner of card #670.
+// The host is not part of the rule. The browser cannot see
+// BOOKING_CUSTOM_DOMAINS, and a custom domain resolves its environment from
+// the Vercel build, so "environment is prod or staging" is the positive check:
+// develop and preview builds, localhost and unknown builds stay off.
 export function shouldEnablePosthog(facts: PosthogGateFacts): boolean {
   if (!facts.projectKey || facts.isWebdriver) {
-    return false;
-  }
-  if (isBookingHost(facts.hostname) || !isAppHost(facts.hostname)) {
     return false;
   }
   return RECORDED_ENVIRONMENTS.has(facts.environment);
