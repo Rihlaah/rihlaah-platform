@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import BookingReferenceBadge from '@/components/dashboard/BookingReferenceBadge';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
 import ResendActivationButton from '@/components/organizer/ResendActivationButton';
 import StripeConnectSection from '@/components/organizer/StripeConnectSection';
@@ -59,5 +60,16 @@ describe('ResendActivationButton', () => {
       wrapper: await intlWrapper(locale),
     });
     expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+  });
+});
+
+describe('BookingReferenceBadge', () => {
+  it.each([
+    ['nl', 'Referentie: AB-1'],
+    ['en', 'Reference: AB-1'],
+    ['ar', 'المرجع: AB-1'],
+  ] as const)('titles the %s badge', async (locale, title) => {
+    render(<BookingReferenceBadge reference="AB-1" />, { wrapper: await intlWrapper(locale) });
+    expect(screen.getByTitle(title)).toBeInTheDocument();
   });
 });

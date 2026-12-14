@@ -490,6 +490,8 @@
     "noteDeleteModal": {
       "title": "Delete note",
       "message": "Are you sure you want to delete this note?"
-    }
+    },
+    "referenceTitle": "Reference: {reference}",
+    "referenceShort": "Ref."
   }
 }

@@ -490,6 +490,8 @@
     "noteDeleteModal": {
       "title": "حذف الملاحظة",
       "message": "هل أنت متأكد أنك تريد حذف هذه الملاحظة؟"
-    }
+    },
+    "referenceTitle": "المرجع: {reference}",
+    "referenceShort": "المرجع"
   }
 }
