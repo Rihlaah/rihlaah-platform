@@ -515,6 +515,40 @@
       "choose": "Foto kiezen",
       "chosenAlt": "Gekozen pasfoto",
       "missing": "Pasfoto ontbreekt voor {name}. Upload een pasfoto om verder te gaan."
+    },
+    "success": {
+      "title": "Djazaka Allahu khayran!",
+      "thanks": "Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen deze verwerken.",
+      "questionsNoContact": "Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te nemen.",
+      "questionsWithContact": "Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te nemen {contact}.",
+      "viaBoth": "via {email} of {phone}",
+      "viaEmail": "via {email}",
+      "viaPhone": "via {phone}"
+    },
+    "welcome": {
+      "title": "Welkom, {name}",
+      "intro": "Vul hieronder de gegevens in voor jouw reis naar <trip>{tripName}</trip>.",
+      "customerFallback": "Geachte klant",
+      "tripFallback": "Reis"
+    },
+    "rooms": {
+      "title": "Wie slaapt in welke kamer?",
+      "sameRoom": "Zelfde kamer als {name}",
+      "select": "Selecteer kamer...",
+      "theMainBooker": "de hoofdboeker"
+    },
+    "form": {
+      "pilgrimFallback": "Pelgrim {number}",
+      "extrasBlocked": "Wijs eerst alle geboekte stuks toe voordat u de gegevens opslaat: {names}.",
+      "saveDraft": "Tussentijds opslaan",
+      "submit": "Gegevens opslaan",
+      "saveError": "Er is een fout opgetreden bij het opslaan van de gegevens",
+      "uploadFailedRetry": "Upload mislukt. Probeer het opnieuw.",
+      "assignExtrasFirst": "Wijs eerst alle geboekte extra’s toe aan reizigers.",
+      "passportCopyRequired": "Upload een kopie van het paspoort voor iedere pelgrim voordat u opslaat.",
+      "photoMissing": "Pasfoto ontbreekt voor: {names}. Upload een pasfoto voor iedere pelgrim voordat u opslaat.",
+      "draftSaved": "Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.",
+      "unexpectedError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw."
     }
   }
 }

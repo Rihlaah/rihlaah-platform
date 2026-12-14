@@ -515,6 +515,40 @@
       "choose": "Choose photo",
       "chosenAlt": "Chosen passport photo",
       "missing": "Passport photo is missing for {name}. Upload a passport photo to continue."
+    },
+    "success": {
+      "title": "Jazak Allahu khayran!",
+      "thanks": "Thank you for filling in your details. We have received all the information and will process it.",
+      "questionsNoContact": "If you have any questions about your trip, please do not hesitate to contact us.",
+      "questionsWithContact": "If you have any questions about your trip, please do not hesitate to contact us {contact}.",
+      "viaBoth": "via {email} or {phone}",
+      "viaEmail": "via {email}",
+      "viaPhone": "via {phone}"
+    },
+    "welcome": {
+      "title": "Welcome, {name}",
+      "intro": "Enter the details below for your trip to <trip>{tripName}</trip>.",
+      "customerFallback": "Dear customer",
+      "tripFallback": "Trip"
+    },
+    "rooms": {
+      "title": "Who sleeps in which room?",
+      "sameRoom": "Same room as {name}",
+      "select": "Select room...",
+      "theMainBooker": "the main booker"
+    },
+    "form": {
+      "pilgrimFallback": "Pilgrim {number}",
+      "extrasBlocked": "First assign all booked items before you save the details: {names}.",
+      "saveDraft": "Save progress",
+      "submit": "Save details",
+      "saveError": "An error occurred while saving the details",
+      "uploadFailedRetry": "Upload failed. Please try again.",
+      "assignExtrasFirst": "First assign all booked extras to travellers.",
+      "passportCopyRequired": "Upload a copy of the passport for every pilgrim before you save.",
+      "photoMissing": "Passport photo is missing for: {names}. Upload a passport photo for every pilgrim before you save.",
+      "draftSaved": "Details saved temporarily. You can come back later via the link in your e-mail.",
+      "unexpectedError": "An unexpected error occurred. Please try again."
     }
   }
 }
