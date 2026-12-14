@@ -41,10 +41,32 @@ import type { BookingPriceResult } from './pricing';
 import type { AppliedBookingDiscount } from '@/lib/services/discount/booking-discount-resolver';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
+export interface CreateBookingOptions {
+  // UC-CHAOS-003: the booking page's key for one set of form values.
+  idempotencyKey?: string | null;
+}
+
 // Card #297 (#437/#447/#448/#478): the server decides bookability, payment
 // method, discount and total. Every refusal happens before anything is
 // written — superseding the booker's earlier open booking included.
-export async function createBooking(params: CreateBookingParams): Promise<BookingCreateResult> {
+// UC-CHAOS-003: a request whose key already made a booking gets that booking
+// back before anything else runs, so a retry never supersedes it.
+export async function createBooking(
+  params: CreateBookingParams,
+  options: CreateBookingOptions = {},
+): Promise<BookingCreateResult> {
+  const idempotencyKey = options.idempotencyKey ?? null;
+  const replayed = await findReplayedBooking(params, idempotencyKey);
+  if (replayed) {
+    return buildCreateResult(replayed);
+  }
+  return createNewBooking(params, idempotencyKey);
+}
+
+async function createNewBooking(
+  params: CreateBookingParams,
+  idempotencyKey: string | null,
+): Promise<BookingCreateResult> {
   assertCurrencyIsEuro(params.currency);
   const context = await loadBookingContext(params);
   assertTripBookable(context.bookability.trip);
@@ -87,6 +109,7 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
     pilgrimsCount,
     priced,
     discount,
+    idempotencyKey,
   });
 
   await createCashPaymentAlertIfNeeded({
@@ -646,6 +669,7 @@ interface CallCreateRpcInput {
   pilgrimsCount: number;
   priced: BookingPriceResult;
   discount: AppliedBookingDiscount | null;
+  idempotencyKey: string | null;
 }
 
 // Card #297 (#437, contract §C.3): the RPC gets the stored code's text (looked
@@ -655,9 +679,12 @@ function buildRpcDiscountArgs(discount: AppliedBookingDiscount | null) {
   return { p_discount_code: discount?.code ?? null };
 }
 
+// UC-CHAOS-030 / UC-CHAOS-003: rpc_create_public_booking books through
+// rpc_create_booking_with_pilgrims, refuses a room type without places left
+// (TRIP_SOLD_OUT / ROOM_FULL, under a row lock) and stores the key.
 async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBookingResult> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase.rpc('rpc_create_booking_with_pilgrims', {
+  const { data, error } = await supabase.rpc('rpc_create_public_booking', {
     p_organization_id: input.params.organization_id,
     p_trip_id: input.params.trip_id,
     p_trip_code: input.tripCode,
@@ -670,6 +697,7 @@ async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBooki
     p_payment_provider: input.params.payment_provider || null,
     p_travelers: input.params.travelers || null,
     ...buildRpcDiscountArgs(input.discount),
+    p_idempotency_key: input.idempotencyKey,
   });
 
   if (error) {
@@ -679,6 +707,24 @@ async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBooki
     throw new BookingRpcError('Booking creation returned no result');
   }
   return data[0] as RpcBookingResult;
+}
+
+async function findReplayedBooking(
+  params: CreateBookingParams,
+  idempotencyKey: string | null,
+): Promise<RpcBookingResult | null> {
+  if (!idempotencyKey) {
+    return null;
+  }
+  const { data, error } = await getSupabaseAdmin().rpc('booking_create_replay', {
+    p_organization_id: params.organization_id,
+    p_trip_id: params.trip_id,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error) {
+    throw new BookingRpcError(`Booking replay lookup failed: ${error.message}`);
+  }
+  return ((data as RpcBookingResult[] | null) ?? [])[0] ?? null;
 }
 
 function toCreateRpcError(message: string, input: CallCreateRpcInput): Error {
