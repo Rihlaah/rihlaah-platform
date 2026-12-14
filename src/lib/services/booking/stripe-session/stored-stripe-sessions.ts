@@ -69,6 +69,32 @@ export async function initiateStripePayment(input: InitiateStripePaymentInput): 
   return data as string;
 }
 
+// UC-CHAOS-031: parallel checkout calls for one booking each create an
+// initiated row first; only the call whose row is the earliest recent one
+// goes on to Stripe, the others refuse. A healthy call ends within seconds
+// (8 s Stripe timeout), so older rows are not in-flight claims; they belong
+// to stored sessions, which the stored-session step handles.
+const CHECKOUT_CLAIM_WINDOW_MS = 60_000;
+
+export async function isWinningCheckoutClaim(bookingId: string, rowId: string): Promise<boolean> {
+  const since = new Date(Date.now() - CHECKOUT_CLAIM_WINDOW_MS).toISOString();
+  const { data, error } = await getSupabaseAdmin()
+    .from('booking_payments')
+    .select('id')
+    .eq('booking_id', bookingId)
+    .eq('payment_processor', 'stripe')
+    .eq('stripe_status', 'initiated')
+    .gte('created_at', since)
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(1);
+  if (error) {
+    throw new Error(`checkout claim lookup failed: ${error.message}`);
+  }
+  const earliest = ((data ?? []) as { id: string }[])[0];
+  return !earliest || earliest.id === rowId;
+}
+
 export async function attachStripeSession(rowId: string, sessionId: string): Promise<void> {
   const { error } = await getSupabaseAdmin()
     .from('booking_payments')

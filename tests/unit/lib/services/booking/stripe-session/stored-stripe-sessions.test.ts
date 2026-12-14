@@ -57,7 +57,9 @@ describe('isWinningCheckoutClaim', () => {
         ['eq', 'stripe_status', 'initiated'],
       ]),
     );
-    expect(lastQuery.filters.some(([kind, column]) => kind === 'gte' && column === 'created_at'));
+    expect(
+      lastQuery.filters.some(([kind, column]) => kind === 'gte' && column === 'created_at'),
+    ).toBe(true);
     expect(lastQuery.orders).toEqual([
       ['created_at', { ascending: true }],
       ['id', { ascending: true }],
