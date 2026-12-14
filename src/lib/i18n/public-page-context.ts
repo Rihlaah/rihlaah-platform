@@ -14,12 +14,19 @@ export type PublicPageContext =
   | { kind: 'booking-page'; organizationSlug: string }
   | { kind: 'hajj-page'; organizationSlug: string }
   | { kind: 'booking-result'; bookingId: string }
-  | { kind: 'payment-page'; paymentId: string };
+  | { kind: 'payment-page'; paymentId: string }
+  // The two token pages of a mailed link: the token names the organisation.
+  | { kind: 'completion-page'; token: string }
+  | { kind: 'passport-update-page'; token: string };
 
 const HAJJ_PREFIX = '/hadj/';
 const BOOKING_RESULT_PATHS = new Set(['/booking/success', '/booking/cancel', '/booking/return']);
 const PAY_PAGE_PATH = /^\/pay\/([^/]+)$/;
 const BOOKING_API_PATH = /^\/api\/booking\/([^/]+)\/(?:checkout|payment-method)$/;
+const COMPLETE_PROFILE_PATH = '/booking/complete-profile';
+const UPDATE_PASSPORT_PATH = '/pelgrim/update-passport';
+// Completion links hold a UUID, passport-update links 48 hex characters.
+const PASSPORT_UPDATE_TOKEN = /^[0-9a-f]{48}$/;
 
 function withoutTrailingSlash(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
@@ -28,6 +35,18 @@ function withoutTrailingSlash(pathname: string): string {
 function bookingResultContext(searchParams: URLSearchParams): PublicPageContext | null {
   const bookingId = searchParams.get('booking_id') || searchParams.get('booking');
   return isUuid(bookingId) ? { kind: 'booking-result', bookingId } : null;
+}
+
+function completionPageContext(searchParams: URLSearchParams): PublicPageContext | null {
+  const token = searchParams.get('token');
+  return isUuid(token) ? { kind: 'completion-page', token } : null;
+}
+
+function passportUpdatePageContext(searchParams: URLSearchParams): PublicPageContext | null {
+  const token = searchParams.get('token');
+  return token && PASSPORT_UPDATE_TOKEN.test(token)
+    ? { kind: 'passport-update-page', token }
+    : null;
 }
 
 function pathIdContext(
@@ -56,6 +75,12 @@ export function publicPageContextOf(
   const trimmedPath = withoutTrailingSlash(pathname);
   if (BOOKING_RESULT_PATHS.has(trimmedPath)) {
     return bookingResultContext(searchParams);
+  }
+  if (trimmedPath === COMPLETE_PROFILE_PATH) {
+    return completionPageContext(searchParams);
+  }
+  if (trimmedPath === UPDATE_PASSPORT_PATH) {
+    return passportUpdatePageContext(searchParams);
   }
   const idContext = idInPathContext(trimmedPath);
   if (idContext) {
@@ -120,13 +145,33 @@ function isPaymentContext(value: Record<string, unknown>): boolean {
   return value.kind === 'payment-page' && isUuid(value.paymentId as string | undefined);
 }
 
+function isTokenContext(value: Record<string, unknown>): boolean {
+  if (value.kind === 'completion-page') {
+    return isUuid(value.token as string | undefined);
+  }
+  return (
+    value.kind === 'passport-update-page' &&
+    typeof value.token === 'string' &&
+    PASSPORT_UPDATE_TOKEN.test(value.token)
+  );
+}
+
+function isKnownContext(value: Record<string, unknown>): boolean {
+  return (
+    isSlugContext(value) ||
+    isBookingContext(value) ||
+    isPaymentContext(value) ||
+    isTokenContext(value)
+  );
+}
+
 export function parsePublicPageContext(value: string | null): PublicPageContext | null {
   if (!value) {
     return null;
   }
   try {
     const parsed = JSON.parse(value) as Record<string, unknown> | null;
-    if (parsed && (isSlugContext(parsed) || isBookingContext(parsed) || isPaymentContext(parsed))) {
+    if (parsed && isKnownContext(parsed)) {
       return parsed as unknown as PublicPageContext;
     }
   } catch {

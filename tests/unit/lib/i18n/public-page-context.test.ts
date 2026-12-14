@@ -19,6 +19,8 @@ import { proxy } from '@/proxy';
 
 const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const PAYMENT_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+const COMPLETION_TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
+const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
 const FORWARDED = `x-middleware-request-${PUBLIC_PAGE_CONTEXT_HEADER}`;
 
 function contextOf(url: string) {
@@ -58,6 +60,32 @@ describe('publicPageContextOf', () => {
       kind: 'booking-result',
       bookingId: BOOKING_ID,
     });
+  });
+
+  it('names the token of the profile completion page', () => {
+    expect(contextOf(`/booking/complete-profile?token=${COMPLETION_TOKEN}`)).toEqual({
+      kind: 'completion-page',
+      token: COMPLETION_TOKEN,
+    });
+    expect(contextOf(`/booking/complete-profile/?token=${COMPLETION_TOKEN}`)).toEqual({
+      kind: 'completion-page',
+      token: COMPLETION_TOKEN,
+    });
+  });
+
+  it('names the token of the passport update page', () => {
+    expect(contextOf(`/pelgrim/update-passport?token=${PASSPORT_TOKEN}`)).toEqual({
+      kind: 'passport-update-page',
+      token: PASSPORT_TOKEN,
+    });
+  });
+
+  it('ignores a token page without a usable token', () => {
+    expect(contextOf('/booking/complete-profile')).toBeNull();
+    expect(contextOf('/booking/complete-profile?token=abc')).toBeNull();
+    expect(contextOf(`/booking/complete-profile?token=${PASSPORT_TOKEN}`)).toBeNull();
+    expect(contextOf('/pelgrim/update-passport')).toBeNull();
+    expect(contextOf(`/pelgrim/update-passport?token=${COMPLETION_TOKEN}`)).toBeNull();
   });
 
   it('ignores a result page without a valid booking id', () => {
@@ -117,6 +145,21 @@ describe('publicPageContextOfReferer', () => {
     });
   });
 
+  it('names the token page behind a call of the profile and passport pages', () => {
+    expect(
+      publicPageContextOfReferer(
+        `https://${APP}/booking/complete-profile?token=${COMPLETION_TOKEN}`,
+        APP,
+      ),
+    ).toEqual({ kind: 'completion-page', token: COMPLETION_TOKEN });
+    expect(
+      publicPageContextOfReferer(
+        `https://${APP}/pelgrim/update-passport?token=${PASSPORT_TOKEN}`,
+        APP,
+      ),
+    ).toEqual({ kind: 'passport-update-page', token: PASSPORT_TOKEN });
+  });
+
   it('reads the branded path of a shared booking host', () => {
     expect(
       publicPageContextOfReferer('https://book.rihlaah.com/acme/umrah-2027', 'book.rihlaah.com'),
@@ -140,6 +183,21 @@ describe('the header value', () => {
   it('round-trips', () => {
     const context = { kind: 'hajj-page', organizationSlug: 'acme' } as const;
     expect(parsePublicPageContext(serializePublicPageContext(context))).toEqual(context);
+  });
+
+  it('round-trips the token pages', () => {
+    const completion = { kind: 'completion-page', token: COMPLETION_TOKEN } as const;
+    const passport = { kind: 'passport-update-page', token: PASSPORT_TOKEN } as const;
+    expect(parsePublicPageContext(serializePublicPageContext(completion))).toEqual(completion);
+    expect(parsePublicPageContext(serializePublicPageContext(passport))).toEqual(passport);
+  });
+
+  it('rejects a token page with a token of the wrong shape', () => {
+    expect(parsePublicPageContext('{"kind":"completion-page","token":"abc"}')).toBeNull();
+    expect(parsePublicPageContext('{"kind":"passport-update-page","token":"abc"}')).toBeNull();
+    expect(
+      parsePublicPageContext(`{"kind":"passport-update-page","token":"${COMPLETION_TOKEN}"}`),
+    ).toBeNull();
   });
 
   it('rejects anything that is not a context', () => {
@@ -212,6 +270,34 @@ describe('the proxy forwards the context', () => {
     expect(parsePublicPageContext(response.headers.get(FORWARDED))).toEqual({
       kind: 'booking-page',
       organizationSlug: 'acme',
+    });
+  });
+
+  it('for the two token pages, and for the calls they make', async () => {
+    const completion = await proxy(
+      requestFor(`https://app.rihlaah.com/booking/complete-profile?token=${COMPLETION_TOKEN}`),
+    );
+    expect(parsePublicPageContext(completion.headers.get(FORWARDED))).toEqual({
+      kind: 'completion-page',
+      token: COMPLETION_TOKEN,
+    });
+
+    const passport = await proxy(
+      requestFor(`https://app.rihlaah.com/pelgrim/update-passport?token=${PASSPORT_TOKEN}`),
+    );
+    expect(parsePublicPageContext(passport.headers.get(FORWARDED))).toEqual({
+      kind: 'passport-update-page',
+      token: PASSPORT_TOKEN,
+    });
+
+    const saveDraft = await proxy(
+      requestFor('https://app.rihlaah.com/api/booking/save-draft', {
+        referer: `https://app.rihlaah.com/booking/complete-profile?token=${COMPLETION_TOKEN}`,
+      }),
+    );
+    expect(parsePublicPageContext(saveDraft.headers.get(FORWARDED))).toEqual({
+      kind: 'completion-page',
+      token: COMPLETION_TOKEN,
     });
   });
 

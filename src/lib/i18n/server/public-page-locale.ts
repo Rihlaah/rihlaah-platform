@@ -5,6 +5,8 @@ import { cache } from 'react';
 import { parsePublicPageContext, type PublicPageContext } from '@/lib/i18n/public-page-context';
 import {
   findOrganizationLocaleByBooking,
+  findOrganizationLocaleByCompletionToken,
+  findOrganizationLocaleByPassportUpdateToken,
   findOrganizationLocaleByPayment,
   findOrganizationLocaleBySlug,
   type OrganizationLocale,
@@ -35,9 +37,19 @@ function findOrganization(context: PublicPageContext): Promise<OrganizationLocal
       return findOrganizationLocaleByBooking(context.bookingId);
     case 'payment-page':
       return findOrganizationLocaleByPayment(context.paymentId);
+    case 'completion-page':
+      return findOrganizationLocaleByCompletionToken(context.token);
+    case 'passport-update-page':
+      return findOrganizationLocaleByPassportUpdateToken(context.token);
     default:
       return findOrganizationLocaleBySlug(context.organizationSlug);
   }
+}
+
+// The two token pages are Rihlaah's own default pages for every organisation,
+// whatever checkout template it uses: they follow the visitor.
+function isTokenPage(context: PublicPageContext): boolean {
+  return context.kind === 'completion-page' || context.kind === 'passport-update-page';
 }
 
 // Mirrors the pages: a failed settings read renders the default template.
@@ -45,6 +57,9 @@ async function rendersCustomTemplate(
   context: PublicPageContext,
   organizationId: string,
 ): Promise<boolean> {
+  if (isTokenPage(context)) {
+    return false;
+  }
   const settings = await fetchOrgPageSettings(organizationId);
   const templateKey = settings?.checkoutTemplate ?? null;
   return context.kind === 'hajj-page'

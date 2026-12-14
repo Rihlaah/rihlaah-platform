@@ -87,6 +87,40 @@ export async function findOrganizationLocaleByPayment(
   };
 }
 
+// The mailed profile-completion link names a booking through its token.
+export async function findOrganizationLocaleByCompletionToken(
+  token: string,
+): Promise<OrganizationLocale | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('booking_completion_tokens')
+    .select('booking:bookings!inner(organization_id, organization:organizations(default_locale))')
+    .eq('token', token)
+    .maybeSingle<{ booking: BookingOrganizationRow | null }>();
+  if (error || !data?.booking) {
+    return null;
+  }
+  return {
+    organizationId: data.booking.organization_id,
+    defaultLocale: data.booking.organization?.default_locale ?? null,
+  };
+}
+
+// The mailed passport-update link names a pilgrim through its token.
+export async function findOrganizationLocaleByPassportUpdateToken(
+  token: string,
+): Promise<OrganizationLocale | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('passport_update_tokens')
+    .select('pilgrim:pilgrims!inner(organization_id)')
+    .eq('token', token)
+    .maybeSingle<{ pilgrim: { organization_id: string } | null }>();
+  const organizationId = error ? null : data?.pilgrim?.organization_id;
+  if (!organizationId) {
+    return null;
+  }
+  return { organizationId, defaultLocale: await findOrganizationDefaultLocale(organizationId) };
+}
+
 /** The organisation's default language code, null when it cannot be read. */
 export async function findOrganizationDefaultLocale(
   organizationId: string,

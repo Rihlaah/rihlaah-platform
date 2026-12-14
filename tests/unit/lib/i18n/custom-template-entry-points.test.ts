@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   bySlug: vi.fn(),
   byBooking: vi.fn(),
   byPayment: vi.fn(),
+  byCompletionToken: vi.fn(),
+  byPassportToken: vi.fn(),
   settings: vi.fn(),
 }));
 
@@ -24,6 +26,8 @@ vi.mock('@/lib/repositories/locale/organization-locale-repository', () => ({
   findOrganizationLocaleBySlug: mocks.bySlug,
   findOrganizationLocaleByBooking: mocks.byBooking,
   findOrganizationLocaleByPayment: mocks.byPayment,
+  findOrganizationLocaleByCompletionToken: mocks.byCompletionToken,
+  findOrganizationLocaleByPassportUpdateToken: mocks.byPassportToken,
 }));
 vi.mock('@/lib/services/booking/fetch-org-page-settings', () => ({
   fetchOrgPageSettings: mocks.settings,
@@ -35,6 +39,8 @@ const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const PAYMENT_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const APP_HOST = 'app.rihlaah.com';
 const BOOKING_HOST = 'book.rihlaah.com';
+const COMPLETION_TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
+const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
 
 interface EntryPoint {
   name: string;
@@ -110,6 +116,8 @@ beforeEach(() => {
   mocks.bySlug.mockResolvedValue(organization);
   mocks.byBooking.mockResolvedValue(organization);
   mocks.byPayment.mockResolvedValue(organization);
+  mocks.byCompletionToken.mockResolvedValue(organization);
+  mocks.byPassportToken.mockResolvedValue(organization);
 });
 
 describe.each(ENTRY_POINTS)('$name', (entry) => {
@@ -133,6 +141,53 @@ describe.each(ENTRY_POINTS)('$name', (entry) => {
     expect(await localeFor(entry, { language: 'nl-NL' })).toBe('nl');
     expect(await localeFor(entry, { language: 'de-DE' })).toBe('ar');
   });
+});
+
+// The profile completion and passport update pages are Rihlaah's own default
+// pages for every organisation (card #703): even an organisation with a custom
+// checkout template gets the visitor's language there, then its own default.
+const TOKEN_PAGES: EntryPoint[] = [
+  {
+    name: 'the profile completion page',
+    context: () => pageContext(`/booking/complete-profile?token=${COMPLETION_TOKEN}`),
+  },
+  {
+    name: 'a call made from the profile completion page',
+    context: () =>
+      publicPageContextOfReferer(
+        `https://${APP_HOST}/booking/complete-profile?token=${COMPLETION_TOKEN}`,
+        APP_HOST,
+      ),
+  },
+  {
+    name: 'the passport update page',
+    context: () => pageContext(`/pelgrim/update-passport?token=${PASSPORT_TOKEN}`),
+  },
+  {
+    name: 'a call made from the passport update page',
+    context: () =>
+      publicPageContextOfReferer(
+        `https://${APP_HOST}/pelgrim/update-passport?token=${PASSPORT_TOKEN}`,
+        APP_HOST,
+      ),
+  },
+];
+
+describe.each(TOKEN_PAGES)('$name', (entry) => {
+  it('knows its page', () => {
+    expect(entry.context()).not.toBeNull();
+  });
+
+  it.each(['basic', 'celebrity-holidays-hajj', 'demo-travels'])(
+    'follows the visitor, then the organisation, on the %s template',
+    async (template) => {
+      mocks.settings.mockResolvedValue({ checkoutTemplate: template });
+      expect(await localeFor(entry, { cookie: 'en', language: 'nl-NL' })).toBe('en');
+      expect(await localeFor(entry, { cookie: 'ar' })).toBe('ar');
+      expect(await localeFor(entry, { language: 'nl-NL' })).toBe('nl');
+      expect(await localeFor(entry, { language: 'de-DE' })).toBe('ar');
+    },
+  );
 });
 
 it('sets the context header under the name the request locale reads', () => {
