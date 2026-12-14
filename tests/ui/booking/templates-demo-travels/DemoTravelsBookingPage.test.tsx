@@ -119,7 +119,11 @@ async function fillMainBooker() {
 }
 
 function jsonResponse(body: unknown): Response {
-  return { ok: true, json: () => Promise.resolve(body) } as Response;
+  return {
+    ok: true,
+    json: () => Promise.resolve(body),
+    text: () => Promise.resolve(JSON.stringify(body)),
+  } as Response;
 }
 
 describe('DemoTravelsBookingPage', () => {
@@ -210,6 +214,7 @@ describe('DemoTravelsBookingPage', () => {
         ok: false,
         status: 500,
         json: () => Promise.resolve({ error: 'Internal server error' }),
+        text: () => Promise.resolve(JSON.stringify({ error: 'Internal server error' })),
       } as Response)
       .mockResolvedValueOnce(jsonResponse({ url: 'https://checkout.stripe.test/s2' }));
     render(<DemoTravelsBookingPage {...baseProps} />);
@@ -238,6 +243,10 @@ describe('DemoTravelsBookingPage', () => {
         ok: false,
         status: 409,
         json: () => Promise.resolve({ code: 'PRICE_CHANGED', error: 'x', new_total_cents: 250000 }),
+        text: () =>
+          Promise.resolve(
+            JSON.stringify({ code: 'PRICE_CHANGED', error: 'x', new_total_cents: 250000 }),
+          ),
       } as Response)
       .mockResolvedValueOnce(jsonResponse({ booking: { id: 'booking-1' } }))
       .mockResolvedValueOnce(jsonResponse({ url: 'https://checkout.stripe.test/s3' }));
