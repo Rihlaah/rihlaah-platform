@@ -165,5 +165,9 @@ export async function addPilgrim(input: AddPilgrimInput, actor: AuthenticatedUse
     actorAuthUserId: actor.authUserId,
   });
   const command = { input, authUserId: account.authUserId, createdBy: actor.actorId };
-  return withLoginRollback(account, () => insertPilgrimWithUser(command));
+  return withLoginRollback(
+    account,
+    () => insertPilgrimWithUser(command),
+    () => pilgrimRowStored(command),
+  );
 }
