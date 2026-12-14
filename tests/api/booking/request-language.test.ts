@@ -219,6 +219,15 @@ describe('booking routes answer in the language of the request (card #703)', () 
     expect(body.error).toBe(await sentenceOf(locale, 'public.apiMessages.stripeUnavailable'));
   });
 
+  it.each(LOCALES)('hands the language of the request to the checkout in %s', async (locale) => {
+    requestLocaleMock.mockResolvedValue(locale);
+    processCheckoutMock.mockResolvedValue({ url: 'https://pay.test/c', session_id: 'cs_1' });
+
+    await callCheckout();
+
+    expect(processCheckoutMock).toHaveBeenCalledWith(expect.objectContaining({ language: locale }));
+  });
+
   it.each(LOCALES)('answers the pending-booking refusal in %s', async (locale) => {
     requestLocaleMock.mockResolvedValue(locale);
     discardPendingBookingMock.mockResolvedValue('payment_in_progress');

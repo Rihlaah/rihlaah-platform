@@ -505,16 +505,34 @@ describe('processCheckout Mollie branch (card #307)', () => {
     return rpcMock.mock.calls.map((call) => call[0]);
   }
 
-  function checkout() {
+  function checkout(language?: 'nl' | 'en' | 'ar') {
     return importService().then(({ processCheckout }) =>
       processCheckout({
         bookingId: 'bk-1',
         paymentMethod: 'full',
         baseUrl: BASE_URL,
         bookingHost: null,
+        language,
       }),
     );
   }
+
+  function mollieLocaleSent(): string {
+    const paymentCall = fetchMock.mock.calls.find(
+      (call) => call[0] === 'https://api.mollie.com/v2/payments',
+    ) as [string, RequestInit];
+    return JSON.parse(String(paymentCall[1].body)).locale;
+  }
+
+  it.each([
+    ['nl', 'nl_NL'],
+    ['en', 'en_GB'],
+    ['ar', 'en_GB'],
+  ] as const)('asks Mollie for the checkout of a %s visitor in %s', async (language, expected) => {
+    await checkout(language);
+
+    expect(mollieLocaleSent()).toBe(expected);
+  });
 
   async function checkoutStatus(): Promise<number> {
     const { mapBookingErrorToResponse } =

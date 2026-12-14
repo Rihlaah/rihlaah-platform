@@ -3,10 +3,12 @@ import 'server-only';
 import { type ApiErrorCode, apiErrorCode, type CodedErrorOptions } from '@/lib/helpers/api-error';
 import { rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
 import { dutchText } from '@/lib/i18n/dutch-text';
-import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { resolveRequestAppLocale } from '@/lib/i18n/server/request-app-locale';
+import { translatorFor } from '@/lib/i18n/server/translator';
 
 import { type BookingErrorMapper, createBookingErrorMapper } from './booking-error-mapper';
 
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { Translate } from '@/lib/i18n/translate';
 import type { NextResponse } from 'next/server';
 
@@ -16,6 +18,8 @@ import type { NextResponse } from 'next/server';
 // into a crash: the answer is Dutch, as it was before the card.
 
 export interface RequestBookingErrors {
+  /** The language of the request; Dutch when it cannot be resolved. */
+  locale: EnabledLocale;
   /** The whole catalog in the language of the request, for routes with their own codes. */
   translate: Translate;
   /** Maps a thrown booking error to its answer. */
@@ -29,20 +33,27 @@ export interface RequestBookingErrors {
   rateLimited: (retryAfterSeconds: number) => NextResponse;
 }
 
-async function translatorOfRequest(): Promise<Translate | undefined> {
+interface RequestLanguage {
+  locale: EnabledLocale;
+  translate: Translate | undefined;
+}
+
+async function languageOfRequest(): Promise<RequestLanguage> {
   try {
-    return await getRequestTranslator();
+    const locale = await resolveRequestAppLocale();
+    return { locale, translate: await translatorFor(locale) };
   } catch (error) {
     console.error('[booking] could not resolve the request language, answering Dutch', {
       reason: error instanceof Error ? error.message : String(error),
     });
-    return undefined;
+    return { locale: 'nl', translate: undefined };
   }
 }
 
 export async function getRequestBookingErrors(): Promise<RequestBookingErrors> {
-  const translate = await translatorOfRequest();
+  const { locale, translate } = await languageOfRequest();
   return {
+    locale,
     translate: translate ?? dutchText(),
     mapError: createBookingErrorMapper({ translate }),
     codeResponse: (code, options) =>
