@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { useCloseOnOutsideClick } from '@/hooks/useCloseOnOutsideClick';
 
@@ -12,10 +13,9 @@ interface ExtraFilterSelectProps {
   onChange: (value: string | null) => void;
 }
 
-const ALL_EXTRAS_LABEL = 'Alle extra’s';
-
 /** Dropdown whose options wrap, so long extra names stay readable (a native select cannot). */
 export default function ExtraFilterSelect({ options, value, onChange }: ExtraFilterSelectProps) {
+  const translate = useTranslations('pilgrims.extras');
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -39,7 +39,7 @@ export default function ExtraFilterSelect({ options, value, onChange }: ExtraFil
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listId}
-        aria-label="Extra"
+        aria-label={translate('filterLabel')}
         onClick={() => setIsOpen((open) => !open)}
         className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-left focus:ring-2 focus:ring-yellow-400 focus:outline-none"
       >
@@ -83,14 +83,19 @@ interface FilterOptionListProps {
 }
 
 function FilterOptionList({ listId, options, value, onChoose }: FilterOptionListProps) {
+  const translate = useTranslations('pilgrims.extras');
   return (
     <ul
       id={listId}
       role="listbox"
-      aria-label="Extra"
+      aria-label={translate('filterLabel')}
       className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
     >
-      <FilterOption label={ALL_EXTRAS_LABEL} isSelected={!value} onSelect={() => onChoose(null)} />
+      <FilterOption
+        label={translate('allExtras')}
+        isSelected={!value}
+        onSelect={() => onChoose(null)}
+      />
       {options.map((option) => (
         <FilterOption
           key={option.value}

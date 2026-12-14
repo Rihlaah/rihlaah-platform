@@ -213,5 +213,21 @@
     "empty": "No pilgrims found",
     "noRoomPlace": "No room place",
     "roomType": "Room type"
+  },
+  "mailLog": {
+    "title": "Mail log",
+    "columns": {
+      "subject": "Subject",
+      "date": "Date",
+      "time": "Time"
+    },
+    "empty": "No emails found for this pilgrim.",
+    "loadFailed": "Could not load the mail logs",
+    "loadError": "An error occurred while loading the mail logs"
+  },
+  "extras": {
+    "filterLabel": "Extra",
+    "allExtras": "All extras",
+    "cellLabel": "{name}'s extras: {count}"
   }
 }

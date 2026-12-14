@@ -213,5 +213,21 @@
     "empty": "Geen pelgrims gevonden",
     "noRoomPlace": "Geen kamerplaats",
     "roomType": "Kamertype"
+  },
+  "mailLog": {
+    "title": "Mail log",
+    "columns": {
+      "subject": "Onderwerp",
+      "date": "Datum",
+      "time": "Tijd"
+    },
+    "empty": "Geen e-mails gevonden voor deze pelgrim.",
+    "loadFailed": "Kon mail logs niet ophalen",
+    "loadError": "Er is een fout opgetreden bij het ophalen van mail logs"
+  },
+  "extras": {
+    "filterLabel": "Extra",
+    "allExtras": "Alle extra’s",
+    "cellLabel": "Extra's van {name}: {count}"
   }
 }
