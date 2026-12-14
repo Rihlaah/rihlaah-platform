@@ -1,7 +1,9 @@
+import { EDIT_CONFLICT_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { authenticateOrganizer } from './organizer-auth';
 import {
+  OrganizerConflictError,
   OrganizerDatabaseError,
   OrganizerNotFoundError,
   OrganizerValidationError,
@@ -26,6 +28,8 @@ interface UpdateNoteInput {
   organizationId?: string | null;
   noteText: string;
   attachments: string[];
+  /** The note's `updated_at` as the editing client loaded it; a changed row is refused. */
+  expectedUpdatedAt?: string | null;
 }
 
 interface DeleteNoteInput {
@@ -266,20 +270,8 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
     organizationId,
   });
 
+  await writeNoteUpdate(input);
   await cleanupRemovedAttachments((currentNote.attachments as string[]) || [], input.attachments);
-
-  const { error } = await getSupabaseAdmin()
-    .from('booking_notes')
-    .update({
-      note_text: input.noteText,
-      attachments: input.attachments,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', input.noteId);
-
-  if (error) {
-    throw new OrganizerDatabaseError('Failed to update note');
-  }
 
   const updated = await fetchNoteWithUser(input.noteId);
 
@@ -288,6 +280,34 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
     author_name: extractAuthorName(updated.user, updated.user_id),
     author_id: actorId,
   };
+}
+
+/** Writes the edit; with `expectedUpdatedAt` it is a compare-and-set that refuses a note changed in between. */
+async function writeNoteUpdate(input: UpdateNoteInput): Promise<void> {
+  const query = getSupabaseAdmin()
+    .from('booking_notes')
+    .update({
+      note_text: input.noteText,
+      attachments: input.attachments,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', input.noteId);
+
+  if (!input.expectedUpdatedAt) {
+    const { error } = await query;
+    if (error) {
+      throw new OrganizerDatabaseError('Failed to update note');
+    }
+    return;
+  }
+
+  const { data, error } = await query.eq('updated_at', input.expectedUpdatedAt).select('id');
+  if (error) {
+    throw new OrganizerDatabaseError('Failed to update note');
+  }
+  if (!data || data.length === 0) {
+    throw new OrganizerConflictError(EDIT_CONFLICT_MESSAGE);
+  }
 }
 
 async function cleanupRemovedAttachments(currentUrls: string[], newUrls: string[]): Promise<void> {

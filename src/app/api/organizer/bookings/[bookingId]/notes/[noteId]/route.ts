@@ -4,11 +4,13 @@ import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { deleteNote, updateNote } from '@/lib/services/organizer/organizer-notes-service';
 import {
   OrganizerAuthError,
+  OrganizerConflictError,
   OrganizerDatabaseError,
   OrganizerForbiddenError,
   OrganizerNotFoundError,
   OrganizerValidationError,
 } from '@/lib/services/organizer/organizer-service-errors';
+import { EDIT_CONFLICT_CODE } from '@/lib/services/trip/trip-refusals';
 
 import type { NextRequest } from 'next/server';
 
@@ -21,6 +23,9 @@ function mapServiceError(error: unknown, context: string): NextResponse {
   }
   if (error instanceof OrganizerForbiddenError) {
     return NextResponse.json({ error: error.message }, { status: 403 });
+  }
+  if (error instanceof OrganizerConflictError) {
+    return NextResponse.json({ error: error.message, code: EDIT_CONFLICT_CODE }, { status: 409 });
   }
   if (error instanceof OrganizerNotFoundError) {
     return NextResponse.json({ error: error.message }, { status: 404 });
@@ -46,6 +51,8 @@ export async function PATCH(
       organizationId: req.headers.get('x-organization-id'),
       noteText: body.note_text,
       attachments: Array.isArray(body.attachments) ? body.attachments : [],
+      expectedUpdatedAt:
+        typeof body.expected_updated_at === 'string' ? body.expected_updated_at : null,
     });
 
     return NextResponse.json(result);

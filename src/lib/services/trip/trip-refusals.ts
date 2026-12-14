@@ -49,6 +49,21 @@ export class TripArchivedError extends Error {
   }
 }
 
+/** Chaos UC-041/042: a save built on a stale copy of a row is refused (compare-and-set on `updated_at`). */
+export const EDIT_CONFLICT_CODE = 'EDIT_CONFLICT';
+export const EDIT_CONFLICT_MESSAGE =
+  'Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien.';
+
+/** Thrown when another organiser changed the row after this form loaded it. */
+export class EditConflictError extends Error {
+  readonly code = EDIT_CONFLICT_CODE;
+
+  constructor() {
+    super(EDIT_CONFLICT_MESSAGE);
+    this.name = 'EditConflictError';
+  }
+}
+
 export const TRIP_PILGRIM_BOOKED_CODE = 'TRIP_PILGRIM_BOOKED';
 
 /** Card #636: a booked pilgrim only leaves a trip through a booking change. */
