@@ -352,6 +352,24 @@
         "wrongFormatPasfoto": "يجب أن تكون الصورة الشخصية ملف PNG.",
         "wrongFormatPassport": "يجب أن تكون صورة جواز السفر ملف JPG."
       }
+    },
+    "landing": {
+      "eyebrow": "{label} · {year} هـ",
+      "coverAlt": "صورة الغلاف",
+      "register": "التسجيل",
+      "followChannel": "تابع قناتنا على WhatsApp",
+      "community": "مجتمع WhatsApp",
+      "faqTitle": "الأسئلة الشائعة",
+      "closedTitle": "التسجيل المسبق مغلق",
+      "opensTitle": "يفتح التسجيل المسبق في {date}",
+      "closedHelp": "هل لديك سؤال؟ تواصل مع {name}.",
+      "notOpenHelp": "يمكنك الاطلاع على الخطوات أدناه من الآن."
+    },
+    "shell": {
+      "previewBanner": "معاينة: لم يتم نشر هذا الموسم بعد. أنت وزملاؤك فقط ترون هذه الصفحة.",
+      "whatsappLabel": "أرسل لنا رسالة عبر WhatsApp",
+      "contact": "تواصل معنا",
+      "logoAlt": "شعار {name}"
     }
   }
 }

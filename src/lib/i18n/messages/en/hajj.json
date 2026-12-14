@@ -352,6 +352,24 @@
         "wrongFormatPasfoto": "The passport photo must be a PNG file.",
         "wrongFormatPassport": "The passport copy must be a JPG file."
       }
+    },
+    "landing": {
+      "eyebrow": "{label} · {year} AH",
+      "coverAlt": "Cover photo",
+      "register": "Register",
+      "followChannel": "Follow our WhatsApp channel",
+      "community": "WhatsApp community",
+      "faqTitle": "Frequently asked questions",
+      "closedTitle": "Pre-registration is closed",
+      "opensTitle": "Pre-registration opens on {date}",
+      "closedHelp": "Do you have a question? Contact {name}.",
+      "notOpenHelp": "You can already go through the steps below."
+    },
+    "shell": {
+      "previewBanner": "Preview: this season has not been published yet. Only you and your colleagues see this page.",
+      "whatsappLabel": "Send us a message on WhatsApp",
+      "contact": "Contact",
+      "logoAlt": "{name} logo"
     }
   }
 }

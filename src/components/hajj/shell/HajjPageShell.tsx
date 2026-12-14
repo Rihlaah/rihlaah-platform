@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server';
+
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { customBookingDomainHostFor } from '@/lib/utils/booking-domain-utils';
@@ -27,6 +29,7 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
   const skin = resolveHajjSkin(view.organization);
   const org = toTemplateOrg(view.organization);
   const nonce = await readCspNonce();
+  const translate = await getTranslations('hajj.public.shell');
 
   return (
     <div
@@ -46,7 +49,7 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
         websiteHost={customBookingDomainHostFor(view.organization.slug)}
       />
       <HajjClickTracker />
-      {view.isPreview && <PreviewBanner />}
+      {view.isPreview && <PreviewBanner text={translate('previewBanner')} />}
       <skin.Header org={org} />
       <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>
         <HajjCopyProvider informal={isCelebrityHajjTemplate(view.organization.checkoutTemplate)}>
@@ -59,14 +62,14 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
   );
 }
 
-function PreviewBanner() {
+function PreviewBanner({ text }: { text: string }) {
   return (
     <div
       role="status"
       className="px-4 py-2 text-center text-sm font-medium"
       style={{ backgroundColor: 'var(--hajj-ink)', color: 'var(--hajj-page)' }}
     >
-      Voorbeeld: dit seizoen is nog niet gepubliceerd. Alleen u en uw collega’s zien deze pagina.
+      {text}
     </div>
   );
 }

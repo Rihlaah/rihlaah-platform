@@ -352,6 +352,24 @@
         "wrongFormatPasfoto": "De pasfoto moet een PNG-bestand zijn.",
         "wrongFormatPassport": "De paspoortfoto moet een JPG-bestand zijn."
       }
+    },
+    "landing": {
+      "eyebrow": "{label} · {year} AH",
+      "coverAlt": "Omslagfoto",
+      "register": "Aanmelden",
+      "followChannel": "Volg ons WhatsApp-kanaal",
+      "community": "WhatsApp-community",
+      "faqTitle": "Veelgestelde vragen",
+      "closedTitle": "De vooraanmelding is gesloten",
+      "opensTitle": "De vooraanmelding opent op {date}",
+      "closedHelp": "Heeft u een vraag? Neem contact op met {name}.",
+      "notOpenHelp": "U kunt de stappen hieronder alvast doorlopen."
+    },
+    "shell": {
+      "previewBanner": "Voorbeeld: dit seizoen is nog niet gepubliceerd. Alleen u en uw collega’s zien deze pagina.",
+      "whatsappLabel": "Stuur ons een bericht via WhatsApp",
+      "contact": "Contact",
+      "logoAlt": "{name} Logo"
     }
   }
 }
