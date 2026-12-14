@@ -758,5 +758,38 @@
       "empty": "لا توجد ملاحظات بعد. أنشئ ملاحظة جديدة.",
       "confirmDelete": "هل أنت متأكد أنك تريد حذف هذه الملاحظة؟"
     }
+  },
+  "discounts": {
+    "title": "أكواد الخصم",
+    "subtitle": "{count, plural, one {كود خصم واحد} two {كودا خصم} few {{count} أكواد خصم} many {{count} كود خصم} other {{count} كود خصم}}",
+    "search": "بحث",
+    "add": "إضافة كود خصم جديد",
+    "empty": "لم يتم العثور على أكواد خصم",
+    "emptySearch": "لم يتم العثور على أكواد خصم تبدأ بـ \"{term}\"",
+    "deleted": "تم حذف كود الخصم بنجاح",
+    "saveFailed": "حدث خطأ أثناء الحفظ",
+    "column": {
+      "code": "الكود",
+      "trips": "الرحلات",
+      "discount": "الخصم",
+      "usage": "الاستخدام",
+      "saved": "الموفر",
+      "status": "الحالة",
+      "validity": "الصلاحية"
+    },
+    "allTrips": "جميع الرحلات",
+    "tripCount": "{count, plural, one {رحلة واحدة} two {رحلتان} few {{count} رحلات} many {{count} رحلة} other {{count} رحلة}}",
+    "perPerson": "{amount} للفرد",
+    "inTotal": "{amount} إجمالا",
+    "used": "{count, plural, one {استخدم مرة واحدة} two {استخدم مرتين} few {استخدم {count} مرات} many {استخدم {count} مرة} other {استخدم {count} مرة}}",
+    "usedMax": "{count, plural, one {استخدم مرة واحدة} two {استخدم مرتين} few {استخدم {count} مرات} many {استخدم {count} مرة} other {استخدم {count} مرة}} / الحد الأقصى {max}",
+    "unlimited": "غير محدود",
+    "status": {
+      "deactivated": "معطل",
+      "expired": "منتهي",
+      "limitReached": "تم بلوغ الحد",
+      "scheduled": "مجدول",
+      "active": "نشط"
+    }
   }
 }

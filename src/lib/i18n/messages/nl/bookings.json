@@ -758,5 +758,38 @@
       "empty": "Er zijn nog geen notities. Maak een nieuwe notitie aan.",
       "confirmDelete": "Weet je zeker dat je deze notitie wilt verwijderen?"
     }
+  },
+  "discounts": {
+    "title": "Kortingscodes",
+    "subtitle": "{count} kortingscodes",
+    "search": "Zoeken",
+    "add": "Nieuwe kortingscode toevoegen",
+    "empty": "Geen kortingscodes gevonden",
+    "emptySearch": "Geen kortingscodes gevonden die beginnen met \"{term}\"",
+    "deleted": "Kortingscode succesvol verwijderd",
+    "saveFailed": "Er is een fout opgetreden bij het opslaan",
+    "column": {
+      "code": "Code",
+      "trips": "Reizen",
+      "discount": "Korting",
+      "usage": "Gebruik",
+      "saved": "Bespaard",
+      "status": "Status",
+      "validity": "Geldigheid"
+    },
+    "allTrips": "Alle reizen",
+    "tripCount": "{count} {count, plural, one {reis} other {reizen}}",
+    "perPerson": "{amount} p.p.",
+    "inTotal": "{amount} totaal",
+    "used": "{count} keer gebruikt",
+    "usedMax": "{count} keer gebruikt / {max} max",
+    "unlimited": "Onbeperkt",
+    "status": {
+      "deactivated": "Gedeactiveerd",
+      "expired": "Verlopen",
+      "limitReached": "Limiet bereikt",
+      "scheduled": "Ingepland",
+      "active": "Actief"
+    }
   }
 }

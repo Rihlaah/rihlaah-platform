@@ -758,5 +758,38 @@
       "empty": "There are no notes yet. Create a new note.",
       "confirmDelete": "Are you sure you want to delete this note?"
     }
+  },
+  "discounts": {
+    "title": "Discount codes",
+    "subtitle": "{count, plural, one {{count} discount code} other {{count} discount codes}}",
+    "search": "Search",
+    "add": "Add new discount code",
+    "empty": "No discount codes found",
+    "emptySearch": "No discount codes found that start with \"{term}\"",
+    "deleted": "Discount code deleted successfully",
+    "saveFailed": "An error occurred while saving",
+    "column": {
+      "code": "Code",
+      "trips": "Trips",
+      "discount": "Discount",
+      "usage": "Usage",
+      "saved": "Saved",
+      "status": "Status",
+      "validity": "Validity"
+    },
+    "allTrips": "All trips",
+    "tripCount": "{count, plural, one {{count} trip} other {{count} trips}}",
+    "perPerson": "{amount} per person",
+    "inTotal": "{amount} total",
+    "used": "Used {count, plural, one {# time} other {# times}}",
+    "usedMax": "Used {count, plural, one {# time} other {# times}} / {max} max",
+    "unlimited": "Unlimited",
+    "status": {
+      "deactivated": "Deactivated",
+      "expired": "Expired",
+      "limitReached": "Limit reached",
+      "scheduled": "Scheduled",
+      "active": "Active"
+    }
   }
 }
