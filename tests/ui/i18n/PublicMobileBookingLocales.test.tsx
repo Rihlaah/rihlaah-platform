@@ -36,6 +36,39 @@ const extras = [
 
 const accommodations = [{ check_in_date: '2027-03-01', hotel_name: 'Hilton', city: 'Makkah' }];
 
+const twoCityStay = [
+  {
+    check_in_date: '2027-03-01',
+    check_out_date: '2027-03-02',
+    hotel_name: 'Hilton',
+    city: 'Makkah',
+  },
+  {
+    check_in_date: '2027-03-02',
+    check_out_date: '2027-03-03',
+    hotel_name: 'Pullman',
+    city: 'Madinah',
+  },
+];
+const busBetweenCities = [
+  { transport_date: '2027-03-02', route_name: 'Bus Makkah > Madinah', transport_type: 'bus' },
+];
+
+function renderTransportTimeline(wrapper: Awaited<ReturnType<typeof intlWrapper>>) {
+  return render(
+    <MobileTimeline
+      trip={{ start_date: '2027-03-01', end_date: '2027-03-03' }}
+      days={days}
+      flights={[]}
+      accommodations={twoCityStay}
+      transport={busBetweenCities}
+      activities={[]}
+      buttonColor="#16a34a"
+    />,
+    { wrapper },
+  );
+}
+
 const days = [new Date(2027, 2, 1, 12), new Date(2027, 2, 2, 12), new Date(2027, 2, 3, 12)];
 
 describe('mobile steps in English', () => {
@@ -111,6 +144,12 @@ describe('mobile steps in English', () => {
       screen.getByRole('heading', { name: 'This is what your trip looks like' }),
     ).toBeVisible();
     expect(screen.getByText('2 nights')).toBeInTheDocument();
+  });
+
+  it('labels the transfer between two cities with a right-pointing arrow', async () => {
+    renderTransportTimeline(await intlWrapper('en'));
+
+    expect(screen.getByText('Makkah \u2192 Madinah')).toBeInTheDocument();
   });
 
   it('shows the total with the euro in front', async () => {
@@ -197,6 +236,12 @@ describe('mobile steps in Arabic', () => {
 
     expect(screen.getByRole('heading', { name: 'هكذا تبدو رحلتك' })).toBeVisible();
     expect(screen.getByText('ليلتان')).toBeInTheDocument();
+  });
+
+  it('points the transfer arrow left and isolates each city in right-to-left reading', async () => {
+    renderTransportTimeline(await intlWrapper('ar'));
+
+    expect(screen.getByText('\u2068Makkah\u2069 \u2190 \u2068Madinah\u2069')).toBeInTheDocument();
   });
 
   it('shows the total left-to-right with the euro after it', async () => {
