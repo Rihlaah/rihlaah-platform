@@ -51,3 +51,26 @@ export async function saveOwnUserLocale(
   }
   return true;
 }
+
+/**
+ * Service role only (RLS lets a user write nothing for someone else): keeps the
+ * language a visitor saw as the login's last resolved language and leaves the
+ * stored preference alone. Throws when the write fails.
+ */
+export async function saveLastResolvedLocale(
+  admin: SupabaseClient,
+  authUserId: string,
+  lastResolvedLocale: string,
+): Promise<void> {
+  const { error } = await admin.from('user_locales').upsert(
+    {
+      auth_user_id: authUserId,
+      last_resolved_locale: lastResolvedLocale,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'auth_user_id' },
+  );
+  if (error) {
+    throw new Error(`user_locales write failed: ${error.code}`);
+  }
+}

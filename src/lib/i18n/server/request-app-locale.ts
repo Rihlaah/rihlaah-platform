@@ -14,10 +14,16 @@ import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 // Card #703: collects the facts of the current request and decides its
 // language (rules in request-locale.ts).
 
-export async function resolveRequestAppLocale(): Promise<EnabledLocale> {
+export interface RequestLanguage {
+  locale: EnabledLocale;
+  /** The request renders an organisation (custom) template: Dutch by force. */
+  forceDutch: boolean;
+}
+
+export async function resolveRequestLanguage(): Promise<RequestLanguage> {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const pageFacts = await readPublicPageLocaleFacts(headerStore.get(PUBLIC_PAGE_CONTEXT_HEADER));
-  return decideRequestLocale({
+  const locale = decideRequestLocale({
     cookieValue: cookieStore.get(LOCALE_COOKIE_NAME)?.value,
     appLocaleHeader: headerStore.get(APP_LOCALE_HEADER),
     acceptLanguage: headerStore.get('accept-language'),
@@ -25,4 +31,9 @@ export async function resolveRequestAppLocale(): Promise<EnabledLocale> {
     signedIn: hasSessionCookie(cookieStore.getAll().map((cookie) => cookie.name)),
     forceDutch: pageFacts.forceDutch,
   });
+  return { locale, forceDutch: pageFacts.forceDutch };
+}
+
+export async function resolveRequestAppLocale(): Promise<EnabledLocale> {
+  return (await resolveRequestLanguage()).locale;
 }
