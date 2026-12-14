@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -188,10 +188,35 @@ describe('sending the registration', () => {
     await userEvent.click(screen.getByRole('button', { name: labels.submit ?? '' }));
   }
 
-  it('posts the same body, event and hand-over in every language', async () => {
-    const bodies: Record<string, unknown> = {};
-    const handOvers: Record<string, unknown> = {};
-    for (const locale of ['nl', 'en', 'ar'] as const) {
+  // The same literal for every language: Dutch, English and Arabic send one body, track the same
+  // events and hand the same registration over. One test per language, so a slow machine only
+  // slows the language it is running.
+  const EXPECTED_BODY = {
+    first_name: 'Aisha',
+    last_name: 'Bakker',
+    gender: 'male',
+    email: 'aisha@example.test',
+    phone: '0612345678',
+    passport_number: 'NX0011234',
+    companion_count: 0,
+    passport_path: null,
+    photo_path: null,
+    consent: true,
+    draft_id: null,
+    draft_token: null,
+    website: '',
+  };
+  const EXPECTED_HAND_OVER = [
+    [[{ registrationNumber: 'HAJJ-2027-0042', companionCount: 0 }]],
+    [
+      ['hajj_registration_start', { season: '2027' }],
+      ['hajj_registration_submit', { season: '2027', companions: 0 }],
+    ],
+  ];
+
+  it.each(['nl', 'en', 'ar'] as const)(
+    '%s: posts the same body, event and hand-over',
+    async (locale) => {
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         status: 201,
@@ -206,17 +231,10 @@ describe('sending the registration', () => {
 
       const [, init] =
         fetchMock.mock.calls.find(([url]) => String(url).endsWith('/registrations')) ?? [];
-      bodies[locale] = JSON.parse(String((init as RequestInit).body));
-      handOvers[locale] = [onRegistered.mock.calls, mocks.trackGaEvent.mock.calls];
-      cleanup();
-    }
-
-    expect(bodies.nl).toMatchObject({ first_name: 'Aisha', passport_number: 'NX0011234' });
-    expect(bodies.en).toEqual(bodies.nl);
-    expect(bodies.ar).toEqual(bodies.nl);
-    expect(handOvers.en).toEqual(handOvers.nl);
-    expect(handOvers.ar).toEqual(handOvers.nl);
-  });
+      expect(JSON.parse(String((init as RequestInit).body))).toEqual(EXPECTED_BODY);
+      expect([onRegistered.mock.calls, mocks.trackGaEvent.mock.calls]).toEqual(EXPECTED_HAND_OVER);
+    },
+  );
 
   it.each([
     ['nl', 'Er is geen verbinding. Controleer uw internet en probeer het opnieuw.'],
