@@ -122,15 +122,12 @@ interface PilgrimTypeTranslators {
   translateType: Translate;
 }
 
-function derivePilgrimType(
-  { pilgrim, index, isMain, personTypes }: PilgrimTypeInput,
-  translators: PilgrimTypeTranslators,
-): string {
-  const label = pilgrim.person_type_label?.trim();
+function derivePilgrimType(input: PilgrimTypeInput, translators: PilgrimTypeTranslators): string {
+  const label = input.pilgrim.person_type_label?.trim();
   if (!label) {
-    return derivePilgrimTypeFallback(pilgrim, index, isMain, translators.translateType);
+    return derivePilgrimTypeFallback(input, translators.translateType);
   }
-  const personType = personTypeByName(personTypes, label);
+  const personType = personTypeByName(input.personTypes, label);
   if (!personType) {
     return label;
   }
@@ -142,9 +139,7 @@ function derivePilgrimType(
 }
 
 function derivePilgrimTypeFallback(
-  pilgrim: BookingPilgrim,
-  index: number,
-  isMain: boolean,
+  { pilgrim, index, isMain }: PilgrimTypeInput,
   translateType: Translate,
 ): string {
   const adult = translateType('adult.singular');
