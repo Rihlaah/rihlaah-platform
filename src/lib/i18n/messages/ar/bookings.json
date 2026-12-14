@@ -30,7 +30,7 @@
     "PROVIDER_UNAVAILABLE": "مزود الدفع غير متاح مؤقتا، حاول مرة أخرى.",
     "QUANTITY_SUM_MISMATCH": "عدد العناصر المخصصة لا يطابق عدد العناصر المحجوزة.",
     "BOOKING_EXTRAS_UNASSIGNED": "قم بتخصيص جميع الإضافات المحجوزة للمسافرين قبل حفظ البيانات.",
-    "PASSPORT_PHOTO_MISSING": "ارفع صورة جواز السفر لكل مسافر قبل حفظ البيانات.",
+    "PASSPORT_PHOTO_MISSING": "ارفع الصورة الشخصية لكل مسافر قبل حفظ البيانات.",
     "COMPLETION_TOKEN_INVALID": "هذا الرابط لم يعد صالحا. تواصل مع شركة السفر.",
     "EXTRAS_ASSIGNMENT_FORBIDDEN": "لا يمكنك تخصيص إضافات هذا الحجز.",
     "EXTRAS_ASSIGNMENT_LOCKED": "لم يعد من الممكن تغيير إضافات هذا الحجز.",
