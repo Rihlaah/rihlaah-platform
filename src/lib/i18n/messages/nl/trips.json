@@ -9,6 +9,23 @@
     "checkbox": {
       "legend": "Begeleiders",
       "empty": "Er zijn nog geen begeleiders in deze organisatie"
+    },
+    "list": {
+      "title": "Begeleiders",
+      "count": "{count} begeleiders",
+      "search": "Zoeken",
+      "add": "Nieuwe begeleider toevoegen",
+      "emptySearch": "Geen begeleiders gevonden die beginnen met \"{searchTerm}\"",
+      "empty": "Geen begeleiders gevonden",
+      "loadFailed": "Er is een fout opgetreden bij het ophalen van de begeleiders.",
+      "notLinked": "Niet gekoppeld aan een actieve reisgroep",
+      "columns": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "email": "E-mailadres",
+        "mobile": "Mobiel",
+        "group": "Groep"
+      }
     }
   },
   "list": {

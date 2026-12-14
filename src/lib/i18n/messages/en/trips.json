@@ -9,6 +9,23 @@
     "checkbox": {
       "legend": "Guides",
       "empty": "There are no guides in this company yet"
+    },
+    "list": {
+      "title": "Guides",
+      "count": "{count, plural, one {{count} guide} other {{count} guides}}",
+      "search": "Search",
+      "add": "Add new guide",
+      "emptySearch": "No guides found that start with \"{searchTerm}\"",
+      "empty": "No guides found",
+      "loadFailed": "An error occurred while loading the guides.",
+      "notLinked": "Not linked to an active trip group",
+      "columns": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email address",
+        "mobile": "Mobile",
+        "group": "Group"
+      }
     }
   },
   "list": {
