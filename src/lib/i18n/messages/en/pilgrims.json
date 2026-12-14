@@ -69,5 +69,70 @@
       "VISA_LINKED_TO_APPROVED_TRIP": "This visa is linked to an approved trip.",
       "generic": "Updating the visa failed. Please try again later."
     }
+  },
+  "messages": {
+    "invalidPhone": "Enter a valid phone number (for example +31 6 12345678).",
+    "rateLimited": "Too many attempts. Try again in 15 minutes.",
+    "uploadTooLarge": "File is too large. Maximum 4 MB allowed",
+    "heicFailed": "This HEIC photo could not be converted. Try a JPG or PNG.",
+    "genericError": "An error occurred. Please try again later.",
+    "firstNameTooLong": "First name may contain at most 100 characters",
+    "lastNameTooLong": "Last name may contain at most 100 characters",
+    "birthDateFuture": "Date of birth cannot be in the future",
+    "firstNameRequired": "First name is required",
+    "lastNameRequired": "Last name is required"
+  },
+  "new": {
+    "title": "New pilgrim",
+    "subtitle": "Add a new pilgrim to your organisation",
+    "loading": "Loading...",
+    "errors": {
+      "createFailed": "An error occurred while creating the pilgrim",
+      "photoUploadFailed": "Error uploading the profile photo",
+      "photoType": "Only JPEG, PNG and WebP files are allowed",
+      "photoSize": "File is too large. Maximum size is 5MB",
+      "noOrganization": "No organisation found"
+    },
+    "sections": {
+      "profilePhoto": "Profile photo",
+      "personal": "Personal details",
+      "contact": "Contact details",
+      "emergency": "Emergency contact",
+      "documents": "Travel and document information",
+      "medical": "Medical and special needs"
+    },
+    "photoPreviewAlt": "Profile photo preview",
+    "photoHint": "JPEG, PNG or WebP. Maximum 5MB.",
+    "fields": {
+      "firstName": "First name *",
+      "lastName": "Last name *",
+      "dateOfBirth": "Date of birth *",
+      "nationality": "Nationality *",
+      "gender": "Gender *",
+      "preferredLanguage": "Preferred language *",
+      "status": "Status",
+      "email": "Email address *",
+      "mobile": "Mobile *",
+      "address": "Address *",
+      "postalCode": "Postal code *",
+      "city": "City *",
+      "relationship": "Relationship *",
+      "emergencyName": "Full name *",
+      "passportNumber": "Passport number *",
+      "passportExpiry": "Passport expiry date *",
+      "medicalConditions": "Medical conditions",
+      "wheelchair": "Wheelchair use"
+    },
+    "placeholders": {
+      "gender": "Select gender",
+      "preferredLanguage": "Select preferred language",
+      "relationship": "Select relationship"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "submit": "Create",
+    "submitting": "Creating..."
   }
 }

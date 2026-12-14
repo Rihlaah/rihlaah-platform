@@ -69,5 +69,70 @@
       "VISA_LINKED_TO_APPROVED_TRIP": "Dit visum is gekoppeld aan een goedgekeurde reis.",
       "generic": "Het bijwerken van het visum is mislukt. Probeer het later opnieuw."
     }
+  },
+  "messages": {
+    "invalidPhone": "Vul een geldig telefoonnummer in (bijvoorbeeld +31 6 12345678).",
+    "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw.",
+    "uploadTooLarge": "Bestand is te groot. Maximum 4 MB toegestaan",
+    "heicFailed": "Deze HEIC-foto kon niet worden omgezet. Probeer een JPG of PNG.",
+    "genericError": "Er is een fout opgetreden. Probeer het later opnieuw.",
+    "firstNameTooLong": "Voornaam mag maximaal 100 tekens bevatten",
+    "lastNameTooLong": "Achternaam mag maximaal 100 tekens bevatten",
+    "birthDateFuture": "Geboortedatum kan niet in de toekomst liggen",
+    "firstNameRequired": "Voornaam is verplicht",
+    "lastNameRequired": "Achternaam is verplicht"
+  },
+  "new": {
+    "title": "Nieuwe pelgrim",
+    "subtitle": "Voeg een nieuwe pelgrim toe aan jouw organisatie",
+    "loading": "Laden...",
+    "errors": {
+      "createFailed": "Er is een fout opgetreden bij het aanmaken van de pelgrim",
+      "photoUploadFailed": "Fout bij het uploaden van de profielfoto",
+      "photoType": "Alleen JPEG, PNG en WebP bestanden zijn toegestaan",
+      "photoSize": "Bestand is te groot. Maximum grootte is 5MB",
+      "noOrganization": "Geen organisatie gevonden"
+    },
+    "sections": {
+      "profilePhoto": "Profielfoto",
+      "personal": "Persoonsgegevens",
+      "contact": "Contactgegevens",
+      "emergency": "Noodcontact",
+      "documents": "Reis- en documentinformatie",
+      "medical": "Medische en bijzondere behoeften"
+    },
+    "photoPreviewAlt": "Profielfoto preview",
+    "photoHint": "JPEG, PNG of WebP. Maximaal 5MB.",
+    "fields": {
+      "firstName": "Voornaam *",
+      "lastName": "Achternaam *",
+      "dateOfBirth": "Geboortedatum *",
+      "nationality": "Nationaliteit *",
+      "gender": "Geslacht *",
+      "preferredLanguage": "Voorkeurstaal *",
+      "status": "Status",
+      "email": "E-mailadres *",
+      "mobile": "Mobiel *",
+      "address": "Adres *",
+      "postalCode": "Postcode *",
+      "city": "Stad *",
+      "relationship": "Relatie *",
+      "emergencyName": "Volledige naam *",
+      "passportNumber": "Paspoortnummer *",
+      "passportExpiry": "Vervaldatum paspoort *",
+      "medicalConditions": "Medische aandoeningen",
+      "wheelchair": "Rolstoelgebruik"
+    },
+    "placeholders": {
+      "gender": "Selecteer geslacht",
+      "preferredLanguage": "Selecteer voorkeurstaal",
+      "relationship": "Selecteer relatie"
+    },
+    "status": {
+      "active": "Actief",
+      "inactive": "Inactief"
+    },
+    "submit": "Aanmaken",
+    "submitting": "Aanmaken..."
   }
 }

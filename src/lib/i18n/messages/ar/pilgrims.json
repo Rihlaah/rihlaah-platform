@@ -69,5 +69,70 @@
       "VISA_LINKED_TO_APPROVED_TRIP": "هذه التأشيرة مرتبطة برحلة تمت الموافقة عليها.",
       "generic": "فشل تحديث التأشيرة. حاول مرة أخرى لاحقا."
     }
+  },
+  "messages": {
+    "invalidPhone": "أدخل رقم هاتف صالحا (مثال: +31 6 12345678).",
+    "rateLimited": "محاولات كثيرة جدا. حاول مرة أخرى بعد 15 دقيقة.",
+    "uploadTooLarge": "الملف كبير جدا. الحد الأقصى المسموح به 4 ميغابايت",
+    "heicFailed": "تعذر تحويل صورة HEIC هذه. جرب صورة JPG أو PNG.",
+    "genericError": "حدث خطأ. حاول مرة أخرى لاحقا.",
+    "firstNameTooLong": "يجب ألا يزيد الاسم الأول عن 100 حرف",
+    "lastNameTooLong": "يجب ألا يزيد اسم العائلة عن 100 حرف",
+    "birthDateFuture": "لا يمكن أن يكون تاريخ الميلاد في المستقبل",
+    "firstNameRequired": "الاسم الأول مطلوب",
+    "lastNameRequired": "اسم العائلة مطلوب"
+  },
+  "new": {
+    "title": "مسافر جديد",
+    "subtitle": "أضف مسافرا جديدا إلى شركتك",
+    "loading": "جار التحميل...",
+    "errors": {
+      "createFailed": "حدث خطأ أثناء إنشاء المسافر",
+      "photoUploadFailed": "حدث خطأ أثناء رفع صورة الملف الشخصي",
+      "photoType": "يسمح فقط بملفات JPEG وPNG وWebP",
+      "photoSize": "الملف كبير جدا. الحد الأقصى للحجم 5MB",
+      "noOrganization": "لم يتم العثور على شركة"
+    },
+    "sections": {
+      "profilePhoto": "صورة الملف الشخصي",
+      "personal": "البيانات الشخصية",
+      "contact": "بيانات الاتصال",
+      "emergency": "جهة اتصال للطوارئ",
+      "documents": "معلومات السفر والمستندات",
+      "medical": "الاحتياجات الطبية والخاصة"
+    },
+    "photoPreviewAlt": "معاينة صورة الملف الشخصي",
+    "photoHint": "JPEG أو PNG أو WebP. الحد الأقصى 5MB.",
+    "fields": {
+      "firstName": "الاسم الأول *",
+      "lastName": "اسم العائلة *",
+      "dateOfBirth": "تاريخ الميلاد *",
+      "nationality": "الجنسية *",
+      "gender": "الجنس *",
+      "preferredLanguage": "اللغة المفضلة *",
+      "status": "الحالة",
+      "email": "البريد الإلكتروني *",
+      "mobile": "الجوال *",
+      "address": "العنوان *",
+      "postalCode": "الرمز البريدي *",
+      "city": "المدينة *",
+      "relationship": "صلة القرابة *",
+      "emergencyName": "الاسم الكامل *",
+      "passportNumber": "رقم جواز السفر *",
+      "passportExpiry": "تاريخ انتهاء جواز السفر *",
+      "medicalConditions": "الحالات الطبية",
+      "wheelchair": "استخدام كرسي متحرك"
+    },
+    "placeholders": {
+      "gender": "اختر الجنس",
+      "preferredLanguage": "اختر اللغة المفضلة",
+      "relationship": "اختر صلة القرابة"
+    },
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "submit": "إنشاء",
+    "submitting": "جار الإنشاء..."
   }
 }
