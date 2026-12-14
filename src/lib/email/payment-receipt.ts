@@ -4,6 +4,7 @@ import { PaymentReceiptEmail } from '@/emails/PaymentReceiptEmail';
 
 import { resend } from './client';
 import { paymentReceiptSubject } from './payment-email-subjects';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -19,6 +20,7 @@ interface SendBrandedPaymentReceiptParams {
   outstandingAmount: number;
   paymentLink?: string;
   branding: EmailBranding;
+  organizationId?: string | null;
 }
 
 export const sendBrandedPaymentReceipt = async ({
@@ -33,13 +35,19 @@ export const sendBrandedPaymentReceipt = async ({
   outstandingAmount,
   paymentLink,
   branding,
+  organizationId,
 }: SendBrandedPaymentReceiptParams) => {
   try {
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = paymentReceiptSubject(bookingNumber, language);
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,
-      subject: paymentReceiptSubject(bookingNumber),
+      subject,
       react: PaymentReceiptEmail({
         customerName,
         bookingNumber,
@@ -51,10 +59,12 @@ export const sendBrandedPaymentReceipt = async ({
         outstandingAmount,
         paymentLink,
         branding,
+        language,
       }),
     });
 
-    return { success: true, data };
+    // The caller logs the mail (internal-payment-receipt-service) with this subject and language.
+    return { success: true, data, subject, locale: language.locale };
   } catch (error) {
     return { success: false, error };
   }

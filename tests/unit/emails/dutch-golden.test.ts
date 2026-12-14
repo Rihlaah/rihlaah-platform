@@ -43,6 +43,21 @@ export function normalizeGoldenHtml(html: string): string {
     .replace(/^(<!DOCTYPE[^>]*><html dir="ltr" lang=")(?:en|nl)(")/, '$1nl$2');
 }
 
+const CONTEXT_LENGTH = 160;
+
+function firstDifference(actual: string, expected: string): string {
+  let index = 0;
+  while (index < actual.length && actual[index] === expected[index]) {
+    index += 1;
+  }
+  const start = Math.max(0, index - CONTEXT_LENGTH / 2);
+  return [
+    `first difference at character ${index}:`,
+    `  now:    ${actual.slice(start, start + CONTEXT_LENGTH)}`,
+    `  golden: ${expected.slice(start, start + CONTEXT_LENGTH)}`,
+  ].join('\n');
+}
+
 async function capturedMail(send: () => Promise<unknown>) {
   sendMock.mockReset().mockResolvedValue({ data: { id: 'mail-1' }, error: null });
   await send();
@@ -78,6 +93,8 @@ describe('Dutch e-mails stay as they were', () => {
     const goldenSubject = readFileSync(path.join(GOLDEN_DIRECTORY, `${name}.subject.snap`), 'utf8');
     const goldenHtml = readFileSync(path.join(GOLDEN_DIRECTORY, `${name}.html.snap`), 'utf8');
     expect(subject).toBe(goldenSubject);
-    expect(normalizeGoldenHtml(html)).toBe(normalizeGoldenHtml(goldenHtml));
+    const actual = normalizeGoldenHtml(html);
+    const expected = normalizeGoldenHtml(goldenHtml);
+    expect(actual === expected ? 'identical' : firstDifference(actual, expected)).toBe('identical');
   });
 });

@@ -124,4 +124,43 @@ export const GOLDEN_CASES: GoldenCase[] = [
       });
     },
   },
+  {
+    name: 'payment-receipt-outstanding',
+    send: async () => {
+      const { sendBrandedPaymentReceipt } = await import('@/lib/email/payment-receipt');
+      return sendBrandedPaymentReceipt({
+        to: 'ahmed@example.test',
+        customerName: 'Ahmed Al-Hassan',
+        bookingNumber: 'RIH-2026-0042',
+        tripName: 'Umrah Ramadan 2027',
+        paymentAmount: 500,
+        paymentMethod: 'ideal',
+        totalAmount: 2350.75,
+        paidAmount: 500,
+        outstandingAmount: 1850.75,
+        paymentLink: 'https://app.rihlaah.test/pay/abc',
+        branding: BRANDING,
+        organizationId: ORGANIZATION_ID,
+      });
+    },
+  },
+  {
+    name: 'payment-receipt-all-paid',
+    send: async () => {
+      const { sendBrandedPaymentReceipt } = await import('@/lib/email/payment-receipt');
+      return sendBrandedPaymentReceipt({
+        to: 'ahmed@example.test',
+        customerName: 'Ahmed Al-Hassan',
+        bookingNumber: 'RIH-2026-0042',
+        tripName: 'Umrah Ramadan 2027',
+        paymentAmount: 1850.75,
+        paymentMethod: 'payment_link',
+        totalAmount: 2350.75,
+        paidAmount: 2350.75,
+        outstandingAmount: 0,
+        branding: BRANDING,
+        organizationId: ORGANIZATION_ID,
+      });
+    },
+  },
 ];

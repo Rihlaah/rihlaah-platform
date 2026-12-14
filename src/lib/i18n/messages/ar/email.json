@@ -57,6 +57,22 @@
     "cash": "سيتم استرداد مبلغ <code>{amount}</code> نقدا أو بالتحويل المصرفي من قبل <bidi>{companyName}</bidi>."
   },
   "paymentReceipt": {
-    "subject": "تم استلام الدفع للحجز {bookingNumber}"
+    "subject": "تم استلام الدفع للحجز {bookingNumber}",
+    "headerTitle": "تم استلام الدفع",
+    "received": "استلمنا دفعتك بمبلغ <ltr>{amount}</ltr> للحجز <code>{bookingNumber}</code> (<bidi>{tripName}</bidi>).",
+    "overview": "فيما يلي ملخص لدفعاتك.",
+    "detailsTitle": "تفاصيل الدفع",
+    "amountLine": "<strong>المبلغ:</strong> <ltr>{amount}</ltr>",
+    "methodLine": "<strong>طريقة الدفع:</strong> {method}",
+    "bookingLine": "<strong>رقم الحجز:</strong> <ltr>{bookingNumber}</ltr>",
+    "tableDescription": "الوصف",
+    "tableAmount": "المبلغ",
+    "totalBooking": "إجمالي مبلغ الحجز",
+    "alreadyPaid": "المدفوع سابقا",
+    "stillToPay": "المتبقي للدفع",
+    "stillOpen": "لا يزال هناك مبلغ <ltr>{amount}</ltr> مستحق. يرجى التواصل معنا لإتمام دفعه.",
+    "zeroAmount": "0.00 €",
+    "allPaid": "✓ تم سداد كامل المبلغ",
+    "questions": "هل لديك أسئلة حول هذه الدفعة؟ تواصل معنا عبر <ltr>{companyEmail}</ltr> أو <ltr>{companyPhone}</ltr>."
   }
 }

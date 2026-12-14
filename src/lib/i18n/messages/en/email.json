@@ -57,6 +57,22 @@
     "cash": "<code>{amount}</code> will be refunded in cash or by bank transfer by <bidi>{companyName}</bidi>."
   },
   "paymentReceipt": {
-    "subject": "Payment received for booking {bookingNumber}"
+    "subject": "Payment received for booking {bookingNumber}",
+    "headerTitle": "Payment received",
+    "received": "We have received your payment of <ltr>{amount}</ltr> for booking <code>{bookingNumber}</code> (<bidi>{tripName}</bidi>).",
+    "overview": "Below you will find an overview of your payments.",
+    "detailsTitle": "Payment details",
+    "amountLine": "<strong>Amount:</strong> <ltr>{amount}</ltr>",
+    "methodLine": "<strong>Payment method:</strong> {method}",
+    "bookingLine": "<strong>Booking number:</strong> <ltr>{bookingNumber}</ltr>",
+    "tableDescription": "Description",
+    "tableAmount": "Amount",
+    "totalBooking": "Total booking amount",
+    "alreadyPaid": "Already paid",
+    "stillToPay": "Still to pay",
+    "stillOpen": "There is still an amount of <ltr>{amount}</ltr> open. Please contact us to settle this payment.",
+    "zeroAmount": "€0.00",
+    "allPaid": "✓ Everything paid",
+    "questions": "Do you have questions about this payment? Please contact us at <ltr>{companyEmail}</ltr> or <ltr>{companyPhone}</ltr>."
   }
 }

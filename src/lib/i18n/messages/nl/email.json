@@ -57,6 +57,22 @@
     "cash": "<code>{amount}</code> wordt contant/per overboeking terugbetaald door <bidi>{companyName}</bidi>."
   },
   "paymentReceipt": {
-    "subject": "Betaling ontvangen voor boeking {bookingNumber}"
+    "subject": "Betaling ontvangen voor boeking {bookingNumber}",
+    "headerTitle": "Betaling ontvangen",
+    "received": "We hebben uw betaling van <ltr>{amount}</ltr> ontvangen voor boeking <code>{bookingNumber}</code> (<bidi>{tripName}</bidi>).",
+    "overview": "Hieronder vindt u een overzicht van uw betalingen.",
+    "detailsTitle": "Betalingsdetails",
+    "amountLine": "<strong>Bedrag:</strong> <ltr>{amount}</ltr>",
+    "methodLine": "<strong>Betaalmethode:</strong> {method}",
+    "bookingLine": "<strong>Boekingsnummer:</strong> <ltr>{bookingNumber}</ltr>",
+    "tableDescription": "Omschrijving",
+    "tableAmount": "Bedrag",
+    "totalBooking": "Totale boekingsbedrag",
+    "alreadyPaid": "Reeds voldaan",
+    "stillToPay": "Nog te betalen",
+    "stillOpen": "Er staat nog een bedrag van <ltr>{amount}</ltr> open. Neem contact met ons op om de betaling hiervan in orde te maken.",
+    "zeroAmount": "€ 0,00",
+    "allPaid": "✓ Alles voldaan",
+    "questions": "Heeft u vragen over deze betaling? Neem dan contact met ons op via <ltr>{companyEmail}</ltr> of <ltr>{companyPhone}</ltr>."
   }
 }
