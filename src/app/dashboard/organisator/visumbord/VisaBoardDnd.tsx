@@ -12,7 +12,8 @@ import {
 } from '@dnd-kit/core';
 
 import { BOARD_COLUMNS } from '@/lib/types/visa-board';
-import { DRAG_ANNOUNCEMENTS, DRAG_SCREEN_READER_INSTRUCTIONS } from '@/lib/visa/visa-board-copy';
+import { dragAnnouncements } from '@/lib/visa/visa-board-copy';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import { VisaCardPreview } from './VisaCard';
 import VisaColumn from './VisaColumn';
@@ -38,6 +39,7 @@ function isBoardColumn(value: unknown): value is BoardColumn {
 
 /** One DndContext per trip, so a card can never be dropped on another trip. */
 export default function VisaBoardDnd({ trip, actions }: VisaBoardDndProps) {
+  const text = useVisaText();
   const [activeRow, setActiveRow] = useState<VisaBoardRow | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -59,8 +61,8 @@ export default function VisaBoardDnd({ trip, actions }: VisaBoardDndProps) {
     <DndContext
       sensors={sensors}
       accessibility={{
-        announcements: DRAG_ANNOUNCEMENTS,
-        screenReaderInstructions: { draggable: DRAG_SCREEN_READER_INSTRUCTIONS },
+        announcements: dragAnnouncements(text),
+        screenReaderInstructions: { draggable: text.translate('drag.instructions') },
       }}
       onDragStart={(event) => setActiveRow(readRow(event))}
       onDragEnd={handleDragEnd}

@@ -16,6 +16,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useVisaBoard } from '@/hooks/queries/useVisaBoard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import ApproveVisaDialog from './ApproveVisaDialog';
 import TripSection from './TripSection';
@@ -40,8 +41,9 @@ function resolveIsOrganizer(user: UserWithOrganization | null | undefined): bool
 }
 
 function BoardSkeleton() {
+  const { translate } = useVisaText();
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Visumbord laden">
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label={translate('loading')}>
       {SKELETON_SECTIONS.map((key) => (
         <div key={key} className="animate-pulse rounded-xl bg-white p-6 shadow-sm">
           <div className="mb-4 h-6 w-1/3 rounded bg-gray-200" />
@@ -57,24 +59,24 @@ function BoardSkeleton() {
 }
 
 function BoardError() {
+  const { translate } = useVisaText();
   return (
     <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-      <p className="text-red-800">
-        Het visumbord kon niet worden geladen. Probeer het later opnieuw.
-      </p>
+      <p className="text-red-800">{translate('loadError')}</p>
     </div>
   );
 }
 
 function NoTripsState() {
+  const { translate } = useVisaText();
   return (
     <div className="rounded-xl bg-white p-10 text-center shadow-sm">
-      <p className="text-gray-700">Er zijn geen geplande reizen</p>
+      <p className="text-gray-700">{translate('noTrips')}</p>
       <Link
         href="/dashboard/organisator/reizen"
         className="mt-4 inline-block rounded-lg bg-yellow-400 px-4 py-2 font-medium text-gray-900 hover:bg-yellow-500"
       >
-        Naar reizen
+        {translate('toTrips')}
       </Link>
     </div>
   );
@@ -98,6 +100,7 @@ function useBoardTrips(rows: VisaBoardRow[], filters: VisaBoardFilters, actions:
 
 function BoardDialogs({ actions }: { actions: VisaBoardActions }) {
   const { approveTarget, rejectTarget } = actions;
+  const { translate } = useVisaText();
   return (
     <>
       {approveTarget && (
@@ -110,9 +113,11 @@ function BoardDialogs({ actions }: { actions: VisaBoardActions }) {
       )}
       <ConfirmationModal
         isOpen={rejectTarget !== null}
-        title="Visum afwijzen"
-        message={`Weet je zeker dat je het visum van ${rejectTarget ? pilgrimFullName(rejectTarget) : ''} als afgewezen wilt markeren?`}
-        confirmButtonText="Afwijzen"
+        title={translate('reject.title')}
+        message={translate('reject.message', {
+          name: rejectTarget ? pilgrimFullName(rejectTarget) : '',
+        })}
+        confirmButtonText={translate('reject.confirm')}
         destructive
         onConfirm={() => void actions.confirmReject()}
         onCancel={actions.cancelReject}
