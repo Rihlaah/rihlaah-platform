@@ -1,23 +1,14 @@
 'use server';
 
-import { ProfileCompletionReminderEmail } from '@/emails/ProfileCompletionReminderEmail';
+import {
+  ProfileCompletionReminderEmail,
+  profileReminderSubject,
+} from '@/emails/ProfileCompletionReminderEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
-
-const URGENT_THRESHOLD_HOURS = 24;
-const WARNING_THRESHOLD_HOURS = 48;
-
-function determineProfileReminderSubject(expiresInHours: number, bookingNumber: string): string {
-  if (expiresInHours < URGENT_THRESHOLD_HOURS) {
-    return `Urgent: We hebben je gegevens nodig voor je boeking!`;
-  }
-  if (expiresInHours < WARNING_THRESHOLD_HOURS) {
-    return `Actie vereist: Link verloopt binnen 2 dagen`;
-  }
-  return `Herinnering: We hebben je gegevens nodig voor boeking ${bookingNumber}`;
-}
 
 interface SendBrandedProfileReminderParams {
   to: string;
@@ -39,7 +30,11 @@ export const sendBrandedProfileReminder = async ({
   organizationId,
 }: SendBrandedProfileReminderParams) => {
   try {
-    const subject = determineProfileReminderSubject(expiresInHours, bookingNumber);
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = profileReminderSubject(expiresInHours, bookingNumber, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -52,6 +47,7 @@ export const sendBrandedProfileReminder = async ({
         completionLink,
         expiresInHours,
         branding,
+        language,
       }),
     });
 
@@ -62,6 +58,7 @@ export const sendBrandedProfileReminder = async ({
         subject,
         category: 'profile_reminder',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 
