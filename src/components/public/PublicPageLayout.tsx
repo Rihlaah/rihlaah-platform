@@ -23,9 +23,9 @@ interface PublicPageLayoutProps {
   maxWidth?: string;
   hideFooter?: boolean;
   useWhiteCard?: boolean;
-  // Card #703: a page that renders an organisation's own template stays Dutch,
-  // so it offers no language choice.
-  hideLanguageSwitcher?: boolean;
+  // Card #703: only the default public pages offer a language choice; a page
+  // of an organisation's own template stays Dutch (see isLanguageChoiceOffered).
+  showLanguageSwitcher?: boolean;
 }
 
 function MobileHeader({
@@ -169,14 +169,14 @@ export default function PublicPageLayout({
   maxWidth = 'max-w-4xl',
   hideFooter = false,
   useWhiteCard = true,
-  hideLanguageSwitcher = false,
+  showLanguageSwitcher = false,
 }: PublicPageLayoutProps) {
   const { backgroundColor, headerBackgroundColor, logoUrl } = resolvePageStyle(settings);
   const organizationName = organization.company_name || 'Rihlaah';
 
   return (
     <div className="relative flex min-h-screen flex-col" style={{ backgroundColor }}>
-      {!hideLanguageSwitcher && <LanguageSwitcherCorner />}
+      {showLanguageSwitcher && <LanguageSwitcherCorner />}
       <MobileHeader
         logoUrl={logoUrl}
         organizationName={organizationName}

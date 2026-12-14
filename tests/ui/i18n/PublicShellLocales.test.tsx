@@ -18,7 +18,7 @@ const SETTINGS = {};
 describe('public page shell', () => {
   it('offers the language switcher on a default page', async () => {
     render(
-      <PublicPageLayout settings={SETTINGS} organization={ORGANIZATION}>
+      <PublicPageLayout settings={SETTINGS} organization={ORGANIZATION} showLanguageSwitcher>
         <p>content</p>
       </PublicPageLayout>,
       { wrapper: await intlWrapper('en') },
@@ -27,9 +27,9 @@ describe('public page shell', () => {
     expect(screen.getByText('General terms and conditions')).toBeInTheDocument();
   });
 
-  it('shows no language switcher on a page of an own template', async () => {
+  it('shows no language switcher unless the page asks for one', async () => {
     render(
-      <PublicPageLayout settings={SETTINGS} organization={ORGANIZATION} hideLanguageSwitcher>
+      <PublicPageLayout settings={SETTINGS} organization={ORGANIZATION}>
         <p>content</p>
       </PublicPageLayout>,
       { wrapper: await intlWrapper('nl') },

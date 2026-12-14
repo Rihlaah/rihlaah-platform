@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 interface BookingNotFoundProps {
-  // Card #703: false when the page belongs to an organisation's own template.
-  offerLanguageChoice?: boolean;
+  // Card #703: true on a default page; an organisation's own template stays Dutch.
+  showLanguageSwitcher?: boolean;
   organization: {
     company_name: string;
     website?: string | null;
@@ -46,7 +46,7 @@ function WebsiteLink({ website, buttonColor }: { website: string; buttonColor: s
 export default function BookingNotFound({
   organization,
   branding,
-  offerLanguageChoice = true,
+  showLanguageSwitcher = false,
 }: BookingNotFoundProps) {
   const translate = useTranslations('public.notFound');
   const settings = mapBrandingToSettings(branding);
@@ -62,7 +62,7 @@ export default function BookingNotFound({
       }}
       maxWidth="max-w-3xl"
       useWhiteCard={true}
-      hideLanguageSwitcher={!offerLanguageChoice}
+      showLanguageSwitcher={showLanguageSwitcher}
     >
       <div className="flex flex-col items-center px-4 py-8 text-center md:py-12">
         <h1 className="mb-4 text-3xl font-bold text-gray-900 md:mb-6 md:text-5xl">
