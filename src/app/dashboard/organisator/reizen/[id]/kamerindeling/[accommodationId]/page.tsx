@@ -1,7 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { buildRoomRemovalMessage } from '@/lib/helpers/room-removal-message';
-import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import { formatCalendarDate } from '@/lib/i18n/format';
 import {
   bedlessPersonTypeLabels,
   buildBedlessOccupancySuffix,
@@ -18,6 +20,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import RoomOccupantNames from '@/components/organizer/room-guides/RoomOccupantNames';
 import EditButton from '@/components/ui/EditButton';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import { useOccupancyPersonTypes } from './use-occupancy-person-types';
 import {
@@ -33,12 +36,8 @@ import {
 
 import type { Pilgrim, RoomAvailability, RoomTypeCount } from '@/lib/types';
 
-const ROOM_TYPE_OPTIONS = [
-  { value: '1-persoons', label: '1-persoons' },
-  { value: '2-persoons', label: '2-persoons' },
-  { value: '3-persoons', label: '3-persoons' },
-  { value: '4-persoons', label: '4-persoons' },
-];
+/** Stored room types ("2-persoons") with the number of beds they stand for. */
+const ROOM_TYPE_CAPACITIES = [1, 2, 3, 4];
 
 function matchesRoomSearch(room: RoomAvailability, searchTerm: string): boolean {
   if (room.room_number.toLowerCase().includes(searchTerm)) {
@@ -94,6 +93,7 @@ function LoadingScreen() {
 }
 
 function ErrorScreen({ message, onBack }: { message: string; onBack: () => void }) {
+  const translate = useTranslations('trips.rooms.page');
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="reizen" />
@@ -104,7 +104,7 @@ function ErrorScreen({ message, onBack }: { message: string; onBack: () => void 
             onClick={onBack}
             className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700"
           >
-            Terug
+            {translate('back')}
           </button>
         </div>
       </PageContainer>
@@ -114,7 +114,6 @@ function ErrorScreen({ message, onBack }: { message: string; onBack: () => void 
 
 interface RoomAvailabilityEditFormProps {
   roomTypes: RoomTypeEntry[];
-  roomTypeOptions: Array<{ value: string; label: string }>;
   isSaving: boolean;
   onAdd: () => void;
   onCancel: () => void;
@@ -124,20 +123,25 @@ interface RoomAvailabilityEditFormProps {
 
 function RoomAvailabilityEditForm({
   roomTypes,
-  roomTypeOptions,
   isSaving,
   onAdd,
   onCancel,
   onSave,
   onTypeChange,
 }: RoomAvailabilityEditFormProps) {
+  const translate = useTranslations('trips.rooms.availability');
+  const translateCommon = useTranslations('common');
+  const roomTypeOptions = ROOM_TYPE_CAPACITIES.map((count) => ({
+    value: `${count}-persoons`,
+    label: translate('roomTypeOption', { count }),
+  }));
   return (
     <div className="space-y-4">
       <div className="mb-4 grid grid-cols-4 gap-4">
-        <div className="font-semibold text-gray-800">Kamertype</div>
-        <div className="font-semibold text-gray-800">Aantal kamers</div>
-        <div className="font-semibold text-gray-800">Capaciteit</div>
-        <div className="font-semibold text-gray-800">Opmerkingen</div>
+        <div className="font-semibold text-gray-800">{translate('roomType')}</div>
+        <div className="font-semibold text-gray-800">{translate('roomCount')}</div>
+        <div className="font-semibold text-gray-800">{translate('capacity')}</div>
+        <div className="font-semibold text-gray-800">{translate('remarks')}</div>
       </div>
 
       {roomTypes.map((roomType, index) => (
@@ -146,14 +150,14 @@ function RoomAvailabilityEditForm({
             value={roomType.type}
             onChange={(value) => onTypeChange(index, 'type', value)}
             options={roomTypeOptions}
-            placeholder="Selecteer kamertype"
+            placeholder={translate('selectRoomType')}
           />
           <InputField
             type="number"
             min={0}
             value={roomType.quantity}
             onChange={(value) => onTypeChange(index, 'quantity', value)}
-            placeholder="Voer aantal in"
+            placeholder={translate('enterQuantity')}
           />
           <InputField
             type="number"
@@ -161,13 +165,13 @@ function RoomAvailabilityEditForm({
             required
             value={roomType.places}
             onChange={(value) => onTypeChange(index, 'places', value)}
-            placeholder="Capaciteit per kamer"
+            placeholder={translate('capacityPerRoom')}
           />
           <InputField
             type="text"
             value={roomType.remarks}
             onChange={(value) => onTypeChange(index, 'remarks', value)}
-            placeholder="Opmerkingen"
+            placeholder={translate('remarks')}
           />
         </div>
       ))}
@@ -177,14 +181,14 @@ function RoomAvailabilityEditForm({
           onClick={onAdd}
           className="rounded-lg border border-yellow-400 px-4 py-2 text-yellow-400 transition-colors hover:bg-yellow-50"
         >
-          + Kamertype
+          {translate('addRoomType')}
         </button>
-        <div className="flex space-x-3">
+        <div className="flex space-x-3 rtl:space-x-reverse">
           <button
             onClick={onCancel}
             className="rounded-lg border border-gray-300 px-4 py-2 text-gray-600 transition-colors hover:bg-gray-50"
           >
-            Annuleren
+            {translateCommon('actions.cancel')}
           </button>
           <button
             onClick={onSave}
@@ -194,7 +198,7 @@ function RoomAvailabilityEditForm({
             {isSaving ? (
               <>
                 <svg
-                  className="mr-2 -ml-1 h-4 w-4 animate-spin text-gray-800"
+                  className="-ms-1 me-2 h-4 w-4 animate-spin text-gray-800"
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -213,10 +217,10 @@ function RoomAvailabilityEditForm({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   ></path>
                 </svg>
-                Bezig...
+                {translateCommon('status.busy')}
               </>
             ) : (
-              'Opslaan'
+              translateCommon('actions.save')
             )}
           </button>
         </div>
@@ -238,23 +242,24 @@ function RoomTypeSummary({
   onCopy,
   onEdit,
 }: RoomTypeSummaryProps) {
+  const translate = useTranslations('trips.rooms.availability');
   if (roomTypeCounts.length === 0) {
     return (
       <div className="py-12 text-center">
-        <p className="mb-6 text-lg text-gray-500">Er is nog geen kamerbeschikbaarheid ingevoerd.</p>
+        <p className="mb-6 text-lg text-gray-500">{translate('empty')}</p>
         {hasAccommodationsWithRoomData && (
-          <div className="flex justify-center space-x-4">
+          <div className="flex justify-center space-x-4 rtl:space-x-reverse">
             <button
               onClick={onCopy}
               className="rounded-lg border-2 border-yellow-400 bg-white px-6 py-3 font-medium text-yellow-400 transition-colors hover:bg-yellow-50"
             >
-              Overnemen van andere accommodatie
+              {translate('copyFromOther')}
             </button>
             <button
               onClick={onEdit}
               className="rounded-lg bg-yellow-400 px-6 py-3 font-medium text-gray-800 transition-colors hover:bg-yellow-500"
             >
-              Handmatig invoeren
+              {translate('enterManually')}
             </button>
           </div>
         )}
@@ -265,10 +270,18 @@ function RoomTypeSummary({
   return (
     <div className="mx-8 space-y-4">
       <div className="mb-4 grid grid-cols-12 gap-4">
-        <div className="col-span-3 text-center font-semibold text-gray-800">Kamertype</div>
-        <div className="col-span-3 text-center font-semibold text-gray-800">Aantal kamers</div>
-        <div className="col-span-2 text-center font-semibold text-gray-800">Capaciteit</div>
-        <div className="col-span-4 text-center font-semibold text-gray-800">Opmerkingen</div>
+        <div className="col-span-3 text-center font-semibold text-gray-800">
+          {translate('roomType')}
+        </div>
+        <div className="col-span-3 text-center font-semibold text-gray-800">
+          {translate('roomCount')}
+        </div>
+        <div className="col-span-2 text-center font-semibold text-gray-800">
+          {translate('capacity')}
+        </div>
+        <div className="col-span-4 text-center font-semibold text-gray-800">
+          {translate('remarks')}
+        </div>
       </div>
       {roomTypeCounts.map((roomTypeCount) => (
         <div
@@ -291,6 +304,8 @@ interface AssignRoomsButtonProps {
 }
 
 function AssignRoomsButton({ isAssigning, onStart }: AssignRoomsButtonProps) {
+  const translate = useTranslations('trips.rooms.allocation');
+  const translateCommon = useTranslations('common');
   return (
     <button
       onClick={onStart}
@@ -300,7 +315,7 @@ function AssignRoomsButton({ isAssigning, onStart }: AssignRoomsButtonProps) {
       {isAssigning ? (
         <>
           <svg
-            className="mr-2 -ml-1 h-4 w-4 animate-spin text-white"
+            className="-ms-1 me-2 h-4 w-4 animate-spin text-white"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -319,10 +334,10 @@ function AssignRoomsButton({ isAssigning, onStart }: AssignRoomsButtonProps) {
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
             ></path>
           </svg>
-          Bezig...
+          {translateCommon('status.busy')}
         </>
       ) : (
-        'Kamers indelen'
+        translate('assignRooms')
       )}
     </button>
   );
@@ -335,14 +350,15 @@ interface RoomListProps {
 
 function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
   const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
+  const translate = useTranslations('trips.rooms.allocation');
+  const translateOccupancy = useTranslations('trips.rooms.occupancy');
+  const locale = useAppLocale();
 
   if (filteredRoomAvailability.length === 0) {
     return (
       <div className="col-span-12 py-8 text-center">
         <p className="text-gray-500">
-          {searchQuery.trim()
-            ? 'Geen kamers gevonden die overeenkomen met je zoekopdracht.'
-            : 'Geen kamers beschikbaar.'}
+          {searchQuery.trim() ? translate('noMatches') : translate('noRooms')}
         </p>
       </div>
     );
@@ -355,6 +371,7 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
         const bedlessSuffix = buildBedlessOccupancySuffix(
           bedlessPersonTypeLabels(assignments, personTypeLabelByPilgrimId),
           personTypes,
+          { translate: translateOccupancy, locale },
         );
         return (
           <div key={room.id} className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2">
@@ -367,8 +384,10 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
               />
             </div>
             <div className="col-span-2 text-center text-gray-800">
-              {countBedsTaken(room)}/{room.places}
-              {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
+              <bdi dir="ltr">
+                {countBedsTaken(room)}/{room.places}
+              </bdi>
+              {bedlessSuffix && <span className="ms-1 text-gray-500">{bedlessSuffix}</span>}
             </div>
           </div>
         );
@@ -386,10 +405,11 @@ function UnassignedPilgrimsSection({
   unassignedPilgrims,
   unassignedPilgrimsWithReasons,
 }: UnassignedPilgrimsSectionProps) {
+  const translate = useTranslations('trips.rooms.unassigned');
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle
-        title={`Niet geplaatst in kamer (${unassignedPilgrims.length})`}
+        title={translate('title', { count: unassignedPilgrims.length })}
         className="mb-6"
       />
       {unassignedPilgrims.length > 0 ? (
@@ -398,11 +418,11 @@ function UnassignedPilgrimsSection({
             const pilgrimWithReason = unassignedPilgrimsWithReasons.find(
               (up) => up.pilgrim.id === pilgrim.id,
             );
-            const reason = pilgrimWithReason?.reason || 'Niet toegewezen';
+            const reason = pilgrimWithReason?.reason || translate('fallbackReason');
             return (
               <div
                 key={index}
-                className="flex items-center space-x-3 rounded-lg border border-gray-200 p-3"
+                className="flex items-center space-x-3 rounded-lg border border-gray-200 p-3 rtl:space-x-reverse"
               >
                 <div className="flex-1">
                   <span className="text-gray-800">
@@ -415,7 +435,7 @@ function UnassignedPilgrimsSection({
           })}
         </div>
       ) : (
-        <p className="py-4 text-center text-gray-500">Alle pelgrims zijn toegewezen aan kamers</p>
+        <p className="py-4 text-center text-gray-500">{translate('allAssigned')}</p>
       )}
     </div>
   );
@@ -438,23 +458,20 @@ function CopyAccommodationModalContent({
   onCancel,
   onConfirm,
 }: CopyAccommodationModalContentProps) {
+  const translate = useTranslations('trips.rooms.copy');
+  const translateCommon = useTranslations('common');
   return (
     <div>
-      <p className="mb-6 text-center text-gray-600">
-        Selecteer de accommodatie waarvan je de kamerbeschikbaarheid en kamerindeling wilt
-        overnemen:
-      </p>
+      <p className="mb-6 text-center text-gray-600">{translate('intro')}</p>
 
       {availableAccommodations.length === 0 ? (
-        <p className="py-8 text-center text-gray-500">
-          Geen andere accommodaties met kamerdata gevonden.
-        </p>
+        <p className="py-8 text-center text-gray-500">{translate('none')}</p>
       ) : (
         <div className="mb-8 space-y-4">
           {availableAccommodations.map((acc) => (
             <label
               key={acc.id}
-              className="flex cursor-pointer items-center space-x-4 rounded-lg border border-gray-200 p-4 transition-colors hover:bg-gray-50"
+              className="flex cursor-pointer items-center space-x-4 rounded-lg border border-gray-200 p-4 transition-colors hover:bg-gray-50 rtl:space-x-reverse"
             >
               <input
                 type="radio"
@@ -468,7 +485,7 @@ function CopyAccommodationModalContent({
                 <div className="text-lg font-semibold text-gray-800">{acc.city}</div>
                 <div className="text-gray-600">{acc.hotel_name}</div>
                 <div className="text-sm text-gray-500">
-                  {acc.roomTypeCounts} kamertype(n) beschikbaar
+                  {translate('roomTypesAvailable', { count: acc.roomTypeCounts })}
                 </div>
               </div>
             </label>
@@ -476,20 +493,20 @@ function CopyAccommodationModalContent({
         </div>
       )}
 
-      <div className="flex justify-center space-x-4">
+      <div className="flex justify-center space-x-4 rtl:space-x-reverse">
         <button
           onClick={onCancel}
           disabled={copying}
           className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50 disabled:opacity-50"
         >
-          Annuleren
+          {translateCommon('actions.cancel')}
         </button>
         <button
           onClick={onConfirm}
           disabled={copying || !selectedSourceAccommodation}
           className="min-w-[140px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Doorgaan
+          {translateCommon('actions.continue')}
         </button>
       </div>
     </div>
@@ -521,16 +538,16 @@ function RoomAvailabilitySection({
   tripStatus,
   handlers,
 }: RoomAvailabilitySectionProps) {
+  const translate = useTranslations('trips.rooms.availability');
   return (
     <div className="mb-6 rounded-lg bg-white p-6 shadow">
       <div className="mb-6 flex items-center gap-3">
-        <SectionTitle title="Kamerbeschikbaarheid" className="mb-0" />
+        <SectionTitle title={translate('title')} className="mb-0" />
         {tripStatus !== 'archived' && <EditButton onClick={handlers.handleEditAvailability} />}
       </div>
       {editingAvailability ? (
         <RoomAvailabilityEditForm
           roomTypes={roomTypes}
-          roomTypeOptions={ROOM_TYPE_OPTIONS}
           isSaving={isSavingAvailability}
           onAdd={handlers.handleAddRoomType}
           onCancel={handlers.handleCancelAvailability}
@@ -568,16 +585,19 @@ function RoomIndelingSection({
   tripStatus,
   handlers,
 }: RoomIndeligSectionProps) {
+  const translate = useTranslations('trips.rooms.allocation');
+  const translateAvailability = useTranslations('trips.rooms.availability');
+  const translateCommon = useTranslations('common');
   return (
     <div className="mb-6 rounded-lg bg-white p-6 shadow">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <SectionTitle title="Kamerindeling" className="mb-0" />
+          <SectionTitle title={translate('title')} className="mb-0" />
           {roomAvailability.length > 0 && tripStatus !== 'archived' && (
             <EditButton onClick={handlers.handleNavigateToEdit} />
           )}
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-4 rtl:space-x-reverse">
           {showRoomAssignmentButton && tripStatus !== 'archived' && (
             <AssignRoomsButton
               isAssigning={isAssigningRooms}
@@ -585,16 +605,16 @@ function RoomIndelingSection({
             />
           )}
           {roomAvailability.length > 0 && (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <InputField
                 type="text"
                 value={searchQuery}
                 onChange={handlers.setSearchQuery}
-                placeholder="Zoeken"
-                className="pr-4 pl-10"
+                placeholder={translateCommon('actions.search')}
+                className="ps-10 pe-4"
               />
               <svg
-                className="absolute top-2.5 left-3 h-5 w-5 text-gray-400"
+                className="absolute start-3 top-2.5 h-5 w-5 text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -613,18 +633,23 @@ function RoomIndelingSection({
 
       {roomAvailability.length === 0 ? (
         <div className="py-12 text-center">
-          <p className="text-lg text-gray-500">
-            Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat
-            vervolgens de kamerindeling starten.
-          </p>
+          <p className="text-lg text-gray-500">{translate('empty')}</p>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="mb-4 grid grid-cols-12 gap-4">
-            <div className="col-span-2 text-center font-semibold text-gray-800">Kamernummer</div>
-            <div className="col-span-3 text-center font-semibold text-gray-800">Kamertype</div>
-            <div className="col-span-5 text-center font-semibold text-gray-800">Pelgrims</div>
-            <div className="col-span-2 text-center font-semibold text-gray-800">Bezetting</div>
+            <div className="col-span-2 text-center font-semibold text-gray-800">
+              {translate('roomNumber')}
+            </div>
+            <div className="col-span-3 text-center font-semibold text-gray-800">
+              {translateAvailability('roomType')}
+            </div>
+            <div className="col-span-5 text-center font-semibold text-gray-800">
+              {translate('pilgrims')}
+            </div>
+            <div className="col-span-2 text-center font-semibold text-gray-800">
+              {translate('occupancy')}
+            </div>
           </div>
           <RoomList filteredRoomAvailability={filteredRoomAvailability} searchQuery={searchQuery} />
         </div>
@@ -639,6 +664,11 @@ interface PageModalsProps {
 }
 
 function PageModals({ state, handlers }: PageModalsProps) {
+  const translate = useTranslations('trips.rooms.modals');
+  const translateRemoval = useTranslations('trips.rooms.removal');
+  const translateCopy = useTranslations('trips.rooms.copy');
+  const translateCommon = useTranslations('common');
+  const locale = useAppLocale();
   const {
     showRoomRemovalModal,
     pendingRoomChanges,
@@ -658,25 +688,25 @@ function PageModals({ state, handlers }: PageModalsProps) {
         isOpen={showRoomRemovalModal}
         onCancel={handlers.handleCancelRoomRemoval}
         onConfirm={handlers.handleConfirmRoomRemoval}
-        title="Kamers verwijderen?"
-        message={buildRoomRemovalMessage(pendingRoomChanges)}
-        confirmButtonText="Verwijderen"
-        cancelButtonText="Annuleren"
+        title={translate('removeTitle')}
+        message={buildRoomRemovalMessage(pendingRoomChanges, translateRemoval, locale)}
+        confirmButtonText={translateCommon('actions.delete')}
+        cancelButtonText={translateCommon('actions.cancel')}
         isLoading={isConfirmingRemoval}
       />
       <ConfirmationModal
         isOpen={showConfirmationModal}
         onCancel={handlers.handleCancelRoomAssignment}
         onConfirm={handlers.handleStartRoomAssignment}
-        title="Kamerindeling starten?"
-        message="De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een gids in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?"
-        confirmButtonText="Start"
-        cancelButtonText="Later"
+        title={translate('startTitle')}
+        message={translate('startMessage')}
+        confirmButtonText={translate('startConfirm')}
+        cancelButtonText={translate('startLater')}
         isLoading={isAssigningRooms}
       />
       <StandardModal
         isOpen={showCopyModal}
-        title="Kamerdata overnemen"
+        title={translateCopy('title')}
         onClose={handlers.handleCancelCopy}
         showCloseButton={false}
         maxWidth="md"
@@ -694,10 +724,10 @@ function PageModals({ state, handlers }: PageModalsProps) {
         isOpen={showCopyConfirmationModal}
         onCancel={handlers.handleCancelCopy}
         onConfirm={handlers.handleCopyRoomData}
-        title="Kamerdata overnemen?"
-        message="Weet je zeker dat je de kamerbeschikbaarheid en kamerindeling wilt overnemen? Bestaande kamerdata voor deze accommodatie wordt overschreven."
-        confirmButtonText="Overnemen"
-        cancelButtonText="Annuleren"
+        title={translate('copyConfirmTitle')}
+        message={translate('copyConfirmMessage')}
+        confirmButtonText={translate('copyConfirm')}
+        cancelButtonText={translateCommon('actions.cancel')}
         isLoading={copying}
       />
     </>
@@ -708,29 +738,28 @@ interface AccommodationHeaderProps {
   accommodation: RoomManagementState['accommodation'];
 }
 
-function formatNlDate(dateString: string): string {
-  return formatDateNumericDutch(dateString);
-}
-
 function AccommodationHeader({ accommodation }: AccommodationHeaderProps) {
+  const translate = useTranslations('trips.rooms.page');
+  const locale = useAppLocale();
+  const formatDate = (dateString: string) => formatCalendarDate(dateString, locale, 'numeric');
   return (
     <div className="mb-8">
-      <PageTitle title={accommodation?.hotel_name ?? 'Kamerindeling'} className="mb-4" />
+      <PageTitle title={accommodation?.hotel_name ?? translate('fallbackTitle')} className="mb-4" />
       <div className="grid max-w-md grid-cols-2 gap-4">
         <DataField
-          label="Check-in"
+          label={translate('checkIn')}
           value={
             accommodation?.check_in_date
-              ? formatNlDate(accommodation.check_in_date)
-              : 'Niet ingevuld'
+              ? formatDate(accommodation.check_in_date)
+              : translate('notFilledIn')
           }
         />
         <DataField
-          label="Check-out"
+          label={translate('checkOut')}
           value={
             accommodation?.check_out_date
-              ? formatNlDate(accommodation.check_out_date)
-              : 'Niet ingevuld'
+              ? formatDate(accommodation.check_out_date)
+              : translate('notFilledIn')
           }
         />
       </div>

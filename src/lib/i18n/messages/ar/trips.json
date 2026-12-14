@@ -628,5 +628,72 @@
       "stepTrain": "2. قطار: المحطة ← المحطة ({time})",
       "stepBusToHotel": "3. حافلة: المحطة ← الفندق ({time})"
     }
+  },
+  "rooms": {
+    "page": {
+      "fallbackTitle": "توزيع الغرف",
+      "back": "رجوع",
+      "notFilledIn": "غير مُدخل",
+      "checkIn": "تسجيل الوصول",
+      "checkOut": "تسجيل المغادرة"
+    },
+    "availability": {
+      "title": "توفر الغرف",
+      "roomType": "نوع الغرفة",
+      "roomCount": "عدد الغرف",
+      "capacity": "السعة",
+      "remarks": "ملاحظات",
+      "selectRoomType": "اختر نوع الغرفة",
+      "enterQuantity": "أدخل العدد",
+      "capacityPerRoom": "السعة لكل غرفة",
+      "addRoomType": "+ نوع غرفة",
+      "roomTypeOption": "لـ {count} أشخاص",
+      "empty": "لم يتم إدخال توفر الغرف بعد.",
+      "copyFromOther": "النسخ من إقامة أخرى",
+      "enterManually": "الإدخال يدويًا"
+    },
+    "allocation": {
+      "title": "توزيع الغرف",
+      "assignRooms": "توزيع الغرف",
+      "empty": "لم يتم توزيع الغرف بعد. أدخل توفر الغرف ثم ابدأ توزيع الغرف.",
+      "noMatches": "لم يتم العثور على غرف تطابق بحثك.",
+      "noRooms": "لا توجد غرف متاحة.",
+      "roomNumber": "رقم الغرفة",
+      "pilgrims": "المسافرون",
+      "occupancy": "الإشغال"
+    },
+    "unassigned": {
+      "title": "غير موزعين على الغرف ({count})",
+      "fallbackReason": "غير معيَّن",
+      "allAssigned": "تم تعيين جميع المسافرين في الغرف"
+    },
+    "copy": {
+      "title": "نسخ بيانات الغرف",
+      "intro": "اختر الإقامة التي تريد نسخ توفر الغرف وتوزيعها منها:",
+      "none": "لم يتم العثور على إقامات أخرى تحتوي على بيانات غرف.",
+      "roomTypesAvailable": "{count} نوع/أنواع غرف متاحة"
+    },
+    "modals": {
+      "removeTitle": "حذف الغرف؟",
+      "startTitle": "بدء توزيع الغرف؟",
+      "startMessage": "تمت إضافة المسافرين وإدخال توفر الغرف. تبقى الغرف التي يوجد فيها مرشد دون تغيير. هل تريد بدء التوزيع التلقائي للغرف الآن بناءً على هذه البيانات؟",
+      "startConfirm": "ابدأ",
+      "startLater": "لاحقًا",
+      "copyConfirmTitle": "نسخ بيانات الغرف؟",
+      "copyConfirmMessage": "هل أنت متأكد أنك تريد نسخ توفر الغرف وتوزيعها؟ سيتم استبدال بيانات الغرف الحالية لهذه الإقامة.",
+      "copyConfirm": "نسخ"
+    },
+    "removal": {
+      "lead": "سيتم حذف الغرف التالية: {rooms}.",
+      "unknown": "غير معروف",
+      "room": "الغرفة {number} ({type})",
+      "pilgrimsRemoved": "سيتم إخراج {count} من المسافرين من غرفهم.",
+      "oneGuide": "يوجد المرشد {names} في الغرفة {number}. إذا حذفت الغرفة، يسقط هذا التوزيع.",
+      "manyGuides": "يوجد المرشدون {names} في الغرفة {number}. إذا حذفت الغرفة، تسقط هذه التوزيعات."
+    },
+    "occupancy": {
+      "unlabeledSingular": "شخص بدون سرير",
+      "unlabeledPlural": "أشخاص بدون سرير"
+    }
   }
 }

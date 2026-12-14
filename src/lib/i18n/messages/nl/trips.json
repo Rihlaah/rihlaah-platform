@@ -628,5 +628,72 @@
       "stepTrain": "2. Trein: Station → Station ({time})",
       "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
     }
+  },
+  "rooms": {
+    "page": {
+      "fallbackTitle": "Kamerindeling",
+      "back": "Terug",
+      "notFilledIn": "Niet ingevuld",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out"
+    },
+    "availability": {
+      "title": "Kamerbeschikbaarheid",
+      "roomType": "Kamertype",
+      "roomCount": "Aantal kamers",
+      "capacity": "Capaciteit",
+      "remarks": "Opmerkingen",
+      "selectRoomType": "Selecteer kamertype",
+      "enterQuantity": "Voer aantal in",
+      "capacityPerRoom": "Capaciteit per kamer",
+      "addRoomType": "+ Kamertype",
+      "roomTypeOption": "{count}-persoons",
+      "empty": "Er is nog geen kamerbeschikbaarheid ingevoerd.",
+      "copyFromOther": "Overnemen van andere accommodatie",
+      "enterManually": "Handmatig invoeren"
+    },
+    "allocation": {
+      "title": "Kamerindeling",
+      "assignRooms": "Kamers indelen",
+      "empty": "Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.",
+      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht.",
+      "noRooms": "Geen kamers beschikbaar.",
+      "roomNumber": "Kamernummer",
+      "pilgrims": "Pelgrims",
+      "occupancy": "Bezetting"
+    },
+    "unassigned": {
+      "title": "Niet geplaatst in kamer ({count})",
+      "fallbackReason": "Niet toegewezen",
+      "allAssigned": "Alle pelgrims zijn toegewezen aan kamers"
+    },
+    "copy": {
+      "title": "Kamerdata overnemen",
+      "intro": "Selecteer de accommodatie waarvan je de kamerbeschikbaarheid en kamerindeling wilt overnemen:",
+      "none": "Geen andere accommodaties met kamerdata gevonden.",
+      "roomTypesAvailable": "{count} kamertype(n) beschikbaar"
+    },
+    "modals": {
+      "removeTitle": "Kamers verwijderen?",
+      "startTitle": "Kamerindeling starten?",
+      "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een gids in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?",
+      "startConfirm": "Start",
+      "startLater": "Later",
+      "copyConfirmTitle": "Kamerdata overnemen?",
+      "copyConfirmMessage": "Weet je zeker dat je de kamerbeschikbaarheid en kamerindeling wilt overnemen? Bestaande kamerdata voor deze accommodatie wordt overschreven.",
+      "copyConfirm": "Overnemen"
+    },
+    "removal": {
+      "lead": "De volgende kamers worden verwijderd: {rooms}.",
+      "unknown": "Onbekend",
+      "room": "Kamer {number} ({type})",
+      "pilgrimsRemoved": "{count} pelgrims worden uit hun kamer gehaald.",
+      "oneGuide": "In kamer {number} staat gids {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
+      "manyGuides": "In kamer {number} staan gidsen {names}. Als je de kamer verwijdert, vervallen deze plaatsingen."
+    },
+    "occupancy": {
+      "unlabeledSingular": "Persoon zonder bed",
+      "unlabeledPlural": "Personen zonder bed"
+    }
   }
 }

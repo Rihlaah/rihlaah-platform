@@ -628,5 +628,72 @@
       "stepTrain": "2. Train: Station → Station ({time})",
       "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
     }
+  },
+  "rooms": {
+    "page": {
+      "fallbackTitle": "Room allocation",
+      "back": "Back",
+      "notFilledIn": "Not filled in",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out"
+    },
+    "availability": {
+      "title": "Room availability",
+      "roomType": "Room type",
+      "roomCount": "Number of rooms",
+      "capacity": "Capacity",
+      "remarks": "Remarks",
+      "selectRoomType": "Select room type",
+      "enterQuantity": "Enter a number",
+      "capacityPerRoom": "Capacity per room",
+      "addRoomType": "+ Room type",
+      "roomTypeOption": "{count}-person",
+      "empty": "No room availability has been entered yet.",
+      "copyFromOther": "Copy from another accommodation",
+      "enterManually": "Enter manually"
+    },
+    "allocation": {
+      "title": "Room allocation",
+      "assignRooms": "Allocate rooms",
+      "empty": "No room allocation has been done yet. Enter the room availability and then start the room allocation.",
+      "noMatches": "No rooms found that match your search.",
+      "noRooms": "No rooms available.",
+      "roomNumber": "Room number",
+      "pilgrims": "Travellers",
+      "occupancy": "Occupancy"
+    },
+    "unassigned": {
+      "title": "Not placed in a room ({count})",
+      "fallbackReason": "Not assigned",
+      "allAssigned": "All travellers have been assigned to rooms"
+    },
+    "copy": {
+      "title": "Copy room data",
+      "intro": "Select the accommodation whose room availability and room allocation you want to copy:",
+      "none": "No other accommodations with room data found.",
+      "roomTypesAvailable": "{count} room type(s) available"
+    },
+    "modals": {
+      "removeTitle": "Remove rooms?",
+      "startTitle": "Start the room allocation?",
+      "startMessage": "The travellers have already been added and the room availability has been entered. Rooms with a guide in them stay unchanged. Do you want to start the automatic room allocation now, based on this data?",
+      "startConfirm": "Start",
+      "startLater": "Later",
+      "copyConfirmTitle": "Copy room data?",
+      "copyConfirmMessage": "Are you sure you want to copy the room availability and room allocation? Existing room data for this accommodation will be overwritten.",
+      "copyConfirm": "Copy"
+    },
+    "removal": {
+      "lead": "The following rooms will be removed: {rooms}.",
+      "unknown": "Unknown",
+      "room": "Room {number} ({type})",
+      "pilgrimsRemoved": "{count} travellers will be taken out of their room.",
+      "oneGuide": "Guide {names} is placed in room {number}. If you remove the room, this placement lapses.",
+      "manyGuides": "Guides {names} are placed in room {number}. If you remove the room, these placements lapse."
+    },
+    "occupancy": {
+      "unlabeledSingular": "Person without a bed",
+      "unlabeledPlural": "People without a bed"
+    }
   }
 }

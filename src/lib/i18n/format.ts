@@ -102,3 +102,10 @@ export function formatNumber(
 export function formatCurrency(amount: number, locale: EnabledLocale, currency = 'EUR'): string {
   return formatNumber(amount, locale, { style: 'currency', currency });
 }
+
+/** A list read aloud: "a, b en c", "a, b, and c", "أ وب وج". */
+export function formatList(items: string[], locale: EnabledLocale): string {
+  return new Intl.ListFormat(intlTagOf(locale), { style: 'long', type: 'conjunction' }).format(
+    items,
+  );
+}

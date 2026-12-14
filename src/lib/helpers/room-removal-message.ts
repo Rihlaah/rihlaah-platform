@@ -1,5 +1,9 @@
 import { guideAssignmentName } from '@/lib/helpers/room-guides';
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { formatList } from '@/lib/i18n/format';
 
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { RoomGuideAssignment } from '@/lib/types';
 
 /** A room the availability editor is about to delete, with the people who sit in it. */
@@ -15,28 +19,26 @@ export interface RoomRemovalSummary {
   totalAffectedPilgrims?: number;
 }
 
-function joinNames(names: string[]): string {
-  const last = names[names.length - 1];
-  return names.length === 1 ? last : `${names.slice(0, -1).join(', ')} en ${last}`;
-}
-
 /** "In kamer 101 staat gids X. Als je de kamer verwijdert, vervalt deze plaatsing." */
-function describeLapsingGuides(room: RoomRemovalRoom): string | null {
+function describeLapsingGuides(
+  room: RoomRemovalRoom,
+  translate: Translate,
+  locale: EnabledLocale,
+): string | null {
   const guideAssignments = room.guide_assignments ?? [];
   if (guideAssignments.length === 0) {
     return null;
   }
-  const names = joinNames(
+  const names = formatList(
     guideAssignments.map((assignment) => guideAssignmentName(assignment, [])),
+    locale,
   );
-  if (guideAssignments.length === 1) {
-    return `In kamer ${room.room_number} staat gids ${names}. Als je de kamer verwijdert, vervalt deze plaatsing.`;
-  }
-  return `In kamer ${room.room_number} staan gidsen ${names}. Als je de kamer verwijdert, vervallen deze plaatsingen.`;
+  const key = guideAssignments.length === 1 ? 'oneGuide' : 'manyGuides';
+  return translate(key, { number: room.room_number, names });
 }
 
-function describeRoom(room: RoomRemovalRoom): string {
-  return `Kamer ${room.room_number} (${room.room_type})`;
+function describeRoom(room: RoomRemovalRoom, translate: Translate): string {
+  return translate('room', { number: room.room_number, type: room.room_type });
 }
 
 /**
@@ -44,15 +46,23 @@ function describeRoom(room: RoomRemovalRoom): string {
  * that are not empty. Pilgrims are put back in the list of unplaced pilgrims; a guide has no such
  * list, so the text says that the placement lapses (card #680).
  */
-export function buildRoomRemovalMessage(summary: RoomRemovalSummary | null): string {
+export function buildRoomRemovalMessage(
+  summary: RoomRemovalSummary | null,
+  translate: Translate = dutchText('trips.rooms.removal'),
+  locale: EnabledLocale = 'nl',
+): string {
   const rooms = summary?.affectedRooms ?? [];
   const pilgrimCount = summary?.totalAffectedPilgrims || 0;
-  const guideSentences = rooms.map(describeLapsingGuides).filter((text) => text !== null);
+  const guideSentences = rooms
+    .map((room) => describeLapsingGuides(room, translate, locale))
+    .filter((text) => text !== null);
   const sentences = [
-    `De volgende kamers worden verwijderd: ${rooms.map(describeRoom).join(', ') || 'Onbekend'}.`,
+    translate('lead', {
+      rooms: rooms.map((room) => describeRoom(room, translate)).join(', ') || translate('unknown'),
+    }),
   ];
   if (pilgrimCount > 0 || guideSentences.length === 0) {
-    sentences.push(`${pilgrimCount} pelgrims worden uit hun kamer gehaald.`);
+    sentences.push(translate('pilgrimsRemoved', { count: pilgrimCount }));
   }
   return [...sentences, ...guideSentences].join(' ');
 }
