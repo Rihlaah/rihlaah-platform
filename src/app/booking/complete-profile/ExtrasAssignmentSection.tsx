@@ -1,11 +1,15 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Minus, Plus } from 'lucide-react';
 
 import {
   describeAutoAssignedExtra,
   remainingToAssign,
 } from '@/lib/booking-extras/extras-assignment';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { Settings } from './ProfileFormFields';
 import type {
@@ -37,13 +41,14 @@ interface StepperProps {
 }
 
 function Stepper({ label, value, canDecrease, canIncrease, buttonColor, onChange }: StepperProps) {
+  const translate = useTranslations('public.completeProfile.extras');
   const buttonClass =
     'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-gray-700 disabled:cursor-not-allowed disabled:opacity-40';
   return (
     <div className="flex shrink-0 items-center gap-3">
       <button
         type="button"
-        aria-label={`Minder: ${label}`}
+        aria-label={translate('decrease', { label })}
         disabled={!canDecrease}
         onClick={() => onChange(-1)}
         className={buttonClass}
@@ -56,7 +61,7 @@ function Stepper({ label, value, canDecrease, canIncrease, buttonColor, onChange
       </span>
       <button
         type="button"
-        aria-label={`Meer: ${label}`}
+        aria-label={translate('increase', { label })}
         disabled={!canIncrease}
         onClick={() => onChange(1)}
         className={buttonClass}
@@ -77,6 +82,8 @@ interface ExtraBlockProps {
 }
 
 function ExtraBlock({ extra, pilgrims, quantities, buttonColor, onChange }: ExtraBlockProps) {
+  const translate = useTranslations('public.completeProfile.extras');
+  const locale = useAppLocale();
   const remaining = remainingToAssign(extra.booked_quantity, quantities);
   return (
     <section aria-label={extra.extra_name} data-testid={`extra-section-${extra.extra_code}`}>
@@ -85,15 +92,21 @@ function ExtraBlock({ extra, pilgrims, quantities, buttonColor, onChange }: Extr
         className="mt-1 mb-3 text-base font-medium text-gray-600"
         data-testid={`extra-remaining-${extra.extra_code}`}
       >
-        Nog toe te wijzen: {remaining}
-        <span className="font-normal text-gray-500"> (van {extra.booked_quantity} geboekt)</span>
+        {translate('remaining', { remaining })}
+        <span className="font-normal text-gray-500">
+          {' '}
+          {translate('ofBooked', { booked: extra.booked_quantity })}
+        </span>
       </p>
       <ul className="divide-y divide-gray-100">
         {pilgrims.map((pilgrim) => (
           <li key={pilgrim.id} className="flex items-center justify-between gap-4 py-2">
             <span className="min-w-0 text-base break-words text-gray-700">{pilgrim.name}</span>
             <Stepper
-              label={`${extra.extra_name} voor ${pilgrim.name}`}
+              label={translate('stepperLabel', {
+                extra: isolateLeftToRight(extra.extra_name, locale),
+                pilgrim: isolateLeftToRight(pilgrim.name, locale),
+              })}
               value={quantities[pilgrim.id] ?? 0}
               canDecrease={(quantities[pilgrim.id] ?? 0) > 0}
               canIncrease={remaining > 0}
@@ -115,18 +128,15 @@ export default function ExtrasAssignmentSection({
   settings,
   onChange,
 }: ExtrasAssignmentSectionProps) {
+  const translate = useTranslations('public.completeProfile.extras');
+  const locale = useAppLocale();
   if (manualExtras.length === 0 && automaticExtras.length === 0) {
     return null;
   }
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-lg" data-testid="extras-assignment">
-      <h2 className="mb-2 text-2xl font-semibold text-gray-900">Wie krijgt welke extra?</h2>
-      {manualExtras.length > 0 && (
-        <p className="mb-6 text-gray-600">
-          Geef per extra aan welke reizigers deze krijgen. Alle geboekte stuks moeten zijn
-          toegewezen.
-        </p>
-      )}
+      <h2 className="mb-2 text-2xl font-semibold text-gray-900">{translate('title')}</h2>
+      {manualExtras.length > 0 && <p className="mb-6 text-gray-600">{translate('intro')}</p>}
       <div className="space-y-8">
         {manualExtras.map((extra) => (
           <ExtraBlock
@@ -143,7 +153,13 @@ export default function ExtrasAssignmentSection({
         <ul className="mt-6 space-y-1 text-sm text-gray-600" data-testid="extras-auto-assigned">
           {automaticExtras.map((extra) => (
             <li key={extra.extra_code} className="break-words">
-              {describeAutoAssignedExtra(extra, pilgrims.length).text}
+              {
+                describeAutoAssignedExtra(
+                  { ...extra, extra_name: isolateLeftToRight(extra.extra_name, locale) },
+                  pilgrims.length,
+                  translate,
+                ).text
+              }
             </li>
           ))}
         </ul>

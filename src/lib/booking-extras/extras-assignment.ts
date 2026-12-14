@@ -1,4 +1,7 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import type { ApiErrorCode } from '@/lib/helpers/api-error';
+import type { Translate } from '@/lib/i18n/translate';
 
 /**
  * Pure logic for card #612: the main booker assigns booked extras to the
@@ -57,14 +60,14 @@ export function splitExtras(extras: BookedExtraAssignment[], pilgrimCount: numbe
   };
 }
 
+// Card #703: the sentence is in the language of the page; without a translator it is Dutch.
 export function describeAutoAssignedExtra(
   extra: BookedExtraAssignment,
   pilgrimCount: number,
+  translate: Translate = dutchText('public.completeProfile.extras'),
 ): AutoAssignedExtraSummary {
-  const text =
-    pilgrimCount === 1
-      ? `${extra.extra_name} (${extra.booked_quantity}×) is aan u toegewezen.`
-      : `${extra.extra_name} (${extra.booked_quantity}×) is automatisch toegewezen: één per persoon.`;
+  const key = pilgrimCount === 1 ? 'autoAssignedSingle' : 'autoAssignedEach';
+  const text = translate(key, { name: extra.extra_name, quantity: extra.booked_quantity });
   return { extraCode: extra.extra_code, text };
 }
 
