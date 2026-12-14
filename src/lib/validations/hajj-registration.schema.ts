@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-import { dutchText } from '@/lib/i18n/dutch-text';
-
 import type { Translate } from '@/lib/i18n/translate';
 
 // Card #683 (round 2): the short public Hajj pre-registration. Only the main booker, plus the
@@ -9,7 +7,8 @@ import type { Translate } from '@/lib/i18n/translate';
 // rules that depend on the season live in hajj-registration-rules.ts. Shared by the form in guide
 // step 1 and the public route. Every message is in the language of the visitor (card #703: the
 // schema is built per request or per screen from a `hajj.public.validation` translator), also
-// for a wrong type; `hajjRegistrationSchema` is the Dutch one.
+// for a wrong type. The Dutch schema (`hajjRegistrationSchema`) lives in hajj-registration-dutch.ts,
+// which a browser bundle must not import.
 
 export const HAJJ_GENDERS = ['male', 'female'] as const;
 // The main booker is person 0 of a registration and of its draft folder.
@@ -98,9 +97,5 @@ export function createHajjRegistrationSchema(translate: Translate) {
   );
 }
 
-export const hajjRegistrationSchema = createHajjRegistrationSchema(
-  dutchText('hajj.public.validation'),
-);
-
 export type HajjGender = (typeof HAJJ_GENDERS)[number];
-export type HajjRegistrationInput = z.infer<typeof hajjRegistrationSchema>;
+export type HajjRegistrationInput = z.infer<ReturnType<typeof createHajjRegistrationSchema>>;

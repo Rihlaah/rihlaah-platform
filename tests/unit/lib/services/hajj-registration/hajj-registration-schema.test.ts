@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
 import {
   type HajjRegistrationRules,
   parseHajjRegistration,
@@ -11,7 +12,7 @@ import { HAJJ_REQUIRED_RULES, hajjShortPayload } from '../../../../stubs/hajj-re
 // Card #683 (round 2): the zod schema plus the season rules of the short public pre-registration.
 
 function errorsOf(body: unknown, rules: HajjRegistrationRules = HAJJ_REQUIRED_RULES) {
-  const result = parseHajjRegistration(body, rules);
+  const result = parseHajjRegistration(body, rules, DUTCH_VALIDATION);
   return result.success ? {} : toFieldErrors(result.issues);
 }
 
@@ -19,13 +20,16 @@ const DUTCH_OR_EMPTY = /^(|.*\b(Vul|Kies|Geef|Deze|U kunt|Voeg|Dit)\b.*)$/;
 
 describe('parseHajjRegistration', () => {
   it('accepts the main booker with two co-travellers', () => {
-    expect(parseHajjRegistration(hajjShortPayload(), HAJJ_REQUIRED_RULES).success).toBe(true);
+    expect(
+      parseHajjRegistration(hajjShortPayload(), HAJJ_REQUIRED_RULES, DUTCH_VALIDATION).success,
+    ).toBe(true);
   });
 
   it('normalises the passport number and lower-cases the e-mail', () => {
     const result = parseHajjRegistration(
       hajjShortPayload({ passport_number: 'nx 001 1234', email: 'Hoofd@Example.COM' }),
       HAJJ_REQUIRED_RULES,
+      DUTCH_VALIDATION,
     );
     expect(result.success && result.data.passport_number).toBe('NX0011234');
     expect(result.success && result.data.email).toBe('hoofd@example.com');
@@ -35,6 +39,7 @@ describe('parseHajjRegistration', () => {
     const result = parseHajjRegistration(
       hajjShortPayload({ date_of_birth: '1980-01-01', address: { city: 'Utrecht' }, persons: [] }),
       HAJJ_REQUIRED_RULES,
+      DUTCH_VALIDATION,
     );
     expect(result.success && Object.keys(result.data)).not.toContain('date_of_birth');
     expect(result.success && Object.keys(result.data)).not.toContain('address');

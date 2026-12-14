@@ -1,5 +1,3 @@
-import { dutchText } from '@/lib/i18n/dutch-text';
-
 import {
   createHajjRegistrationSchema,
   type HajjRegistrationInput,
@@ -35,8 +33,6 @@ export function maxCompanionsOf(rules: Pick<HajjRegistrationRules, 'maxPersons'>
   return Math.max(rules.maxPersons - 1, 0);
 }
 
-const DUTCH_VALIDATION = dutchText('hajj.public.validation');
-
 function companionIssues(
   count: number,
   rules: HajjRegistrationRules,
@@ -71,7 +67,7 @@ function documentIssue(input: {
 export function registrationRuleIssues(
   input: HajjRuleFields,
   rules: HajjRegistrationRules,
-  translate: Translate = DUTCH_VALIDATION,
+  translate: Translate,
 ): HajjFieldIssue[] {
   const hiddenMessage = translate('documentNotAsked');
   return [
@@ -114,7 +110,7 @@ export type HajjRegistrationParseResult =
 export function parseHajjRegistration(
   body: unknown,
   rules: HajjRegistrationRules,
-  translate: Translate = DUTCH_VALIDATION,
+  translate: Translate,
 ): HajjRegistrationParseResult {
   const parsed = createHajjRegistrationSchema(translate).safeParse(body);
   if (!parsed.success) {

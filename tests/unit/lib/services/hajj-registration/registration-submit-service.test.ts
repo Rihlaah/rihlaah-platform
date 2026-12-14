@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { hashDraftToken } from '@/lib/services/hajj-registration/draft-token';
-import { hajjRegistrationSchema } from '@/lib/validations/hajj-registration.schema';
+import { hajjRegistrationSchema } from '@/lib/validations/hajj-registration-dutch';
 
 import {
   HAJJ_DRAFT_ID,

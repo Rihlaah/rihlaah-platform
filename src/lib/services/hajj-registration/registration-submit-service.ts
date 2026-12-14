@@ -1,12 +1,12 @@
 import 'server-only';
 
-import { dutchText } from '@/lib/i18n/dutch-text';
 import {
   createHajjRegistration,
   listHajjDraftFiles,
   removeHajjDraftFiles,
 } from '@/lib/repositories/hajj-registration-repository';
 import { HAJJ_MAIN_BOOKER_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
+import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
 
 import { hajjDraftFolder, isOwnDraftDocumentPath } from './draft-paths';
 import { isUsableHajjDraft } from './draft-service';
@@ -67,8 +67,6 @@ export function toCreateRegistrationPayload(
 function documentPathsOf(input: HajjRegistrationInput): string[] {
   return [input.passport_path, input.photo_path].filter((path): path is string => !!path);
 }
-
-const DUTCH_VALIDATION = dutchText('hajj.public.validation');
 
 /**
  * The photos whose path is not one this flow handed out for this draft, of the right kind, with

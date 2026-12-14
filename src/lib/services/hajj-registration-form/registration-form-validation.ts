@@ -1,7 +1,4 @@
-import {
-  createHajjRegistrationSchema,
-  hajjRegistrationSchema,
-} from '@/lib/validations/hajj-registration.schema';
+import { createHajjRegistrationSchema } from '@/lib/validations/hajj-registration.schema';
 import {
   type HajjFieldIssue,
   type HajjRegistrationRules,
@@ -40,11 +37,10 @@ function positionOf(issue: HajjFieldIssue): number {
 export function validateRegistrationForm(
   form: HajjRegistrationForm,
   rules: HajjRegistrationRules,
-  translate?: Translate,
+  translate: Translate,
 ): FieldErrors {
   const payload = toRegistrationPayload(form, '');
-  const schema = translate ? createHajjRegistrationSchema(translate) : hajjRegistrationSchema;
-  const parsed = schema.safeParse(payload);
+  const parsed = createHajjRegistrationSchema(translate).safeParse(payload);
   const issues = [
     ...(parsed.success ? [] : zodIssuesToFieldIssues(parsed.error)),
     ...registrationRuleIssues(payload, rules, translate),
