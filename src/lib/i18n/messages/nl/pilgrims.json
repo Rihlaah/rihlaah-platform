@@ -528,5 +528,14 @@
       "QUANTITY_SUM_MISMATCH": "Het aantal toegewezen stuks komt niet overeen met het aantal geboekte stuks.",
       "BOOKING_EXTRAS_UNASSIGNED": "Wijs eerst alle geboekte extra’s toe aan reizigers voordat u de gegevens opslaat."
     }
+  },
+  "makeIndependentModal": {
+    "title": "Gebruikersaccount aanmaken",
+    "explanationWithBooker": "{pilgrimName} krijgt een eigen account en ontvangt een activatiemail. De pelgrim is daarna niet meer zichtbaar in de app van {mainBookerName}.",
+    "explanationWithoutBooker": "{pilgrimName} krijgt een eigen account en ontvangt een activatiemail. De pelgrim is daarna niet meer zichtbaar in de app van de hoofdboeker.",
+    "emailRequired": "Vul een e-mailadres in.",
+    "mobileRequired": "Vul een mobiel nummer in.",
+    "email": "E-mailadres",
+    "mobile": "Mobiel"
   }
 }
