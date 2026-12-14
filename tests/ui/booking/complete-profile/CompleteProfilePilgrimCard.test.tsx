@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import CompleteProfilePilgrimCard, {
   type BookingPilgrim,
   type PilgrimFormData,
@@ -97,6 +99,8 @@ interface RenderCardInput {
   personTypes: PersonTypeConfig[];
 }
 
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
 function renderCard({ pilgrim, index, personTypes }: RenderCardInput) {
   render(
     <CompleteProfilePilgrimCard
@@ -111,10 +115,12 @@ function renderCard({ pilgrim, index, personTypes }: RenderCardInput) {
       onUpdate={vi.fn()}
       onShowTooltip={vi.fn()}
     />,
+    { wrapper },
   );
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  wrapper = await intlWrapper('nl');
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-09-11T12:00:00Z'));
 });
