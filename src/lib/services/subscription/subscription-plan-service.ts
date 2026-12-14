@@ -1,5 +1,6 @@
 import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const HTTP_BAD_REQUEST = 400;
@@ -32,24 +33,27 @@ async function resolveOrganizationForLimits(context: UserOrgContext): Promise<st
   const caller = await resolveOrganizerCaller(userClient, context.authUserId);
 
   if (!caller) {
-    throw new SubscriptionPlanError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
+    throw new SubscriptionPlanError(await serverMessage('access.userNotFound'), HTTP_UNAUTHORIZED);
   }
 
   if (!canActAsOrganizer(caller.roles)) {
-    throw new SubscriptionPlanError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
+    throw new SubscriptionPlanError(
+      await serverMessage('access.organizerRequired'),
+      HTTP_FORBIDDEN,
+    );
   }
 
   const organizationId = context.requestedOrganizationId ?? caller.organizationId;
 
   if (!organizationId) {
-    throw new SubscriptionPlanError('organization_id is required', HTTP_BAD_REQUEST);
+    throw new SubscriptionPlanError(
+      await serverMessage('access.organizationIdRequired'),
+      HTTP_BAD_REQUEST,
+    );
   }
 
   if (caller.organizationId !== organizationId) {
-    throw new SubscriptionPlanError(
-      'Forbidden - Cannot access limits for other organizations',
-      HTTP_FORBIDDEN,
-    );
+    throw new SubscriptionPlanError(await serverMessage('access.limitsOtherOrg'), HTTP_FORBIDDEN);
   }
 
   return organizationId;

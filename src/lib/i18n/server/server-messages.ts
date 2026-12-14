@@ -23,6 +23,18 @@ export async function getServerTranslator(): Promise<Translate> {
   }
 }
 
+/** Any catalog key (full path, e.g. `trips.list.noSubscription`) in the language of the current request. */
+export async function appMessage(
+  key: string,
+  values?: Record<string, string | number>,
+): Promise<string> {
+  try {
+    return (await getRequestTranslator())(key, values);
+  } catch {
+    return dutchText()(key, values);
+  }
+}
+
 /** One `common.server` message in the language of the current request. */
 export async function serverMessage(
   key: string,

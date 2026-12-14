@@ -81,7 +81,58 @@
       "noteTooLarge": "Bestand is te groot. Maximum 10MB toegestaan"
     },
     "errors": {
-      "notFound": "Not found"
+      "notFound": "Not found",
+      "resourceNotFound": "Resource not found",
+      "tripNotFound": "Trip not found",
+      "activityNotFound": "Activity not found",
+      "organizationNotFound": "Organization not found",
+      "organizerNotFound": "Organizer not found",
+      "invalidRequestData": "Invalid request data",
+      "internal": "Internal server error",
+      "rateLimited": "Too many requests, please try again later",
+      "serverConfiguration": "Server configuration error",
+      "fetchFailed": "Failed to fetch data",
+      "systemActivitiesExist": "System activities already exist",
+      "pilgrimHasBooking": "Deze pelgrim heeft een boeking en kan niet worden verwijderd."
+    },
+    "access": {
+      "unauthorized": "Unauthorized",
+      "forbidden": "Forbidden",
+      "organizerRequired": "Unauthorized - Organizer access required",
+      "noToken": "Unauthorized - No authorization token found",
+      "userNotFound": "Unauthorized - User not found in database",
+      "createTripOtherOrg": "Forbidden - Cannot create trips for other organizations",
+      "addPilgrimOtherOrg": "Forbidden - Cannot add pilgrims to trips from other organizations",
+      "limitsOtherOrg": "Forbidden - Cannot access limits for other organizations",
+      "tokenMissing": "No authorization token found",
+      "userNotInDatabase": "User not found in database",
+      "organizerAccessRequired": "Organizer access required",
+      "checkLimitsOtherOrg": "Cannot check limits for other organizations",
+      "organizationIdRequired": "organization_id is required",
+      "noOrganization": "No organization found for this user"
+    },
+    "organizers": {
+      "hasRegisteredData": "Deze organisator kan niet worden verwijderd: er zijn betalingen of reizen op naam van deze organisator geregistreerd.",
+      "limitReached": "Het maximum aantal organisatoren ({max}) voor dit abonnement is bereikt."
+    },
+    "required": {
+      "pilgrimId": "Pilgrim ID is required",
+      "guideId": "Guide ID is required",
+      "noteId": "Note ID is required",
+      "documentId": "Document ID is required",
+      "organizerId": "Organizer ID is required",
+      "organizationId": "Organization ID is required",
+      "email": "Email is required"
+    },
+    "messages": {
+      "pilgrimDeleted": "Pilgrim deleted successfully",
+      "guideDeleted": "Guide deleted successfully",
+      "groupsRefreshed": "Groups refreshed successfully",
+      "noPilgrimsToAssign": "No pilgrims to assign to groups",
+      "noPilgrimsForTrip": "No pilgrims found for this trip",
+      "noAccommodations": "No accommodations found for this trip",
+      "activationEmailSent": "Activation email sent successfully",
+      "stripeConnected": "Stripe account successfully connected"
     }
   }
 }

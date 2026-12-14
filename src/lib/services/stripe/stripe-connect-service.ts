@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 
 import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const HTTP_BAD_REQUEST = 400;
@@ -53,7 +54,10 @@ async function verifyOrganizationExists(organizationId: string): Promise<void> {
     .single();
 
   if (error) {
-    throw new StripeConnectError('Organization not found', HTTP_NOT_FOUND);
+    throw new StripeConnectError(
+      await serverMessage('errors.organizationNotFound'),
+      HTTP_NOT_FOUND,
+    );
   }
 }
 
@@ -132,15 +136,15 @@ async function fetchUserOrganization(authUserId: string): Promise<{
   const caller = await resolveOrganizerCaller(userClient, authUserId);
 
   if (!caller) {
-    throw new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
+    throw new StripeConnectError(await serverMessage('access.userNotFound'), HTTP_UNAUTHORIZED);
   }
 
   if (!canActAsOrganizer(caller.roles)) {
-    throw new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
+    throw new StripeConnectError(await serverMessage('access.organizerRequired'), HTTP_FORBIDDEN);
   }
 
   if (!caller.organizationId) {
-    throw new StripeConnectError('No organization found for this user', HTTP_BAD_REQUEST);
+    throw new StripeConnectError(await serverMessage('access.noOrganization'), HTTP_BAD_REQUEST);
   }
 
   return { organizationId: caller.organizationId, actorId: caller.actorId };

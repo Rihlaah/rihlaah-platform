@@ -81,7 +81,58 @@
       "noteTooLarge": "الملف كبير جدا. الحد الأقصى 10 ميغابايت"
     },
     "errors": {
-      "notFound": "غير موجود"
+      "notFound": "غير موجود",
+      "resourceNotFound": "المورد غير موجود",
+      "tripNotFound": "الرحلة غير موجودة",
+      "activityNotFound": "النشاط غير موجود",
+      "organizationNotFound": "الشركة غير موجودة",
+      "organizerNotFound": "المنظِّم غير موجود",
+      "invalidRequestData": "بيانات الطلب غير صالحة",
+      "internal": "حدث خطأ داخلي في الخادم",
+      "rateLimited": "طلبات كثيرة جدا، حاول مرة أخرى لاحقا",
+      "serverConfiguration": "خطأ في إعدادات الخادم",
+      "fetchFailed": "تعذر جلب البيانات",
+      "systemActivitiesExist": "أنشطة النظام موجودة بالفعل",
+      "pilgrimHasBooking": "لهذا المسافر حجز ولا يمكن حذفه."
+    },
+    "access": {
+      "unauthorized": "غير مصرح لك بالدخول",
+      "forbidden": "ليس لديك صلاحية الوصول",
+      "organizerRequired": "غير مصرح - يلزم صلاحية المنظِّم",
+      "noToken": "غير مصرح - لم يتم العثور على رمز التفويض",
+      "userNotFound": "غير مصرح - لم يتم العثور على المستخدم",
+      "createTripOtherOrg": "غير مسموح - لا يمكن إنشاء رحلات لشركات أخرى",
+      "addPilgrimOtherOrg": "غير مسموح - لا يمكن إضافة مسافرين إلى رحلات شركات أخرى",
+      "limitsOtherOrg": "غير مسموح - لا يمكن الاطلاع على حدود شركات أخرى",
+      "tokenMissing": "لم يتم العثور على رمز التفويض",
+      "userNotInDatabase": "لم يتم العثور على المستخدم",
+      "organizerAccessRequired": "يلزم صلاحية المنظِّم",
+      "checkLimitsOtherOrg": "لا يمكن فحص حدود شركات أخرى",
+      "organizationIdRequired": "معرف الشركة مطلوب",
+      "noOrganization": "لم يتم العثور على شركة لهذا المستخدم"
+    },
+    "organizers": {
+      "hasRegisteredData": "لا يمكن حذف هذا المنظِّم: توجد مدفوعات أو رحلات مسجلة باسمه.",
+      "limitReached": "تم الوصول إلى الحد الأقصى لعدد المنظِّمين ({max}) في هذا الاشتراك."
+    },
+    "required": {
+      "pilgrimId": "معرف المسافر مطلوب",
+      "guideId": "معرف المرشد مطلوب",
+      "noteId": "معرف الملاحظة مطلوب",
+      "documentId": "معرف المستند مطلوب",
+      "organizerId": "معرف المنظِّم مطلوب",
+      "organizationId": "معرف الشركة مطلوب",
+      "email": "البريد الإلكتروني مطلوب"
+    },
+    "messages": {
+      "pilgrimDeleted": "تم حذف المسافر بنجاح",
+      "guideDeleted": "تم حذف المرشد بنجاح",
+      "groupsRefreshed": "تم تحديث المجموعات بنجاح",
+      "noPilgrimsToAssign": "لا يوجد مسافرون لتوزيعهم على المجموعات",
+      "noPilgrimsForTrip": "لم يتم العثور على مسافرين لهذه الرحلة",
+      "noAccommodations": "لم يتم العثور على إقامات لهذه الرحلة",
+      "activationEmailSent": "تم إرسال رسالة التفعيل بنجاح",
+      "stripeConnected": "تم ربط حساب Stripe بنجاح"
     }
   }
 }
