@@ -1,4 +1,7 @@
+'use client';
+
 import { CARD } from '@/lib/utils/hajj-guide-styles';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import type { PhaseProgress } from '@/lib/services/hajj/guide-state';
 
@@ -17,11 +20,12 @@ export default function GuidePhaseBar({
   stepNumber,
   stepCount,
 }: GuidePhaseBarProps) {
+  const copy = useHajjCopy();
   return (
     <div
       className={`${CARD} flex flex-col gap-3 px-5 py-4 md:flex-row md:items-end md:gap-6`}
       role="group"
-      aria-label="Voortgang"
+      aria-label={copy('guide.progress.label')}
     >
       <div className="grid flex-1 grid-cols-3 gap-3 md:gap-4">
         {phases.map((phase, index) => (
@@ -29,10 +33,10 @@ export default function GuidePhaseBar({
         ))}
       </div>
       <p
-        className="text-center text-sm font-medium text-[var(--hajj-accent-dark)] md:pb-px md:text-right md:whitespace-nowrap"
+        className="text-center text-sm font-medium text-[var(--hajj-accent-dark)] md:pb-px md:text-end md:whitespace-nowrap"
         aria-live="polite"
       >
-        Stap {stepNumber} van {stepCount}
+        {copy('guide.progress.step', { number: stepNumber, count: stepCount })}
       </p>
     </div>
   );

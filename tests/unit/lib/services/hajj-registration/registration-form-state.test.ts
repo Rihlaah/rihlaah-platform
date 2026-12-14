@@ -14,6 +14,7 @@ import {
   withoutRefusedDocuments,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { validateRegistrationForm } from '@/lib/services/hajj-registration-form/registration-form-validation';
+import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
 
 import {
   HAJJ_DRAFT_ID,
@@ -94,7 +95,11 @@ describe('registration form state', () => {
   });
 
   it('checks the whole form in the order of the fields', () => {
-    const errors = validateRegistrationForm(createEmptyForm(), HAJJ_REQUIRED_RULES);
+    const errors = validateRegistrationForm(
+      createEmptyForm(),
+      HAJJ_REQUIRED_RULES,
+      DUTCH_VALIDATION,
+    );
     expect(Object.keys(errors)).toEqual([
       'first_name',
       'last_name',
@@ -111,7 +116,7 @@ describe('registration form state', () => {
       'passport',
       'q.jpg',
     );
-    expect(validateRegistrationForm(complete, HAJJ_REQUIRED_RULES)).toEqual({});
+    expect(validateRegistrationForm(complete, HAJJ_REQUIRED_RULES, DUTCH_VALIDATION)).toEqual({});
   });
   it('drops a photo path that sits in another draft and keeps the own one', () => {
     const ownPhoto = `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1.png`;

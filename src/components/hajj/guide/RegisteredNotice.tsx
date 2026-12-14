@@ -1,3 +1,5 @@
+'use client';
+
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
@@ -10,17 +12,13 @@ export default function RegisteredNotice({ registrationNumber }: { registrationN
       className="mb-4 rounded-xl bg-[var(--hajj-surface-deep)] px-4 py-3 text-[15px] text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:rounded-[10px]"
     >
       <span className={HEADING_WEIGHT}>
-        <HajjText formal="U bent aangemeld." informal="Je bent aangemeld." />
+        <HajjText id="guide.registered.title" />
       </span>{' '}
-      <HajjText formal="Uw aanmeldnummer is" informal="Je aanmeldnummer is" />{' '}
-      <span className={HEADING_WEIGHT} data-ph-mask>
+      <HajjText id="guide.registered.number" />{' '}
+      <bdi className={HEADING_WEIGHT} data-ph-mask>
         {registrationNumber}
-      </span>
-      .{' '}
-      <HajjText
-        formal="U krijgt een bevestiging per e-mail."
-        informal="Je ontvangt een bevestiging per e-mail."
-      />
+      </bdi>
+      . <HajjText id="guide.registered.email" />
     </p>
   );
 }

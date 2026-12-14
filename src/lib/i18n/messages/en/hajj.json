@@ -303,5 +303,649 @@
         "tablet": "Tablet"
       }
     }
+  },
+  "public": {
+    "api": {
+      "notFound": "This Hajj registration does not exist (any more).",
+      "closed": "Pre-registration is not open at the moment.",
+      "invalid": "Not all details are filled in correctly. Check the form.",
+      "draftExpired": "We no longer have your photos. Add the photos again and try once more.",
+      "duplicate": "You have already registered. Do you want to change your registration? Please contact us.",
+      "internal": "Something went wrong. Please try again later.",
+      "uploadFailed": "Saving the photo failed. Please try again.",
+      "eventsInvalid": "This data did not arrive correctly.",
+      "rateLimited": "Too many requests. Try again in {seconds, plural, one {{seconds} second} other {{seconds} seconds}}."
+    },
+    "validation": {
+      "firstNameRequired": "Enter your first name as it appears in your passport.",
+      "lastNameRequired": "Enter your last name as it appears in your passport.",
+      "tooLong": "This text is too long.",
+      "genderInvalid": "Choose male or female.",
+      "emailRequired": "Enter your e-mail address.",
+      "emailInvalid": "Enter a valid e-mail address.",
+      "phoneRequired": "Enter your phone number.",
+      "phoneInvalid": "Enter a valid phone number, for example 0612345678.",
+      "passportInvalid": "Enter your passport number (letters and digits).",
+      "companionInvalid": "Enter the number of co-travellers as a whole number.",
+      "companionMaximum": "{maximum, plural, one {You can register at most 1 co-traveller.} other {You can register at most {maximum} co-travellers.}}",
+      "companionNone": "For this season you only register yourself.",
+      "technical": "This data did not arrive correctly. Please try again.",
+      "consentRequired": "Give permission to send your registration.",
+      "photoMissing": "Add your passport photo.",
+      "passportMissing": "Add the photo of your passport.",
+      "documentNotAsked": "This document is not requested.",
+      "passportAgain": "Add the photo of your passport again.",
+      "photoAgain": "Add your passport photo again."
+    },
+    "nusuk": {
+      "messages": {
+        "pdf": "A PDF does not work with Nusuk. Take a photo of your passport.",
+        "backgroundWarning": "Your background does not look white or plain; Nusuk may refuse the photo.",
+        "unsupportedType": "This file type is not supported. Choose a JPG, PNG or HEIC photo.",
+        "unreadable": "This photo could not be opened. Choose another photo.",
+        "encodingFailed": "This photo cannot be converted to a file that Nusuk accepts. Choose another photo.",
+        "pasfotoTooSmall": "This photo is too small. Choose a photo of at least {shortSide} x {longSide} pixels.",
+        "passportTooSmall": "This photo is too small. Choose a photo of at least {shortSide} x {longSide} pixels.",
+        "pasfotoWrongSize": "The passport photo must be exactly {width} x {height} pixels.",
+        "passportTooLarge": "The passport copy may be at most {maxLongSide} pixels on its longest side.",
+        "tooHeavy": "The file is larger than 1 MB.",
+        "wrongFormatPasfoto": "The passport photo must be a PNG file.",
+        "wrongFormatPassport": "The passport copy must be a JPG file.",
+        "sourceTooLarge": "This photo is too large (at most 25 MB). Choose a smaller photo.",
+        "heicFailed": "This HEIC photo could not be converted. Try a JPG or PNG."
+      }
+    },
+    "defaults": {
+      "content": {
+        "heroTitle": "Your Hajj, step by step",
+        "heroIntro": "For the Hajj you register on Nusuk, the official platform of Saudi Arabia. {orgName} helps you with this: register here, free of charge and without obligation, and follow the steps below.",
+        "heroBody": "Registering is free and commits you to nothing. If you get stuck anywhere, we will help you.",
+        "trust": {
+          "title": "How {orgName} helps you",
+          "intro": "You do not have to register on your own. We go through the steps with you.",
+          "items": {
+            "1": {
+              "title": "Free",
+              "subtitle": "Pre-registration",
+              "text": "Registering costs nothing and commits you to nothing."
+            },
+            "2": {
+              "title": "Step by step",
+              "subtitle": "Your guide to Nusuk",
+              "text": "Each step shows what you do and what you need."
+            },
+            "3": {
+              "title": "Photos",
+              "subtitle": "In the right format",
+              "text": "Prepare your passport photo and passport copy here according to the Nusuk requirements."
+            },
+            "4": {
+              "title": "Help",
+              "subtitle": "A question? We help",
+              "text": "Stuck? Ask your question and we will help you further."
+            }
+          }
+        },
+        "price": {
+          "title": "Prices {seasonLabel}",
+          "text": "The prices of the packages are not known yet. Nusuk announces them and you will see them on Nusuk. Register now and we will let you know as soon as more is clear."
+        },
+        "phases": {
+          "1": "Preparing with {orgName}",
+          "2": "Registering on Nusuk",
+          "3": "Paying and booking"
+        },
+        "guideTitle": "Registration in 11 steps",
+        "guideIntro": "Each step shows what you do and what you need. Your progress is saved on this device.",
+        "faq": {
+          "1": {
+            "question": "What is Nusuk?",
+            "answer": "Nusuk is the official platform of Saudi Arabia where you register for the Hajj and book your package."
+          },
+          "2": {
+            "question": "Does pre-registration cost anything?",
+            "answer": "No. Pre-registration with {orgName} is free and commits you to nothing."
+          },
+          "3": {
+            "question": "What do I need to get started?",
+            "answer": "A valid passport (still valid for at least 6 months after arrival), a passport photo and an e-mail address. If you travel with others, you also need a passport, a passport photo and an e-mail address for each companion."
+          },
+          "4": {
+            "question": "Can I join with my family or travel group?",
+            "answer": "Yes. When you register you state how many people travel with you; we ask for their details later. Only you create a Nusuk account; you add your companions later in Nusuk as family members."
+          },
+          "5": {
+            "question": "When will I know what it costs?",
+            "answer": "As soon as Nusuk announces the packages and prices. We will keep you informed."
+          },
+          "6": {
+            "question": "I am stuck. What now?",
+            "answer": "Contact us. Every step has a button to ask us your question directly."
+          }
+        }
+      },
+      "specs": {
+        "pasfoto": "{format}, exactly {dimensions} pixels, at most {maxSize}, on a white background",
+        "passport": "{format}, longest side at most {longSide} pixels and at most {maxSize}",
+        "maxSize": "1 MB"
+      },
+      "names": {
+        "separator": ", ",
+        "joinLast": "{head} and {last}",
+        "partnerLine": "Look for this in the list: {names}.",
+        "noPartnerLine": "We will tell you which provider to choose."
+      },
+      "steps": {
+        "aanmelden": {
+          "title": "Register with {orgName}",
+          "intro": "Register with {orgName} below. Pre-registration is free and you are not tied to anything.",
+          "duration": "10 min"
+        },
+        "documenten-klaarzetten": {
+          "title": "Get your documents ready",
+          "intro": "Nusuk only accepts very small files in a fixed format. You already made your own passport photo and passport copy when you registered in step 1; you will find them again below. Make the same two files for each companion here, before you start on Nusuk.",
+          "duration": "10 min per person",
+          "how": {
+            "1": "For each companion, photograph the data page of the passport straight from above, without flash, with both lines at the bottom clearly readable.",
+            "2": "Take a passport photo of each companion: straight from the front, shoulders in view and a light, plain background.",
+            "3": "Convert both photos below to the right format with the photo tool. With ‘Use this photo’ the file is saved on your device.",
+            "4": "Are your own photos not ready below, for example because they are on another device? Then make them again here.",
+            "5": "Only you create a Nusuk account. You add your companions later in Nusuk as family members. For each companion you then need a passport, a passport photo and an e-mail address."
+          },
+          "needs": {
+            "1": {
+              "term": "Passport",
+              "text": "Yours and that of each companion, still valid for at least 6 months after arrival in Saudi Arabia."
+            },
+            "2": {
+              "term": "Passport photo",
+              "text": "Of yourself and of each companion, straight from the front."
+            },
+            "3": {
+              "term": "Passport page photo",
+              "text": "A photo of the data page of each passport."
+            },
+            "4": {
+              "term": "E-mail address",
+              "text": "Your own address for your Nusuk account, and one e-mail address per companion."
+            },
+            "5": {
+              "term": "Mobile number",
+              "text": "To receive text message codes."
+            }
+          },
+          "requirements": {
+            "1": "Passport photo: {pasfotoSpec}.",
+            "2": "Passport: {passportSpec}. A PDF is not accepted."
+          },
+          "notes": {
+            "1": "Each companion needs their own files, children too."
+          }
+        },
+        "nusuk-account": {
+          "title": "Create an account on Nusuk",
+          "intro": "Nusuk is the official platform of Saudi Arabia for the Hajj. As the main booker you create one account. You add your companions later in Nusuk as family members.",
+          "duration": "10 min",
+          "cta": "Go to Nusuk",
+          "how": {
+            "1": "Go to hajj.nusuk.sa and choose [[Start Registration]].",
+            "2": "For the country, choose the country where you live, not your nationality.",
+            "3": "Enter your e-mail address. A code arrives by e-mail; check your spam as well.",
+            "4": "Choose a strong password and keep your login details safe."
+          },
+          "needs": {
+            "1": {
+              "term": "E-mail address",
+              "text": "Your own e-mail address, for your Nusuk account."
+            },
+            "2": {
+              "term": "Password",
+              "text": "A combination of letters, numbers and a special character."
+            }
+          },
+          "notes": {
+            "1": "Without a Nusuk account you cannot book the Hajj.",
+            "2": "Your companions do not create their own account. For each companion you later need a passport, a passport photo and an e-mail address in Nusuk."
+          }
+        },
+        "paspoort-en-pasfoto": {
+          "title": "Upload passport and passport photo",
+          "intro": "Upload the two files from step 2. Nusuk reads the passport details from the file itself.",
+          "duration": "10 min",
+          "cta": "Prepare photos",
+          "how": {
+            "1": "On Nusuk, choose [[Upload your Documents]] under your documents.",
+            "2": "Upload the passport file and then the passport photo.",
+            "3": "Check the summary: name, date of birth, passport number and dates must be correct.",
+            "4": "Save the application and continue later if you wish."
+          },
+          "needs": {
+            "1": {
+              "term": "Passport file",
+              "text": "{passportFile}"
+            },
+            "2": {
+              "term": "Passport photo",
+              "text": "{pasfotoFile}"
+            }
+          },
+          "requirements": {
+            "1": "Passport photo: {pasfotoSpec}.",
+            "2": "Passport: {passportSpec}."
+          },
+          "notes": {
+            "1": "Do you get a message about the size or dimensions? Then prepare the photo again with the photo tool."
+          }
+        },
+        "aanvraag-invullen": {
+          "title": "Fill in the application",
+          "intro": "Now you fill in the remaining details. Take your time and read each question carefully: what you enter is checked.",
+          "duration": "15 min",
+          "how": {
+            "1": "Enter your contact details and your occupation.",
+            "2": "For arrival, choose travelling by plane.",
+            "3": "Answer the questions with yes or no and enter the health details.",
+            "4": "Tick the boxes at the end, confirm and submit the application."
+          },
+          "needs": {
+            "1": {
+              "term": "Contact details",
+              "text": "Address, phone number and e-mail address."
+            },
+            "2": {
+              "term": "Health",
+              "text": "Blood type and medical details, for care along the way."
+            }
+          },
+          "notes": {
+            "1": "Are you travelling with companions? You add them later in Nusuk as family members."
+          }
+        },
+        "wachten-op-controle": {
+          "title": "Waiting for review",
+          "intro": "Nusuk reviews your application. You do not have to do anything except keep an eye on the e-mail from Nusuk.",
+          "duration": "a few days",
+          "nextLabel": "I have been approved, continue",
+          "how": {
+            "1": "Check your e-mail, including spam.",
+            "2": "Keep the approval from Nusuk as soon as you receive it.",
+            "3": "Was your application rejected? Send us a screenshot and we will take a look."
+          },
+          "notes": {
+            "1": "Nusuk decides how long the review takes."
+          }
+        },
+        "voorkeur-kiezen": {
+          "title": "Choose your preference",
+          "intro": "After approval you choose on Nusuk the category that suits you best. This is not a booking yet.",
+          "duration": "5 min",
+          "how": {
+            "1": "Open your approved application on Nusuk.",
+            "2": "Choose the category you want to go for.",
+            "3": "Are you travelling with others? Then choose the same category."
+          },
+          "needs": {
+            "1": {
+              "term": "Discussion",
+              "text": "Agree with your travel group which category you choose."
+            }
+          },
+          "notes": {
+            "1": "Nusuk determines the categories and the prices; they are not known yet."
+          }
+        },
+        "e-wallet": {
+          "title": "Activate and top up the e-wallet",
+          "intro": "You pay for the package from the e-wallet in your Nusuk account. The balance must be there before you book.",
+          "duration": "10 min",
+          "how": {
+            "1": "Activate the e-wallet in your Nusuk account.",
+            "2": "Transfer the amount to the account number that Nusuk shows.",
+            "3": "Use exactly the description that Nusuk gives.",
+            "4": "Wait until the balance is visible in your e-wallet."
+          },
+          "needs": {
+            "1": {
+              "term": "Bank account",
+              "text": "An account you can make international transfers from."
+            },
+            "2": {
+              "term": "Time",
+              "text": "An international transfer can take several working days."
+            }
+          },
+          "notes": {
+            "1": "Make sure the balance is ready in time, so you can book straight away when the packages open."
+          }
+        },
+        "aanbieder-kiezen": {
+          "title": "Choose a provider",
+          "intro": "As soon as the packages open, you choose on Nusuk the provider you want to travel with.",
+          "duration": "2 min",
+          "how": {
+            "1": "Open the list of providers on Nusuk.",
+            "2": "{partnerLine}",
+            "3": "Check that the packages for your country are visible."
+          },
+          "needs": {
+            "1": {
+              "term": "Balance",
+              "text": "The balance in your e-wallet is ready."
+            }
+          },
+          "notes": {
+            "1": "If you choose a different provider, {orgName} cannot guide you along the way."
+          }
+        },
+        "pakket-boeken": {
+          "title": "Choose and book a package",
+          "intro": "When the packages are released, you book your package on Nusuk. {orgName} will let you know exactly what to choose.",
+          "duration": "5 min",
+          "how": {
+            "1": "Wait until {orgName} lets you know that the packages are open.",
+            "2": "Choose the package you discussed with us.",
+            "3": "Check the travel dates and the names of your travel group.",
+            "4": "Pay from your e-wallet and wait for the confirmation."
+          },
+          "needs": {
+            "1": {
+              "term": "E-wallet",
+              "text": "Enough balance for all travellers."
+            }
+          },
+          "notes": {
+            "1": "We will only know how much the package costs and when it opens once Nusuk announces it."
+          }
+        },
+        "bevestiging-doorgeven": {
+          "title": "Check and pass on to us",
+          "intro": "Check your travel schedule on Nusuk and keep the confirmation. You pass it on to us later, so we can arrange the rest for you.",
+          "duration": "5 min",
+          "how": {
+            "1": "View your booking on Nusuk and check names and dates.",
+            "2": "Download the booking confirmation and keep it safe.",
+            "3": "{orgName} will later ask you by e-mail to complete the remaining details and the confirmation from Nusuk."
+          },
+          "needs": {
+            "1": {
+              "term": "Confirmation",
+              "text": "The downloaded booking confirmation from Nusuk."
+            }
+          },
+          "notes": {
+            "1": "Do you see an error in a name or date? Report it right away and we will find a solution together."
+          }
+        }
+      }
+    },
+    "guide": {
+      "where": {
+        "title": "Where are you now?",
+        "choices": {
+          "justStarted": "I am just starting",
+          "hasAccount": "I already have a Nusuk account",
+          "approved": "My application has been approved"
+        },
+        "start": "Start at step {number}",
+        "goTo": "Go to step {number}"
+      },
+      "progress": {
+        "label": "Progress",
+        "step": "Step {number} of {count}"
+      },
+      "drawer": {
+        "title": "All steps",
+        "closeBackdrop": "Close the steps",
+        "close": "Close"
+      },
+      "list": {
+        "label": "Steps of the registration",
+        "done": "(done)"
+      },
+      "badges": {
+        "organization": "With {name}",
+        "nusuk": "On Nusuk",
+        "wait": "Please wait"
+      },
+      "card": {
+        "previous": "← Previous",
+        "nextArrow": "{label} →",
+        "next": "Done, next step",
+        "last": "Done, I am finished",
+        "readOnlyNext": "View the next step",
+        "video": "Watch the explanation video",
+        "howTitle": "How to do it",
+        "needsTitle": "What you need",
+        "requirementsTitle": "What Nusuk requires",
+        "notesTitle": "Note",
+        "nusukCalls": "On Nusuk you see this as",
+        "help": "Help via WhatsApp",
+        "alreadyRegistered": "I have already registered with {name}"
+      },
+      "reminder": {
+        "text": "You have not registered with {name} yet.",
+        "link": "Go to step 1"
+      },
+      "registered": {
+        "title": "You are registered.",
+        "number": "Your registration number is",
+        "email": "You will receive a confirmation by e-mail."
+      }
+    },
+    "landing": {
+      "eyebrow": "{label} · {year} AH",
+      "coverAlt": "Cover photo",
+      "register": "Register",
+      "followChannel": "Follow our WhatsApp channel",
+      "community": "WhatsApp community",
+      "faqTitle": "Frequently asked questions",
+      "closedTitle": "Pre-registration is closed",
+      "opensTitle": "Pre-registration opens on {date}",
+      "closedHelp": "Do you have a question? Contact {name}.",
+      "notOpenHelp": "You can already go through the steps below."
+    },
+    "photo": {
+      "busy": "Working…",
+      "chooseOther": "Choose another photo",
+      "steps": {
+        "label": "Steps",
+        "choose": "Choose photo",
+        "crop": "Crop",
+        "review": "Check",
+        "save": "Save",
+        "reviewAndSave": "Check and save",
+        "compact": "Step {position} of {count} · {label}",
+        "item": "{number}. {label}"
+      },
+      "choose": {
+        "help": {
+          "pasfoto": "Choose a photo of yourself. JPG, PNG or HEIC, at least {size} pixels.",
+          "passport": "Choose a photo of the data page of your passport. A PDF does not work."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "Look straight into the camera, with your shoulders in the frame.",
+            "2": "Stand in front of a light, plain background, such as a white wall.",
+            "3": "Your face is fully visible: no sunglasses or cap. A headscarf is fine, as long as your face stays uncovered."
+          },
+          "passport": {
+            "1": "Lay your passport open on a flat, plain surface.",
+            "2": "Photograph the page with your photo and the two lines at the bottom (the code lines).",
+            "3": "Make sure there is good light, without reflections."
+          }
+        },
+        "pick": "Choose photo",
+        "cameraSelfie": "Take a selfie",
+        "cameraPassport": "Take a photo with the camera",
+        "inputLabel": {
+          "pasfoto": "Choose a photo for the passport photo",
+          "passport": "Choose a photo of the passport"
+        }
+      },
+      "crop": {
+        "pasfotoTitle": "Put your face in the middle",
+        "passportHelp": "Drag the corners until only the data page is left. Both code lines at the bottom must be visible.",
+        "passportAlt": "Photo of your passport",
+        "guideLabel": "Both code lines visible at the bottom",
+        "rotate": "Rotate",
+        "reset": "Whole photo",
+        "toReview": "Go to the check",
+        "zoomOut": "Smaller",
+        "zoomIn": "Larger",
+        "moveGroup": "Move photo",
+        "moveUp": "Photo up",
+        "moveLeft": "Photo to the left",
+        "moveRight": "Photo to the right",
+        "moveDown": "Photo down",
+        "viewport": "Crop the photo. Drag the photo or use the arrow keys.",
+        "cornerHandle": {
+          "nw": "Drag the top left corner",
+          "ne": "Drag the top right corner",
+          "sw": "Drag the bottom left corner",
+          "se": "Drag the bottom right corner"
+        },
+        "previewLabel": "Preview of your passport photo",
+        "previewCaption": "This is how your passport photo will look ({size})"
+      },
+      "review": {
+        "altPasfoto": "Your passport photo",
+        "altPassport": "Your passport copy",
+        "use": "Use this photo",
+        "download": "Save on my device",
+        "recrop": "Crop again",
+        "fileName": "File: {fileName}",
+        "pixels": "{size} px",
+        "kilobytes": "{count} kB",
+        "megabytes": "{count} MB"
+      },
+      "checklist": {
+        "label": "Check of the Nusuk requirements",
+        "passed": "Meets the rule:",
+        "failed": "Does not meet the rule:",
+        "rules": {
+          "pasfotoSize": "Exactly {size} pixels",
+          "pngFile": "PNG file",
+          "maxOneMb": "At most 1 MB",
+          "passportLongSide": "Longest side at most {maxLongSide} pixels",
+          "jpgFile": "JPG file"
+        }
+      }
+    },
+    "devicePhotos": {
+      "title": "Photos per person",
+      "intro": "What you make here stays on this device; we do not receive these files. With ‘Use this photo’ the file is also saved on your device.",
+      "notKept": "This browser cannot keep the photos here: after the page is reloaded they will no longer be here. The files already saved on your device remain.",
+      "loading": "The photos are loading…",
+      "own": {
+        "title": "Your own photos",
+        "note": "Your registration with {name} does not change because of this."
+      },
+      "companion": {
+        "title": "Co-traveller {number}",
+        "intro": "Optional: you can skip this block.",
+        "remove": "Remove co-traveller {number}",
+        "confirmRemove": "Do you want to remove co-traveller {number} and the photos?",
+        "add": "+ Add another co-traveller"
+      },
+      "clear": {
+        "link": "Clear the photos from this device",
+        "confirm": "Do you want to clear the photos on this page? Files already saved on your device remain."
+      },
+      "kind": {
+        "pasfoto": {
+          "title": "Passport photo",
+          "description": "A recent photo on a white, plain background. We put it in the Nusuk format."
+        },
+        "passport": {
+          "title": "Passport copy",
+          "description": "The page with the photo and the details. We turn it into a file that Nusuk accepts."
+        }
+      },
+      "alt": {
+        "ownPasfoto": "Your passport photo",
+        "ownPassport": "Your passport copy",
+        "companionPasfoto": "Passport photo of co-traveller {number}",
+        "companionPassport": "Passport copy of co-traveller {number}"
+      },
+      "added": "Added"
+    },
+    "registration": {
+      "loading": "The form is loading…",
+      "intro": "Enter your name as it appears in your passport. All questions are required unless it says optional.",
+      "photosExpired": "Your entered details are still there, but your photos had expired. Add them again.",
+      "fields": {
+        "firstName": {
+          "label": "First name",
+          "placeholder": "Enter your first name"
+        },
+        "lastName": {
+          "label": "Last name",
+          "placeholder": "Enter your last name"
+        },
+        "gender": {
+          "label": "Gender"
+        },
+        "email": {
+          "label": "E-mail address",
+          "placeholder": "Enter your e-mail address"
+        },
+        "phone": {
+          "label": "Phone number",
+          "placeholder": "Enter your phone number"
+        },
+        "passportNumber": {
+          "label": "Passport number",
+          "placeholder": "Enter your passport number",
+          "hint": "As it appears in your passport."
+        }
+      },
+      "companions": {
+        "label": "Number of companions",
+        "more": "One more companion",
+        "less": "One companion fewer",
+        "hint": "How many people are travelling with you, not counting yourself? Only the number: you provide your companions’ details later. You will receive an e-mail about this."
+      },
+      "consent": "I give {name} permission to use this information and these photos for my Hajj registration. Read the <privacy>privacy policy</privacy>.",
+      "previewNote": "This is a preview: you can only send once the season has been published.",
+      "submit": "Send registration",
+      "submitting": "Sending…",
+      "clearData": {
+        "note": "What you enter is only stored on this device until you send it.",
+        "button": "Clear data",
+        "confirm": "Do you want to delete all entered data and the photos on this device?"
+      },
+      "errors": {
+        "summary": "{count, plural, one {Check the following question:} other {Check the following questions:}}",
+        "network": "There is no connection. Check your internet and try again.",
+        "generic": "Something went wrong. Please try again later.",
+        "staleUpload": "The photo did not come through properly. Add it again."
+      },
+      "notices": {
+        "photosReset": "The photo you added earlier had expired. Add it again."
+      },
+      "confirmation": {
+        "title": "You are registered",
+        "number": "Your registration number",
+        "email": "You will receive a confirmation by e-mail.",
+        "later": "{name} will ask you by e-mail later to complete the remaining details."
+      },
+      "documents": {
+        "title": "Your photos for Nusuk",
+        "intro": "Prepare your own passport photo and passport copy here in the format Nusuk asks for.",
+        "optional": "(optional)",
+        "laterHint": "Do you not have this at hand right now? Then you can give it to {name} later.",
+        "previewNote": "In the preview, no photos are sent.",
+        "imageAlt": {
+          "pasfoto": "Your passport photo",
+          "passport": "Your passport copy"
+        }
+      }
+    },
+    "shell": {
+      "previewBanner": "Preview: this season has not been published yet. Only you and your colleagues see this page.",
+      "whatsappLabel": "Send us a message on WhatsApp",
+      "contact": "Contact",
+      "logoAlt": "{name} logo"
+    }
   }
 }

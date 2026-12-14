@@ -40,20 +40,32 @@ export default function HelpBlock({ trust, priceText, photo }: HelpBlockProps) {
         />
       </div>
       <div className={`${BODY_TEXT} lg:mt-[50px]`}>
-        <h2 id="trust-title" className={SECTION_TITLE}>
+        <h2 id="trust-title" dir="auto" className={SECTION_TITLE}>
           {trust.title}
         </h2>
-        <p className="mt-5 mb-[14.4px]">{trust.intro}</p>
+        <p dir="auto" className="mt-5 mb-[14.4px]">
+          {trust.intro}
+        </p>
         <ul className="mt-[50px] grid grid-cols-2 gap-x-5 gap-y-6 md:mt-[65px] md:gap-x-[35px] md:gap-y-[30px]">
           {trust.items.map((item) => (
             <li key={item.title}>
-              <h3 className={POINT_TITLE}>{item.title}</h3>
-              {item.subtitle && <p className={`mt-[5px] ${POINT_SUBTITLE}`}>{item.subtitle}</p>}
-              <p className="mt-2">{item.text}</p>
+              <h3 dir="auto" className={POINT_TITLE}>
+                {item.title}
+              </h3>
+              {item.subtitle && (
+                <p dir="auto" className={`mt-[5px] ${POINT_SUBTITLE}`}>
+                  {item.subtitle}
+                </p>
+              )}
+              <p dir="auto" className="mt-2">
+                {item.text}
+              </p>
             </li>
           ))}
         </ul>
-        <p className="mt-10">{priceText}</p>
+        <p dir="auto" className="mt-10">
+          {priceText}
+        </p>
       </div>
     </section>
   );
@@ -65,20 +77,32 @@ function GenericHelpCard({ trust, priceText }: Pick<HelpBlockProps, 'trust' | 'p
   return (
     <section aria-labelledby="trust-title" className={`${PAGE_CONTAINER} ${SECTION_SPACING}`}>
       <div className={`${PANEL_CARD} ${BODY_TEXT}`}>
-        <h2 id="trust-title" className={SECTION_TITLE}>
+        <h2 id="trust-title" dir="auto" className={SECTION_TITLE}>
           {trust.title}
         </h2>
-        <p className="mt-4">{trust.intro}</p>
+        <p dir="auto" className="mt-4">
+          {trust.intro}
+        </p>
         <ul className="mt-8 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
           {trust.items.map((item) => (
             <li key={item.title}>
-              <h3 className={POINT_TITLE}>{item.title}</h3>
-              {item.subtitle && <p className={`mt-1 ${POINT_SUBTITLE}`}>{item.subtitle}</p>}
-              <p className="mt-2">{item.text}</p>
+              <h3 dir="auto" className={POINT_TITLE}>
+                {item.title}
+              </h3>
+              {item.subtitle && (
+                <p dir="auto" className={`mt-1 ${POINT_SUBTITLE}`}>
+                  {item.subtitle}
+                </p>
+              )}
+              <p dir="auto" className="mt-2">
+                {item.text}
+              </p>
             </li>
           ))}
         </ul>
-        <p className="mt-8">{priceText}</p>
+        <p dir="auto" className="mt-8">
+          {priceText}
+        </p>
       </div>
     </section>
   );

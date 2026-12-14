@@ -1,3 +1,5 @@
+'use client';
+
 import {
   BLOCK_HEADING,
   GOLD_CHECKBOX,
@@ -25,7 +27,7 @@ export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeed
   return (
     <section aria-labelledby={`needs-${stepKey}`}>
       <h4 id={`needs-${stepKey}`} className={`${BLOCK_HEADING} mb-3`}>
-        <HajjText formal="Dit heeft u nodig" informal="Dit heb je nodig" />
+        <HajjText id="guide.card.needsTitle" />
       </h4>
       <ul className="flex flex-col gap-4">
         {needs.map((need, index) => {
@@ -37,11 +39,15 @@ export default function StepNeeds({ stepKey, needs, checks, onToggle }: StepNeed
                   type="checkbox"
                   checked={!!checks[checkKey]}
                   onChange={() => onToggle(checkKey)}
-                  className={`${GOLD_CHECKBOX} order-last ml-auto`}
+                  className={`${GOLD_CHECKBOX} order-last ms-auto`}
                 />
                 <span className="min-w-0">
-                  <strong className={ROW_TITLE}>{need.term}</strong>
-                  <span className={ROW_TEXT}>{need.text}</span>
+                  <strong dir="auto" className={ROW_TITLE}>
+                    {need.term}
+                  </strong>
+                  <span dir="auto" className={ROW_TEXT}>
+                    {need.text}
+                  </span>
                 </span>
               </label>
             </li>

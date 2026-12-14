@@ -12,7 +12,7 @@ import {
   STEPPER_CHEVRON,
   STEPPER_INPUT,
 } from '@/lib/utils/hajj-registration-ui';
-import { HajjText } from '@/components/hajj/shell/HajjCopy';
+import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import type { ReactNode } from 'react';
 
@@ -60,6 +60,7 @@ function CountInput({ value, maximum, error, onChange }: CompanionStepperProps) 
       min={0}
       max={maximum}
       step={1}
+      dir="ltr"
       value={value}
       onChange={(event) => onChange(Number(event.target.value))}
       aria-invalid={error ? true : undefined}
@@ -72,17 +73,18 @@ function CountInput({ value, maximum, error, onChange }: CompanionStepperProps) 
 /** "Aantal medereizigers": a whole number from 0 to the season's maximum, with - and + buttons. */
 export default function CompanionStepper(props: CompanionStepperProps) {
   const { value, maximum, error, onChange } = props;
+  const copy = useHajjCopy();
   const id = hajjFieldId(PATH);
   return (
     <div className={FIELD_ROW}>
       <label htmlFor={id} className={FIELD_LABEL}>
-        Aantal medereizigers
+        <HajjText id="registration.companions.label" />
       </label>
       <div className={FIELD_CONTROL}>
         <div className={STEPPER_BOX}>
           <CountInput {...props} />
           <StepButton
-            label="Eén medereiziger meer"
+            label={copy('registration.companions.more')}
             position="top-[7px]"
             isDisabled={value >= maximum}
             onClick={() => onChange(value + 1)}
@@ -90,7 +92,7 @@ export default function CompanionStepper(props: CompanionStepperProps) {
             <ChevronUp className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
           </StepButton>
           <StepButton
-            label="Eén medereiziger minder"
+            label={copy('registration.companions.less')}
             position="top-[34px]"
             isDisabled={value <= 0}
             onClick={() => onChange(value - 1)}
@@ -99,10 +101,7 @@ export default function CompanionStepper(props: CompanionStepperProps) {
           </StepButton>
         </div>
         <p id={`${id}-hint`} className={FIELD_HINT}>
-          <HajjText
-            formal="Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van uw medereizigers levert u later aan. U ontvangt hierover een e-mail."
-            informal="Wie gaan er met je mee? Vul het aantal medereizigers in, zonder jezelf mee te tellen. Gegevens van je medereizigers lever je later aan. Je ontvangt hierover een mail."
-          />
+          <HajjText id="registration.companions.hint" />
         </p>
         {error && (
           <p id={hajjErrorId(PATH)} className={FIELD_ERROR}>

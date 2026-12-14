@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { type HajjApiLanguage,hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
   hajjApiError,
   hajjInternalError,
@@ -31,18 +32,21 @@ interface RouteContext {
 
 type CreatedOutcome = Extract<SubmitHajjRegistrationOutcome, { kind: 'created' }>;
 
-function failureResponse(outcome: Exclude<SubmitHajjRegistrationOutcome, CreatedOutcome>): NextResponse {
+function failureResponse(
+  outcome: Exclude<SubmitHajjRegistrationOutcome, CreatedOutcome>,
+  language: HajjApiLanguage,
+): Promise<NextResponse> {
   switch (outcome.kind) {
     case 'duplicate':
-      return hajjApiError('DUPLICATE');
+      return hajjApiError('DUPLICATE', language);
     case 'draft_expired':
-      return hajjApiError('DRAFT_EXPIRED');
+      return hajjApiError('DRAFT_EXPIRED', language);
     case 'invalid':
-      return hajjApiError('INVALID', { fields: outcome.fields });
+      return hajjApiError('INVALID', language, { fields: outcome.fields });
     case 'not_found':
-      return hajjApiError('NOT_FOUND');
+      return hajjApiError('NOT_FOUND', language);
     default:
-      return hajjApiError('INTERNAL');
+      return hajjApiError('INTERNAL', language);
   }
 }
 
@@ -71,18 +75,36 @@ async function notifyQuietly(input: {
   }
 }
 
-async function register(req: NextRequest, gate: PublicHajjApiSeason, body: unknown): Promise<NextResponse> {
-  const parsed = parseHajjRegistration(body, {
-    maxPersons: gate.season.max_persons,
-    passportCopyRequirement: gate.season.passport_copy_requirement,
-    photoRequirement: gate.season.photo_requirement,
-  });
+interface RegisterInput {
+  req: NextRequest;
+  gate: PublicHajjApiSeason;
+  body: unknown;
+  language: HajjApiLanguage;
+}
+
+async function register({ req, gate, body, language }: RegisterInput): Promise<NextResponse> {
+  const translate = await language.translator();
+  const validation = (key: string, values?: Record<string, string | number>) =>
+    translate(`validation.${key}`, values);
+  const parsed = parseHajjRegistration(
+    body,
+    {
+      maxPersons: gate.season.max_persons,
+      passportCopyRequirement: gate.season.passport_copy_requirement,
+      photoRequirement: gate.season.photo_requirement,
+    },
+    validation,
+  );
   if (!parsed.success) {
-    return hajjApiError('INVALID', { fields: toFieldErrors(parsed.issues) });
+    return hajjApiError('INVALID', language, { fields: toFieldErrors(parsed.issues) });
   }
-  const outcome = await submitHajjRegistration({ season: gate.season, registration: parsed.data });
+  const outcome = await submitHajjRegistration({
+    season: gate.season,
+    registration: parsed.data,
+    translate: validation,
+  });
   if (outcome.kind !== 'created') {
-    return failureResponse(outcome);
+    return failureResponse(outcome, language);
   }
   await notifyQuietly({ req, gate, registration: parsed.data, outcome });
   return NextResponse.json(
@@ -94,15 +116,19 @@ async function register(req: NextRequest, gate: PublicHajjApiSeason, body: unkno
 // Card #683: the short public Hajj pre-registration (guide step 1). 201 {registration_number} |
 // 409 {code:'DUPLICATE'} | 422 {code:'CLOSED'|'INVALID'|'DRAFT_EXPIRED', fields?}.
 export async function POST(req: NextRequest, { params }: RouteContext) {
+  const { org, season } = await params;
+  const language = hajjApiLanguage(req, org);
   try {
-    const rateLimited = await refuseWhenHajjRateLimited(req, 'hajj-registrations', REGISTRATIONS_PER_WINDOW);
+    const rateLimited = await refuseWhenHajjRateLimited(req, language, {
+      bucket: 'hajj-registrations',
+      limit: REGISTRATIONS_PER_WINDOW,
+    });
     if (rateLimited) {
       return rateLimited;
     }
-    const { org, season } = await params;
     const gate = await loadPublishedHajjSeason(org, season);
     if (!gate) {
-      return hajjApiError('NOT_FOUND');
+      return hajjApiError('NOT_FOUND', language);
     }
     const body = await readJsonBody(req);
     if (isHoneypotFilled(body)) {
@@ -110,10 +136,10 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       return NextResponse.json(fake, { status: HTTP_CREATED });
     }
     if (gate.registrationState !== 'open') {
-      return hajjApiError('CLOSED');
+      return hajjApiError('CLOSED', language);
     }
-    return await register(req, gate, body);
+    return await register({ req, gate, body, language });
   } catch (error) {
-    return hajjInternalError('create registration', error);
+    return hajjInternalError('create registration', error, language);
   }
 }

@@ -2,12 +2,18 @@ import { NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
+import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { isUsableHajjDraft } from '@/lib/services/hajj-registration/draft-service';
 import { uploadHajjDraftDocument } from '@/lib/services/hajj-registration/draft-upload-service';
 import {
+  type HajjApiLanguage,
+  hajjApiLanguage,
+} from '@/lib/services/hajj-registration/hajj-api-language';
+import {
   hajjApiError,
   hajjInternalError,
+  hajjUploadFailedError,
   refuseWhenHajjRateLimited,
 } from '@/lib/services/hajj-registration/hajj-api-responses';
 import {
@@ -64,13 +70,17 @@ async function parseUpload(req: NextRequest, draftId: string): Promise<UploadInp
   return validation.success ? validation.data : null;
 }
 
-async function storeUpload(gate: PublicHajjApiSeason, input: UploadInput): Promise<NextResponse> {
+async function storeUpload(
+  gate: PublicHajjApiSeason,
+  input: UploadInput,
+  language: HajjApiLanguage,
+): Promise<NextResponse> {
   if (requirementOf(gate, input.kind) === 'hidden') {
-    return hajjApiError('INVALID');
+    return hajjApiError('INVALID', language);
   }
   const usable = await isUsableHajjDraft({ seasonId: gate.season.id, draftId: input.draftId, token: input.token });
   if (!usable) {
-    return hajjApiError('DRAFT_EXPIRED');
+    return hajjApiError('DRAFT_EXPIRED', language);
   }
   const result = await uploadHajjDraftDocument({
     draftId: input.draftId,
@@ -81,30 +91,38 @@ async function storeUpload(gate: PublicHajjApiSeason, input: UploadInput): Promi
   if (result.ok) {
     return NextResponse.json({ path: result.path });
   }
-  return result.reason === 'invalid_file'
-    ? hajjApiError('INVALID', { message: result.message })
-    : hajjApiError('INTERNAL', { message: 'Het opslaan van de foto is niet gelukt. Probeer het opnieuw.' });
+  if (result.reason === 'invalid_file') {
+    const translate = await language.translator();
+    return hajjApiError('INVALID', language, {
+      message: translateNusukMessage(result.message, translate),
+    });
+  }
+  return hajjUploadFailedError(language);
 }
 
 // Card #683: one Nusuk-ready photo of the main booker into the caller's own draft (header
 // x-draft-token).
 export async function POST(req: NextRequest, { params }: RouteContext) {
+  const { org, season, draftId } = await params;
+  const language = hajjApiLanguage(req, org);
   try {
-    const rateLimited = await refuseWhenHajjRateLimited(req, 'hajj-upload', UPLOADS_PER_WINDOW);
+    const rateLimited = await refuseWhenHajjRateLimited(req, language, {
+      bucket: 'hajj-upload',
+      limit: UPLOADS_PER_WINDOW,
+    });
     if (rateLimited) {
       return rateLimited;
     }
-    const { org, season, draftId } = await params;
     const gate = await loadPublishedHajjSeason(org, season);
     if (!gate) {
-      return hajjApiError('NOT_FOUND');
+      return hajjApiError('NOT_FOUND', language);
     }
     if (gate.registrationState !== 'open') {
-      return hajjApiError('CLOSED');
+      return hajjApiError('CLOSED', language);
     }
     const input = await parseUpload(req, draftId);
-    return input ? await storeUpload(gate, input) : hajjApiError('INVALID');
+    return input ? await storeUpload(gate, input, language) : hajjApiError('INVALID', language);
   } catch (error) {
-    return hajjInternalError('draft upload', error);
+    return hajjInternalError('draft upload', error, language);
   }
 }
