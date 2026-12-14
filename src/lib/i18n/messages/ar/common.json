@@ -181,5 +181,6 @@
       "unreachableTitle": "الخادم غير متاح",
       "retry": "حاول مرة أخرى"
     }
-  }
+  },
+  "dateRange": "{start} حتى {end}"
 }

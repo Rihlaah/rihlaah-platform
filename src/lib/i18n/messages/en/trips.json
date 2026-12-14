@@ -1246,5 +1246,13 @@
     "pilgrimAlreadyLinked": "The pilgrim is already linked to this trip",
     "tripNotFound": "Trip not found",
     "pilgrimNotFound": "Pilgrim not found"
+  },
+  "card": {
+    "notYetOnTrip": "Not on the trip yet",
+    "unknownLocation": "Unknown",
+    "guideAlt": "Guide",
+    "pilgrimsAlt": "Pilgrims",
+    "locationAlt": "Location",
+    "navigateAlt": "Go to the trip"
   }
 }

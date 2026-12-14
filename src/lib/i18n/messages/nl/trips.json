@@ -1246,5 +1246,13 @@
     "pilgrimAlreadyLinked": "Pelgrim is al gekoppeld aan deze reis",
     "tripNotFound": "Reis niet gevonden",
     "pilgrimNotFound": "Pelgrim niet gevonden"
+  },
+  "card": {
+    "notYetOnTrip": "Nog niet op reis",
+    "unknownLocation": "Onbekend",
+    "guideAlt": "Begeleider",
+    "pilgrimsAlt": "Pelgrims",
+    "locationAlt": "Locatie",
+    "navigateAlt": "Navigeer"
   }
 }

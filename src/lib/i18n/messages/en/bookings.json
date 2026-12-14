@@ -720,7 +720,6 @@
     "roomList": {
       "title": "Room list",
       "chooseAccommodations": "Choose the accommodations you want to make the room list for.",
-      "dateRange": "{start} to {end}",
       "guides": "Guides",
       "dinner": "With dinner",
       "bedless": "Without bed",

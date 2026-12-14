@@ -181,5 +181,6 @@
       "unreachableTitle": "Server niet bereikbaar",
       "retry": "Opnieuw proberen"
     }
-  }
+  },
+  "dateRange": "{start} t/m {end}"
 }

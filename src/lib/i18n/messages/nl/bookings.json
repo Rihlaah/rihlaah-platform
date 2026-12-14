@@ -720,7 +720,6 @@
     "roomList": {
       "title": "Kamerindeling",
       "chooseAccommodations": "Kies de accommodaties waarvoor je de kamerindeling wilt maken.",
-      "dateRange": "{start} t/m {end}",
       "guides": "Gidsen",
       "dinner": "Met diner",
       "bedless": "Zonder bed",

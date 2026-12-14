@@ -720,7 +720,6 @@
     "roomList": {
       "title": "توزيع الغرف",
       "chooseAccommodations": "اختر أماكن الإقامة التي تريد إنشاء توزيع الغرف لها.",
-      "dateRange": "{start} حتى {end}",
       "guides": "المرشدون",
       "dinner": "مع العشاء",
       "bedless": "بدون سرير",

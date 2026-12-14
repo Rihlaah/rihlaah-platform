@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { dutchText } from '@/lib/i18n/dutch-text';
 import {
   formatCalendarDate,
   formatCalendarDateRange,
   formatCurrency,
+  formatDateRangeText,
   formatDateTime,
   formatNumber,
   formatTime,
@@ -84,5 +86,33 @@ describe('times', () => {
 
   it('accepts another time zone', () => {
     expect(formatTime(MOMENT, 'nl', 'Asia/Riyadh')).toBe('19:05');
+  });
+});
+
+describe('formatDateRangeText', () => {
+  const translate = dutchText('common');
+
+  it('keeps the Dutch range exactly as it was', () => {
+    expect(formatDateRangeText('13-01-2027', '23-01-2027', 'nl', translate)).toBe(
+      '13-01-2027 t/m 23-01-2027',
+    );
+  });
+
+  it('puts the word of the language between the dates and leaves English dates alone', () => {
+    const english = (key: string, values?: Record<string, string | number>) =>
+      key === 'dateRange' ? `${values?.start} to ${values?.end}` : key;
+
+    expect(formatDateRangeText('13-01-2027', '23-01-2027', 'en', english)).toBe(
+      '13-01-2027 to 23-01-2027',
+    );
+  });
+
+  it('isolates each date from the right-to-left text around it in Arabic', () => {
+    const arabic = (key: string, values?: Record<string, string | number>) =>
+      key === 'dateRange' ? `${values?.start} حتى ${values?.end}` : key;
+
+    expect(formatDateRangeText('13-01-2027', '23-01-2027', 'ar', arabic)).toBe(
+      '\u2068' + '13-01-2027' + '\u2069 حتى \u2068' + '23-01-2027' + '\u2069',
+    );
   });
 });

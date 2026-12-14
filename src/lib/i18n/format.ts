@@ -1,4 +1,7 @@
+import { isolateLeftToRight } from './bidi';
 import { type EnabledLocale, intlTagOf } from './locale-registry';
+
+import type { Translate } from './translate';
 
 // Card #703 (CONTRACT section 4): the one place that formats dates, times,
 // numbers and money for a locale. Every formatter gets the registry's Intl tag,
@@ -58,6 +61,24 @@ export function formatCalendarDateRange(
   const sameYear = yearOf(startDate) === yearOf(endDate);
   const start = formatCalendarDate(startDate, locale, sameYear ? 'dayMonth' : 'long');
   return `${start} – ${end}`;
+}
+
+/**
+ * Two already formatted dates as one range: "13-01-2027 t/m 23-01-2027". The
+ * word between them comes from `common.dateRange` (`translate` is the `common`
+ * translator); in Arabic each date is isolated, so the digits keep their order
+ * inside the right-to-left sentence. Dutch and English come back unchanged.
+ */
+export function formatDateRangeText(
+  startText: string,
+  endText: string,
+  locale: EnabledLocale,
+  translate: Translate,
+): string {
+  return translate('dateRange', {
+    start: isolateLeftToRight(startText, locale),
+    end: isolateLeftToRight(endText, locale),
+  });
 }
 
 /** "05 dec": day and short month of a date read in the browser's own zone, lowercase. */

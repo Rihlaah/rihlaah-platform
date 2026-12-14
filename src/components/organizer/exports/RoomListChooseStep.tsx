@@ -1,4 +1,7 @@
+import { useTranslations } from 'next-intl';
+
 import { type ExportAccommodation } from '@/lib/exports/export-rows';
+import { formatDateRangeText } from '@/lib/i18n/format';
 import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useExportText } from '@/hooks/useExportText';
@@ -23,6 +26,7 @@ function AccommodationOption({
   onToggle: () => void;
 }) {
   const { translate } = useExportText();
+  const translateCommon = useTranslations('common');
   const locale = useAppLocale();
   const disabled = !accommodation.hasRoomAssignment;
   return (
@@ -43,18 +47,12 @@ function AccommodationOption({
           {accommodation.hotel_name} - {accommodation.city}
         </span>
         <span className="block text-gray-600">
-          {translate('roomList.dateRange', {
-            start: formatDateNumeric(
-              accommodation.check_in_date,
-              DEFAULT_ORGANIZATION_TIME_ZONE,
-              locale,
-            ),
-            end: formatDateNumeric(
-              accommodation.check_out_date,
-              DEFAULT_ORGANIZATION_TIME_ZONE,
-              locale,
-            ),
-          })}
+          {formatDateRangeText(
+            formatDateNumeric(accommodation.check_in_date, DEFAULT_ORGANIZATION_TIME_ZONE, locale),
+            formatDateNumeric(accommodation.check_out_date, DEFAULT_ORGANIZATION_TIME_ZONE, locale),
+            locale,
+            translateCommon,
+          )}
         </span>
         {disabled && (
           <span className="block text-gray-500">{translate('reasons.noRoomListYet')}</span>

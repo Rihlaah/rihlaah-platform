@@ -181,5 +181,6 @@
       "unreachableTitle": "Server unreachable",
       "retry": "Try again"
     }
-  }
+  },
+  "dateRange": "{start} to {end}"
 }
