@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
 import { formatDayMonthShort } from '@/lib/i18n/format';
+import { directionOf, type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { isIntercityTransport, toYMD } from '@/lib/utils/booking-transport-utils';
 import { useAppLocale } from '@/hooks/useAppLocale';
@@ -106,10 +107,28 @@ function createPositionCalculator(start_date: string) {
   };
 }
 
+interface RouteWording {
+  unknownCity: string;
+  joinCities: (from: string, to: string) => string;
+}
+
+/**
+ * Left to right: `A → B`. Right to left: the arrow points left and each city is isolated, so
+ * a Latin city name next to an Arabic one cannot reorder the route.
+ */
+function routeWordingOf(locale: EnabledLocale, unknownCity: string): RouteWording {
+  const isRightToLeft = directionOf(locale) === 'rtl';
+  return {
+    unknownCity,
+    joinCities: (from, to) =>
+      isRightToLeft ? `\u2068${from}\u2069 \u2190 \u2068${to}\u2069` : `${from} \u2192 ${to}`,
+  };
+}
+
 function buildTransportLabel(
   transportItem: Record<string, unknown>,
   accommodations: BookingAccommodation[],
-  unknownCity: string,
+  wording: RouteWording,
 ): string {
   const transDateStr = toYMD(transportItem.transport_date as string);
   const originAccommodation = accommodations?.find(
@@ -119,14 +138,16 @@ function buildTransportLabel(
     (acc) => toYMD(acc.check_in_date as string) === transDateStr,
   );
 
-  const fromCity = extractCity(originAccommodation, unknownCity);
-  const toCity = extractCity(destinationAccommodation, unknownCity);
+  const cities = {
+    from: extractCity(originAccommodation, wording.unknownCity),
+    to: extractCity(destinationAccommodation, wording.unknownCity),
+  };
 
-  if (fromCity && toCity) {
-    return `${fromCity} \u2192 ${toCity}`;
+  if (cities.from && cities.to) {
+    return wording.joinCities(cities.from, cities.to);
   }
 
-  return buildLabelFromRouteName(transportItem.route_name as string, fromCity, toCity);
+  return buildLabelFromRouteName(transportItem.route_name as string, cities, wording);
 }
 
 function extractCity(
@@ -144,17 +165,17 @@ function extractCity(
 
 function buildLabelFromRouteName(
   routeName: string,
-  fromCity: string | null,
-  toCity: string | null,
+  cities: { from: string | null; to: string | null },
+  wording: RouteWording,
 ): string {
   const cleanedRoute = routeName
     .replace(/Station\s+/gi, '')
     .replace(/\s*>\s*/g, ' \u2192 ')
     .replace(/Hotel\s+/gi, '');
   const parts = cleanedRoute.split(/\u2192/);
-  const origin = fromCity || parts[0]?.trim() || '?';
-  const destination = toCity || parts[1]?.trim() || '?';
-  return `${origin} \u2192 ${destination}`;
+  const origin = cities.from || parts[0]?.trim() || '?';
+  const destination = cities.to || parts[1]?.trim() || '?';
+  return wording.joinCities(origin, destination);
 }
 
 function isUmrahActivity(activity: Record<string, unknown>): boolean {
@@ -412,6 +433,7 @@ function TransportItems({
   itemStyle,
 }: TransportItemsProps) {
   const translate = useTranslations('public.booking.timeline');
+  const wording = routeWordingOf(useAppLocale(), translate('unknownCity'));
   const dayStr = toYMD(day);
   const dailyTransports = filterIntercityTransport(transport, dayStr);
 
@@ -425,7 +447,7 @@ function TransportItems({
     <div key={`transport-day-${dayIndex}`}>
       {dailyTransports.map((transportItem, index) => {
         const currentTop = TRANSPORT_BASE_TOP + index * TRANSPORT_STACK_OFFSET;
-        const label = buildTransportLabel(transportItem, accommodations, translate('unknownCity'));
+        const label = buildTransportLabel(transportItem, accommodations, wording);
         return (
           <TransportItem
             key={`trans-${dayIndex}-${index}`}
