@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
 
 import { runWithChaosScope } from '@/lib/chaos/chaos-scope';
-import { apiErrorCode } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
-import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
+import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
 import {
   BOOKING_RESULT_COOKIE,
   BOOKING_RESULT_COOKIE_MAX_AGE_SECONDS,
@@ -18,6 +16,10 @@ import {
   PENDING_BOOKING_COOKIE,
   PENDING_BOOKING_COOKIE_MAX_AGE_SECONDS,
 } from '@/lib/services/booking/pending-booking-cookie';
+import {
+  getRequestBookingErrors,
+  type RequestBookingErrors,
+} from '@/lib/services/booking/request-booking-errors';
 import { isUuid } from '@/lib/utils/uuid';
 import { createBookingSchema } from '@/lib/validations';
 
@@ -82,7 +84,10 @@ function idempotencyKeyOf(req: NextRequest): string | null {
 }
 
 // Card #297 (PLAT-607): one counter shared by every instance (Postgres).
-async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | null> {
+async function refuseWhenRateLimited(
+  req: NextRequest,
+  errors: RequestBookingErrors,
+): Promise<NextResponse | null> {
   if (hasLoadTestBypass(req.headers)) {
     return null;
   }
@@ -92,12 +97,13 @@ async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | n
     limit: BOOKING_CREATE_LIMIT,
     windowSeconds: BOOKING_CREATE_WINDOW_SECONDS,
   });
-  return decision.allowed ? null : rateLimitedResponse(decision.retryAfterSeconds);
+  return decision.allowed ? null : errors.rateLimited(decision.retryAfterSeconds);
 }
 
 export async function POST(req: NextRequest) {
+  const errors = await getRequestBookingErrors();
   try {
-    const rateLimited = await refuseWhenRateLimited(req);
+    const rateLimited = await refuseWhenRateLimited(req, errors);
     if (rateLimited) {
       return rateLimited;
     }
@@ -105,7 +111,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const validation = validateBody(createBookingSchema, body);
     if (!validation.success) {
-      return apiErrorCode('VALIDATION_FAILED', {
+      return errors.codeResponse('VALIDATION_FAILED', {
         error: 'invalid booking create body',
         context: 'booking/create',
       });
@@ -123,6 +129,6 @@ export async function POST(req: NextRequest) {
       tripId: validation.data.trip_id,
     });
   } catch (error) {
-    return await reportIfUnhandled(mapBookingErrorToResponse(error, 'booking/create'));
+    return await reportIfUnhandled(errors.mapError(error, 'booking/create'));
   }
 }

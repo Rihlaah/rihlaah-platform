@@ -216,7 +216,7 @@ export function isApiErrorCode(value: unknown): value is ApiErrorCode {
   return typeof value === 'string' && Object.hasOwn(API_ERROR_CODES, value);
 }
 
-interface CodedErrorOptions extends ApiErrorOptions {
+export interface CodedErrorOptions extends ApiErrorOptions {
   // Overrides the table sentence (e.g. a sentence with a number filled in).
   message?: string;
   // Translator for namespace bookings.apiErrors: the table sentence in the request language.

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
 import { updateBookingPaymentProvider } from '@/lib/services/booking/booking-payment-method-service';
+import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 import { updatePaymentMethodSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -17,11 +16,12 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ): Promise<NextResponse> {
+  const errors = await getRequestBookingErrors();
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
     const { success } = rateLimit(`payment-method:${ip}`, 10, 15 * 60 * 1000);
     if (!success) {
-      return apiError(API_ERRORS.RATE_LIMITED, 429);
+      return errors.codeResponse('RATE_LIMITED');
     }
 
     const { bookingId } = await params;
@@ -34,6 +34,6 @@ export async function PATCH(
     await updateBookingPaymentProvider(bookingId, validation.data.payment_provider);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'booking/payment-method');
+    return errors.mapError(error, 'booking/payment-method');
   }
 }
