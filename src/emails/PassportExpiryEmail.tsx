@@ -171,6 +171,33 @@ const resolveAudience = (
         dependentName: params.pilgrimName,
       };
 
+// The intro, the two dates and the validity rule.
+const PassportFindings = ({
+  variant,
+  values,
+  dependentName,
+  dates,
+  language,
+}: {
+  variant: Variant;
+  values: Record<string, string>;
+  dates: { passportExpiryDate: string; requiredExpiryDate: string };
+} & AudienceProps) => (
+  <>
+    <RichParagraph
+      messageKey={messageKey('intro', dependentName, variant)}
+      values={values}
+      language={language}
+    />
+    <PassportDetailsSection {...dates} language={language} />
+    <RichParagraph
+      messageKey={messageKey('rule', dependentName)}
+      values={values}
+      language={language}
+    />
+  </>
+);
+
 // ============================================
 // Passport Expiry Email Component
 // ============================================
@@ -203,19 +230,11 @@ export const PassportExpiryEmail = ({
       language={language}
     >
       <Text style={styles.greeting}>{translate('common.greeting', { name: greetingName })}</Text>
-      <RichParagraph
-        messageKey={messageKey('intro', dependentName, variant)}
+      <PassportFindings
+        variant={variant}
         values={values}
-        language={language}
-      />
-      <PassportDetailsSection
-        passportExpiryDate={passportExpiryDate}
-        requiredExpiryDate={requiredExpiryDate}
-        language={language}
-      />
-      <RichParagraph
-        messageKey={messageKey('rule', dependentName)}
-        values={values}
+        dependentName={dependentName}
+        dates={{ passportExpiryDate, requiredExpiryDate }}
         language={language}
       />
       <ClosingSection
