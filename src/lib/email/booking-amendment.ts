@@ -4,6 +4,7 @@ import { BookingAmendmentEmail, bookingAmendmentSubject } from '@/emails/Booking
 
 import { logEmailToDB, resend } from './client';
 import { type EmailLanguage } from './email-language';
+import { bookerNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
 
 import type { AmendmentCompletionBlock, AmendmentMoneyBlock } from '@/emails/BookingAmendmentEmail';
@@ -17,7 +18,8 @@ export interface AmendmentAttachment {
 
 interface SendBrandedBookingAmendmentEmailParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingId: string;
   bookingNumber: string;
   diff: AmendmentDiff;
@@ -46,7 +48,7 @@ export const sendBrandedBookingAmendmentEmail = async (
       replyTo: branding.companyEmail,
       subject,
       react: BookingAmendmentEmail({
-        customerName: params.customerName,
+        customerName: bookerNameFor(language, params.customerName),
         bookingNumber,
         diff: params.diff,
         money: params.money,

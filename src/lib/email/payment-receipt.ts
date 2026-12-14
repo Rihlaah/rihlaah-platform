@@ -3,6 +3,7 @@
 import { PaymentReceiptEmail } from '@/emails/PaymentReceiptEmail';
 
 import { resend } from './client';
+import { customerNameFor, tripNameFor } from './localized-facts';
 import { paymentReceiptSubject } from './payment-email-subjects';
 import { resolveEmailLanguage } from './recipient-language';
 
@@ -10,9 +11,10 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedPaymentReceiptParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingNumber: string;
-  tripName: string;
+  tripName: string | null;
   paymentAmount: number;
   paymentMethod: string;
   totalAmount: number;
@@ -49,9 +51,9 @@ export const sendBrandedPaymentReceipt = async ({
       replyTo: branding.companyEmail,
       subject,
       react: PaymentReceiptEmail({
-        customerName,
+        customerName: customerNameFor(language, customerName),
         bookingNumber,
-        tripName,
+        tripName: tripNameFor(language, tripName),
         paymentAmount,
         paymentMethod,
         totalAmount,

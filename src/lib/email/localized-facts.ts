@@ -40,3 +40,21 @@ export function localizedDate(
 export function joinedNames(language: EmailLanguage, names: string[]): string {
   return language.locale === 'nl' ? names.join(', ') : formatList(names, language.locale);
 }
+
+// Callers hand over `null` when they do not know a name; the language of the
+// mail writes the stand-in ("Geachte klant", "Dear customer", ...).
+
+/** The customer, in a payment mail ("Geachte klant"). */
+export function customerNameFor(language: EmailLanguage, name: string | null | undefined): string {
+  return name || language.translate('common.fallbackCustomerName');
+}
+
+/** The main booker, in a booking mail ("Beste klant"). */
+export function bookerNameFor(language: EmailLanguage, name: string | null | undefined): string {
+  return name || language.translate('common.fallbackBookerName');
+}
+
+/** The trip, when the caller has no trip name ("Reis"). */
+export function tripNameFor(language: EmailLanguage, name: string | null | undefined): string {
+  return name || language.translate('common.fallbackTripName');
+}

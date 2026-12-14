@@ -1,20 +1,22 @@
 'use server';
 
 import { formatCalendarDate, formatCurrency } from '@/lib/i18n/format';
-import { resolveRecipientLocale } from '@/lib/repositories/locale/recipient-locale-repository';
 import { PaymentReminderEmail, paymentReminderSubject } from '@/emails/PaymentReminderEmail';
 
 import { logEmailToDB, resend } from './client';
-import { type EmailLanguage, emailLanguageFor } from './email-language';
+import { type EmailLanguage } from './email-language';
+import { bookerNameFor, tripNameFor } from './localized-facts';
 import { localizePaymentDeadline } from './payment-deadline';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedPaymentReminderParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingNumber: string;
-  tripName: string;
+  tripName: string | null;
   startDate: string;
   startDateIso?: string;
   outstandingBalance: string;
@@ -52,20 +54,16 @@ function localizeFacts(params: SendBrandedPaymentReminderParams, language: Email
   } satisfies LocalizedFacts;
 }
 
-async function recipientLanguage(params: SendBrandedPaymentReminderParams) {
-  const locale = await resolveRecipientLocale({
-    organizationId: params.organizationId ?? null,
-    email: params.to,
-  });
-  return emailLanguageFor(locale);
-}
-
 export const sendBrandedPaymentReminder = async (params: SendBrandedPaymentReminderParams) => {
   const { to, customerName, bookingNumber, tripName, startDate, startDateIso } = params;
   const { paymentLink, branding, organizationId } = params;
   try {
-    const language = await recipientLanguage(params);
-    const subject = paymentReminderSubject(tripName, startDateIso ?? startDate, language);
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const resolvedTripName = tripNameFor(language, tripName);
+    const subject = paymentReminderSubject(resolvedTripName, startDateIso ?? startDate, language);
     const facts = localizeFacts(params, language);
 
     const data = await resend.emails.send({
@@ -74,9 +72,9 @@ export const sendBrandedPaymentReminder = async (params: SendBrandedPaymentRemin
       replyTo: branding.companyEmail,
       subject,
       react: PaymentReminderEmail({
-        customerName,
+        customerName: bookerNameFor(language, customerName),
         bookingNumber,
-        tripName,
+        tripName: resolvedTripName,
         startDate: facts.startDate,
         startDateIso,
         outstandingBalance: facts.outstandingBalance,

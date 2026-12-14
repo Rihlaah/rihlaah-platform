@@ -3,16 +3,17 @@
 import { PaymentLinkEmail, paymentLinkSubject } from '@/emails/PaymentLinkEmail';
 
 import { logEmailToDB, resend } from './client';
-import { localizedAmount } from './localized-facts';
+import { customerNameFor, localizedAmount, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedPaymentLinkEmailParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingNumber: string;
-  tripName: string;
+  tripName: string | null;
   amount: string; // Formatted currency string (Dutch)
   /** Card #703: the raw amount, so other languages can format it themselves. */
   amountValue?: number;
@@ -39,7 +40,8 @@ export const sendBrandedPaymentLinkEmail = async ({
       organizationId: organizationId ?? null,
       email: to,
     });
-    const subject = paymentLinkSubject(tripName, language);
+    const resolvedTripName = tripNameFor(language, tripName);
+    const subject = paymentLinkSubject(resolvedTripName, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -47,9 +49,9 @@ export const sendBrandedPaymentLinkEmail = async ({
       replyTo: branding.companyEmail,
       subject,
       react: PaymentLinkEmail({
-        customerName,
+        customerName: customerNameFor(language, customerName),
         bookingNumber,
-        tripName,
+        tripName: resolvedTripName,
         amount: localizedAmount(language, amount, amountValue),
         paymentLink,
         branding,

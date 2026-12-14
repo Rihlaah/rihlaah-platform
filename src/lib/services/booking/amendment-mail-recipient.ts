@@ -14,7 +14,7 @@ export interface BookingForMail {
 
 export interface MailRecipient {
   email: string;
-  customerName: string;
+  customerName: string | null;
 }
 
 export async function fetchBookingForMail(bookingId: string): Promise<BookingForMail> {

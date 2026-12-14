@@ -3,6 +3,7 @@
 import { PaymentFailedEmail } from '@/emails/PaymentFailedEmail';
 
 import { logEmailToDB, resend } from './client';
+import { customerNameFor, tripNameFor } from './localized-facts';
 import { paymentFailedSubject } from './payment-email-subjects';
 import { resolveEmailLanguage } from './recipient-language';
 
@@ -11,9 +12,10 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedPaymentFailedEmailParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingNumber: string;
-  tripName: string;
+  tripName: string | null;
   retryLink: string;
   branding: EmailBranding;
   bookingId: string;
@@ -29,7 +31,12 @@ async function sendPaymentFailedMessage(
     to: [params.to],
     replyTo: params.branding.companyEmail,
     subject: paymentFailedSubject(params.bookingNumber, language),
-    react: PaymentFailedEmail({ ...params, language }),
+    react: PaymentFailedEmail({
+      ...params,
+      customerName: customerNameFor(language, params.customerName),
+      tripName: tripNameFor(language, params.tripName),
+      language,
+    }),
   });
 }
 

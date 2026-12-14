@@ -190,7 +190,7 @@ function castTripInfo(trip: unknown): TripInfo | null {
 async function sendReminderEmail(params: {
   booking: BookingForReminder;
   mainBookerEmail: string;
-  customerName: string;
+  customerName: string | null;
   outstandingBalance: string;
   outstandingAmount: number;
   deadline: string;
@@ -203,7 +203,7 @@ async function sendReminderEmail(params: {
     to: params.mainBookerEmail,
     customerName: params.customerName,
     bookingNumber: params.booking.booking_number,
-    tripName: trip?.trip_name || 'Reis',
+    tripName: trip?.trip_name || null,
     startDate: formatDateNl(trip?.start_date ?? null),
     startDateIso: trip?.start_date,
     outstandingBalance: params.outstandingBalance,
