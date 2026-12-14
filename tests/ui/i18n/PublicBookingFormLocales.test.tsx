@@ -71,7 +71,7 @@ describe('booking details form', () => {
   it('words the form in Arabic and keeps e-mail and phone left-to-right', async () => {
     render(<BookingFormSection {...formProps()} />, { wrapper: await intlWrapper('ar') });
 
-    expect(screen.getByRole('heading', { name: 'بيانات الحاجز الرئيسي' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'بيانات صاحب الحجز الرئيسي' })).toBeInTheDocument();
     expect(screen.getByText('الاسم الأول')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('أدخل بريدك الإلكتروني')).toHaveAttribute('dir', 'ltr');
     expect(screen.getByPlaceholderText('أدخل رقم هاتفك')).toHaveAttribute('dir', 'ltr');

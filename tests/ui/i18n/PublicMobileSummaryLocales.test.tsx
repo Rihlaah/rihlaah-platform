@@ -101,7 +101,7 @@ describe('mobile details step', () => {
   it('words the step in Arabic and keeps e-mail and phone left-to-right', async () => {
     render(<MobileSummaryStep {...summaryProps()} />, { wrapper: await intlWrapper('ar') });
 
-    expect(screen.getByRole('heading', { name: 'بيانات الحاجز الرئيسي' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'بيانات صاحب الحجز الرئيسي' })).toBeInTheDocument();
     expect(screen.getByText('الاسم الأول')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'احجز' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('أدخل بريدك الإلكتروني')).toHaveAttribute('dir', 'ltr');
