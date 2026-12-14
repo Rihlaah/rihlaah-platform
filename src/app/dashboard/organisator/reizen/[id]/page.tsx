@@ -621,6 +621,7 @@ function TripDetailContent() {
   const translateCommon = useTranslations('common');
   const translateStatus = useTranslations('trips.status');
   const translateSettings = useTranslations('trips.settings');
+  const translateTimeZone = useTranslations('trips.timeZone');
   const locale = useAppLocale();
   const params = useParams();
   const router = useRouter();
@@ -2890,7 +2891,7 @@ function TripDetailContent() {
     <TimeZoneSelect
       id={`accommodation-time-zone-${index}`}
       labelClassName={TRIP_FORM_LABEL_CLASS}
-      placeholder={translate('timeZone.choose')}
+      placeholder={translateTimeZone('choose')}
       value={editData.accommodations?.[index]?.time_zone ?? ''}
       date={editData.accommodations?.[index]?.check_in_date || accommodation.check_in_date}
       onChange={(zone) => updateAccommodationField(index, 'time_zone', zone)}
@@ -3067,7 +3068,7 @@ function TripDetailContent() {
     <TimeZoneSelect
       id={`transport-time-zone-${index}`}
       labelClassName={TRIP_FORM_LABEL_CLASS}
-      placeholder={translate('timeZone.choose')}
+      placeholder={translateTimeZone('choose')}
       value={editData.transport?.[index]?.time_zone ?? ''}
       date={date}
       stay={findStayZone(trip?.accommodations ?? [], date)}
