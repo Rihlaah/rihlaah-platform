@@ -68,3 +68,15 @@ export async function findOrganizationLocaleByBooking(
     defaultLocale: data.organization?.default_locale ?? null,
   };
 }
+
+/** The organisation's default language code, null when it cannot be read. */
+export async function findOrganizationDefaultLocale(
+  organizationId: string,
+): Promise<string | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('organizations')
+    .select('default_locale')
+    .eq('id', organizationId)
+    .maybeSingle<{ default_locale: string | null }>();
+  return error ? null : (data?.default_locale ?? null);
+}
