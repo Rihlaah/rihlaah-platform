@@ -9,6 +9,7 @@ import {
   ROOM_FULL_REASON,
   ROOM_GUIDE_ASSIGNMENTS_EMBED,
   SELECT_ROOM_FIRST_REASON,
+  UNKNOWN_GUIDE_NAME,
 } from '@/lib/helpers/room-guides';
 
 import type { GroupGuide, RoomAvailability, RoomGuideAssignment } from '@/lib/types';
@@ -190,6 +191,7 @@ describe('disabledReasonText', () => {
   it('keeps the Dutch reasons tied to the nl catalog', () => {
     expect(SELECT_ROOM_FIRST_REASON).toBe('Selecteer eerst een kamer');
     expect(ROOM_FULL_REASON).toBe('Kamer is vol');
+    expect(UNKNOWN_GUIDE_NAME).toBe('Gids');
   });
 
   it('shows a reason in the language of the translator', () => {
