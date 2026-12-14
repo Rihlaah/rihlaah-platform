@@ -23,5 +23,62 @@
     "questionsEmailAndPhone": "لديك أسئلة؟ تواصل مع شركة السفر عبر <emailLink>{email}</emailLink> أو <phoneLink>{phone}</phoneLink>.",
     "questionsEmail": "لديك أسئلة؟ تواصل مع شركة السفر عبر <emailLink>{email}</emailLink>.",
     "questionsPhone": "لديك أسئلة؟ تواصل مع شركة السفر عبر <phoneLink>{phone}</phoneLink>."
+  },
+  "paymentMethods": {
+    "full": "مدفوع بالكامل",
+    "deposit": "الدفعة المقدمة",
+    "cash": "الدفع نقدا في المكتب",
+    "online": "الدفع عبر الإنترنت",
+    "ideal": "iDEAL",
+    "bancontact": "Bancontact",
+    "creditCard": "بطاقة ائتمان",
+    "cards": "بطاقات الائتمان والخصم",
+    "sofort": "Sofort",
+    "giropay": "Giropay",
+    "eps": "EPS",
+    "p24": "Przelewy24",
+    "sepaDebit": "SEPA Direct Debit",
+    "unknown": "غير معروف"
+  },
+  "clientErrors": {
+    "unknown": "خطأ غير معروف",
+    "updatePaymentMethod": "تعذر تحديث طريقة الدفع",
+    "startPayment": "تعذر بدء الدفع",
+    "noCheckoutUrl": "لم يتم استلام رابط الدفع",
+    "generic": "حدث خطأ"
+  },
+  "notices": {
+    "pendingBooking": {
+      "text": "لديك حجز مفتوح لهذه الرحلة.",
+      "finish": "إتمام الحجز",
+      "startNew": "بدء حجز جديد",
+      "error": "حدث خطأ. حاول مرة أخرى لاحقا."
+    },
+    "errorAlert": {
+      "retry": "إعادة المحاولة",
+      "dismiss": "إغلاق"
+    },
+    "termsHint": "يجب الموافقة على الشروط والأحكام العامة لإتمام الحجز",
+    "processing": {
+      "title": "جار معالجة الدفع…",
+      "body": "ننتظر تأكيدا من مزود الدفع. يستغرق ذلك عادة بضع ثوان."
+    },
+    "alreadyPaid": {
+      "title": "تم دفع حجزك بالفعل.",
+      "nothingToDo": "لا حاجة لأي إجراء آخر.",
+      "questions": "لديك أسئلة؟ يمكنك التواصل معنا <contact></contact>.",
+      "toBooking": "الانتقال إلى حجزك"
+    },
+    "cancelled": {
+      "title": "تم إلغاء هذا الحجز",
+      "refund": "هل دفعت مقابل هذا الحجز؟ إذا كان الأمر كذلك، فستتواصل معك شركة السفر بشأن استرداد المبلغ.",
+      "questions": "للاستفسار يمكنك التواصل معنا <contact></contact>"
+    }
+  },
+  "retry": {
+    "title": "طريقة الدفع",
+    "amountDue": "المبلغ المستحق: {amount}",
+    "submitting": "جار المعالجة...",
+    "payAgain": "إعادة الدفع"
   }
 }

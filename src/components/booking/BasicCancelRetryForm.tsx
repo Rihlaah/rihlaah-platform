@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { retryPayment } from '@/lib/services/booking/booking-payment-retry';
+import { PaymentRetryError, retryPayment } from '@/lib/services/booking/booking-payment-retry';
 import {
   isBancontactEnabled,
   isCashEnabled,
@@ -14,8 +15,8 @@ import {
   isOnlineEnabled,
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
-import { formatWooPrice } from '@/components/booking/templates/CelebrityHolidaysHadjOrderPanel';
 import { ErrorToast } from '@/components/ui/ErrorToast';
+import { useMoney } from '@/hooks/useMoney';
 
 import { PaymentMethodsList } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
 
@@ -53,6 +54,7 @@ function RetryButton(props: {
   buttonColor: string | null;
   onRetry: () => void;
 }) {
+  const translate = useTranslations('public.retry');
   return (
     <button
       type="button"
@@ -64,9 +66,18 @@ function RetryButton(props: {
       style={{ backgroundColor: props.buttonColor || '#000' }}
     >
       {props.isSubmitting && <Loader2 className="h-5 w-5 animate-spin" />}
-      {props.isSubmitting ? 'Verwerken...' : 'Opnieuw betalen'}
+      {props.isSubmitting ? translate('submitting') : translate('payAgain')}
     </button>
   );
+}
+
+// A failure with a server text shows that text (already in the visitor's
+// language); one without a text shows the matching catalog sentence.
+function retryErrorMessage(error: unknown, clientErrors: (key: string) => string): string {
+  if (error instanceof PaymentRetryError) {
+    return clientErrors(error.code);
+  }
+  return error instanceof Error ? error.message : clientErrors('generic');
 }
 
 // Retry form of the basic-template /booking/cancel page (card #309): same
@@ -74,6 +85,9 @@ function RetryButton(props: {
 // celebrity-holidays-hadj template (retryPayment re-points the booking, starts a new
 // checkout at Stripe or Mollie).
 export default function BasicCancelRetryForm(props: BasicCancelRetryFormProps) {
+  const translate = useTranslations('public.retry');
+  const clientErrors = useTranslations('public.clientErrors');
+  const money = useMoney();
   const [selectedProvider, setSelectedProvider] = useState(
     pickInitialProvider(props.paymentProviders, props.initialProvider),
   );
@@ -84,7 +98,7 @@ export default function BasicCancelRetryForm(props: BasicCancelRetryFormProps) {
     try {
       await retryPayment({ ...props, selectedProvider });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Er is een fout opgetreden';
+      const message = retryErrorMessage(error, clientErrors);
       toast.custom(() => <ErrorToast message={message} />, { duration: 4000 });
       setIsSubmitting(false);
     }
@@ -92,8 +106,10 @@ export default function BasicCancelRetryForm(props: BasicCancelRetryFormProps) {
 
   return (
     <section className="mb-8 rounded-2xl border border-gray-100 bg-white p-8 text-left shadow-sm">
-      <h2 className="mb-2 text-xl font-bold text-gray-900">Betaalmethode</h2>
-      <p className="mb-6 text-gray-600">Te betalen: {formatWooPrice(props.amountDue)}</p>
+      <h2 className="mb-2 text-xl font-bold text-gray-900">{translate('title')}</h2>
+      <p className="mb-6 text-gray-600">
+        {translate('amountDue', { amount: money(props.amountDue) })}
+      </p>
       <PaymentMethodsList
         paymentProviders={props.paymentProviders}
         paymentProvider={selectedProvider}

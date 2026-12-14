@@ -23,5 +23,62 @@
     "questionsEmailAndPhone": "Vragen? Neem contact op met uw reisorganisatie via <emailLink>{email}</emailLink> of <phoneLink>{phone}</phoneLink>.",
     "questionsEmail": "Vragen? Neem contact op met uw reisorganisatie via <emailLink>{email}</emailLink>.",
     "questionsPhone": "Vragen? Neem contact op met uw reisorganisatie via <phoneLink>{phone}</phoneLink>."
+  },
+  "paymentMethods": {
+    "full": "Volledig betaald",
+    "deposit": "Aanbetaling",
+    "cash": "Contant betalen op kantoor",
+    "online": "Online betalen",
+    "ideal": "iDEAL",
+    "bancontact": "Bancontact",
+    "creditCard": "Creditcard",
+    "cards": "Credit-/Debetkaarten",
+    "sofort": "Sofort",
+    "giropay": "Giropay",
+    "eps": "EPS",
+    "p24": "Przelewy24",
+    "sepaDebit": "SEPA Direct Debit",
+    "unknown": "Onbekend"
+  },
+  "clientErrors": {
+    "unknown": "Onbekende fout",
+    "updatePaymentMethod": "Fout bij bijwerken van betaalmethode",
+    "startPayment": "Fout bij starten van de betaling",
+    "noCheckoutUrl": "Geen checkout URL ontvangen",
+    "generic": "Er is een fout opgetreden"
+  },
+  "notices": {
+    "pendingBooking": {
+      "text": "U heeft nog een openstaande boeking voor deze reis.",
+      "finish": "Boeking afronden",
+      "startNew": "Nieuwe boeking starten",
+      "error": "Er is een fout opgetreden. Probeer het later opnieuw."
+    },
+    "errorAlert": {
+      "retry": "Opnieuw proberen",
+      "dismiss": "Sluiten"
+    },
+    "termsHint": "Ga akkoord met de algemene voorwaarden om te boeken",
+    "processing": {
+      "title": "Betaling wordt verwerkt…",
+      "body": "We wachten op de bevestiging van uw betaalprovider. Dit duurt meestal een paar seconden."
+    },
+    "alreadyPaid": {
+      "title": "Uw boeking is al betaald.",
+      "nothingToDo": "U hoeft niets meer te doen.",
+      "questions": "Vragen? U kunt ons <contact></contact>.",
+      "toBooking": "Naar uw boeking"
+    },
+    "cancelled": {
+      "title": "Deze boeking is geannuleerd",
+      "refund": "Heeft u voor deze boeking betaald? Dan neemt de reisorganisatie contact met u op over de terugbetaling.",
+      "questions": "Voor vragen kunt u ons <contact></contact>"
+    }
+  },
+  "retry": {
+    "title": "Betaalmethode",
+    "amountDue": "Te betalen: {amount}",
+    "submitting": "Verwerken...",
+    "payAgain": "Opnieuw betalen"
   }
 }

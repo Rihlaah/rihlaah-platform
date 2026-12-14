@@ -23,5 +23,62 @@
     "questionsEmailAndPhone": "Questions? Contact your travel organisation via <emailLink>{email}</emailLink> or <phoneLink>{phone}</phoneLink>.",
     "questionsEmail": "Questions? Contact your travel organisation via <emailLink>{email}</emailLink>.",
     "questionsPhone": "Questions? Contact your travel organisation via <phoneLink>{phone}</phoneLink>."
+  },
+  "paymentMethods": {
+    "full": "Paid in full",
+    "deposit": "Deposit",
+    "cash": "Pay cash at the office",
+    "online": "Pay online",
+    "ideal": "iDEAL",
+    "bancontact": "Bancontact",
+    "creditCard": "Credit card",
+    "cards": "Credit and debit cards",
+    "sofort": "Sofort",
+    "giropay": "Giropay",
+    "eps": "EPS",
+    "p24": "Przelewy24",
+    "sepaDebit": "SEPA Direct Debit",
+    "unknown": "Unknown"
+  },
+  "clientErrors": {
+    "unknown": "Unknown error",
+    "updatePaymentMethod": "Could not update the payment method",
+    "startPayment": "Could not start the payment",
+    "noCheckoutUrl": "No checkout link received",
+    "generic": "Something went wrong"
+  },
+  "notices": {
+    "pendingBooking": {
+      "text": "You still have an open booking for this trip.",
+      "finish": "Complete booking",
+      "startNew": "Start a new booking",
+      "error": "Something went wrong. Try again later."
+    },
+    "errorAlert": {
+      "retry": "Try again",
+      "dismiss": "Close"
+    },
+    "termsHint": "Accept the general terms and conditions to book",
+    "processing": {
+      "title": "Processing your payment…",
+      "body": "We are waiting for confirmation from your payment provider. This usually takes a few seconds."
+    },
+    "alreadyPaid": {
+      "title": "Your booking has already been paid.",
+      "nothingToDo": "You do not need to do anything else.",
+      "questions": "Questions? You can <contact></contact>.",
+      "toBooking": "Go to your booking"
+    },
+    "cancelled": {
+      "title": "This booking has been cancelled",
+      "refund": "Did you pay for this booking? Then the travel organisation will contact you about the refund.",
+      "questions": "For questions you can <contact></contact>"
+    }
+  },
+  "retry": {
+    "title": "Payment method",
+    "amountDue": "Amount due: {amount}",
+    "submitting": "Processing...",
+    "payAgain": "Pay again"
   }
 }
