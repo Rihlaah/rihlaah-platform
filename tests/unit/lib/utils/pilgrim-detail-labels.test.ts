@@ -8,6 +8,7 @@ import { detailStatusKey } from '@/lib/utils/pilgrim-detail-labels';
 // Card #703: the Dutch words in the catalog are those of the label helpers.
 
 const translate = dutchText('pilgrims');
+const translateDetail = dutchText('pilgrims.detail');
 const PAYMENT_STATUSES = [
   'pending',
   'initiated',
@@ -27,20 +28,20 @@ const PAYMENT_STATUSES = [
 
 describe('detailStatusKey', () => {
   it.each(PAYMENT_STATUSES)('gives the Dutch payment status of %s', (value) => {
-    expect(translate(detailStatusKey(value))).toBe(paymentStatusLabel(value));
+    expect(translateDetail(detailStatusKey(value))).toBe(paymentStatusLabel(value));
   });
 
   it.each(['confirmed', 'cancelled', 'pending'])(
     'gives the Dutch booking status of %s',
     (value) => {
-      expect(translate(detailStatusKey(value))).toBe(bookingStatusLabel(value));
+      expect(translateDetail(detailStatusKey(value))).toBe(bookingStatusLabel(value));
     },
   );
 
   it('labels the booking payment states of the detail page', () => {
-    expect(translate(detailStatusKey('deposit_paid'))).toBe('Deels betaald');
-    expect(translate(detailStatusKey('overpaid'))).toBe('Tegoed');
-    expect(translate(detailStatusKey('awaiting_payment'))).toBe('Niet betaald');
+    expect(translateDetail(detailStatusKey('deposit_paid'))).toBe('Deels betaald');
+    expect(translateDetail(detailStatusKey('overpaid'))).toBe('Tegoed');
+    expect(translateDetail(detailStatusKey('awaiting_payment'))).toBe('Niet betaald');
   });
 });
 

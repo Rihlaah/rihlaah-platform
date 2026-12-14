@@ -58,7 +58,7 @@ const HELPERS: HelperSpec[] = [
   { name: 'bookingRowPaymentStatusKey', helper: bookingRowPaymentStatusKey, namespace: 'bookings' },
   { name: 'paymentMethodKey', helper: paymentMethodKey, namespace: 'bookings' },
   { name: 'paymentTypeKey', helper: (value) => paymentTypeKey(value ?? ''), namespace: 'bookings' },
-  { name: 'detailStatusKey', helper: detailStatusKey, namespace: 'pilgrims' },
+  { name: 'detailStatusKey', helper: detailStatusKey, namespace: 'pilgrims.detail' },
   { name: 'stripeConnectErrorKey', helper: stripeConnectErrorKey, namespace: 'organization' },
   { name: 'mollieConnectReasonKey', helper: mollieConnectReasonKey, namespace: 'organization' },
 ];
