@@ -28,6 +28,7 @@ import { useHajjDocumentUpload } from './useHajjDocumentUpload';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
 import { useHajjRegistrationSubmit } from './useHajjRegistrationSubmit';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 
 // Card #683: the controller of the short registration form in guide step 1: field updates, the
@@ -57,9 +58,13 @@ function useRegistrationStartEvent(config: HajjRegistrationFormConfig) {
 }
 
 // Card #687: the press of the submit button, and the first field the check refuses (if any).
-function validateAndReport(form: HajjRegistrationForm, config: HajjRegistrationFormConfig) {
+function validateAndReport(
+  form: HajjRegistrationForm,
+  config: HajjRegistrationFormConfig,
+  translate: Translate,
+) {
   trackHajjEvent('submit_attempt');
-  const found = validateRegistrationForm(form, registrationRulesOf(config));
+  const found = validateRegistrationForm(form, registrationRulesOf(config), translate);
   const [firstField] = Object.keys(found);
   if (firstField) {
     trackHajjEvent('submit_error', { target: firstField });
@@ -83,6 +88,17 @@ function useFieldSetter(
       });
     },
     [reportStart, setErrors, update],
+  );
+}
+
+function useCompanionCountSetter(
+  config: HajjRegistrationFormConfig,
+  setField: ReturnType<typeof useFieldSetter>,
+) {
+  return useCallback(
+    (count: number) =>
+      setField('companion_count', clampCompanionCount(count, maxCompanionsOf(config))),
+    [config, setField],
   );
 }
 
@@ -118,11 +134,20 @@ function useFormErrors() {
   return { errors, failedAttempts, setErrors, showErrors };
 }
 
-export function useHajjRegistration(
-  config: HajjRegistrationFormConfig,
-  state: HajjRegistrationFormState,
-  onRegistered: (registration: DeviceRegistration) => void,
-) {
+interface HajjRegistrationInput {
+  config: HajjRegistrationFormConfig;
+  state: HajjRegistrationFormState;
+  onRegistered: (registration: DeviceRegistration) => void;
+  // The hajj.public.validation translator: the field messages follow the visitor's language.
+  translate: Translate;
+}
+
+export function useHajjRegistration({
+  config,
+  state,
+  onRegistered,
+  translate,
+}: HajjRegistrationInput) {
   const { form, update } = state;
   const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
   const setField = useFieldSetter(config, update, setErrors);
@@ -139,7 +164,7 @@ export function useHajjRegistration(
       if (checked !== form) {
         update(() => checked);
       }
-      const found = validateAndReport(checked, config);
+      const found = validateAndReport(checked, config, translate);
       if (Object.keys(found).length) {
         showErrors(found);
         return;
@@ -150,15 +175,10 @@ export function useHajjRegistration(
         showErrors(failure.fields);
       }
     },
-    [config, form, showErrors, submission, update],
+    [config, form, showErrors, submission, translate, update],
   );
 
-  const setCompanionCount = useCallback(
-    (count: number) =>
-      setField('companion_count', clampCompanionCount(count, maxCompanionsOf(config))),
-    [config, setField],
-  );
-
+  const setCompanionCount = useCompanionCountSetter(config, setField);
   const visibleErrors = useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
   return {
     form,

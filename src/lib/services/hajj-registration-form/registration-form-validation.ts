@@ -1,4 +1,7 @@
-import { hajjRegistrationSchema } from '@/lib/validations/hajj-registration.schema';
+import {
+  createHajjRegistrationSchema,
+  hajjRegistrationSchema,
+} from '@/lib/validations/hajj-registration.schema';
 import {
   type HajjFieldIssue,
   type HajjRegistrationRules,
@@ -10,7 +13,9 @@ import {
 import { type HajjRegistrationForm, toRegistrationPayload } from './registration-form-state';
 
 // Card #683: the check right before sending, with the same schema and rules as the server, so a
-// visitor sees every Dutch message next to its field at once, in the order of the form.
+// visitor sees every message next to its field at once, in the order of the form. Card #703: the
+// messages are in the language of the visitor (`translate` reads hajj.public.validation).
+import type { Translate } from '@/lib/i18n/translate';
 
 export type FieldErrors = Record<string, string>;
 
@@ -35,12 +40,14 @@ function positionOf(issue: HajjFieldIssue): number {
 export function validateRegistrationForm(
   form: HajjRegistrationForm,
   rules: HajjRegistrationRules,
+  translate?: Translate,
 ): FieldErrors {
   const payload = toRegistrationPayload(form, '');
-  const parsed = hajjRegistrationSchema.safeParse(payload);
+  const schema = translate ? createHajjRegistrationSchema(translate) : hajjRegistrationSchema;
+  const parsed = schema.safeParse(payload);
   const issues = [
     ...(parsed.success ? [] : zodIssuesToFieldIssues(parsed.error)),
-    ...registrationRuleIssues(payload, rules),
+    ...registrationRuleIssues(payload, rules, translate),
   ];
   return toFieldErrors([...issues].sort((first, second) => positionOf(first) - positionOf(second)));
 }
