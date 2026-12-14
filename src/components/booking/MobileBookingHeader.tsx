@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 interface ModalConfig {
   promotion_label?: string;
@@ -49,11 +50,12 @@ function extractFeatures(modalConfig: ModalConfig | null): string[] {
 }
 
 function TripImage({ headerImageUrl }: TripImageProps) {
+  const translate = useTranslations('public.booking.hero');
   if (headerImageUrl) {
     return (
       <Image
         src={headerImageUrl}
-        alt="Reis"
+        alt={translate('coverAlt')}
         fill
         className="rounded-[22px] object-cover"
         priority
@@ -64,7 +66,7 @@ function TripImage({ headerImageUrl }: TripImageProps) {
 
   return (
     <div className="flex h-full w-full items-center justify-center bg-gray-200 text-gray-400">
-      Geen afbeelding
+      {translate('noImage')}
     </div>
   );
 }
@@ -109,6 +111,7 @@ function PriceBlock({
   promotionLabel,
   formattedPrice,
 }: PriceBlockProps) {
+  const translate = useTranslations('public.booking.hero');
   const accentColor = buttonColor || '#b8860b';
 
   return (
@@ -117,21 +120,22 @@ function PriceBlock({
       style={{ backgroundColor: backgroundColor || '#fdf8f6' }}
     >
       <div
-        className={`mr-1 text-[10px] leading-tight font-bold tracking-wide uppercase ${isSoldOut ? 'text-red-500' : ''}`}
+        className={`me-1 text-[10px] leading-tight font-bold tracking-wide uppercase ${isSoldOut ? 'text-red-500' : ''}`}
         style={isSoldOut ? {} : { color: accentColor }}
       >
-        {isSoldOut ? 'Uitverkocht' : promotionLabel}
+        {isSoldOut ? translate('soldOut') : promotionLabel}
       </div>
-      <div className="flex flex-col justify-center text-right">
+      <div className="flex flex-col justify-center text-end">
         <span
           className="mb-0.5 text-[9px] leading-none"
           style={{ color: accentColor, opacity: 0.8 }}
         >
-          vanaf p.p.
+          {translate('priceFrom')}
         </span>
         <div className="flex items-baseline justify-end gap-0.5" style={{ color: accentColor }}>
-          <span className="text-lg font-bold">&euro;</span>
-          <span className="text-lg font-bold">{formattedPrice}</span>
+          <span className="text-lg font-bold">
+            {translate('priceValue', { price: formattedPrice })}
+          </span>
         </div>
       </div>
     </div>
@@ -150,8 +154,10 @@ export default function MobileBookingHeader({
   minPrice,
   formattedPrice,
 }: MobileBookingHeaderProps) {
+  const translate = useTranslations('public.booking.hero');
+  const mobileTranslate = useTranslations('public.booking.mobile');
   const features = extractFeatures(modalConfig);
-  const promotionLabel = modalConfig?.promotion_label || 'Dikste deal!';
+  const promotionLabel = modalConfig?.promotion_label || mobileTranslate('defaultPromotion');
 
   return (
     <div className="px-4 py-4">
@@ -164,7 +170,7 @@ export default function MobileBookingHeader({
           <div>
             <h1 className="mb-1 text-lg leading-tight font-bold">{trip.trip_name}</h1>
             <p className="mb-2 text-xs text-gray-500">
-              {formattedStartDate} t/m {formattedEndDate}
+              {translate('dateRange', { start: formattedStartDate, end: formattedEndDate })}
             </p>
             <FeaturesList features={features} buttonColor={buttonColor} />
           </div>

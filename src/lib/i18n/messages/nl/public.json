@@ -125,7 +125,8 @@
       "endFallback": "Eind",
       "umrahAlt": "Umrah",
       "umrahActivity": "Verrichten van de Umrah",
-      "unknownCity": "Stad onbekend"
+      "unknownCity": "Stad onbekend",
+      "regionLabel": "Reisschema"
     },
     "priceRule": {
       "fixed": "Vaste prijs € {amount}",
@@ -255,6 +256,30 @@
       "notValid": "Code niet geldig",
       "revalidateFailed": "Korting kon niet opnieuw worden gevalideerd. Controleer de code opnieuw.",
       "validationFailed": "Er is een fout opgetreden bij het valideren van de code."
+    },
+    "mobile": {
+      "more": "Meer",
+      "less": "Minder",
+      "perPerson": "p.p.",
+      "perBooking": "per boeking",
+      "defaultPromotion": "Dikste deal!",
+      "formTitle": "Voer uw gegevens in",
+      "processing": "Bezig met verwerken...",
+      "termsAndPrivacy": "Ik ga akkoord met de <terms>algemene voorwaarden</terms> en het <privacy>privacybeleid</privacy>.",
+      "birthdatePlaceholder": "dd-mm-jjjj",
+      "cash": "Contant betalen",
+      "mobileField": "Mobiel",
+      "invalidBirthdate": "Voer een geldige geboortedatum in (dd-mm-jjjj)",
+      "invalidPostalCode": "Voer een geldige Nederlandse postcode in (1234AB)",
+      "termsRequired": "Je moet akkoord gaan met de voorwaarden",
+      "choosePayment": "Kies een betaalmethode",
+      "checkFields": "Controleer de gemarkeerde velden",
+      "minOneRoomPerson": "Er moet minimaal 1 reiziger met een eigen kamerplek zijn.",
+      "maxPlaces": "Je kunt maximaal {places, plural, one {{places} plek} other {{places} plekken}} selecteren voor {persons, plural, one {{persons} persoon} other {{persons} personen}}.",
+      "unexpectedError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
+      "checkoutInitFailed": "Fout bij initiëren van betaling",
+      "noPaymentUrl": "Geen betaal-URL ontvangen",
+      "noTripInfo": "Geen reisinformatie beschikbaar."
     }
   }
 }

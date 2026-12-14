@@ -125,7 +125,8 @@
       "endFallback": "النهاية",
       "umrahAlt": "العمرة",
       "umrahActivity": "أداء العمرة",
-      "unknownCity": "المدينة غير معروفة"
+      "unknownCity": "المدينة غير معروفة",
+      "regionLabel": "جدول الرحلة"
     },
     "priceRule": {
       "fixed": "سعر ثابت {amount} €",
@@ -255,6 +256,30 @@
       "notValid": "الرمز غير صالح",
       "revalidateFailed": "تعذر التحقق من الخصم مرة أخرى. تحقق من الرمز مرة أخرى.",
       "validationFailed": "حدث خطأ أثناء التحقق من الرمز."
+    },
+    "mobile": {
+      "more": "زيادة",
+      "less": "تقليل",
+      "perPerson": "للشخص",
+      "perBooking": "للحجز الواحد",
+      "defaultPromotion": "أفضل عرض!",
+      "formTitle": "أدخل بياناتك",
+      "processing": "جار المعالجة...",
+      "termsAndPrivacy": "أوافق على <terms>الشروط والأحكام العامة</terms> و<privacy>سياسة الخصوصية</privacy>.",
+      "birthdatePlaceholder": "dd-mm-yyyy",
+      "cash": "الدفع نقدا",
+      "mobileField": "الجوال",
+      "invalidBirthdate": "أدخل تاريخ ميلاد صالحا (dd-mm-yyyy)",
+      "invalidPostalCode": "أدخل رمزا بريديا هولنديا صالحا (1234AB)",
+      "termsRequired": "يجب الموافقة على الشروط",
+      "choosePayment": "اختر طريقة الدفع",
+      "checkFields": "تحقق من الحقول المحددة",
+      "minOneRoomPerson": "يجب أن يكون هناك مسافر واحد على الأقل بمكان خاص به في الغرفة.",
+      "maxPlaces": "يمكنك اختيار {places, plural, zero {{places} مكان} one {مكان واحد} two {مكانين} few {{places} أماكن} many {{places} مكانا} other {{places} مكان}} على الأكثر لعدد {persons, plural, zero {{persons} شخص} one {شخص واحد} two {شخصين} few {{persons} أشخاص} many {{persons} شخصا} other {{persons} شخص}}.",
+      "unexpectedError": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+      "checkoutInitFailed": "حدث خطأ أثناء بدء الدفع",
+      "noPaymentUrl": "لم يتم استلام رابط الدفع",
+      "noTripInfo": "لا توجد معلومات عن الرحلة."
     }
   }
 }

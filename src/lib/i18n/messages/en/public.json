@@ -125,7 +125,8 @@
       "endFallback": "End",
       "umrahAlt": "Umrah",
       "umrahActivity": "Performing the Umrah",
-      "unknownCity": "City unknown"
+      "unknownCity": "City unknown",
+      "regionLabel": "Trip schedule"
     },
     "priceRule": {
       "fixed": "Fixed price €{amount}",
@@ -255,6 +256,30 @@
       "notValid": "Code not valid",
       "revalidateFailed": "The discount could not be validated again. Check the code again.",
       "validationFailed": "An error occurred while validating the code."
+    },
+    "mobile": {
+      "more": "More",
+      "less": "Less",
+      "perPerson": "p.p.",
+      "perBooking": "per booking",
+      "defaultPromotion": "Best deal!",
+      "formTitle": "Enter your details",
+      "processing": "Processing...",
+      "termsAndPrivacy": "I agree to the <terms>terms and conditions</terms> and the <privacy>privacy policy</privacy>.",
+      "birthdatePlaceholder": "dd-mm-yyyy",
+      "cash": "Pay cash",
+      "mobileField": "Mobile",
+      "invalidBirthdate": "Enter a valid date of birth (dd-mm-yyyy)",
+      "invalidPostalCode": "Enter a valid Dutch postal code (1234AB)",
+      "termsRequired": "You must agree to the terms",
+      "choosePayment": "Choose a payment method",
+      "checkFields": "Check the highlighted fields",
+      "minOneRoomPerson": "There must be at least 1 traveler with their own room place.",
+      "maxPlaces": "You can select at most {places, plural, one {{places} place} other {{places} places}} for {persons, plural, one {{persons} person} other {{persons} people}}.",
+      "unexpectedError": "An unexpected error occurred. Please try again.",
+      "checkoutInitFailed": "Error starting the payment",
+      "noPaymentUrl": "No payment URL received",
+      "noTripInfo": "No trip information available."
     }
   }
 }

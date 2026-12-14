@@ -2,6 +2,11 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import { formatNumber } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingRoomType } from '@/components/booking/DesktopBookingView';
 import type { EventType } from '@/hooks/useBookingAnalytics';
@@ -116,11 +121,8 @@ function ImagePlaceholderIcon() {
   );
 }
 
-function formatPrice(price: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(price);
+function formatPrice(price: number, locale: EnabledLocale): string {
+  return formatNumber(price, locale, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 function getDescriptions(room: BookingRoomType): string[] {
@@ -134,8 +136,9 @@ function getDescriptions(room: BookingRoomType): string[] {
 }
 
 function RoomImage({ room }: { room: BookingRoomType }) {
+  const translate = useTranslations('public.booking.rooms');
   const imageUrl = room.image_url as string | undefined;
-  const roomName = room.room_type || 'Kamerfoto';
+  const roomName = room.room_type || translate('photoAlt');
 
   return (
     <div className="relative w-24 shrink-0 bg-gray-50">
@@ -172,11 +175,12 @@ function VerticalCounter({
   isSoldOut,
   backgroundColor,
 }: VerticalCounterProps) {
+  const translate = useTranslations('public.booking.mobile');
   const soldOutClass = isSoldOut ? 'opacity-50' : '';
   const incrementClass = isSoldOut ? 'cursor-not-allowed opacity-50' : '';
 
   return (
-    <div className="flex w-16 shrink-0 items-center justify-center bg-white py-2 pr-2">
+    <div className="flex w-16 shrink-0 items-center justify-center bg-white py-2 pe-2">
       <div
         className={`flex h-full min-h-[90px] w-12 flex-col items-center justify-between overflow-hidden rounded-xl border border-gray-100/50 shadow-sm ${soldOutClass}`}
         style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
@@ -186,7 +190,7 @@ function VerticalCounter({
           className={`flex h-1/3 min-h-[30px] w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 active:bg-black/5 ${incrementClass}`}
           type="button"
           disabled={isSoldOut}
-          aria-label="Meer"
+          aria-label={translate('more')}
         >
           <ChevronUpIcon />
         </button>
@@ -200,7 +204,7 @@ function VerticalCounter({
           className="flex h-1/3 min-h-[30px] w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 active:bg-black/5 disabled:opacity-30"
           type="button"
           disabled={isSoldOut || value <= 0}
-          aria-label="Minder"
+          aria-label={translate('less')}
         >
           <ChevronDownIcon />
         </button>
@@ -218,6 +222,8 @@ function RoomCard({
   backgroundColor,
   buttonColor,
 }: RoomCardProps) {
+  const translate = useTranslations('public.booking');
+  const locale = useAppLocale();
   const price = room.price_per_person || 0;
   const descriptions = getDescriptions(room);
 
@@ -229,8 +235,10 @@ function RoomCard({
         <div className="mb-1.5 truncate text-sm font-bold">{room.room_type}</div>
         <RoomFeaturesList descriptions={descriptions} buttonColor={buttonColor} />
         <div className="mt-auto pt-1 text-sm font-bold">
-          &euro; {formatPrice(price)}{' '}
-          <span className="text-[10px] font-normal text-gray-400">p.p.</span>
+          {translate('rooms.price', { price: formatPrice(price, locale) })}{' '}
+          <span className="text-[10px] font-normal text-gray-400">
+            {translate('mobile.perPerson')}
+          </span>
         </div>
       </div>
 
@@ -254,6 +262,7 @@ export default function MobileRoomsStep({
   backgroundColor,
   buttonColor,
 }: MobileRoomsStepProps) {
+  const translate = useTranslations('public.booking.rooms');
   const bookableRooms = roomtypes.filter((room) => room.is_bookable !== false);
 
   if (bookableRooms.length === 0) {
@@ -271,7 +280,7 @@ export default function MobileRoomsStep({
 
   return (
     <div className="mb-6">
-      <h2 className="mt-6 mb-3 px-4 text-lg font-bold">2. Kamerkeuze</h2>
+      <h2 className="mt-6 mb-3 px-4 text-lg font-bold">{translate('title')}</h2>
       <div className="space-y-4">
         {bookableRooms.map((room) => {
           const roomTypeCountId = room.id;
