@@ -26,10 +26,16 @@ export function isTransientStripeError(error: unknown): boolean {
   return CONNECTION_ERROR_TYPES.includes(type ?? '') || CONNECTION_ERROR_NAMES.includes(name ?? '');
 }
 
+// The mapper shows this message to the booker (UC-CHAOS-011 asserts it names
+// the payment and the retry); the Stripe detail only goes to the log.
+const STRIPE_UNAVAILABLE_MESSAGE =
+  'Het starten van de betaling is niet gelukt. Probeer het over een moment opnieuw.';
+
 export function toStripeUpstreamError(error: unknown): unknown {
   if (!isTransientStripeError(error)) {
     return error;
   }
   const detail = error instanceof Error ? error.message : String(error);
-  return new BookingUpstreamError(`Stripe unavailable at checkout: ${detail}`);
+  console.warn('[booking/checkout] Stripe unavailable at checkout', { detail });
+  return new BookingUpstreamError(STRIPE_UNAVAILABLE_MESSAGE);
 }
