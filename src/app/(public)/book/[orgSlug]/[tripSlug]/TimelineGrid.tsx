@@ -347,11 +347,15 @@ interface TransportCellProps {
   resolveAccCity: TimelineGridProps['resolveAccCity'];
 }
 
+interface RouteText {
+  translate: Translate;
+  isolate: (text: string) => string;
+}
+
 function buildTransportRouteLabel(
   trans: TransportItem,
   { accommodations, resolveAccCity }: Pick<TransportCellProps, 'accommodations' | 'resolveAccCity'>,
-  translate: Translate,
-  isolate: (text: string) => string,
+  { translate, isolate }: RouteText,
 ): string {
   const transDateStr = String(trans.transport_date).substring(0, 10);
 
@@ -462,8 +466,7 @@ function TransportRowCell({
             routeLabel={buildTransportRouteLabel(
               trans,
               { accommodations, resolveAccCity },
-              translate,
-              isolate,
+              { translate, isolate },
             )}
             iconSrc={resolveTransportIconSource(trans.transport_type)}
             buttonColor={buttonColor}

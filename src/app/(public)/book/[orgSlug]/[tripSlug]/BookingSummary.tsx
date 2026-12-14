@@ -127,8 +127,7 @@ function buildRemainingPlaces(
 function buildRoomlessLines(
   travelers: Record<string, number>,
   personTypes: PersonTypeConfig[],
-  translate: Translate,
-  isolate: (text: string) => string,
+  { translate, isolate }: { translate: Translate; isolate: (text: string) => string },
 ): InvoiceLine[] {
   return personTypes
     .filter((personType) => personType.room_places === 0)
@@ -233,7 +232,7 @@ function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
 
   return [
     ...invoiceLines,
-    ...buildRoomlessLines(travelers, shownPersonTypes, translate, isolate),
+    ...buildRoomlessLines(travelers, shownPersonTypes, { translate, isolate }),
     ...buildPersonRuleLines(travelers, shownPersonTypes),
   ];
 }
