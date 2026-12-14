@@ -871,5 +871,113 @@
       "medical": "Medisch",
       "mobility": "Mobiliteit"
     }
+  },
+  "analytics": {
+    "title": "Boekinganalyse",
+    "loading": "Laden...",
+    "allTrips": "Alle reizen",
+    "tripsPlural": "reizen",
+    "loadFailed": "Fout bij het laden van analytics",
+    "unknownError": "Onbekende fout",
+    "loadFailedPage": "Er is een fout opgetreden bij het laden van de analytics",
+    "period": {
+      "today": "Vandaag",
+      "days7": "7 dagen",
+      "days30": "30 dagen",
+      "year": "Dit jaar",
+      "custom": "Aangepast",
+      "to": "t/m"
+    },
+    "kpi": {
+      "viewed": "Totaal bekeken",
+      "interaction": "Interactie gestart",
+      "completed": "Boeking afgerond",
+      "conversion": "Conversie"
+    },
+    "funnel": {
+      "title": "Boekingsfunnel",
+      "sessions": "{count} sessies",
+      "views": "Pagina bekeken",
+      "persons": "Personen geselecteerd",
+      "rooms": "Kamer geselecteerd",
+      "step1": "Verder gegaan naar gegevens",
+      "details": "Gegevens ingevuld",
+      "payment": "Betaalmethode geselecteerd",
+      "clickBook": "Geklikt op \"Boeken\"",
+      "completed": "Boeking voltooid"
+    },
+    "heatmap": {
+      "title": "Boekingsmomenten (Heatmap)",
+      "less": "Minder",
+      "more": "Meer",
+      "tooltip": "{day} {from}:00 - {to}:00: {count, plural, one {# boeking} other {# boekingen}}",
+      "short": {
+        "mon": "Ma",
+        "tue": "Di",
+        "wed": "Wo",
+        "thu": "Do",
+        "fri": "Vr",
+        "sat": "Za",
+        "sun": "Zo"
+      },
+      "long": {
+        "mon": "Maandag",
+        "tue": "Dinsdag",
+        "wed": "Woensdag",
+        "thu": "Donderdag",
+        "fri": "Vrijdag",
+        "sat": "Zaterdag",
+        "sun": "Zondag"
+      }
+    },
+    "section": {
+      "devices": "Apparaten",
+      "extras": "Geboekte extra's",
+      "payment": "Aanbetaling vs. volledige betaling",
+      "providers": "Betaalmethoden",
+      "rooms": "Kamer populariteit vs. conversie",
+      "decisionTime": "Beslissingstijd"
+    },
+    "device": {
+      "desktop": "Desktop",
+      "mobile": "Mobiel",
+      "tablet": "Tablet"
+    },
+    "payment": {
+      "full": "Volledig betaald",
+      "deposit": "Aanbetaald",
+      "interest": "Interesse in aanbetaling"
+    },
+    "provider": {
+      "creditcard": "Creditcard",
+      "cash": "Contant",
+      "online": "Online betalen"
+    },
+    "unit": {
+      "bookings": "boekingen",
+      "sessions": "sessies",
+      "bookingsOfInterested": "boekingen (van {count} geïnteresseerden)"
+    },
+    "empty": "Geen data beschikbaar.",
+    "emptyProviders": "Geen betaalmethoden geconfigureerd.",
+    "noDataYet": "Nog geen data beschikbaar",
+    "time": {
+      "duration": "{minutes}m {seconds}s",
+      "zero": "0m",
+      "average": "gemiddeld per boeking",
+      "basedOn": "Gebaseerd op {count} metingen",
+      "fast": {
+        "label": "Snelle beslissers",
+        "desc": "Bezoekers beslissen in een impuls"
+      },
+      "medium": {
+        "label": "Gemiddeld",
+        "desc": "Normale lees- en boektijd"
+      },
+      "slow": {
+        "label": "Uitgebreide oriëntatie",
+        "desc": "Bezoekers twijfelen of lezen veel"
+      }
+    }
   }
 }

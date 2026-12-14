@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import {
   BedSingle,
@@ -48,14 +49,19 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useBookingAnalytics } from '@/hooks/queries/useStats';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { Translate } from '@/lib/i18n/translate';
+
 interface Trip {
   id: string;
   trip_name: string;
   start_date?: string | null;
 }
 
+type FunnelStepId =
+  'views' | 'persons' | 'rooms' | 'step1' | 'details' | 'payment' | 'clickBook' | 'completed';
+
 interface FunnelStep {
-  label: string;
+  id: FunnelStepId;
   count: number;
   percentage: number;
   isOptional?: boolean;
@@ -143,14 +149,9 @@ interface StatBarProps {
   unitLabel?: string;
 }
 
-function StatBar({
-  label,
-  count,
-  percentage,
-  icon,
-  activeIcon,
-  unitLabel = 'boekingen',
-}: StatBarProps) {
+function StatBar({ label, count, percentage, icon, activeIcon, unitLabel }: StatBarProps) {
+  const translate = useTranslations('bookings.analytics');
+  const unit = unitLabel ?? translate('unit.bookings');
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(0);
 
@@ -177,21 +178,21 @@ function StatBar({
           <div className="min-w-0">
             <div className="truncate text-base font-semibold">{label}</div>
             <div className="text-base opacity-80">
-              {count} {unitLabel}
+              {count} {unit}
             </div>
           </div>
         </div>
-        <div className="ml-4 flex-shrink-0 text-right">
+        <div className="ms-4 flex-shrink-0 text-end">
           <div className="text-xl font-bold">{formatPercentage(percentage)}%</div>
         </div>
       </div>
 
       <div
-        className="absolute top-0 left-0 h-full overflow-hidden bg-yellow-500 transition-all duration-500 ease-out"
+        className="absolute start-0 top-0 h-full overflow-hidden bg-yellow-500 transition-all duration-500 ease-out"
         style={{ width: `${percentage}%` }}
       >
         <div
-          className="absolute top-0 left-0 flex h-full items-center justify-between px-6 text-white"
+          className="absolute start-0 top-0 flex h-full items-center justify-between px-6 text-white"
           style={{
             width: containerWidth > 0 ? `${containerWidth}px` : '100%',
           }}
@@ -201,11 +202,11 @@ function StatBar({
             <div className="min-w-0">
               <div className="truncate text-base font-semibold">{label}</div>
               <div className="text-base opacity-90">
-                {count} {unitLabel}
+                {count} {unit}
               </div>
             </div>
           </div>
-          <div className="ml-4 flex-shrink-0 text-right">
+          <div className="ms-4 flex-shrink-0 text-end">
             <div className="text-xl font-bold">{formatPercentage(percentage)}%</div>
           </div>
         </div>
@@ -218,26 +219,21 @@ interface FunnelStepsListProps {
   steps: FunnelStep[];
 }
 
-function getStepIcon(label: string): React.ReactNode {
-  if (label.includes('Pagina')) {
-    return <Eye className="h-5 w-5" />;
+function getStepIcon(id: FunnelStepId): React.ReactNode {
+  switch (id) {
+    case 'views':
+      return <Eye className="h-5 w-5" />;
+    case 'persons':
+      return <Users className="h-5 w-5" />;
+    case 'rooms':
+      return <Home className="h-5 w-5" />;
+    case 'details':
+      return <FileText className="h-5 w-5" />;
+    case 'payment':
+      return <CreditCard className="h-5 w-5" />;
+    default:
+      return <MousePointerClick className="h-5 w-5" />;
   }
-  if (label.includes('Personen')) {
-    return <Users className="h-5 w-5" />;
-  }
-  if (label.includes('Kamer')) {
-    return <Home className="h-5 w-5" />;
-  }
-  if (label.includes('Gegevens')) {
-    return <FileText className="h-5 w-5" />;
-  }
-  if (label.includes('Betaalmethode')) {
-    return <CreditCard className="h-5 w-5" />;
-  }
-  if (label.includes('Aankoop')) {
-    return <ShoppingCart className="h-5 w-5" />;
-  }
-  return <MousePointerClick className="h-5 w-5" />;
 }
 
 interface FunnelStepDropOffProps {
@@ -255,6 +251,7 @@ function FunnelStepDropOff({ currentStep, nextStep }: FunnelStepDropOffProps) {
 }
 
 function FunnelStepsList({ steps }: FunnelStepsListProps) {
+  const translate = useTranslations('bookings.analytics');
   return (
     <div className="w-full max-w-full">
       <div className="w-full max-w-full space-y-0">
@@ -262,14 +259,14 @@ function FunnelStepsList({ steps }: FunnelStepsListProps) {
           const nextStep = steps[index + 1];
 
           return (
-            <div key={step.label} className="relative flex w-full flex-col items-stretch">
+            <div key={step.id} className="relative flex w-full flex-col items-stretch">
               <div className="z-20 w-full">
                 <FunnelStepBar
-                  label={step.label}
-                  countText={`${step.count} sessies`}
+                  label={translate(`funnel.${step.id}`)}
+                  countText={translate('funnel.sessions', { count: step.count })}
                   percentage={step.percentage}
                   percentageText={`${formatPercentage(step.percentage)}%`}
-                  icon={getStepIcon(step.label)}
+                  icon={getStepIcon(step.id)}
                 />
               </div>
 
@@ -409,23 +406,23 @@ function buildFunnelSteps(
   const clickBook = (eventCounts.click_book || 0) + (eventCounts.purchase_attempt || 0);
 
   return [
-    { label: 'Pagina bekeken', count: views, percentage: 100 },
-    { label: 'Personen geselecteerd', count: persons, percentage: toPercent(persons) },
-    { label: 'Kamer geselecteerd', count: rooms, percentage: toPercent(rooms) },
+    { id: 'views', count: views, percentage: 100 },
+    { id: 'persons', count: persons, percentage: toPercent(persons) },
+    { id: 'rooms', count: rooms, percentage: toPercent(rooms) },
     {
-      label: 'Verder gegaan naar gegevens',
+      id: 'step1',
       count: step1Completed,
       percentage: toPercent(step1Completed),
     },
-    { label: 'Gegevens ingevuld', count: detailsForm, percentage: toPercent(detailsForm) },
+    { id: 'details', count: detailsForm, percentage: toPercent(detailsForm) },
     {
-      label: 'Betaalmethode geselecteerd',
+      id: 'payment',
       count: paymentMethod,
       percentage: toPercent(paymentMethod),
     },
-    { label: 'Geklikt op "Boeken"', count: clickBook, percentage: toPercent(clickBook) },
+    { id: 'clickBook', count: clickBook, percentage: toPercent(clickBook) },
     {
-      label: 'Boeking voltooid',
+      id: 'completed',
       count: completedBookings,
       percentage: toPercent(completedBookings),
     },
@@ -597,18 +594,17 @@ function buildHeatmapMatrix(bookings: BookingRecord[]): number[][] {
 
 // --- Time helpers ---
 
-function formatDuration(seconds: number): string {
+function formatDuration(seconds: number, translate: Translate): string {
   if (!seconds) {
-    return '0m';
+    return translate('time.zero');
   }
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = Math.round(seconds % 60);
-  return `${minutes}m ${remainingSeconds}s`;
+  return translate('time.duration', { minutes, seconds: remainingSeconds });
 }
 
 interface TimeInsight {
-  label: string;
-  desc: string;
+  key: 'fast' | 'medium' | 'slow';
   color: string;
   bg: string;
 }
@@ -616,27 +612,12 @@ interface TimeInsight {
 function getTimeInsight(seconds: number): TimeInsight {
   const minutes = seconds / 60;
   if (minutes < 10) {
-    return {
-      label: 'Snelle beslissers',
-      desc: 'Bezoekers beslissen in een impuls',
-      color: 'text-green-600',
-      bg: 'bg-green-50',
-    };
+    return { key: 'fast', color: 'text-green-600', bg: 'bg-green-50' };
   }
   if (minutes < 30) {
-    return {
-      label: 'Gemiddeld',
-      desc: 'Normale lees- en boektijd',
-      color: 'text-yellow-600',
-      bg: 'bg-yellow-50',
-    };
+    return { key: 'medium', color: 'text-yellow-600', bg: 'bg-yellow-50' };
   }
-  return {
-    label: 'Uitgebreide oriëntatie',
-    desc: 'Bezoekers twijfelen of lezen veel',
-    color: 'text-blue-600',
-    bg: 'bg-blue-50',
-  };
+  return { key: 'slow', color: 'text-blue-600', bg: 'bg-blue-50' };
 }
 
 // --- Extra icon helper ---
@@ -678,6 +659,8 @@ function getExtraIcon(label: string): React.ReactNode {
 
 interface ProviderConfig {
   label: string;
+  /** Catalog key for the labels that are Dutch words; brand names have none. */
+  labelKey?: string;
   icon: React.ReactNode;
   activeIcon?: React.ReactNode;
   matchKeys: string[];
@@ -713,6 +696,7 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
   },
   credit__debetkaarten__eer_: {
     label: 'Creditcard',
+    labelKey: 'provider.creditcard',
     icon: (
       <Image
         src="/logos/cc_coloricon_analytics.png"
@@ -735,6 +719,7 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
   },
   contante_betaling: {
     label: 'Contant',
+    labelKey: 'provider.cash',
     icon: (
       <Image
         src="/logos/cash_coloricon_analytics.png"
@@ -758,12 +743,15 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
   // Stripe orgs: one generic option, Stripe Checkout decides the methods.
   online: {
     label: 'Online betalen',
+    labelKey: 'provider.online',
     icon: <CreditCard className="h-5 w-5" />,
     matchKeys: ['online'],
   },
   sofort: { label: 'Sofort', icon: <Landmark className="h-5 w-5" />, matchKeys: ['sofort'] },
   giropay: { label: 'Giropay', icon: <Landmark className="h-5 w-5" />, matchKeys: ['giropay'] },
 };
+
+const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
 // --- Stat item interfaces ---
 
@@ -807,6 +795,7 @@ interface ExtraStatItem {
 // --- Main page component ---
 
 export default function BookingAnalyticsPage() {
+  const translate = useTranslations('bookings.analytics');
   const { data: currentUser, isPending: userPending } = useCurrentUser();
   const organizationId = useMemo(() => currentUser?.organization_id ?? null, [currentUser]);
   const [sideDataLoading, setSideDataLoading] = useState(true);
@@ -866,8 +855,8 @@ export default function BookingAnalyticsPage() {
     [userPending, bookingAnalyticsQuery.isPending, sideDataLoading],
   );
   const combinedError = useMemo(
-    () => pageError ?? (bookingAnalyticsQuery.error ? 'Fout bij het laden van analytics' : null),
-    [pageError, bookingAnalyticsQuery.error],
+    () => pageError ?? (bookingAnalyticsQuery.error ? translate('loadFailed') : null),
+    [pageError, bookingAnalyticsQuery.error, translate],
   );
 
   useDashboardGuard();
@@ -978,12 +967,12 @@ export default function BookingAnalyticsPage() {
       setPageError(null);
       await runAnalyticsPipeline(organizationId);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Onbekende fout';
-      setPageError(message || 'Er is een fout opgetreden bij het laden van de analytics');
+      const message = err instanceof Error ? err.message : translate('unknownError');
+      setPageError(message || translate('loadFailedPage'));
     } finally {
       setSideDataLoading(false);
     }
-  }, [organizationId, runAnalyticsPipeline]);
+  }, [organizationId, runAnalyticsPipeline, translate]);
 
   useEffect(() => {
     if (organizationId) {
@@ -1015,9 +1004,9 @@ export default function BookingAnalyticsPage() {
     const filteredBookings = filterBookingsByDateAndTrip(allBookings);
     const matrix = buildHeatmapMatrix(filteredBookings);
     const maxCount = Math.max(...matrix.flat(), 1);
-    const dayNames = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+    const dayNames = WEEKDAY_KEYS.map((day) => translate(`heatmap.short.${day}`));
     return { matrix, dayNames, maxCount };
-  }, [allBookings, filterBookingsByDateAndTrip]);
+  }, [allBookings, filterBookingsByDateAndTrip, translate]);
 
   const getDeviceStats = useCallback((): DeviceStatItem[] => {
     if (!analyticsData) {
@@ -1031,25 +1020,25 @@ export default function BookingAnalyticsPage() {
 
     return [
       {
-        label: 'Desktop',
+        label: translate('device.desktop'),
         count: desktop,
         percentage: parseFloat(((desktop / total) * 100).toFixed(2)),
         icon: <Monitor className="h-5 w-5" />,
       },
       {
-        label: 'Mobiel',
+        label: translate('device.mobile'),
         count: mobile,
         percentage: parseFloat(((mobile / total) * 100).toFixed(2)),
         icon: <Smartphone className="h-5 w-5" />,
       },
       {
-        label: 'Tablet',
+        label: translate('device.tablet'),
         count: tablet,
         percentage: parseFloat(((tablet / total) * 100).toFixed(2)),
         icon: <Tablet className="h-5 w-5" />,
       },
     ].sort((statA, statB) => statB.percentage - statA.percentage);
-  }, [analyticsData]);
+  }, [analyticsData, translate]);
 
   const getExtrasStats = useCallback(
     (bookings: BookingRecord[]): ExtraStatItem[] => {
@@ -1105,31 +1094,31 @@ export default function BookingAnalyticsPage() {
 
     return [
       {
-        label: 'Volledig betaald',
+        label: translate('payment.full'),
         count: fullyPaid,
         percentage:
           totalBookings > 0 ? parseFloat(((fullyPaid / totalBookings) * 100).toFixed(2)) : 0,
         icon: <CreditCard className="h-5 w-5" />,
-        unitLabel: 'boekingen',
+        unitLabel: translate('unit.bookings'),
       },
       {
-        label: 'Aanbetaald',
+        label: translate('payment.deposit'),
         count: depositPaid,
         percentage:
           totalBookings > 0 ? parseFloat(((depositPaid / totalBookings) * 100).toFixed(2)) : 0,
         icon: <Percent className="h-5 w-5" />,
-        unitLabel: 'boekingen',
+        unitLabel: translate('unit.bookings'),
       },
       {
-        label: 'Interesse in aanbetaling',
+        label: translate('payment.interest'),
         count: interestInDeposit,
         percentage:
           totalViews > 0 ? parseFloat(((interestInDeposit / totalViews) * 100).toFixed(2)) : 0,
         icon: <MousePointerClick className="h-5 w-5" />,
-        unitLabel: 'sessies',
+        unitLabel: translate('unit.sessions'),
       },
     ].sort((statA, statB) => statB.count - statA.count);
-  }, [analyticsData, allBookings, filterBookingsByDateAndTrip]);
+  }, [analyticsData, allBookings, filterBookingsByDateAndTrip, translate]);
 
   const getPaymentProviderStats = useCallback((): PaymentProviderStatItem[] => {
     const filteredBookings = filterBookingsByDateAndTrip(allBookings);
@@ -1170,17 +1159,17 @@ export default function BookingAnalyticsPage() {
       const count = countBookingsWithProvider(filteredBookings, config.matchKeys);
 
       activeStats.push({
-        label: config.label,
+        label: config.labelKey ? translate(config.labelKey) : config.label,
         count,
         percentage: total > 0 ? parseFloat(((count / total) * 100).toFixed(2)) : 0,
         icon: config.icon,
         activeIcon: config.activeIcon,
-        unitLabel: 'boekingen',
+        unitLabel: translate('unit.bookings'),
       });
     });
 
     return activeStats.sort((statA, statB) => statB.count - statA.count);
-  }, [allBookings, orgSettings, filterBookingsByDateAndTrip]);
+  }, [allBookings, orgSettings, filterBookingsByDateAndTrip, translate]);
 
   const getRoomPerformanceStats = useCallback((): RoomPerformanceStatItem[] => {
     const salesMap: Record<string, number> = {};
@@ -1249,7 +1238,7 @@ export default function BookingAnalyticsPage() {
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader currentPage="boekingen-analytics" />
         <PageContainer>
-          <div className="text-center">Laden...</div>
+          <div className="text-center">{translate('loading')}</div>
         </PageContainer>
       </div>
     );
@@ -1272,7 +1261,7 @@ export default function BookingAnalyticsPage() {
 
       <PageContainer>
         <div className="mb-8 flex items-center justify-between">
-          <PageTitle title="Boekinganalyse" />
+          <PageTitle title={translate('title')} />
 
           <div className="flex items-center gap-4">
             <div className="w-[300px]">
@@ -1283,9 +1272,9 @@ export default function BookingAnalyticsPage() {
                 }))}
                 selectedValues={selectedTripIds}
                 onChange={setSelectedTripIds}
-                placeholder="Alle reizen"
+                placeholder={translate('allTrips')}
                 singularLabel="reis"
-                pluralLabel="reizen"
+                pluralLabel={translate('tripsPlural')}
               />
             </div>
 
@@ -1294,11 +1283,11 @@ export default function BookingAnalyticsPage() {
               onChange={(e) => setDateRange(e.target.value as DateRange)}
               className="rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="today">Vandaag</option>
-              <option value="7days">7 dagen</option>
-              <option value="30days">30 dagen</option>
-              <option value="year">Dit jaar</option>
-              <option value="custom">Aangepast</option>
+              <option value="today">{translate('period.today')}</option>
+              <option value="7days">{translate('period.days7')}</option>
+              <option value="30days">{translate('period.days30')}</option>
+              <option value="year">{translate('period.year')}</option>
+              <option value="custom">{translate('period.custom')}</option>
             </select>
 
             {dateRange === 'custom' && (
@@ -1309,7 +1298,7 @@ export default function BookingAnalyticsPage() {
                   onChange={(e) => setCustomStartDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
-                <span className="text-gray-600">t/m</span>
+                <span className="text-gray-600">{translate('period.to')}</span>
                 <input
                   type="date"
                   value={customEndDate}
@@ -1332,8 +1321,8 @@ export default function BookingAnalyticsPage() {
             <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
                 <div className="mb-2 flex items-center justify-center">
-                  <Eye className="mr-2 h-6 w-6 text-yellow-400" />
-                  <div className="text-base text-gray-600">Totaal bekeken</div>
+                  <Eye className="me-2 h-6 w-6 text-yellow-400" />
+                  <div className="text-base text-gray-600">{translate('kpi.viewed')}</div>
                 </div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {analyticsData.funnel.views}
@@ -1342,8 +1331,8 @@ export default function BookingAnalyticsPage() {
 
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
                 <div className="mb-2 flex items-center justify-center">
-                  <MousePointerClick className="mr-2 h-6 w-6 text-yellow-400" />
-                  <div className="text-base text-gray-600">Interactie gestart</div>
+                  <MousePointerClick className="me-2 h-6 w-6 text-yellow-400" />
+                  <div className="text-base text-gray-600">{translate('kpi.interaction')}</div>
                 </div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {analyticsData.funnel.interactions}
@@ -1352,8 +1341,8 @@ export default function BookingAnalyticsPage() {
 
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
                 <div className="mb-2 flex items-center justify-center">
-                  <ShoppingCart className="mr-2 h-6 w-6 text-yellow-400" />
-                  <div className="text-base text-gray-600">Boeking afgerond</div>
+                  <ShoppingCart className="me-2 h-6 w-6 text-yellow-400" />
+                  <div className="text-base text-gray-600">{translate('kpi.completed')}</div>
                 </div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {analyticsData.funnel.sales}
@@ -1362,8 +1351,8 @@ export default function BookingAnalyticsPage() {
 
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
                 <div className="mb-2 flex items-center justify-center">
-                  <Percent className="mr-2 h-6 w-6 text-yellow-400" />
-                  <div className="text-base text-gray-600">Conversie</div>
+                  <Percent className="me-2 h-6 w-6 text-yellow-400" />
+                  <div className="text-base text-gray-600">{translate('kpi.conversion')}</div>
                 </div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {formatPercentage(analyticsData.conversionRate)}%
@@ -1372,7 +1361,7 @@ export default function BookingAnalyticsPage() {
             </div>
 
             <div className="mb-8 rounded-xl bg-white p-6 shadow-sm">
-              <SectionTitle title="Boekingsfunnel" className="mb-6" />
+              <SectionTitle title={translate('funnel.title')} className="mb-6" />
               <div className="w-full">
                 <FunnelStepsList steps={analyticsData.funnelSteps} />
               </div>
@@ -1380,7 +1369,7 @@ export default function BookingAnalyticsPage() {
 
             <div className="mb-8">
               <div className="rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Boekingsmomenten (Heatmap)" className="mb-6" />
+                <SectionTitle title={translate('heatmap.title')} className="mb-6" />
                 <div className="overflow-x-auto">
                   <div className="inline-block min-w-full">
                     <div className="mb-2 grid grid-cols-[80px_repeat(24,1fr)] gap-1">
@@ -1411,20 +1400,15 @@ export default function BookingAnalyticsPage() {
                             colorClass.includes('#C28F01') || colorClass.includes('#D99F01')
                               ? 'text-white'
                               : 'text-gray-700';
-                          const DAY_FULL_NAMES = [
-                            'Maandag',
-                            'Dinsdag',
-                            'Woensdag',
-                            'Donderdag',
-                            'Vrijdag',
-                            'Zaterdag',
-                            'Zondag',
-                          ];
-                          const dayFullName = DAY_FULL_NAMES[dayIndex];
+                          const dayFullName = translate(`heatmap.long.${WEEKDAY_KEYS[dayIndex]}`);
                           const hourLabel = hour.toString().padStart(2, '0');
                           const nextHourLabel = (hour + 1).toString().padStart(2, '0');
-                          const bookingWord = count === 1 ? 'boeking' : 'boekingen';
-                          const tooltip = `${dayFullName} ${hourLabel}:00 - ${nextHourLabel}:00: ${count} ${bookingWord}`;
+                          const tooltip = translate('heatmap.tooltip', {
+                            day: dayFullName,
+                            from: hourLabel,
+                            to: nextHourLabel,
+                            count,
+                          });
                           let cellDisplay: number | string = '';
                           if (count > 9) {
                             cellDisplay = '9+';
@@ -1448,7 +1432,7 @@ export default function BookingAnalyticsPage() {
                 </div>
 
                 <div className="mt-6 flex items-center justify-center gap-4 text-xs text-gray-600">
-                  <span>Minder</span>
+                  <span>{translate('heatmap.less')}</span>
                   <div className="flex gap-1">
                     <div className="h-4 w-4 rounded-sm border border-gray-200 bg-gray-50"></div>
                     <div className="h-4 w-4 rounded-sm border border-gray-200 bg-[#F9D87A]"></div>
@@ -1457,36 +1441,36 @@ export default function BookingAnalyticsPage() {
                     <div className="h-4 w-4 rounded-sm border border-gray-200 bg-[#D99F01]"></div>
                     <div className="h-4 w-4 rounded-sm border border-gray-200 bg-[#C28F01]"></div>
                   </div>
-                  <span>Meer</span>
+                  <span>{translate('heatmap.more')}</span>
                 </div>
               </div>
             </div>
 
             <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
               <div className="flex h-[400px] flex-col rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Apparaten" className="mb-6" />
-                <div className="flex-1 space-y-4 overflow-y-auto pr-2">
+                <SectionTitle title={translate('section.devices')} className="mb-6" />
+                <div className="flex-1 space-y-4 overflow-y-auto pe-2">
                   <DeviceStatsContent getDeviceStats={getDeviceStats} />
                 </div>
               </div>
 
               <div className="flex h-[400px] flex-col rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Geboekte extra&#39;s" className="mb-6" />
-                <div className="flex-1 space-y-4 overflow-y-auto pr-2">
+                <SectionTitle title={translate('section.extras')} className="mb-6" />
+                <div className="flex-1 space-y-4 overflow-y-auto pe-2">
                   <ExtrasStatsContent allBookings={allBookings} getExtrasStats={getExtrasStats} />
                 </div>
               </div>
 
               <div className="flex h-[400px] flex-col rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Aanbetaling vs. volledige betaling" className="mb-6" />
-                <div className="flex-1 space-y-4 overflow-y-auto pr-2">
+                <SectionTitle title={translate('section.payment')} className="mb-6" />
+                <div className="flex-1 space-y-4 overflow-y-auto pe-2">
                   <PaymentStatsContent getPaymentStats={getPaymentStats} />
                 </div>
               </div>
 
               <div className="flex h-[400px] flex-col rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Betaalmethoden" className="mb-6" />
-                <div className="flex-1 space-y-4 overflow-y-auto pr-2">
+                <SectionTitle title={translate('section.providers')} className="mb-6" />
+                <div className="flex-1 space-y-4 overflow-y-auto pe-2">
                   <PaymentProviderStatsContent
                     loading={loading}
                     getPaymentProviderStats={getPaymentProviderStats}
@@ -1495,14 +1479,14 @@ export default function BookingAnalyticsPage() {
               </div>
 
               <div className="flex h-[400px] flex-col rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Kamer populariteit vs. conversie" className="mb-6" />
-                <div className="flex-1 space-y-4 overflow-y-auto pr-2">
+                <SectionTitle title={translate('section.rooms')} className="mb-6" />
+                <div className="flex-1 space-y-4 overflow-y-auto pe-2">
                   <RoomPerformanceStatsContent getRoomPerformanceStats={getRoomPerformanceStats} />
                 </div>
               </div>
 
               <div className="flex flex-col justify-between rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Beslissingstijd" className="mb-4" />
+                <SectionTitle title={translate('section.decisionTime')} className="mb-4" />
                 <TimeToConvertContent timeStats={timeStats} />
               </div>
             </div>
@@ -1520,11 +1504,12 @@ interface DeviceStatsContentProps {
 }
 
 function DeviceStatsContent({ getDeviceStats }: DeviceStatsContentProps) {
+  const translate = useTranslations('bookings.analytics');
   const stats = getDeviceStats();
   if (stats.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-gray-400 italic">
-        Geen data beschikbaar.
+        {translate('empty')}
       </div>
     );
   }
@@ -1578,12 +1563,13 @@ interface PaymentStatsContentProps {
 }
 
 function PaymentStatsContent({ getPaymentStats }: PaymentStatsContentProps) {
+  const translate = useTranslations('bookings.analytics');
   const stats = getPaymentStats();
   const hasData = stats.some((stat) => stat.count > 0);
   if (!hasData) {
     return (
       <div className="flex h-full items-center justify-center text-gray-400 italic">
-        Geen data beschikbaar.
+        {translate('empty')}
       </div>
     );
   }
@@ -1612,11 +1598,12 @@ function PaymentProviderStatsContent({
   loading,
   getPaymentProviderStats,
 }: PaymentProviderStatsContentProps) {
+  const translate = useTranslations('bookings.analytics');
   const stats = getPaymentProviderStats();
   if (stats.length === 0 && !loading) {
     return (
       <div className="flex h-full items-center justify-center text-gray-400 italic">
-        Geen betaalmethoden geconfigureerd.
+        {translate('emptyProviders')}
       </div>
     );
   }
@@ -1644,11 +1631,12 @@ interface RoomPerformanceStatsContentProps {
 function RoomPerformanceStatsContent({
   getRoomPerformanceStats,
 }: RoomPerformanceStatsContentProps) {
+  const translate = useTranslations('bookings.analytics');
   const stats = getRoomPerformanceStats();
   if (stats.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-gray-400 italic">
-        Geen data beschikbaar.
+        {translate('empty')}
       </div>
     );
   }
@@ -1659,7 +1647,7 @@ function RoomPerformanceStatsContent({
           key={item.label}
           label={item.label}
           count={item.sales}
-          unitLabel={`boekingen (van ${item.interest} ge\u00efnteresseerden)`}
+          unitLabel={translate('unit.bookingsOfInterested', { count: item.interest })}
           percentage={item.conversion}
           icon={<BedSingle className="h-5 w-5" />}
         />
@@ -1673,11 +1661,12 @@ interface TimeToConvertContentProps {
 }
 
 function TimeToConvertContent({ timeStats }: TimeToConvertContentProps) {
+  const translate = useTranslations('bookings.analytics');
   if (!timeStats || timeStats.count === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center text-gray-400 italic">
         <Timer className="mb-2 h-8 w-8 opacity-20" />
-        <div>Nog geen data beschikbaar</div>
+        <div>{translate('noDataYet')}</div>
       </div>
     );
   }
@@ -1691,18 +1680,24 @@ function TimeToConvertContent({ timeStats }: TimeToConvertContentProps) {
           <Clock className={`h-6 w-6 ${insight.color}`} />
         </div>
         <div>
-          <div className="text-3xl font-bold text-gray-900">{formatDuration(timeStats.avg)}</div>
-          <div className="text-sm text-gray-500">gemiddeld per boeking</div>
+          <div className="text-3xl font-bold text-gray-900">
+            {formatDuration(timeStats.avg, translate)}
+          </div>
+          <div className="text-sm text-gray-500">{translate('time.average')}</div>
         </div>
       </div>
 
       <div className={`mt-4 rounded-lg px-4 py-3 ${insight.bg} border border-transparent`}>
-        <div className={`font-semibold ${insight.color}`}>{insight.label}</div>
-        <div className={`text-base ${insight.color} opacity-80`}>{insight.desc}</div>
+        <div className={`font-semibold ${insight.color}`}>
+          {translate(`time.${insight.key}.label`)}
+        </div>
+        <div className={`text-base ${insight.color} opacity-80`}>
+          {translate(`time.${insight.key}.desc`)}
+        </div>
       </div>
 
       <div className="mt-4 text-center text-base text-gray-400">
-        Gebaseerd op {timeStats.count} metingen
+        {translate('time.basedOn', { count: timeStats.count })}
       </div>
     </div>
   );

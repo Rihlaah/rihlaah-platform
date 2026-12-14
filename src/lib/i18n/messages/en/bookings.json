@@ -871,5 +871,113 @@
       "medical": "Medical",
       "mobility": "Mobility"
     }
+  },
+  "analytics": {
+    "title": "Booking analytics",
+    "loading": "Loading...",
+    "allTrips": "All trips",
+    "tripsPlural": "trips",
+    "loadFailed": "Error loading analytics",
+    "unknownError": "Unknown error",
+    "loadFailedPage": "An error occurred while loading the analytics",
+    "period": {
+      "today": "Today",
+      "days7": "7 days",
+      "days30": "30 days",
+      "year": "This year",
+      "custom": "Custom",
+      "to": "to"
+    },
+    "kpi": {
+      "viewed": "Total views",
+      "interaction": "Interaction started",
+      "completed": "Booking completed",
+      "conversion": "Conversion"
+    },
+    "funnel": {
+      "title": "Booking funnel",
+      "sessions": "{count, plural, one {{count} session} other {{count} sessions}}",
+      "views": "Page viewed",
+      "persons": "Persons selected",
+      "rooms": "Room selected",
+      "step1": "Continued to details",
+      "details": "Details filled in",
+      "payment": "Payment method selected",
+      "clickBook": "Clicked \"Book\"",
+      "completed": "Booking completed"
+    },
+    "heatmap": {
+      "title": "Booking moments (heatmap)",
+      "less": "Less",
+      "more": "More",
+      "tooltip": "{day} {from}:00 - {to}:00: {count, plural, one {# booking} other {# bookings}}",
+      "short": {
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa",
+        "sun": "Su"
+      },
+      "long": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "section": {
+      "devices": "Devices",
+      "extras": "Booked extras",
+      "payment": "Deposit vs. full payment",
+      "providers": "Payment methods",
+      "rooms": "Room popularity vs. conversion",
+      "decisionTime": "Decision time"
+    },
+    "device": {
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "tablet": "Tablet"
+    },
+    "payment": {
+      "full": "Fully paid",
+      "deposit": "Deposit paid",
+      "interest": "Interest in a deposit"
+    },
+    "provider": {
+      "creditcard": "Credit card",
+      "cash": "Cash",
+      "online": "Pay online"
+    },
+    "unit": {
+      "bookings": "bookings",
+      "sessions": "sessions",
+      "bookingsOfInterested": "bookings (of {count} interested)"
+    },
+    "empty": "No data available.",
+    "emptyProviders": "No payment methods configured.",
+    "noDataYet": "No data available yet",
+    "time": {
+      "duration": "{minutes}m {seconds}s",
+      "zero": "0m",
+      "average": "average per booking",
+      "basedOn": "Based on {count} measurements",
+      "fast": {
+        "label": "Quick deciders",
+        "desc": "Visitors decide on impulse"
+      },
+      "medium": {
+        "label": "Average",
+        "desc": "Normal reading and booking time"
+      },
+      "slow": {
+        "label": "Extensive orientation",
+        "desc": "Visitors hesitate or read a lot"
+      }
+    }
   }
 }
