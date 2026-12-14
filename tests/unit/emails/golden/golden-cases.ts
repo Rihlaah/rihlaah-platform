@@ -167,6 +167,7 @@ export const GOLDEN_CASES: GoldenCase[] = [
   ...bookingConfirmationCases(),
   ...bookingCancellationCases(),
   ...bookingAmendmentCases(),
+  ...invoiceCases(),
 ];
 
 function bookingConfirmationCases(): GoldenCase[] {
@@ -364,6 +365,62 @@ function bookingAmendmentCases(): GoldenCase[] {
     {
       name: 'booking-amendment-credit',
       send: amend({ money: { kind: 'credit', amount: 75 }, diff: { ...diff, tripChange: null } }),
+    },
+  ];
+}
+
+function invoiceCases(): GoldenCase[] {
+  const lines = [
+    { description: 'Basis - Tweepersoonskamer', quantity: 2, unitPrice: 1000, total: 2000 },
+    { description: 'Visum', quantity: 1, unitPrice: 350.75, total: 350.75 },
+  ];
+  const branded = (extra: Record<string, unknown>) => async () => {
+    const { sendBrandedInvoiceEmail } = await import('@/lib/email/invoice');
+    return sendBrandedInvoiceEmail({
+      to: 'ahmed@example.test',
+      customerName: 'Ahmed Al-Hassan',
+      invoiceNumber: 'F-2026-0042',
+      invoiceDate: '14-12-2026',
+      invoiceDateValue: '2026-12-14',
+      bookingNumber: 'RIH-2026-0042',
+      lines,
+      totalAmount: 2350.75,
+      pdfBuffer: Buffer.from('%PDF-1.3'),
+      branding: BRANDING,
+      organizationId: ORGANIZATION_ID,
+      ...extra,
+    } as never);
+  };
+  return [
+    { name: 'invoice-branded', send: branded({}) },
+    {
+      name: 'invoice-credit-note',
+      send: branded({
+        isCreditNote: true,
+        invoiceNumber: 'C-2026-0007',
+        originalInvoiceNumber: 'F-2026-0042',
+      }),
+    },
+    {
+      name: 'invoice-legacy',
+      send: async () => {
+        const { sendInvoiceEmail } = await import('@/lib/email/invoice');
+        return sendInvoiceEmail({
+          to: 'ahmed@example.test',
+          customerName: 'Ahmed Al-Hassan',
+          invoiceNumber: 'F-2026-0042',
+          bookingNumber: 'RIH-2026-0042',
+          totalAmount: '€ 2.350,75',
+          totalAmountValue: 2350.75,
+          pdfBuffer: Buffer.from('%PDF-1.3'),
+          organization: {
+            name: 'Reizen Al Noor',
+            email: 'info@alnoor.test',
+            phone: '+31 20 123 4567',
+          },
+          organizationId: ORGANIZATION_ID,
+        } as never);
+      },
     },
   ];
 }

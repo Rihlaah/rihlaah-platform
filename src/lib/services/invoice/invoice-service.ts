@@ -220,6 +220,14 @@ export async function buildInvoiceLines({
   return lines;
 }
 
+// The same calendar day as YYYY-MM-DD, for the languages other than Dutch (card #703).
+function invoiceDayValue(invoice: InvoiceData): string {
+  const dateSource = invoice.invoice_date ?? invoice.created_at;
+  return new Date(dateSource).toLocaleDateString('en-CA', {
+    timeZone: DEFAULT_ORGANIZATION_TIME_ZONE,
+  });
+}
+
 function formatInvoiceDate(invoice: InvoiceData): string {
   const dateSource = invoice.invoice_date ?? invoice.created_at;
   // The invoice date is the Dutch calendar day, whatever zone the server runs in.
@@ -228,10 +236,11 @@ function formatInvoiceDate(invoice: InvoiceData): string {
   });
 }
 
+// An empty name: the mail writes "Klant" in the language of the recipient.
 function formatCustomerName(pilgrim: MainPilgrim, snapshot?: InvoiceSnapshot | null): string {
   const source =
     isInvoiceSnapshot(snapshot) && snapshot.main_booker ? snapshot.main_booker : pilgrim;
-  return `${source.first_name || ''} ${source.last_name || ''}`.trim() || 'Klant';
+  return `${source.first_name || ''} ${source.last_name || ''}`.trim();
 }
 
 function sentMessage(invoice: InvoiceData, email: string, translate: Translate): string {
@@ -316,6 +325,7 @@ export async function emailInvoiceToCustomer({
       customerName: formatCustomerName(mainPilgrim, invoice.snapshot),
       invoiceNumber: invoice.invoice_number,
       invoiceDate: formatInvoiceDate(invoice),
+      invoiceDateValue: invoiceDayValue(invoice),
       bookingNumber: invoice.snapshot?.booking_number ?? booking.booking_number,
       lines: invoiceLines,
       totalAmount: Math.abs(invoice.total_amount || booking.total_amount || 0),
@@ -387,6 +397,8 @@ export async function emailInvoiceToCustomerLegacy({
       invoiceNumber: invoice.invoice_number,
       bookingNumber: booking.booking_number,
       totalAmount: formatCurrencyEur(Math.abs(invoice.total_amount || 0)),
+      totalAmountValue: Math.abs(invoice.total_amount || 0),
+      organizationId: booking.organization_id,
       pdfBuffer: Buffer.from(pdfBase64, 'base64'),
       organization: {
         name: organization.company_name,
