@@ -2,12 +2,13 @@
 
 import { formatEuro } from '@/lib/booking-amendment/amendment-money-input';
 import {
-  refundMethodLabel,
+  refundMethodKey,
   refundRowsOf,
   refundStatusInfo,
   type RefundTone,
 } from '@/lib/booking-refund/refund-status';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
+import { useRefundText } from '@/hooks/useRefundText';
 
 import { WizardButton } from '../booking-amendment/WizardControls';
 
@@ -26,6 +27,7 @@ interface RefundListProps {
 }
 
 function StatusBadge({ status }: { status: string | null }) {
+  const { translate } = useRefundText();
   const info = refundStatusInfo(status);
   if (!info) {
     return <span className="text-gray-500">-</span>;
@@ -34,7 +36,7 @@ function StatusBadge({ status }: { status: string | null }) {
     <span
       className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASSES[info.tone]}`}
     >
-      {info.label}
+      {translate(info.labelKey)}
     </span>
   );
 }
@@ -46,6 +48,7 @@ function RefundRow({
   row: RefundPaymentRow;
   onRetry?: RefundListProps['onRetry'];
 }) {
+  const { translate, locale } = useRefundText();
   const canRetry = Boolean(onRetry) && refundStatusInfo(row.stripe_status)?.canRetry === true;
   return (
     <li
@@ -53,8 +56,10 @@ function RefundRow({
       data-testid={`refund-row-${row.id}`}
     >
       <LocalDateTime value={row.created_at} className="text-sm text-gray-600" />
-      <span className="font-medium">{formatEuro(Math.abs(Number(row.amount)))}</span>
-      <span className="text-sm text-gray-800">{refundMethodLabel(row)}</span>
+      <span className="font-medium">
+        <bdi>{formatEuro(Math.abs(Number(row.amount)), locale)}</bdi>
+      </span>
+      <span className="text-sm text-gray-800">{translate(refundMethodKey(row))}</span>
       <StatusBadge status={row.stripe_status} />
       {canRetry && (
         <WizardButton
@@ -62,7 +67,7 @@ function RefundRow({
           data-testid={`refund-retry-${row.id}`}
           onClick={() => onRetry?.(row)}
         >
-          Opnieuw proberen
+          {translate('retry')}
         </WizardButton>
       )}
     </li>

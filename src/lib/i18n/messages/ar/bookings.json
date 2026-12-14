@@ -461,5 +461,52 @@
       "noMail": "لم يتم إرسال بريد",
       "close": "إغلاق"
     }
+  },
+  "refund": {
+    "title": "المبالغ المستردة",
+    "button": "استرداد",
+    "modalTitle": "استرداد الرصيد",
+    "credit": "الرصيد: {amount}",
+    "retainedLabel": "احتجاز كرسوم تعديل (€)",
+    "left": "المتبقي للتوزيع: {amount}",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "busy": "جار التنفيذ…",
+    "retry": "إعادة المحاولة",
+    "payments": "المدفوعات",
+    "paymentLine": "{provider}: {amount}",
+    "alreadyRefunded": "تم استرداد: {amount}",
+    "status": {
+      "done": "تم الاسترداد",
+      "inProgress": "قيد المعالجة",
+      "waiting": "بانتظار الرصيد لدى Mollie",
+      "failed": "فشل"
+    },
+    "method": {
+      "cash": "نقدا",
+      "stripe": "عبر الإنترنت (Stripe)",
+      "mollie": "عبر الإنترنت (Mollie)",
+      "online": "عبر الإنترنت"
+    },
+    "result": {
+      "processed": "تمت معالجة الاسترداد.",
+      "partial": "{message} نجح الاسترداد جزئيا فقط؛ لا يزال باقي الرصيد معلقا.",
+      "succeeded": "هذا ما نجح:",
+      "online": "المسترد عبر الإنترنت: {amount}",
+      "onlinePending": "المسترد عبر الإنترنت: {amount} (قيد المعالجة)",
+      "cash": "المسجل نقدا / بالتحويل المصرفي: {amount}",
+      "retained": "محتجز كرسوم تعديل: {amount}",
+      "close": "إغلاق"
+    },
+    "messages": {
+      "generic": "حدث خطأ. يرجى المحاولة لاحقا.",
+      "unreachable": "حدث خطأ. يرجى المحاولة لاحقا. أكد مرة أخرى: لن يتم الاسترداد مرتين.",
+      "noOrganization": "لم يتم اختيار منظمة.",
+      "onlineExceeds": "يمكن استرداد الزيادة نقدا أو بالتحويل المصرفي فقط"
+    },
+    "problems": {
+      "invalidAmount": "أدخل مبالغ صحيحة (منزلتان عشريتان كحد أقصى).",
+      "totalMustBe": "يجب أن يكون الإجمالي {amount} بالضبط"
+    }
   }
 }

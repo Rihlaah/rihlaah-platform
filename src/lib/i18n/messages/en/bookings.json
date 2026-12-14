@@ -461,5 +461,52 @@
       "noMail": "No email was sent",
       "close": "Close"
     }
+  },
+  "refund": {
+    "title": "Refunds",
+    "button": "Refund",
+    "modalTitle": "Refund credit",
+    "credit": "Credit: {amount}",
+    "retainedLabel": "Retain as change fee (€)",
+    "left": "Still to allocate: {amount}",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "busy": "Working…",
+    "retry": "Try again",
+    "payments": "Payments",
+    "paymentLine": "{provider}: {amount}",
+    "alreadyRefunded": "already refunded: {amount}",
+    "status": {
+      "done": "Refunded",
+      "inProgress": "Being processed",
+      "waiting": "Waiting for balance at Mollie",
+      "failed": "Failed"
+    },
+    "method": {
+      "cash": "Cash",
+      "stripe": "Online (Stripe)",
+      "mollie": "Online (Mollie)",
+      "online": "Online"
+    },
+    "result": {
+      "processed": "The refund has been processed.",
+      "partial": "{message} The refund only partly succeeded; the rest of the credit is still open.",
+      "succeeded": "This did succeed:",
+      "online": "Refunded online: {amount}",
+      "onlinePending": "Refunded online: {amount} (being processed)",
+      "cash": "Registered in cash / by bank transfer: {amount}",
+      "retained": "Retained as change fee: {amount}",
+      "close": "Close"
+    },
+    "messages": {
+      "generic": "An error occurred. Please try again later.",
+      "unreachable": "An error occurred. Please try again later. Confirm again: nothing is refunded twice.",
+      "noOrganization": "No organisation has been selected.",
+      "onlineExceeds": "The excess can only be refunded in cash or by bank transfer"
+    },
+    "problems": {
+      "invalidAmount": "Enter valid amounts (at most 2 decimals).",
+      "totalMustBe": "The total must be exactly {amount}"
+    }
   }
 }

@@ -461,5 +461,52 @@
       "noMail": "Er is geen mail verstuurd",
       "close": "Sluiten"
     }
+  },
+  "refund": {
+    "title": "Terugbetalingen",
+    "button": "Terugbetalen",
+    "modalTitle": "Tegoed terugbetalen",
+    "credit": "Tegoed: {amount}",
+    "retainedLabel": "Inhouden als wijzigingskosten (€)",
+    "left": "Nog te verdelen: {amount}",
+    "cancel": "Annuleren",
+    "confirm": "Bevestigen",
+    "busy": "Bezig…",
+    "retry": "Opnieuw proberen",
+    "payments": "Betalingen",
+    "paymentLine": "{provider}: {amount}",
+    "alreadyRefunded": "al terugbetaald: {amount}",
+    "status": {
+      "done": "Terugbetaald",
+      "inProgress": "In behandeling",
+      "waiting": "Wacht op saldo bij Mollie",
+      "failed": "Mislukt"
+    },
+    "method": {
+      "cash": "Contant",
+      "stripe": "Online (Stripe)",
+      "mollie": "Online (Mollie)",
+      "online": "Online"
+    },
+    "result": {
+      "processed": "De terugbetaling is verwerkt.",
+      "partial": "{message} De terugbetaling is maar gedeeltelijk gelukt; de rest van het tegoed staat nog open.",
+      "succeeded": "Dit is wel gelukt:",
+      "online": "Online terugbetaald: {amount}",
+      "onlinePending": "Online terugbetaald: {amount} (in behandeling)",
+      "cash": "Contant / per overboeking geregistreerd: {amount}",
+      "retained": "Ingehouden als wijzigingskosten: {amount}",
+      "close": "Sluiten"
+    },
+    "messages": {
+      "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
+      "unreachable": "Er is een fout opgetreden. Probeer het later opnieuw. Bevestig opnieuw: er wordt niet dubbel terugbetaald.",
+      "noOrganization": "Er is geen organisatie geselecteerd.",
+      "onlineExceeds": "Het meerdere kan alleen contant of per overboeking terugbetaald worden"
+    },
+    "problems": {
+      "invalidAmount": "Vul geldige bedragen in (maximaal 2 decimalen).",
+      "totalMustBe": "Het totaal moet precies {amount} zijn"
+    }
   }
 }

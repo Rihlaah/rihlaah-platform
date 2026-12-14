@@ -1,4 +1,7 @@
-import { formatEuro, fromCents, toCents } from '@/lib/booking-amendment/amendment-money-input';
+import { fromCents, toCents } from '@/lib/booking-amendment/amendment-money-input';
+import { euroInText } from '@/lib/booking-amendment/amendment-text';
+
+import { DUTCH_REFUND_TEXT, type RefundText } from './refund-text';
 
 import type { RefundCreditRequest } from './refund-credit-response';
 
@@ -19,9 +22,8 @@ export interface RefundCreditContext {
   maxOnline: number | null;
 }
 
-export const ONLINE_EXCEEDS_REFUNDABLE_TEXT =
-  'Het meerdere kan alleen contant of per overboeking terugbetaald worden';
-export const INVALID_AMOUNT_TEXT = 'Vul geldige bedragen in (maximaal 2 decimalen).';
+export const ONLINE_EXCEEDS_REFUNDABLE_TEXT = DUTCH_REFUND_TEXT.translate('messages.onlineExceeds');
+export const INVALID_AMOUNT_TEXT = DUTCH_REFUND_TEXT.translate('problems.invalidAmount');
 
 const AMOUNT_PATTERN = /^\d+([.,]\d{1,2})?$/;
 
@@ -67,16 +69,17 @@ export function isFormUntouched(form: RefundCreditForm): boolean {
 export function refundCreditProblem(
   form: RefundCreditForm,
   context: RefundCreditContext,
+  text: RefundText = DUTCH_REFUND_TEXT,
 ): string | null {
   const cents = formCents(form);
   if (!cents) {
-    return INVALID_AMOUNT_TEXT;
+    return text.translate('problems.invalidAmount');
   }
   if (context.maxOnline !== null && cents.online > toCents(context.maxOnline)) {
-    return ONLINE_EXCEEDS_REFUNDABLE_TEXT;
+    return text.translate('messages.onlineExceeds');
   }
   if (sumOf(cents) !== toCents(context.credit)) {
-    return `Het totaal moet precies ${formatEuro(context.credit)} zijn`;
+    return text.translate('problems.totalMustBe', { amount: euroInText(context.credit, text) });
   }
   return null;
 }
