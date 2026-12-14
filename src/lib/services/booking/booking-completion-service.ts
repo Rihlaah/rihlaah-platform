@@ -454,15 +454,17 @@ interface TripInfo {
   endDate: string | null;
 }
 
+const textOrNull = (value: unknown): string | null => (value as string) || null;
+
 function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo {
   const trip = bookingData?.trip as Record<string, unknown> | null | undefined;
-  const tripName = (trip?.trip_name as string) || null;
+  const tripName = textOrNull(trip?.trip_name);
   return {
     name: tripName || 'uw reis',
     mailName: tripName,
-    id: (trip?.id as string) || null,
-    startDate: (trip?.start_date as string) || null,
-    endDate: (trip?.end_date as string) || null,
+    id: textOrNull(trip?.id),
+    startDate: textOrNull(trip?.start_date),
+    endDate: textOrNull(trip?.end_date),
   };
 }
 
