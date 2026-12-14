@@ -8,5 +8,39 @@
     "busy": "Bezig...",
     "sent": "Activatiemail verstuurd",
     "failed": "De activatiemail kon niet worden verstuurd. Probeer het later opnieuw."
+  },
+  "edit": {
+    "title": "Organisator bewerken",
+    "errorTitle": "Fout",
+    "section": "Gegevens",
+    "back": "Terug naar Mijn Organisatie",
+    "fields": {
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "email": "E-mailadres",
+      "mobile": "Mobiel",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Actief",
+      "inactive": "Inactief",
+      "pending": "In behandeling"
+    },
+    "actions": {
+      "delete": "Verwijder",
+      "cancel": "Annuleer",
+      "save": "Opslaan",
+      "saving": "Opslaan..."
+    },
+    "messages": {
+      "saveFailed": "Er is een fout opgetreden bij het opslaan van de organisator",
+      "loadFailed": "Er is een fout opgetreden bij het laden van de gegevens",
+      "notFound": "Organisator niet gevonden",
+      "noAccess": "Je hebt geen toegang tot deze organisator",
+      "saved": "Organisator succesvol bijgewerkt",
+      "deleted": "Organisator succesvol verwijderd",
+      "deleteFailed": "Er is een fout opgetreden bij het verwijderen van de organisator",
+      "confirmDelete": "Weet je zeker dat je {name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt."
+    }
   }
 }
