@@ -24,6 +24,7 @@ import {
 } from '@/lib/utils/booking-price-confirmation';
 import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
 import { resolveCountryCode, toE164OrOriginal } from '@/lib/utils/phone';
+import { readJsonBody, requireJsonBody } from '@/lib/utils/read-json-response';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
@@ -489,8 +490,11 @@ export function useBookingHandlers(deps: {
     if (!resp.ok) {
       throw await readBookingCreateRefusal(resp);
     }
-    const { booking } = await resp.json();
-    return booking.id as string;
+    const { booking } = await requireJsonBody<{ booking: { id: string } }>(
+      resp,
+      BOOKING_FAILED_MESSAGE,
+    );
+    return booking.id;
   }
 
   async function createOrRetryPendingBooking(): Promise<string> {
@@ -511,10 +515,10 @@ export function useBookingHandlers(deps: {
       throw new Error(CHECKOUT_FAILED_MESSAGE);
     }
     if (!resp.ok) {
-      const err = await resp.json().catch(() => ({ error: 'Unknown error' }));
-      throw new Error(err.error || 'Fout bij initiëren van checkout');
+      const err = (await readJsonBody(resp)) as { error?: string } | null;
+      throw new Error(err?.error || 'Fout bij initiëren van checkout');
     }
-    const { url } = await resp.json();
+    const { url } = await requireJsonBody<{ url?: string }>(resp, CHECKOUT_FAILED_MESSAGE);
     if (!url) {
       throw new Error('Geen checkout URL ontvangen');
     }

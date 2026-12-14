@@ -12,6 +12,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import LoadErrorPanel from '@/components/dashboard/LoadErrorPanel';
 import TripGuidesCell from '@/components/dashboard/TripGuidesCell';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -191,7 +192,12 @@ async function checkTripLimit(
 export default function ReizenPage() {
   const router = useRouter();
 
-  const { data: user, isPending: userPending } = useCurrentUser();
+  const {
+    data: user,
+    isPending: userPending,
+    error: userError,
+    refetch: refetchUser,
+  } = useCurrentUser();
   const organizationId = resolveOrganizationId(user);
 
   // Perf: list view only needs summary fields. getSummaryByOrganizationId
@@ -200,10 +206,17 @@ export default function ReizenPage() {
     data: tripsData,
     isPending: tripsPending,
     error: tripsError,
+    refetch: refetchTrips,
   } = useTripSummaries(organizationId);
   const trips = tripsData ?? [];
-  const loading = userPending || tripsPending;
-  const error = tripsError ? 'Er is een fout opgetreden bij het laden van de reizen' : null;
+  const loading = !userError && (userPending || tripsPending);
+  const error =
+    userError || tripsError ? 'Er is een fout opgetreden bij het laden van de reizen' : null;
+  // The trips query stays disabled until the user is known, so retry both.
+  const retryLoading = () => {
+    void refetchUser();
+    void refetchTrips();
+  };
 
   const [searchTerm, setSearchTerm] = useState('');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -319,9 +332,7 @@ export default function ReizenPage() {
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader currentPage="reizen" />
         <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-red-800">{error}</p>
-          </div>
+          <LoadErrorPanel message={error} onRetry={retryLoading} />
         </div>
       </div>
     );
