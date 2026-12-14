@@ -81,10 +81,10 @@ describe('AccountActivationEmail', () => {
   it('is right-to-left in Arabic with the link and the store names kept left-to-right', async () => {
     const { html, text, language } = await activation('ar', { tripName: 'Umrah 2027' });
 
-    expect(accountActivationSubject(undefined, language)).toBe('فعل حسابك في Rihlaah');
+    expect(accountActivationSubject(undefined, language)).toBe('تفعيل حسابك في Rihlaah');
     expect(html).toContain('dir="rtl"');
     expect(text).toContain('مرحبا Fatima،');
-    expect(text).toContain('حمل تطبيق Rihlaah');
+    expect(text).toContain('تنزيل تطبيق Rihlaah');
     expect(text).toContain('App Store');
     expect(text).toContain('Google Play');
     expect(text).not.toMatch(ARABIC_INDIC_DIGITS);
