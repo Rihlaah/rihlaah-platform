@@ -180,6 +180,17 @@ describe('runStripeBookingCheckout (card #439)', () => {
     expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
   });
 
+  it('tells the booker in Dutch to try the payment again, without Stripe text', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    stripeMocks.create.mockRejectedValue(stripeError('StripeRateLimitError', 429));
+
+    const error = await run().catch((caught: unknown) => caught as Error);
+
+    expect(error.message).toMatch(/betaling|betalen/i);
+    expect(error.message).toMatch(/probeer|opnieuw/i);
+    expect(error.message).not.toMatch(/stripe/i);
+  });
+
   it('answers a Stripe 5xx on create as a temporary provider failure', async () => {
     stripeMocks.create.mockRejectedValue(stripeError('StripeAPIError', 500));
 
