@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { formatDutchDate } from '@/lib/utils/passport-validity';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { Settings } from '@/app/booking/complete-profile/ProfileFormFields';
 
 import UpdatePassportForm from '@/app/pelgrim/update-passport/UpdatePassportForm';
@@ -27,10 +29,12 @@ const TOKEN = 'f0e1d2c3b4a5968778695a4b3c2d1e0ff0e1d2c3b4a59687';
 const REQUIRED_UNTIL = '2026-09-20';
 
 const fetchMock = vi.fn();
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
 
 function renderForm() {
   return render(
     <UpdatePassportForm token={TOKEN} pilgrimName="Amina Booker" settings={SETTINGS} />,
+    { wrapper },
   );
 }
 
@@ -48,7 +52,8 @@ async function fillAndSubmit(container: HTMLElement) {
   await user.click(screen.getByRole('button', { name: 'Gegevens opslaan' }));
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  wrapper = await intlWrapper('nl');
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
