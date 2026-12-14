@@ -6,6 +6,7 @@ import { logEmailToDB, resend } from './client';
 import { customerNameFor, localizedAmount, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
 
+import type { EmailLanguage } from './email-language';
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedPaymentLinkEmailParams {
@@ -23,40 +24,34 @@ interface SendBrandedPaymentLinkEmailParams {
   organizationId?: string | null;
 }
 
-export const sendBrandedPaymentLinkEmail = async ({
-  to,
-  customerName,
-  bookingNumber,
-  tripName,
-  amount,
-  amountValue,
-  paymentLink,
-  branding,
-  bookingId,
-  organizationId,
-}: SendBrandedPaymentLinkEmailParams) => {
+function paymentLinkMessage(params: SendBrandedPaymentLinkEmailParams, language: EmailLanguage) {
+  const { customerName, bookingNumber, amount, amountValue, paymentLink, branding } = params;
+  return PaymentLinkEmail({
+    customerName: customerNameFor(language, customerName),
+    bookingNumber,
+    tripName: tripNameFor(language, params.tripName),
+    amount: localizedAmount(language, amount, amountValue),
+    paymentLink,
+    branding,
+    language,
+  });
+}
+
+export const sendBrandedPaymentLinkEmail = async (params: SendBrandedPaymentLinkEmailParams) => {
+  const { to, bookingNumber, tripName, branding, bookingId, organizationId } = params;
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
       email: to,
     });
-    const resolvedTripName = tripNameFor(language, tripName);
-    const subject = paymentLinkSubject(resolvedTripName, language);
+    const subject = paymentLinkSubject(tripNameFor(language, tripName), language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,
       subject,
-      react: PaymentLinkEmail({
-        customerName: customerNameFor(language, customerName),
-        bookingNumber,
-        tripName: resolvedTripName,
-        amount: localizedAmount(language, amount, amountValue),
-        paymentLink,
-        branding,
-        language,
-      }),
+      react: paymentLinkMessage(params, language),
     });
 
     if (data && !data.error) {
