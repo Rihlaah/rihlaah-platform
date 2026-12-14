@@ -64,3 +64,32 @@ describe('useBooking error handling', () => {
     expect(result.current.error?.message).toBe('Boekingsgegevens laden mislukt');
   });
 });
+
+describe('useBooking organization scope', () => {
+  const ORGANIZATION_ID = '11111111-1111-1111-1111-111111111111';
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  function requestedUrl(fetchMock: ReturnType<typeof vi.fn>): URL {
+    return new URL(fetchMock.mock.calls[0][0] as string);
+  }
+
+  it("asks for the booking in the tab's selected organization", async () => {
+    localStorage.setItem('current_organization_id', ORGANIZATION_ID);
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = await renderBooking(BOOKING_ID);
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(requestedUrl(fetchMock).searchParams.get('organization_id')).toBe(ORGANIZATION_ID);
+  });
+
+  it('leaves the organization to the backend when the tab has none', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = await renderBooking(BOOKING_ID);
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(requestedUrl(fetchMock).searchParams.has('organization_id')).toBe(false);
+  });
+});

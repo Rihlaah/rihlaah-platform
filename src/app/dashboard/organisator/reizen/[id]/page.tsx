@@ -44,6 +44,7 @@ import {
   TripArchivedError,
   TripPilgrimBookedError,
 } from '@/lib/services/trip/trip-refusals';
+import { withSelectedOrganization } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 import {
@@ -1776,7 +1777,9 @@ function TripDetailContent() {
       // Call Edge Function
       // Note: The Edge Function name must match the folder name exactly
       const edgeFunctionUrl = withFunctionRegion(
-        `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`,
+        withSelectedOrganization(
+          `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`,
+        ),
       );
 
       const response = await fetch(edgeFunctionUrl, {
