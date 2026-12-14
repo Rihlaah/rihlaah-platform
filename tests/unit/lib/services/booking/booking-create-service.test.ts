@@ -5,7 +5,7 @@ import type { CreateBookingParams, RoomTypeCount } from '@/lib/services/booking/
 // --- Supabase mock harness --------------------------------------------------
 //
 // createBooking() touches trips, room_type_counts, trip_booking_settings,
-// organization_booking_settings, the rpc_create_booking_with_pilgrims RPC,
+// organization_booking_settings, the rpc_create_public_booking RPC,
 // and (conditionally) org_alerts. A single table-aware query builder keeps
 // every test focused on the data it actually cares about.
 
@@ -29,11 +29,18 @@ const supersedeMock = vi.fn(async (_lookup: unknown) => undefined);
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
   supersedeOpenBookingsForEmail: (lookup: unknown) => supersedeMock(lookup),
 }));
-// fn_apply_discount_code (card #297, contract §C.3) answers from its own
-// fixture; every other procedure is rpc_create_booking_with_pilgrims.
+// fn_apply_discount_code (card #297, contract §C.3) and booking_create_replay
+// (UC-CHAOS-003) answer from their own fixtures; every other procedure is the
+// create RPC rpc_create_public_booking.
 let discountRpcResult: { data: unknown[] | null; error: { message: string } | null };
-const rpcMock = vi.fn(async (procedure: string, _args: Record<string, unknown>) =>
-  procedure === 'fn_apply_discount_code' ? discountRpcResult : rpcResult,
+let replayRpcResult: { data: unknown[] | null; error: { message: string } | null };
+const OWN_FIXTURE_RPCS: Record<string, () => typeof rpcResult> = {
+  fn_apply_discount_code: () => discountRpcResult,
+  booking_create_replay: () => replayRpcResult,
+};
+const rpcMock = vi.fn(
+  async (procedure: string, _args: Record<string, unknown>) =>
+    OWN_FIXTURE_RPCS[procedure]?.() ?? rpcResult,
 );
 
 // Each table answers with its whole fixture row, whatever columns were
@@ -175,6 +182,7 @@ beforeEach(() => {
   supersedeMock.mockClear();
   rpcResult = { data: [RPC_SUCCESS_ROW], error: null };
   discountRpcResult = { data: [], error: null };
+  replayRpcResult = { data: [], error: null };
   insertMock.mockClear();
   rpcMock.mockClear();
   fromMock.mockClear();
@@ -189,7 +197,7 @@ function importService() {
 }
 
 // TC-BOOK-001: full happy path through fetchTripCode ->
-// rpc_create_booking_with_pilgrims -> cash-alert check.
+// rpc_create_public_booking -> cash-alert check.
 describe('createBooking (TC-BOOK-001 happy path)', () => {
   it('creates a booking and returns booking_number with pending/unpaid status', async () => {
     const { createBooking } = await importService();
@@ -358,9 +366,7 @@ function card240Params(overrides: Partial<CreateBookingParams> = {}): CreateBook
 }
 
 function createRpcCalls() {
-  return rpcMock.mock.calls.filter(
-    ([procedure]) => procedure === 'rpc_create_booking_with_pilgrims',
-  );
+  return rpcMock.mock.calls.filter(([procedure]) => procedure === 'rpc_create_public_booking');
 }
 
 function lastRpcArgs(): Record<string, unknown> {
@@ -866,4 +872,59 @@ describe('createBooking settings reads (load-gate PR 8)', () => {
       expect(createRpcCalls()).toHaveLength(0);
     },
   );
+});
+
+// --- UC-CHAOS-003 / UC-CHAOS-030 ----------------------------------------------
+
+const IDEMPOTENCY_KEY = '55555555-5555-4555-8555-555555555555';
+
+describe('createBooking idempotency key (UC-CHAOS-003)', () => {
+  it('passes the key to the create RPC', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams(), { idempotencyKey: IDEMPOTENCY_KEY });
+
+    expect(lastRpcArgs().p_idempotency_key).toBe(IDEMPOTENCY_KEY);
+  });
+
+  it('sends no key when the request has none', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams());
+
+    expect(lastRpcArgs().p_idempotency_key).toBeNull();
+  });
+
+  it('answers a repeated key with the first booking, without superseding or creating', async () => {
+    replayRpcResult = { data: [{ ...RPC_SUCCESS_ROW, booking_id: 'bk-first' }], error: null };
+    const { createBooking } = await importService();
+
+    const result = await createBooking(baseParams(), { idempotencyKey: IDEMPOTENCY_KEY });
+
+    expect(result.booking.id).toBe('bk-first');
+    expect(supersedeMock).not.toHaveBeenCalled();
+    expect(createRpcCalls()).toHaveLength(0);
+    const replay = rpcMock.mock.calls.find(([procedure]) => procedure === 'booking_create_replay');
+    expect(replay?.[1]).toEqual({
+      p_organization_id: 'org-1',
+      p_trip_id: 'trip-1',
+      p_idempotency_key: IDEMPOTENCY_KEY,
+    });
+  });
+});
+
+describe('createBooking room capacity (UC-CHAOS-030)', () => {
+  it('turns TRIP_SOLD_OUT from the database into the sold-out refusal', async () => {
+    rpcResult = { data: null, error: { message: 'TRIP_SOLD_OUT: trip trip-1 has no place left' } };
+    const { createBooking } = await importService();
+
+    await expect(createBooking(baseParams())).rejects.toMatchObject({ code: 'TRIP_SOLD_OUT' });
+  });
+
+  it('turns ROOM_FULL from the database into the room-full refusal', async () => {
+    rpcResult = { data: null, error: { message: 'ROOM_FULL: room type x has no place left' } };
+    const { createBooking } = await importService();
+
+    await expect(createBooking(baseParams())).rejects.toMatchObject({ code: 'ROOM_FULL' });
+  });
 });
