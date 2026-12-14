@@ -30,6 +30,7 @@ import {
 import { useTrip, useTripDetails } from '@/hooks/queries/useTrips';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLeftToRight } from '@/hooks/useMoney';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { Group, Guide, Pilgrim, Trip } from '@/lib/types';
@@ -617,8 +618,17 @@ function isTripArchived(trip: Trip | null): boolean {
 }
 
 // A modal message about a named row; the name is only missing while the modal is closed.
-function describeValue(translate: Translate, key: string, name: string | undefined): string {
-  return translate(key, { name: name ?? '' });
+interface NameText {
+  translate: Translate;
+  isolate: (text: string) => string;
+}
+
+function describeValue(
+  { translate, isolate }: NameText,
+  key: string,
+  name: string | undefined,
+): string {
+  return translate(key, { name: isolate(name ?? '') });
 }
 
 function resolveGroupCapacityError(
@@ -656,6 +666,7 @@ function renderPageState(
 
 export default function GroupDetailPage() {
   const translate = useTranslations('trips.groupDetail');
+  const isolate = useLeftToRight();
   const commonActions = useTranslations('common.actions');
   const params = useParams();
   const router = useRouter();
@@ -872,7 +883,7 @@ export default function GroupDetailPage() {
         if (currentPilgrimCount >= maxGroupSize) {
           setError(
             translate('errors.targetGroupFull', {
-              name: targetGroup.group_name,
+              name: isolate(targetGroup.group_name),
               count: currentPilgrimCount,
               max: maxGroupSize,
             }),
@@ -889,7 +900,7 @@ export default function GroupDetailPage() {
         setMovingPilgrim(null);
       }
     },
-    [availableGroups, trip, groupId, movePilgrim, tripId, translate],
+    [availableGroups, trip, groupId, movePilgrim, tripId, translate, isolate],
   );
 
   const handleAddPilgrimClick = useCallback(() => {
@@ -1061,7 +1072,11 @@ export default function GroupDetailPage() {
       <ConfirmationModal
         isOpen={showRemoveConfirmModal}
         title={translate('removeModal.title')}
-        message={describeValue(translate, 'removeModal.message', pilgrimToRemove?.name)}
+        message={describeValue(
+          { translate, isolate },
+          'removeModal.message',
+          pilgrimToRemove?.name,
+        )}
         confirmButtonText={commonActions('delete')}
         cancelButtonText={commonActions('cancel')}
         onConfirm={handleConfirmRemovePilgrim}
@@ -1075,7 +1090,7 @@ export default function GroupDetailPage() {
       <ConfirmationModal
         isOpen={showDeleteGroupModal}
         title={translate('deleteModal.title')}
-        message={describeValue(translate, 'deleteModal.message', group?.group_name)}
+        message={describeValue({ translate, isolate }, 'deleteModal.message', group?.group_name)}
         confirmButtonText={commonActions('delete')}
         cancelButtonText={commonActions('cancel')}
         onConfirm={handleConfirmDeleteGroup}

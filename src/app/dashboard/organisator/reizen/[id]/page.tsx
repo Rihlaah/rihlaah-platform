@@ -136,6 +136,7 @@ import {
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useBookingSettingsMessage } from '@/hooks/useBookingSettingsMessage';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLeftToRight } from '@/hooks/useMoney';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
@@ -614,6 +615,7 @@ export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomCon
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
 function TripDetailContent() {
   const translate = useTranslations('trips.detail');
+  const isolate = useLeftToRight();
   const translateGuideList = useTranslations('trips.guideListToggle');
   const translateRefusals = useTranslations('trips.refusals');
   const translateCategories = useTranslations('trips.categories');
@@ -2932,7 +2934,7 @@ function TripDetailContent() {
         </select>
         {showNoHotelsMessage && (
           <p className="mt-1 text-sm text-gray-500">
-            {translate('accommodation.noHotels', { city: currentCityName })}
+            {translate('accommodation.noHotels', { city: isolate(currentCityName) })}
           </p>
         )}
       </>

@@ -38,6 +38,7 @@ import {
 } from '@/hooks/queries/useReferenceData';
 import { useCreateTrip } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLeftToRight } from '@/hooks/useMoney';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import { isStep1Complete, toLeadGuideId } from './step1-fields';
@@ -812,6 +813,7 @@ function TransportConnectorCard({
   onModeChange,
 }: TransportConnectorProps) {
   const translate = useTranslations('trips.create.transport');
+  const isolate = useLeftToRight();
   const fromLabel = resolveCityLabel(city, cityIndex + 1, translate);
   const toLabel = nextCity
     ? resolveCityLabel(nextCity, cityIndex + 2, translate)
@@ -828,7 +830,7 @@ function TransportConnectorCard({
       <div className="flex-1 pt-2">
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
           <label className="mb-3 block text-lg text-gray-900">
-            {translate('between', { from: fromLabel, to: toLabel })}
+            {translate('between', { from: isolate(fromLabel), to: isolate(toLabel) })}
           </label>
           <TransportModeButtons
             cityIndex={cityIndex}
@@ -1024,6 +1026,7 @@ export default function NieuweReisPage() {
   const translateRefusals = useTranslations('trips.refusals');
   const translateFlights = useTranslations('trips.create.flights');
   const translateStays = useTranslations('trips.create.stays');
+  const isolate = useLeftToRight();
   const translateTimeline = useTranslations('trips.create.timeline');
   const { data: user, isPending: userPending } = useCurrentUser();
   const createTrip = useCreateTrip();
@@ -2456,7 +2459,7 @@ export default function NieuweReisPage() {
                   </select>
                   {showNoHotelsMessage && (
                     <p className="mt-2 text-sm text-gray-500">
-                      {translateStays('noHotels', { city: city.city })}
+                      {translateStays('noHotels', { city: isolate(city.city) })}
                     </p>
                   )}
                 </div>

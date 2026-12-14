@@ -96,6 +96,7 @@ import {
 } from '@/hooks/queries/usePilgrims';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLeftToRight } from '@/hooks/useMoney';
 import { useOptionLabel } from '@/hooks/useOptionLabel';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useStaffPasswordReset } from '@/hooks/useStaffPasswordReset';
@@ -187,6 +188,7 @@ type TravelStatus = 'on_trip' | 'planned' | 'archived';
 
 function DependentPilgrimNotice({ dependentInfo }: { dependentInfo: PilgrimDependentInfo | null }) {
   const translate = useTranslations('pilgrims.detail');
+  const isolate = useLeftToRight();
   if (!dependentInfo) {
     return null;
   }
@@ -197,7 +199,9 @@ function DependentPilgrimNotice({ dependentInfo }: { dependentInfo: PilgrimDepen
 
   return (
     <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
-      <p className="text-blue-800">{translate('dependent.notice', { name: mainBookerName })}</p>
+      <p className="text-blue-800">
+        {translate('dependent.notice', { name: isolate(mainBookerName) })}
+      </p>
     </div>
   );
 }
@@ -1897,6 +1901,7 @@ function NoteContent({
   onOpenAttachment: (note: NoteRecord) => void;
 }) {
   const translate = useTranslations('pilgrims.detail');
+  const isolate = useLeftToRight();
   const notesTranslate = useTranslations('bookings.notes');
   const label = useOptionLabel();
   return (
@@ -1905,7 +1910,7 @@ function NoteContent({
         {note.note_text}
       </p>
       <div className="flex items-center space-x-4 text-sm text-gray-600">
-        <span>{translate('notes.by', { name: note.user_name })}</span>
+        <span>{translate('notes.by', { name: isolate(note.user_name) })}</span>
         <span>•</span>
         <span>
           <NoteTimestamp createdAt={note.created_at} />
@@ -2588,6 +2593,7 @@ function useMakeIndependentFlow(pilgrimId: string | null) {
 
 function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) {
   const translate = useTranslations('pilgrims.detail');
+  const isolate = useLeftToRight();
   const translateCommon = useTranslations('common');
   const translateMessages = useTranslations('pilgrims.messages');
   const translatePhotoMessages = useTranslations('pilgrims.passportPhoto.messages');
@@ -3272,7 +3278,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         onConfirm={() => void handleDeleteConfirm()}
         title={translate('management.delete')}
         message={translate('deleteModal.message', {
-          name: pilgrimName,
+          name: isolate(pilgrimName),
           word: translate('deleteModal.word'),
         })}
         confirmButtonText={translate('deleteModal.confirm')}

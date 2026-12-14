@@ -208,7 +208,7 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
     'translate(key)',
     matchesIn(
       [`${D}/reizen/[id]/groepen/[groupId]/page.tsx`],
-      /describeValue\(\s*translate,\s*'([\w.]+)'/g,
+      /describeValue\(\s*\{ translate, isolate \},\s*'([\w.]+)'/g,
     ),
     'trips.groupDetail',
   ),
