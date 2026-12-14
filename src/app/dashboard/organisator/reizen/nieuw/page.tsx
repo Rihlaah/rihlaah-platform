@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
@@ -43,6 +44,7 @@ import { isStep1Complete, toLeadGuideId } from './step1-fields';
 import { resolveSubmitError } from './submit-error';
 import { resolveTripDateError } from './trip-date-error';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
 import type {
   Airline,
@@ -101,14 +103,6 @@ interface TripCreationData {
   departureTransferTime: string;
   departureTransferOverride: boolean;
 }
-
-const STEP_NAMES: Record<number, string> = {
-  1: 'Reisgegevens',
-  2: 'Heenvlucht',
-  3: 'Terugvlucht',
-  4: 'Verblijf & Route',
-  5: 'Logistieke Tijdlijn',
-};
 
 // --- Pure utility functions (module-level, no component state) ---
 
@@ -494,16 +488,19 @@ function findFirstIncompleteStep(upToStep: number, formData: TripCreationData): 
   return null;
 }
 
-function buildIncompleteStepMessage(step: number): string {
-  const stepLabel = STEP_NAMES[step] ?? `Stap ${step}`;
-  return `Vul alle velden in stap ${step} (${stepLabel}) in voordat u verdergaat.`;
+function buildIncompleteStepMessage(step: number, translate: Translate): string {
+  return translate('incompleteStep', { step, stepName: translate(`steps.${step}`) });
 }
 
 /** The first blocking error up to `upToStep`: an incomplete step, else a past end date. */
-function findWizardError(upToStep: number, formData: TripCreationData): string | null {
+function findWizardError(
+  upToStep: number,
+  formData: TripCreationData,
+  translate: Translate,
+): string | null {
   const incompleteStep = findFirstIncompleteStep(upToStep, formData);
   if (incompleteStep !== null) {
-    return buildIncompleteStepMessage(incompleteStep);
+    return buildIncompleteStepMessage(incompleteStep, translate);
   }
   return resolveTripDateError(formData.end_date);
 }
@@ -719,26 +716,27 @@ interface TrainGeneratorPreviewProps {
 }
 
 function TrainGeneratorPreview({ trainDepartureTime }: TrainGeneratorPreviewProps) {
+  const translate = useTranslations('trips.create.transport');
   if (!trainDepartureTime) {
-    return (
-      <p className="text-sm text-blue-600 italic">
-        Vul eerst de vertrektijd in om de stappen te zien
-      </p>
-    );
+    return <p className="text-sm text-blue-600 italic">{translate('fillDepartureFirst')}</p>;
   }
   return (
     <>
       <div className="flex items-center gap-2">
         <Bus className="h-5 w-5" />
-        <span>1. Bus: Hotel → Station ({addHoursToTime(trainDepartureTime, -3)})</span>
+        <span dir="auto">
+          {translate('stepBusToStation', { time: addHoursToTime(trainDepartureTime, -3) })}
+        </span>
       </div>
       <div className="flex items-center gap-2">
         <Train className="h-5 w-5" />
-        <span>2. Trein: Station → Station ({trainDepartureTime})</span>
+        <span dir="auto">{translate('stepTrain', { time: trainDepartureTime })}</span>
       </div>
       <div className="flex items-center gap-2">
         <Bus className="h-5 w-5" />
-        <span>3. Bus: Station → Hotel ({addHoursToTime(trainDepartureTime, 3)})</span>
+        <span dir="auto">
+          {translate('stepBusToHotel', { time: addHoursToTime(trainDepartureTime, 3) })}
+        </span>
       </div>
     </>
   );
@@ -768,6 +766,7 @@ function TransportModeButtons({
   isTrainActive,
   onModeChange,
 }: TransportModeButtonsProps) {
+  const translate = useTranslations('trips.create.transport');
   return (
     <div className="mb-4 flex gap-4">
       <button
@@ -776,7 +775,7 @@ function TransportModeButtons({
         className={`flex-1 rounded-lg border-2 px-4 py-3 text-lg transition-colors ${isBusActive ? TRANSPORT_MODE_ACTIVE_CLASS : TRANSPORT_MODE_INACTIVE_CLASS}`}
       >
         <Bus className="mx-auto mb-1 h-6 w-6" />
-        Bus
+        {translate('bus')}
       </button>
       <button
         type="button"
@@ -784,7 +783,7 @@ function TransportModeButtons({
         className={`flex-1 rounded-lg border-2 px-4 py-3 text-lg transition-colors ${isTrainActive ? TRANSPORT_MODE_ACTIVE_CLASS : TRANSPORT_MODE_INACTIVE_CLASS}`}
       >
         <Train className="mx-auto mb-1 h-6 w-6" />
-        Trein
+        {translate('train')}
       </button>
     </div>
   );
@@ -792,10 +791,10 @@ function TransportModeButtons({
 
 function resolveCityLabel(
   city: TransportConnectorProps['city'],
-  cityIndex: number,
-  slot: number,
+  cityNumber: number,
+  translate: Translate,
 ): string {
-  return city.hotel_name || city.city || `Stad ${cityIndex + slot}`;
+  return city.hotel_name || city.city || translate('cityFallback', { number: cityNumber });
 }
 
 function resolveTransportTime(transportMode: TransportConnectorProps['transportMode']): string {
@@ -812,8 +811,11 @@ function TransportConnectorCard({
   transportMode,
   onModeChange,
 }: TransportConnectorProps) {
-  const fromLabel = resolveCityLabel(city, cityIndex, 1);
-  const toLabel = nextCity ? resolveCityLabel(nextCity, cityIndex, 2) : `Stad ${cityIndex + 2}`;
+  const translate = useTranslations('trips.create.transport');
+  const fromLabel = resolveCityLabel(city, cityIndex + 1, translate);
+  const toLabel = nextCity
+    ? resolveCityLabel(nextCity, cityIndex + 2, translate)
+    : translate('cityFallback', { number: cityIndex + 2 });
   const isBusActive = transportMode?.mode === 'bus';
   const isTrainActive = transportMode?.mode === 'train';
   const currentTime = resolveTransportTime(transportMode);
@@ -826,7 +828,7 @@ function TransportConnectorCard({
       <div className="flex-1 pt-2">
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
           <label className="mb-3 block text-lg text-gray-900">
-            Transport tussen {fromLabel} en {toLabel}
+            {translate('between', { from: fromLabel, to: toLabel })}
           </label>
           <TransportModeButtons
             cityIndex={cityIndex}
@@ -837,7 +839,7 @@ function TransportConnectorCard({
           {transportMode?.mode && (
             <div>
               <label className="mb-2 block text-lg text-gray-700">
-                {isTrainActive ? 'Vertrektijd Trein' : 'Vertrektijd Bus'}
+                {isTrainActive ? translate('trainDeparture') : translate('busDeparture')}
               </label>
               <input
                 type="time"
@@ -849,7 +851,7 @@ function TransportConnectorCard({
           )}
           {isTrainActive && (
             <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
-              <p className="mb-3 text-lg text-blue-900">Trein Generator - 3 stappen:</p>
+              <p className="mb-3 text-lg text-blue-900">{translate('trainGenerator')}</p>
               <div className="space-y-2 text-lg text-blue-800">
                 <TrainGeneratorPreview
                   trainDepartureTime={transportMode?.trainDepartureTime || ''}
@@ -889,10 +891,12 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
     onModeChange,
     onEditStep,
   } = props;
+  const translate = useTranslations('trips.create.timeline');
+  const translateStays = useTranslations('trips.create.stays');
   const isLastCity = cityIndex === aantalSteden - 1;
   const checkOutDisabled = !city.check_out_time && !city.check_out_time_override && !isLastCity;
   const nightsLabel =
-    city.nights > 0 ? `${city.nights} ${city.nights === 1 ? 'nacht' : 'nachten'}` : 'Niet ingevuld';
+    city.nights > 0 ? translate('nights', { count: city.nights }) : translate('notFilledIn');
 
   return (
     <div className="space-y-6">
@@ -904,7 +908,7 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
           <div className="rounded-lg border-2 border-yellow-400 bg-white p-6 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-xl font-semibold text-gray-900">
-                Stad {cityIndex + 1}
+                {translate('cityHeading', { number: cityIndex + 1 })}
                 {city.city ? ` - ${city.city}` : ''}
               </h2>
               <button
@@ -913,32 +917,34 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
                 className="flex items-center gap-1 text-base text-yellow-600 hover:text-yellow-700"
               >
                 <Edit2 className="h-5 w-5" />
-                Wijzig
+                {translate('edit')}
               </button>
             </div>
             <div className="mt-4 mb-4 grid grid-cols-3 gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
               <div>
                 <label className="mb-1 block text-sm tracking-wide text-gray-500 uppercase">
-                  Stad
+                  {translateStays('city')}
                 </label>
-                <p className="text-lg text-gray-900">{city.city || 'Niet geselecteerd'}</p>
+                <p className="text-lg text-gray-900">{city.city || translate('notSelected')}</p>
               </div>
               <div>
                 <label className="mb-1 block text-sm tracking-wide text-gray-500 uppercase">
-                  Hotel
+                  {translateStays('hotel')}
                 </label>
-                <p className="text-lg text-gray-900">{city.hotel_name || 'Niet geselecteerd'}</p>
+                <p className="text-lg text-gray-900">
+                  {city.hotel_name || translate('notSelected')}
+                </p>
               </div>
               <div>
                 <label className="mb-1 block text-sm tracking-wide text-gray-500 uppercase">
-                  Aantal nachten
+                  {translateStays('nights')}
                 </label>
                 <p className="text-lg text-gray-900">{nightsLabel}</p>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-2 block text-lg text-gray-700">Check-in</label>
+                <label className="mb-2 block text-lg text-gray-700">{translate('checkIn')}</label>
                 <div className="flex gap-2">
                   <input
                     type="date"
@@ -955,7 +961,7 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
                 </div>
               </div>
               <div>
-                <label className="mb-2 block text-lg text-gray-700">Check-out</label>
+                <label className="mb-2 block text-lg text-gray-700">{translate('checkOut')}</label>
                 <div className="flex gap-2">
                   <input
                     type="date"
@@ -970,8 +976,8 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
                     disabled={checkOutDisabled}
                     title={
                       checkOutDisabled
-                        ? 'Selecteer eerst het transport hieronder om de tijd te berekenen'
-                        : 'Pas aan om te overrulen'
+                        ? translate('checkOutNeedsTransport')
+                        : translate('adjustToOverride')
                     }
                     className="flex-1 rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400"
                   />
@@ -1014,6 +1020,10 @@ function isTripDraftDirty(formData: TripCreationData): boolean {
 
 export default function NieuweReisPage() {
   const router = useRouter();
+  const translate = useTranslations('trips.create');
+  const translateFlights = useTranslations('trips.create.flights');
+  const translateStays = useTranslations('trips.create.stays');
+  const translateTimeline = useTranslations('trips.create.timeline');
   const { data: user, isPending: userPending } = useCurrentUser();
   const createTrip = useCreateTrip();
   const { data: cities = [], isPending: citiesPending } = useActiveCities();
@@ -1419,12 +1429,12 @@ export default function NieuweReisPage() {
         direction: type,
       });
       if (!result.ok || !result.data) {
-        alert(result.error ?? 'Onbekende fout bij ophalen vluchtgegevens.');
+        alert(result.error ?? translateFlights('lookupUnknownError'));
         return;
       }
       applyFetchedFlightData(type, index, result.data);
     } catch {
-      alert('Er is een fout opgetreden bij het ophalen van de vluchtgegevens.');
+      alert(translateFlights('lookupFailed'));
     }
   };
 
@@ -1433,7 +1443,7 @@ export default function NieuweReisPage() {
     const flightData = formData[flightKey][index];
 
     if (!flightData) {
-      alert('Vlucht segment niet gevonden');
+      alert(translateFlights('segmentNotFound'));
       return;
     }
 
@@ -1441,7 +1451,7 @@ export default function NieuweReisPage() {
     const actualDate = convertDateToYYYYMMDD(flightData.flight_date || fallbackDate);
 
     if (!flightData.flight_number || !actualDate) {
-      alert('Vul eerst het vluchtnummer en de datum in');
+      alert(translateFlights('needNumberAndDate'));
       return;
     }
 
@@ -1534,7 +1544,7 @@ export default function NieuweReisPage() {
   ]);
 
   const nextStep = () => {
-    const wizardError = findWizardError(currentStep, formData);
+    const wizardError = findWizardError(currentStep, formData, translate);
     if (wizardError) {
       setError(wizardError);
       return;
@@ -1636,7 +1646,7 @@ export default function NieuweReisPage() {
   });
 
   const isTripDataComplete = (): boolean => {
-    const wizardError = findWizardError(5, formData);
+    const wizardError = findWizardError(5, formData, translate);
     if (wizardError) {
       setError(wizardError);
       return false;
@@ -1702,7 +1712,7 @@ export default function NieuweReisPage() {
               onClick={prevStep}
               className="rounded-lg border border-gray-300 px-6 py-3 text-lg text-gray-700 transition-colors hover:bg-gray-50"
             >
-              Vorige
+              {translate('nav.previous')}
             </button>
           )}
         </div>
@@ -1711,14 +1721,14 @@ export default function NieuweReisPage() {
             onClick={() => router.push('/dashboard/organisator/reizen')}
             className="rounded-lg border border-gray-300 px-6 py-3 text-lg text-gray-700 transition-colors hover:bg-gray-50"
           >
-            Annuleer
+            {translate('nav.cancel')}
           </button>
           {currentStep < 5 ? (
             <button
               onClick={nextStep}
               className="rounded-lg bg-yellow-400 px-6 py-3 text-lg text-gray-800 transition-colors hover:bg-yellow-500"
             >
-              Verder
+              {translate('nav.next')}
             </button>
           ) : (
             <button
@@ -1726,7 +1736,7 @@ export default function NieuweReisPage() {
               disabled={saving}
               className="rounded-lg bg-yellow-400 px-6 py-3 text-lg text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
             >
-              {saving ? 'Aanmaken...' : 'Aanmaken'}
+              {saving ? translate('nav.creating') : translate('nav.create')}
             </button>
           )}
         </div>
@@ -1757,18 +1767,20 @@ export default function NieuweReisPage() {
     return (
       <div className="space-y-6">
         <div>
-          <label className="mb-2 block text-lg text-gray-700">Reisnaam</label>
+          <label className="mb-2 block text-lg text-gray-700">{translate('step1.tripName')}</label>
           <input
             type="text"
             value={formData.trip_name}
             onChange={(e) => handleInputChange('trip_name', e.target.value)}
             className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
-            placeholder="Bijv. Umrah december 2025"
+            placeholder={translate('step1.tripNamePlaceholder')}
           />
         </div>
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Startdatum</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translate('step1.startDate')}
+            </label>
             <input
               type="date"
               value={formData.start_date}
@@ -1777,7 +1789,7 @@ export default function NieuweReisPage() {
             />
           </div>
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Einddatum</label>
+            <label className="mb-2 block text-lg text-gray-700">{translate('step1.endDate')}</label>
             <input
               type="date"
               value={formData.end_date}
@@ -1790,7 +1802,10 @@ export default function NieuweReisPage() {
         <div className="grid grid-cols-2 gap-6">
           <div>
             <label htmlFor="lead_guide_id" className="mb-2 block text-lg text-gray-700">
-              Begeleider <span className="text-sm font-normal text-gray-500">(optioneel)</span>
+              {translate('step1.guide')}{' '}
+              <span className="text-sm font-normal text-gray-500">
+                {translate('step1.optional')}
+              </span>
             </label>
             <select
               id="lead_guide_id"
@@ -1798,7 +1813,7 @@ export default function NieuweReisPage() {
               onChange={(e) => handleInputChange('lead_guide_id', e.target.value)}
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="">Selecteer begeleider</option>
+              <option value="">{translate('step1.selectGuide')}</option>
               {guides.map((guide) => (
                 <option key={guide.id} value={guide.id}>
                   {guide.first_name} {guide.last_name}
@@ -1807,7 +1822,9 @@ export default function NieuweReisPage() {
             </select>
           </div>
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Aantal steden</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translate('step1.cityCount')}
+            </label>
             <select
               value={formData.city_count || 2}
               onChange={(e) => handleInputChange('city_count', parseInt(e.target.value))}
@@ -1840,7 +1857,7 @@ export default function NieuweReisPage() {
             onClick={() => addFlightSegment('heen')}
             className="w-full rounded-lg bg-yellow-400 px-4 py-3 text-lg font-medium text-white transition-colors hover:bg-yellow-500"
           >
-            + Vlucht toevoegen
+            {translateFlights('addFlight')}
           </button>
         )}
       </div>
@@ -1862,7 +1879,7 @@ export default function NieuweReisPage() {
             onClick={() => addFlightSegment('terug')}
             className="w-full rounded-lg bg-yellow-400 px-4 py-3 text-lg font-medium text-white transition-colors hover:bg-yellow-500"
           >
-            + Vlucht toevoegen
+            {translateFlights('addFlight')}
           </button>
         )}
       </div>
@@ -1911,10 +1928,18 @@ export default function NieuweReisPage() {
   ) {
     const flightList = type === 'heen' ? formData.heenvlucht : formData.terugvlucht;
     const defaultDate = defaultFlightDate(formData, type);
-    const singleFlightLabel = type === 'heen' ? 'Heenvlucht' : 'Terugvlucht';
-    const labelTitle = flightList.length > 1 ? `Vlucht ${index + 1}` : singleFlightLabel;
-    const airportPlaceholder = isLoadingAirports ? 'Laden…' : 'Selecteer luchthaven';
-    const airlinePlaceholder = isLoadingAirlines ? 'Laden…' : 'Selecteer airline';
+    const singleFlightLabel =
+      type === 'heen' ? translateFlights('outbound') : translateFlights('return');
+    const labelTitle =
+      flightList.length > 1
+        ? translateFlights('flightN', { number: index + 1 })
+        : singleFlightLabel;
+    const airportPlaceholder = isLoadingAirports
+      ? translateFlights('loading')
+      : translateFlights('selectAirport');
+    const airlinePlaceholder = isLoadingAirlines
+      ? translateFlights('loading')
+      : translateFlights('selectAirline');
     const departureAirportChoices = withPlaceholderOption(
       airportOptions(airports, {
         id: segment.departure_airport_id,
@@ -1943,13 +1968,15 @@ export default function NieuweReisPage() {
               onClick={() => removeFlightSegment(type, index)}
               className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
             >
-              Verwijder
+              {translateFlights('remove')}
             </button>
           )}
         </div>
         <div className="mb-4 grid grid-cols-3 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Vluchtnummer</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translateFlights('flightNumber')}
+            </label>
             <input
               type="text"
               value={segment.flight_number}
@@ -1957,11 +1984,12 @@ export default function NieuweReisPage() {
                 handleFlightChange({ type, index, field: 'flight_number', value: e.target.value })
               }
               className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
-              placeholder="Vluchtnummer"
+              placeholder={translateFlights('flightNumber')}
+              dir="ltr"
             />
           </div>
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Datum</label>
+            <label className="mb-2 block text-lg text-gray-700">{translateFlights('date')}</label>
             <input
               type="date"
               value={segment.flight_date || defaultDate}
@@ -1977,13 +2005,15 @@ export default function NieuweReisPage() {
               onClick={() => fetchFlightData(type, index)}
               className="rounded-lg border-2 border-yellow-400 bg-white px-4 py-3 text-lg text-yellow-400 transition-colors hover:bg-yellow-50"
             >
-              Haal op
+              {translateFlights('lookup')}
             </button>
           </div>
         </div>
         <div className="mb-4 grid grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Vluchttype</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translateFlights('flightType')}
+            </label>
             <select
               value={segment.flight_type}
               onChange={(e) =>
@@ -1991,15 +2021,17 @@ export default function NieuweReisPage() {
               }
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="">Selecteer vluchttype</option>
-              <option value="Direct">Direct</option>
-              <option value="Met overstap">Met overstap</option>
+              <option value="">{translateFlights('selectFlightType')}</option>
+              <option value="Direct">{translateFlights('types.Direct')}</option>
+              <option value="Met overstap">{translateFlights('types.withStopover')}</option>
             </select>
           </div>
         </div>
         <div className="mb-4 grid grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Vertrek luchthaven</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translateFlights('departureAirport')}
+            </label>
             <select
               value={segment.departure_airport_id}
               disabled={isLoadingAirports}
@@ -2021,7 +2053,9 @@ export default function NieuweReisPage() {
             </select>
           </div>
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Aankomst luchthaven</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translateFlights('arrivalAirport')}
+            </label>
             <select
               value={segment.arrival_airport_id}
               disabled={isLoadingAirports}
@@ -2046,7 +2080,9 @@ export default function NieuweReisPage() {
         {renderFlightZoneFields({ segment, type, index, date: segment.flight_date || defaultDate })}
         <div className="mb-4 grid grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Vertrektijd</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translateFlights('departureTime')}
+            </label>
             <input
               type="time"
               value={segment.departure_time}
@@ -2054,11 +2090,13 @@ export default function NieuweReisPage() {
                 handleFlightChange({ type, index, field: 'departure_time', value: e.target.value })
               }
               className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
-              placeholder="uu:mm"
+              placeholder={translateFlights('timePlaceholder')}
             />
           </div>
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Aankomsttijd</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translateFlights('arrivalTime')}
+            </label>
             <input
               type="time"
               value={segment.arrival_time}
@@ -2066,13 +2104,15 @@ export default function NieuweReisPage() {
                 handleFlightChange({ type, index, field: 'arrival_time', value: e.target.value })
               }
               className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
-              placeholder="uu:mm"
+              placeholder={translateFlights('timePlaceholder')}
             />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">Airline</label>
+            <label className="mb-2 block text-lg text-gray-700">
+              {translateFlights('airline')}
+            </label>
             <select
               value={segment.airline_id}
               disabled={isLoadingAirlines}
@@ -2101,7 +2141,9 @@ export default function NieuweReisPage() {
         <div className="flex-1 pt-2">
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
             <div className="mb-3">
-              <h3 className="mb-2 text-lg font-semibold text-gray-900">Heenvlucht</h3>
+              <h3 className="mb-2 text-lg font-semibold text-gray-900">
+                {translateTimeline('outboundHeading')}
+              </h3>
               <div className="mb-2 flex items-center gap-2">
                 <MapPin className="h-5 w-5 text-gray-500" />
                 <span className="text-lg text-gray-900">
@@ -2117,15 +2159,23 @@ export default function NieuweReisPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="flex items-center gap-2 text-lg text-gray-700">
                 <Clock className="h-5 w-5" />
-                <span>Vertrek: {formatTime(formData.heenvlucht[0]?.departure_time || '')}</span>
+                <span>
+                  {translateTimeline('departureLine', {
+                    time: formatTime(formData.heenvlucht[0]?.departure_time || ''),
+                  })}
+                </span>
               </div>
               <div className="flex items-center gap-2 text-lg text-gray-700">
                 <Clock className="h-5 w-5" />
-                <span>Aankomst: {formatTime(lastHeenvlucht?.arrival_time || '')}</span>
+                <span>
+                  {translateTimeline('arrivalLine', {
+                    time: formatTime(lastHeenvlucht?.arrival_time || ''),
+                  })}
+                </span>
               </div>
             </div>
             <div className="mt-2 text-base text-gray-600">
-              <span className="font-medium">Aankomst luchthaven:</span>{' '}
+              <span className="font-medium">{translateTimeline('arrivalAirportLabel')}</span>{' '}
               {lastHeenvlucht?.arrival_airport || ''}
             </div>
           </div>
@@ -2143,18 +2193,20 @@ export default function NieuweReisPage() {
         <div className="flex-1 pt-2">
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
             <label className="mb-3 block text-lg text-gray-900">
-              Transport naar {formData.cities[0]?.hotel_name || 'Hotel Stad 1'}
+              {translateTimeline('transportTo', {
+                place: formData.cities[0]?.hotel_name || translateTimeline('hotelFallback'),
+              })}
             </label>
             <div className="mb-4 flex gap-4">
               <div className="flex flex-1 items-center justify-center rounded-lg border-2 border-yellow-400 bg-yellow-50 px-4 py-3 text-lg text-yellow-700">
-                <Bus className="mr-2 h-6 w-6" />
-                Bus Transfer
+                <Bus className="me-2 h-6 w-6" />
+                {translateTimeline('busTransfer')}
               </div>
               <div className="flex-1"></div>
             </div>
             <div>
               <label className="mb-2 block text-lg text-gray-700">
-                Vertrektijd (Na douane & bagage)
+                {translateTimeline('arrivalDeparture')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -2168,7 +2220,7 @@ export default function NieuweReisPage() {
                     type="button"
                     onClick={() => handleTransferOverride('arrival', '')}
                     className="rounded-lg border border-yellow-400 px-3 py-3 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-gray-600"
-                    title="Reset naar automatische berekening (+1u)"
+                    title={translateTimeline('resetArrival')}
                   >
                     <Edit2 className="h-5 w-5" />
                   </button>
@@ -2176,8 +2228,8 @@ export default function NieuweReisPage() {
               </div>
               <p className="mt-2 text-base text-gray-500">
                 {formData.arrivalTransferOverride
-                  ? 'Handmatig aangepast'
-                  : 'Automatisch berekend (+1u na landing)'}
+                  ? translateTimeline('manual')
+                  : translateTimeline('autoArrival')}
               </p>
             </div>
           </div>
@@ -2196,18 +2248,26 @@ export default function NieuweReisPage() {
         <div className="flex-1 pt-2">
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
             <label className="mb-3 block text-lg text-gray-900">
-              Transport naar {formData.terugvlucht[0]?.departure_airport || 'Luchthaven'}
-              {lastCityHotelName && ` (van ${lastCityHotelName})`}
+              {translateTimeline('transportToAirport', {
+                airport:
+                  formData.terugvlucht[0]?.departure_airport ||
+                  translateTimeline('airportFallback'),
+                from: lastCityHotelName
+                  ? translateTimeline('fromHotel', { hotel: lastCityHotelName })
+                  : '',
+              })}
             </label>
             <div className="mb-4 flex gap-4">
               <div className="flex flex-1 items-center justify-center rounded-lg border-2 border-yellow-400 bg-yellow-50 px-4 py-3 text-lg text-yellow-700">
-                <Bus className="mr-2 h-6 w-6" />
-                Bus Transfer
+                <Bus className="me-2 h-6 w-6" />
+                {translateTimeline('busTransfer')}
               </div>
               <div className="flex-1"></div>
             </div>
             <div>
-              <label className="mb-2 block text-lg text-gray-700">Vertrektijd (Voor vlucht)</label>
+              <label className="mb-2 block text-lg text-gray-700">
+                {translateTimeline('beforeFlightDeparture')}
+              </label>
               <div className="flex items-center gap-2">
                 <input
                   type="time"
@@ -2220,7 +2280,7 @@ export default function NieuweReisPage() {
                     type="button"
                     onClick={() => handleTransferOverride('departure', '')}
                     className="rounded-lg border border-yellow-400 px-3 py-3 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-gray-600"
-                    title="Reset naar automatische berekening (-7u)"
+                    title={translateTimeline('resetDeparture')}
                   >
                     <Edit2 className="h-5 w-5" />
                   </button>
@@ -2228,8 +2288,8 @@ export default function NieuweReisPage() {
               </div>
               <p className="mt-2 text-base text-gray-500">
                 {formData.departureTransferOverride
-                  ? 'Handmatig aangepast'
-                  : 'Automatisch berekend (-7u voor vlucht vertrek)'}
+                  ? translateTimeline('manual')
+                  : translateTimeline('autoDeparture')}
               </p>
             </div>
           </div>
@@ -2247,7 +2307,9 @@ export default function NieuweReisPage() {
         <div className="flex-1 pt-2">
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
             <div className="mb-3">
-              <h3 className="mb-2 text-lg font-semibold text-gray-900">Terugvlucht</h3>
+              <h3 className="mb-2 text-lg font-semibold text-gray-900">
+                {translateTimeline('returnHeading')}
+              </h3>
               <div className="mb-2 flex items-center gap-2">
                 <MapPin className="h-5 w-5 text-gray-500" />
                 <span className="text-lg text-gray-900">
@@ -2263,20 +2325,25 @@ export default function NieuweReisPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="flex items-center gap-2 text-lg text-gray-700">
                 <Clock className="h-5 w-5" />
-                <span>Vertrek: {formatTime(formData.terugvlucht[0]?.departure_time || '')}</span>
+                <span>
+                  {translateTimeline('departureLine', {
+                    time: formatTime(formData.terugvlucht[0]?.departure_time || ''),
+                  })}
+                </span>
               </div>
               <div className="flex items-center gap-2 text-lg text-gray-700">
                 <Clock className="h-5 w-5" />
                 <span>
-                  Aankomst:{' '}
-                  {formatTime(
-                    formData.terugvlucht[formData.terugvlucht.length - 1]?.arrival_time || '',
-                  )}
+                  {translateTimeline('arrivalLine', {
+                    time: formatTime(
+                      formData.terugvlucht[formData.terugvlucht.length - 1]?.arrival_time || '',
+                    ),
+                  })}
                 </span>
               </div>
             </div>
             <div className="mt-2 text-base text-gray-600">
-              <span className="font-medium">Vertrek luchthaven:</span>{' '}
+              <span className="font-medium">{translateTimeline('departureAirportLabel')}</span>{' '}
               {formData.terugvlucht[0]?.departure_airport || ''}
             </div>
           </div>
@@ -2322,9 +2389,7 @@ export default function NieuweReisPage() {
   function renderStep4() {
     return (
       <div className="space-y-8">
-        <p className="mb-6 text-base text-gray-600">
-          Bepaal de structuur van uw reis. Selecteer voor elke stad het hotel en het aantal nachten.
-        </p>
+        <p className="mb-6 text-base text-gray-600">{translateStays('intro')}</p>
         {formData.cities.slice(0, formData.city_count).map((city, index) => {
           const cityHotelOptions = hotelOptions({
             accommodations,
@@ -2337,17 +2402,23 @@ export default function NieuweReisPage() {
 
           return (
             <div key={index} className="rounded-lg border border-gray-200 bg-white p-6">
-              <SectionTitle title={`Verblijf Stad ${index + 1}`} />
+              <SectionTitle title={translateStays('stayCity', { number: index + 1 })} />
               <div className="mt-4 grid grid-cols-3 gap-6">
                 <div>
-                  <label className="mb-2 block text-lg text-gray-700">Stad</label>
+                  <label className="mb-2 block text-lg text-gray-700">
+                    {translateStays('city')}
+                  </label>
                   <select
                     value={city.city}
                     onChange={(e) => handleCityChange(index, 'city', e.target.value)}
                     className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                     disabled={referenceDataLoading}
                   >
-                    <option value="">{referenceDataLoading ? 'Laden…' : 'Selecteer stad'}</option>
+                    <option value="">
+                      {referenceDataLoading
+                        ? translateFlights('loading')
+                        : translateStays('selectCity')}
+                    </option>
                     {cityOptions(cities, city.city).map((cityOption) => (
                       <option key={cityOption.value} value={cityOption.value}>
                         {cityOption.label}
@@ -2356,14 +2427,20 @@ export default function NieuweReisPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-2 block text-lg text-gray-700">Hotel</label>
+                  <label className="mb-2 block text-lg text-gray-700">
+                    {translateStays('hotel')}
+                  </label>
                   <select
                     value={city.hotel_name}
                     onChange={(e) => handleCityChange(index, 'hotel_name', e.target.value)}
                     className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                     disabled={!city.city || referenceDataLoading}
                   >
-                    <option value="">{referenceDataLoading ? 'Laden…' : 'Selecteer hotel'}</option>
+                    <option value="">
+                      {referenceDataLoading
+                        ? translateFlights('loading')
+                        : translateStays('selectHotel')}
+                    </option>
                     {cityHotelOptions.map((hotel) => (
                       <option key={hotel.value} value={hotel.value}>
                         {hotel.label}
@@ -2372,12 +2449,14 @@ export default function NieuweReisPage() {
                   </select>
                   {showNoHotelsMessage && (
                     <p className="mt-2 text-sm text-gray-500">
-                      Er zijn nog geen hotels ingevoerd voor {city.city}.
+                      {translateStays('noHotels', { city: city.city })}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="mb-2 block text-lg text-gray-700">Aantal nachten</label>
+                  <label className="mb-2 block text-lg text-gray-700">
+                    {translateStays('nights')}
+                  </label>
                   <input
                     type="number"
                     min="0"
@@ -2390,7 +2469,7 @@ export default function NieuweReisPage() {
                       )
                     }
                     className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                    placeholder="Aantal nachten"
+                    placeholder={translateStays('nights')}
                   />
                 </div>
               </div>
@@ -2425,8 +2504,11 @@ export default function NieuweReisPage() {
         {/* Page Header */}
         <div className="mb-8">
           <PageTitle
-            title="Nieuwe reis aanmaken"
-            subtitle={`Stap ${currentStep} van 5 - ${STEP_NAMES[currentStep] ?? ''}`}
+            title={translate('title')}
+            subtitle={translate('subtitle', {
+              step: currentStep,
+              stepName: translate(`steps.${currentStep}`),
+            })}
           />
         </div>
 
