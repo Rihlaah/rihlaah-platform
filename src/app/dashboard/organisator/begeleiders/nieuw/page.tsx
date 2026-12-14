@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -14,6 +15,8 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface GuideFormData {
   first_name: string;
@@ -68,12 +71,12 @@ const initialFormData: GuideFormData = {
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
 
-function validateProfilePhoto(file: File): string | null {
+function validateProfilePhoto(file: File, translate: Translate): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    return 'Alleen JPEG, PNG en WebP bestanden zijn toegestaan';
+    return translate('errors.photoType');
   }
   if (file.size > MAX_PHOTO_SIZE_BYTES) {
-    return 'Bestand is te groot. Maximum grootte is 5MB';
+    return translate('errors.photoSize');
   }
   return null;
 }
@@ -104,6 +107,9 @@ async function uploadProfilePhoto(guideId: string, photo: File): Promise<void> {
 }
 
 export default function NieuweBegeleiderPage() {
+  const translate = useTranslations('trips.guides.new');
+  const commonStatus = useTranslations('common.status');
+  const commonActions = useTranslations('common.actions');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: user, isPending: loading } = useCurrentUser();
@@ -129,7 +135,7 @@ export default function NieuweBegeleiderPage() {
       return;
     }
 
-    const validationMessage = validateProfilePhoto(file);
+    const validationMessage = validateProfilePhoto(file, translate);
     if (validationMessage) {
       setFormError(validationMessage);
       return;
@@ -143,7 +149,7 @@ export default function NieuweBegeleiderPage() {
 
   const handleSubmitValidation = (): boolean => {
     if (!user?.organization_id) {
-      setFormError('Geen organisatie gevonden');
+      setFormError(translate('errors.noOrganization'));
       return false;
     }
     return true;
@@ -163,10 +169,7 @@ export default function NieuweBegeleiderPage() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.guides.root });
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het aanmaken van de begeleider';
+      const message = err instanceof Error ? err.message : translate('errors.createFailed');
       setFormError(message);
     } finally {
       setSaving(false);
@@ -194,7 +197,7 @@ export default function NieuweBegeleiderPage() {
         <OrganizerHeader currentPage="begeleiders" />
         <PageContainer>
           <div className="flex h-64 items-center justify-center">
-            <div className="text-lg text-gray-600">Laden...</div>
+            <div className="text-lg text-gray-600">{commonStatus('loading')}</div>
           </div>
         </PageContainer>
       </div>
@@ -208,10 +211,7 @@ export default function NieuweBegeleiderPage() {
       <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
-          <PageTitle
-            title="Nieuwe begeleider"
-            subtitle="Voeg een nieuwe begeleider toe aan jouw organisatie"
-          />
+          <PageTitle title={translate('title')} subtitle={translate('subtitle')} />
         </div>
 
         {/* Form Card */}
@@ -225,13 +225,13 @@ export default function NieuweBegeleiderPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Profile Photo */}
             <div>
-              <SectionTitle title="Profielfoto" />
-              <div className="flex items-center space-x-4">
+              <SectionTitle title={translate('sections.photo')} />
+              <div className="flex items-center space-x-4 rtl:space-x-reverse">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (
                     <Image
                       src={profilePhotoPreview}
-                      alt="Profielfoto preview"
+                      alt={translate('photo.preview')}
                       width={80}
                       height={80}
                       className="h-20 w-20 rounded-full border-2 border-gray-300 object-cover"
@@ -260,19 +260,21 @@ export default function NieuweBegeleiderPage() {
                     type="file"
                     accept="image/jpeg,image/jpg,image/png,image/webp"
                     onChange={handleProfilePhotoChange}
-                    className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
+                    className="block w-full text-sm text-gray-500 file:me-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
                   />
-                  <p className="mt-1 text-xs text-gray-500">JPEG, PNG of WebP. Maximaal 5MB.</p>
+                  <p className="mt-1 text-xs text-gray-500">{translate('photo.hint')}</p>
                 </div>
               </div>
             </div>
 
             {/* Personal Information */}
             <div>
-              <SectionTitle title="Persoonsgegevens" />
+              <SectionTitle title={translate('sections.personal')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.firstName')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -283,7 +285,7 @@ export default function NieuweBegeleiderPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Achternaam *
+                    {translate('fields.lastName')}
                   </label>
                   <input
                     type="text"
@@ -295,7 +297,7 @@ export default function NieuweBegeleiderPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Geboortedatum *
+                    {translate('fields.dateOfBirth')}
                   </label>
                   <input
                     type="date"
@@ -307,7 +309,7 @@ export default function NieuweBegeleiderPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Nationaliteit *
+                    {translate('fields.nationality')}
                   </label>
                   <input
                     type="text"
@@ -318,21 +320,23 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Geslacht *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.gender')}
+                  </label>
                   <select
                     required
                     value={formData.gender}
                     onChange={(e) => handleInputChange('gender', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer geslacht</option>
-                    <option value="male">Man</option>
-                    <option value="female">Vrouw</option>
+                    <option value="">{translate('fields.genderPlaceholder')}</option>
+                    <option value="male">{translate('fields.male')}</option>
+                    <option value="female">{translate('fields.female')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Voorkeurstaal *
+                    {translate('fields.preferredLanguage')}
                   </label>
                   <select
                     required
@@ -340,22 +344,24 @@ export default function NieuweBegeleiderPage() {
                     onChange={(e) => handleInputChange('preferred_language', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer voorkeurstaal</option>
-                    <option value="Nederlands">Nederlands</option>
-                    <option value="Arabisch (darija)">Arabisch (darija)</option>
-                    <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
-                    <option value="Engels">Engels</option>
+                    <option value="">{translate('fields.preferredLanguagePlaceholder')}</option>
+                    <option value="Nederlands">{translate('languages.dutch')}</option>
+                    <option value="Arabisch (darija)">{translate('languages.arabicDarija')}</option>
+                    <option value="Arabisch(فصحى)">{translate('languages.arabicFusha')}</option>
+                    <option value="Engels">{translate('languages.english')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.status')}
+                  </label>
                   <select
                     value={formData.status}
                     onChange={(e) => handleInputChange('status', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="active">Actief</option>
-                    <option value="inactive">Inactief</option>
+                    <option value="active">{translate('fields.statusActive')}</option>
+                    <option value="inactive">{translate('fields.statusInactive')}</option>
                   </select>
                 </div>
               </div>
@@ -363,14 +369,15 @@ export default function NieuweBegeleiderPage() {
 
             {/* Contact Information */}
             <div>
-              <SectionTitle title="Contactgegevens" />
+              <SectionTitle title={translate('sections.contact')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    E-mailadres *
+                    {translate('fields.email')}
                   </label>
                   <input
                     type="email"
+                    dir="ltr"
                     required
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value)}
@@ -378,9 +385,12 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.mobile')}
+                  </label>
                   <input
                     type="tel"
+                    dir="ltr"
                     required
                     value={formData.mobile}
                     onChange={(e) => handleInputChange('mobile', e.target.value)}
@@ -388,7 +398,9 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Adres *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.address')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -398,7 +410,9 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Postcode *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.postalCode')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -408,7 +422,9 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Stad *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.city')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -422,10 +438,12 @@ export default function NieuweBegeleiderPage() {
 
             {/* Emergency Contact */}
             <div>
-              <SectionTitle title="Noodcontact" />
+              <SectionTitle title={translate('sections.emergency')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Relatie *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.relationship')}
+                  </label>
                   <select
                     required
                     value={formData.emergency_contact_relationship}
@@ -434,18 +452,18 @@ export default function NieuweBegeleiderPage() {
                     }
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer relatie</option>
-                    <option value="Partner">Partner</option>
-                    <option value="Ouder">Ouder</option>
-                    <option value="Kind">Kind</option>
-                    <option value="Broer/Zus">Broer/Zus</option>
-                    <option value="Vriend/Vriendin">Vriend/Vriendin</option>
-                    <option value="Anders">Anders</option>
+                    <option value="">{translate('fields.relationshipPlaceholder')}</option>
+                    <option value="Partner">{translate('relations.partner')}</option>
+                    <option value="Ouder">{translate('relations.parent')}</option>
+                    <option value="Kind">{translate('relations.child')}</option>
+                    <option value="Broer/Zus">{translate('relations.sibling')}</option>
+                    <option value="Vriend/Vriendin">{translate('relations.friend')}</option>
+                    <option value="Anders">{translate('relations.other')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Volledige naam *
+                    {translate('fields.fullName')}
                   </label>
                   <input
                     type="text"
@@ -456,9 +474,12 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.mobile')}
+                  </label>
                   <input
                     type="tel"
+                    dir="ltr"
                     required
                     value={formData.emergency_contact_mobile}
                     onChange={(e) => handleInputChange('emergency_contact_mobile', e.target.value)}
@@ -470,14 +491,15 @@ export default function NieuweBegeleiderPage() {
 
             {/* Travel Documents */}
             <div>
-              <SectionTitle title="Reis- en documentinformatie" />
+              <SectionTitle title={translate('sections.documents')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Paspoortnummer *
+                    {translate('fields.passportNumber')}
                   </label>
                   <input
                     type="text"
+                    dir="ltr"
                     required
                     value={formData.passport_number}
                     onChange={(e) => handleInputChange('passport_number', e.target.value)}
@@ -486,7 +508,7 @@ export default function NieuweBegeleiderPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Vervaldatum paspoort *
+                    {translate('fields.passportExpiry')}
                   </label>
                   <input
                     type="date"
@@ -498,7 +520,7 @@ export default function NieuweBegeleiderPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Visum status *
+                    {translate('fields.visaStatus')}
                   </label>
                   <select
                     required
@@ -506,16 +528,16 @@ export default function NieuweBegeleiderPage() {
                     onChange={(e) => handleInputChange('visa_status', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer status</option>
-                    <option value="Valid">Geldig</option>
-                    <option value="Expired">Verlopen</option>
-                    <option value="Requested">Aangevraagd</option>
-                    <option value="To request">Nog aanvragen</option>
+                    <option value="">{translate('fields.visaStatusPlaceholder')}</option>
+                    <option value="Valid">{translate('visa.valid')}</option>
+                    <option value="Expired">{translate('visa.expired')}</option>
+                    <option value="Requested">{translate('visa.requested')}</option>
+                    <option value="To request">{translate('visa.toRequest')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Vervaldatum visum
+                    {translate('fields.visaExpiry')}
                   </label>
                   <input
                     type="date"
@@ -529,11 +551,11 @@ export default function NieuweBegeleiderPage() {
 
             {/* Medical and Special Needs */}
             <div>
-              <SectionTitle title="Medische en bijzondere behoeften" />
+              <SectionTitle title={translate('sections.medical')} />
               <div className="grid grid-cols-1 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Medische aandoeningen
+                    {translate('fields.medicalConditions')}
                   </label>
                   <textarea
                     value={formData.medical_conditions}
@@ -546,20 +568,20 @@ export default function NieuweBegeleiderPage() {
             </div>
 
             {/* Form Actions */}
-            <div className="flex justify-end space-x-4 border-t border-gray-200 pt-6">
+            <div className="flex justify-end space-x-4 border-t border-gray-200 pt-6 rtl:space-x-reverse">
               <button
                 type="button"
                 onClick={() => router.push('/dashboard/organisator/begeleiders')}
                 className="rounded-lg border border-gray-300 bg-white px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50"
               >
-                Annuleren
+                {commonActions('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={saving}
                 className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
               >
-                {saving ? 'Aanmaken...' : 'Aanmaken'}
+                {saving ? translate('actions.creating') : translate('actions.create')}
               </button>
             </div>
           </form>

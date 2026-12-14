@@ -26,6 +26,81 @@
         "mobile": "Mobiel",
         "group": "Groep"
       }
+    },
+    "new": {
+      "title": "Nieuwe begeleider",
+      "subtitle": "Voeg een nieuwe begeleider toe aan jouw organisatie",
+      "errors": {
+        "photoType": "Alleen JPEG, PNG en WebP bestanden zijn toegestaan",
+        "photoSize": "Bestand is te groot. Maximum grootte is 5MB",
+        "noOrganization": "Geen organisatie gevonden",
+        "createFailed": "Er is een fout opgetreden bij het aanmaken van de begeleider"
+      },
+      "sections": {
+        "photo": "Profielfoto",
+        "personal": "Persoonsgegevens",
+        "contact": "Contactgegevens",
+        "emergency": "Noodcontact",
+        "documents": "Reis- en documentinformatie",
+        "medical": "Medische en bijzondere behoeften"
+      },
+      "photo": {
+        "preview": "Profielfoto preview",
+        "hint": "JPEG, PNG of WebP. Maximaal 5MB."
+      },
+      "fields": {
+        "firstName": "Voornaam *",
+        "lastName": "Achternaam *",
+        "dateOfBirth": "Geboortedatum *",
+        "nationality": "Nationaliteit *",
+        "gender": "Geslacht *",
+        "genderPlaceholder": "Selecteer geslacht",
+        "male": "Man",
+        "female": "Vrouw",
+        "preferredLanguage": "Voorkeurstaal *",
+        "preferredLanguagePlaceholder": "Selecteer voorkeurstaal",
+        "status": "Status",
+        "statusActive": "Actief",
+        "statusInactive": "Inactief",
+        "email": "E-mailadres *",
+        "mobile": "Mobiel *",
+        "address": "Adres *",
+        "postalCode": "Postcode *",
+        "city": "Stad *",
+        "relationship": "Relatie *",
+        "relationshipPlaceholder": "Selecteer relatie",
+        "fullName": "Volledige naam *",
+        "passportNumber": "Paspoortnummer *",
+        "passportExpiry": "Vervaldatum paspoort *",
+        "visaStatus": "Visum status *",
+        "visaStatusPlaceholder": "Selecteer status",
+        "visaExpiry": "Vervaldatum visum",
+        "medicalConditions": "Medische aandoeningen"
+      },
+      "languages": {
+        "dutch": "Nederlands",
+        "arabicDarija": "Arabisch (darija)",
+        "arabicFusha": "Arabisch(فصحى)",
+        "english": "Engels"
+      },
+      "relations": {
+        "partner": "Partner",
+        "parent": "Ouder",
+        "child": "Kind",
+        "sibling": "Broer/Zus",
+        "friend": "Vriend/Vriendin",
+        "other": "Anders"
+      },
+      "visa": {
+        "valid": "Geldig",
+        "expired": "Verlopen",
+        "requested": "Aangevraagd",
+        "toRequest": "Nog aanvragen"
+      },
+      "actions": {
+        "create": "Aanmaken",
+        "creating": "Aanmaken..."
+      }
     }
   },
   "list": {

@@ -26,6 +26,81 @@
         "mobile": "Mobile",
         "group": "Group"
       }
+    },
+    "new": {
+      "title": "New guide",
+      "subtitle": "Add a new guide to your organisation",
+      "errors": {
+        "photoType": "Only JPEG, PNG and WebP files are allowed",
+        "photoSize": "The file is too large. The maximum size is 5MB",
+        "noOrganization": "No organisation found",
+        "createFailed": "An error occurred while creating the guide"
+      },
+      "sections": {
+        "photo": "Profile photo",
+        "personal": "Personal details",
+        "contact": "Contact details",
+        "emergency": "Emergency contact",
+        "documents": "Travel and document information",
+        "medical": "Medical and special needs"
+      },
+      "photo": {
+        "preview": "Profile photo preview",
+        "hint": "JPEG, PNG or WebP. Maximum 5MB."
+      },
+      "fields": {
+        "firstName": "First name *",
+        "lastName": "Last name *",
+        "dateOfBirth": "Date of birth *",
+        "nationality": "Nationality *",
+        "gender": "Gender *",
+        "genderPlaceholder": "Select gender",
+        "male": "Male",
+        "female": "Female",
+        "preferredLanguage": "Preferred language *",
+        "preferredLanguagePlaceholder": "Select preferred language",
+        "status": "Status",
+        "statusActive": "Active",
+        "statusInactive": "Inactive",
+        "email": "Email address *",
+        "mobile": "Mobile *",
+        "address": "Address *",
+        "postalCode": "Postal code *",
+        "city": "City *",
+        "relationship": "Relationship *",
+        "relationshipPlaceholder": "Select relationship",
+        "fullName": "Full name *",
+        "passportNumber": "Passport number *",
+        "passportExpiry": "Passport expiry date *",
+        "visaStatus": "Visa status *",
+        "visaStatusPlaceholder": "Select status",
+        "visaExpiry": "Visa expiry date",
+        "medicalConditions": "Medical conditions"
+      },
+      "languages": {
+        "dutch": "Dutch",
+        "arabicDarija": "Arabic (Darija)",
+        "arabicFusha": "Arabic (Fusha)",
+        "english": "English"
+      },
+      "relations": {
+        "partner": "Partner",
+        "parent": "Parent",
+        "child": "Child",
+        "sibling": "Brother/Sister",
+        "friend": "Friend",
+        "other": "Other"
+      },
+      "visa": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "requested": "Requested",
+        "toRequest": "Still to request"
+      },
+      "actions": {
+        "create": "Create",
+        "creating": "Creating..."
+      }
     }
   },
   "list": {

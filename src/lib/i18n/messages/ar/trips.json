@@ -26,6 +26,81 @@
         "mobile": "الجوال",
         "group": "المجموعة"
       }
+    },
+    "new": {
+      "title": "مرشد جديد",
+      "subtitle": "أضف مرشدا جديدا إلى شركتك",
+      "errors": {
+        "photoType": "يسمح فقط بملفات JPEG وPNG وWebP",
+        "photoSize": "الملف كبير جدا. الحد الأقصى للحجم 5MB",
+        "noOrganization": "لم يتم العثور على شركة",
+        "createFailed": "حدث خطأ أثناء إنشاء المرشد"
+      },
+      "sections": {
+        "photo": "الصورة الشخصية",
+        "personal": "البيانات الشخصية",
+        "contact": "بيانات الاتصال",
+        "emergency": "جهة الاتصال في حالات الطوارئ",
+        "documents": "معلومات السفر والوثائق",
+        "medical": "الاحتياجات الطبية والخاصة"
+      },
+      "photo": {
+        "preview": "معاينة الصورة الشخصية",
+        "hint": "JPEG أو PNG أو WebP. الحد الأقصى 5MB."
+      },
+      "fields": {
+        "firstName": "الاسم الأول *",
+        "lastName": "اسم العائلة *",
+        "dateOfBirth": "تاريخ الميلاد *",
+        "nationality": "الجنسية *",
+        "gender": "الجنس *",
+        "genderPlaceholder": "اختر الجنس",
+        "male": "ذكر",
+        "female": "أنثى",
+        "preferredLanguage": "اللغة المفضلة *",
+        "preferredLanguagePlaceholder": "اختر اللغة المفضلة",
+        "status": "الحالة",
+        "statusActive": "نشط",
+        "statusInactive": "غير نشط",
+        "email": "البريد الإلكتروني *",
+        "mobile": "الجوال *",
+        "address": "العنوان *",
+        "postalCode": "الرمز البريدي *",
+        "city": "المدينة *",
+        "relationship": "صلة القرابة *",
+        "relationshipPlaceholder": "اختر صلة القرابة",
+        "fullName": "الاسم الكامل *",
+        "passportNumber": "رقم جواز السفر *",
+        "passportExpiry": "تاريخ انتهاء جواز السفر *",
+        "visaStatus": "حالة التأشيرة *",
+        "visaStatusPlaceholder": "اختر الحالة",
+        "visaExpiry": "تاريخ انتهاء التأشيرة",
+        "medicalConditions": "الحالات الطبية"
+      },
+      "languages": {
+        "dutch": "الهولندية",
+        "arabicDarija": "العربية (الدارجة)",
+        "arabicFusha": "العربية (الفصحى)",
+        "english": "الإنجليزية"
+      },
+      "relations": {
+        "partner": "الشريك",
+        "parent": "أحد الوالدين",
+        "child": "الابن أو الابنة",
+        "sibling": "الأخ أو الأخت",
+        "friend": "الصديق أو الصديقة",
+        "other": "آخر"
+      },
+      "visa": {
+        "valid": "ساري",
+        "expired": "منتهي",
+        "requested": "تم الطلب",
+        "toRequest": "لم يطلب بعد"
+      },
+      "actions": {
+        "create": "إنشاء",
+        "creating": "جار الإنشاء..."
+      }
     }
   },
   "list": {
