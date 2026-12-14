@@ -4,6 +4,10 @@
  * full timestamps are read in the viewer's local time.
  */
 
+import { type EnabledLocale, intlTagOf } from '@/lib/i18n/locale-registry';
+
+import { DUTCH_VISA_TEXT, formatDayCount, type VisaText } from './visa-text';
+
 interface CalendarDate {
   year: number;
   month: number;
@@ -110,11 +114,19 @@ export function formatDateNl(iso: string | null | undefined): string {
   return `${padPart(date.day, DATE_PART_WIDTH)}-${padPart(date.month, DATE_PART_WIDTH)}-${padPart(date.year, YEAR_PART_WIDTH)}`;
 }
 
-/** e.g. "maart 2026"; `''` for empty or invalid input. */
-export function formatMonthYearNl(iso: string | null | undefined): string {
+/** e.g. "maart 2026" ("March 2026", "مارس 2026"); `''` for empty or invalid input. */
+export function formatMonthYearNl(
+  iso: string | null | undefined,
+  locale: EnabledLocale = 'nl',
+): string {
   const date = parseCalendarDate(iso);
   if (!date) {
     return '';
+  }
+  if (locale !== 'nl') {
+    const moment = new Date(Date.UTC(date.year, date.month - 1, 1));
+    const options = { month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
+    return new Intl.DateTimeFormat(intlTagOf(locale), options).format(moment);
   }
   return `${DUTCH_MONTH_NAMES[date.month - 1]} ${date.year}`;
 }
@@ -156,16 +168,14 @@ export function isWithinUrgencyWindow(startDateIso: string, today: Date = startO
   return days > 0 && days <= URGENCY_WINDOW_DAYS;
 }
 
-function pluralizeDays(days: number): string {
-  return days === 1 ? '1 dag' : `${days} dagen`;
-}
-
 /** "vertrekt vandaag" / "vertrekt over 1 dag" / "vertrekt over N dagen". */
-export function formatDaysUntilDeparture(days: number): string {
-  return days === 0 ? 'vertrekt vandaag' : `vertrekt over ${pluralizeDays(days)}`;
+export function formatDaysUntilDeparture(days: number, text: VisaText = DUTCH_VISA_TEXT): string {
+  return days === 0
+    ? text.translate('departsToday')
+    : text.translate('departsIn', { days: formatDayCount(days, text) });
 }
 
 /** "Aangevraagd sinds 0 dagen" / "… 1 dag" / "… N dagen". */
-export function formatDaysSinceRequested(days: number): string {
-  return `Aangevraagd sinds ${pluralizeDays(days)}`;
+export function formatDaysSinceRequested(days: number, text: VisaText = DUTCH_VISA_TEXT): string {
+  return text.translate('requestedSince', { days: formatDayCount(days, text) });
 }

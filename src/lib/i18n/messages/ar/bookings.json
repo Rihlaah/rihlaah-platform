@@ -508,5 +508,122 @@
       "invalidAmount": "أدخل مبالغ صحيحة (منزلتان عشريتان كحد أقصى).",
       "totalMustBe": "يجب أن يكون الإجمالي {amount} بالضبط"
     }
+  },
+  "visa": {
+    "title": "لوحة التأشيرات",
+    "intro": "نظرة عامة على حالة التأشيرة لجميع المسافرين في الرحلات المخطط لها. اسحب مسافرا إلى العمود المناسب لتغيير الحالة.",
+    "searchLabel": "البحث عن مسافر",
+    "searchPlaceholder": "البحث عن مسافر…",
+    "attentionOnly": "نقاط الانتباه فقط",
+    "loading": "جار تحميل لوحة التأشيرات",
+    "loadError": "تعذر تحميل لوحة التأشيرات. يرجى المحاولة لاحقا.",
+    "noTrips": "لا توجد رحلات مخطط لها",
+    "toTrips": "إلى الرحلات",
+    "noPilgrims": "لم يتم العثور على مسافرين",
+    "columns": {
+      "to_request": "للطلب",
+      "requested": "تم الطلب",
+      "approved": "تمت الموافقة"
+    },
+    "column": {
+      "requestAll": "طلب الكل",
+      "dropHere": "اسحب المسافرين إلى هنا",
+      "ariaLabel": "{column} ({count})"
+    },
+    "pilgrimCount": "{count, plural, one {مسافر واحد} other {{count} مسافرين}}",
+    "trip": {
+      "collapse": "طي",
+      "expand": "توسيع",
+      "toggleLabel": "{action}: {trip}",
+      "dates": "{start} – {end}",
+      "urgent": "يغادر خلال {days} يوما — {pilgrims} لم تتم الموافقة عليهم بعد",
+      "summary": "<count>{toRequest}</count> للطلب · <count>{requested}</count> تم طلبها · <count>{approved}</count> تمت الموافقة عليها",
+      "shareLabel": "نسبة الموافق عليهم",
+      "shareText": "{percent}% تمت الموافقة"
+    },
+    "days": "{count, plural, one {يوم واحد} other {{count} أيام}}",
+    "departsToday": "يغادر اليوم",
+    "departsIn": "يغادر بعد {days}",
+    "requestedSince": "تم الطلب منذ {days}",
+    "card": {
+      "select": "تحديد {name}",
+      "move": "نقل {name}",
+      "actionsFor": "إجراءات لـ {name}",
+      "noDocument": "لا توجد وثيقة تأشيرة",
+      "validUntil": "صالحة حتى <strong>{date}</strong>",
+      "visaNumber": "رقم التأشيرة {number}",
+      "viewDocument": "عرض وثيقة التأشيرة",
+      "previousRejection": "رفض سابقا — الرحلة {trip}، {month}"
+    },
+    "hints": {
+      "visa_no_longer_covers": "التأشيرة لم تعد تغطي الرحلة (تنتهي في {date})",
+      "rejected": "تم الرفض في {date}",
+      "candidate_visa": "تأشيرة صالحة محتملة حتى {date} — تحقق من التاريخ وراجع الوثيقة",
+      "previous_visa_expires_during_trip": "تنتهي التأشيرة السابقة أثناء الرحلة ({date})",
+      "previous_visa_expired": "انتهت آخر تأشيرة في {date}"
+    },
+    "menu": {
+      "to_request": "نقل إلى للطلب",
+      "requested": "نقل إلى تم الطلب",
+      "approved": "الموافقة…",
+      "reject": "وضع علامة مرفوض",
+      "viewPilgrim": "عرض المسافر"
+    },
+    "bulk": {
+      "label": "إجراءات جماعية",
+      "selected": "تم تحديد {count}",
+      "request": "نقل إلى تم الطلب",
+      "cancel": "إلغاء"
+    },
+    "reject": {
+      "title": "رفض التأشيرة",
+      "message": "هل أنت متأكد أنك تريد وضع علامة مرفوض على تأشيرة {name}؟",
+      "confirm": "رفض"
+    },
+    "approve": {
+      "title": "الموافقة على التأشيرة",
+      "subtitle": "{name} · {trip} · العودة في {date}",
+      "loading": "جار تحميل التأشيرات…",
+      "existing": "ربط تأشيرة موجودة",
+      "new": "تسجيل تأشيرة جديدة",
+      "chooseVisa": "اختر تأشيرة",
+      "withDocument": "مع وثيقة",
+      "withoutDocument": "بدون وثيقة",
+      "checked": "لقد راجعت تاريخ الانتهاء ووثيقة التأشيرة",
+      "expiry": "تاريخ انتهاء التأشيرة (اختياري)",
+      "number": "رقم التأشيرة (اختياري)",
+      "submit": "موافقة",
+      "busy": "جار التنفيذ…",
+      "cancel": "إلغاء",
+      "dateError": "يجب أن تكون التأشيرة صالحة حتى ما بعد رحلة العودة في {date}",
+      "blockedChoose": "اختر أولا تأشيرة موجودة لربطها.",
+      "blockedCheck": "أكد أولا أنك راجعت التأشيرة.",
+      "blockedUpload": "انتظر حتى يتم رفع وثيقة التأشيرة.",
+      "blockedDate": "اختر تاريخ انتهاء بعد رحلة العودة."
+    },
+    "document": {
+      "label": "الوثيقة",
+      "none": "بدون وثيقة",
+      "upload": "رفع وثيقة جديدة",
+      "choose": "اختيار وثيقة التأشيرة",
+      "uploading": "جار رفع الوثيقة…",
+      "name": "تأشيرة {name}"
+    },
+    "toast": {
+      "moved": "تم نقل {name} إلى {column}",
+      "undo": "تراجع",
+      "bulkDone": "تم نقل {done} من {total} إلى تم الطلب",
+      "bulkFailed": "فشل لـ: {names}",
+      "approved": "تمت الموافقة على التأشيرة"
+    },
+    "drag": {
+      "instructions": "اضغط على المسافة أو Enter لالتقاط مسافر. استخدم مفاتيح الأسهم للانتقال إلى عمود آخر واضغط على المسافة مرة أخرى للإفلات. اضغط على Escape للإلغاء.",
+      "pilgrim": "مسافر",
+      "start": "تم التقاط {name}",
+      "over": "{name} فوق العمود {column}",
+      "end": "تم إفلات {name} في {column}",
+      "released": "تم ترك {name} دون نقل",
+      "cancel": "تم إلغاء النقل"
+    }
   }
 }

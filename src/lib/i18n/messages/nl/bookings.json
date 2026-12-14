@@ -508,5 +508,122 @@
       "invalidAmount": "Vul geldige bedragen in (maximaal 2 decimalen).",
       "totalMustBe": "Het totaal moet precies {amount} zijn"
     }
+  },
+  "visa": {
+    "title": "Visumbord",
+    "intro": "Overzicht van de visumstatus van alle pelgrims op geplande reizen. Sleep een pelgrim naar de juiste kolom om de status te wijzigen.",
+    "searchLabel": "Zoek pelgrim",
+    "searchPlaceholder": "Zoek pelgrim…",
+    "attentionOnly": "Alleen aandachtspunten",
+    "loading": "Visumbord laden",
+    "loadError": "Het visumbord kon niet worden geladen. Probeer het later opnieuw.",
+    "noTrips": "Er zijn geen geplande reizen",
+    "toTrips": "Naar reizen",
+    "noPilgrims": "Geen pelgrims gevonden",
+    "columns": {
+      "to_request": "Aan te vragen",
+      "requested": "Aangevraagd",
+      "approved": "Goedgekeurd"
+    },
+    "column": {
+      "requestAll": "Alles aanvragen",
+      "dropHere": "Sleep pelgrims hierheen",
+      "ariaLabel": "{column} ({count})"
+    },
+    "pilgrimCount": "{count, plural, one {{count} pelgrim} other {{count} pelgrims}}",
+    "trip": {
+      "collapse": "Inklappen",
+      "expand": "Uitklappen",
+      "toggleLabel": "{action}: {trip}",
+      "dates": "{start} – {end}",
+      "urgent": "Vertrekt binnen {days} dagen — {pilgrims} nog niet goedgekeurd",
+      "summary": "<count>{toRequest}</count> aan te vragen · <count>{requested}</count> aangevraagd · <count>{approved}</count> goedgekeurd",
+      "shareLabel": "Aandeel goedgekeurd",
+      "shareText": "{percent}% goedgekeurd"
+    },
+    "days": "{count, plural, one {{count} dag} other {{count} dagen}}",
+    "departsToday": "vertrekt vandaag",
+    "departsIn": "vertrekt over {days}",
+    "requestedSince": "Aangevraagd sinds {days}",
+    "card": {
+      "select": "Selecteer {name}",
+      "move": "Verplaats {name}",
+      "actionsFor": "Acties voor {name}",
+      "noDocument": "Geen visumdocument",
+      "validUntil": "Geldig t/m <strong>{date}</strong>",
+      "visaNumber": "Visumnr. {number}",
+      "viewDocument": "Bekijk visumdocument",
+      "previousRejection": "Eerder afgewezen — reis {trip}, {month}"
+    },
+    "hints": {
+      "visa_no_longer_covers": "Visum dekt de reis niet meer (verloopt {date})",
+      "rejected": "Afgewezen op {date}",
+      "candidate_visa": "Mogelijk geldig visum t/m {date} — valideer de datum en controleer het document",
+      "previous_visa_expires_during_trip": "Vorig visum verloopt tijdens de reis ({date})",
+      "previous_visa_expired": "Laatste visum verlopen op {date}"
+    },
+    "menu": {
+      "to_request": "Zet op aan te vragen",
+      "requested": "Zet op aangevraagd",
+      "approved": "Goedkeuren…",
+      "reject": "Markeer als afgewezen",
+      "viewPilgrim": "Bekijk pelgrim"
+    },
+    "bulk": {
+      "label": "Bulkacties",
+      "selected": "{count} geselecteerd",
+      "request": "Zet op aangevraagd",
+      "cancel": "Annuleren"
+    },
+    "reject": {
+      "title": "Visum afwijzen",
+      "message": "Weet je zeker dat je het visum van {name} als afgewezen wilt markeren?",
+      "confirm": "Afwijzen"
+    },
+    "approve": {
+      "title": "Visum goedkeuren",
+      "subtitle": "{name} · {trip} · terug op {date}",
+      "loading": "Visums laden…",
+      "existing": "Bestaand visum koppelen",
+      "new": "Nieuw visum vastleggen",
+      "chooseVisa": "Kies een visum",
+      "withDocument": "Met document",
+      "withoutDocument": "Geen document",
+      "checked": "Ik heb de vervaldatum en het visumdocument gecontroleerd",
+      "expiry": "Vervaldatum visum (optioneel)",
+      "number": "Visumnummer (optioneel)",
+      "submit": "Goedkeuren",
+      "busy": "Bezig…",
+      "cancel": "Annuleren",
+      "dateError": "Het visum moet geldig zijn tot na de terugreis op {date}",
+      "blockedChoose": "Kies eerst een bestaand visum om te koppelen.",
+      "blockedCheck": "Bevestig eerst dat je het visum hebt gecontroleerd.",
+      "blockedUpload": "Wacht tot het visumdocument is geüpload.",
+      "blockedDate": "Kies een vervaldatum na de terugreis."
+    },
+    "document": {
+      "label": "Document",
+      "none": "Geen document",
+      "upload": "Nieuw document uploaden",
+      "choose": "Visumdocument kiezen",
+      "uploading": "Document uploaden…",
+      "name": "Visum {name}"
+    },
+    "toast": {
+      "moved": "{name} verplaatst naar {column}",
+      "undo": "Ongedaan maken",
+      "bulkDone": "{done} van {total} op aangevraagd gezet",
+      "bulkFailed": "Niet gelukt voor: {names}",
+      "approved": "Visum goedgekeurd"
+    },
+    "drag": {
+      "instructions": "Druk op spatie of enter om een pelgrim op te pakken. Gebruik de pijltjestoetsen om naar een andere kolom te gaan en druk opnieuw op spatie om neer te zetten. Druk op escape om te annuleren.",
+      "pilgrim": "Pelgrim",
+      "start": "{name} opgepakt",
+      "over": "{name} staat boven kolom {column}",
+      "end": "{name} neergezet in {column}",
+      "released": "{name} losgelaten, niet verplaatst",
+      "cancel": "Verplaatsen geannuleerd"
+    }
   }
 }

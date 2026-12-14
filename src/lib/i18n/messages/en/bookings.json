@@ -508,5 +508,122 @@
       "invalidAmount": "Enter valid amounts (at most 2 decimals).",
       "totalMustBe": "The total must be exactly {amount}"
     }
+  },
+  "visa": {
+    "title": "Visa board",
+    "intro": "Overview of the visa status of all pilgrims on planned trips. Drag a pilgrim to the right column to change the status.",
+    "searchLabel": "Search pilgrim",
+    "searchPlaceholder": "Search pilgrim…",
+    "attentionOnly": "Points of attention only",
+    "loading": "Loading visa board",
+    "loadError": "The visa board could not be loaded. Please try again later.",
+    "noTrips": "There are no planned trips",
+    "toTrips": "Go to trips",
+    "noPilgrims": "No pilgrims found",
+    "columns": {
+      "to_request": "To request",
+      "requested": "Requested",
+      "approved": "Approved"
+    },
+    "column": {
+      "requestAll": "Request all",
+      "dropHere": "Drag pilgrims here",
+      "ariaLabel": "{column} ({count})"
+    },
+    "pilgrimCount": "{count, plural, one {{count} pilgrim} other {{count} pilgrims}}",
+    "trip": {
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "toggleLabel": "{action}: {trip}",
+      "dates": "{start} – {end}",
+      "urgent": "Departs within {days} days — {pilgrims} not yet approved",
+      "summary": "<count>{toRequest}</count> to request · <count>{requested}</count> requested · <count>{approved}</count> approved",
+      "shareLabel": "Share approved",
+      "shareText": "{percent}% approved"
+    },
+    "days": "{count, plural, one {{count} day} other {{count} days}}",
+    "departsToday": "departs today",
+    "departsIn": "departs in {days}",
+    "requestedSince": "Requested {days} ago",
+    "card": {
+      "select": "Select {name}",
+      "move": "Move {name}",
+      "actionsFor": "Actions for {name}",
+      "noDocument": "No visa document",
+      "validUntil": "Valid until <strong>{date}</strong>",
+      "visaNumber": "Visa no. {number}",
+      "viewDocument": "View visa document",
+      "previousRejection": "Previously rejected — trip {trip}, {month}"
+    },
+    "hints": {
+      "visa_no_longer_covers": "Visa no longer covers the trip (expires {date})",
+      "rejected": "Rejected on {date}",
+      "candidate_visa": "Possibly valid visa until {date} — validate the date and check the document",
+      "previous_visa_expires_during_trip": "Previous visa expires during the trip ({date})",
+      "previous_visa_expired": "Last visa expired on {date}"
+    },
+    "menu": {
+      "to_request": "Set to to request",
+      "requested": "Set to requested",
+      "approved": "Approve…",
+      "reject": "Mark as rejected",
+      "viewPilgrim": "View pilgrim"
+    },
+    "bulk": {
+      "label": "Bulk actions",
+      "selected": "{count} selected",
+      "request": "Set to requested",
+      "cancel": "Cancel"
+    },
+    "reject": {
+      "title": "Reject visa",
+      "message": "Are you sure you want to mark the visa of {name} as rejected?",
+      "confirm": "Reject"
+    },
+    "approve": {
+      "title": "Approve visa",
+      "subtitle": "{name} · {trip} · returning on {date}",
+      "loading": "Loading visas…",
+      "existing": "Link an existing visa",
+      "new": "Record a new visa",
+      "chooseVisa": "Choose a visa",
+      "withDocument": "With document",
+      "withoutDocument": "No document",
+      "checked": "I have checked the expiry date and the visa document",
+      "expiry": "Visa expiry date (optional)",
+      "number": "Visa number (optional)",
+      "submit": "Approve",
+      "busy": "Working…",
+      "cancel": "Cancel",
+      "dateError": "The visa must be valid until after the return trip on {date}",
+      "blockedChoose": "First choose an existing visa to link.",
+      "blockedCheck": "First confirm that you have checked the visa.",
+      "blockedUpload": "Wait until the visa document has been uploaded.",
+      "blockedDate": "Choose an expiry date after the return trip."
+    },
+    "document": {
+      "label": "Document",
+      "none": "No document",
+      "upload": "Upload a new document",
+      "choose": "Choose visa document",
+      "uploading": "Uploading document…",
+      "name": "Visa {name}"
+    },
+    "toast": {
+      "moved": "{name} moved to {column}",
+      "undo": "Undo",
+      "bulkDone": "{done} of {total} set to requested",
+      "bulkFailed": "Failed for: {names}",
+      "approved": "Visa approved"
+    },
+    "drag": {
+      "instructions": "Press space or enter to pick up a pilgrim. Use the arrow keys to move to another column and press space again to drop. Press escape to cancel.",
+      "pilgrim": "Pilgrim",
+      "start": "{name} picked up",
+      "over": "{name} is over column {column}",
+      "end": "{name} dropped in {column}",
+      "released": "{name} released, not moved",
+      "cancel": "Move cancelled"
+    }
   }
 }
