@@ -182,5 +182,8 @@
       "retry": "حاول مرة أخرى"
     }
   },
-  "dateRange": "{start} حتى {end}"
+  "dateRange": "{start} حتى {end}",
+  "footer": {
+    "build": "الإصدار {version} · البناء {build}"
+  }
 }

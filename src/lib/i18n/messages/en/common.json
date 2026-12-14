@@ -182,5 +182,8 @@
       "retry": "Try again"
     }
   },
-  "dateRange": "{start} to {end}"
+  "dateRange": "{start} to {end}",
+  "footer": {
+    "build": "Version {version} · build {build}"
+  }
 }

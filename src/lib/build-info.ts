@@ -1,3 +1,8 @@
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
+
 export const UNKNOWN_BUILD = 'local';
 const BUILD_LENGTH = 7;
 
@@ -22,6 +27,14 @@ export function resolveBuildInfo({ version, vercelSha, gitSha }: BuildInfoSource
   return { version, build: shortSha(vercelSha) ?? shortSha(gitSha) ?? UNKNOWN_BUILD };
 }
 
-export function formatBuildInfo({ version, build }: BuildInfo): string {
-  return `Versie ${version} · build ${build}`;
+/** The footer sentence; `translate` is the `common` translator. Version and build stay left-to-right. */
+export function formatBuildInfo(
+  { version, build }: BuildInfo,
+  translate: Translate,
+  locale: EnabledLocale,
+): string {
+  return translate('footer.build', {
+    version: isolateLeftToRight(version, locale),
+    build: isolateLeftToRight(build, locale),
+  });
 }
