@@ -50,5 +50,18 @@
     "label": "Paginering",
     "previous": "Vorige",
     "next": "Volgende"
+  },
+  "select": {
+    "placeholder": "Zoek en selecteer...",
+    "typeToSearch": "Typ om te zoeken...",
+    "noResults": "Geen resultaten gevonden",
+    "remove": "Verwijder {name}",
+    "multiPlaceholder": "Selecteer opties",
+    "defaultPlural": "items",
+    "selectedCount": "{count} {label} geselecteerd"
+  },
+  "countryField": {
+    "countryCode": "Landcode",
+    "mobile": "Mobiel"
   }
 }

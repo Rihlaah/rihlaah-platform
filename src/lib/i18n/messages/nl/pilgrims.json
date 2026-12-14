@@ -198,5 +198,10 @@
       "tooSmallFile": "Een pasfoto moet minimaal 5 KB zijn.",
       "tooLargeFile": "Een pasfoto mag maximaal 100 KB zijn."
     }
+  },
+  "documentStatus": {
+    "label": "Documentstatus",
+    "incomplete": "Incompleet",
+    "complete": "Compleet"
   }
 }

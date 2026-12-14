@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { Check, ChevronDown } from 'lucide-react';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface MultiSelectOption {
   value: string;
@@ -52,7 +55,7 @@ function MultiSelectDropdown({
       <button
         type="button"
         onClick={onSelectAll}
-        className="flex w-full items-center gap-2 px-4 py-2 text-left transition-colors hover:bg-gray-50"
+        className="flex w-full items-center gap-2 px-4 py-2 text-start transition-colors hover:bg-gray-50"
       >
         <MultiSelectCheckbox isChecked={isAllSelected} />
         <span className="font-medium text-gray-700">{placeholder}</span>
@@ -63,7 +66,7 @@ function MultiSelectDropdown({
           key={option.value}
           type="button"
           onClick={() => onToggle(option.value)}
-          className="flex w-full items-center gap-2 px-4 py-2 text-left transition-colors hover:bg-gray-50"
+          className="flex w-full items-center gap-2 px-4 py-2 text-start transition-colors hover:bg-gray-50"
         >
           <MultiSelectCheckbox isChecked={selectedValues.includes(option.value)} />
           <span className="text-gray-700">{option.label}</span>
@@ -78,8 +81,9 @@ function getButtonText(params: {
   options: MultiSelectOption[];
   placeholder: string;
   pluralLabel: string;
+  translate: Translate;
 }) {
-  const { selectedValues, options, placeholder, pluralLabel } = params;
+  const { selectedValues, options, placeholder, pluralLabel, translate } = params;
   if (selectedValues.length === 0) {
     return placeholder;
   }
@@ -87,7 +91,7 @@ function getButtonText(params: {
     const selectedOption = options.find((opt) => opt.value === selectedValues[0]);
     return selectedOption?.label || placeholder;
   }
-  return `${selectedValues.length} ${pluralLabel} geselecteerd`;
+  return translate('selectedCount', { count: selectedValues.length, label: pluralLabel });
 }
 
 interface MultiSelectTriggerProps {
@@ -101,11 +105,11 @@ function MultiSelectTrigger({ buttonText, isOpen, onToggle }: MultiSelectTrigger
     <button
       type="button"
       onClick={onToggle}
-      className="flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-2 text-left transition-colors hover:bg-gray-50 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+      className="flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-2 text-start transition-colors hover:bg-gray-50 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
     >
       <span className="truncate text-gray-700">{buttonText}</span>
       <ChevronDown
-        className={`ml-2 h-4 w-4 shrink-0 text-gray-500 transition-transform ${
+        className={`ms-2 h-4 w-4 shrink-0 text-gray-500 transition-transform ${
           isOpen ? 'rotate-180 transform' : ''
         }`}
       />
@@ -125,10 +129,13 @@ export default function MultiSelect({
   options,
   selectedValues,
   onChange,
-  placeholder = 'Selecteer opties',
-  singularLabel: _singularLabel = 'item',
-  pluralLabel = 'items',
+  placeholder: placeholderProp,
+  singularLabel: _singularLabel,
+  pluralLabel: pluralLabelProp,
 }: MultiSelectProps) {
+  const translate = useTranslations('common.select');
+  const placeholder = placeholderProp ?? translate('multiPlaceholder');
+  const pluralLabel = pluralLabelProp ?? translate('defaultPlural');
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -150,7 +157,13 @@ export default function MultiSelect({
     }
   };
 
-  const buttonText = getButtonText({ selectedValues, options, placeholder, pluralLabel });
+  const buttonText = getButtonText({
+    selectedValues,
+    options,
+    placeholder,
+    pluralLabel,
+    translate,
+  });
   const isAllSelected = selectedValues.length === 0;
 
   return (

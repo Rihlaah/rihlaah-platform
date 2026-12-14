@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { X } from 'lucide-react';
 
@@ -14,15 +15,22 @@ interface SearchableSelectProps {
   required?: boolean;
   openUpwards?: boolean;
   isMulti?: boolean;
+  /** The label shown for a stored option value (default: the value itself). */
+  getOptionLabel?: (option: string) => string;
 }
+
+const SAME_LABEL = (option: string) => option;
 
 function SelectedTags({
   tags,
   onRemove,
+  getLabel,
 }: {
   tags: string[];
   onRemove: (tag: string, e: React.MouseEvent) => void;
+  getLabel: (option: string) => string;
 }) {
+  const translate = useTranslations('common.select');
   if (tags.length === 0) {
     return null;
   }
@@ -32,14 +40,14 @@ function SelectedTags({
       {tags.map((tag, index) => (
         <span
           key={index}
-          className="mr-1 flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-base text-gray-800"
+          className="me-1 flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-base text-gray-800"
         >
-          {tag}
+          {getLabel(tag)}
           <button
             type="button"
             onClick={(e) => onRemove(tag, e)}
             className="transition-colors hover:text-red-600"
-            aria-label={`Verwijder ${tag}`}
+            aria-label={translate('remove', { name: getLabel(tag) })}
           >
             <X className="h-3 w-3" />
           </button>
@@ -53,11 +61,14 @@ function SearchableDropdownList({
   options,
   onSelect,
   openUpwards,
+  getLabel,
 }: {
   options: string[];
   onSelect: (option: string) => void;
   openUpwards: boolean;
+  getLabel: (option: string) => string;
 }) {
+  const translate = useTranslations('common.select');
   const positionClass = openUpwards ? 'bottom-full mb-1' : 'top-full mt-1';
 
   return (
@@ -72,12 +83,12 @@ function SearchableDropdownList({
               onClick={() => onSelect(option)}
               className="cursor-pointer px-4 py-2 transition-colors hover:bg-gray-100"
             >
-              {option}
+              {getLabel(option)}
             </li>
           ))}
         </ul>
       ) : (
-        <div className="px-4 py-2 text-sm text-gray-500">Geen resultaten gevonden</div>
+        <div className="px-4 py-2 text-sm text-gray-500">{translate('noResults')}</div>
       )}
     </div>
   );
@@ -94,6 +105,7 @@ function MultiSelectInput({
   onRemoveTag,
   onInputChange,
   onFocus,
+  getLabel,
 }: {
   className: string;
   style?: React.CSSProperties;
@@ -105,12 +117,13 @@ function MultiSelectInput({
   onRemoveTag: (tag: string, e: React.MouseEvent) => void;
   onInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onFocus: () => void;
+  getLabel: (option: string) => string;
 }) {
   const inputWidthClass = selectedValues.length > 0 ? 'min-w-[120px] flex-1' : 'w-full';
 
   return (
     <div className={`${className} flex min-h-[42px] flex-wrap items-center gap-1`} style={style}>
-      <SelectedTags tags={selectedValues} onRemove={onRemoveTag} />
+      <SelectedTags tags={selectedValues} onRemove={onRemoveTag} getLabel={getLabel} />
       <input
         ref={inputRef}
         type="text"
@@ -147,10 +160,11 @@ function filterOptions(params: {
   query: string;
   isMulti: boolean;
   selectedValues: string[];
+  getLabel: (option: string) => string;
 }) {
-  const { options, query, isMulti, selectedValues } = params;
+  const { options, query, isMulti, selectedValues, getLabel } = params;
   return options.filter((option) => {
-    const matchesQuery = option.toLowerCase().includes(query.toLowerCase());
+    const matchesQuery = getLabel(option).toLowerCase().includes(query.toLowerCase());
     return isMulti ? matchesQuery && !selectedValues.includes(option) : matchesQuery;
   });
 }
@@ -225,6 +239,7 @@ interface SelectInputRendererProps {
   inputRef: React.RefObject<HTMLInputElement | null>;
   required: boolean;
   handlers: ReturnType<typeof useSelectHandlers>;
+  getLabel: (option: string) => string;
 }
 
 function SelectInputRenderer({
@@ -237,6 +252,7 @@ function SelectInputRenderer({
   inputRef,
   required,
   handlers,
+  getLabel,
 }: SelectInputRendererProps) {
   const { handleRemoveTag, handleInputChange, handleFocus } = handlers;
 
@@ -253,6 +269,7 @@ function SelectInputRenderer({
         onRemoveTag={handleRemoveTag}
         onInputChange={handleInputChange}
         onFocus={handleFocus}
+        getLabel={getLabel}
       />
     );
   }
@@ -277,12 +294,14 @@ function deriveSelectValues(params: {
   value: string | string[];
   isMulti: boolean;
   placeholder: string;
+  typeToSearch: string;
   selectedValues: string[];
+  getLabel: (option: string) => string;
 }) {
-  const { value, isMulti, placeholder, selectedValues } = params;
-  const singleValue = !isMulti && typeof value === 'string' ? value : '';
+  const { value, isMulti, placeholder, typeToSearch, selectedValues, getLabel } = params;
+  const singleValue = !isMulti && typeof value === 'string' ? getLabel(value) : '';
   const hasSelections = isMulti && selectedValues.length > 0;
-  const displayPlaceholder = hasSelections ? 'Typ om te zoeken...' : placeholder;
+  const displayPlaceholder = hasSelections ? typeToSearch : placeholder;
   return { singleValue, displayPlaceholder };
 }
 
@@ -308,13 +327,16 @@ export default function SearchableSelect(props: SearchableSelectProps) {
     value,
     onChange,
     options,
-    placeholder = 'Zoek en selecteer...',
+    placeholder: placeholderProp,
+    getOptionLabel = SAME_LABEL,
     className = '',
     style,
     required = false,
     openUpwards = false,
     isMulti = false,
   } = props;
+  const translate = useTranslations('common.select');
+  const placeholder = placeholderProp ?? translate('placeholder');
   const { isOpen, setIsOpen, query, setQuery, containerRef, inputRef } = useSelectState();
 
   const selectedValues = isMulti && Array.isArray(value) ? value : [];
@@ -322,9 +344,17 @@ export default function SearchableSelect(props: SearchableSelectProps) {
     value,
     isMulti,
     placeholder,
+    typeToSearch: translate('typeToSearch'),
     selectedValues,
+    getLabel: getOptionLabel,
   });
-  const filteredOptions = filterOptions({ options, query, isMulti, selectedValues });
+  const filteredOptions = filterOptions({
+    options,
+    query,
+    isMulti,
+    selectedValues,
+    getLabel: getOptionLabel,
+  });
   const displayValue = getDisplayValue({ isMulti, isOpen, query, singleValue });
   const handlers = useSelectHandlers({ isMulti, selectedValues, onChange, setQuery, setIsOpen });
 
@@ -345,12 +375,14 @@ export default function SearchableSelect(props: SearchableSelectProps) {
         inputRef={inputRef}
         required={required}
         handlers={handlers}
+        getLabel={getOptionLabel}
       />
       {isOpen && (
         <SearchableDropdownList
           options={filteredOptions}
           onSelect={handlers.handleSelect}
           openUpwards={openUpwards}
+          getLabel={getOptionLabel}
         />
       )}
     </div>

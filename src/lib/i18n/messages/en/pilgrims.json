@@ -198,5 +198,10 @@
       "tooSmallFile": "A passport photo must be at least 5 KB.",
       "tooLargeFile": "A passport photo may be at most 100 KB."
     }
+  },
+  "documentStatus": {
+    "label": "Document status",
+    "incomplete": "Incomplete",
+    "complete": "Complete"
   }
 }

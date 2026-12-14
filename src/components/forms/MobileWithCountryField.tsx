@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ChevronDown } from 'lucide-react';
 
 import {
@@ -7,6 +9,8 @@ import {
   DEFAULT_COUNTRY_CODE,
   findCountryByCode,
 } from '@/lib/constants/country-codes';
+import { countryNameByCode } from '@/lib/i18n/country-names';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 interface MobileWithCountryFieldProps {
   countryCode: string | null;
@@ -29,6 +33,8 @@ export default function MobileWithCountryField({
   inputId,
   ariaLabel,
 }: MobileWithCountryFieldProps) {
+  const translate = useTranslations('common.countryField');
+  const locale = useAppLocale();
   const selectedCode = (countryCode || DEFAULT_COUNTRY_CODE).toUpperCase();
   const selectedCountry = findCountryByCode(selectedCode);
 
@@ -37,19 +43,20 @@ export default function MobileWithCountryField({
       className="flex w-full items-stretch overflow-hidden rounded-lg border bg-white"
       style={borderColor ? { borderColor } : undefined}
     >
-      <div className="relative flex shrink-0 items-center gap-1 bg-gray-50 pr-2 pl-3 text-base text-gray-700">
+      <div className="relative flex shrink-0 items-center gap-1 bg-gray-50 ps-3 pe-2 text-base text-gray-700">
         <span aria-hidden>{selectedCountry?.flag ?? ''}</span>
         <span aria-hidden>{selectedCountry?.dialCode ?? ''}</span>
         <ChevronDown aria-hidden className="h-4 w-4 text-gray-500" />
         <select
-          aria-label="Landcode"
+          aria-label={translate('countryCode')}
           value={selectedCode}
           onChange={(event) => onCountryChange(event.target.value)}
           className="absolute inset-0 cursor-pointer appearance-none opacity-0"
         >
           {COUNTRY_CODES.map((country) => (
             <option key={country.code} value={country.code}>
-              {country.flag} {country.dialCode} — {country.name}
+              {country.flag} {country.dialCode} —{' '}
+              {countryNameByCode(country.code, country.name, locale)}
             </option>
           ))}
         </select>
@@ -57,11 +64,12 @@ export default function MobileWithCountryField({
       <input
         id={inputId}
         type="tel"
+        dir="ltr"
         value={phone}
         onChange={(event) => onPhoneChange(event.target.value)}
         className="min-w-0 flex-1 px-3 py-2 focus:outline-none"
         required={required}
-        aria-label={ariaLabel ?? 'Mobiel'}
+        aria-label={ariaLabel ?? translate('mobile')}
       />
     </div>
   );

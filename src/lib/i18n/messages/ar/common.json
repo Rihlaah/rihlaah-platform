@@ -50,5 +50,18 @@
     "label": "ترقيم الصفحات",
     "previous": "السابق",
     "next": "التالي"
+  },
+  "select": {
+    "placeholder": "ابحث واختر...",
+    "typeToSearch": "اكتب للبحث...",
+    "noResults": "لم يتم العثور على نتائج",
+    "remove": "إزالة {name}",
+    "multiPlaceholder": "اختر الخيارات",
+    "defaultPlural": "عناصر",
+    "selectedCount": "تم اختيار {count} {label}"
+  },
+  "countryField": {
+    "countryCode": "رمز الدولة",
+    "mobile": "الجوال"
   }
 }

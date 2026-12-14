@@ -50,5 +50,18 @@
     "label": "Pagination",
     "previous": "Previous",
     "next": "Next"
+  },
+  "select": {
+    "placeholder": "Search and select...",
+    "typeToSearch": "Type to search...",
+    "noResults": "No results found",
+    "remove": "Remove {name}",
+    "multiPlaceholder": "Select options",
+    "defaultPlural": "items",
+    "selectedCount": "{count} {label} selected"
+  },
+  "countryField": {
+    "countryCode": "Country code",
+    "mobile": "Mobile"
   }
 }

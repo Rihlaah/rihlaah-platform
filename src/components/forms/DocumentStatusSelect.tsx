@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { updatePilgrimDocumentStatus } from '@/lib/actions/pilgrims';
 
@@ -79,6 +80,7 @@ export default function DocumentStatusSelect({
   pilgrimId,
   currentStatus,
 }: DocumentStatusSelectProps) {
+  const translate = useTranslations('pilgrims.documentStatus');
   const { isPending, status, message, handleChange } = useDocumentStatusUpdater(
     pilgrimId,
     currentStatus || 'Incomplete',
@@ -91,11 +93,11 @@ export default function DocumentStatusSelect({
           value={status}
           onChange={(e) => handleChange(e.target.value as DocumentStatus)}
           disabled={isPending}
-          aria-label="Documentstatus"
+          aria-label={translate('label')}
           className={resolveStatusSelectClassName(status, isPending)}
         >
-          <option value="Incomplete">Incompleet</option>
-          <option value="Complete">Compleet</option>
+          <option value="Incomplete">{translate('incomplete')}</option>
+          <option value="Complete">{translate('complete')}</option>
         </select>
 
         {isPending && <LoadingSpinner />}
