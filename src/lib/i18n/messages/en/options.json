@@ -1,1 +1,20 @@
-{}
+{
+  "languages": {
+    "dutch": "Dutch",
+    "arabicDarija": "Arabic (Darija)",
+    "arabicFusha": "Arabic (Fusha)",
+    "english": "English"
+  },
+  "relations": {
+    "partner": "Partner",
+    "parent": "Parent",
+    "child": "Child",
+    "sibling": "Brother/Sister",
+    "friend": "Friend",
+    "other": "Other"
+  },
+  "gender": {
+    "male": "Male",
+    "female": "Female"
+  }
+}
