@@ -5,7 +5,7 @@ import { type Dispatch, useEffect, useMemo, useReducer, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { type AmendmentResult } from '@/lib/booking-amendment/amendment-apply-outcome';
-import { GENERIC_AMENDMENT_ERROR } from '@/lib/booking-amendment/amendment-copy';
+import { localizeAmendmentMessage } from '@/lib/booking-amendment/amendment-copy';
 import {
   creditChoiceProblem,
   type CreditContext,
@@ -22,7 +22,7 @@ import {
   type WizardState,
   type WizardStep,
 } from '@/lib/booking-amendment/amendment-wizard-state';
-import { stepProblem } from '@/lib/booking-amendment/amendment-wizard-validation';
+import { stepProblemIn } from '@/lib/booking-amendment/amendment-wizard-validation';
 import { queryKeys } from '@/lib/query-keys';
 import {
   AmendmentApiError,
@@ -30,6 +30,7 @@ import {
   useAmendmentPreview,
   useApplyAmendment,
 } from '@/hooks/queries/useBookingAmendment';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 import type { WizardContext } from '@/lib/booking-amendment/amendment-wizard-persons';
@@ -139,6 +140,7 @@ function applyRequestOf(input: ConfirmInput) {
 
 function useWizardConfirm(input: ConfirmInput) {
   const apply = useApplyAmendment(input.bookingId);
+  const text = useAmendmentText();
   const [notice, setNotice] = useState<string | null>(null);
   const [applyErrors, setApplyErrors] = useState<AmendmentIssue[]>([]);
   const confirm = async () => {
@@ -162,7 +164,11 @@ function useWizardConfirm(input: ConfirmInput) {
       return;
     }
     input.setSealed(false);
-    setNotice(outcome ? outcome.message : GENERIC_AMENDMENT_ERROR);
+    setNotice(
+      outcome
+        ? localizeAmendmentMessage(outcome.message, text)
+        : text.translate('messages.generic'),
+    );
     setApplyErrors(outcome?.kind === 'invalid' ? outcome.errors : []);
   };
   return { confirm, confirming: apply.isPending, notice, applyErrors };
@@ -211,7 +217,8 @@ export function useBookingAmendmentWizard(booking: WizardBooking) {
     onConfirmed: setResult,
     setSealed,
   });
-  const creditProblem = creditChoiceProblem(state.credit, creditContext);
+  const text = useAmendmentText();
+  const creditProblem = creditChoiceProblem(state.credit, creditContext, text);
   return {
     state,
     dispatch,
@@ -219,7 +226,7 @@ export function useBookingAmendmentWizard(booking: WizardBooking) {
     preview,
     creditContext,
     creditProblem,
-    stepProblem: data.context ? stepProblem(state.step, state, data.context) : null,
+    stepProblem: data.context ? stepProblemIn(text)(state.step, state, data.context) : null,
     canConfirm: canConfirmNow({
       state,
       preview,
