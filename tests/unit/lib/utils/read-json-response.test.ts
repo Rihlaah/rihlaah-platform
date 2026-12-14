@@ -19,7 +19,7 @@ describe('readJsonBody', () => {
     expect(await readJsonBody(htmlResponse())).toBeNull();
   });
 
-  it('returns null for a JSON content type with a broken body', async () => {
+  it('returns null for a broken JSON body', async () => {
     const response = new Response('{oops', { headers: { 'Content-Type': 'application/json' } });
     expect(await readJsonBody(response)).toBeNull();
   });

@@ -4,16 +4,13 @@
  * then throws an English SyntaxError that must never reach the user.
  */
 
-function isJsonContentType(response: Response): boolean {
-  return (response.headers.get('content-type') ?? '').toLowerCase().includes('json');
-}
-
-/** The parsed JSON body, or null when the body is not JSON. Never throws. */
+/** The parsed JSON body, or null when the body is not JSON (an HTML page, empty). Never throws. */
 export async function readJsonBody(response: Response): Promise<unknown> {
-  if (!isJsonContentType(response)) {
+  try {
+    return JSON.parse(await response.text());
+  } catch {
     return null;
   }
-  return response.json().catch(() => null);
 }
 
 /** The parsed JSON object body; throws an Error carrying `message` when it is not JSON. */
