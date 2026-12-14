@@ -790,6 +790,55 @@
       "limitReached": "تم بلوغ الحد",
       "scheduled": "مجدول",
       "active": "نشط"
+    },
+    "modal": {
+      "titleEdit": "تعديل كود الخصم",
+      "tabSettings": "الإعدادات",
+      "tabBookings": "الحجوزات ({count})",
+      "update": "تحديث",
+      "create": "إنشاء",
+      "confirmTitle": "هل أنت متأكد؟",
+      "confirmMessage": "أنت على وشك حذف كود الخصم هذا نهائيا. لا يمكن التراجع عن ذلك.",
+      "genericError": "حدث خطأ",
+      "deleteFailed": "حدث خطأ أثناء الحذف",
+      "loadBookingsFailed": "تعذر جلب الحجوزات"
+    },
+    "form": {
+      "code": "الكود",
+      "codePlaceholder": "EXAMPLE2026",
+      "tripLink": "الرحلات المرتبطة",
+      "specificTrips": "رحلات محددة",
+      "multiSelectHint": "اضغط باستمرار على Ctrl (أو Cmd على ماك) لاختيار عدة رحلات",
+      "value": "القيمة",
+      "percentageHint": "نسبة مئوية (0-100)",
+      "amountHint": "المبلغ باليورو",
+      "type": "النوع",
+      "typeFixed": "مبلغ ثابت (€)",
+      "typePercentage": "نسبة مئوية (%)",
+      "scope": "النطاق",
+      "scopeTotal": "إجمالي الحجز",
+      "scopePerPax": "لكل شخص",
+      "minSpend": "الحد الأدنى للإنفاق (€)",
+      "noMinimum": "بدون حد أدنى",
+      "maxUses": "الحد الأقصى لعدد مرات الاستخدام",
+      "startDate": "تاريخ البدء (فارغ = اليوم)",
+      "endDate": "تاريخ الانتهاء",
+      "activate": "تفعيل الكود",
+      "activateHint": "عند إيقاف هذا الخيار لا يمكن استخدام الكود مهما كان التاريخ. يمكن أن تحمل الأكواد المعطلة الاسم نفسه."
+    },
+    "validation": {
+      "codeRequired": "الكود مطلوب",
+      "valuePositive": "يجب أن تكون القيمة أكبر من 0",
+      "percentageMax": "لا يجوز أن تتجاوز النسبة 100%",
+      "tripsRequired": "اختر رحلة واحدة على الأقل",
+      "endBeforeStart": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء",
+      "endInPast": "لا يجوز أن يكون تاريخ الانتهاء في الماضي"
+    },
+    "bookingsTab": {
+      "bookingNumber": "رقم الحجز",
+      "totalAmount": "المبلغ الإجمالي",
+      "navigate": "فتح الحجز",
+      "notUsed": "لم يتم استخدام هذا الكود بعد"
     }
   },
   "invoice": {

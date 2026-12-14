@@ -790,6 +790,55 @@
       "limitReached": "Limit reached",
       "scheduled": "Scheduled",
       "active": "Active"
+    },
+    "modal": {
+      "titleEdit": "Edit discount code",
+      "tabSettings": "Settings",
+      "tabBookings": "Bookings ({count})",
+      "update": "Update",
+      "create": "Create",
+      "confirmTitle": "Are you sure?",
+      "confirmMessage": "You are about to permanently delete this discount code. This cannot be undone.",
+      "genericError": "An error occurred",
+      "deleteFailed": "An error occurred while deleting",
+      "loadBookingsFailed": "Could not load the bookings"
+    },
+    "form": {
+      "code": "Code",
+      "codePlaceholder": "EXAMPLE2026",
+      "tripLink": "Linked trips",
+      "specificTrips": "Specific trips",
+      "multiSelectHint": "Hold Ctrl (Cmd on Mac) to select multiple trips",
+      "value": "Value",
+      "percentageHint": "Percentage (0-100)",
+      "amountHint": "Amount in euros",
+      "type": "Type",
+      "typeFixed": "Fixed amount (€)",
+      "typePercentage": "Percentage (%)",
+      "scope": "Scope",
+      "scopeTotal": "Booking total",
+      "scopePerPax": "Per person",
+      "minSpend": "Min. spend (€)",
+      "noMinimum": "No minimum",
+      "maxUses": "Maximum number of uses",
+      "startDate": "Start date (empty = today)",
+      "endDate": "End date",
+      "activate": "Activate code",
+      "activateHint": "When this is off, the code cannot be used, whatever the date. Deactivated codes can have the same name as other deactivated codes."
+    },
+    "validation": {
+      "codeRequired": "Code is required",
+      "valuePositive": "Value must be greater than 0",
+      "percentageMax": "Percentage cannot be higher than 100%",
+      "tripsRequired": "Select at least one trip",
+      "endBeforeStart": "End date must be after the start date",
+      "endInPast": "End date cannot be in the past"
+    },
+    "bookingsTab": {
+      "bookingNumber": "Booking number",
+      "totalAmount": "Total amount",
+      "navigate": "Open booking",
+      "notUsed": "This code has not been used yet"
     }
   },
   "invoice": {

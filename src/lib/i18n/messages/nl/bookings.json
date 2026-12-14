@@ -790,6 +790,55 @@
       "limitReached": "Limiet bereikt",
       "scheduled": "Ingepland",
       "active": "Actief"
+    },
+    "modal": {
+      "titleEdit": "Kortingscode bewerken",
+      "tabSettings": "Instellingen",
+      "tabBookings": "Boekingen ({count})",
+      "update": "Bijwerken",
+      "create": "Aanmaken",
+      "confirmTitle": "Weet je het zeker?",
+      "confirmMessage": "Je staat op het punt deze kortingscode definitief te verwijderen. Dit kan niet ongedaan worden gemaakt.",
+      "genericError": "Er is een fout opgetreden",
+      "deleteFailed": "Er is een fout opgetreden bij het verwijderen",
+      "loadBookingsFailed": "Fout bij ophalen van boekingen"
+    },
+    "form": {
+      "code": "Code",
+      "codePlaceholder": "BIJVOORBEELD2026",
+      "tripLink": "Koppeling Reizen",
+      "specificTrips": "Specifieke reizen",
+      "multiSelectHint": "Houd Ctrl (Cmd op Mac) ingedrukt om meerdere reizen te selecteren",
+      "value": "Waarde",
+      "percentageHint": "Percentage (0-100)",
+      "amountHint": "Bedrag in euro's",
+      "type": "Type",
+      "typeFixed": "Vast bedrag (€)",
+      "typePercentage": "Percentage (%)",
+      "scope": "Scope",
+      "scopeTotal": "Totaalbedrag boeking",
+      "scopePerPax": "Per Persoon",
+      "minSpend": "Min. besteding (€)",
+      "noMinimum": "Geen minimum",
+      "maxUses": "Maximaal aantal keer te gebruiken",
+      "startDate": "Startdatum (leeg = vandaag)",
+      "endDate": "Einddatum",
+      "activate": "Code activeren",
+      "activateHint": "Als dit uit staat, kan de code niet gebruikt worden, ongeacht de datum. Gedeactiveerde codes kunnen dezelfde naam hebben als andere gedeactiveerde codes."
+    },
+    "validation": {
+      "codeRequired": "Code is verplicht",
+      "valuePositive": "Waarde moet groter zijn dan 0",
+      "percentageMax": "Percentage mag niet hoger zijn dan 100%",
+      "tripsRequired": "Selecteer minimaal één reis",
+      "endBeforeStart": "Einddatum moet na de startdatum liggen",
+      "endInPast": "Einddatum mag niet in het verleden liggen"
+    },
+    "bookingsTab": {
+      "bookingNumber": "Boekingsnummer",
+      "totalAmount": "Totaalbedrag",
+      "navigate": "Navigeer",
+      "notUsed": "Deze code is nog niet gebruikt"
     }
   },
   "invoice": {
