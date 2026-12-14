@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { downloadFile, withFileName } from '@/lib/hajj-photo/download-file';
 import { fullRect } from '@/lib/hajj-photo/free-rect-geometry';
+import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { nusukFileName } from '@/lib/hajj-photo/nusuk-photo-rules';
 import {
   CARD,
@@ -11,6 +13,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '@/lib/hajj-photo/photo-tool-classes';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
 import PasfotoCropStep from './PasfotoCropStep';
@@ -76,10 +79,11 @@ function useUsePhoto(
 
 // Finding 2026-12-11: a chosen photo can be swapped on the crop screen too, not only after the review.
 function CropActions({ flow }: { flow: ReturnType<typeof useNusukPhotoFlow> }) {
+  const copy = useHajjCopy();
   return (
     <div className="flex flex-wrap justify-center gap-3">
       <button type="button" className={PRIMARY_BUTTON} disabled={flow.isBusy} onClick={flow.finish}>
-        {flow.isBusy ? 'Bezig…' : 'Naar controle'}
+        {flow.isBusy ? copy('photo.busy') : copy('photo.crop.toReview')}
       </button>
       <button
         type="button"
@@ -87,7 +91,7 @@ function CropActions({ flow }: { flow: ReturnType<typeof useNusukPhotoFlow> }) {
         disabled={flow.isBusy}
         onClick={flow.startOver}
       >
-        Andere foto kiezen
+        {copy('photo.chooseOther')}
       </button>
     </div>
   );
@@ -100,6 +104,7 @@ function CropScreen({
   kind: NusukPhotoKind;
   flow: ReturnType<typeof useNusukPhotoFlow>;
 }) {
+  const translate = useTranslations('hajj.public');
   const { source, pasfotoCrop, passportRect } = flow;
   if (!source || !pasfotoCrop || !passportRect) {
     return null;
@@ -119,7 +124,7 @@ function CropScreen({
       )}
       {flow.error && (
         <p role="alert" className={ERROR_TEXT}>
-          {flow.error}
+          {translateNusukMessage(flow.error, translate)}
         </p>
       )}
       <CropActions flow={flow} />

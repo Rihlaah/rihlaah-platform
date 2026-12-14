@@ -1,3 +1,6 @@
+import { PASSPORT_PHOTO_SOURCE_TOO_LARGE_MESSAGE } from '@/lib/passport-photo/passport-photo-rules';
+import { HEIC_CONVERSION_FAILED_MESSAGE } from '@/lib/utils/prepare-upload-file';
+
 import {
   NUSUK_BACKGROUND_WARNING,
   NUSUK_ENCODING_FAILED_MESSAGE,
@@ -31,6 +34,9 @@ interface NusukMessage {
 
 export const NUSUK_MESSAGES: readonly NusukMessage[] = [
   { dutch: NUSUK_PDF_MESSAGE, key: 'pdf' },
+  // Refusals of the shared photo loader that the Nusuk tool passes on.
+  { dutch: PASSPORT_PHOTO_SOURCE_TOO_LARGE_MESSAGE, key: 'sourceTooLarge' },
+  { dutch: HEIC_CONVERSION_FAILED_MESSAGE, key: 'heicFailed' },
   { dutch: NUSUK_BACKGROUND_WARNING, key: 'backgroundWarning' },
   { dutch: NUSUK_UNSUPPORTED_TYPE_MESSAGE, key: 'unsupportedType' },
   { dutch: NUSUK_UNREADABLE_MESSAGE, key: 'unreadable' },

@@ -33,17 +33,14 @@ export default function PassportCropStep({
   });
   return (
     <div className="flex flex-col items-center gap-4">
-      <p className={`text-center text-sm ${MUTED}`}>
-        Sleep de hoeken tot alleen de gegevenspagina overblijft. Beide coderegels onderaan moeten
-        zichtbaar zijn.
-      </p>
+      <p className={`text-center text-sm ${MUTED}`}>{copy('photo.crop.passportHelp')}</p>
       {/* The padding gives the corner handles room, and the clip keeps the dimming inside the box. */}
       <div className="relative w-full max-w-[600px] touch-none overflow-hidden p-5 select-none">
         <div ref={stage} className="relative" data-testid="passport-crop-stage">
           {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
           <img
             src={source.objectUrl}
-            alt={copy('Foto van uw paspoort', 'Foto van je paspoort')}
+            alt={copy('photo.crop.passportAlt')}
             draggable={false}
             className="block w-full"
           />
@@ -58,10 +55,10 @@ export default function PassportCropStep({
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" className={SECONDARY_BUTTON} onClick={onRotate}>
-          Draaien
+          {copy('photo.crop.rotate')}
         </button>
         <button type="button" className={SECONDARY_BUTTON} onClick={onReset}>
-          Hele foto
+          {copy('photo.crop.reset')}
         </button>
       </div>
     </div>
