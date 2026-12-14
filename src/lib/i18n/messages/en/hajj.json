@@ -207,5 +207,101 @@
       "adding": "Adding…",
       "addFailed": "Adding the document failed. Please try again."
     }
+  },
+  "analytics": {
+    "title": "Hajj analytics",
+    "visitors": "{count, plural, one {1 visitor} other {{formatted} visitors}}",
+    "period": {
+      "label": "Period",
+      "today": "Today",
+      "7days": "Last 7 days",
+      "30days": "Last 30 days",
+      "season": "Whole season",
+      "custom": "Custom",
+      "from": "From",
+      "to": "Up to and including"
+    },
+    "states": {
+      "error": "An error occurred while loading the analytics.",
+      "retry": "Try again",
+      "noSeason": "There is no season to measure yet.",
+      "createSeason": "Create a season",
+      "empty": "No visitors in this period yet.",
+      "neverMeasured": "Measuring started when this feature went live; earlier visits are not available.",
+      "periodHint": "Choose a start date and an end date (the end date not before the start date) to see the period."
+    },
+    "kpi": {
+      "visitors": {
+        "label": "Visitors",
+        "hint": "Each visitor counts once"
+      },
+      "registrations": {
+        "label": "Registrations",
+        "hint": "Registrations sent"
+      },
+      "conversion": {
+        "label": "Conversion",
+        "hint": "Visitors who registered"
+      },
+      "travellers": {
+        "label": "Total travellers",
+        "hint": "Registrants and co-travellers"
+      }
+    },
+    "funnel": {
+      "title": "Registration funnel",
+      "explanation": "Each bar shows how many visitors reached this point. A visitor counts once, even when they come back later. ‘Step plan viewed’ counts visitors who scrolled down to the step plan.",
+      "biggestDrop": "Most visitors drop off between ‘{from}’ and ‘{to}’.",
+      "steps": {
+        "page": "Page viewed",
+        "first-step": "Step plan viewed (step 1)",
+        "form": "Form started",
+        "photo": "Passport photo added",
+        "passport": "Passport copy added",
+        "sent": "Registration sent"
+      }
+    },
+    "progress": {
+      "title": "Step plan progress",
+      "explanation": "For each step you see how many visitors opened it (yellow bar) and how many completed it (dark bar).",
+      "opened": "Opened",
+      "completed": "Completed",
+      "phase": "Phase {phase} · {title}",
+      "step": "Step {number} · {title}",
+      "counts": "{opened} opened · {completed} completed",
+      "footnote": "‘Where are you now?’ was used {count, plural, one {1 time} other {{count} times}} to choose a step. {visitors} clicked ‘I have already registered’.",
+      "picks": "{visitors} chose this at ‘Where are you now?’."
+    },
+    "daily": {
+      "title": "Visitors and registrations per day",
+      "explanation": "The number of visitors (yellow) and the number of registrations (dark) per day.",
+      "empty": "No data in this period yet.",
+      "showNumbers": "Show the numbers per day",
+      "caption": "Visitors and registrations per day",
+      "day": "Day",
+      "visitors": "Visitors",
+      "registrations": "Registrations"
+    },
+    "sources": {
+      "title": "Source",
+      "explanation": "Where visitors came from. Each visitor counts once. ‘Direct’ means without a referrer, such as a link opened in the WhatsApp app or another app.",
+      "names": {
+        "direct": "Direct",
+        "whatsapp": "WhatsApp",
+        "google": "Google",
+        "social": "Social media",
+        "website": "Own website",
+        "other": "Other"
+      }
+    },
+    "devices": {
+      "title": "Devices",
+      "explanation": "On which device visitors opened the page. Each visitor counts once.",
+      "names": {
+        "desktop": "Desktop",
+        "mobile": "Mobile",
+        "tablet": "Tablet"
+      }
+    }
   }
 }

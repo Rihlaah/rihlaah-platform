@@ -1,9 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import AnalyticsFunnel from '@/components/hajj/analytics/AnalyticsFunnel';
 
+import { intlRenderers } from '../../../stubs/intl-render';
+
 import type { HajjFunnelView } from '@/lib/services/hajj-analytics-dashboard/analytics-types';
+
+const { render } = intlRenderers();
 
 const FUNNEL: HajjFunnelView = {
   rows: [

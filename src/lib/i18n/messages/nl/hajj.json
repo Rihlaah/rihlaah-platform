@@ -207,5 +207,101 @@
       "adding": "Bezig met toevoegen…",
       "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw."
     }
+  },
+  "analytics": {
+    "title": "Hadj-analyse",
+    "visitors": "{count, plural, one {1 bezoeker} other {{formatted} bezoekers}}",
+    "period": {
+      "label": "Periode",
+      "today": "Vandaag",
+      "7days": "Laatste 7 dagen",
+      "30days": "Laatste 30 dagen",
+      "season": "Hele seizoen",
+      "custom": "Aangepast",
+      "from": "Van",
+      "to": "Tot en met"
+    },
+    "states": {
+      "error": "Er is een fout opgetreden bij het ophalen van de analyse.",
+      "retry": "Opnieuw proberen",
+      "noSeason": "Er is nog geen seizoen om te meten.",
+      "createSeason": "Maak een seizoen aan",
+      "empty": "Nog geen bezoekers in deze periode.",
+      "neverMeasured": "Het meten is gestart op het moment dat deze functie live ging; bezoeken van daarvoor zijn niet beschikbaar.",
+      "periodHint": "Kies een begindatum en een einddatum (de einddatum niet vóór de begindatum) om de periode te zien."
+    },
+    "kpi": {
+      "visitors": {
+        "label": "Bezoekers",
+        "hint": "Elke bezoeker telt één keer"
+      },
+      "registrations": {
+        "label": "Aanmeldingen",
+        "hint": "Verstuurde aanmeldingen"
+      },
+      "conversion": {
+        "label": "Conversie",
+        "hint": "Bezoekers die zich aanmeldden"
+      },
+      "travellers": {
+        "label": "Reizigers totaal",
+        "hint": "Aanmelders en medereizigers"
+      }
+    },
+    "funnel": {
+      "title": "Aanmeldfunnel",
+      "explanation": "Elke balk laat zien hoeveel bezoekers dit punt bereikten. Een bezoeker telt één keer, ook als hij later terugkomt. ‘Stappenplan bekeken’ telt bezoekers die tot het stappenplan zijn gescrold.",
+      "biggestDrop": "De meeste bezoekers haken af tussen ‘{from}’ en ‘{to}’.",
+      "steps": {
+        "page": "Pagina bekeken",
+        "first-step": "Stappenplan bekeken (stap 1)",
+        "form": "Formulier begonnen",
+        "photo": "Pasfoto toegevoegd",
+        "passport": "Paspoortkopie toegevoegd",
+        "sent": "Aanmelding verstuurd"
+      }
+    },
+    "progress": {
+      "title": "Voortgang stappenplan",
+      "explanation": "Per stap ziet u hoeveel bezoekers hem openden (gele balk) en hoeveel hem afrondden (donkere balk).",
+      "opened": "Geopend",
+      "completed": "Afgerond",
+      "phase": "Fase {phase} · {title}",
+      "step": "Stap {number} · {title}",
+      "counts": "{opened} geopend · {completed} afgerond",
+      "footnote": "‘Waar bent u nu?’ is {count} keer gebruikt om een stap te kiezen. {visitors} klikten op ‘Ik heb mij al aangemeld’.",
+      "picks": "{visitors} kozen hier bij ‘Waar bent u nu?’."
+    },
+    "daily": {
+      "title": "Bezoekers en aanmeldingen per dag",
+      "explanation": "Per dag het aantal bezoekers (geel) en het aantal aanmeldingen (donker).",
+      "empty": "Nog geen gegevens in deze periode.",
+      "showNumbers": "Toon de cijfers per dag",
+      "caption": "Bezoekers en aanmeldingen per dag",
+      "day": "Dag",
+      "visitors": "Bezoekers",
+      "registrations": "Aanmeldingen"
+    },
+    "sources": {
+      "title": "Herkomst",
+      "explanation": "Waar bezoekers vandaan kwamen. Elke bezoeker telt één keer. ‘Direct’ is zonder verwijzing, zoals een link die in de WhatsApp-app of een andere app is geopend.",
+      "names": {
+        "direct": "Direct",
+        "whatsapp": "WhatsApp",
+        "google": "Google",
+        "social": "Social media",
+        "website": "Eigen website",
+        "other": "Overig"
+      }
+    },
+    "devices": {
+      "title": "Apparaten",
+      "explanation": "Op welk apparaat bezoekers de pagina openden. Elke bezoeker telt één keer.",
+      "names": {
+        "desktop": "Desktop",
+        "mobile": "Mobiel",
+        "tablet": "Tablet"
+      }
+    }
   }
 }
