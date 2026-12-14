@@ -168,5 +168,28 @@
       "addUnknown": "حدث خطأ غير معروف أثناء إضافة المنظِّم",
       "rateLimited": "محاولات كثيرة جدا. حاول مرة أخرى بعد 15 دقيقة."
     }
+  },
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "weather": {
+      "row": "{temperature}°C {city}",
+      "loadingRow": "جار التحميل... {city}",
+      "mekka": "مكة المكرمة",
+      "medina": "المدينة المنورة"
+    },
+    "alerts": {
+      "title": "التنبيهات ({count})",
+      "all": "كل التنبيهات",
+      "financial": "المالية",
+      "operational": "التشغيل",
+      "documentation": "المستندات",
+      "paymentFailed": "فشل الدفع"
+    },
+    "trips": {
+      "activeTitle": "الرحلات النشطة",
+      "activeEmpty": "لم يتم العثور على رحلات نشطة",
+      "upcomingTitle": "الرحلات القادمة",
+      "upcomingEmpty": "لم يتم العثور على رحلات قادمة"
+    }
   }
 }

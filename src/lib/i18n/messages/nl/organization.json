@@ -168,5 +168,28 @@
       "addUnknown": "Er is een onbekende fout opgetreden bij het toevoegen van de organisator",
       "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw."
     }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "weather": {
+      "row": "{temperature}°C {city}",
+      "loadingRow": "Laden... {city}",
+      "mekka": "Mekka",
+      "medina": "Medina"
+    },
+    "alerts": {
+      "title": "Meldingen ({count})",
+      "all": "Alle meldingen",
+      "financial": "Financieel",
+      "operational": "Operationeel",
+      "documentation": "Documentatie",
+      "paymentFailed": "Mislukte betaling"
+    },
+    "trips": {
+      "activeTitle": "Actieve reizen",
+      "activeEmpty": "Geen actieve reizen gevonden",
+      "upcomingTitle": "Komende reizen",
+      "upcomingEmpty": "Geen komende reizen gevonden"
+    }
   }
 }

@@ -168,5 +168,28 @@
       "addUnknown": "An unknown error occurred while adding the organizer",
       "rateLimited": "Too many attempts. Try again in 15 minutes."
     }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "weather": {
+      "row": "{temperature}°C {city}",
+      "loadingRow": "Loading... {city}",
+      "mekka": "Mecca",
+      "medina": "Medina"
+    },
+    "alerts": {
+      "title": "Alerts ({count})",
+      "all": "All alerts",
+      "financial": "Financial",
+      "operational": "Operational",
+      "documentation": "Documentation",
+      "paymentFailed": "Failed payment"
+    },
+    "trips": {
+      "activeTitle": "Active trips",
+      "activeEmpty": "No active trips found",
+      "upcomingTitle": "Upcoming trips",
+      "upcomingEmpty": "No upcoming trips found"
+    }
   }
 }

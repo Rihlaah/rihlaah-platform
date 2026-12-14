@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { calculateTripStatus } from '@/lib/helpers/trip-utils';
+import { type EnabledLocale, intlTagOf } from '@/lib/i18n/locale-registry';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
@@ -19,6 +21,7 @@ import PaymentOnboardingBanner from '@/components/organizer/PaymentOnboardingBan
 import TripCard from '@/components/ui/TripCard';
 import { useDashboardAlerts } from '@/hooks/queries/useAlerts';
 import { useDashboardTrips, useWeather } from '@/hooks/queries/useStats';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { Trip } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
@@ -130,24 +133,16 @@ function buildCategoryCountsFromAlerts(data: Alert[]): CategoryCounts {
   return counts;
 }
 
-function getCurrentDate() {
+function capitalised(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
+
+function getCurrentDate(locale: EnabledLocale) {
   const now = new Date();
-  const days = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
-  const months = [
-    'januari',
-    'februari',
-    'maart',
-    'april',
-    'mei',
-    'juni',
-    'juli',
-    'augustus',
-    'september',
-    'oktober',
-    'november',
-    'december',
-  ];
-  return { dayName: days[now.getDay()], day: now.getDate(), month: months[now.getMonth()] };
+  const tag = intlTagOf(locale);
+  const dayName = new Intl.DateTimeFormat(tag, { weekday: 'long' }).format(now);
+  const month = new Intl.DateTimeFormat(tag, { month: 'long' }).format(now);
+  return { dayName: capitalised(dayName), day: now.getDate(), month };
 }
 
 async function redirectByRole(userId: string, router: ReturnType<typeof useRouter>) {
@@ -168,11 +163,12 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
 }
 
 function LoadingScreen() {
+  const translate = useTranslations('common.status');
   return (
     <div className="flex min-h-screen items-center justify-center bg-white">
       <div className="text-center">
         <Logo size="2xl" showTagline={true} className="mb-4" />
-        <p className="text-gray-500">Laden...</p>
+        <p className="text-gray-500">{translate('loading')}</p>
       </div>
     </div>
   );
@@ -199,7 +195,11 @@ function SunIcon() {
 }
 
 function WeatherRow({ temperature, city }: { temperature: number | null; city: string }) {
-  const label = temperature !== null ? `${temperature}°C ${city}` : `Laden... ${city}`;
+  const translate = useTranslations('organization.dashboard');
+  const label =
+    temperature !== null
+      ? translate('weather.row', { temperature, city })
+      : translate('weather.loadingRow', { city });
   return (
     <div className="flex items-center justify-center space-x-2">
       <SunIcon />
@@ -209,6 +209,7 @@ function WeatherRow({ temperature, city }: { temperature: number | null; city: s
 }
 
 function DateWeatherCard({ dayName, day, month, hijriDate, weatherData }: DateWeatherCardProps) {
+  const translate = useTranslations('organization.dashboard');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
       <div className="text-center">
@@ -218,8 +219,14 @@ function DateWeatherCard({ dayName, day, month, hijriDate, weatherData }: DateWe
         </p>
         <p className="mb-4 text-base text-gray-500">{hijriDate}</p>
         <div className="space-y-2">
-          <WeatherRow temperature={weatherData.mekka.temperature} city="Mekka" />
-          <WeatherRow temperature={weatherData.medina.temperature} city="Medina" />
+          <WeatherRow
+            temperature={weatherData.mekka.temperature}
+            city={translate('weather.mekka')}
+          />
+          <WeatherRow
+            temperature={weatherData.medina.temperature}
+            city={translate('weather.medina')}
+          />
         </div>
       </div>
     </div>
@@ -244,6 +251,7 @@ function AlertCategorySkeletons() {
 }
 
 function PaymentFailedIcon() {
+  const translate = useTranslations('organization.dashboard');
   const [hasError, setHasError] = useState(false);
 
   if (hasError) {
@@ -271,7 +279,7 @@ function PaymentFailedIcon() {
   return (
     <Image
       src="/icons/payment_failed_icon.png"
-      alt="Mislukte betaling"
+      alt={translate('alerts.paymentFailed')}
       width={40}
       height={40}
       className="mb-2 object-contain"
@@ -286,6 +294,7 @@ interface AlertCategoryGridProps {
 }
 
 function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProps) {
+  const translate = useTranslations('organization.dashboard');
   const paymentCountClass = categoryCounts.PaymentFailed > 0 ? 'text-red-600' : 'text-gray-900';
   return (
     <div className="grid grid-cols-4 gap-4">
@@ -295,13 +304,13 @@ function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProp
       >
         <Image
           src="/icons/finance_icon.png"
-          alt="Financieel"
+          alt={translate('alerts.financial')}
           width={40}
           height={40}
           className="mb-2 object-contain"
         />
         <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
-          Financieel
+          {translate('alerts.financial')}
         </span>
         <span className="mt-1 text-2xl font-bold text-gray-900">{categoryCounts.Financieel}</span>
       </div>
@@ -311,13 +320,13 @@ function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProp
       >
         <Image
           src="/icons/operations_icon.png"
-          alt="Operationeel"
+          alt={translate('alerts.operational')}
           width={40}
           height={40}
           className="mb-2 object-contain"
         />
         <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
-          Operationeel
+          {translate('alerts.operational')}
         </span>
         <span className="mt-1 text-2xl font-bold text-gray-900">{categoryCounts.Operationeel}</span>
       </div>
@@ -327,13 +336,13 @@ function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProp
       >
         <Image
           src="/icons/documentation_icon.png"
-          alt="Documentatie"
+          alt={translate('alerts.documentation')}
           width={40}
           height={40}
           className="mb-2 object-contain"
         />
         <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
-          Documentatie
+          {translate('alerts.documentation')}
         </span>
         <span className="mt-1 text-2xl font-bold text-gray-900">{categoryCounts.Documentatie}</span>
       </div>
@@ -343,7 +352,7 @@ function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProp
       >
         <PaymentFailedIcon />
         <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
-          Mislukte betaling
+          {translate('alerts.paymentFailed')}
         </span>
         <span className={`mt-1 text-2xl font-bold ${paymentCountClass}`}>
           {categoryCounts.PaymentFailed}
@@ -366,9 +375,10 @@ function MeldingenCard({
   categoryCounts,
   onNavigate,
 }: MeldingenCardProps) {
+  const translate = useTranslations('organization.dashboard');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm lg:col-span-2">
-      <SectionTitle title={`Meldingen (${totalAlertsCount})`} />
+      <SectionTitle title={translate('alerts.title', { count: totalAlertsCount })} />
       {loadingAlerts ? (
         <AlertCategorySkeletons />
       ) : (
@@ -378,7 +388,7 @@ function MeldingenCard({
         href="/dashboard/organisator/meldingen"
         className="text-brand-text mt-4 block text-center text-base font-medium hover:text-yellow-800"
       >
-        Alle meldingen
+        {translate('alerts.all')}
       </a>
     </div>
   );
@@ -389,15 +399,16 @@ interface ActiveTripsSectionProps {
 }
 
 function ActiveTripsSection({ activeTrips }: ActiveTripsSectionProps) {
+  const translate = useTranslations('organization.dashboard');
   return (
     <div className="mb-8">
-      <SectionTitle title="Actieve reizen" className="mb-6" />
+      <SectionTitle title={translate('trips.activeTitle')} className="mb-6" />
       <div className="space-y-4">
         {activeTrips.length > 0 ? (
           activeTrips.map((trip) => <TripCard key={trip.id} trip={trip} showLocation={true} />)
         ) : (
           <div className="rounded-lg border border-gray-200 bg-white p-6 text-center shadow-sm">
-            <p className="text-base font-medium text-gray-500">Geen actieve reizen gevonden</p>
+            <p className="text-base font-medium text-gray-500">{translate('trips.activeEmpty')}</p>
           </div>
         )}
       </div>
@@ -410,15 +421,16 @@ interface UpcomingTripsSectionProps {
 }
 
 function UpcomingTripsSection({ upcomingTrips }: UpcomingTripsSectionProps) {
+  const translate = useTranslations('organization.dashboard');
   return (
     <div>
-      <SectionTitle title="Komende reizen" className="mb-6" />
+      <SectionTitle title={translate('trips.upcomingTitle')} className="mb-6" />
       <div className="space-y-4">
         {upcomingTrips.length > 0 ? (
           upcomingTrips.map((trip) => <TripCard key={trip.id} trip={trip} showLocation={true} />)
         ) : (
           <div className="rounded-lg border border-gray-200 bg-white p-6 text-center shadow-sm">
-            <p className="text-base text-gray-500">Geen komende reizen gevonden</p>
+            <p className="text-base text-gray-500">{translate('trips.upcomingEmpty')}</p>
           </div>
         )}
       </div>
@@ -427,6 +439,8 @@ function UpcomingTripsSection({ upcomingTrips }: UpcomingTripsSectionProps) {
 }
 
 export default function DashboardPage() {
+  const translate = useTranslations('organization.dashboard');
+  const locale = useAppLocale();
   const [loading, setLoading] = useState(true);
   const [weatherData, setWeatherData] = useState<WeatherState>(loadSavedWeatherData);
   const [hijriDate, setHijriDate] = useState<string>(loadSavedHijriDate);
@@ -509,7 +523,7 @@ export default function DashboardPage() {
     return () => subscription.unsubscribe();
   }, [router, verifyOrganizerAccess]);
 
-  const { dayName, day, month } = getCurrentDate();
+  const { dayName, day, month } = getCurrentDate(locale);
 
   if (loading) {
     return <LoadingScreen />;
@@ -520,7 +534,7 @@ export default function DashboardPage() {
       <OrganizerHeader currentPage="dashboard" />
 
       <PageContainer as="main">
-        <PageTitle title="Dashboard" />
+        <PageTitle title={translate('title')} />
         <PaymentOnboardingBanner organizationId={organizationId} />
 
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
