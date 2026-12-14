@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import {
   applyCategoryChange,
   deviatesFromIata,
@@ -11,6 +13,7 @@ import {
 } from '@/lib/booking-settings/booking-categories';
 import { PRICE_RULE_KINDS, validatePersonType } from '@/lib/types/person-type';
 import InputField from '@/components/forms/InputField';
+import { useBookingSettingsMessage } from '@/hooks/useBookingSettingsMessage';
 
 import type { PersonTypeConfigInput, PriceRule, PriceRuleKind } from '@/lib/types/person-type';
 
@@ -91,19 +94,20 @@ function CategoryCell({
   person: PersonTypeConfigInput;
   onChange: OnChangePatch;
 }) {
+  const translate = useTranslations('trips.categories');
   return (
     <select
-      aria-label="Categorie"
+      aria-label={translate('ui.category')}
       value={isPersonTypeCategory(person.category) ? person.category : ''}
       onChange={(evt) =>
         onChange(applyCategoryChange(person, evt.target.value as '' | 'adult' | 'child' | 'infant'))
       }
       className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
     >
-      <option value="">Kies categorie…</option>
+      <option value="">{translate('ui.chooseCategory')}</option>
       {PERSON_TYPE_CATEGORY_OPTIONS.map((option) => (
         <option key={option.value} value={option.value}>
-          {option.label}
+          {translate(`person.${option.value}`)}
         </option>
       ))}
     </select>
@@ -142,6 +146,7 @@ function CategoryAgeCells({
   person: PersonTypeConfigInput;
   onChange: OnChangePatch;
 }) {
+  const translate = useTranslations('trips.categories.ui');
   return (
     <>
       <td className="px-4 py-2">
@@ -149,16 +154,16 @@ function CategoryAgeCells({
       </td>
       <td className="px-4 py-2">
         <AgeCell
-          label="Minimumleeftijd"
+          label={translate('minAge')}
           value={person.min_age}
           onValueChange={(value) => onChange({ min_age: value })}
         />
       </td>
       <td className="px-4 py-2">
         <AgeCell
-          label="Maximumleeftijd"
+          label={translate('maxAge')}
           value={person.max_age}
-          placeholder="geen maximum"
+          placeholder={translate('noMaximum')}
           onValueChange={(value) => onChange({ max_age: value ?? null })}
         />
       </td>
@@ -173,16 +178,17 @@ function PriceRuleKindSelect({
   kind: PriceRuleKind;
   onKindChange: (kind: PriceRuleKind) => void;
 }) {
+  const translate = useTranslations('trips.categories');
   return (
     <select
-      aria-label="Prijsregel"
+      aria-label={translate('ui.priceRule')}
       value={kind}
       onChange={(evt) => onKindChange(evt.target.value as PriceRuleKind)}
       className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
     >
-      {Object.entries(PRICE_RULE_KINDS).map(([value, definition]) => (
+      {Object.keys(PRICE_RULE_KINDS).map((value) => (
         <option key={value} value={value}>
-          {definition.label}
+          {translate(`priceKind.${value}`)}
         </option>
       ))}
     </select>
@@ -245,7 +251,7 @@ function ActiveToggleCell({
         onChange={(evt) => onChange({ active: evt.target.checked })}
         className="peer sr-only"
       />
-      <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
+      <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white rtl:after:right-[2px] rtl:after:left-auto rtl:peer-checked:after:-translate-x-full" />
     </label>
   );
 }
@@ -263,12 +269,13 @@ function TextCell({
 }
 
 function RemoveButtonCell({ onRemove }: { onRemove: () => void }) {
+  const translate = useTranslations('trips.categories.ui');
   return (
     <button
       type="button"
       onClick={onRemove}
       className="text-red-500 transition-colors hover:text-red-700"
-      title="Verwijderen"
+      title={translate('remove')}
     >
       <DeleteIcon />
     </button>
@@ -355,19 +362,21 @@ function PersonTypeRowCells({
 }
 
 function RowErrors({ errors, columnCount }: { errors: string[]; columnCount: number }) {
+  const translateMessage = useBookingSettingsMessage();
   if (errors.length === 0) {
     return null;
   }
   return (
     <tr className="border-b border-gray-100 bg-red-50">
       <td colSpan={columnCount} className="px-4 py-1 text-xs text-red-600">
-        {errors.join(' ')}
+        {errors.map(translateMessage).join(' ')}
       </td>
     </tr>
   );
 }
 
 function IataWarning({ columnCount }: { columnCount: number }) {
+  const translateMessage = useBookingSettingsMessage();
   return (
     <tr className="border-b border-gray-100 bg-yellow-50">
       <td
@@ -376,7 +385,7 @@ function IataWarning({ columnCount }: { columnCount: number }) {
         data-testid="iata-deviation-warning"
         className="px-4 py-1 text-xs text-yellow-800"
       >
-        {IATA_DEVIATION_WARNING}
+        {translateMessage(IATA_DEVIATION_WARNING)}
       </td>
     </tr>
   );

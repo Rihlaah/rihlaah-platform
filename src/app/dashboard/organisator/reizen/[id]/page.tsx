@@ -70,7 +70,6 @@ import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolba
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import ExtraFilterSelect from '@/components/dashboard/ExtraFilterSelect';
 import {
-  GUIDE_LIST_TOGGLE_LABEL,
   GuideListExplanation,
   GuideListReadValue,
   GuideListToggle,
@@ -127,6 +126,7 @@ import {
   useTripSchedule,
 } from '@/hooks/queries/useTrips';
 import { useAppLocale } from '@/hooks/useAppLocale';
+import { useBookingSettingsMessage } from '@/hooks/useBookingSettingsMessage';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
@@ -606,6 +606,9 @@ export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomCon
 // eslint-disable-next-line complexity -- monolithic page component, will be split during architecture refactor
 function TripDetailContent() {
   const translate = useTranslations('trips.detail');
+  const translateGuideList = useTranslations('trips.guideListToggle');
+  const translateCategories = useTranslations('trips.categories');
+  const translateBookingMessage = useBookingSettingsMessage();
   const translateCommon = useTranslations('common');
   const translateStatus = useTranslations('trips.status');
   const translateSettings = useTranslations('trips.settings');
@@ -1817,7 +1820,7 @@ function TripDetailContent() {
       if (!response.ok) {
         const categoryMessage = bookingSettingsErrorMessage(data.error?.message);
         if (categoryMessage) {
-          throw new Error(categoryMessage);
+          throw new Error(translateBookingMessage(categoryMessage));
         }
         const errorMessage = data.error?.message || 'Failed to save settings';
         const errorDetails = data.error?.details;
@@ -6285,7 +6288,7 @@ function TripDetailContent() {
                                 {translate('bookingSettings.headers.pricePerPerson')}
                               </th>
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
-                                {GUIDE_LIST_TOGGLE_LABEL}
+                                {translateGuideList('label')}
                               </th>
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translate('bookingSettings.headers.actions')}
@@ -6378,7 +6381,7 @@ function TripDetailContent() {
                               {translate('bookingSettings.headers.pricePerPerson')}
                             </th>
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
-                              {GUIDE_LIST_TOGGLE_LABEL}
+                              {translateGuideList('label')}
                             </th>
                           </tr>
                         </thead>
@@ -6397,7 +6400,7 @@ function TripDetailContent() {
                                   </td>
                                   <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
                                   <td className="px-4 py-2 text-gray-600">
-                                    {extraCategoryLabel(extra.category)}
+                                    {extraCategoryLabel(extra.category, translateCategories)}
                                   </td>
                                   <td className="px-4 py-2">
                                     {extra.image_url ? (

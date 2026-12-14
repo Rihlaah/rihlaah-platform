@@ -1032,5 +1032,164 @@
       "groupFull": "هذه المجموعة ممتلئة ({count}/{max}). أزل مسافرا من هذه المجموعة أولا.",
       "targetGroupFull": "المجموعة {name} ممتلئة ({count}/{max}). أزل مسافرا من هذه المجموعة أولا."
     }
+  },
+  "categories": {
+    "person": {
+      "adult": "بالغ",
+      "child": "طفل",
+      "infant": "رضيع"
+    },
+    "extra": {
+      "baggage": "الأمتعة",
+      "dinner": "العشاء",
+      "excursion": "رحلة/زيارة",
+      "transport": "النقل/التوصيل",
+      "room": "غرفة",
+      "baby_cot": "سرير أطفال",
+      "passport": "جواز السفر",
+      "visa": "التأشيرة",
+      "insurance": "التأمين",
+      "assistance": "المساعدة",
+      "other": "أخرى"
+    },
+    "messages": {
+      "iataWarning": "تعتمد شركات الطيران: رضيع 0–1، طفل 2–11، بالغ من 12 سنة. تتبع ملفات التصدير لشركات الطيران هذه الحدود دائما.",
+      "personCategoryRequired": "اختر فئة لنوع الشخص هذا.",
+      "extraCategoryRequired": "اختر فئة لهذه الإضافة.",
+      "minAgeRequired": "الحد الأدنى للعمر مطلوب.",
+      "ageNotWhole": "يجب أن تكون الأعمار أعدادا صحيحة تبدأ من 0.",
+      "maxBelowMin": "لا يمكن أن يكون الحد الأقصى للعمر أقل من الحد الأدنى."
+    },
+    "backend": {
+      "personTypeCategoryInvalid": "اختر فئة صالحة لكل نوع شخص (بالغ أو طفل أو رضيع).",
+      "personTypeAgeInvalid": "أعمار نوع الشخص غير صالحة. تحقق من الحد الأدنى والأقصى للعمر.",
+      "extraCategoryInvalid": "اختر فئة صالحة لكل إضافة.",
+      "validationError": "تحقق من البيانات المدخلة، مثل الفئات والأعمار، ثم حاول مرة أخرى."
+    },
+    "ui": {
+      "category": "الفئة",
+      "chooseCategory": "اختر الفئة…",
+      "minAge": "الحد الأدنى للعمر",
+      "maxAge": "الحد الأقصى للعمر",
+      "noMaximum": "بلا حد أقصى",
+      "priceRule": "قاعدة السعر",
+      "remove": "حذف",
+      "ageFrom": "من {min} سنة",
+      "ageRange": "من {min} إلى {max} سنة"
+    },
+    "priceKind": {
+      "none": "سعر الغرفة",
+      "fixed": "سعر ثابت",
+      "discount": "خصم على سعر الغرفة"
+    },
+    "priceRule": {
+      "fixed": "سعر ثابت {amount}",
+      "discount": "خصم {amount}"
+    }
+  },
+  "personTypeMessages": {
+    "nameRequired": "الاسم مطلوب.",
+    "amountInvalid": "يجب أن يكون المبلغ رقما ≥ 0.",
+    "placesInvalid": "يجب أن يكون عدد الأماكن عددا صحيحا ≥ 0.",
+    "fixedNoPlaces": "لا يجوز أن يشغل السعر الثابت مكانا في الغرفة (يجب أن تكون الأماكن 0).",
+    "discountNeedsPlace": "يتطلب الخصم مكانا واحدا على الأقل في الغرفة.",
+    "unknownKind": "نوع قاعدة سعر غير معروف: \"{kind}\"."
+  },
+  "templateVariables": {
+    "reisnaam": {
+      "label": "اسم الرحلة",
+      "description": "يدرج اسم الرحلة"
+    },
+    "startdatum": {
+      "label": "تاريخ البدء",
+      "description": "يدرج تاريخ بدء الرحلة (مثال: \"13 نوفمبر 2025\")"
+    },
+    "einddatum": {
+      "label": "تاريخ الانتهاء",
+      "description": "يدرج تاريخ انتهاء الرحلة (مثال: \"23 نوفمبر 2025\")"
+    },
+    "dagen": {
+      "label": "الأيام",
+      "description": "يدرج عدد أيام الرحلة"
+    },
+    "nachten": {
+      "label": "الليالي",
+      "description": "يدرج عدد ليالي الرحلة"
+    },
+    "vlucht_heen": {
+      "label": "شركة طيران رحلة الذهاب",
+      "description": "يدرج جميع شركات الطيران لرحلة الذهاب (مثال: \"Turkish Airlines & Saudia\")"
+    },
+    "vlucht_heen_route": {
+      "label": "مسار رحلة الذهاب",
+      "description": "يدرج المسار الكامل (مثال: \"Amsterdam → Istanbul → Jeddah\")"
+    },
+    "vlucht_heen_vertrek_luchthaven": {
+      "label": "مطار المغادرة لرحلة الذهاب",
+      "description": "يدرج مطار المغادرة لرحلة الذهاب"
+    },
+    "vlucht_heen_aankomst_luchthaven": {
+      "label": "مطار الوصول لرحلة الذهاب",
+      "description": "يدرج مطار الوصول لرحلة الذهاب (المقطع الأخير)"
+    },
+    "vlucht_heen_vertrektijd": {
+      "label": "وقت مغادرة رحلة الذهاب",
+      "description": "يدرج وقت مغادرة رحلة الذهاب (المقطع الأول)"
+    },
+    "vlucht_heen_aankomsttijd": {
+      "label": "وقت وصول رحلة الذهاب",
+      "description": "يدرج وقت وصول رحلة الذهاب (المقطع الأخير)"
+    },
+    "vlucht_terug": {
+      "label": "شركة طيران رحلة العودة",
+      "description": "يدرج جميع شركات الطيران لرحلة العودة (مثال: \"Saudia & Turkish Airlines\")"
+    },
+    "vlucht_terug_route": {
+      "label": "مسار رحلة العودة",
+      "description": "يدرج المسار الكامل (مثال: \"Jeddah → Istanbul → Amsterdam\")"
+    },
+    "vlucht_terug_vertrek_luchthaven": {
+      "label": "مطار المغادرة لرحلة العودة",
+      "description": "يدرج مطار المغادرة لرحلة العودة"
+    },
+    "vlucht_terug_aankomst_luchthaven": {
+      "label": "مطار الوصول لرحلة العودة",
+      "description": "يدرج مطار الوصول لرحلة العودة (المقطع الأخير)"
+    },
+    "vlucht_terug_vertrektijd": {
+      "label": "وقت مغادرة رحلة العودة",
+      "description": "يدرج وقت مغادرة رحلة العودة (المقطع الأول)"
+    },
+    "vlucht_terug_aankomsttijd": {
+      "label": "وقت وصول رحلة العودة",
+      "description": "يدرج وقت وصول رحلة العودة (المقطع الأخير)"
+    },
+    "hotel_mekka": {
+      "label": "فندق مكة",
+      "description": "يدرج اسم الفندق في مكة"
+    },
+    "hotel_medina": {
+      "label": "فندق المدينة",
+      "description": "يدرج اسم الفندق في المدينة"
+    },
+    "nachten_mekka": {
+      "label": "ليالي مكة",
+      "description": "يدرج إجمالي عدد الليالي في مكة"
+    },
+    "nachten_medina": {
+      "label": "ليالي المدينة",
+      "description": "يدرج إجمالي عدد الليالي في المدينة"
+    },
+    "prijs_extra_paspoort": {
+      "label": "سعر جواز السفر",
+      "description": "يدرج سعر إضافة جواز السفر (مثال: \"€ 150.00\")"
+    }
+  },
+  "guideListToggle": {
+    "label": "العرض في قائمة المسافرين الخاصة بالمرشد",
+    "explanation": "عند تفعيل هذا الخيار، يرى المرشد في التطبيق لكل مسافر ما إذا كانت هذه الإضافة محجوزة. على مستوى الرحلة يمكنك تجاوز إعداد المنظمة.",
+    "extraFallback": "الإضافة",
+    "yes": "نعم",
+    "no": "لا"
   }
 }

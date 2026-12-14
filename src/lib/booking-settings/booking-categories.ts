@@ -9,6 +9,15 @@
  * sync: this file is the ONE place on the platform that knows them.
  */
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+
+import type { Translate } from '@/lib/i18n/translate';
+
+// Card #703: the Dutch labels and messages below come from the nl catalog
+// (trips.categories); a screen shows them in the reader's language through the
+// translator it passes in, or through translateBookingSettingsMessage.
+const categoryText = dutchText('trips.categories');
+
 export type PersonTypeCategory = 'adult' | 'child' | 'infant';
 
 export type ExtraCategory =
@@ -37,23 +46,23 @@ export interface CategoryOption<TCode extends string> {
 }
 
 export const PERSON_TYPE_CATEGORY_OPTIONS: CategoryOption<PersonTypeCategory>[] = [
-  { value: 'adult', label: 'Volwassene' },
-  { value: 'child', label: 'Kind' },
-  { value: 'infant', label: 'Baby' },
+  { value: 'adult', label: categoryText('person.adult') },
+  { value: 'child', label: categoryText('person.child') },
+  { value: 'infant', label: categoryText('person.infant') },
 ];
 
 export const EXTRA_CATEGORY_OPTIONS: CategoryOption<ExtraCategory>[] = [
-  { value: 'baggage', label: 'Bagage' },
-  { value: 'dinner', label: 'Diner' },
-  { value: 'excursion', label: 'Excursie/Ziyarat' },
-  { value: 'transport', label: 'Vervoer/Transfer' },
-  { value: 'room', label: 'Kamer' },
-  { value: 'baby_cot', label: 'Babybed' },
-  { value: 'passport', label: 'Paspoort' },
-  { value: 'visa', label: 'Visum' },
-  { value: 'insurance', label: 'Verzekering' },
-  { value: 'assistance', label: 'Assistentie' },
-  { value: 'other', label: 'Overig' },
+  { value: 'baggage', label: categoryText('extra.baggage') },
+  { value: 'dinner', label: categoryText('extra.dinner') },
+  { value: 'excursion', label: categoryText('extra.excursion') },
+  { value: 'transport', label: categoryText('extra.transport') },
+  { value: 'room', label: categoryText('extra.room') },
+  { value: 'baby_cot', label: categoryText('extra.baby_cot') },
+  { value: 'passport', label: categoryText('extra.passport') },
+  { value: 'visa', label: categoryText('extra.visa') },
+  { value: 'insurance', label: categoryText('extra.insurance') },
+  { value: 'assistance', label: categoryText('extra.assistance') },
+  { value: 'other', label: categoryText('extra.other') },
 ];
 
 /** Airline age bounds: baby 0-1, kind 2-11, volwassene vanaf 12. */
@@ -63,14 +72,13 @@ export const IATA_AGE_BOUNDS: Readonly<Record<PersonTypeCategory, AgeBounds>> = 
   adult: { min_age: 12, max_age: null },
 };
 
-export const IATA_DEVIATION_WARNING =
-  'Luchtvaartmaatschappijen hanteren: baby 0–1, kind 2–11, volwassene vanaf 12 jaar. Exports voor luchtvaartmaatschappijen volgen altijd deze grenzen.';
+export const IATA_DEVIATION_WARNING = categoryText('messages.iataWarning');
 
-export const PERSON_CATEGORY_REQUIRED_MESSAGE = 'Kies een categorie voor dit persoonstype.';
-export const EXTRA_CATEGORY_REQUIRED_MESSAGE = 'Kies een categorie voor deze extra.';
-export const MIN_AGE_REQUIRED_MESSAGE = 'Minimumleeftijd is verplicht.';
-export const AGE_NOT_WHOLE_NUMBER_MESSAGE = 'Leeftijden moeten hele getallen vanaf 0 zijn.';
-export const MAX_BELOW_MIN_MESSAGE = 'Maximumleeftijd mag niet lager zijn dan de minimumleeftijd.';
+export const PERSON_CATEGORY_REQUIRED_MESSAGE = categoryText('messages.personCategoryRequired');
+export const EXTRA_CATEGORY_REQUIRED_MESSAGE = categoryText('messages.extraCategoryRequired');
+export const MIN_AGE_REQUIRED_MESSAGE = categoryText('messages.minAgeRequired');
+export const AGE_NOT_WHOLE_NUMBER_MESSAGE = categoryText('messages.ageNotWhole');
+export const MAX_BELOW_MIN_MESSAGE = categoryText('messages.maxBelowMin');
 
 export interface PersonTypeCategoryFields {
   category?: PersonTypeCategory | null;
@@ -82,8 +90,20 @@ export interface ExtraCategoryFields {
   category?: ExtraCategory | null;
 }
 
-export function extraCategoryLabel(category: ExtraCategory | null | undefined): string {
-  return EXTRA_CATEGORY_OPTIONS.find((option) => option.value === category)?.label ?? '-';
+/** The label of an extra's category: Dutch, or in the language of `translate` (namespace trips.categories). */
+export function extraCategoryLabel(
+  category: ExtraCategory | null | undefined,
+  translate: Translate = categoryText,
+): string {
+  return isExtraCategory(category) ? translate(`extra.${category}`) : '-';
+}
+
+/** The label of a person type's category, in the language of `translate` (namespace trips.categories). */
+export function personTypeCategoryLabel(
+  category: PersonTypeCategory | null | undefined,
+  translate: Translate = categoryText,
+): string {
+  return isPersonTypeCategory(category) ? translate(`person.${category}`) : '-';
 }
 
 export function isPersonTypeCategory(value: unknown): value is PersonTypeCategory {
@@ -179,20 +199,13 @@ export function parseAgeInput(value: string): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
+const backendText = dutchText('trips.categories.backend');
+
 const BACKEND_ERROR_MESSAGES: ReadonlyArray<readonly [string, string]> = [
-  [
-    'PERSON_TYPE_CATEGORY_INVALID',
-    'Kies bij elk persoonstype een geldige categorie (volwassene, kind of baby).',
-  ],
-  [
-    'PERSON_TYPE_AGE_INVALID',
-    'De leeftijden van een persoonstype zijn ongeldig. Controleer de minimum- en maximumleeftijd.',
-  ],
-  ['EXTRA_CATEGORY_INVALID', 'Kies bij elke extra een geldige categorie.'],
-  [
-    'Validation error',
-    'Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw.',
-  ],
+  ['PERSON_TYPE_CATEGORY_INVALID', backendText('personTypeCategoryInvalid')],
+  ['PERSON_TYPE_AGE_INVALID', backendText('personTypeAgeInvalid')],
+  ['EXTRA_CATEGORY_INVALID', backendText('extraCategoryInvalid')],
+  ['Validation error', backendText('validationError')],
 ];
 
 /**

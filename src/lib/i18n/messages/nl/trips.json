@@ -1032,5 +1032,164 @@
       "groupFull": "Deze groep is vol ({count}/{max}). Verwijder eerst een pelgrim uit deze groep.",
       "targetGroupFull": "Groep {name} is vol ({count}/{max}). Verwijder eerst een pelgrim uit deze groep."
     }
+  },
+  "categories": {
+    "person": {
+      "adult": "Volwassene",
+      "child": "Kind",
+      "infant": "Baby"
+    },
+    "extra": {
+      "baggage": "Bagage",
+      "dinner": "Diner",
+      "excursion": "Excursie/Ziyarat",
+      "transport": "Vervoer/Transfer",
+      "room": "Kamer",
+      "baby_cot": "Babybed",
+      "passport": "Paspoort",
+      "visa": "Visum",
+      "insurance": "Verzekering",
+      "assistance": "Assistentie",
+      "other": "Overig"
+    },
+    "messages": {
+      "iataWarning": "Luchtvaartmaatschappijen hanteren: baby 0–1, kind 2–11, volwassene vanaf 12 jaar. Exports voor luchtvaartmaatschappijen volgen altijd deze grenzen.",
+      "personCategoryRequired": "Kies een categorie voor dit persoonstype.",
+      "extraCategoryRequired": "Kies een categorie voor deze extra.",
+      "minAgeRequired": "Minimumleeftijd is verplicht.",
+      "ageNotWhole": "Leeftijden moeten hele getallen vanaf 0 zijn.",
+      "maxBelowMin": "Maximumleeftijd mag niet lager zijn dan de minimumleeftijd."
+    },
+    "backend": {
+      "personTypeCategoryInvalid": "Kies bij elk persoonstype een geldige categorie (volwassene, kind of baby).",
+      "personTypeAgeInvalid": "De leeftijden van een persoonstype zijn ongeldig. Controleer de minimum- en maximumleeftijd.",
+      "extraCategoryInvalid": "Kies bij elke extra een geldige categorie.",
+      "validationError": "Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw."
+    },
+    "ui": {
+      "category": "Categorie",
+      "chooseCategory": "Kies categorie…",
+      "minAge": "Minimumleeftijd",
+      "maxAge": "Maximumleeftijd",
+      "noMaximum": "geen maximum",
+      "priceRule": "Prijsregel",
+      "remove": "Verwijderen",
+      "ageFrom": "vanaf {min} jaar",
+      "ageRange": "{min} t/m {max} jaar"
+    },
+    "priceKind": {
+      "none": "Kamerprijs",
+      "fixed": "Vaste prijs",
+      "discount": "Korting op kamerprijs"
+    },
+    "priceRule": {
+      "fixed": "Vaste prijs {amount}",
+      "discount": "Korting {amount}"
+    }
+  },
+  "personTypeMessages": {
+    "nameRequired": "Naam is verplicht.",
+    "amountInvalid": "Bedrag moet een getal ≥ 0 zijn.",
+    "placesInvalid": "Aantal plekken moet een geheel getal ≥ 0 zijn.",
+    "fixedNoPlaces": "Een vaste prijs mag geen kamerplek innemen (plekken moet 0 zijn).",
+    "discountNeedsPlace": "Een korting vereist minstens 1 kamerplek.",
+    "unknownKind": "Onbekend prijsregeltype: \"{kind}\"."
+  },
+  "templateVariables": {
+    "reisnaam": {
+      "label": "Reisnaam",
+      "description": "Voegt de naam van de reis in"
+    },
+    "startdatum": {
+      "label": "Startdatum",
+      "description": "Voegt de startdatum van de reis in (bijv. \"13 november 2025\")"
+    },
+    "einddatum": {
+      "label": "Einddatum",
+      "description": "Voegt de einddatum van de reis in (bijv. \"23 november 2025\")"
+    },
+    "dagen": {
+      "label": "Dagen",
+      "description": "Voegt het aantal dagen van de reis in"
+    },
+    "nachten": {
+      "label": "Nachten",
+      "description": "Voegt het aantal nachten van de reis in"
+    },
+    "vlucht_heen": {
+      "label": "Airline heenvlucht",
+      "description": "Voegt alle airlines van de heenvlucht in (bijv. \"Turkish Airlines & Saudia\")"
+    },
+    "vlucht_heen_route": {
+      "label": "Vlucht heen route",
+      "description": "Voegt de volledige route in (bijv. \"Amsterdam → Istanbul → Jeddah\")"
+    },
+    "vlucht_heen_vertrek_luchthaven": {
+      "label": "Vertrek luchthaven heenvlucht",
+      "description": "Voegt de vertrek luchthaven van de heenvlucht in"
+    },
+    "vlucht_heen_aankomst_luchthaven": {
+      "label": "Aankomst luchthaven heenvlucht",
+      "description": "Voegt de aankomst luchthaven van de heenvlucht in (laatste segment)"
+    },
+    "vlucht_heen_vertrektijd": {
+      "label": "Vlucht heen vertrektijd",
+      "description": "Voegt de vertrektijd van de heenvlucht in (eerste segment)"
+    },
+    "vlucht_heen_aankomsttijd": {
+      "label": "Vlucht heen aankomsttijd",
+      "description": "Voegt de aankomsttijd van de heenvlucht in (laatste segment)"
+    },
+    "vlucht_terug": {
+      "label": "Airline terugvlucht",
+      "description": "Voegt alle airlines van de terugvlucht in (bijv. \"Saudia & Turkish Airlines\")"
+    },
+    "vlucht_terug_route": {
+      "label": "Vlucht terug route",
+      "description": "Voegt de volledige route in (bijv. \"Jeddah → Istanbul → Amsterdam\")"
+    },
+    "vlucht_terug_vertrek_luchthaven": {
+      "label": "Vertrek luchthaven terugvlucht",
+      "description": "Voegt de vertrek luchthaven van de terugvlucht in"
+    },
+    "vlucht_terug_aankomst_luchthaven": {
+      "label": "Aankomst luchthaven terugvlucht",
+      "description": "Voegt de aankomst luchthaven van de terugvlucht in (laatste segment)"
+    },
+    "vlucht_terug_vertrektijd": {
+      "label": "Vlucht terug vertrektijd",
+      "description": "Voegt de vertrektijd van de terugvlucht in (eerste segment)"
+    },
+    "vlucht_terug_aankomsttijd": {
+      "label": "Vlucht terug aankomsttijd",
+      "description": "Voegt de aankomsttijd van de terugvlucht in (laatste segment)"
+    },
+    "hotel_mekka": {
+      "label": "Hotel Mekka",
+      "description": "Voegt de naam van het hotel in Mekka in"
+    },
+    "hotel_medina": {
+      "label": "Hotel Medina",
+      "description": "Voegt de naam van het hotel in Medina in"
+    },
+    "nachten_mekka": {
+      "label": "Nachten Mekka",
+      "description": "Voegt het totaal aantal nachten in Mekka in"
+    },
+    "nachten_medina": {
+      "label": "Nachten Medina",
+      "description": "Voegt het totaal aantal nachten in Medina in"
+    },
+    "prijs_extra_paspoort": {
+      "label": "Prijs Paspoort",
+      "description": "Voegt de prijs van het paspoort extra in (bijv. \"€ 150,00\")"
+    }
+  },
+  "guideListToggle": {
+    "label": "Toon in pelgrimslijst van begeleider",
+    "explanation": "Als dit aan staat, ziet de begeleider in de app bij elke pelgrim of deze extra is geboekt. Op reisniveau kunt u de instelling van de organisatie overschrijven.",
+    "extraFallback": "extra",
+    "yes": "Ja",
+    "no": "Nee"
   }
 }

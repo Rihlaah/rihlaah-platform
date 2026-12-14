@@ -15,7 +15,14 @@
  * prices exactly like today (Volwassenen/Kinderen/Baby's, all `none`).
  */
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import type { PersonTypeCategory } from '@/lib/booking-settings/booking-categories';
+
+// Card #703: the Dutch validation messages and price-rule labels come from the
+// nl catalog; the person-type editor shows them in the reader's language.
+const messageText = dutchText('trips.personTypeMessages');
+const priceKindText = dutchText('trips.categories.priceKind');
 
 export type PriceRuleKind = 'none' | 'fixed' | 'discount';
 
@@ -52,9 +59,9 @@ export interface PriceRuleKindDefinition {
  * else.
  */
 export const PRICE_RULE_KINDS: Record<PriceRuleKind, PriceRuleKindDefinition> = {
-  none: { label: 'Kamerprijs', requiresAmount: false },
-  fixed: { label: 'Vaste prijs', requiresAmount: true },
-  discount: { label: 'Korting op kamerprijs', requiresAmount: true },
+  none: { label: priceKindText('none'), requiresAmount: false },
+  fixed: { label: priceKindText('fixed'), requiresAmount: true },
+  discount: { label: priceKindText('discount'), requiresAmount: true },
 };
 
 /**
@@ -177,14 +184,14 @@ export function normalizePersonType(raw: PersonTypeConfigInput): PersonTypeConfi
 }
 
 function validateName(item: PersonTypeConfigInput): string[] {
-  return item.name?.trim() ? [] : ['Naam is verplicht.'];
+  return item.name?.trim() ? [] : [messageText('nameRequired')];
 }
 
 function validateKind(kind: PriceRuleKind | undefined): string[] {
   if (kind === undefined) {
     return [];
   }
-  return Object.hasOwn(PRICE_RULE_KINDS, kind) ? [] : [`Onbekend prijsregeltype: "${kind}".`];
+  return Object.hasOwn(PRICE_RULE_KINDS, kind) ? [] : [messageText('unknownKind', { kind })];
 }
 
 function validateAmount(rule: PriceRule | undefined): string[] {
@@ -196,26 +203,24 @@ function validateAmount(rule: PriceRule | undefined): string[] {
     return [];
   }
   const amount: unknown = (rule as PriceRuleFixed | PriceRuleDiscount).amount;
-  return typeof amount === 'number' && amount >= 0 ? [] : ['Bedrag moet een getal ≥ 0 zijn.'];
+  return typeof amount === 'number' && amount >= 0 ? [] : [messageText('amountInvalid')];
 }
 
 function validateRoomPlaces(roomPlaces: number | undefined): string[] {
   if (roomPlaces === undefined) {
     return [];
   }
-  return Number.isInteger(roomPlaces) && roomPlaces >= 0
-    ? []
-    : ['Aantal plekken moet een geheel getal ≥ 0 zijn.'];
+  return Number.isInteger(roomPlaces) && roomPlaces >= 0 ? [] : [messageText('placesInvalid')];
 }
 
 function validateRuleRoomPlacesCompatibility(item: PersonTypeConfigInput): string[] {
   const kind = item.price_rule?.kind;
   const roomPlaces = item.room_places ?? 1;
   if (kind === 'fixed' && roomPlaces !== 0) {
-    return ['Een vaste prijs mag geen kamerplek innemen (plekken moet 0 zijn).'];
+    return [messageText('fixedNoPlaces')];
   }
   if (kind === 'discount' && roomPlaces < 1) {
-    return ['Een korting vereist minstens 1 kamerplek.'];
+    return [messageText('discountNeedsPlace')];
   }
   return [];
 }

@@ -2,13 +2,25 @@ import { useState } from 'react';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import PersonTypeEditRow, {
   applyPriceRuleKindChange,
 } from '@/components/organizer/person-type/PersonTypeEditRow';
 
+import { intlWrapper } from '../../../../stubs/intl-wrapper';
+
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
+
+function renderInDutch(ui: React.ReactElement) {
+  return render(ui, { wrapper });
+}
 
 // Card #240 slice P6: shared person-type row editor (org settings + trip
 // override pages). Rendered inside a <table><tbody> — PersonTypeEditRow
@@ -20,7 +32,7 @@ function renderRow(
 ) {
   const onChange = vi.fn();
   const onRemove = vi.fn();
-  render(
+  renderInDutch(
     <table>
       <tbody>
         <PersonTypeEditRow
@@ -90,7 +102,7 @@ describe('PersonTypeEditRow', () => {
     // Uses the stateful harness (not the static onChange spy) because a
     // controlled <input> resets to its prop value between keystrokes when
     // nothing re-renders it with the new value in between.
-    render(
+    renderInDutch(
       <StatefulHarness
         initial={{
           name: 'Kinderen zonder bed',
@@ -115,7 +127,7 @@ describe('PersonTypeEditRow', () => {
   });
 
   it('selecting "Vaste prijs" auto-sets Plaatsen to 0 and reveals the amount field', async () => {
-    render(
+    renderInDutch(
       <StatefulHarness initial={{ name: 'Kind', price_rule: { kind: 'none' }, room_places: 1 }} />,
     );
 
@@ -131,7 +143,7 @@ describe('PersonTypeEditRow', () => {
   });
 
   it('selecting "Korting op kamerprijs" from 0 places auto-sets Plaatsen to 1', async () => {
-    render(
+    renderInDutch(
       <StatefulHarness initial={{ name: 'Baby', price_rule: { kind: 'none' }, room_places: 0 }} />,
     );
 

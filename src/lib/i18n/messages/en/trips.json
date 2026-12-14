@@ -1032,5 +1032,164 @@
       "groupFull": "This group is full ({count}/{max}). Remove a pilgrim from this group first.",
       "targetGroupFull": "Group {name} is full ({count}/{max}). Remove a pilgrim from this group first."
     }
+  },
+  "categories": {
+    "person": {
+      "adult": "Adult",
+      "child": "Child",
+      "infant": "Infant"
+    },
+    "extra": {
+      "baggage": "Baggage",
+      "dinner": "Dinner",
+      "excursion": "Excursion/Ziyarat",
+      "transport": "Transport/Transfer",
+      "room": "Room",
+      "baby_cot": "Baby cot",
+      "passport": "Passport",
+      "visa": "Visa",
+      "insurance": "Insurance",
+      "assistance": "Assistance",
+      "other": "Other"
+    },
+    "messages": {
+      "iataWarning": "Airlines use: infant 0–1, child 2–11, adult from 12 years. Exports for airlines always follow these limits.",
+      "personCategoryRequired": "Choose a category for this person type.",
+      "extraCategoryRequired": "Choose a category for this extra.",
+      "minAgeRequired": "The minimum age is required.",
+      "ageNotWhole": "Ages must be whole numbers from 0.",
+      "maxBelowMin": "The maximum age cannot be lower than the minimum age."
+    },
+    "backend": {
+      "personTypeCategoryInvalid": "Choose a valid category for every person type (adult, child or infant).",
+      "personTypeAgeInvalid": "The ages of a person type are invalid. Check the minimum and maximum age.",
+      "extraCategoryInvalid": "Choose a valid category for every extra.",
+      "validationError": "Check the data you entered, such as the categories and ages, and try again."
+    },
+    "ui": {
+      "category": "Category",
+      "chooseCategory": "Choose category…",
+      "minAge": "Minimum age",
+      "maxAge": "Maximum age",
+      "noMaximum": "no maximum",
+      "priceRule": "Price rule",
+      "remove": "Remove",
+      "ageFrom": "from {min} years",
+      "ageRange": "{min} to {max} years"
+    },
+    "priceKind": {
+      "none": "Room price",
+      "fixed": "Fixed price",
+      "discount": "Discount on room price"
+    },
+    "priceRule": {
+      "fixed": "Fixed price {amount}",
+      "discount": "Discount {amount}"
+    }
+  },
+  "personTypeMessages": {
+    "nameRequired": "The name is required.",
+    "amountInvalid": "The amount must be a number ≥ 0.",
+    "placesInvalid": "The number of places must be a whole number ≥ 0.",
+    "fixedNoPlaces": "A fixed price cannot take a room place (places must be 0).",
+    "discountNeedsPlace": "A discount requires at least 1 room place.",
+    "unknownKind": "Unknown price rule type: \"{kind}\"."
+  },
+  "templateVariables": {
+    "reisnaam": {
+      "label": "Trip name",
+      "description": "Inserts the name of the trip"
+    },
+    "startdatum": {
+      "label": "Start date",
+      "description": "Inserts the start date of the trip (e.g. \"13 November 2025\")"
+    },
+    "einddatum": {
+      "label": "End date",
+      "description": "Inserts the end date of the trip (e.g. \"23 November 2025\")"
+    },
+    "dagen": {
+      "label": "Days",
+      "description": "Inserts the number of days of the trip"
+    },
+    "nachten": {
+      "label": "Nights",
+      "description": "Inserts the number of nights of the trip"
+    },
+    "vlucht_heen": {
+      "label": "Outbound flight airline",
+      "description": "Inserts all airlines of the outbound flight (e.g. \"Turkish Airlines & Saudia\")"
+    },
+    "vlucht_heen_route": {
+      "label": "Outbound flight route",
+      "description": "Inserts the full route (e.g. \"Amsterdam → Istanbul → Jeddah\")"
+    },
+    "vlucht_heen_vertrek_luchthaven": {
+      "label": "Departure airport outbound flight",
+      "description": "Inserts the departure airport of the outbound flight"
+    },
+    "vlucht_heen_aankomst_luchthaven": {
+      "label": "Arrival airport outbound flight",
+      "description": "Inserts the arrival airport of the outbound flight (last segment)"
+    },
+    "vlucht_heen_vertrektijd": {
+      "label": "Outbound flight departure time",
+      "description": "Inserts the departure time of the outbound flight (first segment)"
+    },
+    "vlucht_heen_aankomsttijd": {
+      "label": "Outbound flight arrival time",
+      "description": "Inserts the arrival time of the outbound flight (last segment)"
+    },
+    "vlucht_terug": {
+      "label": "Return flight airline",
+      "description": "Inserts all airlines of the return flight (e.g. \"Saudia & Turkish Airlines\")"
+    },
+    "vlucht_terug_route": {
+      "label": "Return flight route",
+      "description": "Inserts the full route (e.g. \"Jeddah → Istanbul → Amsterdam\")"
+    },
+    "vlucht_terug_vertrek_luchthaven": {
+      "label": "Departure airport return flight",
+      "description": "Inserts the departure airport of the return flight"
+    },
+    "vlucht_terug_aankomst_luchthaven": {
+      "label": "Arrival airport return flight",
+      "description": "Inserts the arrival airport of the return flight (last segment)"
+    },
+    "vlucht_terug_vertrektijd": {
+      "label": "Return flight departure time",
+      "description": "Inserts the departure time of the return flight (first segment)"
+    },
+    "vlucht_terug_aankomsttijd": {
+      "label": "Return flight arrival time",
+      "description": "Inserts the arrival time of the return flight (last segment)"
+    },
+    "hotel_mekka": {
+      "label": "Hotel Makkah",
+      "description": "Inserts the name of the hotel in Makkah"
+    },
+    "hotel_medina": {
+      "label": "Hotel Madinah",
+      "description": "Inserts the name of the hotel in Madinah"
+    },
+    "nachten_mekka": {
+      "label": "Nights in Makkah",
+      "description": "Inserts the total number of nights in Makkah"
+    },
+    "nachten_medina": {
+      "label": "Nights in Madinah",
+      "description": "Inserts the total number of nights in Madinah"
+    },
+    "prijs_extra_paspoort": {
+      "label": "Passport price",
+      "description": "Inserts the price of the passport extra (e.g. \"€ 150.00\")"
+    }
+  },
+  "guideListToggle": {
+    "label": "Show in the guide's pilgrim list",
+    "explanation": "When this is on, the guide sees in the app for every pilgrim whether this extra is booked. At trip level you can override the organisation's setting.",
+    "extraFallback": "extra",
+    "yes": "Yes",
+    "no": "No"
   }
 }

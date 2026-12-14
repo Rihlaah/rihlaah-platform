@@ -1,4 +1,4 @@
-import { dutchText } from '@/lib/i18n/dutch-text';
+import { knownMessages } from '@/lib/i18n/known-messages';
 
 import type { Translate } from '@/lib/i18n/translate';
 
@@ -7,7 +7,7 @@ import type { Translate } from '@/lib/i18n/translate';
 // catalog; the screen shows it in the reader's language through
 // translateRoomEditError. Any other text (a server refusal) is shown as it is.
 
-const ROOM_EDIT_ERROR_KEYS = [
+const roomEditErrors = knownMessages('trips.rooms.errors', [
   'loadTrip',
   'loadRooms',
   'renameRoom',
@@ -17,18 +17,11 @@ const ROOM_EDIT_ERROR_KEYS = [
   'addGuide',
   'removeGuide',
   'archivedAllocation',
-] as const;
+]);
 
-type RoomEditErrorKey = (typeof ROOM_EDIT_ERROR_KEYS)[number];
-
-const dutchErrors = dutchText('trips.rooms.errors');
-
-export const ROOM_EDIT_ERRORS = Object.fromEntries(
-  ROOM_EDIT_ERROR_KEYS.map((key) => [key, dutchErrors(key)]),
-) as Record<RoomEditErrorKey, string>;
+export const ROOM_EDIT_ERRORS = roomEditErrors.dutch;
 
 /** The message in the reader's language when it is one of ours, else unchanged. */
 export function translateRoomEditError(message: string, translate: Translate): string {
-  const key = ROOM_EDIT_ERROR_KEYS.find((candidate) => ROOM_EDIT_ERRORS[candidate] === message);
-  return key ? translate(key) : message;
+  return roomEditErrors.translate(message, translate);
 }
