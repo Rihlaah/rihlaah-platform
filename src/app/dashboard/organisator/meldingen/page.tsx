@@ -2,11 +2,11 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { Check } from 'lucide-react';
 
 import {
-  CATEGORY_DB_MAP,
   matchesSelectedCategories,
   normalizeCategory,
   VALID_CATEGORIES,
@@ -21,6 +21,7 @@ import { useAlerts, useResolveAlert } from '@/hooks/queries/useAlerts';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { UserWithOrganization } from '@/lib/types';
 import type { AlertCategory } from '@/lib/utils/alert-category-filter';
 
@@ -52,17 +53,9 @@ interface RawAlertRow {
   [key: string]: unknown;
 }
 
-// Reuses CATEGORY_DB_MAP (already the source of truth for the Dutch filter
-// button labels) instead of introducing a second English-to-Dutch mapping.
-const CATEGORY_LABEL_BY_DB_VALUE: Record<string, string> = Object.fromEntries(
-  Object.entries(CATEGORY_DB_MAP).map(([dutchLabel, dbValue]) => [dbValue, dutchLabel]),
-);
-
-function getCategoryLabel(category: AlertCategory): string {
-  if (category === 'PaymentFailed') {
-    return 'Mislukte betaling';
-  }
-  return CATEGORY_LABEL_BY_DB_VALUE[category.toLowerCase()] ?? category;
+// The category codes are stored values (Dutch words); only the label shown is translated.
+function getCategoryLabel(category: AlertCategory, translate: Translate): string {
+  return VALID_CATEGORIES.includes(category) ? translate(`categories.${category}`) : category;
 }
 
 function sortByDate(
@@ -137,6 +130,7 @@ function AlertsTable({
   sortDirection,
   onRowClick,
 }: AlertsTableProps) {
+  const translate = useTranslations('trips.notifications');
   if (loadingAlerts) {
     return <DashboardTable data={[]} columns={columns} loading={true} showActionColumn={true} />;
   }
@@ -145,7 +139,7 @@ function AlertsTable({
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
         <p className="text-gray-500">
-          {activeTab === 'actueel' ? 'Geen openstaande meldingen' : 'Geen meldingen in de historie'}
+          {activeTab === 'actueel' ? translate('emptyCurrent') : translate('emptyHistory')}
         </p>
       </div>
     );
@@ -180,6 +174,7 @@ function resolveIsOrganizer(currentUser: UserWithOrganization | null | undefined
 }
 
 function MeldingenContent() {
+  const translate = useTranslations('trips.notifications');
   const [activeTab, setActiveTab] = useState<AlertTab>('actueel');
   const [selectedCategories, setSelectedCategories] = useState<AlertCategory[]>([]);
   const [sortField, setSortField] = useState<string | null>(null);
@@ -293,9 +288,9 @@ function MeldingenContent() {
 
   const getUrgencyBadge = (urgency: AlertUrgency) => {
     const styles = {
-      high: { bg: 'bg-red-100', text: 'text-red-700', label: 'Hoog' },
-      medium: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Middel' },
-      info: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Info' },
+      high: { bg: 'bg-red-100', text: 'text-red-700', label: translate('urgency.high') },
+      medium: { bg: 'bg-orange-100', text: 'text-orange-700', label: translate('urgency.medium') },
+      info: { bg: 'bg-blue-100', text: 'text-blue-700', label: translate('urgency.info') },
     };
     const style = styles[urgency] ?? styles.info;
     return (
@@ -318,24 +313,26 @@ function MeldingenContent() {
 
   const columns: Column<Alert>[] = [
     {
-      header: 'Urgentie',
+      header: translate('columns.urgency'),
       render: (alert) => getUrgencyBadge(alert.urgency),
       className: 'w-20',
     },
     {
-      header: 'Melding',
+      header: translate('columns.notification'),
       render: (alert) => (
-        <div className="text-left">
+        <div className="text-start">
           <div className="text-base font-medium break-words whitespace-normal text-gray-900">
             {alert.message}
           </div>
-          <div className="mt-1 text-base text-gray-500">{getCategoryLabel(alert.category)}</div>
+          <div className="mt-1 text-base text-gray-500">
+            {getCategoryLabel(alert.category, translate)}
+          </div>
         </div>
       ),
-      className: 'text-left whitespace-normal',
+      className: 'text-start whitespace-normal',
     },
     {
-      header: 'Datum',
+      header: translate('columns.date'),
       field: activeTab === 'actueel' ? 'created_at' : 'resolved_at',
       sortable: true,
       render: (alert) => (
@@ -360,7 +357,7 @@ function MeldingenContent() {
                 toggleAlertStatus(alert.id, alert.is_resolved);
               }}
               className="rounded-full p-1 transition-colors hover:bg-gray-100 focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:outline-none"
-              title={isResolved ? 'Heropen melding' : 'Markeer als afgehandeld'}
+              title={isResolved ? translate('reopen') : translate('markResolved')}
             >
               <div
                 className={`flex h-6 w-6 items-center justify-center rounded border-2 transition-colors ${
@@ -383,7 +380,7 @@ function MeldingenContent() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
-          <p className="text-gray-500">Laden...</p>
+          <p className="text-gray-500">{translate('loading')}</p>
         </div>
       </div>
     );
@@ -394,16 +391,18 @@ function MeldingenContent() {
       <OrganizerHeader currentPage="dashboard" />
 
       <PageContainer as="main">
-        <PageTitle title="Meldingen" />
+        <PageTitle title={translate('title')} />
 
         {/* Statistics */}
         <div className="mb-6 grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-lg border border-gray-200 bg-white p-4 text-center shadow-sm">
-            <div className="mb-1 text-base font-medium text-gray-600">Totaal openstaand</div>
+            <div className="mb-1 text-base font-medium text-gray-600">{translate('totalOpen')}</div>
             <div className="text-3xl font-bold text-gray-900">{totalOpen}</div>
           </div>
           <div className="rounded-lg border border-gray-200 bg-white p-4 text-center shadow-sm">
-            <div className="mb-1 text-base font-medium text-gray-600">Hoog urgent</div>
+            <div className="mb-1 text-base font-medium text-gray-600">
+              {translate('highUrgency')}
+            </div>
             <div className="text-3xl font-bold text-red-600">{highUrgency}</div>
           </div>
         </div>
@@ -411,7 +410,7 @@ function MeldingenContent() {
         {/* Tabs */}
         <div className="mb-6">
           <div className="border-b border-gray-200">
-            <nav className="-mb-px flex space-x-8">
+            <nav className="-mb-px flex space-x-8 rtl:space-x-reverse">
               <button
                 type="button"
                 onClick={() => setActiveTab('actueel')}
@@ -421,7 +420,7 @@ function MeldingenContent() {
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                 }`}
               >
-                Actueel
+                {translate('tabs.current')}
               </button>
               <button
                 type="button"
@@ -432,7 +431,7 @@ function MeldingenContent() {
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                 }`}
               >
-                Historie
+                {translate('tabs.history')}
               </button>
             </nav>
           </div>
@@ -462,7 +461,7 @@ function MeldingenContent() {
                       : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                   }`}
                 >
-                  {category === 'PaymentFailed' ? 'Mislukte betaling' : category}
+                  {translate(`categories.${category}`)}
                 </button>
               );
             })}
@@ -472,7 +471,7 @@ function MeldingenContent() {
                 onClick={() => changeSelectedCategories([])}
                 className="rounded-lg px-4 py-2 text-base font-medium text-gray-600 hover:text-gray-800"
               >
-                Wis filters
+                {translate('clearFilters')}
               </button>
             )}
           </div>

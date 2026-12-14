@@ -469,5 +469,36 @@
     "delete": "Verwijder",
     "deleting": "Verwijderen...",
     "cancel": "Annuleer"
+  },
+  "notifications": {
+    "title": "Meldingen",
+    "loading": "Laden...",
+    "totalOpen": "Totaal openstaand",
+    "highUrgency": "Hoog urgent",
+    "tabs": {
+      "current": "Actueel",
+      "history": "Historie"
+    },
+    "categories": {
+      "Financieel": "Financieel",
+      "Operationeel": "Operationeel",
+      "Documentatie": "Documentatie",
+      "PaymentFailed": "Mislukte betaling"
+    },
+    "clearFilters": "Wis filters",
+    "emptyCurrent": "Geen openstaande meldingen",
+    "emptyHistory": "Geen meldingen in de historie",
+    "columns": {
+      "urgency": "Urgentie",
+      "notification": "Melding",
+      "date": "Datum"
+    },
+    "urgency": {
+      "high": "Hoog",
+      "medium": "Middel",
+      "info": "Info"
+    },
+    "reopen": "Heropen melding",
+    "markResolved": "Markeer als afgehandeld"
   }
 }

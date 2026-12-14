@@ -469,5 +469,36 @@
     "delete": "Delete",
     "deleting": "Deleting...",
     "cancel": "Cancel"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "loading": "Loading...",
+    "totalOpen": "Total open",
+    "highUrgency": "High urgency",
+    "tabs": {
+      "current": "Current",
+      "history": "History"
+    },
+    "categories": {
+      "Financieel": "Financial",
+      "Operationeel": "Operational",
+      "Documentatie": "Documentation",
+      "PaymentFailed": "Failed payment"
+    },
+    "clearFilters": "Clear filters",
+    "emptyCurrent": "No open notifications",
+    "emptyHistory": "No notifications in the history",
+    "columns": {
+      "urgency": "Urgency",
+      "notification": "Notification",
+      "date": "Date"
+    },
+    "urgency": {
+      "high": "High",
+      "medium": "Medium",
+      "info": "Info"
+    },
+    "reopen": "Reopen notification",
+    "markResolved": "Mark as resolved"
   }
 }

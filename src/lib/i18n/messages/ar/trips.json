@@ -469,5 +469,36 @@
     "delete": "حذف",
     "deleting": "جارٍ الحذف...",
     "cancel": "إلغاء"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "loading": "جارٍ التحميل...",
+    "totalOpen": "إجمالي المفتوح",
+    "highUrgency": "عاجل جدًا",
+    "tabs": {
+      "current": "الحالية",
+      "history": "السجل"
+    },
+    "categories": {
+      "Financieel": "مالي",
+      "Operationeel": "تشغيلي",
+      "Documentatie": "المستندات",
+      "PaymentFailed": "فشل الدفع"
+    },
+    "clearFilters": "مسح عوامل التصفية",
+    "emptyCurrent": "لا توجد إشعارات مفتوحة",
+    "emptyHistory": "لا توجد إشعارات في السجل",
+    "columns": {
+      "urgency": "الأهمية",
+      "notification": "الإشعار",
+      "date": "التاريخ"
+    },
+    "urgency": {
+      "high": "عالية",
+      "medium": "متوسطة",
+      "info": "معلومة"
+    },
+    "reopen": "إعادة فتح الإشعار",
+    "markResolved": "وضع علامة تمت المعالجة"
   }
 }
