@@ -20,9 +20,3 @@ export const EMPTY_SEASON_FORM_VALUES: HajjSeasonFormValues = {
   photoRequirement: 'required',
   maxPersons: String(HAJJ_MAX_PERSONS_DEFAULT),
 };
-
-export const REQUIREMENT_OPTIONS = [
-  { value: 'required', label: 'Verplicht' },
-  { value: 'optional', label: 'Optioneel' },
-  { value: 'hidden', label: 'Niet vragen' },
-];

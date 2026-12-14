@@ -8,6 +8,8 @@ export type HajjSeasonFieldErrors = Record<string, string[]>;
 export class HajjSeasonApiError extends Error {
   readonly status: number;
   readonly fields: HajjSeasonFieldErrors;
+  /** True when the server sent no message, so the Dutch default above stands in for it. */
+  readonly usesGenericMessage: boolean;
 
   constructor(
     status: number,
@@ -15,6 +17,7 @@ export class HajjSeasonApiError extends Error {
     fields: HajjSeasonFieldErrors = {},
   ) {
     super(message);
+    this.usesGenericMessage = message === GENERIC_MESSAGE;
     this.name = 'HajjSeasonApiError';
     this.status = status;
     this.fields = fields;

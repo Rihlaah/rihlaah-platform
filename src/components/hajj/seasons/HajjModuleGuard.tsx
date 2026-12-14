@@ -1,6 +1,7 @@
 'use client';
 
 import { notFound } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { useHajjModuleState } from '@/hooks/useHajjModuleEnabled';
 
@@ -13,8 +14,9 @@ import type { ReactNode } from 'react';
 // without the tabs or any form.
 
 function SectionLoading() {
+  const translate = useTranslations('hajj');
   return (
-    <div role="status" aria-label="Laden" className="animate-pulse">
+    <div role="status" aria-label={translate('loading')} className="animate-pulse">
       <div className="h-12 border-b border-gray-200 bg-white" />
     </div>
   );
