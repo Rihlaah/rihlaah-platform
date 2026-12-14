@@ -1,0 +1,27 @@
+{
+  "layout": {
+    "logoAlt": "{name} Logo",
+    "terms": "Algemene Voorwaarden",
+    "privacy": "Privacybeleid",
+    "contact": "Contact"
+  },
+  "notFound": {
+    "title": "Pagina niet gevonden.",
+    "body": "Er is iets misgegaan. De pagina die je probeert te bezoeken bestaat niet (meer). Ga terug naar de pagina waar je vandaan kwam, of neem contact op met je reisorganisatie.",
+    "goToWebsite": "Ga naar website",
+    "imageAlt": "Pagina niet gevonden"
+  },
+  "contact": {
+    "byEmail": "mailen op",
+    "byPhone": "bellen op",
+    "or": "of"
+  },
+  "returnPoller": {
+    "checking": "Status wordt gecontroleerd",
+    "noConfirmation": "Nog geen bevestiging ontvangen",
+    "viewBookingStatus": "Bekijk de status van uw boeking",
+    "questionsEmailAndPhone": "Vragen? Neem contact op met uw reisorganisatie via <emailLink>{email}</emailLink> of <phoneLink>{phone}</phoneLink>.",
+    "questionsEmail": "Vragen? Neem contact op met uw reisorganisatie via <emailLink>{email}</emailLink>.",
+    "questionsPhone": "Vragen? Neem contact op met uw reisorganisatie via <phoneLink>{phone}</phoneLink>."
+  }
+}

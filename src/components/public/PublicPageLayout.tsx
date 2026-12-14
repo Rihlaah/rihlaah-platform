@@ -1,6 +1,9 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
 
 import type { ReactNode } from 'react';
 
@@ -20,6 +23,9 @@ interface PublicPageLayoutProps {
   maxWidth?: string;
   hideFooter?: boolean;
   useWhiteCard?: boolean;
+  // Card #703: a page that renders an organisation's own template stays Dutch,
+  // so it offers no language choice.
+  hideLanguageSwitcher?: boolean;
 }
 
 function MobileHeader({
@@ -31,6 +37,7 @@ function MobileHeader({
   organizationName: string;
   headerBackgroundColor: string;
 }) {
+  const translate = useTranslations('public.layout');
   return (
     <header
       className="relative z-0 flex h-[260px] w-full items-start justify-center pt-8 shadow-md lg:hidden"
@@ -40,7 +47,7 @@ function MobileHeader({
         <div className="relative h-16 w-48">
           <Image
             src={logoUrl}
-            alt={`${organizationName} Logo`}
+            alt={translate('logoAlt', { name: organizationName })}
             fill
             className="object-contain"
             priority
@@ -62,20 +69,21 @@ function DesktopHeader({
   organizationName: string;
   headerBackgroundColor: string;
 }) {
+  const translate = useTranslations('public.layout');
   return (
     <header
       className="relative z-0 hidden w-full shadow-md lg:block lg:h-[600px]"
       style={{ backgroundColor: headerBackgroundColor }}
     >
       <div className="w-full px-4 pt-6 sm:px-6 lg:px-12">
-        <div className="ml-12 flex justify-start">
+        <div className="ms-12 flex justify-start">
           {logoUrl ? (
             <div className="relative h-48 w-[450px]">
               <Image
                 src={logoUrl}
-                alt={`${organizationName} Logo`}
+                alt={translate('logoAlt', { name: organizationName })}
                 fill
-                className="object-contain object-left"
+                className="object-contain object-left rtl:object-right"
                 priority
               />
             </div>
@@ -99,6 +107,7 @@ function PageFooter({
   email?: string | null;
   phone?: string | null;
 }) {
+  const translate = useTranslations('public.layout');
   return (
     <footer className="mt-auto w-full px-4 py-8" style={{ backgroundColor: headerBackgroundColor }}>
       <div className="container mx-auto">
@@ -108,24 +117,24 @@ function PageFooter({
           </p>
           <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-600">
             <a href="#" className="hover:underline">
-              Algemene Voorwaarden
+              {translate('terms')}
             </a>
             <span className="text-gray-400">&bull;</span>
             <a href="#" className="hover:underline">
-              Privacybeleid
+              {translate('privacy')}
             </a>
             {email && (
               <>
                 <span className="text-gray-400">&bull;</span>
                 <a href={`mailto:${email}`} className="hover:underline">
-                  Contact
+                  {translate('contact')}
                 </a>
               </>
             )}
             {phone && (
               <>
                 <span className="text-gray-400">&bull;</span>
-                <a href={`tel:${phone}`} className="hover:underline">
+                <a href={`tel:${phone}`} dir="ltr" className="hover:underline">
                   {phone}
                 </a>
               </>
@@ -137,6 +146,22 @@ function PageFooter({
   );
 }
 
+function LanguageSwitcherCorner() {
+  return (
+    <div className="absolute end-2 top-2 z-20 lg:end-4 lg:top-4">
+      <LanguageSwitcher />
+    </div>
+  );
+}
+
+function resolvePageStyle(settings: PublicPageLayoutProps['settings']) {
+  return {
+    backgroundColor: settings.branding_background_color || '#f3f4f6',
+    headerBackgroundColor: settings.branding_header_background_color || '#ffffff',
+    logoUrl: settings.branding_logo_url,
+  };
+}
+
 export default function PublicPageLayout({
   settings,
   organization,
@@ -144,14 +169,14 @@ export default function PublicPageLayout({
   maxWidth = 'max-w-4xl',
   hideFooter = false,
   useWhiteCard = true,
+  hideLanguageSwitcher = false,
 }: PublicPageLayoutProps) {
-  const backgroundColor = settings.branding_background_color || '#f3f4f6';
-  const headerBackgroundColor = settings.branding_header_background_color || '#ffffff';
-  const logoUrl = settings.branding_logo_url;
+  const { backgroundColor, headerBackgroundColor, logoUrl } = resolvePageStyle(settings);
   const organizationName = organization.company_name || 'Rihlaah';
 
   return (
-    <div className="flex min-h-screen flex-col" style={{ backgroundColor }}>
+    <div className="relative flex min-h-screen flex-col" style={{ backgroundColor }}>
+      {!hideLanguageSwitcher && <LanguageSwitcherCorner />}
       <MobileHeader
         logoUrl={logoUrl}
         organizationName={organizationName}

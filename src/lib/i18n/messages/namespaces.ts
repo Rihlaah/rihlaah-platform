@@ -18,6 +18,7 @@ export const MESSAGE_NAMESPACES = [
   'options',
   'bookings',
   'hajj',
+  'public',
 ] as const;
 
 export type MessageNamespace = (typeof MESSAGE_NAMESPACES)[number];

@@ -1,0 +1,27 @@
+{
+  "layout": {
+    "logoAlt": "شعار {name}",
+    "terms": "الشروط والأحكام العامة",
+    "privacy": "سياسة الخصوصية",
+    "contact": "اتصل بنا"
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة.",
+    "body": "حدث خطأ ما. الصفحة التي تحاول زيارتها غير موجودة أو لم تعد موجودة. عد إلى الصفحة التي جئت منها، أو تواصل مع شركة السفر.",
+    "goToWebsite": "الانتقال إلى الموقع",
+    "imageAlt": "الصفحة غير موجودة"
+  },
+  "contact": {
+    "byEmail": "عبر البريد الإلكتروني",
+    "byPhone": "عبر الهاتف",
+    "or": "أو"
+  },
+  "returnPoller": {
+    "checking": "جار التحقق من الحالة",
+    "noConfirmation": "لم يتم استلام التأكيد بعد",
+    "viewBookingStatus": "عرض حالة حجزك",
+    "questionsEmailAndPhone": "لديك أسئلة؟ تواصل مع شركة السفر عبر <emailLink>{email}</emailLink> أو <phoneLink>{phone}</phoneLink>.",
+    "questionsEmail": "لديك أسئلة؟ تواصل مع شركة السفر عبر <emailLink>{email}</emailLink>.",
+    "questionsPhone": "لديك أسئلة؟ تواصل مع شركة السفر عبر <phoneLink>{phone}</phoneLink>."
+  }
+}

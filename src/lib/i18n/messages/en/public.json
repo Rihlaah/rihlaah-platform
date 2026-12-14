@@ -1,0 +1,27 @@
+{
+  "layout": {
+    "logoAlt": "{name} logo",
+    "terms": "General terms and conditions",
+    "privacy": "Privacy policy",
+    "contact": "Contact"
+  },
+  "notFound": {
+    "title": "Page not found.",
+    "body": "Something went wrong. The page you are trying to visit does not exist (anymore). Go back to the page you came from, or contact your travel organisation.",
+    "goToWebsite": "Go to the website",
+    "imageAlt": "Page not found"
+  },
+  "contact": {
+    "byEmail": "email us at",
+    "byPhone": "call us on",
+    "or": "or"
+  },
+  "returnPoller": {
+    "checking": "Checking the status",
+    "noConfirmation": "No confirmation received yet",
+    "viewBookingStatus": "View the status of your booking",
+    "questionsEmailAndPhone": "Questions? Contact your travel organisation via <emailLink>{email}</emailLink> or <phoneLink>{phone}</phoneLink>.",
+    "questionsEmail": "Questions? Contact your travel organisation via <emailLink>{email}</emailLink>.",
+    "questionsPhone": "Questions? Contact your travel organisation via <phoneLink>{phone}</phoneLink>."
+  }
+}
