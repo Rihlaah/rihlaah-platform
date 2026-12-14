@@ -30,7 +30,10 @@
     "closing": "We look forward to seeing you on {startDate}!"
   },
   "common": {
-    "greeting": "Dear {name},"
+    "greeting": "Dear {name},",
+    "fallbackCustomerName": "Valued customer",
+    "fallbackTripName": "Trip",
+    "notProvided": "Not provided"
   },
   "paymentFailed": {
     "subject": "Payment failed for booking {bookingNumber}",
@@ -74,5 +77,39 @@
     "zeroAmount": "€0.00",
     "allPaid": "✓ Everything paid",
     "questions": "Do you have questions about this payment? Please contact us at <ltr>{companyEmail}</ltr> or <ltr>{companyPhone}</ltr>."
+  },
+  "bookingConfirmation": {
+    "subject": "Booking confirmed: {tripName} ({bookingNumber})",
+    "subjectLegacy": "Booking confirmed: {tripName}",
+    "preview": "Booking {bookingNumber} confirmed - {tripName}",
+    "headerTitle": "Booking confirmed",
+    "fillInDetails": "Fill in details",
+    "intro": "Congratulations! Your booking for <name>{tripName}</name> is confirmed. Below you will find the complete overview of your booking.",
+    "bookingNumber": "Booking number",
+    "trip": "Trip",
+    "departureDate": "Departure date",
+    "returnDate": "Return",
+    "overviewTitle": "Booking overview",
+    "colDescription": "Description",
+    "colQuantity": "Quantity",
+    "colPrice": "Price",
+    "colTotal": "Total",
+    "totalAmount": "Total amount",
+    "alreadyPaid": "Already paid",
+    "stillToPay": "Still to pay",
+    "officeTitle": "PAY AT THE OFFICE",
+    "officeNotice": "You have chosen to 'pay at the office'. {withDeposit, select, yes {We would like to receive the deposit of <ltr>{percentage}</ltr> (<ltr>{amount}</ltr>) at our office within 3 working days.} other {We would like to receive the deposit at our office within 3 working days.}} If we do not receive the deposit, we reserve the right to cancel the booking.",
+    "officeInvoice": "If you would rather receive an invoice for your deposit, that is of course possible too.",
+    "paidInFull": "✓ Payment of <ltr>{amount}</ltr> received",
+    "lineDiscount": "Discount",
+    "lineDiscountWithCode": "Discount: {code}",
+    "lineTravellers": "{tripName} - Travellers",
+    "lineExtra": "Extra",
+    "nextTitle": "What now?",
+    "nextIntro": "Fill in the details of yourself and any co-bookers:",
+    "nextPersonal": "• Complete personal details",
+    "nextPassports": "• Upload passports",
+    "nextRooms": "• Select the room type for each pilgrim",
+    "nextPayments": "• Make payments"
   }
 }

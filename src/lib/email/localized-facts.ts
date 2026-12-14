@@ -20,13 +20,18 @@ export function localizedAmount(
   return formatCurrency(amount, language.locale);
 }
 
+// `isoDate` null = the date is not known (the caller's text says "Niet
+// opgegeven"); undefined = the caller gave no raw value, keep its text.
 export function localizedDate(
   language: EmailLanguage,
   dutchText: string,
-  isoDate: string | undefined,
+  isoDate: string | null | undefined,
 ): string {
-  if (language.locale === 'nl' || !isoDate) {
+  if (language.locale === 'nl' || isoDate === undefined) {
     return dutchText;
+  }
+  if (!isoDate) {
+    return language.translate('common.notProvided');
   }
   return formatCalendarDate(isoDate.slice(0, ISO_DATE_LENGTH), language.locale);
 }

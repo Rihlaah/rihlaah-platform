@@ -1,3 +1,4 @@
+import type { BookingLine } from '@/emails/BookingConfirmationEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 // Card #703: the e-mails as they were before the translation work. Every case
@@ -163,4 +164,103 @@ export const GOLDEN_CASES: GoldenCase[] = [
       });
     },
   },
+  ...bookingConfirmationCases(),
 ];
+
+function bookingConfirmationCases(): GoldenCase[] {
+  const lines: BookingLine[] = [
+    { description: 'Basis - Tweepersoonskamer', quantity: 2, unitPrice: 1000, total: 2000 },
+    { description: 'Kind - Tweepersoonskamer', quantity: 1, unitPrice: 500.75, total: 500.75 },
+    {
+      description: 'Korting: ZOMER',
+      quantity: 1,
+      unitPrice: -150,
+      total: -150,
+      kind: 'discount',
+      reference: 'ZOMER',
+    },
+  ];
+  const base = {
+    to: 'ahmed@example.test',
+    customerName: 'Ahmed Al-Hassan',
+    bookingNumber: 'RIH-2026-0042',
+    tripName: 'Umrah Ramadan 2027',
+    startDate: '5 januari 2027',
+    endDate: '19 januari 2027',
+    startDateValue: '2027-01-05',
+    endDateValue: '2027-01-19',
+    totalAmount: 2350.75,
+    portalLink: 'https://app.rihlaah.test/booking/complete-profile?token=abc',
+    branding: BRANDING,
+    organizationId: ORGANIZATION_ID,
+    lines,
+  };
+  const send = (extra: Record<string, unknown>) => async () => {
+    const { sendBrandedBookingConfirmation } = await import('@/lib/email/booking-confirmation');
+    return sendBrandedBookingConfirmation({ ...base, ...extra });
+  };
+  return [
+    {
+      name: 'booking-confirmation-online-deposit',
+      send: send({ totalPaid: 500, outstandingBalance: 1850.75 }),
+    },
+    {
+      name: 'booking-confirmation-online-paid',
+      send: send({ totalPaid: 2350.75, outstandingBalance: 0 }),
+    },
+    {
+      name: 'booking-confirmation-office-deposit',
+      send: send({
+        isCashPayment: true,
+        totalPaid: 0,
+        outstandingBalance: 2350.75,
+        officeDeposit: { percentage: 12.5, amount: 293.84 },
+      }),
+    },
+    {
+      name: 'booking-confirmation-office-without-deposit',
+      send: send({ isCashPayment: true, totalPaid: 100, outstandingBalance: 2250.75 }),
+    },
+    {
+      name: 'booking-confirmation-without-prices',
+      send: send({
+        lines: [
+          {
+            description: 'Umrah Ramadan 2027 - Reizigers',
+            quantity: 3,
+            kind: 'travellers',
+            reference: 'Umrah Ramadan 2027',
+          },
+        ],
+        depositAmount: 500,
+        outstandingAmount: 1850.75,
+      }),
+    },
+    {
+      name: 'booking-confirmation-legacy',
+      send: async () => {
+        const { sendBookingConfirmation } = await import('@/lib/email/booking-confirmation');
+        return sendBookingConfirmation({
+          to: 'ahmed@example.test',
+          bookingDetails: {
+            customerName: 'Ahmed Al-Hassan',
+            bookingNumber: 'RIH-2026-0042',
+            tripName: 'Umrah Ramadan 2027',
+            startDate: '5 januari 2027',
+            endDate: '19 januari 2027',
+            pilgrimCount: 3,
+            totalAmount: 2350.75,
+            depositAmount: 500,
+            outstandingAmount: 1850.75,
+          },
+          organization: {
+            name: 'Reizen Al Noor',
+            email: 'info@alnoor.test',
+            phone: '+31 20 123 4567',
+          },
+          organizationId: ORGANIZATION_ID,
+        });
+      },
+    },
+  ];
+}

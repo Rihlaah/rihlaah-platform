@@ -30,7 +30,10 @@
     "closing": "نتطلع إلى رؤيتك في {startDate}!"
   },
   "common": {
-    "greeting": "مرحبا {name}،"
+    "greeting": "مرحبا {name}،",
+    "fallbackCustomerName": "عميلنا الكريم",
+    "fallbackTripName": "الرحلة",
+    "notProvided": "غير محدد"
   },
   "paymentFailed": {
     "subject": "تعذر إتمام الدفع للحجز {bookingNumber}",
@@ -74,5 +77,39 @@
     "zeroAmount": "0.00 €",
     "allPaid": "✓ تم سداد كامل المبلغ",
     "questions": "هل لديك أسئلة حول هذه الدفعة؟ تواصل معنا عبر <ltr>{companyEmail}</ltr> أو <ltr>{companyPhone}</ltr>."
+  },
+  "bookingConfirmation": {
+    "subject": "تأكيد الحجز: {tripName} ({bookingNumber})",
+    "subjectLegacy": "تأكيد الحجز: {tripName}",
+    "preview": "تم تأكيد الحجز {bookingNumber} - {tripName}",
+    "headerTitle": "تم تأكيد الحجز",
+    "fillInDetails": "إكمال البيانات",
+    "intro": "تهانينا! تم تأكيد حجزك للرحلة <name>{tripName}</name>. فيما يلي الملخص الكامل لحجزك.",
+    "bookingNumber": "رقم الحجز",
+    "trip": "الرحلة",
+    "departureDate": "تاريخ المغادرة",
+    "returnDate": "تاريخ العودة",
+    "overviewTitle": "ملخص الحجز",
+    "colDescription": "الوصف",
+    "colQuantity": "العدد",
+    "colPrice": "السعر",
+    "colTotal": "الإجمالي",
+    "totalAmount": "المبلغ الإجمالي",
+    "alreadyPaid": "المدفوع سابقا",
+    "stillToPay": "المتبقي للدفع",
+    "officeTitle": "الدفع في المكتب",
+    "officeNotice": "لقد اخترت الدفع في المكتب. {withDeposit, select, yes {نرجو استلام الدفعة المقدمة وقدرها <ltr>{percentage}</ltr> (<ltr>{amount}</ltr>) في مكتبنا خلال 3 أيام عمل.} other {نرجو استلام الدفعة المقدمة في مكتبنا خلال 3 أيام عمل.}} في حال عدم استلام الدفعة المقدمة نحتفظ بحق إلغاء الحجز.",
+    "officeInvoice": "إذا كنت تفضل الحصول على فاتورة للدفعة المقدمة فهذا ممكن أيضا.",
+    "paidInFull": "✓ تم استلام دفعة بمبلغ <ltr>{amount}</ltr>",
+    "lineDiscount": "خصم",
+    "lineDiscountWithCode": "خصم: {code}",
+    "lineTravellers": "{tripName} - المسافرون",
+    "lineExtra": "إضافة",
+    "nextTitle": "ماذا بعد؟",
+    "nextIntro": "أكمل بياناتك وبيانات المرافقين في الحجز إن وجدوا:",
+    "nextPersonal": "• استكمال البيانات الشخصية",
+    "nextPassports": "• رفع جوازات السفر",
+    "nextRooms": "• اختيار نوع الغرفة لكل مسافر",
+    "nextPayments": "• إجراء الدفعات"
   }
 }

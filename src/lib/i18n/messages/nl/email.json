@@ -30,7 +30,10 @@
     "closing": "We zien je graag op {startDate}!"
   },
   "common": {
-    "greeting": "Beste {name},"
+    "greeting": "Beste {name},",
+    "fallbackCustomerName": "Geachte klant",
+    "fallbackTripName": "Reis",
+    "notProvided": "Niet opgegeven"
   },
   "paymentFailed": {
     "subject": "Betaling niet gelukt voor boeking {bookingNumber}",
@@ -74,5 +77,39 @@
     "zeroAmount": "€ 0,00",
     "allPaid": "✓ Alles voldaan",
     "questions": "Heeft u vragen over deze betaling? Neem dan contact met ons op via <ltr>{companyEmail}</ltr> of <ltr>{companyPhone}</ltr>."
+  },
+  "bookingConfirmation": {
+    "subject": "Boeking Bevestigd: {tripName} ({bookingNumber})",
+    "subjectLegacy": "Boeking Bevestigd: {tripName}",
+    "preview": "Boeking {bookingNumber} bevestigd - {tripName}",
+    "headerTitle": "Boeking bevestigd",
+    "fillInDetails": "Gegevens invullen",
+    "intro": "Gefeliciteerd! Uw boeking voor <name>{tripName}</name> is bevestigd. Hieronder vindt u het complete overzicht van uw boeking.",
+    "bookingNumber": "Boekingsnummer",
+    "trip": "Reis",
+    "departureDate": "Vertrekdatum",
+    "returnDate": "Terugkomst",
+    "overviewTitle": "Boekingsoverzicht",
+    "colDescription": "Omschrijving",
+    "colQuantity": "Aantal",
+    "colPrice": "Prijs",
+    "colTotal": "Totaal",
+    "totalAmount": "Totaalbedrag",
+    "alreadyPaid": "Reeds voldaan",
+    "stillToPay": "Nog te betalen",
+    "officeTitle": "BETALEN OP KANTOOR",
+    "officeNotice": "U heeft gekozen voor het 'betalen op kantoor'. {withDeposit, select, yes {Graag ontvangen wij binnen 3 werkdagen de aanbetaling van <ltr>{percentage}</ltr> (<ltr>{amount}</ltr>) bij ons op kantoor.} other {Graag ontvangen wij binnen 3 werkdagen de aanbetaling bij ons op kantoor.}} Mochten wij de aanbetaling niet ontvangen behouden wij het recht op de boeking te annuleren.",
+    "officeInvoice": "Indien u liever een factuur wilt ontvangen voor uw aanbetaling kan dat uiteraard ook.",
+    "paidInFull": "✓ Betaling van <ltr>{amount}</ltr> ontvangen",
+    "lineDiscount": "Korting",
+    "lineDiscountWithCode": "Korting: {code}",
+    "lineTravellers": "{tripName} - Reizigers",
+    "lineExtra": "Extra",
+    "nextTitle": "Wat nu?",
+    "nextIntro": "Vul de gegevens in van u en eventuele mede-boekers:",
+    "nextPersonal": "• Persoonsgegevens aanvullen",
+    "nextPassports": "• Paspoorten uploaden",
+    "nextRooms": "• Kamertype voor iedere pelgrim selecteren",
+    "nextPayments": "• Betalingen doen"
   }
 }

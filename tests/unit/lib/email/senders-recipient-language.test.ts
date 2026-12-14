@@ -25,11 +25,12 @@ vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
   resolveRecipientLocale: localeMock,
 }));
 
-// The payment receipt is logged by its service (internal-payment-receipt-service).
-const LOGGED_BY_SERVICE = ['payment-receipt'];
+// The payment receipt is logged by its service (internal-payment-receipt-service);
+// the legacy booking confirmation never logged.
+const NOT_LOGGED_BY_SENDER = ['payment-receipt', 'booking-confirmation-legacy'];
 
 function expectedLoggedLocales(name: string, locale: string): string[] {
-  return LOGGED_BY_SERVICE.some((prefix) => name.startsWith(prefix)) ? [] : [locale];
+  return NOT_LOGGED_BY_SENDER.some((prefix) => name.startsWith(prefix)) ? [] : [locale];
 }
 
 function loggedLocales(): string[] {
