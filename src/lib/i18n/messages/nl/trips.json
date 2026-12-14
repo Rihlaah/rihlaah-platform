@@ -230,6 +230,25 @@
         "documentDeleteFailed": "Er is een fout opgetreden bij het verwijderen van het document"
       },
       "back": "Terug naar Begeleiders"
+    },
+    "serverMessages": {
+      "accountFailed": "Het account van de begeleider kon niet worden aangemaakt. Probeer het later opnieuw.",
+      "notAuthorized": "Niet geautoriseerd. Log opnieuw in.",
+      "profileNotFound": "Je gebruikersprofiel kon niet worden gevonden.",
+      "onlyOrganizers": "Alleen organisatoren kunnen begeleiders toevoegen.",
+      "ownOrganization": "Je kunt alleen begeleiders toevoegen voor je eigen organisatie.",
+      "unexpected": "Er is een onverwachte fout opgetreden.",
+      "added": "Begeleider toegevoegd. Er is een e-mail verstuurd naar het opgegeven adres.",
+      "leadGuideOf": "Deze begeleider is hoofdbegeleider van {trips}. Wijs eerst een andere hoofdbegeleider aan.",
+      "unnamedTrip": "een reis"
+    },
+    "profileErrors": {
+      "checkUser": "Fout bij controleren gebruiker: {detail}",
+      "updateRoles": "Fout bij updaten rollen: {detail}",
+      "createUser": "Fout bij aanmaken gebruiker: {detail}",
+      "checkGuide": "Fout bij controleren gids: {detail}",
+      "updateGuide": "Fout bij updaten gids: {detail}",
+      "createGuide": "Fout bij aanmaken gids: {detail}"
     }
   },
   "list": {

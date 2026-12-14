@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import {
   deleteGuide,
   GuideIsLeadGuideError,
@@ -46,8 +47,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'guides-delete' });
     }
     if (error instanceof GuideIsLeadGuideError) {
+      const translate = await getRequestTranslator('trips.guides.serverMessages');
       return NextResponse.json(
-        { code: 'GUIDE_IS_LEAD_GUIDE', error: error.publicMessage },
+        { code: 'GUIDE_IS_LEAD_GUIDE', error: error.publicMessageIn(translate) },
         { status: HTTP_CONFLICT },
       );
     }

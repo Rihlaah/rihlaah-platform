@@ -5,6 +5,7 @@ import { sendAlert } from '@/lib/monitoring/alert';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { sendGuideEmail } from './guide-email-handler';
+import { GUIDE_MESSAGES } from './guide-messages';
 import { upsertGuideRecord, upsertUserRecord } from './guide-profile-creator';
 
 export interface CreateGuideResult {
@@ -25,8 +26,7 @@ interface AuthorizedCaller {
   authUserId: string;
 }
 
-const ACCOUNT_FAILED_MESSAGE =
-  'Het account van de begeleider kon niet worden aangemaakt. Probeer het later opnieuw.';
+const ACCOUNT_FAILED_MESSAGE = GUIDE_MESSAGES.accountFailed;
 
 async function verifyCallerAuthorization(
   organizationId: string,
@@ -38,22 +38,22 @@ async function verifyCallerAuthorization(
   } = await supabase.auth.getUser();
 
   if (error || !user) {
-    return { success: false, message: 'Niet geautoriseerd. Log opnieuw in.' };
+    return { success: false, message: GUIDE_MESSAGES.notAuthorized };
   }
 
   const caller = await resolveOrganizerCaller(supabase, user.id);
   if (!caller) {
-    return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
+    return { success: false, message: GUIDE_MESSAGES.profileNotFound };
   }
 
   if (!canActAsOrganizer(caller.roles)) {
-    return { success: false, message: 'Alleen organisatoren kunnen begeleiders toevoegen.' };
+    return { success: false, message: GUIDE_MESSAGES.onlyOrganizers };
   }
 
   if (caller.organizationId !== organizationId) {
     return {
       success: false,
-      message: 'Je kunt alleen begeleiders toevoegen voor je eigen organisatie.',
+      message: GUIDE_MESSAGES.ownOrganization,
     };
   }
 
@@ -81,7 +81,7 @@ function describeUnexpectedError(error: unknown): string {
   if (error instanceof ProvisionAccountError) {
     return ACCOUNT_FAILED_MESSAGE;
   }
-  return error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
+  return error instanceof Error ? error.message : GUIDE_MESSAGES.unexpected;
 }
 
 export async function createGuide(

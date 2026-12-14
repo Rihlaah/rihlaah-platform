@@ -230,6 +230,25 @@
         "documentDeleteFailed": "An error occurred while deleting the document"
       },
       "back": "Back to Guides"
+    },
+    "serverMessages": {
+      "accountFailed": "The guide's account could not be created. Try again later.",
+      "notAuthorized": "Not authorized. Sign in again.",
+      "profileNotFound": "Your user profile could not be found.",
+      "onlyOrganizers": "Only organizers can add guides.",
+      "ownOrganization": "You can only add guides for your own organisation.",
+      "unexpected": "An unexpected error occurred.",
+      "added": "Guide added. An email has been sent to the address provided.",
+      "leadGuideOf": "This guide is the lead guide of {trips}. Assign another lead guide first.",
+      "unnamedTrip": "a trip"
+    },
+    "profileErrors": {
+      "checkUser": "Error checking the user: {detail}",
+      "updateRoles": "Error updating the roles: {detail}",
+      "createUser": "Error creating the user: {detail}",
+      "checkGuide": "Error checking the guide: {detail}",
+      "updateGuide": "Error updating the guide: {detail}",
+      "createGuide": "Error creating the guide: {detail}"
     }
   },
   "list": {

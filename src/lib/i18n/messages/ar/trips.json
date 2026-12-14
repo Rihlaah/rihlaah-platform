@@ -230,6 +230,25 @@
         "documentDeleteFailed": "حدث خطأ أثناء حذف المستند"
       },
       "back": "العودة إلى المرشدين"
+    },
+    "serverMessages": {
+      "accountFailed": "تعذر إنشاء حساب المرشد. حاول مرة أخرى لاحقا.",
+      "notAuthorized": "غير مصرح. سجل الدخول مرة أخرى.",
+      "profileNotFound": "تعذر العثور على ملفك الشخصي.",
+      "onlyOrganizers": "يمكن للمنظمين فقط إضافة المرشدين.",
+      "ownOrganization": "يمكنك إضافة مرشدين لمنظمتك فقط.",
+      "unexpected": "حدث خطأ غير متوقع.",
+      "added": "تمت إضافة المرشد. تم إرسال بريد إلكتروني إلى العنوان المدخل.",
+      "leadGuideOf": "هذا المرشد هو المرشد الرئيسي لـ {trips}. قم بتعيين مرشد رئيسي آخر أولا.",
+      "unnamedTrip": "رحلة"
+    },
+    "profileErrors": {
+      "checkUser": "خطأ أثناء التحقق من المستخدم: {detail}",
+      "updateRoles": "خطأ أثناء تحديث الأدوار: {detail}",
+      "createUser": "خطأ أثناء إنشاء المستخدم: {detail}",
+      "checkGuide": "خطأ أثناء التحقق من المرشد: {detail}",
+      "updateGuide": "خطأ أثناء تحديث المرشد: {detail}",
+      "createGuide": "خطأ أثناء إنشاء المرشد: {detail}"
     }
   },
   "list": {

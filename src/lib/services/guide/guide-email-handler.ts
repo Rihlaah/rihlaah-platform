@@ -4,10 +4,11 @@ import { issueActivationLinkForAuthUser } from '@/lib/services/auth/account-acti
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import { GUIDE_MESSAGES } from './guide-messages';
+
 // Card #587 (F16): one message whichever mail went out, so the organizer
 // cannot tell from the answer whether the address already had a login.
-export const GUIDE_ADDED_MESSAGE =
-  'Begeleider toegevoegd. Er is een e-mail verstuurd naar het opgegeven adres.';
+export const GUIDE_ADDED_MESSAGE = GUIDE_MESSAGES.added;
 
 interface GuideEmailInput {
   organizationId: string;
