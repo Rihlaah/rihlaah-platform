@@ -1,7 +1,11 @@
-import { API_ERROR_CODES } from '@/lib/helpers/api-error';
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { formatCurrency } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { sendAlert } from '@/lib/monitoring/alert';
 
 import { applyDiscountCodeRpc, type DiscountCodeDecision } from './apply-discount-code-rpc';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 // Card #297 (#447): the stable refusal code next to the form message, so the
 // booking create route can answer it (DISCOUNT_* in API_ERROR_CODES).
@@ -23,27 +27,40 @@ interface ValidateDiscountInput {
   paxCount: number;
 }
 
-const VALIDATION_FAILED_MESSAGE = 'Er is een fout opgetreden bij het valideren van de code.';
-
-function formatDiscountMessage(amount: number): string {
-  const formatted = new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(amount);
-  return `Korting toegepast: -${formatted}`;
+// Card #703: the answer is written in the language of the request. `translate`
+// reads the whole catalog (keys such as "public.booking.discount.applied");
+// without a language the answer is Dutch (plain callers, custom templates).
+export interface DiscountLanguage {
+  locale: EnabledLocale;
+  translate: Translate;
 }
 
-function refusedResult(refusal: DiscountRefusalCode): ValidateDiscountResult {
-  return { success: false, message: API_ERROR_CODES[refusal].message, discountAmount: 0, refusal };
+const DUTCH_LANGUAGE: DiscountLanguage = { locale: 'nl', translate: dutchText() };
+
+function refusedResult(
+  refusal: DiscountRefusalCode,
+  { translate }: DiscountLanguage,
+): ValidateDiscountResult {
+  return {
+    success: false,
+    message: translate(`bookings.apiErrors.${refusal}`),
+    discountAmount: 0,
+    refusal,
+  };
 }
 
-function toValidateResult(decision: DiscountCodeDecision): ValidateDiscountResult {
+function toValidateResult(
+  decision: DiscountCodeDecision,
+  language: DiscountLanguage,
+): ValidateDiscountResult {
   if (decision.status === 'refused') {
-    return refusedResult(decision.refusal);
+    return refusedResult(decision.refusal, language);
   }
   return {
     success: true,
-    message: formatDiscountMessage(decision.discount.amount),
+    message: language.translate('public.booking.discount.applied', {
+      amount: formatCurrency(decision.discount.amount, language.locale),
+    }),
     discountAmount: decision.discount.amount,
     codeId: decision.discount.codeId,
   };
@@ -62,6 +79,7 @@ function alertUnhandledValidation(input: ValidateDiscountInput): void {
 async function decideTrimmedCode(
   input: ValidateDiscountInput,
   code: string,
+  language: DiscountLanguage,
 ): Promise<ValidateDiscountResult> {
   const decision = await applyDiscountCodeRpc({
     organizationId: input.organizationId,
@@ -70,23 +88,28 @@ async function decideTrimmedCode(
     subtotalAmount: input.totalAmount,
     paxCount: input.paxCount,
   });
-  return toValidateResult(decision);
+  return toValidateResult(decision, language);
 }
 
 // The booking page's "Toepassen" decides through fn_apply_discount_code, the
 // same database function booking create runs (card #297, contract §C.3).
 export async function validateDiscountCode(
   input: ValidateDiscountInput,
+  language: DiscountLanguage = DUTCH_LANGUAGE,
 ): Promise<ValidateDiscountResult> {
   const code = input.code.trim();
   if (!code) {
-    return refusedResult('DISCOUNT_INVALID');
+    return refusedResult('DISCOUNT_INVALID', language);
   }
   try {
-    return await decideTrimmedCode(input, code);
+    return await decideTrimmedCode(input, code, language);
   } catch (error) {
     console.error('[discount] validating a code failed', error);
     alertUnhandledValidation(input);
-    return { success: false, message: VALIDATION_FAILED_MESSAGE, discountAmount: 0 };
+    return {
+      success: false,
+      message: language.translate('public.booking.discount.validationFailed'),
+      discountAmount: 0,
+    };
   }
 }

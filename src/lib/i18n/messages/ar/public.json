@@ -151,6 +151,110 @@
       "perBooking": "للحجز الواحد",
       "perPerson": "للشخص الواحد",
       "price": "{price} €"
+    },
+    "form": {
+      "title": "بيانات الحاجز الرئيسي",
+      "passportNoticeTitle": "تنبيه!",
+      "passportNotice": "يجب أن تطابق البيانات المدونة في جواز سفرك.",
+      "salutationMr": "السيد",
+      "salutationMrs": "السيدة",
+      "fields": {
+        "salutation": "اللقب",
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "address": "العنوان",
+        "postalCode": "الرمز البريدي",
+        "city": "المدينة",
+        "country": "الدولة",
+        "dateOfBirth": "تاريخ الميلاد",
+        "phone": "الهاتف",
+        "email": "البريد الإلكتروني"
+      },
+      "placeholders": {
+        "firstName": "أدخل اسمك الأول",
+        "lastName": "أدخل اسم العائلة",
+        "address": "أدخل عنوانك",
+        "postalCode": "أدخل الرمز البريدي",
+        "city": "أدخل مدينتك",
+        "country": "اختر دولتك",
+        "phone": "أدخل رقم هاتفك",
+        "email": "أدخل بريدك الإلكتروني"
+      }
+    },
+    "validation": {
+      "required": "{field} مطلوب",
+      "invalidEmail": "صيغة البريد الإلكتروني غير صالحة",
+      "termsRequired": "يجب الموافقة على الشروط والأحكام العامة",
+      "postalCodeNl": "يجب أن يكون الرمز البريدي بصيغة 1234 AB (هولندا)",
+      "postalCodeBe": "يجب أن يكون الرمز البريدي بصيغة 1234 (بلجيكا)",
+      "invalidPhone": "أدخل رقم هاتف صالحا (مثال: +31 6 12345678)."
+    },
+    "payment": {
+      "methodsTitle": "طريقة الدفع",
+      "privacy": "ستستخدم بياناتك الشخصية لمعالجة طلبك ولتحسين تجربتك على هذا الموقع ولأغراض أخرى كما هو موضح في <privacy>سياسة الخصوصية</privacy> لدينا.",
+      "terms": "أوافق على <terms>الشروط والأحكام العامة</terms>.",
+      "book": "احجز",
+      "processing": "جار المعالجة...",
+      "confirmAndPay": "تأكيد الحجز والدفع",
+      "cashLogoAlt": "الدفع نقدا"
+    },
+    "priceConfirmation": {
+      "priceChanged": "تم تغيير سعر هذه الرحلة. الإجمالي الجديد هو {total} €. يرجى مراجعة حجزك وتأكيده من جديد.",
+      "discountRemoved": "رمز الخصم {code} لم يعد صالحا. الإجمالي الجديد هو {total} €.",
+      "discountRemovedWithoutCode": "رمز الخصم لم يعد صالحا. الإجمالي الجديد هو {total} €.",
+      "createFailed": "تعذر إنشاء الحجز"
+    },
+    "flow": {
+      "selectPersonsFirst": "اختر أولا عدد الأشخاص الذين تريد الحجز لهم.",
+      "personsMismatch": "عدد الأشخاص لا يطابق اختيارك. عدل عدد الأشخاص أولا.",
+      "selectPaymentMethod": "اختر طريقة الدفع",
+      "dataMissing": "تعذر إتمام الحجز: بيانات ناقصة",
+      "checkoutFailed": "تعذر بدء الدفع. حاول مرة أخرى.",
+      "bookingFailed": "حدث خطأ أثناء الحجز. حاول مرة أخرى.",
+      "checkoutInitFailed": "حدث خطأ أثناء بدء الدفع",
+      "noCheckoutUrl": "لم يتم استلام رابط الدفع"
+    },
+    "summary": {
+      "title": "ملخص الحجز",
+      "tripDates": "تواريخ الرحلة",
+      "daysLabel": "عدد الأيام:",
+      "outbound": "رحلة الذهاب:",
+      "inbound": "رحلة العودة:",
+      "persons": "الأشخاص",
+      "rooms": "الغرف",
+      "extras": "الإضافات",
+      "subtotal": "المجموع الفرعي",
+      "discount": "الخصم",
+      "total": "الإجمالي",
+      "deposit": "دفعة مقدمة ({percentage}%)",
+      "payInFull": "الدفع بالكامل",
+      "apply": "تطبيق",
+      "codePlaceholder": "رمز الخصم",
+      "haveCode": "هل لديك رمز خصم؟",
+      "continue": "المتابعة إلى البيانات",
+      "finalize": "إتمام الحجز",
+      "dateUnavailable": "التاريخ غير متوفر",
+      "title2": "حجزك",
+      "overview": "نظرة عامة على الحجز",
+      "travelerCount": "عدد المسافرين",
+      "roomChoice": "اختيار الغرف",
+      "paymentOverview": "ملخص الدفع",
+      "columnProduct": "المنتج",
+      "columnQuantity": "الكمية",
+      "payNow": "المبلغ المستحق الآن:",
+      "extraLine": "إضافة - {name}",
+      "roomlessLine": "{name} (في غرفة الوالدين)",
+      "discountLine": "{label}: {quantity} × {amount}",
+      "roomFallback": "غرفة"
+    },
+    "discount": {
+      "applied": "تم تطبيق الخصم: -{amount}",
+      "appliedShort": "تم تطبيق الخصم",
+      "enterCode": "أدخل رمز الخصم",
+      "stillInvalid": "الرمز لم يعد صالحا لهذا المبلغ",
+      "notValid": "الرمز غير صالح",
+      "revalidateFailed": "تعذر التحقق من الخصم مرة أخرى. تحقق من الرمز مرة أخرى.",
+      "validationFailed": "حدث خطأ أثناء التحقق من الرمز."
     }
   }
 }

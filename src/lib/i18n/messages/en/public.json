@@ -151,6 +151,110 @@
       "perBooking": "Per booking",
       "perPerson": "Per person",
       "price": "€{price}"
+    },
+    "form": {
+      "title": "Main booker details",
+      "passportNoticeTitle": "Please note!",
+      "passportNotice": "The details must match the details on your passport!",
+      "salutationMr": "Mr",
+      "salutationMrs": "Ms",
+      "fields": {
+        "salutation": "Title",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "address": "Address",
+        "postalCode": "Postal code",
+        "city": "City",
+        "country": "Country",
+        "dateOfBirth": "Date of birth",
+        "phone": "Phone",
+        "email": "Email address"
+      },
+      "placeholders": {
+        "firstName": "Enter your first name",
+        "lastName": "Enter your last name",
+        "address": "Enter your address",
+        "postalCode": "Enter your postal code",
+        "city": "Enter your city",
+        "country": "Select your country",
+        "phone": "Enter your phone number",
+        "email": "Enter your email address"
+      }
+    },
+    "validation": {
+      "required": "{field} is required",
+      "invalidEmail": "Invalid email address format",
+      "termsRequired": "You must agree to the terms and conditions",
+      "postalCodeNl": "The postal code must have the format 1234 AB (Netherlands)",
+      "postalCodeBe": "The postal code must have the format 1234 (Belgium)",
+      "invalidPhone": "Enter a valid phone number (for example +31 6 12345678)."
+    },
+    "payment": {
+      "methodsTitle": "Payment method",
+      "privacy": "Your personal data will be used to process your order, to improve your experience on this site and for other purposes as described in our <privacy>privacy policy</privacy>.",
+      "terms": "I agree to the <terms>terms and conditions</terms>.",
+      "book": "Book",
+      "processing": "Processing...",
+      "confirmAndPay": "Confirm and pay",
+      "cashLogoAlt": "Cash payment"
+    },
+    "priceConfirmation": {
+      "priceChanged": "The price of this trip has changed. The new total is € {total}. Please check your booking and confirm again.",
+      "discountRemoved": "Discount code {code} is no longer valid. The new total is € {total}.",
+      "discountRemovedWithoutCode": "The discount code is no longer valid. The new total is € {total}.",
+      "createFailed": "Could not create the booking"
+    },
+    "flow": {
+      "selectPersonsFirst": "First select the number of people you want to book for.",
+      "personsMismatch": "The number of people does not match your choice. Adjust the number of people first.",
+      "selectPaymentMethod": "Select a payment method",
+      "dataMissing": "Booking failed: data is missing",
+      "checkoutFailed": "Starting the payment failed. Please try again.",
+      "bookingFailed": "An error occurred while booking. Please try again.",
+      "checkoutInitFailed": "Error starting the checkout",
+      "noCheckoutUrl": "No checkout URL received"
+    },
+    "summary": {
+      "title": "Booking summary",
+      "tripDates": "Trip dates",
+      "daysLabel": "Number of days:",
+      "outbound": "Outbound:",
+      "inbound": "Return:",
+      "persons": "People",
+      "rooms": "Rooms",
+      "extras": "Extras",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "deposit": "Deposit ({percentage}%)",
+      "payInFull": "Pay in full",
+      "apply": "Apply",
+      "codePlaceholder": "Discount code",
+      "haveCode": "Do you have a discount code?",
+      "continue": "Continue to your details",
+      "finalize": "Complete booking",
+      "dateUnavailable": "Date not available",
+      "title2": "Your booking",
+      "overview": "Booking overview",
+      "travelerCount": "Number of travelers",
+      "roomChoice": "Room choice",
+      "paymentOverview": "Payment overview",
+      "columnProduct": "Product",
+      "columnQuantity": "Quantity",
+      "payNow": "To pay now:",
+      "extraLine": "Extra - {name}",
+      "roomlessLine": "{name} (in the parents' room)",
+      "discountLine": "{label}: {quantity} × {amount}",
+      "roomFallback": "Room"
+    },
+    "discount": {
+      "applied": "Discount applied: -{amount}",
+      "appliedShort": "Discount applied",
+      "enterCode": "Enter a discount code",
+      "stillInvalid": "The code is no longer valid for this amount",
+      "notValid": "Code not valid",
+      "revalidateFailed": "The discount could not be validated again. Check the code again.",
+      "validationFailed": "An error occurred while validating the code."
     }
   }
 }

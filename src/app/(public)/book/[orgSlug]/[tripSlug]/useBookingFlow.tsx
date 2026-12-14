@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { toast } from 'sonner';
 
+import { toEnabledLocale } from '@/lib/i18n/locale-registry';
 import {
   calculateBookingPrice,
   countBookedPlaces,
@@ -152,11 +154,12 @@ function usePostalCodeValidationEffect(
   land: string,
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>,
 ) {
+  const translate = useTranslations('public.booking');
   useEffect(() => {
     if (!postal_code.trim() || !land.trim()) {
       return;
     }
-    const postalCodeError = validatePostalCode(postal_code, land);
+    const postalCodeError = validatePostalCode(postal_code, land, translate);
     if (postalCodeError) {
       setValidationErrors((prev) => ({ ...prev, postal_code: postalCodeError }));
     } else {
@@ -166,7 +169,7 @@ function usePostalCodeValidationEffect(
         return newErrors;
       });
     }
-  }, [land, postal_code, setValidationErrors]);
+  }, [land, postal_code, setValidationErrors, translate]);
 }
 
 export function useBookingFormState({ personTypes }: { personTypes?: PersonTypeConfig[] }) {
@@ -268,16 +271,14 @@ export function prepareMainBooker(info: {
 }
 
 const HTTP_SERVER_ERROR = 500;
-const CHECKOUT_FAILED_MESSAGE = 'Het starten van de betaling is mislukt. Probeer het opnieuw.';
-const BOOKING_FAILED_MESSAGE = 'Er is een fout opgetreden bij het boeken. Probeer het opnieuw.';
 
 // A fetch that never reached the server throws a TypeError with an English
-// browser message; show Dutch copy for that instead.
-function describeSubmitError(error: unknown): string {
+// browser message; show the page's own copy for that instead.
+function describeSubmitError(error: unknown, bookingFailedMessage: string): string {
   if (error instanceof Error && !(error instanceof TypeError)) {
     return error.message;
   }
-  return BOOKING_FAILED_MESSAGE;
+  return bookingFailedMessage;
 }
 
 // eslint-disable-next-line max-lines-per-function -- orchestration hook with many dependencies
@@ -327,6 +328,8 @@ export function useBookingHandlers(deps: {
   // The booking a failed checkout left behind (G28 F-12): a retry with the
   // same form values pays for it instead of creating another one.
   const pendingBookingRef = useRef<PendingBooking | null>(null);
+  const translate = useTranslations('public.booking');
+  const locale = toEnabledLocale(useLocale());
 
   function updateTraveler(name: string, delta: number) {
     const current = deps.travelers[name] || 0;
@@ -355,19 +358,15 @@ export function useBookingHandlers(deps: {
     const assignedSpots = getTotalSelectedSpots(deps.selectedRooms);
 
     if (roomPersons === 0) {
-      toast.custom(
-        () => <ErrorToast message="Selecteer eerst het aantal personen waarvoor u wilt boeken." />,
-        { duration: 4000 },
-      );
+      toast.custom(() => <ErrorToast message={translate('flow.selectPersonsFirst')} />, {
+        duration: 4000,
+      });
       return;
     }
     if (assignedSpots + 1 > bookedPlaces) {
-      toast.custom(
-        () => (
-          <ErrorToast message="Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan." />
-        ),
-        { duration: 4000 },
-      );
+      toast.custom(() => <ErrorToast message={translate('flow.personsMismatch')} />, {
+        duration: 4000,
+      });
       return;
     }
     updateRoom(roomId, delta);
@@ -381,19 +380,22 @@ export function useBookingHandlers(deps: {
     if (normalizedPostalCode !== deps.postal_code) {
       deps.setPostalCode(normalizedPostalCode);
     }
-    const errors = validateBookingForm({
-      aanhef: deps.aanhef,
-      first_name: deps.first_name,
-      last_name: deps.last_name,
-      address: deps.address,
-      postal_code: normalizedPostalCode,
-      city: deps.city,
-      land: deps.land,
-      date_of_birth: deps.date_of_birth,
-      phone: deps.phone,
-      emailadres: deps.emailadres,
-      termsAccepted: deps.termsAccepted,
-    });
+    const errors = validateBookingForm(
+      {
+        aanhef: deps.aanhef,
+        first_name: deps.first_name,
+        last_name: deps.last_name,
+        address: deps.address,
+        postal_code: normalizedPostalCode,
+        city: deps.city,
+        land: deps.land,
+        date_of_birth: deps.date_of_birth,
+        phone: deps.phone,
+        emailadres: deps.emailadres,
+        termsAccepted: deps.termsAccepted,
+      },
+      translate,
+    );
     deps.setValidationErrors(errors);
     if (Object.keys(errors).length > 0) {
       toast.custom(() => <ErrorToast message={Object.values(errors)[0]} />, { duration: 4000 });
@@ -407,11 +409,13 @@ export function useBookingHandlers(deps: {
       return false;
     }
     if (!deps.paymentProvider) {
-      toast.custom(() => <ErrorToast message="Selecteer een betaalwijze" />, { duration: 4000 });
+      toast.custom(() => <ErrorToast message={translate('flow.selectPaymentMethod')} />, {
+        duration: 4000,
+      });
       return false;
     }
     if (!deps.tripId || !deps.organizationId) {
-      toast.custom(() => <ErrorToast message="Boeking mislukt: Data ontbreekt" />, {
+      toast.custom(() => <ErrorToast message={translate('flow.dataMissing')} />, {
         duration: 4000,
       });
       return false;
@@ -488,11 +492,11 @@ export function useBookingHandlers(deps: {
       body: JSON.stringify(bookingData),
     });
     if (!resp.ok) {
-      throw await readBookingCreateRefusal(resp);
+      throw await readBookingCreateRefusal(resp, translate('priceConfirmation.createFailed'));
     }
     const { booking } = await requireJsonBody<{ booking: { id: string } }>(
       resp,
-      BOOKING_FAILED_MESSAGE,
+      translate('flow.bookingFailed'),
     );
     return booking.id;
   }
@@ -512,15 +516,15 @@ export function useBookingHandlers(deps: {
       body: JSON.stringify({ payment_method: deps.paymentRegulation }),
     });
     if (resp.status >= HTTP_SERVER_ERROR) {
-      throw new Error(CHECKOUT_FAILED_MESSAGE);
+      throw new Error(translate('flow.checkoutFailed'));
     }
     if (!resp.ok) {
       const err = (await readJsonBody(resp)) as { error?: string } | null;
-      throw new Error(err?.error || 'Fout bij initiëren van checkout');
+      throw new Error(err?.error || translate('flow.checkoutInitFailed'));
     }
-    const { url } = await requireJsonBody<{ url?: string }>(resp, CHECKOUT_FAILED_MESSAGE);
+    const { url } = await requireJsonBody<{ url?: string }>(resp, translate('flow.checkoutFailed'));
     if (!url) {
-      throw new Error('Geen checkout URL ontvangen');
+      throw new Error(translate('flow.noCheckoutUrl'));
     }
     window.location.href = url;
   }
@@ -555,13 +559,18 @@ export function useBookingHandlers(deps: {
   // DISCOUNT_* / PRICE_CHANGED (card #297): drop the refused code, show the
   // new total and wait for the explicit "Bevestigen en betalen" click.
   function showSubmitFailure(error: unknown) {
-    const confirmation = priceConfirmationFor(error, pageTotalsInCents());
+    const confirmation = priceConfirmationFor(error, pageTotalsInCents(), {
+      locale,
+      translate,
+    });
     deps.setPriceConfirmation(confirmation);
     if (confirmation?.removesDiscount) {
       deps.setDiscountCodeId(null);
       deps.setDiscountAmount(0);
     }
-    deps.setBookingError(confirmation?.message ?? describeSubmitError(error));
+    deps.setBookingError(
+      confirmation?.message ?? describeSubmitError(error, translate('flow.bookingFailed')),
+    );
   }
 
   return {

@@ -151,6 +151,110 @@
       "perBooking": "Per boeking",
       "perPerson": "Per persoon",
       "price": "€ {price}"
+    },
+    "form": {
+      "title": "Gegevens hoofdboeker",
+      "passportNoticeTitle": "Let op!",
+      "passportNotice": "De gegevens moeten overeenkomen met de gegevens op uw paspoort!",
+      "salutationMr": "De heer",
+      "salutationMrs": "Mevrouw",
+      "fields": {
+        "salutation": "Aanhef",
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "address": "Adres",
+        "postalCode": "Postcode",
+        "city": "Stad",
+        "country": "Land",
+        "dateOfBirth": "Geboortedatum",
+        "phone": "Telefoon",
+        "email": "E-mailadres"
+      },
+      "placeholders": {
+        "firstName": "Voer uw voornaam in",
+        "lastName": "Voer uw achternaam in",
+        "address": "Voer uw adres in",
+        "postalCode": "Voer uw postcode in",
+        "city": "Voer uw stad in",
+        "country": "Selecteer uw land",
+        "phone": "Voer uw telefoonnummer in",
+        "email": "Voer uw e-mailadres in"
+      }
+    },
+    "validation": {
+      "required": "{field} is verplicht",
+      "invalidEmail": "Ongeldig e-mailadres formaat",
+      "termsRequired": "U moet akkoord gaan met de algemene voorwaarden",
+      "postalCodeNl": "Postcode moet het formaat 1234 AB hebben (Nederland)",
+      "postalCodeBe": "Postcode moet het formaat 1234 hebben (België)",
+      "invalidPhone": "Vul een geldig telefoonnummer in (bijvoorbeeld +31 6 12345678)."
+    },
+    "payment": {
+      "methodsTitle": "Betaalmethode",
+      "privacy": "Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in onze <privacy>privacybeleid</privacy>.",
+      "terms": "Ik ga akkoord met de <terms>algemene voorwaarden</terms>.",
+      "book": "Boeken",
+      "processing": "Verwerken...",
+      "confirmAndPay": "Bevestigen en betalen",
+      "cashLogoAlt": "Contant betalen"
+    },
+    "priceConfirmation": {
+      "priceChanged": "De prijs van deze reis is gewijzigd. Het nieuwe totaal is € {total}. Controleer uw boeking en bevestig opnieuw.",
+      "discountRemoved": "Kortingscode {code} is niet meer geldig. Het nieuwe totaal is € {total}.",
+      "discountRemovedWithoutCode": "De kortingscode is niet meer geldig. Het nieuwe totaal is € {total}.",
+      "createFailed": "Fout bij aanmaken van boeking"
+    },
+    "flow": {
+      "selectPersonsFirst": "Selecteer eerst het aantal personen waarvoor u wilt boeken.",
+      "personsMismatch": "Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan.",
+      "selectPaymentMethod": "Selecteer een betaalwijze",
+      "dataMissing": "Boeking mislukt: Data ontbreekt",
+      "checkoutFailed": "Het starten van de betaling is mislukt. Probeer het opnieuw.",
+      "bookingFailed": "Er is een fout opgetreden bij het boeken. Probeer het opnieuw.",
+      "checkoutInitFailed": "Fout bij initiëren van checkout",
+      "noCheckoutUrl": "Geen checkout URL ontvangen"
+    },
+    "summary": {
+      "title": "Boekingssamenvatting",
+      "tripDates": "Reisdata",
+      "daysLabel": "Aantal dagen:",
+      "outbound": "Heenreis:",
+      "inbound": "Terugreis:",
+      "persons": "Personen",
+      "rooms": "Kamers",
+      "extras": "Extra's",
+      "subtotal": "Subtotaal",
+      "discount": "Korting",
+      "total": "Totaal",
+      "deposit": "Aanbetaling ({percentage}%)",
+      "payInFull": "Volledig betalen",
+      "apply": "Pas toe",
+      "codePlaceholder": "Kortingscode",
+      "haveCode": "Heb je een kortingscode?",
+      "continue": "Verder naar gegevens",
+      "finalize": "Definitief boeken",
+      "dateUnavailable": "Datum niet beschikbaar",
+      "title2": "Uw boeking",
+      "overview": "Boekingsoverzicht",
+      "travelerCount": "Aantal reizigers",
+      "roomChoice": "Kamerkeuze",
+      "paymentOverview": "Betaaloverzicht",
+      "columnProduct": "Product",
+      "columnQuantity": "Aantal",
+      "payNow": "Nu te betalen:",
+      "extraLine": "Extra - {name}",
+      "roomlessLine": "{name} (op kamer bij ouders)",
+      "discountLine": "{label}: {quantity} × {amount}",
+      "roomFallback": "Kamer"
+    },
+    "discount": {
+      "applied": "Korting toegepast: -{amount}",
+      "appliedShort": "Korting toegepast",
+      "enterCode": "Voer een kortingscode in",
+      "stillInvalid": "Code niet meer geldig voor dit bedrag",
+      "notValid": "Code niet geldig",
+      "revalidateFailed": "Korting kon niet opnieuw worden gevalideerd. Controleer de code opnieuw.",
+      "validationFailed": "Er is een fout opgetreden bij het valideren van de code."
     }
   }
 }

@@ -34,8 +34,11 @@ const DUTCH_MESSAGES: MessageTree = {
 
 const DUTCH_INTL_TAG = 'nl-NL';
 
-/** A translator for the nl catalog; `namespace` can be a nested path such as "auth.login". */
-export function dutchText(namespace: string): Translate {
+/**
+ * A translator for the nl catalog; `namespace` can be a nested path such as
+ * "auth.login". Without one the keys start at the file ("public.booking.hero").
+ */
+export function dutchText(namespace?: string): Translate {
   const translate = createTranslator({
     locale: DUTCH_INTL_TAG,
     messages: DUTCH_MESSAGES,
