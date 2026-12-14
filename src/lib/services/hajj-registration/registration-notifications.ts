@@ -53,6 +53,7 @@ function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBrandin
       seasonLabel: displayLabelOf(season),
       hijriYear: season.hijri_year,
       companionsLabel: companionsOf(notice),
+      companionCount: registration.companion_count,
       nextStepUrl: `${notice.links.seasonUrl}${AFTER_REGISTRATION_ANCHOR}`,
     },
   });

@@ -3,9 +3,11 @@ import 'server-only';
 import {
   HajjRegistrationConfirmationEmail,
   type HajjRegistrationConfirmationEmailProps,
+  hajjRegistrationSubject,
 } from '@/emails/HajjRegistrationConfirmationEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { ReactElement } from 'react';
 
@@ -26,6 +28,7 @@ async function sendAndLog(input: {
   react: ReactElement;
   category: string;
   organizationId: string;
+  locale: string;
 }): Promise<HajjMailResult> {
   try {
     const result = await resend.emails.send({
@@ -44,6 +47,7 @@ async function sendAndLog(input: {
       subject: input.subject,
       category: input.category,
       organizationId: input.organizationId,
+      locale: input.locale,
     });
     return { success: true };
   } catch (error) {
@@ -52,19 +56,24 @@ async function sendAndLog(input: {
   }
 }
 
-export function sendHajjRegistrationConfirmation(input: {
+export async function sendHajjRegistrationConfirmation(input: {
   to: string;
   organizationId: string;
   props: HajjRegistrationConfirmationEmailProps;
 }): Promise<HajjMailResult> {
   const { branding } = input.props;
+  const language = await resolveEmailLanguage({
+    organizationId: input.organizationId,
+    email: input.to,
+  });
   return sendAndLog({
     from: `${branding.companyName} <${SENDER_ADDRESS}>`,
     to: input.to,
     replyTo: branding.companyEmail || undefined,
-    subject: `Uw vooraanmelding voor ${input.props.seasonLabel} (${input.props.registrationNumber})`,
-    react: HajjRegistrationConfirmationEmail(input.props),
+    subject: hajjRegistrationSubject({ ...input.props, language }),
+    react: HajjRegistrationConfirmationEmail({ ...input.props, language }),
     category: 'hajj_registration_confirmation',
     organizationId: input.organizationId,
+    locale: language.locale,
   });
 }

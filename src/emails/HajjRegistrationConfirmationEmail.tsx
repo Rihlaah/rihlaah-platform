@@ -2,6 +2,10 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
+import { directionAttributes, isolated, ltr } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // Card #683 (round 2): to the main booker after the short Hajj pre-registration, in the
@@ -11,53 +15,93 @@ export interface HajjRegistrationConfirmationEmailProps {
   branding: EmailBranding;
   contactName: string;
   registrationNumber: string;
+  /** The season as the organisation names it (typed text, not translated). */
   seasonLabel: string;
   hijriYear: number;
+  /** The Dutch text for the number of co-travellers; used when no count is given. */
   companionsLabel: string;
+  // Card #703: the number behind `companionsLabel`, written in the recipient's language.
+  companionCount?: number;
   nextStepUrl: string;
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
 }
 
-const RegistrationBlock = (props: HajjRegistrationConfirmationEmailProps) => (
-  <Section style={styles.box}>
-    <Text style={styles.label}>Aanmeldnummer</Text>
-    <Text style={styles.number}>{props.registrationNumber}</Text>
-    <Text style={styles.label}>Seizoen</Text>
-    <Text style={styles.value}>
-      {props.seasonLabel} · {props.hijriYear} AH
-    </Text>
-    <Text style={styles.label}>Naam</Text>
-    <Text style={styles.value}>{props.contactName}</Text>
-    <Text style={styles.label}>Medereizigers</Text>
-    <Text style={styles.lastValue}>{props.companionsLabel}</Text>
-  </Section>
-);
+type RegistrationProps = HajjRegistrationConfirmationEmailProps & { language: EmailLanguage };
 
-export const HajjRegistrationConfirmationEmail = (
-  props: HajjRegistrationConfirmationEmailProps,
-) => (
-  <EmailLayout
-    previewText={`Uw vooraanmelding voor ${props.seasonLabel} is ontvangen (${props.registrationNumber})`}
-    headerTitle="Vooraanmelding ontvangen"
-    branding={props.branding}
-    cta={{ text: 'Ga verder met stap 2 · Documenten klaarzetten', link: props.nextStepUrl }}
-  >
-    <Text style={styles.paragraph}>Beste {props.contactName},</Text>
-    <Text style={styles.paragraph}>
-      Bedankt voor uw vooraanmelding bij {props.branding.companyName}. Wij hebben uw aanmelding goed
-      ontvangen.
-    </Text>
-    <RegistrationBlock {...props} />
-    <Text style={styles.paragraph}>
-      {props.branding.companyName} vraagt u later per e-mail om de overige gegevens aan te vullen.
-    </Text>
-    <Text style={styles.paragraph}>
-      Op onze pagina ziet u stap voor stap hoe de inschrijving op Nusuk verder gaat.
-    </Text>
-    <Text style={styles.paragraph}>Heeft u een vraag? Beantwoord dan deze e-mail.</Text>
-  </EmailLayout>
-);
+/** The subject line of the mail (the inbox subject). */
+export const hajjRegistrationSubject = (params: {
+  seasonLabel: string;
+  registrationNumber: string;
+  language: EmailLanguage;
+}): string =>
+  params.language.translate('hajjRegistration.subject', {
+    seasonLabel: params.seasonLabel,
+    registrationNumber: params.registrationNumber,
+  });
 
-const styles = {
+const companionsText = (props: RegistrationProps): string =>
+  props.companionCount === undefined
+    ? props.companionsLabel
+    : props.language.translate('hajjRegistration.companions', { count: props.companionCount });
+
+const RegistrationBlock = (props: RegistrationProps) => {
+  const { language } = props;
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.box} {...directionAttributes(language)}>
+      <Text style={styles.label}>{translate('hajjRegistration.numberLabel')}</Text>
+      <Text style={styles.number}>{ltr(language, props.registrationNumber)}</Text>
+      <Text style={styles.label}>{translate('hajjRegistration.seasonLabel')}</Text>
+      <Text style={styles.value}>
+        {isolated(
+          language,
+          translate('hajjRegistration.seasonValue', {
+            seasonLabel: props.seasonLabel,
+            year: String(props.hijriYear),
+          }),
+        )}
+      </Text>
+      <Text style={styles.label}>{translate('hajjRegistration.nameLabel')}</Text>
+      <Text style={styles.value}>{isolated(language, props.contactName)}</Text>
+      <Text style={styles.label}>{translate('hajjRegistration.companionsLabel')}</Text>
+      <Text style={styles.lastValue}>{companionsText(props)}</Text>
+    </Section>
+  );
+};
+
+export const HajjRegistrationConfirmationEmail = ({
+  language = DUTCH_EMAIL_LANGUAGE,
+  ...props
+}: HajjRegistrationConfirmationEmailProps) => {
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
+  const { companyName } = props.branding;
+  return (
+    <EmailLayout
+      previewText={translate('hajjRegistration.preview', {
+        seasonLabel: props.seasonLabel,
+        registrationNumber: props.registrationNumber,
+      })}
+      headerTitle={translate('hajjRegistration.headerTitle')}
+      branding={props.branding}
+      language={language}
+      cta={{ text: translate('hajjRegistration.cta'), link: props.nextStepUrl }}
+    >
+      <Text style={styles.paragraph}>
+        {translate('common.greeting', { name: props.contactName })}
+      </Text>
+      <Text style={styles.paragraph}>{translate('hajjRegistration.thanks', { companyName })}</Text>
+      <RegistrationBlock {...props} language={language} />
+      <Text style={styles.paragraph}>{translate('hajjRegistration.later', { companyName })}</Text>
+      <Text style={styles.paragraph}>{translate('hajjRegistration.steps')}</Text>
+      <Text style={styles.paragraph}>{translate('hajjRegistration.question')}</Text>
+    </EmailLayout>
+  );
+};
+
+const baseStyles = {
   paragraph: { color: '#374151', fontSize: '16px', lineHeight: '24px', margin: '0 0 16px 0' },
   box: {
     backgroundColor: '#F9FAFB',
