@@ -63,5 +63,25 @@
   "countryField": {
     "countryCode": "Landcode",
     "mobile": "Mobiel"
+  },
+  "server": {
+    "upload": {
+      "organizationIdRequired": "Organization ID is vereist",
+      "roomTypeNameRequired": "Kamertype naam is vereist",
+      "guideIdRequired": "Guide ID is vereist",
+      "guideNotFound": "Gids niet gevonden",
+      "documentIdRequired": "Document ID is vereist",
+      "documentNotFound": "Document niet gevonden",
+      "tripIdRequired": "Reis ID is vereist",
+      "extraNameRequired": "Extra naam is vereist",
+      "noFileReceived": "Geen bestand ontvangen",
+      "uploadFailed": "Er is een fout opgetreden bij het uploaden",
+      "documentOverwriteFailed": "Er is een fout opgetreden bij het overschrijven van het document",
+      "noteTypeNotAllowed": "Alleen PDF, Word documenten en afbeeldingen zijn toegestaan",
+      "noteTooLarge": "Bestand is te groot. Maximum 10MB toegestaan"
+    },
+    "errors": {
+      "notFound": "Not found"
+    }
   }
 }

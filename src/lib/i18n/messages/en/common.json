@@ -63,5 +63,25 @@
   "countryField": {
     "countryCode": "Country code",
     "mobile": "Mobile"
+  },
+  "server": {
+    "upload": {
+      "organizationIdRequired": "Organization ID is required",
+      "roomTypeNameRequired": "Room type name is required",
+      "guideIdRequired": "Guide ID is required",
+      "guideNotFound": "Guide not found",
+      "documentIdRequired": "Document ID is required",
+      "documentNotFound": "Document not found",
+      "tripIdRequired": "Trip ID is required",
+      "extraNameRequired": "Extra name is required",
+      "noFileReceived": "No file received",
+      "uploadFailed": "An error occurred while uploading",
+      "documentOverwriteFailed": "An error occurred while replacing the document",
+      "noteTypeNotAllowed": "Only PDF, Word documents and images are allowed",
+      "noteTooLarge": "The file is too large. Maximum 10 MB allowed"
+    },
+    "errors": {
+      "notFound": "Not found"
+    }
   }
 }

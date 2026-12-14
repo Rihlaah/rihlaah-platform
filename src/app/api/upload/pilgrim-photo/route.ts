@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { uploadPilgrimPhoto } from '@/lib/services/upload/upload-pilgrim-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -17,6 +18,7 @@ async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string |
 }
 
 export async function POST(request: NextRequest) {
+  const texts = await getUploadTexts();
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
@@ -24,16 +26,16 @@ export async function POST(request: NextRequest) {
     const skipCleanup = formData.get('skipCleanup') === 'true';
 
     if (!file) {
-      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
+      return NextResponse.json({ error: texts.noFile }, { status: 400 });
     }
 
     if (!pilgrimId) {
-      return NextResponse.json({ error: 'Pilgrim ID is vereist' }, { status: 400 });
+      return NextResponse.json({ error: texts.pilgrimIdRequired }, { status: 400 });
     }
 
     const organizationId = await resolvePilgrimOrganizationId(pilgrimId);
     if (!organizationId) {
-      return NextResponse.json({ error: 'Pelgrim niet gevonden' }, { status: 404 });
+      return NextResponse.json({ error: texts.pilgrimNotFound }, { status: 404 });
     }
     await assertOrgMembership(organizationId);
 
@@ -44,7 +46,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError('Er is een fout opgetreden bij het uploaden', 500, {
+    return apiError(texts.uploadFailed, 500, {
       error: error,
       context: 'pilgrim-photo',
     });

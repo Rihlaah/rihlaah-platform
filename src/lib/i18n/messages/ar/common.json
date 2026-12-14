@@ -63,5 +63,25 @@
   "countryField": {
     "countryCode": "رمز الدولة",
     "mobile": "الجوال"
+  },
+  "server": {
+    "upload": {
+      "organizationIdRequired": "معرف الشركة مطلوب",
+      "roomTypeNameRequired": "اسم نوع الغرفة مطلوب",
+      "guideIdRequired": "معرف المرشد مطلوب",
+      "guideNotFound": "المرشد غير موجود",
+      "documentIdRequired": "معرف المستند مطلوب",
+      "documentNotFound": "المستند غير موجود",
+      "tripIdRequired": "معرف الرحلة مطلوب",
+      "extraNameRequired": "اسم الخدمة الإضافية مطلوب",
+      "noFileReceived": "لم يتم استلام أي ملف",
+      "uploadFailed": "حدث خطأ أثناء الرفع",
+      "documentOverwriteFailed": "حدث خطأ أثناء استبدال المستند",
+      "noteTypeNotAllowed": "يسمح فقط بملفات PDF ومستندات Word والصور",
+      "noteTooLarge": "الملف كبير جدا. الحد الأقصى 10 ميغابايت"
+    },
+    "errors": {
+      "notFound": "غير موجود"
+    }
   }
 }
