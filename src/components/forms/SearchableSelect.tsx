@@ -305,6 +305,28 @@ function deriveSelectValues(params: {
   return { singleValue, displayPlaceholder };
 }
 
+interface SelectViewParams {
+  value: string | string[];
+  options: string[];
+  query: string;
+  isOpen: boolean;
+  isMulti: boolean;
+  placeholder: string;
+  typeToSearch: string;
+  selectedValues: string[];
+  getLabel: (option: string) => string;
+}
+
+function deriveSelectView(params: SelectViewParams) {
+  const { options, query, isOpen, isMulti, selectedValues, getLabel } = params;
+  const { singleValue, displayPlaceholder } = deriveSelectValues(params);
+  return {
+    displayPlaceholder,
+    displayValue: getDisplayValue({ isMulti, isOpen, query, singleValue }),
+    filteredOptions: filterOptions({ options, query, isMulti, selectedValues, getLabel }),
+  };
+}
+
 type SelectStateResult = {
   isOpen: boolean;
   setIsOpen: (v: boolean) => void;
@@ -322,6 +344,14 @@ function useSelectState(): SelectStateResult {
   return { isOpen, setIsOpen, query, setQuery, containerRef, inputRef };
 }
 
+function useSelectTexts(placeholder: string | undefined) {
+  const translate = useTranslations('common.select');
+  return {
+    placeholder: placeholder ?? translate('placeholder'),
+    typeToSearch: translate('typeToSearch'),
+  };
+}
+
 export default function SearchableSelect(props: SearchableSelectProps) {
   const {
     value,
@@ -335,27 +365,13 @@ export default function SearchableSelect(props: SearchableSelectProps) {
     openUpwards = false,
     isMulti = false,
   } = props;
-  const translate = useTranslations('common.select');
-  const placeholder = placeholderProp ?? translate('placeholder');
+  const texts = useSelectTexts(placeholderProp);
   const { isOpen, setIsOpen, query, setQuery, containerRef, inputRef } = useSelectState();
-
   const selectedValues = isMulti && Array.isArray(value) ? value : [];
-  const { singleValue, displayPlaceholder } = deriveSelectValues({
-    value,
-    isMulti,
-    placeholder,
-    typeToSearch: translate('typeToSearch'),
-    selectedValues,
-    getLabel: getOptionLabel,
+  const { displayValue, displayPlaceholder, filteredOptions } = deriveSelectView({
+    ...texts,
+    ...{ value, options, query, isOpen, isMulti, selectedValues, getLabel: getOptionLabel },
   });
-  const filteredOptions = filterOptions({
-    options,
-    query,
-    isMulti,
-    selectedValues,
-    getLabel: getOptionLabel,
-  });
-  const displayValue = getDisplayValue({ isMulti, isOpen, query, singleValue });
   const handlers = useSelectHandlers({ isMulti, selectedValues, onChange, setQuery, setIsOpen });
 
   useClickOutsideClose(isOpen, containerRef, () => {

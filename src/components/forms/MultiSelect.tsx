@@ -125,17 +125,7 @@ function makeClickOutsideHandler(ref: React.RefObject<HTMLDivElement | null>, on
   };
 }
 
-export default function MultiSelect({
-  options,
-  selectedValues,
-  onChange,
-  placeholder: placeholderProp,
-  singularLabel: _singularLabel,
-  pluralLabel: pluralLabelProp,
-}: MultiSelectProps) {
-  const translate = useTranslations('common.select');
-  const placeholder = placeholderProp ?? translate('multiPlaceholder');
-  const pluralLabel = pluralLabelProp ?? translate('defaultPlural');
+function useMultiSelectOpenState() {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -148,6 +138,22 @@ export default function MultiSelect({
       document.removeEventListener('mousedown', handler);
     };
   }, [isOpen]);
+
+  return { isOpen, setIsOpen, containerRef };
+}
+
+export default function MultiSelect({
+  options,
+  selectedValues,
+  onChange,
+  placeholder: placeholderProp,
+  singularLabel: _singularLabel,
+  pluralLabel: pluralLabelProp,
+}: MultiSelectProps) {
+  const translate = useTranslations('common.select');
+  const placeholder = placeholderProp ?? translate('multiPlaceholder');
+  const pluralLabel = pluralLabelProp ?? translate('defaultPlural');
+  const { isOpen, setIsOpen, containerRef } = useMultiSelectOpenState();
 
   const handleToggleOption = (value: string) => {
     if (selectedValues.includes(value)) {
