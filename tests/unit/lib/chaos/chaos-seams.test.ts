@@ -38,12 +38,16 @@ describe('chaos disabled: the old code path', () => {
     vi.stubEnv('CHAOS_FAULTS_ENABLED', 'false');
   });
 
-  it('builds the booking Stripe client exactly as before', async () => {
+  // UC-CHAOS-011/013: a hung Stripe call ends after 8 s and one click makes no
+  // automatic retries, so the booking page answers well within 15 s.
+  it('builds the booking Stripe client with a short timeout and no retries', async () => {
     const { getBookingStripeClient } =
       await import('@/lib/services/payments/stripe-checkout-adapter');
     getBookingStripeClient();
     expect(stripeConstructor).toHaveBeenCalledWith('sk_test_x', {
       apiVersion: '2026-08-26.dahlia',
+      timeout: 8_000,
+      maxNetworkRetries: 0,
     });
     expect(createFetchHttpClient).not.toHaveBeenCalled();
   });
@@ -83,6 +87,8 @@ describe('chaos enabled', () => {
     expect(createFetchHttpClient).toHaveBeenCalledTimes(1);
     expect(stripeConstructor).toHaveBeenCalledWith('sk_test_x', {
       apiVersion: '2026-08-26.dahlia',
+      timeout: 8_000,
+      maxNetworkRetries: 0,
       httpClient: { marker: 'chaos-http-client' },
     });
   });

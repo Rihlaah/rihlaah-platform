@@ -16,7 +16,7 @@ const store = vi.hoisted(() => ({
   discardInitiatedRow: vi.fn(),
 }));
 
-const legacyExpire = vi.hoisted(() => vi.fn());
+const sweep = vi.hoisted(() => vi.fn());
 
 vi.mock('stripe', () => ({
   default: class MockStripe {
@@ -25,12 +25,14 @@ vi.mock('stripe', () => ({
 }));
 vi.mock('@/lib/services/booking/stripe-session/stored-stripe-sessions', () => store);
 vi.mock('@/lib/services/booking/expire-open-checkout', () => ({
-  expireOpenStripeCheckouts: legacyExpire,
+  expireOpenSessionsOfBooking: sweep,
 }));
 
 const NOW_SECONDS = Math.floor(Date.now() / 1000);
 const ONE_HOUR_SECONDS = 3600;
 const DEPOSIT_CENTS = 30_000;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
 
 function input(paymentAmount = 1000) {
   return {
@@ -68,6 +70,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   store.fetchInitiatedStripeSessions.mockResolvedValue([]);
   store.initiateStripePayment.mockResolvedValue('pay-new');
+  sweep.mockResolvedValue(undefined);
   stripeMocks.create.mockResolvedValue({ id: 'cs_new', url: 'https://stripe/new' });
 });
 
@@ -103,7 +106,10 @@ describe('runStripeBookingCheckout (card #439)', () => {
 
     expect(stripeMocks.expire).toHaveBeenCalledWith('cs_old', {}, { stripeAccount: 'acct_1' });
     expect(store.markStripeSessionRowExpired).toHaveBeenCalledWith('pay-1');
-    expect(legacyExpire).toHaveBeenCalled();
+    expect(sweep).toHaveBeenCalledWith(
+      { organizationId: 'org-1', bookingId: 'bk-1', createdAt: '2026-10-27T10:00:00Z' },
+      'acct_1',
+    );
     expect(result.session_id).toBe('cs_new');
   });
 
@@ -146,4 +152,60 @@ describe('runStripeBookingCheckout (card #439)', () => {
     await expect(run()).rejects.toThrow('stripe refused');
     expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
   });
+
+  // UC-CHAOS-031: five parallel calls, one session.
+  it('refuses with CHECKOUT_IN_PROGRESS when a parallel call claimed the booking first', async () => {
+    const { CheckoutConflictError } =
+      await import('@/lib/services/booking/stripe-session/checkout-conflict-error');
+    store.initiateStripePayment.mockRejectedValue(
+      new CheckoutConflictError('CHECKOUT_IN_PROGRESS'),
+    );
+
+    await expect(run()).rejects.toMatchObject({ code: 'CHECKOUT_IN_PROGRESS' });
+    expect(store.discardInitiatedRow).not.toHaveBeenCalled();
+    expect(sweep).not.toHaveBeenCalled();
+    expect(stripeMocks.create).not.toHaveBeenCalled();
+  });
+
+  // UC-CHAOS-011/013: no new session while an older one might still be open.
+  it('starts no session when the sweep of open sessions fails', async () => {
+    sweep.mockRejectedValue(stripeError('StripeRateLimitError', HTTP_TOO_MANY_REQUESTS));
+
+    await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
+    expect(stripeMocks.create).not.toHaveBeenCalled();
+    expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
+  });
+
+  it('answers a Stripe timeout on create as a temporary provider failure', async () => {
+    stripeMocks.create.mockRejectedValue(stripeError('StripeConnectionError'));
+
+    await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
+    expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
+  });
+
+  it('tells the booker in Dutch to try the payment again, without Stripe text', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    stripeMocks.create.mockRejectedValue(
+      stripeError('StripeRateLimitError', HTTP_TOO_MANY_REQUESTS),
+    );
+
+    const error: Error = await run().then(
+      () => new Error('the checkout did not fail'),
+      (caught: unknown) => caught as Error,
+    );
+
+    expect(error.message).toMatch(/betaling|betalen/i);
+    expect(error.message).toMatch(/probeer|opnieuw/i);
+    expect(error.message).not.toMatch(/stripe/i);
+  });
+
+  it('answers a Stripe 5xx on create as a temporary provider failure', async () => {
+    stripeMocks.create.mockRejectedValue(stripeError('StripeAPIError', HTTP_SERVER_ERROR));
+
+    await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
+  });
 });
+
+function stripeError(type: string, statusCode?: number): Error {
+  return Object.assign(new Error(`stripe ${type}`), { type, statusCode });
+}

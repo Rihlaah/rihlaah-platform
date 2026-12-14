@@ -35,7 +35,7 @@ vi.mock('@/lib/services/booking/stripe-session/stored-stripe-sessions', () => ({
 }));
 
 vi.mock('@/lib/services/booking/expire-open-checkout', () => ({
-  expireOpenStripeCheckouts: vi.fn(async () => undefined),
+  expireOpenSessionsOfBooking: vi.fn(async () => undefined),
 }));
 
 interface BookingFixture {
