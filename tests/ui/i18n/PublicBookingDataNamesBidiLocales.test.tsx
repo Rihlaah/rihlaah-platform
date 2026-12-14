@@ -40,6 +40,9 @@ describe('room type names in the default booking flow', () => {
           selectedRooms={{}}
           updateRoom={vi.fn()}
           trackEvent={vi.fn()}
+          isSoldOut={false}
+          backgroundColor="#fff"
+          buttonColor={null}
         />,
         { wrapper: await intlWrapper(locale) },
       );
