@@ -1399,11 +1399,15 @@ function WelcomeSection({
         <textarea
           value={editFormData.welcome_text ?? ''}
           onChange={(evt) => onInputChange('welcome_text', evt.target.value)}
+          dir="auto"
           className="min-h-[100px] w-full rounded-lg border border-yellow-400 p-3 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
           placeholder={translate('welcome.placeholder')}
         />
       ) : (
-        <div className="border-b border-dashed border-yellow-400 pb-1 whitespace-pre-line text-gray-600">
+        <div
+          dir="auto"
+          className="border-b border-dashed border-yellow-400 pb-1 whitespace-pre-line text-gray-600"
+        >
           {settings?.welcome_text || '-'}
         </div>
       )}

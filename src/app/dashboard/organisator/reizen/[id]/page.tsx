@@ -2899,7 +2899,11 @@ function TripDetailContent() {
 
   const renderAccommodationHotelField = (accommodation: AccommodationDisplay, index: number) => {
     if (!isAccommodationEditMode) {
-      return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+      return (
+        <p dir="auto" className="text-lg text-gray-900">
+          {accommodation.hotel_name}
+        </p>
+      );
     }
 
     const { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage } =
@@ -3789,6 +3793,7 @@ function TripDetailContent() {
                       type="text"
                       value={editData.trip_name || ''}
                       onChange={(e) => setEditData({ ...editData, trip_name: e.target.value })}
+                      dir="auto"
                       className="w-[460px] rounded border border-gray-300 bg-white px-2 py-1 text-2xl font-bold text-gray-800"
                     />
                     <div className="flex items-center space-x-2 rtl:space-x-reverse">
@@ -4635,7 +4640,9 @@ function TripDetailContent() {
                         <p className="text-lg font-bold text-gray-900">
                           {translate('accommodation.hotel')}
                         </p>
-                        <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>
+                        <p dir="auto" className="text-lg text-gray-900">
+                          {accommodation.hotel_name}
+                        </p>
                       </div>
                       <div>
                         <p className="text-lg font-bold text-gray-900">

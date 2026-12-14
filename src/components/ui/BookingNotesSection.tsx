@@ -148,7 +148,9 @@ function NoteCard({
         )}
       </div>
       <div className="pe-12">
-        <p className="mb-4 whitespace-pre-wrap text-gray-900">{note.note_text}</p>
+        <p dir="auto" className="mb-4 whitespace-pre-wrap text-gray-900">
+          {note.note_text}
+        </p>
         <NoteAttachments attachments={note.attachments} />
         <div className="text-sm text-gray-500">
           {note.author_name} <LocalDateTime value={note.created_at} />

@@ -391,6 +391,7 @@ function ReasonField({
         onChange={(e) => onReasonChange(e.target.value)}
         placeholder={translate('reasonPlaceholder')}
         rows={3}
+        dir="auto"
         className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         disabled={loading}
       />
