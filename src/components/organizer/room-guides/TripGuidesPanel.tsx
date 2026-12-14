@@ -28,12 +28,14 @@ function guideStatusText(entry: TripGuideEntry, translate: Translate): string {
     : translate('notInRoom');
 }
 
-function actionLabel(
-  action: GuideRoomAction,
-  name: string,
-  selectedRoom: RoomAvailability | null,
-  translate: Translate,
-) {
+interface ActionLabelParams {
+  action: GuideRoomAction;
+  name: string;
+  selectedRoom: RoomAvailability | null;
+  translate: Translate;
+}
+
+function actionLabel({ action, name, selectedRoom, translate }: ActionLabelParams) {
   const prefix = action.kind === 'move' ? 'move' : 'add';
   return selectedRoom
     ? translate(`${prefix}LabelRoom`, { name, number: selectedRoom.room_number })
@@ -65,7 +67,7 @@ function GuideRow({ entry, selectedRoom, saving, onAddGuide, onMoveGuide }: Guid
           title={
             action.disabledReason ? disabledReasonText(action.disabledReason, editText) : undefined
           }
-          aria-label={actionLabel(action, name, selectedRoom, translate)}
+          aria-label={actionLabel({ action, name, selectedRoom, translate })}
           className="rounded border border-yellow-400 px-3 py-1 text-sm text-gray-800 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isMove ? translate('move') : translate('add')}
