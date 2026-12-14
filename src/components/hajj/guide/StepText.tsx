@@ -7,7 +7,7 @@ export default function StepText({ text }: { text: string }) {
     <>
       {splitChips(text).map((segment, index) =>
         segment.kind === 'chip' ? (
-          <kbd key={`${index}-${segment.value}`} className={`mx-0.5 ${NUSUK_CHIP}`}>
+          <kbd key={`${index}-${segment.value}`} dir="ltr" className={`mx-0.5 ${NUSUK_CHIP}`}>
             {segment.value}
           </kbd>
         ) : (
