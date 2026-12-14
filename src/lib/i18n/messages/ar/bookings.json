@@ -979,5 +979,131 @@
         "desc": "الزوار مترددون أو يقرؤون كثيرا"
       }
     }
+  },
+  "settings": {
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "saving": "جار الحفظ...",
+    "edit": "تعديل",
+    "fixInvalidRows": "أصلح الصفوف غير الصالحة قبل الحفظ.",
+    "uploading": "جار الرفع...",
+    "replace": "استبدال",
+    "upload": "رفع",
+    "delete": "حذف",
+    "errorImageType": "يسمح فقط بملفات JPEG وPNG وWebP وSVG",
+    "errorImageSize": "الملف كبير جدا. الحد الأقصى المسموح 5 ميغابايت",
+    "persons": {
+      "title": "الأشخاص",
+      "empty": "لم يتم إعداد أي أشخاص"
+    },
+    "col": {
+      "order": "الترتيب",
+      "name": "الاسم",
+      "description": "الوصف",
+      "category": "الفئة",
+      "minAge": "الحد الأدنى للعمر",
+      "maxAge": "الحد الأقصى للعمر",
+      "priceRule": "قاعدة السعر",
+      "amount": "المبلغ (€)",
+      "roomOccupancy": "الإشغال في الغرفة",
+      "singular": "المفرد",
+      "active": "نشط",
+      "actions": "الإجراءات",
+      "age": "العمر",
+      "occupancy": "الإشغال",
+      "photo": "الصورة"
+    },
+    "rooms": {
+      "title": "نصوص الغرف الافتراضية",
+      "colName": "اسم نوع الغرفة",
+      "text1": "النص 1",
+      "text2": "النص 2",
+      "text3": "النص 3",
+      "namePlaceholder": "مثال: غرفة مزدوجة",
+      "empty": "لم يتم إعداد أي نصوص للغرف",
+      "sectionTitle": "نصوص الغرف الافتراضية",
+      "descriptionPlaceholder1": "الوصف 1",
+      "descriptionPlaceholder2": "الوصف 2",
+      "descriptionPlaceholder3": "الوصف 3"
+    },
+    "noPhoto": "لا توجد صورة",
+    "extras": {
+      "title": "الإضافات",
+      "field1": "حقل النص 1",
+      "field2": "حقل النص 2",
+      "field3": "حقل النص 3",
+      "pricePerPerson": "السعر للفرد",
+      "empty": "لم يتم إعداد أي إضافات"
+    },
+    "faq": {
+      "title": "الأسئلة الشائعة",
+      "question": "السؤال",
+      "answer": "الجواب",
+      "empty": "لم يتم إعداد أي أسئلة شائعة"
+    },
+    "welcome": {
+      "title": "نص الترحيب",
+      "placeholder": "نص الترحيب لصفحة الحجز..."
+    },
+    "branding": {
+      "title": "الهوية البصرية",
+      "headerFooter": "الرأس والتذييل",
+      "pageBackground": "لون خلفية الصفحة",
+      "modalBackground": "لون خلفية النافذة",
+      "buttonColor": "لون الزر",
+      "textColor": "لون النص العام",
+      "logo": "شعار الشركة",
+      "currentLogo": "الشعار الحالي",
+      "uploadLogo": "رفع شعار الشركة",
+      "removeLogo": "إزالة الشعار",
+      "noLogo": "لم يتم رفع شعار",
+      "replaceLogo": "استبدال الشعار",
+      "uploadLogoLabel": "رفع الشعار"
+    },
+    "modal": {
+      "title": "نافذة معلومات الرحلة",
+      "promoLabel": "ملصق العرض",
+      "promoPlaceholder": "عرض ضخم!",
+      "coverPhoto": "صورة الغلاف",
+      "currentCoverPhoto": "صورة الغلاف الحالية",
+      "uploadCoverPhotoLabel": "رفع صورة الغلاف",
+      "noCoverPhoto": "لم يتم رفع صورة غلاف",
+      "replaceCoverPhoto": "استبدال صورة الغلاف"
+    },
+    "deposit": {
+      "title": "الدفعة المقدمة",
+      "percentage": "النسبة المئوية"
+    },
+    "payment": {
+      "cash": "الدفع نقدا",
+      "title": "طرق الدفع",
+      "cards": "بطاقات الائتمان/الخصم (المنطقة الاقتصادية الأوروبية)"
+    },
+    "tripInfo": {
+      "title": "معلومات الرحلة",
+      "insertVariables": "إدراج المتغيرات:",
+      "insertHint": "انقر على متغير لإدراجه في موضع المؤشر في المحرر أعلاه."
+    },
+    "errorLoad": "حدث خطأ أثناء تحميل الإعدادات",
+    "savedSuccess": "تم حفظ الإعدادات بنجاح",
+    "errorSave": "حدث خطأ أثناء حفظ الإعدادات",
+    "errorUploadLogo": "حدث خطأ أثناء رفع الشعار",
+    "errorUploadCover": "حدث خطأ أثناء رفع صورة الغلاف",
+    "errorOrganizationId": "معرف المنظمة مفقود",
+    "errorRoomTypeNotFound": "لم يتم العثور على نوع الغرفة",
+    "errorUploadRoomPhoto": "حدث خطأ أثناء رفع صورة نوع الغرفة",
+    "errorExtraNotFound": "لم يتم العثور على الإضافة",
+    "errorUploadExtraPhoto": "حدث خطأ أثناء رفع صورة الإضافة",
+    "page": {
+      "title": "إعدادات الحجز"
+    },
+    "photoFor": "صورة لـ {name}",
+    "uploadPhotoFor": "رفع صورة لـ {name}",
+    "roomTypeFallback": "نوع الغرفة",
+    "extraFallback": "إضافة",
+    "addType": "+ إضافة نوع",
+    "addRoomText": "+ إضافة نص غرفة",
+    "addExtra": "+ إضافة إضافة",
+    "addQuestion": "+ إضافة سؤال"
   }
 }

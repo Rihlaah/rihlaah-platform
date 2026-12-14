@@ -979,5 +979,131 @@
         "desc": "Visitors hesitate or read a lot"
       }
     }
+  },
+  "settings": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving...",
+    "edit": "Edit",
+    "fixInvalidRows": "Fix the invalid rows before saving.",
+    "uploading": "Uploading...",
+    "replace": "Replace",
+    "upload": "Upload",
+    "delete": "Delete",
+    "errorImageType": "Only JPEG, PNG, WebP and SVG files are allowed",
+    "errorImageSize": "File is too large. Maximum 5MB allowed",
+    "persons": {
+      "title": "Persons",
+      "empty": "No persons configured"
+    },
+    "col": {
+      "order": "Order",
+      "name": "Name",
+      "description": "Description",
+      "category": "Category",
+      "minAge": "Minimum age",
+      "maxAge": "Maximum age",
+      "priceRule": "Price rule",
+      "amount": "Amount (€)",
+      "roomOccupancy": "Room occupancy",
+      "singular": "Singular",
+      "active": "Active",
+      "actions": "Actions",
+      "age": "Age",
+      "occupancy": "Occupancy",
+      "photo": "Photo"
+    },
+    "rooms": {
+      "title": "Default room texts",
+      "colName": "Room type name",
+      "text1": "Text 1",
+      "text2": "Text 2",
+      "text3": "Text 3",
+      "namePlaceholder": "E.g. double room",
+      "empty": "No room texts configured",
+      "sectionTitle": "Default Room Texts",
+      "descriptionPlaceholder1": "Description 1",
+      "descriptionPlaceholder2": "Description 2",
+      "descriptionPlaceholder3": "Description 3"
+    },
+    "noPhoto": "No photo",
+    "extras": {
+      "title": "Extras",
+      "field1": "Text field 1",
+      "field2": "Text field 2",
+      "field3": "Text field 3",
+      "pricePerPerson": "Price per person",
+      "empty": "No extras configured"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "question": "Question",
+      "answer": "Answer",
+      "empty": "No FAQs configured"
+    },
+    "welcome": {
+      "title": "Welcome text",
+      "placeholder": "Welcome text for the booking page..."
+    },
+    "branding": {
+      "title": "Branding",
+      "headerFooter": "Header and footer",
+      "pageBackground": "Page background colour",
+      "modalBackground": "Modal background colour",
+      "buttonColor": "Button colour",
+      "textColor": "General text colour",
+      "logo": "Company logo",
+      "currentLogo": "Current logo",
+      "uploadLogo": "Upload company logo",
+      "removeLogo": "Remove logo",
+      "noLogo": "No logo uploaded",
+      "replaceLogo": "Replace logo",
+      "uploadLogoLabel": "Upload logo"
+    },
+    "modal": {
+      "title": "Trip information modal",
+      "promoLabel": "Promotion label",
+      "promoPlaceholder": "Mega deal!",
+      "coverPhoto": "Cover photo",
+      "currentCoverPhoto": "Current cover photo",
+      "uploadCoverPhotoLabel": "Upload cover photo",
+      "noCoverPhoto": "No cover photo uploaded",
+      "replaceCoverPhoto": "Replace cover photo"
+    },
+    "deposit": {
+      "title": "Deposit",
+      "percentage": "Percentage"
+    },
+    "payment": {
+      "cash": "Cash payment",
+      "title": "Payment methods",
+      "cards": "Credit/debit cards (EEA)"
+    },
+    "tripInfo": {
+      "title": "Trip information",
+      "insertVariables": "Insert variables:",
+      "insertHint": "Click a variable to insert it at the cursor position in the editor above."
+    },
+    "errorLoad": "An error occurred while loading the settings",
+    "savedSuccess": "Settings saved successfully",
+    "errorSave": "An error occurred while saving the settings",
+    "errorUploadLogo": "An error occurred while uploading the logo",
+    "errorUploadCover": "An error occurred while uploading the cover photo",
+    "errorOrganizationId": "Organisation ID is missing",
+    "errorRoomTypeNotFound": "Room type not found",
+    "errorUploadRoomPhoto": "An error occurred while uploading the room type photo",
+    "errorExtraNotFound": "Extra not found",
+    "errorUploadExtraPhoto": "An error occurred while uploading the extra photo",
+    "page": {
+      "title": "Booking settings"
+    },
+    "photoFor": "Photo for {name}",
+    "uploadPhotoFor": "Upload photo for {name}",
+    "roomTypeFallback": "room type",
+    "extraFallback": "extra",
+    "addType": "+ Add type",
+    "addRoomText": "+ Add room text",
+    "addExtra": "+ Add extra",
+    "addQuestion": "+ Add question"
   }
 }

@@ -201,22 +201,26 @@ export function parseAgeInput(value: string): number | undefined {
 
 const backendText = dutchText('trips.categories.backend');
 
-const BACKEND_ERROR_MESSAGES: ReadonlyArray<readonly [string, string]> = [
-  ['PERSON_TYPE_CATEGORY_INVALID', backendText('personTypeCategoryInvalid')],
-  ['PERSON_TYPE_AGE_INVALID', backendText('personTypeAgeInvalid')],
-  ['EXTRA_CATEGORY_INVALID', backendText('extraCategoryInvalid')],
-  ['Validation error', backendText('validationError')],
+const BACKEND_ERROR_KEYS: ReadonlyArray<readonly [string, string]> = [
+  ['PERSON_TYPE_CATEGORY_INVALID', 'personTypeCategoryInvalid'],
+  ['PERSON_TYPE_AGE_INVALID', 'personTypeAgeInvalid'],
+  ['EXTRA_CATEGORY_INVALID', 'extraCategoryInvalid'],
+  ['Validation error', 'validationError'],
 ];
 
 /**
- * Dutch message for a booking-settings save error from the backend, or null
- * when the error is not one of the category/age errors. The English
- * `details` of the backend are deliberately never shown.
+ * Message for a booking-settings save error from the backend, or null when the
+ * error is not one of the category/age errors. Dutch unless `translate` (namespace
+ * trips.categories.backend) is given. The English `details` of the backend are
+ * deliberately never shown.
  */
-export function bookingSettingsErrorMessage(backendMessage: string | undefined): string | null {
+export function bookingSettingsErrorMessage(
+  backendMessage: string | undefined,
+  translate: Translate = backendText,
+): string | null {
   if (!backendMessage) {
     return null;
   }
-  const match = BACKEND_ERROR_MESSAGES.find(([code]) => backendMessage.includes(code));
-  return match ? match[1] : null;
+  const match = BACKEND_ERROR_KEYS.find(([code]) => backendMessage.includes(code));
+  return match ? translate(match[1]) : null;
 }
