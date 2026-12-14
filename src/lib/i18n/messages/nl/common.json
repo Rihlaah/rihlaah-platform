@@ -137,6 +137,43 @@
     "amendment": {
       "backendUnreachable": "De wijziging kon niet worden bevestigd. Controleer de boeking en probeer het zo nodig opnieuw.",
       "loginFailed": "Het aanmaken van een account voor een persoon is mislukt."
+    },
+    "pilgrimActions": {
+      "notFound": "Pelgrim niet gevonden.",
+      "sendFailed": "Versturen is mislukt. Probeer het later opnieuw.",
+      "activeLinkExists": "Er is al een actieve link; wacht tot deze is gebruikt of verlopen.",
+      "noRecipientEmail": "Geen e-mailadres bekend voor deze pelgrim of de hoofdboeker.",
+      "passportSufficient": "Het paspoort voldoet voor alle toekomstige reizen; er is geen link nodig.",
+      "passportLinkSent": "Er is een nieuwe link verstuurd naar {recipient}.",
+      "notAuthorized": "Niet geautoriseerd. Log opnieuw in.",
+      "profileNotFound": "Je gebruikersprofiel kon niet worden gevonden.",
+      "onlyOrganizers": "Alleen organisatoren mogen accounts aanpassen.",
+      "userNotFound": "Gebruiker niet gevonden.",
+      "otherOrganization": "Je hebt geen toegang om accounts van andere organisaties aan te passen.",
+      "statusUpdateFailed": "Er is een fout opgetreden bij het bijwerken van de status.",
+      "statusUpdated": "Status succesvol bijgewerkt.",
+      "invalidStatus": "Ongeldige status waarde.",
+      "statusUpdateError": "Fout bij het bijwerken van de status.",
+      "documentStatusUpdated": "Status bijgewerkt naar {status}",
+      "genericError": "Er is een fout opgetreden. Probeer het later opnieuw.",
+      "notDependent": "Deze pelgrim is geen afhankelijke pelgrim.",
+      "emailInUse": "Dit e-mailadres is al in gebruik binnen de organisatie.",
+      "authUserInUse": "Dit account is al gekoppeld aan een andere pelgrim in deze organisatie.",
+      "noAccessToPilgrim": "Je hebt geen toegang tot deze pelgrim.",
+      "accountFailed": "Gebruikersaccount aanmaken is mislukt. Probeer het later opnieuw.",
+      "independentAlreadyActive": "De pelgrim is onafhankelijk gemaakt. Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.",
+      "independentActivationFailed": "De pelgrim is onafhankelijk gemaakt. Het versturen van de activatiemail is mislukt; gebruik \"Activatielink opnieuw versturen\" om het nogmaals te proberen.",
+      "independentMailSent": "De pelgrim is onafhankelijk gemaakt. De activatiemail is verstuurd naar {email}.",
+      "independentInviteWhenWindowOpens": "De pelgrim is onafhankelijk gemaakt. De uitnodiging volgt zodra het reisvenster van een reis opent.",
+      "independentInviteFrom": "De pelgrim is onafhankelijk gemaakt. De uitnodiging wordt verstuurd vanaf {date}.",
+      "independentNoUserRecord": "De pelgrim is onafhankelijk gemaakt, maar het gebruikersaccount kon niet worden geactiveerd.",
+      "mobileRequired": "Mobiel nummer is verplicht",
+      "mobileTooLong": "Mobiel nummer is te lang",
+      "invalidCountryCode": "Ongeldige landcode",
+      "invalidEmail": "Ongeldig e-mailadres",
+      "invalidId": "Ongeldig ID",
+      "statusComplete": "Complete",
+      "statusIncomplete": "Incomplete"
     }
   }
 }

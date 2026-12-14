@@ -137,6 +137,43 @@
     "amendment": {
       "backendUnreachable": "تعذر تأكيد التعديل. تحقق من الحجز وحاول مرة أخرى إذا لزم الأمر.",
       "loginFailed": "فشل إنشاء حساب لأحد الأشخاص."
+    },
+    "pilgrimActions": {
+      "notFound": "المسافر غير موجود.",
+      "sendFailed": "فشل الإرسال. حاول مرة أخرى لاحقا.",
+      "activeLinkExists": "يوجد رابط نشط بالفعل؛ انتظر حتى يتم استخدامه أو تنتهي صلاحيته.",
+      "noRecipientEmail": "لا يوجد بريد إلكتروني معروف لهذا المسافر أو لصاحب الحجز الرئيسي.",
+      "passportSufficient": "جواز السفر صالح لجميع الرحلات القادمة؛ لا حاجة إلى رابط.",
+      "passportLinkSent": "تم إرسال رابط جديد إلى {recipient}.",
+      "notAuthorized": "غير مصرح لك. سجل الدخول مرة أخرى.",
+      "profileNotFound": "تعذر العثور على ملفك الشخصي.",
+      "onlyOrganizers": "المنظِّم فقط هو من يملك صلاحية تعديل الحسابات.",
+      "userNotFound": "المستخدم غير موجود.",
+      "otherOrganization": "ليس لديك صلاحية لتعديل حسابات شركات أخرى.",
+      "statusUpdateFailed": "حدث خطأ أثناء تحديث الحالة.",
+      "statusUpdated": "تم تحديث الحالة بنجاح.",
+      "invalidStatus": "قيمة الحالة غير صالحة.",
+      "statusUpdateError": "خطأ في تحديث الحالة.",
+      "documentStatusUpdated": "تم تحديث الحالة إلى {status}",
+      "genericError": "حدث خطأ. حاول مرة أخرى لاحقا.",
+      "notDependent": "هذا المسافر ليس مرافقا.",
+      "emailInUse": "هذا البريد الإلكتروني مستخدم بالفعل في الشركة.",
+      "authUserInUse": "هذا الحساب مرتبط بالفعل بمسافر آخر في هذه الشركة.",
+      "noAccessToPilgrim": "ليس لديك صلاحية الوصول إلى هذا المسافر.",
+      "accountFailed": "فشل إنشاء حساب المستخدم. حاول مرة أخرى لاحقا.",
+      "independentAlreadyActive": "تم جعل المسافر مستقلا. هذا الحساب مفعل بالفعل؛ يسجل المسافر الدخول بكلمة المرور الحالية.",
+      "independentActivationFailed": "تم جعل المسافر مستقلا. فشل إرسال رسالة التفعيل؛ استخدم «إعادة إرسال رابط التفعيل» للمحاولة مرة أخرى.",
+      "independentMailSent": "تم جعل المسافر مستقلا. تم إرسال رسالة التفعيل إلى {email}.",
+      "independentInviteWhenWindowOpens": "تم جعل المسافر مستقلا. ستصل الدعوة عندما تفتح فترة الرحلة.",
+      "independentInviteFrom": "تم جعل المسافر مستقلا. سيتم إرسال الدعوة اعتبارا من {date}.",
+      "independentNoUserRecord": "تم جعل المسافر مستقلا، لكن تعذر تفعيل حساب المستخدم.",
+      "mobileRequired": "رقم الجوال مطلوب",
+      "mobileTooLong": "رقم الجوال طويل جدا",
+      "invalidCountryCode": "رمز الدولة غير صالح",
+      "invalidEmail": "البريد الإلكتروني غير صالح",
+      "invalidId": "المعرف غير صالح",
+      "statusComplete": "مكتمل",
+      "statusIncomplete": "غير مكتمل"
     }
   }
 }
