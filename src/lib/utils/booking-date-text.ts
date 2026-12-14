@@ -6,9 +6,9 @@
 // west of UTC used to see every trip date one day early (card #681, bug 7).
 
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { formatCalendarDate } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 
-import { formatDateNumeric } from './date-time';
 import { formatDateOnly } from './time-zone/date-only';
 
 import type { Translate } from '@/lib/i18n/translate';
@@ -18,7 +18,7 @@ const dutchRangeText = dutchText('public.booking.hero');
 
 const LONG_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
 
-/** "05-12-2026" for a trip date; the input text itself when it is not a date. */
+/** "05-12-2026" (nl), "05/12/2026" (en, ar) for a trip date; the input text itself when it is not a date. */
 export function formatBookingDateNumeric(
   dateString: string | null,
   locale: EnabledLocale = DEFAULT_LOCALE,
@@ -26,7 +26,7 @@ export function formatBookingDateNumeric(
   if (!dateString) {
     return '';
   }
-  return formatDateNumeric(dateString, undefined, locale) || dateString;
+  return formatCalendarDate(dateString, locale, 'numeric');
 }
 
 function longDate(dateString: string, locale: EnabledLocale): string {
