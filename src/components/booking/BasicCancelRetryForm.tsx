@@ -105,7 +105,7 @@ export default function BasicCancelRetryForm(props: BasicCancelRetryFormProps) {
   }
 
   return (
-    <section className="mb-8 rounded-2xl border border-gray-100 bg-white p-8 text-left shadow-sm">
+    <section className="mb-8 rounded-2xl border border-gray-100 bg-white p-8 text-start shadow-sm">
       <h2 className="mb-2 text-xl font-bold text-gray-900">{translate('title')}</h2>
       <p className="mb-6 text-gray-600">
         {translate('amountDue', { amount: money(props.amountDue) })}
