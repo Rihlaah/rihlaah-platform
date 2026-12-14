@@ -132,6 +132,13 @@ describe('mobile booking view', () => {
 });
 
 const MORE_LABEL: Record<EnabledLocale, string> = { nl: 'Meer', en: 'More', ar: 'زيادة' };
+// The counter of the first person type is named after the shown text of the
+// shipped default; the stored name ("Volwassenen") is what the events carry.
+const PERSON_LABEL: Record<EnabledLocale, RegExp> = {
+  nl: /Volwassen/,
+  en: /Adults/,
+  ar: /البالغون/,
+};
 
 type View = typeof DesktopBookingView;
 
@@ -152,7 +159,7 @@ async function recordedEventsIn(locale: EnabledLocale, View_: View = DesktopBook
   const [personButton, roomButton] = isMobile
     ? firstAndLast(screen.getAllByRole('button', { name: MORE_LABEL[locale] }))
     : [
-        screen.getAllByRole('button', { name: /Volwassen/ })[0],
+        screen.getAllByRole('button', { name: PERSON_LABEL[locale] })[0],
         screen.getAllByRole('button', { name: /Tweepersoonskamer/ })[0],
       ];
   await user.click(personButton);

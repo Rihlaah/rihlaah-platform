@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { type PersonTypeTexts } from '@/lib/booking-settings/person-type-display';
 import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { formatBookingDateNumeric, formatBookingDateRange } from '@/lib/utils/booking-date-text';
@@ -9,6 +10,7 @@ import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
 import { useLeftToRight, useMoney } from '@/hooks/useMoney';
+import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 
 import { calculateBookingPrices, type ExtraItem } from './bookingPriceUtils';
 
@@ -61,6 +63,15 @@ interface BookingSummaryProps {
   setDiscountAmount: (amount: number) => void;
   isSoldOut?: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
+}
+
+type PersonTexts = (person: PersonTypeConfig) => PersonTypeTexts;
+
+// The stored name keys the travelers, so it stays as it is. Only the label of a
+// price line is the shown text (card #703: a shipped default in the reader's
+// language, text the organisation typed as typed).
+function withShownSingular(personTypes: PersonTypeConfig[], texts: PersonTexts) {
+  return personTypes.map((person) => ({ ...person, label_singular: texts(person).singular }));
 }
 
 interface InvoiceLine {
@@ -183,6 +194,7 @@ function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
 
 interface InvoiceLinesInput {
   translate: Translate;
+  personTexts: PersonTexts;
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
   travelers: Record<string, number>;
@@ -190,8 +202,12 @@ interface InvoiceLinesInput {
 }
 
 function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
-  const { roomtypes, selectedRooms, travelers, personTypes, translate } = input;
+  const { roomtypes, selectedRooms, travelers, personTypes, translate, personTexts } = input;
   const remainingTravelers = buildRemainingPlaces(travelers, personTypes);
+  const shownNames = Object.fromEntries(
+    personTypes.map((person) => [person.name, personTexts(person).name]),
+  );
+  const shownPersonTypes = withShownSingular(personTypes, personTexts);
   const invoiceLines: InvoiceLine[] = [];
 
   roomtypes.forEach((room) => {
@@ -206,14 +222,15 @@ function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
       roomTypeLabel: room.room_type || translate('summary.roomFallback'),
       roomPricePerPerson: room.price_per_person || 0,
       remainingTravelers,
+      shownNames,
       invoiceLines,
     });
   });
 
   return [
     ...invoiceLines,
-    ...buildRoomlessLines(travelers, personTypes, translate),
-    ...buildPersonRuleLines(travelers, personTypes),
+    ...buildRoomlessLines(travelers, shownPersonTypes, translate),
+    ...buildPersonRuleLines(travelers, shownPersonTypes),
   ];
 }
 
@@ -223,6 +240,7 @@ function allocatePersonsToRoom(params: {
   roomTypeLabel: string;
   roomPricePerPerson: number;
   remainingTravelers: Record<string, number>;
+  shownNames: Record<string, string>;
   invoiceLines: InvoiceLine[];
 }): void {
   const {
@@ -231,6 +249,7 @@ function allocatePersonsToRoom(params: {
     roomTypeLabel,
     roomPricePerPerson,
     remainingTravelers,
+    shownNames,
     invoiceLines,
   } = params;
   let personsToAllocate = roomQuantity;
@@ -255,7 +274,7 @@ function allocatePersonsToRoom(params: {
       if (countToAdd > 0) {
         addOrMergeInvoiceLine({
           invoiceLines,
-          label: `${personType} - ${roomTypeLabel}`,
+          label: `${shownNames[personType] ?? personType} - ${roomTypeLabel}`,
           roomType: roomTypeLabel,
           countToAdd,
           price: roomPricePerPerson,
@@ -348,6 +367,7 @@ function TravelersSummaryStep1({
   textColor?: string | null;
 }) {
   const translate = useTranslations('public.booking');
+  const personTexts = usePersonTypeTexts();
   return (
     <div className="mb-4">
       <h4 className="mb-3 text-lg font-bold" style={{ color: textColor || '#000' }}>
@@ -356,7 +376,7 @@ function TravelersSummaryStep1({
       <div className="space-y-2 text-lg">
         {personsList.map((person: PersonTypeConfig) => (
           <div key={person.name} className="flex justify-between">
-            <span className="text-gray-600">{person.name}:</span>
+            <span className="text-gray-600">{personTexts(person).name}:</span>
             <span className="font-medium" style={{ color: textColor || '#000' }}>
               {travelers[person.name] || 0}
             </span>
@@ -1028,6 +1048,7 @@ function TravelersOverviewStep2({
   textColor?: string | null;
 }) {
   const translate = useTranslations('public.booking');
+  const personTexts = usePersonTypeTexts();
   return (
     <div>
       <div className="mb-1 text-lg font-bold" style={{ color: textColor || '#000' }}>
@@ -1040,7 +1061,7 @@ function TravelersOverviewStep2({
         }
         return (
           <div key={person.name} className="flex items-center pl-0 text-gray-700">
-            <span className="flex-[2]">{person.name}:</span>
+            <span className="flex-[2]">{personTexts(person).name}:</span>
             <span className="w-16 text-center">{count}</span>
           </div>
         );
@@ -1195,12 +1216,14 @@ function InvoiceLinesTable({
   selectedExtras: Record<string, number>;
 }) {
   const translate = useTranslations('public.booking');
+  const personTexts = usePersonTypeTexts();
   const invoiceLines = buildRoomInvoiceLines({
     roomtypes,
     selectedRooms,
     travelers,
     personTypes,
     translate,
+    personTexts,
   });
 
   return (
@@ -1535,7 +1558,7 @@ function buildStep1ExtraProps(
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-function computeBookingTotals(props: BookingSummaryProps) {
+function computeBookingTotals(props: BookingSummaryProps, personTexts: PersonTexts) {
   const {
     personTypes,
     travelers,
@@ -1569,7 +1592,10 @@ function computeBookingTotals(props: BookingSummaryProps) {
     depositEnabled && depositPercentage && paymentRegulation === 'deposit'
       ? total * (depositPercentage / 100)
       : 0;
-  const personDiscountLines = buildPersonDiscountLines(travelers, personTypes);
+  const personDiscountLines = buildPersonDiscountLines(
+    travelers,
+    withShownSingular(personTypes, personTexts),
+  );
 
   return {
     personsList,
@@ -1597,7 +1623,7 @@ function useBookingSummaryState(props: BookingSummaryProps) {
     personDiscountLines,
     total,
     depositAmount,
-  } = computeBookingTotals(props);
+  } = computeBookingTotals(props, usePersonTypeTexts());
 
   const discount = useDiscountValidation({
     organizationId,

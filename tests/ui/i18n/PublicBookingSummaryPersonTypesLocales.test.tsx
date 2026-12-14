@@ -94,6 +94,8 @@ describe.each(['en', 'ar'] as const)('the booking summary in %s', (locale) => {
     await renderSummary(locale, 2);
 
     expect(screen.getByText(new RegExp(`^${shown.baby} \\(`))).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`^${shown.child}: 1 ×`))).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`^\\u2068?${shown.child}\\u2069?: 1 ×`)),
+    ).toBeInTheDocument();
   });
 });
