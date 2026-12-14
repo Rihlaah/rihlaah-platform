@@ -549,6 +549,17 @@
       "photoMissing": "Passport photo is missing for: {names}. Upload a passport photo for every pilgrim before you save.",
       "draftSaved": "Details saved temporarily. You can come back later via the link in your e-mail.",
       "unexpectedError": "An unexpected error occurred. Please try again."
+    },
+    "extras": {
+      "title": "Who gets which extra?",
+      "intro": "State for each extra which travellers get it. All booked items must be assigned.",
+      "remaining": "Still to assign: {remaining}",
+      "ofBooked": "(of {booked} booked)",
+      "decrease": "Fewer: {label}",
+      "increase": "More: {label}",
+      "stepperLabel": "{extra} for {pilgrim}",
+      "autoAssignedSingle": "{name} ({quantity}×) has been assigned to you.",
+      "autoAssignedEach": "{name} ({quantity}×) has been assigned automatically: one per person."
     }
   }
 }
