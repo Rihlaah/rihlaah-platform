@@ -1,8 +1,12 @@
 'use server';
 
-import { AccountActivationReminderEmail } from '@/emails/AccountActivationReminderEmail';
+import {
+  AccountActivationReminderEmail,
+  activationReminderSubject,
+} from '@/emails/AccountActivationReminderEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -28,10 +32,11 @@ export const sendBrandedActivationReminder = async ({
   organizationId,
 }: SendBrandedActivationReminderParams) => {
   try {
-    const subject =
-      daysUntilTrip <= 1
-        ? `Log in voor je ${tripName} reis — je vertrekt ${daysUntilTrip === 0 ? 'vandaag' : 'morgen'}!`
-        : `Log in voor je ${tripName} reis — nog ${daysUntilTrip} dagen`;
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = activationReminderSubject({ tripName, daysUntilTrip, language });
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -44,6 +49,7 @@ export const sendBrandedActivationReminder = async ({
         loginLink,
         daysUntilTrip,
         branding,
+        language,
       }),
     });
 
@@ -54,6 +60,7 @@ export const sendBrandedActivationReminder = async ({
         subject,
         category: 'activation_reminder',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 
