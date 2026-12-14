@@ -71,7 +71,7 @@ describe('shared modals', () => {
       { wrapper: await intlWrapper('ar') },
     );
 
-    expect(screen.getByText('أكّد هويتك')).toBeInTheDocument();
+    expect(screen.getByText('أكد هويتك')).toBeInTheDocument();
     expect(screen.getByLabelText('كلمة المرور')).toHaveAttribute('dir', 'ltr');
   });
 

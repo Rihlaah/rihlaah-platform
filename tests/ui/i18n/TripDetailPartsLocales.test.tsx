@@ -54,6 +54,6 @@ describe('trip detail parts', () => {
     render(<TripPilgrimRemoveAction pilgrim={pilgrim} isRemoving={false} onRemove={vi.fn()} />, {
       wrapper: await intlWrapper('ar'),
     });
-    expect(screen.getByText('ينتمي هذا المسافر إلى الحجز RH-1 — عدّل الحجز')).toBeInTheDocument();
+    expect(screen.getByText('ينتمي هذا المسافر إلى الحجز RH-1 — عدل الحجز')).toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@
   "status": {
     "loading": "جار التحميل...",
     "busy": "جار التنفيذ...",
-    "saving": "جارٍ الحفظ..."
+    "saving": "جار الحفظ..."
   },
   "actions": {
     "cancel": "إلغاء",
@@ -28,7 +28,7 @@
   },
   "confirmation": {
     "typePrompt": "اكتب \"{text}\" للتأكيد",
-    "mismatch": "أدخل \"{text}\" كما هو تماماً للتأكيد"
+    "mismatch": "أدخل \"{text}\" كما هو تماما للتأكيد"
   },
   "editor": {
     "heading1": "عنوان 1",

@@ -63,7 +63,7 @@ describe('activation views', () => {
     );
 
     expect(
-      screen.getByText('تم إرسال رابط تفعيل أحدث، لذلك لم يعد هذا الرابط صالحاً.'),
+      screen.getByText('تم إرسال رابط تفعيل أحدث، لذلك لم يعد هذا الرابط صالحا.'),
     ).toBeInTheDocument();
   });
 });
