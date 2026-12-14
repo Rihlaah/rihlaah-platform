@@ -183,19 +183,31 @@ export class BookingNotFoundError extends Error {
 
 const NOT_FOUND_STATUSES = new Set([400, 404]);
 
+/**
+ * The detail URL, scoped to the organization this tab works in: a user who
+ * organizes for two organizations has a users row in each, so the backend
+ * cannot tell which one the tab means without it.
+ */
+function buildBookingDetailUrl(bookingId: string): string {
+  const url = new URL(
+    `${buildSupabaseBaseUrl()}/functions/v1/organizer-booking-detail/${bookingId}`,
+  );
+  const organizationId = getCurrentOrganizationId();
+  if (organizationId) {
+    url.searchParams.set('organization_id', organizationId);
+  }
+  return withFunctionRegion(url.toString());
+}
+
 async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
   if (!isUuid(bookingId)) {
     throw new BookingNotFoundError();
   }
   const accessToken = await fetchAccessToken();
-  const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(
-    withFunctionRegion(`${baseUrl}/functions/v1/organizer-booking-detail/${bookingId}`),
-    {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    },
-  );
+  const response = await fetch(buildBookingDetailUrl(bookingId), {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+  });
   if (NOT_FOUND_STATUSES.has(response.status)) {
     throw new BookingNotFoundError();
   }
