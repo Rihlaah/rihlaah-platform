@@ -9,7 +9,7 @@ import { formatBookingDateNumeric, formatBookingDateRange } from '@/lib/utils/bo
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
-import { useLeftToRight, useMoney } from '@/hooks/useMoney';
+import { useLeftToRight, useMinusMoney, useMoney } from '@/hooks/useMoney';
 import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 
 import { calculateBookingPrices, type ExtraItem } from './bookingPriceUtils';
@@ -194,6 +194,7 @@ function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
 
 interface InvoiceLinesInput {
   translate: Translate;
+  isolate: (text: string) => string;
   personTexts: PersonTexts;
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
@@ -202,7 +203,8 @@ interface InvoiceLinesInput {
 }
 
 function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
-  const { roomtypes, selectedRooms, travelers, personTypes, translate, personTexts } = input;
+  const { roomtypes, selectedRooms, travelers, personTypes, translate, isolate, personTexts } =
+    input;
   const remainingTravelers = buildRemainingPlaces(travelers, personTypes);
   const shownNames = Object.fromEntries(
     personTypes.map((person) => [person.name, personTexts(person).name]),
@@ -220,6 +222,7 @@ function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
       roomQuantity,
       occupancy: room.places ?? 1,
       roomTypeLabel: room.room_type || translate('summary.roomFallback'),
+      isolate,
       roomPricePerPerson: room.price_per_person || 0,
       remainingTravelers,
       shownNames,
@@ -238,6 +241,7 @@ function allocatePersonsToRoom(params: {
   roomQuantity: number;
   occupancy: number;
   roomTypeLabel: string;
+  isolate: (text: string) => string;
   roomPricePerPerson: number;
   remainingTravelers: Record<string, number>;
   shownNames: Record<string, string>;
@@ -247,6 +251,7 @@ function allocatePersonsToRoom(params: {
     roomQuantity,
     occupancy,
     roomTypeLabel,
+    isolate,
     roomPricePerPerson,
     remainingTravelers,
     shownNames,
@@ -274,7 +279,7 @@ function allocatePersonsToRoom(params: {
       if (countToAdd > 0) {
         addOrMergeInvoiceLine({
           invoiceLines,
-          label: `${shownNames[personType] ?? personType} - ${roomTypeLabel}`,
+          label: `${shownNames[personType] ?? personType} - ${isolate(roomTypeLabel)}`,
           roomType: roomTypeLabel,
           countToAdd,
           price: roomPricePerPerson,
@@ -397,6 +402,7 @@ function RoomsSummaryStep1({
   textColor?: string | null;
 }) {
   const translate = useTranslations('public.booking');
+  const isolate = useLeftToRight();
   return (
     <div className="mb-4">
       <h4 className="mb-3 text-lg font-bold" style={{ color: textColor || '#000' }}>
@@ -405,7 +411,7 @@ function RoomsSummaryStep1({
       <div className="space-y-2 text-lg">
         {roomtypes.map((room) => (
           <div key={room.id} className="flex justify-between">
-            <span className="text-gray-600">{room.room_type}:</span>
+            <span className="text-gray-600">{isolate(room.room_type ?? '')}:</span>
             <span className="font-medium" style={{ color: textColor || '#000' }}>
               {selectedRooms[room.room_type_count_id || room.id] || 0}
             </span>
@@ -468,6 +474,7 @@ function PricingRows({
 }) {
   const translate = useTranslations('public.booking');
   const money = useMoney();
+  const minusMoney = useMinusMoney();
   return (
     <div className="mb-4 space-y-3">
       <div className="flex justify-between text-lg">
@@ -482,7 +489,7 @@ function PricingRows({
           className={`font-medium ${discountAmount > 0 ? 'text-green-600' : ''}`}
           style={discountAmount > 0 ? {} : { color: textColor || '#000' }}
         >
-          - {money(discountAmount)}
+          {minusMoney(discountAmount)}
         </span>
       </div>
       <PersonDiscountDetails lines={personDiscountLines} />
@@ -1080,6 +1087,7 @@ function RoomsOverviewStep2({
   textColor?: string | null;
 }) {
   const translate = useTranslations('public.booking');
+  const isolate = useLeftToRight();
   return (
     <div>
       <div className="mb-1 text-lg font-bold" style={{ color: textColor || '#000' }}>
@@ -1092,7 +1100,7 @@ function RoomsOverviewStep2({
         }
         return (
           <div key={room.id} className="flex items-center pl-0 text-gray-700">
-            <span className="flex-[2]">{room.room_type}:</span>
+            <span className="flex-[2]">{isolate(room.room_type ?? '')}:</span>
             <span className="w-16 text-center">{quantity}</span>
           </div>
         );
@@ -1217,12 +1225,14 @@ function InvoiceLinesTable({
 }) {
   const translate = useTranslations('public.booking');
   const personTexts = usePersonTypeTexts();
+  const isolate = useLeftToRight();
   const invoiceLines = buildRoomInvoiceLines({
     roomtypes,
     selectedRooms,
     travelers,
     personTypes,
     translate,
+    isolate,
     personTexts,
   });
 
@@ -1307,6 +1317,7 @@ function PaymentTotalsSection({
 }) {
   const translate = useTranslations('public.booking');
   const money = useMoney();
+  const minusMoney = useMinusMoney();
   return (
     <>
       <div className="mb-2 flex justify-between">
@@ -1316,7 +1327,7 @@ function PaymentTotalsSection({
       {discountAmount > 0 && (
         <div className="mb-2 flex justify-between">
           <span className="text-gray-700">{translate('summary.discount')}</span>
-          <span className="text-green-600">- {money(discountAmount)}</span>
+          <span className="text-green-600">{minusMoney(discountAmount)}</span>
         </div>
       )}
       {discountAmount > 0 && (

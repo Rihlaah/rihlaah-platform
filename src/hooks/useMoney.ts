@@ -1,6 +1,6 @@
 import { useLocale } from 'next-intl';
 
-import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { isolateLeftToRight, isolateSignedAmount } from '@/lib/i18n/bidi';
 import { formatCurrency } from '@/lib/i18n/format';
 import { toEnabledLocale } from '@/lib/i18n/locale-registry';
 
@@ -24,4 +24,14 @@ export function useLeftToRight(): (text: string) => string {
 export function useMoney(): (amount: number) => string {
   const locale = toEnabledLocale(useLocale());
   return (amount) => isolateLeftToRight(formatCurrency(amount, locale), locale);
+}
+
+/**
+ * `minusMoney(amount)` writes "- " and the amount as one left-to-right run, so a deduction such
+ * as a discount keeps its sign in front of the amount in Arabic ("€ 0.00 -" before). Dutch and
+ * English keep "- € 5,00" exactly.
+ */
+export function useMinusMoney(): (amount: number) => string {
+  const locale = toEnabledLocale(useLocale());
+  return (amount) => isolateSignedAmount('- ', formatCurrency(amount, locale), locale);
 }

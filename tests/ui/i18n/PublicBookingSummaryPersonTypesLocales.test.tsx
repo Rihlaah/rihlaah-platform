@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
@@ -85,9 +86,11 @@ describe.each(['en', 'ar'] as const)('the booking summary in %s', (locale) => {
   it('names the price lines after the shown person type', async () => {
     await renderSummary(locale, 2);
 
-    expect(screen.getByText(`${shown.adults} - 2-persoons`)).toBeInTheDocument();
-    expect(screen.getByText(`${shown.children} - 2-persoons`)).toBeInTheDocument();
-    expect(screen.getByText('Jongeren - 2-persoons')).toBeInTheDocument();
+    // The room type is isolated in Arabic, so "2-persoons" does not read "persoons-2".
+    const room = isolateLeftToRight('2-persoons', locale);
+    expect(screen.getByText(`${shown.adults} - ${room}`)).toBeInTheDocument();
+    expect(screen.getByText(`${shown.children} - ${room}`)).toBeInTheDocument();
+    expect(screen.getByText(`Jongeren - ${room}`)).toBeInTheDocument();
   });
 
   it('writes the place-less default and the discount detail with the shown singular', async () => {
