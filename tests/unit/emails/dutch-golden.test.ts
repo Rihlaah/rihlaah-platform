@@ -1,0 +1,83 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { render } from '@react-email/render';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { GOLDEN_CASES } from './golden/golden-cases';
+
+// Card #703: the Dutch e-mails are exactly what they were before translation.
+//
+// The files in ./golden/dutch (`<case>.html.snap` = what the template renders,
+// `<case>.subject.snap` = the subject) were generated from the UNCHANGED
+// templates and senders of origin/develop:
+//
+//   git archive origin/develop src tests tsconfig.json vitest.config.ts package.json | tar -x -C <dir>
+//   (link node_modules, copy this file and ./golden/golden-cases.ts into <dir>/tests/unit/emails)
+//   WRITE_DUTCH_GOLDEN=<dir>/tests/unit/emails/golden/dutch pnpm vitest run tests/unit/emails/dutch-golden.test.ts
+//
+// Two differences are normalised, and only these:
+//  - React puts `<!-- -->` between two text nodes in the server output. A
+//    translated sentence is one text node, so the marker disappears. It is
+//    invisible and does not change what a mail client shows.
+//  - `<html lang>`: react-email defaults to "en", so every Dutch mail said
+//    lang="en". The mails now say their real language (nl, en, ar).
+
+const sendMock = vi.hoisted(() => vi.fn());
+const GOLDEN_DIRECTORY = path.resolve(__dirname, 'golden/dutch');
+const WRITE_TARGET = process.env.WRITE_DUTCH_GOLDEN;
+
+vi.mock('@/lib/email/client', () => ({
+  resend: { emails: { send: sendMock } },
+  logEmailToDB: vi.fn(),
+}));
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
+
+const FIXED_NOW = new Date('2026-12-14T10:00:00Z');
+
+export function normalizeGoldenHtml(html: string): string {
+  return html
+    .replace(/<!-- -->/g, '')
+    .replace(/^(<!DOCTYPE[^>]*><html dir="ltr" lang=")(?:en|nl)(")/, '$1nl$2');
+}
+
+async function capturedMail(send: () => Promise<unknown>) {
+  sendMock.mockReset().mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+  await send();
+  const payload = sendMock.mock.calls[0]?.[0] as {
+    subject: string;
+    html?: string;
+    react?: React.ReactElement;
+  };
+  const html = payload.html ?? (await render(payload.react as React.ReactElement));
+  return { subject: payload.subject, html };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(FIXED_NOW);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('Dutch e-mails stay as they were', () => {
+  it.each(GOLDEN_CASES)('$name', async ({ name, send }) => {
+    const { subject, html } = await capturedMail(send);
+
+    if (WRITE_TARGET) {
+      mkdirSync(WRITE_TARGET, { recursive: true });
+      writeFileSync(path.join(WRITE_TARGET, `${name}.subject.snap`), subject);
+      writeFileSync(path.join(WRITE_TARGET, `${name}.html.snap`), html);
+      return;
+    }
+
+    const goldenSubject = readFileSync(path.join(GOLDEN_DIRECTORY, `${name}.subject.snap`), 'utf8');
+    const goldenHtml = readFileSync(path.join(GOLDEN_DIRECTORY, `${name}.html.snap`), 'utf8');
+    expect(subject).toBe(goldenSubject);
+    expect(normalizeGoldenHtml(html)).toBe(normalizeGoldenHtml(goldenHtml));
+  });
+});

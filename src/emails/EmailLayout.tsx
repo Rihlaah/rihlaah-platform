@@ -15,11 +15,14 @@ import {
   Text,
 } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
 import {
   DUTCH_EMAIL_LANGUAGE,
   type EmailLanguage,
   isRightToLeft,
 } from '@/lib/email/email-language';
+
+import { directionAttributes, ltr } from './EmailBidi';
 
 // ============================================
 // Types
@@ -93,49 +96,52 @@ const getContrastColor = (hexColor: string): string => {
 // Sub-Components
 // ============================================
 
-/** Card #703: keeps an e-mail address, phone, code or amount left-to-right in Arabic. */
-export const LeftToRight = ({ children }: { children: React.ReactNode }) => (
-  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
-    {children}
-  </span>
-);
-
 const TopBarSection = ({
   branding,
   accentColor,
-  rightToLeft,
+  language,
 }: {
   branding: EmailBranding;
   accentColor: string;
-  rightToLeft: boolean;
-}) => (
-  <Section style={styles.topBar}>
-    <Row>
-      <Column style={styles.logoColumn}>
-        {branding.logoUrl ? (
-          <Img src={branding.logoUrl} alt={branding.companyName} height="50" style={styles.logo} />
-        ) : (
-          <Text style={styles.logoFallbackText}>{branding.companyName.charAt(0)}</Text>
-        )}
-      </Column>
-      <Column style={rightToLeft ? styles.companyNameColumnRtl : styles.companyNameColumn}>
-        <Text style={{ ...styles.companyName, color: accentColor }}>{branding.companyName}</Text>
-      </Column>
-    </Row>
-  </Section>
-);
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(layoutStyles, language);
+  return (
+    <Section style={styles.topBar} {...directionAttributes(language)}>
+      <Row {...directionAttributes(language)}>
+        <Column style={styles.logoColumn}>
+          {branding.logoUrl ? (
+            <Img
+              src={branding.logoUrl}
+              alt={branding.companyName}
+              height="50"
+              style={styles.logo}
+            />
+          ) : (
+            <Text style={styles.logoFallbackText}>{branding.companyName.charAt(0)}</Text>
+          )}
+        </Column>
+        <Column style={styles.companyNameColumn}>
+          <Text style={{ ...styles.companyName, color: accentColor }}>{branding.companyName}</Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+};
 
 const ColoredHeaderSection = ({
   title,
   backgroundColor,
   textColor,
+  language,
 }: {
   title: string;
   backgroundColor: string;
   textColor: string;
+  language: EmailLanguage;
 }) => (
-  <Section style={{ ...styles.header, backgroundColor }}>
-    <Text style={{ ...styles.headerTitle, color: textColor }}>{title}</Text>
+  <Section style={{ ...layoutStyles.header, backgroundColor }} {...directionAttributes(language)}>
+    <Text style={{ ...layoutStyles.headerTitle, color: textColor }}>{title}</Text>
   </Section>
 );
 
@@ -143,13 +149,18 @@ const CtaSection = ({
   cta,
   backgroundColor,
   textColor,
+  language,
 }: {
   cta: { text: string; link: string };
   backgroundColor: string;
   textColor: string;
+  language: EmailLanguage;
 }) => (
-  <Section style={styles.ctaSection}>
-    <Button href={cta.link} style={{ ...styles.ctaButton, backgroundColor, color: textColor }}>
+  <Section style={layoutStyles.ctaSection} {...directionAttributes(language)}>
+    <Button
+      href={cta.link}
+      style={{ ...layoutStyles.ctaButton, backgroundColor, color: textColor }}
+    >
       {cta.text}
     </Button>
   </Section>
@@ -166,27 +177,34 @@ const FooterSection = ({
   textColor: string;
   language: EmailLanguage;
 }) => (
-  <Section style={{ ...styles.footer, backgroundColor }}>
-    <Text style={{ ...styles.footerTitle, color: textColor }}>
+  <Section style={{ ...layoutStyles.footer, backgroundColor }} {...directionAttributes(language)}>
+    <Text style={{ ...layoutStyles.footerTitle, color: textColor }}>
       {language.translate('layout.help')}
     </Text>
-    <Text style={{ ...styles.footerContact, color: textColor }}>
+    <Text style={{ ...layoutStyles.footerContact, color: textColor }}>
       <Link
         href={`mailto:${branding.companyEmail}`}
         style={{ color: textColor, textDecoration: 'underline' }}
       >
-        <LeftToRight>{branding.companyEmail}</LeftToRight>
+        {ltr(language, branding.companyEmail)}
       </Link>
     </Text>
     {branding.companyPhone && (
-      <Text style={{ ...styles.footerContact, color: textColor }}>
+      <Text style={{ ...layoutStyles.footerContact, color: textColor }}>
         {language.translate.rich('layout.phone', {
           phone: branding.companyPhone,
-          ltr: (chunks) => <LeftToRight>{chunks}</LeftToRight>,
+          ltr: (chunks) => ltr(language, chunks),
         })}
       </Text>
     )}
   </Section>
+);
+
+const ColorSchemeHead = () => (
+  <Head>
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+  </Head>
 );
 
 // ============================================
@@ -205,29 +223,32 @@ export const EmailLayout = ({
   const headerBgColor = getColor(branding.headerBackgroundColor, FALLBACK_HEADER_COLOR);
   const headerTextColor = getContrastColor(headerBgColor);
   const rightToLeft = isRightToLeft(language);
+  const styles = directedStyles(layoutStyles, language);
+  const direction = directionAttributes(language);
 
   return (
     <Html lang={language.locale} dir={rightToLeft ? 'rtl' : 'ltr'}>
-      <Head>
-        <meta name="color-scheme" content="light" />
-        <meta name="supported-color-schemes" content="light" />
-      </Head>
+      <ColorSchemeHead />
       <Preview>{previewText}</Preview>
-      <Body style={rightToLeft ? styles.bodyRtl : styles.body}>
-        <Container style={styles.container}>
-          <TopBarSection
-            branding={branding}
-            accentColor={headerBgColor}
-            rightToLeft={rightToLeft}
-          />
+      <Body style={rightToLeft ? styles.bodyRtl : styles.body} {...direction}>
+        <Container style={styles.container} {...direction}>
+          <TopBarSection branding={branding} accentColor={headerBgColor} language={language} />
           <ColoredHeaderSection
             title={headerTitle}
             backgroundColor={headerBgColor}
             textColor={headerTextColor}
+            language={language}
           />
-          <Section style={rightToLeft ? styles.contentRtl : styles.content}>{children}</Section>
+          <Section style={rightToLeft ? styles.contentRtl : styles.content} {...direction}>
+            {children}
+          </Section>
           {cta && (
-            <CtaSection cta={cta} backgroundColor={headerBgColor} textColor={headerTextColor} />
+            <CtaSection
+              cta={cta}
+              backgroundColor={headerBgColor}
+              textColor={headerTextColor}
+              language={language}
+            />
           )}
           <FooterSection
             branding={branding}
@@ -253,26 +274,23 @@ const bodyStyle = {
   padding: '0',
 };
 
+// Card #703: system fonts that carry Arabic script; nothing is downloaded.
+const ARABIC_FONT_STACK =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "Geeza Pro", "Noto Sans Arabic", Arial, sans-serif';
+
 const contentStyle = {
   backgroundColor: '#FFFFFF',
   padding: '32px 24px',
 };
 
-const companyNameColumnStyle = {
-  verticalAlign: 'middle' as const,
-  paddingLeft: '16px',
-  textAlign: 'center' as const,
-};
-
-const styles = {
+const layoutStyles = {
   body: bodyStyle,
 
   // Card #703: Arabic reads right-to-left in an Arabic-script font.
   bodyRtl: {
     ...bodyStyle,
     direction: 'rtl' as const,
-    fontFamily: '"Noto Sans Arabic", Tahoma, Arial, sans-serif',
-    textAlign: 'right' as const,
+    fontFamily: ARABIC_FONT_STACK,
   },
 
   container: {
@@ -313,12 +331,10 @@ const styles = {
     width: '50px',
   },
 
-  companyNameColumn: companyNameColumnStyle,
-
-  companyNameColumnRtl: {
-    ...companyNameColumnStyle,
-    paddingLeft: '0',
-    paddingRight: '16px',
+  companyNameColumn: {
+    verticalAlign: 'middle' as const,
+    paddingLeft: '16px',
+    textAlign: 'center' as const,
   },
 
   companyName: {
@@ -348,7 +364,6 @@ const styles = {
   contentRtl: {
     ...contentStyle,
     direction: 'rtl' as const,
-    textAlign: 'right' as const,
   },
 
   // CTA Section

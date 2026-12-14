@@ -2,14 +2,12 @@ import * as React from 'react';
 
 import { Column, Link, Row, Section, Text } from '@react-email/components';
 
-import {
-  DUTCH_EMAIL_LANGUAGE,
-  type EmailLanguage,
-  isRightToLeft,
-} from '@/lib/email/email-language';
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
 import { describeTripCountdown, tripCountdownOf } from '@/lib/email/time-until-trip';
 
-import EmailLayout, { type EmailBranding, LeftToRight } from './EmailLayout';
+import { ltr } from './EmailBidi';
+import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
 // Types
@@ -55,23 +53,24 @@ const OutstandingAmountBox = ({
   outstandingBalance: string;
   startDate: string;
   language: EmailLanguage;
-}) => (
-  <Section style={styles.financialBox}>
-    <Row style={isRightToLeft(language) ? styles.boxRowRtl : styles.boxRow}>
-      <Column style={styles.boxColumn}>
-        <Text style={styles.boxTitle}>
-          {language.translate('paymentReminder.outstandingTitle')}
-        </Text>
-        <Text style={styles.outstandingAmount}>
-          <LeftToRight>{outstandingBalance}</LeftToRight>
-        </Text>
-        <Text style={styles.boxSubtext}>
-          {language.translate('paymentReminder.departureDate', { startDate })}
-        </Text>
-      </Column>
-    </Row>
-  </Section>
-);
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.financialBox}>
+      <Row style={styles.boxRow}>
+        <Column style={styles.boxColumn}>
+          <Text style={styles.boxTitle}>
+            {language.translate('paymentReminder.outstandingTitle')}
+          </Text>
+          <Text style={styles.outstandingAmount}>{ltr(language, outstandingBalance)}</Text>
+          <Text style={styles.boxSubtext}>
+            {language.translate('paymentReminder.departureDate', { startDate })}
+          </Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+};
 
 const PaymentTermText = ({
   deadline,
@@ -80,7 +79,7 @@ const PaymentTermText = ({
   deadline?: string;
   language: EmailLanguage;
 }) => (
-  <Text style={styles.paragraph}>
+  <Text style={baseStyles.paragraph}>
     {deadline
       ? language.translate('paymentReminder.payWithin', { deadline })
       : language.translate('paymentReminder.payAsap')}
@@ -96,9 +95,9 @@ const PaymentInstructions = ({
   paymentLink?: string;
   language: EmailLanguage;
 }) => (
-  <Section style={styles.section}>
+  <Section style={baseStyles.section}>
     <PaymentTermText deadline={deadline} language={language} />
-    <Text style={styles.paragraph}>
+    <Text style={baseStyles.paragraph}>
       {paymentLink
         ? language.translate('paymentReminder.clickToPay')
         : language.translate('paymentReminder.contactToPay')}
@@ -113,19 +112,19 @@ const ContactHelpSection = ({
   branding: EmailBranding;
   language: EmailLanguage;
 }) => (
-  <Section style={styles.section}>
-    <Text style={styles.paragraph}>
+  <Section style={baseStyles.section}>
+    <Text style={baseStyles.paragraph}>
       {language.translate.rich('paymentReminder.questions', {
         companyEmail: branding.companyEmail,
         companyPhone: branding.companyPhone,
         email: (chunks) => (
-          <Link href={`mailto:${branding.companyEmail}`} style={styles.link}>
-            <LeftToRight>{chunks}</LeftToRight>
+          <Link href={`mailto:${branding.companyEmail}`} style={baseStyles.link}>
+            {ltr(language, chunks)}
           </Link>
         ),
         phone: (chunks) => (
-          <Link href={`tel:${branding.companyPhone}`} style={styles.link}>
-            <LeftToRight>{chunks}</LeftToRight>
+          <Link href={`tel:${branding.companyPhone}`} style={baseStyles.link}>
+            {ltr(language, chunks)}
           </Link>
         ),
       })}
@@ -149,9 +148,11 @@ const IntroSection = ({
   const { translate } = language;
   const countdown = tripCountdownOf(startDateIso);
   return (
-    <Section style={styles.section}>
-      <Text style={styles.greeting}>{translate('paymentReminder.greeting', { customerName })}</Text>
-      <Text style={styles.paragraph}>
+    <Section style={baseStyles.section}>
+      <Text style={baseStyles.greeting}>
+        {translate('paymentReminder.greeting', { customerName })}
+      </Text>
+      <Text style={baseStyles.paragraph}>
         {translate.rich('paymentReminder.departure', {
           when: countdown.unit === 'soon' ? 'soon' : 'later',
           timeUntilTrip: describeTripCountdown(countdown, translate),
@@ -159,14 +160,10 @@ const IntroSection = ({
           strong: (chunks) => <strong>{chunks}</strong>,
         })}
       </Text>
-      <Text style={styles.paragraph}>
+      <Text style={baseStyles.paragraph}>
         {translate.rich('paymentReminder.unpaid', {
           bookingNumber,
-          code: (chunks) => (
-            <strong>
-              <LeftToRight>{chunks}</LeftToRight>
-            </strong>
-          ),
+          code: (chunks) => <strong>{ltr(language, chunks)}</strong>,
         })}
       </Text>
     </Section>
@@ -231,8 +228,10 @@ export const PaymentReminderEmail = ({
       <PaymentInstructions deadline={deadline} paymentLink={paymentLink} language={language} />
       <ContactHelpSection branding={branding} language={language} />
 
-      <Section style={styles.section}>
-        <Text style={styles.closing}>{translate('paymentReminder.closing', { startDate })}</Text>
+      <Section style={baseStyles.section}>
+        <Text style={baseStyles.closing}>
+          {translate('paymentReminder.closing', { startDate })}
+        </Text>
       </Section>
     </EmailLayout>
   );
@@ -242,15 +241,7 @@ export const PaymentReminderEmail = ({
 // Styles
 // ============================================
 
-const boxRowStyle = {
-  backgroundColor: '#FEF3C7', // yellow-100
-  borderLeft: '4px solid #F59E0B', // yellow-500
-  borderRadius: '8px',
-  padding: '24px',
-  marginBottom: '20px',
-};
-
-const styles = {
+const baseStyles = {
   section: {
     padding: '0 0 20px 0',
   },
@@ -269,12 +260,12 @@ const styles = {
   financialBox: {
     margin: '20px 0',
   },
-  boxRow: boxRowStyle,
-  // Card #703: the accent bar sits on the reading start, the right in Arabic.
-  boxRowRtl: {
-    ...boxRowStyle,
-    borderLeft: 'none',
-    borderRight: '4px solid #F59E0B', // yellow-500
+  boxRow: {
+    backgroundColor: '#FEF3C7', // yellow-100
+    borderLeft: '4px solid #F59E0B', // yellow-500
+    borderRadius: '8px',
+    padding: '24px',
+    marginBottom: '20px',
   },
   boxColumn: {
     padding: '0',

@@ -50,4 +50,38 @@ describe('EmailLayout language', () => {
     expect(html).toContain('lang="en"');
     expect(html).toContain('Need help? We are always here for you!');
   });
+
+  it('puts dir="rtl" on the tables of an Arabic mail, not only on <html>', async () => {
+    const html = await renderLayout(await emailLanguageFor('ar'));
+
+    expect(html).toMatch(/<body dir="rtl"/);
+    expect(html).toMatch(/<table[^>]*dir="rtl"[^>]*style="[^"]*max-width:600px/);
+    expect((html.match(/<table[^>]*dir="rtl"/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    expect(html).toContain('direction:rtl');
+    expect(html).not.toContain('text-align:left');
+  });
+
+  it('mirrors the padding next to the company name for Arabic', async () => {
+    const arabic = await renderLayout(await emailLanguageFor('ar'));
+    const dutch = await renderLayout();
+
+    expect(arabic).toMatch(/padding-right:16px[^"]*"/);
+    expect(arabic).not.toMatch(/padding-left:16px/);
+    expect(dutch).toMatch(/padding-left:16px/);
+  });
+
+  it('uses system fonts that carry Arabic script and downloads none', async () => {
+    const html = await renderLayout(await emailLanguageFor('ar'));
+
+    expect(html).toContain('Tahoma');
+    expect(html).toContain('Noto Sans Arabic');
+    expect(html).not.toMatch(/<link[^>]*stylesheet|@font-face|@import/);
+  });
+
+  it('adds no direction attribute and no isolation spans to a left-to-right mail', async () => {
+    for (const html of [await renderLayout(), await renderLayout(await emailLanguageFor('en'))]) {
+      expect(html).not.toContain('dir="rtl"');
+      expect(html).not.toContain('unicode-bidi');
+    }
+  });
 });
