@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server';
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   parsePublicPageContext,
   PUBLIC_PAGE_CONTEXT_HEADER,
   publicPageContextOf,
+  publicPageContextOfReferer,
   serializePublicPageContext,
 } from '@/lib/i18n/public-page-context';
 
@@ -17,6 +18,7 @@ import { proxy } from '@/proxy';
 // a request header it always sets or removes itself.
 
 const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const PAYMENT_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const FORWARDED = `x-middleware-request-${PUBLIC_PAGE_CONTEXT_HEADER}`;
 
 function contextOf(url: string) {
@@ -62,11 +64,75 @@ describe('publicPageContextOf', () => {
     expect(contextOf('/booking/success?booking_id=abc')).toBeNull();
   });
 
+  it('names the booking of the payment return page', () => {
+    expect(contextOf(`/booking/return?booking_id=${BOOKING_ID}&payment_id=${PAYMENT_ID}`)).toEqual({
+      kind: 'booking-result',
+      bookingId: BOOKING_ID,
+    });
+  });
+
+  it('names the payment of a pay page', () => {
+    expect(contextOf(`/pay/${PAYMENT_ID}`)).toEqual({
+      kind: 'payment-page',
+      paymentId: PAYMENT_ID,
+    });
+    expect(contextOf(`/pay/${PAYMENT_ID}/`)).toEqual({
+      kind: 'payment-page',
+      paymentId: PAYMENT_ID,
+    });
+  });
+
+  it('names the booking of the public checkout and payment method calls', () => {
+    const expected = { kind: 'booking-result', bookingId: BOOKING_ID };
+    expect(contextOf(`/api/booking/${BOOKING_ID}/checkout`)).toEqual(expected);
+    expect(contextOf(`/api/booking/${BOOKING_ID}/payment-method`)).toEqual(expected);
+  });
+
   it('ignores every other page', () => {
     expect(contextOf('/dashboard/organisator')).toBeNull();
     expect(contextOf('/pay/123')).toBeNull();
     expect(contextOf('/book')).toBeNull();
-    expect(contextOf(`/booking/return?booking_id=${BOOKING_ID}`)).toBeNull();
+    expect(contextOf('/booking/return?booking_id=abc')).toBeNull();
+    expect(contextOf('/api/booking/create')).toBeNull();
+    expect(contextOf('/api/booking/not-a-uuid/checkout')).toBeNull();
+  });
+});
+
+describe('publicPageContextOfReferer', () => {
+  // A call from the browser (create booking, discard a pending booking, save a
+  // draft) names no organisation; the page that made it does.
+  const APP = 'app.rihlaah.com';
+
+  it('takes the page that made the call as the context', () => {
+    expect(publicPageContextOfReferer(`https://${APP}/book/acme/umrah-2027?utm=x`, APP)).toEqual({
+      kind: 'booking-page',
+      organizationSlug: 'acme',
+    });
+    expect(
+      publicPageContextOfReferer(`https://${APP}/booking/success?booking_id=${BOOKING_ID}`, APP),
+    ).toEqual({ kind: 'booking-result', bookingId: BOOKING_ID });
+    expect(publicPageContextOfReferer(`https://${APP}/pay/${PAYMENT_ID}`, APP)).toEqual({
+      kind: 'payment-page',
+      paymentId: PAYMENT_ID,
+    });
+  });
+
+  it('reads the branded path of a shared booking host', () => {
+    expect(
+      publicPageContextOfReferer('https://book.rihlaah.com/acme/umrah-2027', 'book.rihlaah.com'),
+    ).toEqual({ kind: 'booking-page', organizationSlug: 'acme' });
+    expect(
+      publicPageContextOfReferer(
+        `https://book.rihlaah.com/acme/booking/success?booking_id=${BOOKING_ID}`,
+        'book.rihlaah.com',
+      ),
+    ).toEqual({ kind: 'booking-result', bookingId: BOOKING_ID });
+  });
+
+  it('has no context without a usable referer', () => {
+    expect(publicPageContextOfReferer(null, APP)).toBeNull();
+    expect(publicPageContextOfReferer('not a url', APP)).toBeNull();
+    expect(publicPageContextOfReferer(`https://${APP}/dashboard/organisator`, APP)).toBeNull();
   });
 });
 
@@ -85,6 +151,12 @@ describe('the header value', () => {
 });
 
 describe('the proxy forwards the context', () => {
+  // An app-host public route still builds the Supabase client before it passes.
+  beforeAll(() => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key');
+  });
+
   it('for a rewritten booking-host booking page', async () => {
     const response = await proxy(requestFor('https://book.rihlaah.com/acme/umrah-2027'));
 
@@ -109,6 +181,45 @@ describe('the proxy forwards the context', () => {
     const spoofed = serializePublicPageContext({ kind: 'hajj-page', organizationSlug: 'x' });
     const response = await proxy(
       requestFor('https://book.rihlaah.com/pay/abc-123', { [PUBLIC_PAGE_CONTEXT_HEADER]: spoofed }),
+    );
+
+    expect(response.headers.get(FORWARDED)).toBeNull();
+  });
+
+  it('for the pay page and the payment return page', async () => {
+    const pay = await proxy(requestFor(`https://app.rihlaah.com/pay/${PAYMENT_ID}`));
+    expect(parsePublicPageContext(pay.headers.get(FORWARDED))).toEqual({
+      kind: 'payment-page',
+      paymentId: PAYMENT_ID,
+    });
+
+    const back = await proxy(
+      requestFor(`https://app.rihlaah.com/booking/return?booking_id=${BOOKING_ID}`),
+    );
+    expect(parsePublicPageContext(back.headers.get(FORWARDED))).toEqual({
+      kind: 'booking-result',
+      bookingId: BOOKING_ID,
+    });
+  });
+
+  it('for a public API call, from the page that made it', async () => {
+    const response = await proxy(
+      requestFor('https://app.rihlaah.com/api/booking/create', {
+        referer: 'https://app.rihlaah.com/book/acme/umrah-2027',
+      }),
+    );
+
+    expect(parsePublicPageContext(response.headers.get(FORWARDED))).toEqual({
+      kind: 'booking-page',
+      organizationSlug: 'acme',
+    });
+  });
+
+  it('not for a page request, whatever its referer says', async () => {
+    const response = await proxy(
+      requestFor('https://app.rihlaah.com/login', {
+        referer: 'https://app.rihlaah.com/book/acme/umrah-2027',
+      }),
     );
 
     expect(response.headers.get(FORWARDED)).toBeNull();
