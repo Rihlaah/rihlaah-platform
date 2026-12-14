@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { formatCurrency } from '@/lib/i18n/format';
 import AlreadyPaidContent from '@/components/booking/AlreadyPaidContent';
 import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
 import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
@@ -129,7 +130,7 @@ describe('booking notices in Arabic', () => {
       { wrapper },
     );
     expect(screen.getByText(/المبلغ المستحق/).textContent).toBe(
-      'المبلغ المستحق: \u20661,234.50\u00a0€\u2069',
+      `المبلغ المستحق: \u2068${formatCurrency(1234.5, 'ar')}\u2069`,
     );
     expect(screen.getByRole('button', { name: 'إعادة الدفع' })).toBeInTheDocument();
   });

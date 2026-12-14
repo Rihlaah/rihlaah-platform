@@ -2,21 +2,20 @@ import { directionOf, type EnabledLocale } from './locale-registry';
 
 // Card #703: an amount, e-mail address, phone number or code inside running
 // Arabic text must not be reordered by the surrounding right-to-left text.
-// The Unicode isolates keep it left-to-right wherever the string ends up
-// (a message placeholder, an attribute, a plain text node). Left-to-right
+// A first-strong isolate does what <bdi> does, wherever the string ends up (a
+// message placeholder, an attribute, a plain text node): the text keeps its
+// own order, and an Arabic amount (Intl starts it with a right-to-left mark)
+// keeps the currency sign on the left, while an e-mail address, phone number
+// or code has no strong letter and stays left-to-right. Left-to-right
 // languages get the text back unchanged, so Dutch and English stay
 // byte-identical.
 
-const LEFT_TO_RIGHT_ISOLATE = '⁦';
+const FIRST_STRONG_ISOLATE = '⁨';
 const POP_DIRECTIONAL_ISOLATE = '⁩';
-// Intl puts a right-to-left mark in front of an Arabic amount; inside the
-// isolate it would reverse the amount again.
-const DIRECTION_MARKS = /[‎‏]/g;
 
 export function isolateLeftToRight(text: string, locale: EnabledLocale): string {
   if (directionOf(locale) !== 'rtl') {
     return text;
   }
-  const withoutMarks = text.replace(DIRECTION_MARKS, '');
-  return `${LEFT_TO_RIGHT_ISOLATE}${withoutMarks}${POP_DIRECTIONAL_ISOLATE}`;
+  return `${FIRST_STRONG_ISOLATE}${text}${POP_DIRECTIONAL_ISOLATE}`;
 }

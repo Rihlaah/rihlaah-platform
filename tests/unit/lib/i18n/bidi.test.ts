@@ -14,13 +14,13 @@ describe('isolateLeftToRight', () => {
     expect(isolateLeftToRight('info@demo.nl', 'en')).toBe('info@demo.nl');
   });
 
-  it('wraps Arabic text in a left-to-right isolate', () => {
-    expect(isolateLeftToRight('+31 20 123 45 67', 'ar')).toBe('\u2066+31 20 123 45 67\u2069');
+  it('wraps Arabic text in a first-strong isolate', () => {
+    expect(isolateLeftToRight('+31 20 123 45 67', 'ar')).toBe('\u2068+31 20 123 45 67\u2069');
   });
 
-  it('drops the right-to-left mark Intl puts in front of an Arabic amount', () => {
+  it('keeps the right-to-left mark Intl puts in front of an Arabic amount', () => {
     const amount = formatCurrency(AMOUNT, 'ar');
     expect(amount.startsWith('\u200f')).toBe(true);
-    expect(isolateLeftToRight(amount, 'ar')).toBe('\u20661,234.50\u00a0€\u2069');
+    expect(isolateLeftToRight(amount, 'ar')).toBe(`\u2068${amount}\u2069`);
   });
 });

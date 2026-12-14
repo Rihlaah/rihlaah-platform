@@ -60,6 +60,12 @@ export function formatCalendarDateRange(
   return `${start} – ${end}`;
 }
 
+/** "05 dec": day and short month of a date read in the browser's own zone, lowercase. */
+export function formatDayMonthShort(date: Date, locale: EnabledLocale): string {
+  const options: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short' };
+  return new Intl.DateTimeFormat(intlTagOf(locale), options).format(date).toLowerCase();
+}
+
 /** "18:05" (24-hour) in the given zone. */
 export function formatTime(
   moment: Date | string,
