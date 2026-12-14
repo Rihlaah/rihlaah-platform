@@ -12,6 +12,7 @@ import { calculateTripStatus } from '@/lib/helpers/trip-utils';
 import { type EnabledLocale, intlTagOf } from '@/lib/i18n/locale-registry';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
+import { hijriDateText, parseHijriApiDate } from '@/lib/utils/hijri-date';
 import Logo from '@/components/layout/Logo';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -73,11 +74,22 @@ function loadSavedWeatherData(): WeatherState {
   }
 }
 
+const FALLBACK_HIJRI_TEXT = '24 Safar 1447 AH';
+const FALLBACK_HIJRI_API_DATE = '24-02-1447';
+
 function loadSavedHijriDate(): string {
   if (typeof window === 'undefined') {
-    return '24 Safar 1447 AH';
+    return FALLBACK_HIJRI_TEXT;
   }
-  return localStorage.getItem('hijriDate') ?? '24 Safar 1447 AH';
+  return localStorage.getItem('hijriDate') ?? FALLBACK_HIJRI_TEXT;
+}
+
+// The day-month-year string next to the saved text: English and Arabic are written from it.
+function loadSavedHijriApiDate(): string {
+  if (typeof window === 'undefined') {
+    return FALLBACK_HIJRI_API_DATE;
+  }
+  return localStorage.getItem('hijriApiDate') ?? FALLBACK_HIJRI_API_DATE;
 }
 
 function buildWeatherFromItems(items: WeatherItem[]): WeatherState {
@@ -444,6 +456,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [weatherData, setWeatherData] = useState<WeatherState>(loadSavedWeatherData);
   const [hijriDate, setHijriDate] = useState<string>(loadSavedHijriDate);
+  const [hijriApiDate, setHijriApiDate] = useState<string>(loadSavedHijriApiDate);
   const router = useRouter();
 
   // Perf: trips/weather/alerts are independent. React Query fires all three
@@ -465,7 +478,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const weatherPayload = weatherResult as
-      { weather: WeatherItem[]; hijri?: { fullDate?: string } } | undefined;
+      { weather: WeatherItem[]; hijri?: { fullDate?: string; date?: string } } | undefined;
     if (!weatherPayload) {
       return;
     }
@@ -475,6 +488,10 @@ export default function DashboardPage() {
     if (weatherPayload.hijri?.fullDate) {
       setHijriDate(weatherPayload.hijri.fullDate);
       localStorage.setItem('hijriDate', weatherPayload.hijri.fullDate);
+    }
+    if (weatherPayload.hijri?.date) {
+      setHijriApiDate(weatherPayload.hijri.date);
+      localStorage.setItem('hijriApiDate', weatherPayload.hijri.date);
     }
   }, [weatherResult]);
 
@@ -542,7 +559,12 @@ export default function DashboardPage() {
             dayName={dayName}
             day={day}
             month={month}
-            hijriDate={hijriDate}
+            hijriDate={hijriDateText({
+              locale,
+              serviceText: hijriDate,
+              parts: parseHijriApiDate(hijriApiDate),
+              translate,
+            })}
             weatherData={weatherData}
           />
           <MeldingenCard
