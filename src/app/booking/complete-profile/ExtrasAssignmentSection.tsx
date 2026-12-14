@@ -41,14 +41,14 @@ interface StepperProps {
 }
 
 function Stepper({ label, value, canDecrease, canIncrease, buttonColor, onChange }: StepperProps) {
-  const translate = useTranslations('public.completeProfile.extras');
+  const translate = useTranslations('pilgrims.bookingExtras');
   const buttonClass =
     'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-gray-700 disabled:cursor-not-allowed disabled:opacity-40';
   return (
     <div className="flex shrink-0 items-center gap-3">
       <button
         type="button"
-        aria-label={translate('decrease', { label })}
+        aria-label={translate('less', { label })}
         disabled={!canDecrease}
         onClick={() => onChange(-1)}
         className={buttonClass}
@@ -61,7 +61,7 @@ function Stepper({ label, value, canDecrease, canIncrease, buttonColor, onChange
       </span>
       <button
         type="button"
-        aria-label={translate('increase', { label })}
+        aria-label={translate('more', { label })}
         disabled={!canIncrease}
         onClick={() => onChange(1)}
         className={buttonClass}
@@ -83,6 +83,7 @@ interface ExtraBlockProps {
 
 function ExtraBlock({ extra, pilgrims, quantities, buttonColor, onChange }: ExtraBlockProps) {
   const translate = useTranslations('public.completeProfile.extras');
+  const translateStepper = useTranslations('pilgrims.bookingExtras');
   const locale = useAppLocale();
   const remaining = remainingToAssign(extra.booked_quantity, quantities);
   return (
@@ -103,7 +104,7 @@ function ExtraBlock({ extra, pilgrims, quantities, buttonColor, onChange }: Extr
           <li key={pilgrim.id} className="flex items-center justify-between gap-4 py-2">
             <span className="min-w-0 text-base break-words text-gray-700">{pilgrim.name}</span>
             <Stepper
-              label={translate('stepperLabel', {
+              label={translateStepper('stepperLabel', {
                 extra: isolateLeftToRight(extra.extra_name, locale),
                 pilgrim: isolateLeftToRight(pilgrim.name, locale),
               })}

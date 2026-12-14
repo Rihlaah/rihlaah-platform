@@ -91,7 +91,7 @@ export interface DateFieldProps {
 }
 
 export function DateField({ label, value, onChange, settings, required }: DateFieldProps) {
-  const translate = useTranslations('public.completeProfile.fields');
+  const translate = useTranslations('public.booking.mobile');
   const displayValue = formatIsoToDisplay(value);
 
   function handleMobileChange(rawValue: string) {
@@ -116,7 +116,7 @@ export function DateField({ label, value, onChange, settings, required }: DateFi
         <input
           type="text"
           dir="ltr"
-          placeholder={translate('datePlaceholder')}
+          placeholder={translate('birthdatePlaceholder')}
           maxLength={10}
           inputMode="numeric"
           value={displayValue}

@@ -437,7 +437,6 @@
       "roomTypeMismatch": "نوع الغرفة لا يطابق حجزك. يرجى التواصل مع شركة السفر."
     },
     "fields": {
-      "datePlaceholder": "dd-mm-yyyy",
       "emergencyName": "الاسم *",
       "medicalConditions": "الحالات الطبية *",
       "wheelchair": "استخدام كرسي متحرك *",
@@ -542,8 +541,7 @@
     "rooms": {
       "title": "من سينام في أي غرفة؟",
       "sameRoom": "نفس غرفة {name}",
-      "select": "اختر الغرفة...",
-      "theMainBooker": "صاحب الحجز الرئيسي"
+      "select": "اختر الغرفة..."
     },
     "form": {
       "pilgrimFallback": "المسافر {number}",
@@ -555,17 +553,13 @@
       "assignExtrasFirst": "قم أولا بتوزيع جميع الإضافات المحجوزة على المسافرين.",
       "passportCopyRequired": "ارفع نسخة من جواز السفر لكل مسافر قبل الحفظ.",
       "photoMissing": "الصورة الشخصية مفقودة للمسافرين: {names}. ارفع الصورة الشخصية لكل مسافر قبل الحفظ.",
-      "draftSaved": "تم حفظ البيانات مؤقتا. يمكنك العودة لاحقا عبر الرابط الموجود في بريدك الإلكتروني.",
-      "unexpectedError": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى."
+      "draftSaved": "تم حفظ البيانات مؤقتا. يمكنك العودة لاحقا عبر الرابط الموجود في بريدك الإلكتروني."
     },
     "extras": {
       "title": "من يحصل على أي إضافة؟",
       "intro": "حدد لكل إضافة المسافرين الذين سيحصلون عليها. يجب توزيع جميع القطع المحجوزة.",
       "remaining": "المتبقي للتوزيع: {remaining}",
       "ofBooked": "(من أصل {booked} محجوزة)",
-      "decrease": "تقليل: {label}",
-      "increase": "زيادة: {label}",
-      "stepperLabel": "{extra} لـ {pilgrim}",
       "autoAssignedSingle": "تم توزيع {name} ({quantity}×) لك.",
       "autoAssignedEach": "تم توزيع {name} ({quantity}×) تلقائيا: واحدة لكل شخص."
     }

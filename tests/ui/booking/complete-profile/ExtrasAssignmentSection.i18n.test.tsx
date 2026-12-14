@@ -115,11 +115,12 @@ describe.each(['en', 'ar'] as const)('extras question in %s', (locale: EnabledLo
       `${translate('remaining', { remaining: 2 })} ${translate('ofBooked', { booked: 2 })}`,
     );
 
-    const label = translate('stepperLabel', {
+    const translateStepper = await translatorFor(locale, 'pilgrims.bookingExtras');
+    const label = translateStepper('stepperLabel', {
       extra: isolateLeftToRight('Diner', locale),
       pilgrim: isolateLeftToRight('Ali Jansen', locale),
     });
-    await userEvent.click(screen.getByLabelText(translate('increase', { label })));
+    await userEvent.click(screen.getByLabelText(translateStepper('more', { label })));
     expect(screen.getByTestId('extra-remaining-diner').textContent).toContain(
       translate('remaining', { remaining: 1 }),
     );

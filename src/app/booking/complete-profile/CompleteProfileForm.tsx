@@ -93,6 +93,7 @@ interface FormTexts {
   /** `pilgrims.messages`: the Dutch refusals of the upload helpers. */
   translateMessage: Translate;
   uploadFailed: string;
+  unexpectedError: string;
 }
 
 /** The token of the link and the texts, for every call this form makes to the API. */
@@ -106,9 +107,10 @@ function useFormTexts(): FormTexts {
   const translate = useTranslations('public.completeProfile');
   const translateMessage = useTranslations('pilgrims.messages');
   const uploadFailed = useTranslations('pilgrims.detail.errors')('uploadFailed');
+  const unexpectedError = useTranslations('public.booking.mobile')('unexpectedError');
   return useMemo(
-    () => ({ locale, translate, translateMessage, uploadFailed }),
-    [locale, translate, translateMessage, uploadFailed],
+    () => ({ locale, translate, translateMessage, uploadFailed, unexpectedError }),
+    [locale, translate, translateMessage, uploadFailed, unexpectedError],
   );
 }
 
@@ -770,13 +772,10 @@ function RoomAssignmentSection({
   onUpdate,
 }: RoomAssignmentSectionProps) {
   const translate = useTranslations('public.completeProfile.rooms');
+  const mainBookerFallback = useTranslations('pilgrims.detail.dependent')('mainBooker');
   const mainBookerPilgrim =
     sortedPilgrims.find((pilgrim) => pilgrim.type === 'main') || sortedPilgrims[0];
-  const mainBookerName = resolveMainBookerName(
-    mainBookerPilgrim,
-    formData,
-    translate('theMainBooker'),
-  );
+  const mainBookerName = resolveMainBookerName(mainBookerPilgrim, formData, mainBookerFallback);
 
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-lg">
@@ -1175,7 +1174,7 @@ function resolveCustomerName(booking: Booking, fallbackName: string): string {
 function resolveErrorMessage(error: unknown, texts: FormTexts): string {
   return error instanceof Error
     ? translatePilgrimMessage(error.message, texts.translateMessage)
-    : texts.translate('form.unexpectedError');
+    : texts.unexpectedError;
 }
 
 interface UseCompleteProfileFormResult {

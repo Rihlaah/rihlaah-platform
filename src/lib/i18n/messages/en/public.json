@@ -437,7 +437,6 @@
       "roomTypeMismatch": "The room type does not match your booking. Please contact your travel organisation."
     },
     "fields": {
-      "datePlaceholder": "dd-mm-yyyy",
       "emergencyName": "Name *",
       "medicalConditions": "Medical conditions *",
       "wheelchair": "Wheelchair use *",
@@ -542,8 +541,7 @@
     "rooms": {
       "title": "Who sleeps in which room?",
       "sameRoom": "Same room as {name}",
-      "select": "Select room...",
-      "theMainBooker": "the main booker"
+      "select": "Select room..."
     },
     "form": {
       "pilgrimFallback": "Pilgrim {number}",
@@ -555,17 +553,13 @@
       "assignExtrasFirst": "First assign all booked extras to travellers.",
       "passportCopyRequired": "Upload a copy of the passport for every pilgrim before you save.",
       "photoMissing": "Passport photo is missing for: {names}. Upload a passport photo for every pilgrim before you save.",
-      "draftSaved": "Details saved temporarily. You can come back later via the link in your e-mail.",
-      "unexpectedError": "An unexpected error occurred. Please try again."
+      "draftSaved": "Details saved temporarily. You can come back later via the link in your e-mail."
     },
     "extras": {
       "title": "Who gets which extra?",
       "intro": "State for each extra which travellers get it. All booked items must be assigned.",
       "remaining": "Still to assign: {remaining}",
       "ofBooked": "(of {booked} booked)",
-      "decrease": "Fewer: {label}",
-      "increase": "More: {label}",
-      "stepperLabel": "{extra} for {pilgrim}",
       "autoAssignedSingle": "{name} ({quantity}×) has been assigned to you.",
       "autoAssignedEach": "{name} ({quantity}×) has been assigned automatically: one per person."
     }

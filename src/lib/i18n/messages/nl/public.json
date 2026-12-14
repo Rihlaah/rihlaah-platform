@@ -437,7 +437,6 @@
       "roomTypeMismatch": "Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie."
     },
     "fields": {
-      "datePlaceholder": "dd-mm-jjjj",
       "emergencyName": "Naam *",
       "medicalConditions": "Medische aandoeningen *",
       "wheelchair": "Rolstoelgebruik *",
@@ -542,8 +541,7 @@
     "rooms": {
       "title": "Wie slaapt in welke kamer?",
       "sameRoom": "Zelfde kamer als {name}",
-      "select": "Selecteer kamer...",
-      "theMainBooker": "de hoofdboeker"
+      "select": "Selecteer kamer..."
     },
     "form": {
       "pilgrimFallback": "Pelgrim {number}",
@@ -555,17 +553,13 @@
       "assignExtrasFirst": "Wijs eerst alle geboekte extra’s toe aan reizigers.",
       "passportCopyRequired": "Upload een kopie van het paspoort voor iedere pelgrim voordat u opslaat.",
       "photoMissing": "Pasfoto ontbreekt voor: {names}. Upload een pasfoto voor iedere pelgrim voordat u opslaat.",
-      "draftSaved": "Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.",
-      "unexpectedError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw."
+      "draftSaved": "Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail."
     },
     "extras": {
       "title": "Wie krijgt welke extra?",
       "intro": "Geef per extra aan welke reizigers deze krijgen. Alle geboekte stuks moeten zijn toegewezen.",
       "remaining": "Nog toe te wijzen: {remaining}",
       "ofBooked": "(van {booked} geboekt)",
-      "decrease": "Minder: {label}",
-      "increase": "Meer: {label}",
-      "stepperLabel": "{extra} voor {pilgrim}",
       "autoAssignedSingle": "{name} ({quantity}×) is aan u toegewezen.",
       "autoAssignedEach": "{name} ({quantity}×) is automatisch toegewezen: één per persoon."
     }
