@@ -350,7 +350,9 @@
         "passportTooLarge": "De paspoortfoto mag aan de langste kant hooguit {maxLongSide} pixels zijn.",
         "tooHeavy": "Het bestand is groter dan 1 MB.",
         "wrongFormatPasfoto": "De pasfoto moet een PNG-bestand zijn.",
-        "wrongFormatPassport": "De paspoortfoto moet een JPG-bestand zijn."
+        "wrongFormatPassport": "De paspoortfoto moet een JPG-bestand zijn.",
+        "sourceTooLarge": "Deze foto is te groot (maximaal 25 MB). Kies een kleinere foto.",
+        "heicFailed": "Deze HEIC-foto kon niet worden omgezet. Probeer een JPG of PNG."
       }
     },
     "defaults": {
@@ -741,6 +743,131 @@
       "opensTitle": "De vooraanmelding opent op {date}",
       "closedHelp": "Heeft u een vraag? Neem contact op met {name}.",
       "notOpenHelp": "U kunt de stappen hieronder alvast doorlopen."
+    },
+    "photo": {
+      "busy": "Bezig…",
+      "chooseOther": "Andere foto kiezen",
+      "steps": {
+        "label": "Stappen",
+        "choose": "Foto kiezen",
+        "crop": "Bijsnijden",
+        "review": "Controle",
+        "save": "Opslaan",
+        "reviewAndSave": "Controle en opslaan",
+        "compact": "Stap {position} van {count} · {label}",
+        "item": "{number}. {label}"
+      },
+      "choose": {
+        "help": {
+          "pasfoto": "Kies een foto van uzelf. JPG, PNG of HEIC, minimaal {size} pixels.",
+          "passport": "Kies een foto van de gegevenspagina van uw paspoort. Een pdf werkt niet."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "Kijk recht in de camera, met uw schouders in beeld.",
+            "2": "Sta voor een lichte, effen achtergrond, zoals een witte muur.",
+            "3": "Uw gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang uw gezicht vrij blijft."
+          },
+          "passport": {
+            "1": "Leg uw paspoort geopend op een vlakke, effen ondergrond.",
+            "2": "Fotografeer de pagina met uw foto en de twee regels onderaan (de coderegels).",
+            "3": "Zorg voor goed licht, zonder weerspiegeling."
+          }
+        },
+        "pick": "Foto kiezen",
+        "cameraSelfie": "Selfie maken",
+        "cameraPassport": "Foto maken met camera",
+        "inputLabel": {
+          "pasfoto": "Foto kiezen voor pasfoto",
+          "passport": "Foto kiezen van paspoort"
+        }
+      },
+      "crop": {
+        "pasfotoTitle": "Zet uw gezicht in het midden",
+        "passportHelp": "Sleep de hoeken tot alleen de gegevenspagina overblijft. Beide coderegels onderaan moeten zichtbaar zijn.",
+        "passportAlt": "Foto van uw paspoort",
+        "guideLabel": "Beide coderegels onderaan zichtbaar",
+        "rotate": "Draaien",
+        "reset": "Hele foto",
+        "toReview": "Naar controle",
+        "zoomOut": "Kleiner",
+        "zoomIn": "Groter",
+        "moveGroup": "Foto verplaatsen",
+        "moveUp": "Foto omhoog",
+        "moveLeft": "Foto naar links",
+        "moveRight": "Foto naar rechts",
+        "moveDown": "Foto omlaag",
+        "viewport": "Foto bijsnijden. Sleep de foto of gebruik de pijltjestoetsen.",
+        "cornerHandle": {
+          "nw": "Hoek linksboven verslepen",
+          "ne": "Hoek rechtsboven verslepen",
+          "sw": "Hoek linksonder verslepen",
+          "se": "Hoek rechtsonder verslepen"
+        },
+        "previewLabel": "Voorbeeld van uw pasfoto",
+        "previewCaption": "Zo wordt uw pasfoto ({size})"
+      },
+      "review": {
+        "altPasfoto": "Uw pasfoto",
+        "altPassport": "Uw paspoortfoto",
+        "use": "Deze foto gebruiken",
+        "download": "Opslaan op mijn apparaat",
+        "recrop": "Opnieuw bijsnijden",
+        "fileName": "Bestand: {fileName}",
+        "pixels": "{size} px",
+        "kilobytes": "{count} kB",
+        "megabytes": "{count} MB"
+      },
+      "checklist": {
+        "label": "Controle van de Nusuk-eisen",
+        "passed": "Voldoet:",
+        "failed": "Voldoet niet:",
+        "rules": {
+          "pasfotoSize": "Precies {size} pixels",
+          "pngFile": "PNG-bestand",
+          "maxOneMb": "Maximaal 1 MB",
+          "passportLongSide": "Langste zijde maximaal {maxLongSide} pixels",
+          "jpgFile": "JPG-bestand"
+        }
+      }
+    },
+    "devicePhotos": {
+      "title": "Foto’s per persoon",
+      "intro": "Wat u hier maakt, blijft op dit apparaat; wij ontvangen deze bestanden niet. Met ‘Deze foto gebruiken’ wordt het bestand ook op uw apparaat opgeslagen.",
+      "notKept": "Deze browser kan de foto’s hier niet bewaren: na het herladen van de pagina staan ze hier niet meer. De bestanden die al op uw apparaat zijn opgeslagen, blijven staan.",
+      "loading": "De foto’s worden geladen…",
+      "own": {
+        "title": "Uw eigen foto’s",
+        "note": "Uw aanmelding bij {name} verandert hierdoor niet."
+      },
+      "companion": {
+        "title": "Medereiziger {number}",
+        "intro": "Niet verplicht: u kunt dit blok overslaan.",
+        "remove": "Medereiziger {number} verwijderen",
+        "confirmRemove": "Wilt u medereiziger {number} en de foto’s verwijderen?",
+        "add": "+ Nog een medereiziger toevoegen"
+      },
+      "clear": {
+        "link": "Foto’s van dit apparaat wissen",
+        "confirm": "Wilt u de foto’s op deze pagina wissen? Bestanden die al op uw apparaat zijn opgeslagen, blijven staan."
+      },
+      "kind": {
+        "pasfoto": {
+          "title": "Pasfoto",
+          "description": "Een recente foto op een witte, effen achtergrond. Wij zetten hem in het formaat van Nusuk."
+        },
+        "passport": {
+          "title": "Paspoortkopie",
+          "description": "De pagina met de foto en de gegevens. Wij maken er een bestand van dat Nusuk accepteert."
+        }
+      },
+      "alt": {
+        "ownPasfoto": "Uw pasfoto",
+        "ownPassport": "Uw paspoortkopie",
+        "companionPasfoto": "Pasfoto van medereiziger {number}",
+        "companionPassport": "Paspoortkopie van medereiziger {number}"
+      },
+      "added": "Toegevoegd"
     },
     "registration": {
       "loading": "Het formulier wordt geladen…",

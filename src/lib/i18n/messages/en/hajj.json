@@ -350,7 +350,9 @@
         "passportTooLarge": "The passport copy may be at most {maxLongSide} pixels on its longest side.",
         "tooHeavy": "The file is larger than 1 MB.",
         "wrongFormatPasfoto": "The passport photo must be a PNG file.",
-        "wrongFormatPassport": "The passport copy must be a JPG file."
+        "wrongFormatPassport": "The passport copy must be a JPG file.",
+        "sourceTooLarge": "This photo is too large (at most 25 MB). Choose a smaller photo.",
+        "heicFailed": "This HEIC photo could not be converted. Try a JPG or PNG."
       }
     },
     "defaults": {
@@ -741,6 +743,131 @@
       "opensTitle": "Pre-registration opens on {date}",
       "closedHelp": "Do you have a question? Contact {name}.",
       "notOpenHelp": "You can already go through the steps below."
+    },
+    "photo": {
+      "busy": "Working…",
+      "chooseOther": "Choose another photo",
+      "steps": {
+        "label": "Steps",
+        "choose": "Choose photo",
+        "crop": "Crop",
+        "review": "Check",
+        "save": "Save",
+        "reviewAndSave": "Check and save",
+        "compact": "Step {position} of {count} · {label}",
+        "item": "{number}. {label}"
+      },
+      "choose": {
+        "help": {
+          "pasfoto": "Choose a photo of yourself. JPG, PNG or HEIC, at least {size} pixels.",
+          "passport": "Choose a photo of the data page of your passport. A PDF does not work."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "Look straight into the camera, with your shoulders in the frame.",
+            "2": "Stand in front of a light, plain background, such as a white wall.",
+            "3": "Your face is fully visible: no sunglasses or cap. A headscarf is fine, as long as your face stays uncovered."
+          },
+          "passport": {
+            "1": "Lay your passport open on a flat, plain surface.",
+            "2": "Photograph the page with your photo and the two lines at the bottom (the code lines).",
+            "3": "Make sure there is good light, without reflections."
+          }
+        },
+        "pick": "Choose photo",
+        "cameraSelfie": "Take a selfie",
+        "cameraPassport": "Take a photo with the camera",
+        "inputLabel": {
+          "pasfoto": "Choose a photo for the passport photo",
+          "passport": "Choose a photo of the passport"
+        }
+      },
+      "crop": {
+        "pasfotoTitle": "Put your face in the middle",
+        "passportHelp": "Drag the corners until only the data page is left. Both code lines at the bottom must be visible.",
+        "passportAlt": "Photo of your passport",
+        "guideLabel": "Both code lines visible at the bottom",
+        "rotate": "Rotate",
+        "reset": "Whole photo",
+        "toReview": "Go to the check",
+        "zoomOut": "Smaller",
+        "zoomIn": "Larger",
+        "moveGroup": "Move photo",
+        "moveUp": "Photo up",
+        "moveLeft": "Photo to the left",
+        "moveRight": "Photo to the right",
+        "moveDown": "Photo down",
+        "viewport": "Crop the photo. Drag the photo or use the arrow keys.",
+        "cornerHandle": {
+          "nw": "Drag the top left corner",
+          "ne": "Drag the top right corner",
+          "sw": "Drag the bottom left corner",
+          "se": "Drag the bottom right corner"
+        },
+        "previewLabel": "Preview of your passport photo",
+        "previewCaption": "This is how your passport photo will look ({size})"
+      },
+      "review": {
+        "altPasfoto": "Your passport photo",
+        "altPassport": "Your passport copy",
+        "use": "Use this photo",
+        "download": "Save on my device",
+        "recrop": "Crop again",
+        "fileName": "File: {fileName}",
+        "pixels": "{size} px",
+        "kilobytes": "{count} kB",
+        "megabytes": "{count} MB"
+      },
+      "checklist": {
+        "label": "Check of the Nusuk requirements",
+        "passed": "Meets the rule:",
+        "failed": "Does not meet the rule:",
+        "rules": {
+          "pasfotoSize": "Exactly {size} pixels",
+          "pngFile": "PNG file",
+          "maxOneMb": "At most 1 MB",
+          "passportLongSide": "Longest side at most {maxLongSide} pixels",
+          "jpgFile": "JPG file"
+        }
+      }
+    },
+    "devicePhotos": {
+      "title": "Photos per person",
+      "intro": "What you make here stays on this device; we do not receive these files. With ‘Use this photo’ the file is also saved on your device.",
+      "notKept": "This browser cannot keep the photos here: after the page is reloaded they will no longer be here. The files already saved on your device remain.",
+      "loading": "The photos are loading…",
+      "own": {
+        "title": "Your own photos",
+        "note": "Your registration with {name} does not change because of this."
+      },
+      "companion": {
+        "title": "Co-traveller {number}",
+        "intro": "Optional: you can skip this block.",
+        "remove": "Remove co-traveller {number}",
+        "confirmRemove": "Do you want to remove co-traveller {number} and the photos?",
+        "add": "+ Add another co-traveller"
+      },
+      "clear": {
+        "link": "Clear the photos from this device",
+        "confirm": "Do you want to clear the photos on this page? Files already saved on your device remain."
+      },
+      "kind": {
+        "pasfoto": {
+          "title": "Passport photo",
+          "description": "A recent photo on a white, plain background. We put it in the Nusuk format."
+        },
+        "passport": {
+          "title": "Passport copy",
+          "description": "The page with the photo and the details. We turn it into a file that Nusuk accepts."
+        }
+      },
+      "alt": {
+        "ownPasfoto": "Your passport photo",
+        "ownPassport": "Your passport copy",
+        "companionPasfoto": "Passport photo of co-traveller {number}",
+        "companionPassport": "Passport copy of co-traveller {number}"
+      },
+      "added": "Added"
     },
     "registration": {
       "loading": "The form is loading…",

@@ -45,6 +45,34 @@ const INFORMAL_NL: Readonly<Record<string, string>> = {
   'guide.registered.title': 'Je bent aangemeld.',
   'guide.registered.number': 'Je aanmeldnummer is',
   'guide.registered.email': 'Je ontvangt een bevestiging per e-mail.',
+  'photo.choose.help.pasfoto':
+    'Kies een foto van jezelf. JPG, PNG of HEIC, minimaal {size} pixels.',
+  'photo.choose.help.passport':
+    'Kies een foto van de gegevenspagina van je paspoort. Een pdf werkt niet.',
+  'photo.choose.guidance.pasfoto.1': 'Kijk recht in de camera, met je schouders in beeld.',
+  'photo.choose.guidance.pasfoto.3':
+    'Zorg dat je gezicht helemaal zichtbaar is, zonder zonnebril of pet. Een hoofddoek mag, zolang je gezicht vrij blijft.',
+  'photo.choose.guidance.passport.1': 'Leg je paspoort geopend op een vlakke, effen ondergrond.',
+  'photo.choose.guidance.passport.2':
+    'Fotografeer de pagina met je foto en de twee coderegels onderaan.',
+  'photo.crop.pasfotoTitle': 'Zet je gezicht in het midden',
+  'photo.crop.passportAlt': 'Foto van je paspoort',
+  'photo.crop.previewLabel': 'Voorbeeld van je pasfoto',
+  'photo.crop.previewCaption': 'Zo wordt je pasfoto ({size})',
+  'photo.review.altPasfoto': 'Je pasfoto',
+  'photo.review.altPassport': 'Je paspoortfoto',
+  'devicePhotos.intro':
+    'Deze foto’s blijven op dit apparaat; we ontvangen ze niet. Met ‘Deze foto gebruiken’ sla je het bestand ook op je apparaat op.',
+  'devicePhotos.notKept':
+    'Deze browser kan je foto’s hier niet bewaren na het herladen van de pagina. De bestanden die je al op je apparaat hebt opgeslagen, blijven wel staan.',
+  'devicePhotos.own.title': 'Je eigen foto’s',
+  'devicePhotos.own.note': 'Je aanmelding bij {name} verandert hierdoor niet.',
+  'devicePhotos.companion.intro': 'Niet verplicht: je mag dit blok overslaan.',
+  'devicePhotos.companion.confirmRemove': 'Wil je medereiziger {number} en de foto’s verwijderen?',
+  'devicePhotos.alt.ownPasfoto': 'Je pasfoto',
+  'devicePhotos.alt.ownPassport': 'Je paspoortkopie',
+  'devicePhotos.clear.confirm':
+    'Wil je de foto’s op deze pagina wissen? Bestanden die al op je apparaat zijn opgeslagen, blijven staan.',
 };
 
 /** The informal Dutch text of a catalog key with its {placeholders} filled, or null when it has none. */
