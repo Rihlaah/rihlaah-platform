@@ -700,7 +700,7 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
     icon: (
       <Image
         src="/logos/cc_coloricon_analytics.png"
-        alt="Creditcard"
+        alt=""
         width={20}
         height={20}
         className="object-contain"
@@ -709,7 +709,7 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
     activeIcon: (
       <Image
         src="/logos/cc_icon_analytics.png"
-        alt="Creditcard"
+        alt=""
         width={20}
         height={20}
         className="object-contain"
@@ -723,7 +723,7 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
     icon: (
       <Image
         src="/logos/cash_coloricon_analytics.png"
-        alt="Contant"
+        alt=""
         width={20}
         height={20}
         className="object-contain"
@@ -732,7 +732,7 @@ const PAYMENT_PROVIDER_CONFIG: Record<string, ProviderConfig> = {
     activeIcon: (
       <Image
         src="/logos/cash_icon_analytics.png"
-        alt="Contant"
+        alt=""
         width={20}
         height={20}
         className="object-contain"

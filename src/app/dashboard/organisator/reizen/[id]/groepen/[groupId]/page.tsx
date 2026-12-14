@@ -28,6 +28,7 @@ import {
   useUpdateGroup,
 } from '@/hooks/queries/useGroups';
 import { useTrip, useTripDetails } from '@/hooks/queries/useTrips';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Translate } from '@/lib/i18n/translate';
@@ -135,6 +136,7 @@ function GuideField({
   onEditGuideIdsChange,
 }: GuideFieldProps) {
   const translate = useTranslations('trips.groupDetail');
+  const locale = useAppLocale();
   if (isEditing) {
     return (
       <GuideCheckboxList
@@ -147,7 +149,7 @@ function GuideField({
   return (
     <DataField
       label={translate('fields.guides')}
-      value={formatGroupGuideNames(guides, translate('noGuide'))}
+      value={formatGroupGuideNames(guides, translate('noGuide'), locale)}
     />
   );
 }

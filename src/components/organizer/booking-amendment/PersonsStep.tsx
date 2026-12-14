@@ -37,7 +37,7 @@ function personStatus(
   }
   return replacement
     ? translate('personsStep.toBeReplaced', {
-        name: fullName(replacement.first_name, replacement.last_name),
+        name: fullName(replacement.first_name, replacement.last_name, translate('unknownName')),
       })
     : null;
 }
@@ -46,7 +46,7 @@ function PersonRow(props: StepProps & { person: AmendmentOptionPerson; onReplace
   const { state, person, dispatch } = props;
   const { translate } = useAmendmentText();
   const id = person.booking_pilgrim_id;
-  const name = fullName(person.first_name, person.last_name);
+  const name = fullName(person.first_name, person.last_name, translate('unknownName'));
   const status = personStatus(state, person, translate);
   const undo = () =>
     dispatch(
@@ -122,7 +122,7 @@ function ChangeButtons(props: { name: string; onReplace: () => void; onRemove: (
 function AddedRows({ state, dispatch }: Pick<StepProps, 'state' | 'dispatch'>) {
   const { translate } = useAmendmentText();
   return state.added.map((person) => {
-    const name = fullName(person.first_name, person.last_name);
+    const name = fullName(person.first_name, person.last_name, translate('unknownName'));
     return (
       <li key={person.client_ref} className="flex items-center justify-between py-2">
         <div>
