@@ -14,9 +14,10 @@ const store = vi.hoisted(() => ({
   attachStripeSession: vi.fn(),
   markStripeSessionRowExpired: vi.fn(),
   discardInitiatedRow: vi.fn(),
+  isWinningCheckoutClaim: vi.fn(),
 }));
 
-const legacyExpire = vi.hoisted(() => vi.fn());
+const sweep = vi.hoisted(() => vi.fn());
 
 vi.mock('stripe', () => ({
   default: class MockStripe {
@@ -25,7 +26,7 @@ vi.mock('stripe', () => ({
 }));
 vi.mock('@/lib/services/booking/stripe-session/stored-stripe-sessions', () => store);
 vi.mock('@/lib/services/booking/expire-open-checkout', () => ({
-  expireOpenStripeCheckouts: legacyExpire,
+  expireOpenSessionsOfBooking: sweep,
 }));
 
 const NOW_SECONDS = Math.floor(Date.now() / 1000);
@@ -68,6 +69,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   store.fetchInitiatedStripeSessions.mockResolvedValue([]);
   store.initiateStripePayment.mockResolvedValue('pay-new');
+  store.isWinningCheckoutClaim.mockResolvedValue(true);
+  sweep.mockResolvedValue(undefined);
   stripeMocks.create.mockResolvedValue({ id: 'cs_new', url: 'https://stripe/new' });
 });
 
@@ -103,7 +106,10 @@ describe('runStripeBookingCheckout (card #439)', () => {
 
     expect(stripeMocks.expire).toHaveBeenCalledWith('cs_old', {}, { stripeAccount: 'acct_1' });
     expect(store.markStripeSessionRowExpired).toHaveBeenCalledWith('pay-1');
-    expect(legacyExpire).toHaveBeenCalled();
+    expect(sweep).toHaveBeenCalledWith(
+      { organizationId: 'org-1', bookingId: 'bk-1', createdAt: '2026-10-27T10:00:00Z' },
+      'acct_1',
+    );
     expect(result.session_id).toBe('cs_new');
   });
 
@@ -146,4 +152,41 @@ describe('runStripeBookingCheckout (card #439)', () => {
     await expect(run()).rejects.toThrow('stripe refused');
     expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
   });
+
+  // UC-CHAOS-031: five parallel calls, one session.
+  it('refuses with CHECKOUT_IN_PROGRESS when a parallel call claimed the booking first', async () => {
+    store.isWinningCheckoutClaim.mockResolvedValue(false);
+
+    await expect(run()).rejects.toMatchObject({ code: 'CHECKOUT_IN_PROGRESS' });
+    expect(store.isWinningCheckoutClaim).toHaveBeenCalledWith('bk-1', 'pay-new');
+    expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
+    expect(sweep).not.toHaveBeenCalled();
+    expect(stripeMocks.create).not.toHaveBeenCalled();
+  });
+
+  // UC-CHAOS-011/013: no new session while an older one might still be open.
+  it('starts no session when the sweep of open sessions fails', async () => {
+    sweep.mockRejectedValue(stripeError('StripeRateLimitError', 429));
+
+    await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
+    expect(stripeMocks.create).not.toHaveBeenCalled();
+    expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
+  });
+
+  it('answers a Stripe timeout on create as a temporary provider failure', async () => {
+    stripeMocks.create.mockRejectedValue(stripeError('StripeConnectionError'));
+
+    await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
+    expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
+  });
+
+  it('answers a Stripe 5xx on create as a temporary provider failure', async () => {
+    stripeMocks.create.mockRejectedValue(stripeError('StripeAPIError', 500));
+
+    await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
+  });
 });
+
+function stripeError(type: string, statusCode?: number): Error {
+  return Object.assign(new Error(`stripe ${type}`), { type, statusCode });
+}
