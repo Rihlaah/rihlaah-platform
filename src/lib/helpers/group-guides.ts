@@ -1,5 +1,7 @@
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { joinNames } from '@/lib/i18n/format';
 
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { GroupGuide } from '@/lib/types';
 
 /**
@@ -38,9 +40,10 @@ export function formatGuideName(guide: Pick<GroupGuide, 'first_name' | 'last_nam
 export function formatGroupGuideNames(
   guides: GroupGuide[] | null | undefined,
   emptyLabel: string = NO_GROUP_GUIDE_LABEL,
+  locale: EnabledLocale = 'nl',
 ): string {
   const names = (guides ?? []).map(formatGuideName).filter((name) => name.length > 0);
-  return names.length > 0 ? names.join(', ') : emptyLabel;
+  return names.length > 0 ? joinNames(names, locale) : emptyLabel;
 }
 
 /** The guide ids of a group, for seeding the multi-select. */

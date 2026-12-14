@@ -1,4 +1,5 @@
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 
 // Card #587 removed several API routes. Without a handler for them, a
 // non-GET request fell through to the rendered not-found page and answered
@@ -6,8 +7,8 @@ import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 // this catch-all, so it only answers paths that no route handles.
 const NOT_FOUND_STATUS = 404;
 
-function respondNotFound(): Response {
-  return apiError(API_ERRORS.NOT_FOUND, NOT_FOUND_STATUS);
+async function respondNotFound(): Promise<Response> {
+  return apiError(await serverMessage('errors.resourceNotFound'), NOT_FOUND_STATUS);
 }
 
 export const GET = respondNotFound;

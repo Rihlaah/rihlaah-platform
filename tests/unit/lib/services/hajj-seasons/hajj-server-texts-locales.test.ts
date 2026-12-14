@@ -59,7 +59,7 @@ describe('season validation messages', () => {
 
 describe('season error answers', () => {
   it('translates a conflict on the Hijri year and marks its field', async () => {
-    const response = hajjSeasonErrorResponse(
+    const response = await hajjSeasonErrorResponse(
       new HajjSeasonConflictError('hijriYear', 'Dutch text'),
       await translatorFor('en', 'hajj'),
     );

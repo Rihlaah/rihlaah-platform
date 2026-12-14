@@ -94,6 +94,7 @@ export function NoteTextArea({ value, onChange }: ValueFieldProps) {
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={5}
+        dir="auto"
         className={`${FIELD_CLASS} resize-none`}
         placeholder={translate('field.placeholder')}
       />

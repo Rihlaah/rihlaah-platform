@@ -63,5 +63,123 @@
   "countryField": {
     "countryCode": "رمز الدولة",
     "mobile": "الجوال"
+  },
+  "server": {
+    "upload": {
+      "organizationIdRequired": "معرف الشركة مطلوب",
+      "roomTypeNameRequired": "اسم نوع الغرفة مطلوب",
+      "guideIdRequired": "معرف المرشد مطلوب",
+      "guideNotFound": "المرشد غير موجود",
+      "documentIdRequired": "معرف المستند مطلوب",
+      "documentNotFound": "المستند غير موجود",
+      "tripIdRequired": "معرف الرحلة مطلوب",
+      "extraNameRequired": "اسم الخدمة الإضافية مطلوب",
+      "noFileReceived": "لم يتم استلام أي ملف",
+      "uploadFailed": "حدث خطأ أثناء الرفع",
+      "documentOverwriteFailed": "حدث خطأ أثناء استبدال المستند",
+      "noteTypeNotAllowed": "يسمح فقط بملفات PDF ومستندات Word والصور",
+      "noteTooLarge": "الملف كبير جدا. الحد الأقصى 10 ميغابايت"
+    },
+    "errors": {
+      "notFound": "غير موجود",
+      "resourceNotFound": "المورد غير موجود",
+      "tripNotFound": "الرحلة غير موجودة",
+      "activityNotFound": "النشاط غير موجود",
+      "organizationNotFound": "الشركة غير موجودة",
+      "organizerNotFound": "المنظِّم غير موجود",
+      "invalidRequestData": "بيانات الطلب غير صالحة",
+      "internal": "حدث خطأ داخلي في الخادم",
+      "rateLimited": "طلبات كثيرة جدا، حاول مرة أخرى لاحقا",
+      "serverConfiguration": "خطأ في إعدادات الخادم",
+      "fetchFailed": "تعذر جلب البيانات",
+      "systemActivitiesExist": "أنشطة النظام موجودة بالفعل",
+      "pilgrimHasBooking": "لهذا المسافر حجز ولا يمكن حذفه."
+    },
+    "access": {
+      "unauthorized": "غير مصرح لك بالدخول",
+      "forbidden": "ليس لديك صلاحية الوصول",
+      "organizerRequired": "غير مصرح - يلزم صلاحية المنظِّم",
+      "noToken": "غير مصرح - لم يتم العثور على رمز التفويض",
+      "userNotFound": "غير مصرح - لم يتم العثور على المستخدم",
+      "createTripOtherOrg": "غير مسموح - لا يمكن إنشاء رحلات لشركات أخرى",
+      "addPilgrimOtherOrg": "غير مسموح - لا يمكن إضافة مسافرين إلى رحلات شركات أخرى",
+      "limitsOtherOrg": "غير مسموح - لا يمكن الاطلاع على حدود شركات أخرى",
+      "tokenMissing": "لم يتم العثور على رمز التفويض",
+      "userNotInDatabase": "لم يتم العثور على المستخدم",
+      "organizerAccessRequired": "يلزم صلاحية المنظِّم",
+      "checkLimitsOtherOrg": "لا يمكن فحص حدود شركات أخرى",
+      "organizationIdRequired": "معرف الشركة مطلوب",
+      "noOrganization": "لم يتم العثور على شركة لهذا المستخدم"
+    },
+    "organizers": {
+      "hasRegisteredData": "لا يمكن حذف هذا المنظِّم: توجد مدفوعات أو رحلات مسجلة باسمه.",
+      "limitReached": "تم الوصول إلى الحد الأقصى لعدد المنظِّمين ({max}) في هذا الاشتراك."
+    },
+    "required": {
+      "pilgrimId": "معرف المسافر مطلوب",
+      "guideId": "معرف المرشد مطلوب",
+      "noteId": "معرف الملاحظة مطلوب",
+      "documentId": "معرف المستند مطلوب",
+      "organizerId": "معرف المنظِّم مطلوب",
+      "organizationId": "معرف الشركة مطلوب",
+      "email": "البريد الإلكتروني مطلوب"
+    },
+    "messages": {
+      "pilgrimDeleted": "تم حذف المسافر بنجاح",
+      "guideDeleted": "تم حذف المرشد بنجاح",
+      "groupsRefreshed": "تم تحديث المجموعات بنجاح",
+      "noPilgrimsToAssign": "لا يوجد مسافرون لتوزيعهم على المجموعات",
+      "noPilgrimsForTrip": "لم يتم العثور على مسافرين لهذه الرحلة",
+      "noAccommodations": "لم يتم العثور على إقامات لهذه الرحلة",
+      "activationEmailSent": "تم إرسال رسالة التفعيل بنجاح",
+      "stripeConnected": "تم ربط حساب Stripe بنجاح"
+    },
+    "amendment": {
+      "backendUnreachable": "تعذر تأكيد التعديل. تحقق من الحجز وحاول مرة أخرى إذا لزم الأمر.",
+      "loginFailed": "فشل إنشاء حساب لأحد الأشخاص."
+    },
+    "pilgrimActions": {
+      "notFound": "المسافر غير موجود.",
+      "sendFailed": "فشل الإرسال. حاول مرة أخرى لاحقا.",
+      "activeLinkExists": "يوجد رابط نشط بالفعل؛ انتظر حتى يتم استخدامه أو تنتهي صلاحيته.",
+      "noRecipientEmail": "لا يوجد بريد إلكتروني معروف لهذا المسافر أو لصاحب الحجز الرئيسي.",
+      "passportSufficient": "جواز السفر صالح لجميع الرحلات القادمة؛ لا حاجة إلى رابط.",
+      "passportLinkSent": "تم إرسال رابط جديد إلى {recipient}.",
+      "notAuthorized": "غير مصرح لك. سجل الدخول مرة أخرى.",
+      "profileNotFound": "تعذر العثور على ملفك الشخصي.",
+      "onlyOrganizers": "المنظِّم فقط هو من يملك صلاحية تعديل الحسابات.",
+      "userNotFound": "المستخدم غير موجود.",
+      "otherOrganization": "ليس لديك صلاحية لتعديل حسابات شركات أخرى.",
+      "statusUpdateFailed": "حدث خطأ أثناء تحديث الحالة.",
+      "statusUpdated": "تم تحديث الحالة بنجاح.",
+      "invalidStatus": "قيمة الحالة غير صالحة.",
+      "statusUpdateError": "خطأ في تحديث الحالة.",
+      "documentStatusUpdated": "تم تحديث الحالة إلى {status}",
+      "genericError": "حدث خطأ. حاول مرة أخرى لاحقا.",
+      "notDependent": "هذا المسافر ليس مرافقا.",
+      "emailInUse": "هذا البريد الإلكتروني مستخدم بالفعل في الشركة.",
+      "authUserInUse": "هذا الحساب مرتبط بالفعل بمسافر آخر في هذه الشركة.",
+      "noAccessToPilgrim": "ليس لديك صلاحية الوصول إلى هذا المسافر.",
+      "accountFailed": "فشل إنشاء حساب المستخدم. حاول مرة أخرى لاحقا.",
+      "independentAlreadyActive": "تم جعل المسافر مستقلا. هذا الحساب مفعل بالفعل؛ يسجل المسافر الدخول بكلمة المرور الحالية.",
+      "independentActivationFailed": "تم جعل المسافر مستقلا. فشل إرسال رسالة التفعيل؛ استخدم «إعادة إرسال رابط التفعيل» للمحاولة مرة أخرى.",
+      "independentMailSent": "تم جعل المسافر مستقلا. تم إرسال رسالة التفعيل إلى {email}.",
+      "independentInviteWhenWindowOpens": "تم جعل المسافر مستقلا. ستصل الدعوة عندما تفتح فترة الرحلة.",
+      "independentInviteFrom": "تم جعل المسافر مستقلا. سيتم إرسال الدعوة اعتبارا من {date}.",
+      "independentNoUserRecord": "تم جعل المسافر مستقلا، لكن تعذر تفعيل حساب المستخدم.",
+      "mobileRequired": "رقم الجوال مطلوب",
+      "mobileTooLong": "رقم الجوال طويل جدا",
+      "invalidCountryCode": "رمز الدولة غير صالح",
+      "invalidEmail": "البريد الإلكتروني غير صالح",
+      "invalidId": "المعرف غير صالح",
+      "statusComplete": "مكتمل",
+      "statusIncomplete": "غير مكتمل"
+    },
+    "proxy": {
+      "refused": "تم رفض هذا الطلب.",
+      "noAccess": "لا يوجد وصول.",
+      "unreachableTitle": "الخادم غير متاح",
+      "retry": "حاول مرة أخرى"
+    }
   }
 }

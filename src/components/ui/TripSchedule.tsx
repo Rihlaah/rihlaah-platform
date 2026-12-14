@@ -170,11 +170,17 @@ function ActivityRow({
           className="flex flex-col items-center"
         />
       </div>
-      <div className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900">
+      <div
+        dir="auto"
+        className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900"
+      >
         {activity.name}
       </div>
       <div className="w-[10px]"></div>
-      <div className="flex w-[885px] items-center justify-center text-center text-lg text-gray-900">
+      <div
+        dir="auto"
+        className="flex w-[885px] items-center justify-center text-center text-lg text-gray-900"
+      >
         {activity.description}
       </div>
       <div className="flex w-[80px] items-center justify-center">

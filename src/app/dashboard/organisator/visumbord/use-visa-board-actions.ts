@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { joinNames } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
 import { formatPilgrimCount } from '@/lib/visa/visa-board-copy';
 import { pilgrimFullName } from '@/lib/visa/visa-board-logic';
@@ -168,7 +169,9 @@ function showBulkResult(total: number, failedNames: string[], text: VisaText): v
     );
   }
   if (failedNames.length > 0) {
-    showVisaErrorToast(text.translate('toast.bulkFailed', { names: failedNames.join(', ') }));
+    showVisaErrorToast(
+      text.translate('toast.bulkFailed', { names: joinNames(failedNames, text.locale) }),
+    );
   }
 }
 

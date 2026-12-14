@@ -9,6 +9,7 @@ import {
 import { canActAsOrganizer, resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { hasRole } from '@/lib/helpers/role-utils';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -65,11 +66,9 @@ async function verifyBearerToken(token: string): Promise<CallerSession | null> {
   return { authUserId: user.id, userClient };
 }
 
-const ORGANIZER_REQUIRED: AuthGuardResult = {
-  user: null,
-  error: 'Unauthorized - Organizer access required',
-  status: HTTP_FORBIDDEN,
-};
+async function refusal(messageKey: string, status: number): Promise<AuthGuardResult> {
+  return { user: null, error: await serverMessage(messageKey), status };
+}
 
 /**
  * Bearer-token organizer guard. `organizationId` is the organisation the
@@ -84,12 +83,12 @@ export async function guardOrganizer(
 ): Promise<AuthGuardResult> {
   const token = extractBearerToken(authHeader);
   if (!token) {
-    return { user: null, error: 'Unauthorized - No authorization token found', status: 401 };
+    return refusal('access.noToken', HTTP_UNAUTHORIZED);
   }
 
   const session = await verifyBearerToken(token);
   if (!session) {
-    return { user: null, error: 'Unauthorized', status: 401 };
+    return refusal('access.unauthorized', HTTP_UNAUTHORIZED);
   }
 
   const context = await resolveActingContext(session.userClient, session.authUserId);
@@ -100,9 +99,12 @@ export async function guardOrganizer(
 }
 
 /** An admin passes only with a grant, as an organizer of the granted org. */
-function guardAdminOrganizer(authUserId: string, context: AdminActingContext): AuthGuardResult {
+async function guardAdminOrganizer(
+  authUserId: string,
+  context: AdminActingContext,
+): Promise<AuthGuardResult> {
   if (context.kind !== 'admin-as-org') {
-    return ORGANIZER_REQUIRED;
+    return refusal('access.organizerRequired', HTTP_FORBIDDEN);
   }
   const user = toActingAuthenticatedUser(authUserId, actingUserFor(context));
   return { user, error: null, status: 200 };
@@ -114,13 +116,13 @@ async function guardDbOrganizer(
 ): Promise<AuthGuardResult> {
   const rows = await fetchAllDbUserRows(authUserId);
   if (rows.length === 0) {
-    return { user: null, error: 'Unauthorized - User not found in database', status: 401 };
+    return refusal('access.userNotFound', HTTP_UNAUTHORIZED);
   }
 
   const dbUser = pickOrganizerRow(rows, organizationId);
   const hasPlatformAccess = await isAccountAllowedOnPlatform(authUserId);
   if (!dbUser || !hasPlatformAccess) {
-    return ORGANIZER_REQUIRED;
+    return refusal('access.organizerRequired', HTTP_FORBIDDEN);
   }
 
   return { user: toAuthenticatedUser(authUserId, dbUser), error: null, status: 200 };
@@ -320,7 +322,7 @@ export async function assertTripOwnership(tripId: string): Promise<Authenticated
 export async function assertOrgMembership(organizationId: string): Promise<AuthenticatedUser> {
   const session = await fetchCookieSession();
   if (!session) {
-    throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);
+    throw new OrgAccessError(await serverMessage('access.unauthorized'), HTTP_UNAUTHORIZED);
   }
 
   const member = await resolveOrgMember(session, organizationId);
@@ -328,7 +330,7 @@ export async function assertOrgMembership(organizationId: string): Promise<Authe
     return member;
   }
 
-  throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+  throw new OrgAccessError(await serverMessage('access.forbidden'), HTTP_FORBIDDEN);
 }
 
 /**
@@ -342,7 +344,7 @@ export async function assertOrgMembership(organizationId: string): Promise<Authe
 export async function assertOrganizerSession(): Promise<AuthenticatedUser> {
   const session = await fetchCookieSession();
   if (!session) {
-    throw new OrgAccessError('Unauthorized', HTTP_UNAUTHORIZED);
+    throw new OrgAccessError(await serverMessage('access.unauthorized'), HTTP_UNAUTHORIZED);
   }
 
   const context = await resolveActingContext(session.userClient, session.authUserId);
@@ -350,7 +352,7 @@ export async function assertOrganizerSession(): Promise<AuthenticatedUser> {
     return toActingAuthenticatedUser(session.authUserId, actingUserFor(context));
   }
   if (context.kind === 'admin-no-grant') {
-    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+    throw new OrgAccessError(await serverMessage('access.forbidden'), HTTP_FORBIDDEN);
   }
   return resolveDbOrganizerSession(session.authUserId);
 }
@@ -359,7 +361,7 @@ async function resolveDbOrganizerSession(authUserId: string): Promise<Authentica
   const rows = await fetchAllDbUserRows(authUserId);
   const staffRow = rows.find((row) => canActAsOrganizer(row.role));
   if (!staffRow || !rowsPassPlatformAccess(rows)) {
-    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+    throw new OrgAccessError(await serverMessage('access.forbidden'), HTTP_FORBIDDEN);
   }
 
   return toAuthenticatedUser(authUserId, staffRow);
@@ -401,12 +403,12 @@ export async function assertAccommodationOwnership(
 ): Promise<AuthenticatedUser> {
   const tripId = await fetchAccommodationTripId(accommodationId);
   if (!accommodationBelongsToTrip(tripId, expectedTripId)) {
-    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+    throw new OrgAccessError(await serverMessage('access.forbidden'), HTTP_FORBIDDEN);
   }
 
   const organizationId = await fetchTripOrganizationId(tripId);
   if (!organizationId) {
-    throw new OrgAccessError('Forbidden', HTTP_FORBIDDEN);
+    throw new OrgAccessError(await serverMessage('access.forbidden'), HTTP_FORBIDDEN);
   }
 
   return assertOrgMembership(organizationId);

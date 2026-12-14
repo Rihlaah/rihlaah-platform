@@ -61,7 +61,11 @@ function renderAnswerValue(
   isNps: boolean,
 ): React.ReactNode {
   if (textVal) {
-    return <div className="rounded-lg bg-[#FCEBAE] px-4 py-3 text-gray-800">{textVal}</div>;
+    return (
+      <div dir="auto" className="rounded-lg bg-[#FCEBAE] px-4 py-3 text-gray-800">
+        {textVal}
+      </div>
+    );
   }
   if (ratingVal != null) {
     return (

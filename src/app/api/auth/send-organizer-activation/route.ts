@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import {
   isOrganizerOfOrganization,
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
     const { email, firstName } = await request.json();
 
     if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+      return NextResponse.json({ error: await serverMessage('required.email') }, { status: 400 });
     }
 
     if (!(await isOrganizerOfOrganization(email, caller.organizationId))) {
@@ -42,13 +43,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Activation email sent successfully',
+      message: await serverMessage('messages.activationEmailSent'),
     });
   } catch (error) {
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, {
+    return apiError(await serverMessage('errors.internal'), 500, {
       error: error,
       context: 'send-organizer-activation',
     });

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { findOrganizationActivationStatus } from '@/lib/services/auth/account-activation-service';
 import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -36,7 +37,7 @@ export async function GET(
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+    return apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_SERVER_ERROR, {
       error,
       context: 'organizer-user-activation-status',
     });

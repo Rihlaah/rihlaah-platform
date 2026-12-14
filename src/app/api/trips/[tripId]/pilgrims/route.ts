@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { localizeTripApiMessage } from '@/lib/services/trip/trip-api-messages';
@@ -93,6 +94,9 @@ export async function POST(
       tripId,
       context: { reason: 'exception' },
     });
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'trips/pilgrims' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'trips/pilgrims',
+    });
   }
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { apiError } from '@/lib/helpers/api-error';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { applyAmendment } from '@/lib/services/booking/amendment/amendment-apply';
 import {
@@ -25,9 +26,6 @@ import type { NextRequest } from 'next/server';
 const CONTEXT = 'organizer-amendment-apply';
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_SERVER_ERROR = 500;
-const BACKEND_UNREACHABLE_COPY =
-  'De wijziging kon niet worden bevestigd. Controleer de boeking en probeer het zo nodig opnieuw.';
-const LOGIN_FAILED_COPY = 'Het aanmaken van een account voor een persoon is mislukt.';
 
 // The edge call runs refunds, payment link and mails; allow for it.
 export const maxDuration = 60;
@@ -56,7 +54,7 @@ function mapOrganizerError(error: unknown): NextResponse | null {
   return null;
 }
 
-function mapError(error: unknown, bookingId: string): NextResponse {
+async function mapError(error: unknown, bookingId: string): Promise<NextResponse> {
   if (error instanceof AmendmentRefusalError) {
     return NextResponse.json({ code: error.code, error: error.message }, { status: error.status });
   }
@@ -67,24 +65,33 @@ function mapError(error: unknown, bookingId: string): NextResponse {
   if (organizerResponse) {
     return organizerResponse;
   }
-  return mapInfrastructureError(error, bookingId);
+  return await mapInfrastructureError(error, bookingId);
 }
 
-function mapInfrastructureError(error: unknown, bookingId: string): NextResponse {
+async function mapInfrastructureError(error: unknown, bookingId: string): Promise<NextResponse> {
   if (error instanceof AmendmentConfigError) {
     console.error(`[${CONTEXT}] configuration error:`, error.message);
-    return apiError(API_ERRORS.CONFIG, HTTP_SERVER_ERROR);
+    return apiError(await serverMessage('errors.serverConfiguration'), HTTP_SERVER_ERROR);
   }
   if (error instanceof AmendmentBackendUnreachableError) {
     alertFailure('api.amendment.backend-unreachable', 'booking-amend unreachable', bookingId);
-    return NextResponse.json({ error: BACKEND_UNREACHABLE_COPY }, { status: HTTP_BAD_GATEWAY });
+    return NextResponse.json(
+      { error: await serverMessage('amendment.backendUnreachable') },
+      { status: HTTP_BAD_GATEWAY },
+    );
   }
   if (error instanceof AmendmentLoginError) {
     alertFailure('api.amendment.login-failed', 'Amendment login creation failed', bookingId);
-    return NextResponse.json({ error: LOGIN_FAILED_COPY }, { status: HTTP_SERVER_ERROR });
+    return NextResponse.json(
+      { error: await serverMessage('amendment.loginFailed') },
+      { status: HTTP_SERVER_ERROR },
+    );
   }
   alertFailure('api.amendment.unhandled', 'Unhandled error applying an amendment', bookingId);
-  return apiError(API_ERRORS.INTERNAL, HTTP_SERVER_ERROR, { error, context: CONTEXT });
+  return apiError(await serverMessage('errors.internal'), HTTP_SERVER_ERROR, {
+    error,
+    context: CONTEXT,
+  });
 }
 
 async function readJson(req: NextRequest): Promise<unknown> {
@@ -106,9 +113,12 @@ export async function POST(
 ) {
   const { bookingId } = await params;
   if (!uuidSchema.safeParse(bookingId).success) {
-    return apiError(API_ERRORS.VALIDATION, 400);
+    return apiError(await serverMessage('errors.invalidRequestData'), 400);
   }
-  const validation = validateBody(amendmentApplyRequestSchema, await readJson(req));
+  const validation = await validateBodyInRequestLanguage(
+    amendmentApplyRequestSchema,
+    await readJson(req),
+  );
   if (!validation.success) {
     return validation.response;
   }

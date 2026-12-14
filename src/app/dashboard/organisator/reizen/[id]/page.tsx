@@ -34,6 +34,7 @@ import { hasRole } from '@/lib/helpers/role-utils';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { calculateTripStatus, getTripStatusColor } from '@/lib/helpers/trip-utils';
+import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
 import {
@@ -1818,6 +1819,7 @@ function TripDetailContent() {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
+          ...appLocaleHeaders(),
         },
         body: JSON.stringify(payload),
       });
@@ -2897,7 +2899,11 @@ function TripDetailContent() {
 
   const renderAccommodationHotelField = (accommodation: AccommodationDisplay, index: number) => {
     if (!isAccommodationEditMode) {
-      return <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>;
+      return (
+        <p dir="auto" className="text-lg text-gray-900">
+          {accommodation.hotel_name}
+        </p>
+      );
     }
 
     const { currentCityName, currentHotelName, hotelSelectOptions, showNoHotelsMessage } =
@@ -3787,6 +3793,7 @@ function TripDetailContent() {
                       type="text"
                       value={editData.trip_name || ''}
                       onChange={(e) => setEditData({ ...editData, trip_name: e.target.value })}
+                      dir="auto"
                       className="w-[460px] rounded border border-gray-300 bg-white px-2 py-1 text-2xl font-bold text-gray-800"
                     />
                     <div className="flex items-center space-x-2 rtl:space-x-reverse">
@@ -4592,7 +4599,13 @@ function TripDetailContent() {
                       <div>
                         <SectionTitle title={group.group_name} className="mb-2" />
                         <div className="mb-4 space-y-1 text-lg text-gray-600">
-                          <p>{formatGroupGuideNames(group.guides, translate('groups.noGuide'))}</p>
+                          <p>
+                            {formatGroupGuideNames(
+                              group.guides,
+                              translate('groups.noGuide'),
+                              locale,
+                            )}
+                          </p>
                           <p>
                             {translate('groups.pilgrimCount', { count: group.pilgrim_count || 0 })}
                           </p>
@@ -4633,7 +4646,9 @@ function TripDetailContent() {
                         <p className="text-lg font-bold text-gray-900">
                           {translate('accommodation.hotel')}
                         </p>
-                        <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>
+                        <p dir="auto" className="text-lg text-gray-900">
+                          {accommodation.hotel_name}
+                        </p>
                       </div>
                       <div>
                         <p className="text-lg font-bold text-gray-900">

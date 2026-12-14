@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
@@ -35,12 +36,12 @@ function reportIfUnhandled(response: NextResponse): NextResponse {
 // resulting Stripe account gets bound to must come from the authenticated
 // caller — never from a client-supplied `state`/org id, which is forgeable and
 // previously let any caller hijack another organization's payouts.
-function mapAuthorizeAuthError(error: unknown): NextResponse | null {
+async function mapAuthorizeAuthError(error: unknown): Promise<NextResponse | null> {
   if (error instanceof OrganizerAuthError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, 401);
+    return apiError(await serverMessage('access.unauthorized'), 401);
   }
   if (error instanceof OrganizerForbiddenError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, 403);
+    return apiError(await serverMessage('access.unauthorized'), 403);
   }
   return null;
 }
@@ -57,11 +58,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Stripe account successfully connected',
+      message: await serverMessage('messages.stripeConnected'),
       stripe_account_id: result.stripeAccountId,
     });
   } catch (error) {
-    const mappedAuthError = mapAuthorizeAuthError(error);
+    const mappedAuthError = await mapAuthorizeAuthError(error);
     if (mappedAuthError) {
       return mappedAuthError;
     }
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
       );
     }
     return reportIfUnhandled(
-      apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+      apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_SERVER_ERROR, {
         error: error,
         context: 'stripe-connect-authorize',
       }),

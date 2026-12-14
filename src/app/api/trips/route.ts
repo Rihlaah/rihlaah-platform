@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { createTrip } from '@/lib/services/trip/trip-create-service';
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   let organizationId: string | undefined;
   try {
     const body = await req.json();
-    const validation = validateBody(createTripSchema, body);
+    const validation = await validateBodyInRequestLanguage(createTripSchema, body);
     if (!validation.success) {
       return validation.response;
     }

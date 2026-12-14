@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import {
-  DOCUMENT_TYPE_REQUIRED_MESSAGE,
-  isDocumentTypeMissing,
-} from '@/lib/documents/document-type-required';
-import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
+import { isDocumentTypeMissing } from '@/lib/documents/document-type-required';
+import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
+import { getUploadTexts, type UploadTexts } from '@/lib/i18n/server/upload-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -32,13 +30,27 @@ async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string |
   return data?.organization_id ?? null;
 }
 
-async function refuseUnlessOrganizationMember(pilgrimId: string): Promise<NextResponse | null> {
+async function refuseUnlessOrganizationMember(
+  pilgrimId: string,
+  texts: UploadTexts,
+): Promise<NextResponse | null> {
   const organizationId = await resolvePilgrimOrganizationId(pilgrimId);
   if (!organizationId) {
-    return NextResponse.json({ error: 'Pelgrim niet gevonden' }, { status: 404 });
+    return NextResponse.json({ error: texts.pilgrimNotFound }, { status: 404 });
   }
   await assertOrgMembership(organizationId);
   return null;
+}
+
+function refuseMissingField(
+  fields: { file: File | null; pilgrimId: string | null; documentName: string | null },
+  texts: UploadTexts,
+): NextResponse | null {
+  const missing = !fields.file
+    ? texts.noFile
+    : (!fields.pilgrimId && texts.pilgrimIdRequired) ||
+      (!fields.documentName && texts.documentNameRequired);
+  return missing ? NextResponse.json({ error: missing }, { status: 400 }) : null;
 }
 
 function isExpectedUploadRejection(error: unknown): boolean {
@@ -50,6 +62,7 @@ function isExpectedUploadRejection(error: unknown): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  const texts = await getUploadTexts();
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
@@ -57,25 +70,18 @@ export async function POST(request: NextRequest) {
     const documentName = formData.get('documentName') as string;
     const documentType = formData.get('documentType') as string | null;
 
-    if (!file) {
-      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
+    const fieldRefusal = refuseMissingField({ file, pilgrimId, documentName }, texts);
+    if (fieldRefusal) {
+      return fieldRefusal;
     }
 
-    if (!pilgrimId) {
-      return NextResponse.json({ error: 'Pilgrim ID is vereist' }, { status: 400 });
-    }
-
-    if (!documentName) {
-      return NextResponse.json({ error: 'Document naam is vereist' }, { status: 400 });
-    }
-
-    const accessRefusal = await refuseUnlessOrganizationMember(pilgrimId);
+    const accessRefusal = await refuseUnlessOrganizationMember(pilgrimId, texts);
     if (accessRefusal) {
       return accessRefusal;
     }
 
     if (isDocumentTypeMissing(documentType)) {
-      return NextResponse.json({ error: DOCUMENT_TYPE_REQUIRED_MESSAGE }, { status: 400 });
+      return NextResponse.json({ error: texts.documentTypeRequired }, { status: 400 });
     }
 
     const { result, document } = await uploadPilgrimDocument({
@@ -87,7 +93,7 @@ export async function POST(request: NextRequest) {
 
     if (!document) {
       reportUploadFailure(pilgrimId, 'save_failed');
-      return NextResponse.json({ error: 'Document opslaan is mislukt' }, { status: 500 });
+      return NextResponse.json({ error: texts.documentSaveFailed }, { status: 500 });
     }
 
     return NextResponse.json({
@@ -100,10 +106,10 @@ export async function POST(request: NextRequest) {
     if (!isExpectedUploadRejection(error)) {
       reportUploadFailure(undefined, 'exception');
     }
-    return uploadErrorResponse(
-      error,
-      'Er is een fout opgetreden bij het uploaden van het document',
-      'pilgrim-document',
-    );
+    return uploadFailureResponse(error, {
+      genericMessage: texts.documentUploadFailed,
+      context: 'pilgrim-document',
+      tooLargeMessage: texts.documentTooLarge,
+    });
   }
 }

@@ -62,9 +62,10 @@ function useWizardData(bookingId: string, state: WizardState, version: number | 
   const targetQuery = useAmendmentOptions(bookingId, state.tripId, Boolean(state.tripId));
   const base = baseQuery.data;
   const target = state.tripId ? (targetQuery.data ?? null) : null;
+  const unknownName = useAmendmentText().translate('unknownName');
   const context = useMemo<WizardContext | null>(
-    () => (base ? { version: version ?? base.version, base, target } : null),
-    [base, target, version],
+    () => (base ? { version: version ?? base.version, base, target, unknownName } : null),
+    [base, target, version, unknownName],
   );
   return { baseQuery, targetQuery, context, targetReady: !state.tripId || Boolean(target) };
 }

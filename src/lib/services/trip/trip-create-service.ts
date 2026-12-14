@@ -1,6 +1,7 @@
 import { DEFAULT_PAYMENT_REMINDER_DAYS } from '@/lib/helpers/payment-reminder-days';
 import { isTripEndDateInPast } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -310,7 +311,10 @@ export async function createTrip(params: {
 
   const authResult = await guardOrganizer(authHeader, organizationId);
   if (!authResult.user) {
-    return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
+    return {
+      authError: authResult.error ?? (await serverMessage('access.unauthorized')),
+      authStatus: authResult.status,
+    };
   }
 
   if (
@@ -321,7 +325,7 @@ export async function createTrip(params: {
     )
   ) {
     return {
-      authError: 'Forbidden - Cannot create trips for other organizations',
+      authError: await serverMessage('access.createTripOtherOrg'),
       authStatus: 403,
     };
   }

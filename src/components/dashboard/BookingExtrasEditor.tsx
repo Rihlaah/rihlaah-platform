@@ -15,6 +15,7 @@ import { isExtrasEditLocked } from '@/lib/booking-extras/organizer-extras-edit';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SectionTitle from '@/components/layout/SectionTitle';
 import EditButton from '@/components/ui/EditButton';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useBookingExtrasEditing } from '@/hooks/useBookingExtrasEditing';
 
 import type { Translate } from '@/lib/i18n/translate';
@@ -210,12 +211,14 @@ interface ExtrasSummaryProps {
 
 function ExtrasSummary({ extras, pilgrims }: ExtrasSummaryProps) {
   const translate = useTranslations('pilgrims.bookingExtras');
+  const unknownPilgrim = useTranslations('pilgrims.feedback')('unknownPilgrim');
+  const locale = useAppLocale();
   return (
     <div data-testid="extras-summary">
       <DashboardTable
         maskRows
         columns={summaryColumns(translate)}
-        data={buildExtrasSummaryRows(extras, pilgrims)}
+        data={buildExtrasSummaryRows(extras, pilgrims, { unknownPilgrim, locale })}
         getRowId={(row) => row.key}
         showActionColumn={false}
         scrollRegionLabel={translate('title')}

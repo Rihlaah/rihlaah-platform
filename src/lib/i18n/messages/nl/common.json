@@ -63,5 +63,123 @@
   "countryField": {
     "countryCode": "Landcode",
     "mobile": "Mobiel"
+  },
+  "server": {
+    "upload": {
+      "organizationIdRequired": "Organization ID is vereist",
+      "roomTypeNameRequired": "Kamertype naam is vereist",
+      "guideIdRequired": "Guide ID is vereist",
+      "guideNotFound": "Gids niet gevonden",
+      "documentIdRequired": "Document ID is vereist",
+      "documentNotFound": "Document niet gevonden",
+      "tripIdRequired": "Reis ID is vereist",
+      "extraNameRequired": "Extra naam is vereist",
+      "noFileReceived": "Geen bestand ontvangen",
+      "uploadFailed": "Er is een fout opgetreden bij het uploaden",
+      "documentOverwriteFailed": "Er is een fout opgetreden bij het overschrijven van het document",
+      "noteTypeNotAllowed": "Alleen PDF, Word documenten en afbeeldingen zijn toegestaan",
+      "noteTooLarge": "Bestand is te groot. Maximum 10MB toegestaan"
+    },
+    "errors": {
+      "notFound": "Not found",
+      "resourceNotFound": "Resource not found",
+      "tripNotFound": "Trip not found",
+      "activityNotFound": "Activity not found",
+      "organizationNotFound": "Organization not found",
+      "organizerNotFound": "Organizer not found",
+      "invalidRequestData": "Invalid request data",
+      "internal": "Internal server error",
+      "rateLimited": "Too many requests, please try again later",
+      "serverConfiguration": "Server configuration error",
+      "fetchFailed": "Failed to fetch data",
+      "systemActivitiesExist": "System activities already exist",
+      "pilgrimHasBooking": "Deze pelgrim heeft een boeking en kan niet worden verwijderd."
+    },
+    "access": {
+      "unauthorized": "Unauthorized",
+      "forbidden": "Forbidden",
+      "organizerRequired": "Unauthorized - Organizer access required",
+      "noToken": "Unauthorized - No authorization token found",
+      "userNotFound": "Unauthorized - User not found in database",
+      "createTripOtherOrg": "Forbidden - Cannot create trips for other organizations",
+      "addPilgrimOtherOrg": "Forbidden - Cannot add pilgrims to trips from other organizations",
+      "limitsOtherOrg": "Forbidden - Cannot access limits for other organizations",
+      "tokenMissing": "No authorization token found",
+      "userNotInDatabase": "User not found in database",
+      "organizerAccessRequired": "Organizer access required",
+      "checkLimitsOtherOrg": "Cannot check limits for other organizations",
+      "organizationIdRequired": "organization_id is required",
+      "noOrganization": "No organization found for this user"
+    },
+    "organizers": {
+      "hasRegisteredData": "Deze organisator kan niet worden verwijderd: er zijn betalingen of reizen op naam van deze organisator geregistreerd.",
+      "limitReached": "Het maximum aantal organisatoren ({max}) voor dit abonnement is bereikt."
+    },
+    "required": {
+      "pilgrimId": "Pilgrim ID is required",
+      "guideId": "Guide ID is required",
+      "noteId": "Note ID is required",
+      "documentId": "Document ID is required",
+      "organizerId": "Organizer ID is required",
+      "organizationId": "Organization ID is required",
+      "email": "Email is required"
+    },
+    "messages": {
+      "pilgrimDeleted": "Pilgrim deleted successfully",
+      "guideDeleted": "Guide deleted successfully",
+      "groupsRefreshed": "Groups refreshed successfully",
+      "noPilgrimsToAssign": "No pilgrims to assign to groups",
+      "noPilgrimsForTrip": "No pilgrims found for this trip",
+      "noAccommodations": "No accommodations found for this trip",
+      "activationEmailSent": "Activation email sent successfully",
+      "stripeConnected": "Stripe account successfully connected"
+    },
+    "amendment": {
+      "backendUnreachable": "De wijziging kon niet worden bevestigd. Controleer de boeking en probeer het zo nodig opnieuw.",
+      "loginFailed": "Het aanmaken van een account voor een persoon is mislukt."
+    },
+    "pilgrimActions": {
+      "notFound": "Pelgrim niet gevonden.",
+      "sendFailed": "Versturen is mislukt. Probeer het later opnieuw.",
+      "activeLinkExists": "Er is al een actieve link; wacht tot deze is gebruikt of verlopen.",
+      "noRecipientEmail": "Geen e-mailadres bekend voor deze pelgrim of de hoofdboeker.",
+      "passportSufficient": "Het paspoort voldoet voor alle toekomstige reizen; er is geen link nodig.",
+      "passportLinkSent": "Er is een nieuwe link verstuurd naar {recipient}.",
+      "notAuthorized": "Niet geautoriseerd. Log opnieuw in.",
+      "profileNotFound": "Je gebruikersprofiel kon niet worden gevonden.",
+      "onlyOrganizers": "Alleen organisatoren mogen accounts aanpassen.",
+      "userNotFound": "Gebruiker niet gevonden.",
+      "otherOrganization": "Je hebt geen toegang om accounts van andere organisaties aan te passen.",
+      "statusUpdateFailed": "Er is een fout opgetreden bij het bijwerken van de status.",
+      "statusUpdated": "Status succesvol bijgewerkt.",
+      "invalidStatus": "Ongeldige status waarde.",
+      "statusUpdateError": "Fout bij het bijwerken van de status.",
+      "documentStatusUpdated": "Status bijgewerkt naar {status}",
+      "genericError": "Er is een fout opgetreden. Probeer het later opnieuw.",
+      "notDependent": "Deze pelgrim is geen afhankelijke pelgrim.",
+      "emailInUse": "Dit e-mailadres is al in gebruik binnen de organisatie.",
+      "authUserInUse": "Dit account is al gekoppeld aan een andere pelgrim in deze organisatie.",
+      "noAccessToPilgrim": "Je hebt geen toegang tot deze pelgrim.",
+      "accountFailed": "Gebruikersaccount aanmaken is mislukt. Probeer het later opnieuw.",
+      "independentAlreadyActive": "De pelgrim is onafhankelijk gemaakt. Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.",
+      "independentActivationFailed": "De pelgrim is onafhankelijk gemaakt. Het versturen van de activatiemail is mislukt; gebruik \"Activatielink opnieuw versturen\" om het nogmaals te proberen.",
+      "independentMailSent": "De pelgrim is onafhankelijk gemaakt. De activatiemail is verstuurd naar {email}.",
+      "independentInviteWhenWindowOpens": "De pelgrim is onafhankelijk gemaakt. De uitnodiging volgt zodra het reisvenster van een reis opent.",
+      "independentInviteFrom": "De pelgrim is onafhankelijk gemaakt. De uitnodiging wordt verstuurd vanaf {date}.",
+      "independentNoUserRecord": "De pelgrim is onafhankelijk gemaakt, maar het gebruikersaccount kon niet worden geactiveerd.",
+      "mobileRequired": "Mobiel nummer is verplicht",
+      "mobileTooLong": "Mobiel nummer is te lang",
+      "invalidCountryCode": "Ongeldige landcode",
+      "invalidEmail": "Ongeldig e-mailadres",
+      "invalidId": "Ongeldig ID",
+      "statusComplete": "Complete",
+      "statusIncomplete": "Incomplete"
+    },
+    "proxy": {
+      "refused": "Dit verzoek is geweigerd.",
+      "noAccess": "Geen toegang.",
+      "unreachableTitle": "Server niet bereikbaar",
+      "retry": "Opnieuw proberen"
+    }
   }
 }

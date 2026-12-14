@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
@@ -40,7 +41,10 @@ function failure(message: string, status: number): NextResponse {
  * `translate` reads the root of the `hajj` namespace (a route passes `getRequestTranslator('hajj')`);
  * without one the answers are Dutch.
  */
-export function hajjErrorResponse(error: unknown, translate?: Translate): NextResponse {
+export async function hajjErrorResponse(
+  error: unknown,
+  translate?: Translate,
+): Promise<NextResponse> {
   const say = (key: string): string => (translate ? translate(`api.${key}`) : DUTCH(key));
   if (error instanceof OrganizerAuthError) {
     return failure(say('notLoggedIn'), HTTP_UNAUTHORIZED);
@@ -51,7 +55,7 @@ export function hajjErrorResponse(error: unknown, translate?: Translate): NextRe
   if (error instanceof OrganizerNotFoundError) {
     return failure(say('notFound'), HTTP_NOT_FOUND);
   }
-  const response = apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_ERROR, {
+  const response = apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_ERROR, {
     error,
     context: 'organizer-hajj-dashboard',
   });

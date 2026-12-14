@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
@@ -243,7 +244,10 @@ export async function addPilgrimToTrip(params: {
   const tripOrganizationId = await fetchTripOrganization(tripId);
   const authResult = await guardOrganizer(authHeader, tripOrganizationId ?? undefined);
   if (!authResult.user) {
-    return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
+    return {
+      authError: authResult.error ?? (await serverMessage('access.unauthorized')),
+      authStatus: authResult.status,
+    };
   }
 
   if (!tripOrganizationId) {
@@ -258,7 +262,7 @@ export async function addPilgrimToTrip(params: {
     )
   ) {
     return {
-      authError: 'Forbidden - Cannot add pilgrims to trips from other organizations',
+      authError: await serverMessage('access.addPilgrimOtherOrg'),
       authStatus: 403,
     };
   }

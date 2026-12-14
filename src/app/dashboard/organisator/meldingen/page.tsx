@@ -321,7 +321,10 @@ function MeldingenContent() {
       header: translate('columns.notification'),
       render: (alert) => (
         <div className="text-start">
-          <div className="text-base font-medium break-words whitespace-normal text-gray-900">
+          <div
+            dir="auto"
+            className="text-base font-medium break-words whitespace-normal text-gray-900"
+          >
             {alert.message}
           </div>
           <div className="mt-1 text-base text-gray-500">

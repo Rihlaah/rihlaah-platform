@@ -109,6 +109,14 @@ export function formatCurrency(amount: number, locale: EnabledLocale, currency =
   return formatNumber(amount, locale, { style: 'currency', currency });
 }
 
+/**
+ * A list of names on one line: "a, b, c" (Dutch stays as it was), "أ، ب، ج" in Arabic.
+ * Unlike formatList it adds no "and", so a Dutch screen reads as before the card.
+ */
+export function joinNames(items: string[], locale: EnabledLocale): string {
+  return items.join(locale === 'ar' ? '، ' : ', ');
+}
+
 /** A list read aloud: "a, b en c", "a, b, and c", "أ وب وج". */
 export function formatList(items: string[], locale: EnabledLocale): string {
   return new Intl.ListFormat(intlTagOf(locale), { style: 'long', type: 'conjunction' }).format(
