@@ -101,6 +101,17 @@ function getGuideLabel(trip: TripCardProps['trip']) {
   return trip.guides_info || '-';
 }
 
+/** "13-01-2027 t/m 23-01-2027" in the language of the page. */
+function useTripDateRange(trip: TripCardProps['trip']): string {
+  const translateCommon = useTranslations('common');
+  const locale = useAppLocale();
+  const range = {
+    start: formatDate(trip.start_date, locale),
+    end: formatDate(trip.end_date, locale),
+  };
+  return formatDateRangeText(range, locale, translateCommon);
+}
+
 export default function TripCard({
   trip,
   showLocation: _showLocation = true,
@@ -108,14 +119,7 @@ export default function TripCard({
 }: TripCardProps) {
   const router = useRouter();
   const translate = useTranslations('trips.card');
-  const translateCommon = useTranslations('common');
-  const locale = useAppLocale();
-  const dateRange = formatDateRangeText(
-    formatDate(trip.start_date, locale),
-    formatDate(trip.end_date, locale),
-    locale,
-    translateCommon,
-  );
+  const dateRange = useTripDateRange(trip);
 
   return (
     <div

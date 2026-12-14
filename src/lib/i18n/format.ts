@@ -70,14 +70,13 @@ export function formatCalendarDateRange(
  * inside the right-to-left sentence. Dutch and English come back unchanged.
  */
 export function formatDateRangeText(
-  startText: string,
-  endText: string,
+  range: { start: string; end: string },
   locale: EnabledLocale,
   translate: Translate,
 ): string {
   return translate('dateRange', {
-    start: isolateLeftToRight(startText, locale),
-    end: isolateLeftToRight(endText, locale),
+    start: isolateLeftToRight(range.start, locale),
+    end: isolateLeftToRight(range.end, locale),
   });
 }
 

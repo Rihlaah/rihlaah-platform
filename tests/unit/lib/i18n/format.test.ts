@@ -93,7 +93,7 @@ describe('formatDateRangeText', () => {
   const translate = dutchText('common');
 
   it('keeps the Dutch range exactly as it was', () => {
-    expect(formatDateRangeText('13-01-2027', '23-01-2027', 'nl', translate)).toBe(
+    expect(formatDateRangeText({ start: '13-01-2027', end: '23-01-2027' }, 'nl', translate)).toBe(
       '13-01-2027 t/m 23-01-2027',
     );
   });
@@ -102,7 +102,7 @@ describe('formatDateRangeText', () => {
     const english = (key: string, values?: Record<string, string | number>) =>
       key === 'dateRange' ? `${values?.start} to ${values?.end}` : key;
 
-    expect(formatDateRangeText('13-01-2027', '23-01-2027', 'en', english)).toBe(
+    expect(formatDateRangeText({ start: '13-01-2027', end: '23-01-2027' }, 'en', english)).toBe(
       '13-01-2027 to 23-01-2027',
     );
   });
@@ -111,7 +111,7 @@ describe('formatDateRangeText', () => {
     const arabic = (key: string, values?: Record<string, string | number>) =>
       key === 'dateRange' ? `${values?.start} حتى ${values?.end}` : key;
 
-    expect(formatDateRangeText('13-01-2027', '23-01-2027', 'ar', arabic)).toBe(
+    expect(formatDateRangeText({ start: '13-01-2027', end: '23-01-2027' }, 'ar', arabic)).toBe(
       '\u2068' + '13-01-2027' + '\u2069 حتى \u2068' + '23-01-2027' + '\u2069',
     );
   });

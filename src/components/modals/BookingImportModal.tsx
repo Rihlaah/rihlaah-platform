@@ -282,6 +282,29 @@ function ResultsPanel({ report }: { report: ImportReportDto }) {
   );
 }
 
+function SubmitButton({
+  disabled,
+  label,
+  onSubmit,
+}: {
+  disabled: boolean;
+  label: string;
+  onSubmit: () => void;
+}) {
+  return (
+    <div className="mt-8 flex justify-end">
+      <button
+        type="button"
+        onClick={onSubmit}
+        disabled={disabled}
+        className="min-w-[140px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
+
 interface ModalContentProps {
   file: File | null;
   dryRun: boolean;
@@ -332,16 +355,11 @@ function ModalContent(props: ModalContentProps) {
         )}
         {outcome && <ResultsPanel report={outcome.report} />}
       </div>
-      <div className="mt-8 flex justify-end">
-        <button
-          type="button"
-          onClick={onSubmit}
-          disabled={!file || uploading}
-          className="min-w-[140px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {submitButtonLabel(translate, uploading, dryRun)}
-        </button>
-      </div>
+      <SubmitButton
+        disabled={!file || uploading}
+        label={submitButtonLabel(translate, uploading, dryRun)}
+        onSubmit={onSubmit}
+      />
     </div>
   );
 }
