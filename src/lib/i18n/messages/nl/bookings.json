@@ -253,5 +253,29 @@
     "refunded": "Teruggestort",
     "outstanding": "Openstaand",
     "credit": "Tegoed"
+  },
+  "cancel": {
+    "loading": "Gegevens ophalen...",
+    "refundRequested": "<strong>⏳ Terugbetaling van <bdi>{amount}</bdi></strong> is aangevraagd bij de betaalprovider en wordt verwerkt.",
+    "refundAutomatic": "<strong>✓ <bdi>{amount}</bdi></strong> wordt automatisch teruggestort op de rekening van de klant.",
+    "cashTitle": "Let op: Contante terugbetaling",
+    "cashRegistered": "<strong><bdi>{amount}</bdi></strong> is als contante terugbetaling geregistreerd. U dient dit bedrag zelf aan de klant terug te geven.",
+    "successTitle": "Boeking succesvol geannuleerd",
+    "fullRefund": "Volledige terugbetaling",
+    "paidOnline": "(online betaald)",
+    "partialRefund": "Gedeeltelijke terugbetaling",
+    "maximum": "Maximaal: {amount}",
+    "noRefund": "Geen terugbetaling",
+    "onlyCancel": "Alleen boeking annuleren",
+    "refundOption": "Terugbetalingsoptie",
+    "currentlyPaid": "Huidig betaald",
+    "cashWarning": "<strong>Let op:</strong> Deze betaling is contant gedaan. Regel de terugbetaling handmatig met de klant.",
+    "reasonLabel": "Reden (optioneel)",
+    "reasonPlaceholder": "Reden annulering",
+    "submit": "Boeking Annuleren",
+    "doneTitle": "Annulering Voltooid",
+    "failed": "Er is een fout opgetreden bij het annuleren van de boeking",
+    "invalidPartialAmount": "Voer een geldig bedrag in voor gedeeltelijke terugbetaling",
+    "partialTooHigh": "Het terugbetalingsbedrag mag niet hoger zijn dan het betaalde bedrag ({amount})"
   }
 }

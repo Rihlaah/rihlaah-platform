@@ -253,5 +253,29 @@
     "refunded": "Refunded",
     "outstanding": "Outstanding",
     "credit": "Credit"
+  },
+  "cancel": {
+    "loading": "Loading data...",
+    "refundRequested": "<strong>⏳ Refund of <bdi>{amount}</bdi></strong> has been requested from the payment provider and is being processed.",
+    "refundAutomatic": "<strong>✓ <bdi>{amount}</bdi></strong> is refunded automatically to the customer’s account.",
+    "cashTitle": "Note: cash refund",
+    "cashRegistered": "<strong><bdi>{amount}</bdi></strong> has been registered as a cash refund. You must return this amount to the customer yourself.",
+    "successTitle": "Booking cancelled successfully",
+    "fullRefund": "Full refund",
+    "paidOnline": "(paid online)",
+    "partialRefund": "Partial refund",
+    "maximum": "Maximum: {amount}",
+    "noRefund": "No refund",
+    "onlyCancel": "Only cancel the booking",
+    "refundOption": "Refund option",
+    "currentlyPaid": "Currently paid",
+    "cashWarning": "<strong>Note:</strong> this payment was made in cash. Arrange the refund with the customer manually.",
+    "reasonLabel": "Reason (optional)",
+    "reasonPlaceholder": "Reason for cancellation",
+    "submit": "Cancel booking",
+    "doneTitle": "Cancellation completed",
+    "failed": "An error occurred while cancelling the booking",
+    "invalidPartialAmount": "Enter a valid amount for the partial refund",
+    "partialTooHigh": "The refund amount must not be higher than the amount paid ({amount})"
   }
 }

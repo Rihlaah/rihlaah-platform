@@ -1,4 +1,4 @@
-import { LOCALE_COOKIE_NAME, readLocaleCookie } from './locale-cookie';
+import { APP_LOCALE_HEADER, LOCALE_COOKIE_NAME, readLocaleCookie } from './locale-cookie';
 import { type EnabledLocale, FALLBACK_LOCALE } from './locale-registry';
 import { resolveLocale } from './resolve-locale';
 
@@ -18,4 +18,13 @@ export function detectBrowserLocale(): EnabledLocale {
   }
   const chosen = readLocaleCookie(cookieValue(LOCALE_COOKIE_NAME));
   return chosen ?? resolveLocale(navigator.languages ?? [navigator.language]);
+}
+
+/**
+ * Browser only: the language header for an edge function that answers in the
+ * request language (it lists `x-app-locale` in its CORS headers). Without it
+ * the function answers in Dutch.
+ */
+export function appLocaleHeaders(): Record<string, string> {
+  return { [APP_LOCALE_HEADER]: detectBrowserLocale() };
 }

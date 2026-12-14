@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
+import { translateBookingMessage } from '@/lib/i18n/booking-messages';
+import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import {
   calculateRefundAmount,
   getAvailableRefundActions,
@@ -13,8 +16,11 @@ import {
   validatePartialRefund,
 } from '@/lib/services/booking/cancel-refund-helpers';
 import { useBooking, useCancelBooking } from '@/hooks/queries/useBookings';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import StandardModal from './StandardModal';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface SuccessData {
   total_refunded: number;
@@ -36,40 +42,43 @@ type CancelBookingFn = (vars: {
   reason: string;
 }) => Promise<unknown>;
 
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount);
+function useMoney(): (amount: number) => string {
+  const locale = useAppLocale();
+  return (amount) => formatCurrencyForLocale(amount, locale);
 }
 
+const strongText = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
+const isolated = (chunks: React.ReactNode) => <bdi>{chunks}</bdi>;
+const richTags = { strong: strongText, bdi: isolated };
+
 function LoadingSpinner() {
+  const translate = useTranslations('bookings.cancel');
   return (
     <div className="py-8 text-center">
       <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
-      <p className="mt-4 text-gray-600">Gegevens ophalen...</p>
+      <p className="mt-4 text-gray-600">{translate('loading')}</p>
     </div>
   );
 }
 
 function OnlineRefundNotice({ amount, pending }: { amount: number; pending: boolean }) {
+  const translate = useTranslations('bookings.cancel');
+  const formatCurrency = useMoney();
   return (
     <div className="rounded-lg border border-green-200 bg-green-50 p-4">
       <p className="text-base text-green-800">
-        {pending ? (
-          <>
-            <strong>⏳ Terugbetaling van {formatCurrency(amount)}</strong> is aangevraagd bij de
-            betaalprovider en wordt verwerkt.
-          </>
-        ) : (
-          <>
-            <strong>✓ {formatCurrency(amount)}</strong> wordt automatisch teruggestort op de
-            rekening van de klant.
-          </>
-        )}
+        {translate.rich(pending ? 'refundRequested' : 'refundAutomatic', {
+          amount: formatCurrency(amount),
+          ...richTags,
+        })}
       </p>
     </div>
   );
 }
 
 function CashRefundWarning({ amount }: { amount: number }) {
+  const translate = useTranslations('bookings.cancel');
+  const formatCurrency = useMoney();
   return (
     <div className="rounded-lg border-2 border-yellow-400 bg-yellow-50 p-4">
       <div className="flex items-start gap-3">
@@ -87,10 +96,9 @@ function CashRefundWarning({ amount }: { amount: number }) {
           />
         </svg>
         <div>
-          <p className="mb-1 text-base font-bold text-yellow-900">Let op: Contante terugbetaling</p>
+          <p className="mb-1 text-base font-bold text-yellow-900">{translate('cashTitle')}</p>
           <p className="text-base text-yellow-800">
-            <strong>{formatCurrency(amount)}</strong> is als contante terugbetaling geregistreerd. U
-            dient dit bedrag zelf aan de klant terug te geven.
+            {translate.rich('cashRegistered', { amount: formatCurrency(amount), ...richTags })}
           </p>
         </div>
       </div>
@@ -105,6 +113,8 @@ function CancelSuccessContent({
   successData: SuccessData;
   onDone: () => void;
 }) {
+  const translate = useTranslations('bookings.cancel');
+  const translateCommon = useTranslations('common');
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -118,7 +128,7 @@ function CancelSuccessContent({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h3 className="mb-4 text-xl font-bold text-gray-900">Boeking succesvol geannuleerd</h3>
+        <h3 className="mb-4 text-xl font-bold text-gray-900">{translate('successTitle')}</h3>
       </div>
       <div className="space-y-4">
         {successData.stripe_refunded > 0 && (
@@ -135,7 +145,7 @@ function CancelSuccessContent({
           onClick={onDone}
           className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-black transition-colors hover:bg-yellow-500"
         >
-          Sluiten
+          {translateCommon('actions.close')}
         </button>
       </div>
     </div>
@@ -163,7 +173,7 @@ function RefundOptionRadio({
         value={value}
         checked={checked}
         onChange={(e) => onChange(e.target.value as RefundAction)}
-        className="mt-1 mr-3"
+        className="me-3 mt-1"
         disabled={disabled}
       />
       <div className="flex-1">{children}</div>
@@ -184,6 +194,8 @@ function FullRefundOption({
   totalPaid: number;
   hasOnlinePayment: boolean;
 }) {
+  const translate = useTranslations('bookings.cancel');
+  const formatCurrency = useMoney();
   return (
     <RefundOptionRadio
       value="full_refund"
@@ -192,10 +204,12 @@ function FullRefundOption({
       disabled={disabled}
     >
       <div className="font-medium text-gray-900">
-        Volledige terugbetaling
-        {hasOnlinePayment && <span className="ml-2 text-gray-500">(online betaald)</span>}
+        {translate('fullRefund')}
+        {hasOnlinePayment && <span className="ms-2 text-gray-500">{translate('paidOnline')}</span>}
       </div>
-      <div className="mt-1 text-sm text-gray-600">{formatCurrency(totalPaid)}</div>
+      <div className="mt-1 text-sm text-gray-600">
+        <bdi>{formatCurrency(totalPaid)}</bdi>
+      </div>
     </RefundOptionRadio>
   );
 }
@@ -215,6 +229,8 @@ function PartialRefundOption({
   refundAmount: string;
   onRefundAmountChange: (amount: string) => void;
 }) {
+  const translate = useTranslations('bookings.cancel');
+  const formatCurrency = useMoney();
   return (
     <RefundOptionRadio
       value="partial_refund"
@@ -222,9 +238,9 @@ function PartialRefundOption({
       onChange={onChange}
       disabled={disabled}
     >
-      <div className="mb-2 font-medium text-gray-900">Gedeeltelijke terugbetaling</div>
+      <div className="mb-2 font-medium text-gray-900">{translate('partialRefund')}</div>
       <div className="relative">
-        <span className="absolute top-1/2 left-3 -translate-y-1/2 transform text-gray-500">€</span>
+        <span className="absolute start-3 top-1/2 -translate-y-1/2 transform text-gray-500">€</span>
         <input
           type="number"
           step="0.01"
@@ -233,11 +249,14 @@ function PartialRefundOption({
           value={refundAmount}
           onChange={(e) => onRefundAmountChange(e.target.value)}
           placeholder="0.00"
-          className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-8 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+          dir="ltr"
+          className="w-full rounded-lg border border-gray-300 py-2 ps-8 pe-4 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           disabled={disabled || !checked}
         />
       </div>
-      <div className="mt-1 text-xs text-gray-500">Maximaal: {formatCurrency(totalPaid)}</div>
+      <div className="mt-1 text-xs text-gray-500">
+        {translate('maximum', { amount: formatCurrency(totalPaid) })}
+      </div>
     </RefundOptionRadio>
   );
 }
@@ -251,10 +270,11 @@ function NoRefundOption({
   onChange: (action: RefundAction) => void;
   disabled: boolean;
 }) {
+  const translate = useTranslations('bookings.cancel');
   return (
     <RefundOptionRadio value="no_refund" checked={checked} onChange={onChange} disabled={disabled}>
-      <div className="font-medium text-gray-900">Geen terugbetaling</div>
-      <div className="mt-1 text-sm text-gray-600">Alleen boeking annuleren</div>
+      <div className="font-medium text-gray-900">{translate('noRefund')}</div>
+      <div className="mt-1 text-sm text-gray-600">{translate('onlyCancel')}</div>
     </RefundOptionRadio>
   );
 }
@@ -276,10 +296,11 @@ function RefundOptionsSection({
   hasOnlinePayment: boolean;
   loading: boolean;
 }) {
+  const translate = useTranslations('bookings.cancel');
   const availableActions = getAvailableRefundActions(totalPaid);
   return (
     <div className="space-y-4">
-      <div className="mb-3 text-sm font-medium text-gray-700">Terugbetalingsoptie</div>
+      <div className="mb-3 text-sm font-medium text-gray-700">{translate('refundOption')}</div>
       {availableActions.includes('full_refund') && (
         <FullRefundOption
           checked={refundAction === 'full_refund'}
@@ -309,10 +330,14 @@ function RefundOptionsSection({
 }
 
 function PaymentSummary({ totalPaid }: { totalPaid: number }) {
+  const translate = useTranslations('bookings.cancel');
+  const formatCurrency = useMoney();
   return (
     <div className="rounded-lg bg-gray-50 p-4">
-      <div className="mb-1 text-sm text-gray-600">Huidig betaald</div>
-      <div className="text-2xl font-bold text-gray-900">{formatCurrency(totalPaid)}</div>
+      <div className="mb-1 text-sm text-gray-600">{translate('currentlyPaid')}</div>
+      <div className="text-2xl font-bold text-gray-900">
+        <bdi>{formatCurrency(totalPaid)}</bdi>
+      </div>
     </div>
   );
 }
@@ -335,15 +360,13 @@ function CashWarning({
   hasOnlinePayment: boolean;
   refundAction: RefundAction;
 }) {
+  const translate = useTranslations('bookings.cancel');
   if (hasOnlinePayment || refundAction === 'no_refund') {
     return null;
   }
   return (
     <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-      <p className="text-sm text-yellow-800">
-        <strong>Let op:</strong> Deze betaling is contant gedaan. Regel de terugbetaling handmatig
-        met de klant.
-      </p>
+      <p className="text-sm text-yellow-800">{translate.rich('cashWarning', richTags)}</p>
     </div>
   );
 }
@@ -357,13 +380,16 @@ function ReasonField({
   onReasonChange: (reason: string) => void;
   loading: boolean;
 }) {
+  const translate = useTranslations('bookings.cancel');
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-gray-700">Reden (optioneel)</label>
+      <label className="mb-2 block text-sm font-medium text-gray-700">
+        {translate('reasonLabel')}
+      </label>
       <textarea
         value={reason}
         onChange={(e) => onReasonChange(e.target.value)}
-        placeholder="Reden annulering"
+        placeholder={translate('reasonPlaceholder')}
         rows={3}
         className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         disabled={loading}
@@ -383,6 +409,8 @@ function FormActions({
   onClose: () => void;
   onSubmit: () => void;
 }) {
+  const translate = useTranslations('bookings.cancel');
+  const translateCommon = useTranslations('common');
   return (
     <div className="flex flex-wrap justify-end gap-4 pt-4">
       <button
@@ -391,7 +419,7 @@ function FormActions({
         disabled={loading}
         className="rounded-lg border-2 border-gray-300 px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
       >
-        Annuleren
+        {translateCommon('actions.cancel')}
       </button>
       <button
         type="button"
@@ -399,7 +427,7 @@ function FormActions({
         disabled={isSubmitDisabled}
         className="rounded-lg bg-red-600 px-6 py-2 font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {loading ? 'Bezig...' : 'Boeking Annuleren'}
+        {loading ? translateCommon('status.busy') : translate('submit')}
       </button>
     </div>
   );
@@ -478,6 +506,7 @@ type PaymentLoaderState = {
  * call also means opening this modal no longer triggers a duplicate fetch.
  */
 function usePaymentLoader(isOpen: boolean, bookingId: string): PaymentLoaderState {
+  const translate = useTranslations('bookings');
   const bookingQuery = useBooking(isOpen ? bookingId : undefined);
   const payments = (bookingQuery.data?.booking.payments ?? []) as PaymentRecord[];
 
@@ -485,7 +514,9 @@ function usePaymentLoader(isOpen: boolean, bookingId: string): PaymentLoaderStat
     totalPaid: resolveTotalPaid(bookingQuery.data?.booking.balance, payments),
     hasOnlinePayment: hasOnlinePayments(payments),
     fetchingData: bookingQuery.isPending,
-    fetchError: bookingQuery.error?.message ?? null,
+    fetchError: bookingQuery.error
+      ? translateBookingMessage(bookingQuery.error.message, translate)
+      : null,
   };
 }
 
@@ -541,6 +572,7 @@ type SubmitCancellationParams = {
   setLoading: (v: boolean) => void;
   setError: (v: string | null) => void;
   setSuccessData: (v: SuccessData | null) => void;
+  translate: Translate;
 };
 
 async function callCancelMutation(vars: {
@@ -583,12 +615,13 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
     setLoading,
     setError,
     setSuccessData,
+    translate,
   } = params;
   try {
     setLoading(true);
     setError(null);
     if (refundAction === 'partial_refund') {
-      const validationError = validatePartialRefund(refundAmount, totalPaid);
+      const validationError = validatePartialRefund(refundAmount, totalPaid, translate);
       if (validationError) {
         setError(validationError);
         return;
@@ -609,8 +642,8 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
   } catch (err: unknown) {
     setError(
       err instanceof Error
-        ? err.message
-        : 'Er is een fout opgetreden bij het annuleren van de boeking',
+        ? translateBookingMessage(err.message, translate)
+        : translate('cancel.failed'),
     );
   } finally {
     setLoading(false);
@@ -660,6 +693,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
   const [loading, setLoading] = useState(false);
   const submitInFlight = useRef(false);
   const cancelMutation = useCancelBooking();
+  const translateCancel = useTranslations('bookings.cancel');
 
   useEffect(() => {
     if (!isOpen) {
@@ -695,6 +729,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
       setLoading,
       setError,
       setSuccessData,
+      translate: translateCancel,
     });
 
   return { form, dispatch, loading, handleSubmit };
@@ -736,6 +771,7 @@ export default function CancelBookingModal({
   bookingId,
   bookingNumber: _bookingNumber,
 }: CancelBookingModalProps) {
+  const translate = useTranslations('bookings.cancel');
   const { totalPaid, hasOnlinePayment, fetchingData, fetchError } = usePaymentLoader(
     isOpen,
     bookingId,
@@ -761,7 +797,7 @@ export default function CancelBookingModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title={form.successData ? 'Annulering Voltooid' : 'Boeking Annuleren'}
+      title={form.successData ? translate('doneTitle') : translate('submit')}
       onClose={onClose}
       showCloseButton={false}
       maxWidth="md"

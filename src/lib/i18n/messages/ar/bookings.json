@@ -253,5 +253,29 @@
     "refunded": "المسترد",
     "outstanding": "المستحق",
     "credit": "الرصيد الدائن"
+  },
+  "cancel": {
+    "loading": "جار جلب البيانات...",
+    "refundRequested": "<strong>⏳ تم طلب استرداد مبلغ <bdi>{amount}</bdi></strong> من مزود الدفع وهو قيد المعالجة.",
+    "refundAutomatic": "<strong>✓ <bdi>{amount}</bdi></strong> يتم استرداده تلقائيا إلى حساب العميل.",
+    "cashTitle": "تنبيه: استرداد نقدي",
+    "cashRegistered": "تم تسجيل <strong><bdi>{amount}</bdi></strong> كاسترداد نقدي. عليك إعادة هذا المبلغ إلى العميل بنفسك.",
+    "successTitle": "تم إلغاء الحجز بنجاح",
+    "fullRefund": "استرداد كامل",
+    "paidOnline": "(مدفوع عبر الإنترنت)",
+    "partialRefund": "استرداد جزئي",
+    "maximum": "الحد الأقصى: {amount}",
+    "noRefund": "بدون استرداد",
+    "onlyCancel": "إلغاء الحجز فقط",
+    "refundOption": "خيار الاسترداد",
+    "currentlyPaid": "المدفوع حاليا",
+    "cashWarning": "<strong>تنبيه:</strong> تم هذا الدفع نقدا. رتب الاسترداد مع العميل يدويا.",
+    "reasonLabel": "السبب (اختياري)",
+    "reasonPlaceholder": "سبب الإلغاء",
+    "submit": "إلغاء الحجز",
+    "doneTitle": "اكتمل الإلغاء",
+    "failed": "حدث خطأ أثناء إلغاء الحجز",
+    "invalidPartialAmount": "أدخل مبلغا صحيحا للاسترداد الجزئي",
+    "partialTooHigh": "يجب ألا يتجاوز مبلغ الاسترداد المبلغ المدفوع ({amount})"
   }
 }
