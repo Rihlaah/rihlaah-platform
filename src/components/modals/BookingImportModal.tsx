@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { toast } from 'sonner';
 
-import { getImportStatusLabel } from '@/lib/utils/import-status-label';
 import { useImportBookings } from '@/hooks/queries/useBookings';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface ImportedBookingResultDto {
   reference: string;
@@ -54,12 +56,13 @@ async function downloadTemplate(): Promise<void> {
 }
 
 function CloseButton({ onClose }: { onClose: () => void }) {
+  const translateCommon = useTranslations('common');
   return (
     <button
       type="button"
       onClick={onClose}
-      aria-label="Sluiten"
-      className="absolute top-4 right-4 z-10 text-gray-400 transition-colors hover:text-gray-600"
+      aria-label={translateCommon('actions.close')}
+      className="absolute end-4 top-4 z-10 text-gray-400 transition-colors hover:text-gray-600"
     >
       <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -74,30 +77,29 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 function Instructions() {
+  const translate = useTranslations('bookings.list.import');
   return (
     <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-      <h3 className="mb-2 font-semibold text-blue-900">Instructies (alleen dev/staging)</h3>
+      <h3 className="mb-2 font-semibold text-blue-900">{translate('instructionsTitle')}</h3>
       <ol className="list-inside list-decimal space-y-1 text-sm text-blue-800">
-        <li>Download het CSV template</li>
-        <li>
-          Vul één rij per pelgrim in; gebruik dezelfde booking_reference voor pelgrims in dezelfde
-          boeking
-        </li>
-        <li>Schakel preview in om eerst te valideren zonder op te slaan</li>
-        <li>Upload het bestand</li>
+        <li>{translate('step1')}</li>
+        <li>{translate('step2')}</li>
+        <li>{translate('step3')}</li>
+        <li>{translate('step4')}</li>
       </ol>
     </div>
   );
 }
 
 function TemplateButton({ onDownload }: { onDownload: () => void }) {
+  const translate = useTranslations('bookings.list.import');
   return (
     <button
       type="button"
       onClick={onDownload}
       className="flex w-full items-center justify-center rounded-lg border-2 border-gray-300 bg-gray-100 px-4 py-3 font-medium text-gray-800 transition-colors hover:bg-gray-200"
     >
-      Download CSV template
+      {translate('downloadTemplate')}
     </button>
   );
 }
@@ -109,23 +111,31 @@ function FilePicker({
   selectedFile: File | null;
   onChange: (file: File) => void;
 }) {
+  const translate = useTranslations('bookings.list.import');
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-gray-700">Upload CSV bestand</label>
+      <label className="mb-2 block text-sm font-medium text-gray-700">
+        {translate('uploadFile')}
+      </label>
       <input
         type="file"
         accept=".csv,text/csv"
-        aria-label="Upload CSV bestand"
+        aria-label={translate('uploadFile')}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) {
             onChange(file);
           }
         }}
-        className="block w-full cursor-pointer text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-yellow-500"
+        className="block w-full cursor-pointer text-sm text-gray-500 file:me-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-yellow-500"
       />
       {selectedFile && (
-        <p className="mt-2 text-sm text-gray-600">Geselecteerd: {selectedFile.name}</p>
+        <p className="mt-2 text-sm text-gray-600">
+          {translate.rich('selectedFile', {
+            name: selectedFile.name,
+            bidi: (chunks) => <bdi>{chunks}</bdi>,
+          })}
+        </p>
       )}
     </div>
   );
@@ -138,6 +148,7 @@ function DryRunToggle({
   dryRun: boolean;
   onToggle: (value: boolean) => void;
 }) {
+  const translate = useTranslations('bookings.list.import');
   return (
     <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
       <input
@@ -146,12 +157,13 @@ function DryRunToggle({
         onChange={(event) => onToggle(event.target.checked)}
         className="h-4 w-4 rounded border-gray-300"
       />
-      Preview (geen wijzigingen opslaan)
+      {translate('previewToggle')}
     </label>
   );
 }
 
 function ReportSummary({ report }: { report: ImportReportDto }) {
+  const translate = useTranslations('bookings.list.import');
   const successCount = report.results.filter((result) => result.status === 'success').length;
   const errorCount =
     report.results.filter((result) => result.status === 'error').length +
@@ -160,29 +172,33 @@ function ReportSummary({ report }: { report: ImportReportDto }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800">
       <div>
-        Status: <strong>{getImportStatusLabel(report.status)}</strong>
+        {translate.rich('summaryStatus', {
+          status: translate(`status.${report.status}`),
+          strong: (chunks) => <strong>{chunks}</strong>,
+        })}
       </div>
       <div>
-        Rijen: {report.totalRows} · Boekingen: {report.totalGroups}
+        {translate('summaryCounts', { rows: report.totalRows, bookings: report.totalGroups })}
       </div>
-      <div>
-        Succes: {successCount} · Fouten: {errorCount}
-      </div>
+      <div>{translate('summaryResult', { success: successCount, errors: errorCount })}</div>
     </div>
   );
 }
 
 function RowErrorList({ errors }: { errors: ImportReportDto['rowErrors'] }) {
+  const translate = useTranslations('bookings.list.import');
   if (errors.length === 0) {
     return null;
   }
   return (
     <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-      <h4 className="mb-2 font-semibold text-red-900">Rij-fouten ({errors.length})</h4>
+      <h4 className="mb-2 font-semibold text-red-900">
+        {translate('rowErrorsTitle', { count: errors.length })}
+      </h4>
       <ul className="max-h-40 space-y-1 overflow-y-auto text-sm text-red-800">
         {errors.map((err) => (
           <li key={err.rowNumber}>
-            Rij {err.rowNumber}: {err.message}
+            {translate('rowError', { row: err.rowNumber, message: err.message })}
           </li>
         ))}
       </ul>
@@ -191,12 +207,15 @@ function RowErrorList({ errors }: { errors: ImportReportDto['rowErrors'] }) {
 }
 
 function GroupIssuesList({ issues }: { issues: ImportReportDto['groupIssues'] }) {
+  const translate = useTranslations('bookings.list.import');
   if (issues.length === 0) {
     return null;
   }
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-      <h4 className="mb-2 font-semibold text-amber-900">Boekings-issues ({issues.length})</h4>
+      <h4 className="mb-2 font-semibold text-amber-900">
+        {translate('issuesTitle', { count: issues.length })}
+      </h4>
       <ul className="max-h-40 space-y-1 overflow-y-auto text-sm text-amber-800">
         {issues.map((issue, index) => (
           <li key={`${issue.reference}-${index}`}>
@@ -208,25 +227,28 @@ function GroupIssuesList({ issues }: { issues: ImportReportDto['groupIssues'] })
   );
 }
 
-function pilgrimSummary(result: ImportedBookingResultDto): string {
+function pilgrimSummary(result: ImportedBookingResultDto, translate: Translate): string {
   if (result.status !== 'success') {
     return '';
   }
   const attached = result.pilgrimsAttached ?? 0;
   const errors = result.pilgrimErrors?.length ?? 0;
   if (errors > 0) {
-    return ` · ${attached} pelgrims gekoppeld, ${errors} fout(en)`;
+    return translate('pilgrimsAttachedWithErrors', { attached, errors });
   }
-  return ` · ${attached} pelgrims gekoppeld`;
+  return translate('pilgrimsAttached', { attached });
 }
 
 function BookingResultsList({ results }: { results: ImportedBookingResultDto[] }) {
+  const translate = useTranslations('bookings.list.import');
   if (results.length === 0) {
     return null;
   }
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <h4 className="mb-2 font-semibold text-gray-900">Boekingen ({results.length})</h4>
+      <h4 className="mb-2 font-semibold text-gray-900">
+        {translate('resultsTitle', { count: results.length })}
+      </h4>
       <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
         {results.map((result) => (
           <li
@@ -234,7 +256,7 @@ function BookingResultsList({ results }: { results: ImportedBookingResultDto[] }
             className={result.status === 'success' ? 'text-green-800' : 'text-red-800'}
           >
             {result.reference}: {result.status === 'success' ? result.bookingNumber : result.error}
-            {pilgrimSummary(result)}
+            {pilgrimSummary(result, translate)}
           </li>
         ))}
       </ul>
@@ -242,11 +264,11 @@ function BookingResultsList({ results }: { results: ImportedBookingResultDto[] }
   );
 }
 
-function submitButtonLabel(uploading: boolean, dryRun: boolean): string {
+function submitButtonLabel(translate: Translate, uploading: boolean, dryRun: boolean): string {
   if (uploading) {
-    return 'Bezig...';
+    return translate('submitBusy');
   }
-  return dryRun ? 'Preview tonen' : 'Importeren';
+  return translate(dryRun ? 'submitPreview' : 'submitImport');
 }
 
 function ResultsPanel({ report }: { report: ImportReportDto }) {
@@ -273,6 +295,7 @@ interface ModalContentProps {
 }
 
 function ModalContent(props: ModalContentProps) {
+  const translate = useTranslations('bookings.list.import');
   const {
     file,
     dryRun,
@@ -291,13 +314,13 @@ function ModalContent(props: ModalContentProps) {
     >
       <CloseButton onClose={onClose} />
       <h3 className="mb-8 text-center text-2xl font-semibold text-yellow-500">
-        Boekingen importeren (dev/staging)
+        {translate('title')}
       </h3>
       <div className="space-y-6">
         <Instructions />
         <TemplateButton
           onDownload={() =>
-            downloadTemplate().catch(() => toast.error('Template download mislukt'))
+            downloadTemplate().catch(() => toast.error(translate('templateFailed')))
           }
         />
         <FilePicker selectedFile={file} onChange={onFileChange} />
@@ -316,7 +339,7 @@ function ModalContent(props: ModalContentProps) {
           disabled={!file || uploading}
           className="min-w-[140px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {submitButtonLabel(uploading, dryRun)}
+          {submitButtonLabel(translate, uploading, dryRun)}
         </button>
       </div>
     </div>
@@ -324,6 +347,7 @@ function ModalContent(props: ModalContentProps) {
 }
 
 function useBookingImport(onImportComplete: () => void) {
+  const translate = useTranslations('bookings.list.import');
   const [file, setFile] = useState<File | null>(null);
   const [dryRun, setDryRun] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -333,7 +357,7 @@ function useBookingImport(onImportComplete: () => void) {
 
   const submit = async () => {
     if (!file) {
-      setError('Selecteer eerst een bestand');
+      setError(translate('selectFileFirst'));
       return;
     }
     setUploading(true);
@@ -343,13 +367,15 @@ function useBookingImport(onImportComplete: () => void) {
       const result = (await importMutation.mutateAsync({ file, dryRun })) as ImportOutcomeDto;
       setOutcome(result);
       if (result.report.status === 'succeeded' || result.report.status === 'partial') {
-        toast.success(`Import voltooid: ${getImportStatusLabel(result.report.status)}`);
+        toast.success(
+          translate('importDone', { status: translate(`status.${result.report.status}`) }),
+        );
         onImportComplete();
       } else if (result.report.status === 'failed') {
-        toast.error('Import mislukt');
+        toast.error(translate('importFailed'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Onbekende fout');
+      setError(err instanceof Error ? err.message : translate('unknownError'));
     } finally {
       setUploading(false);
     }

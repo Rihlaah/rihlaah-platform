@@ -97,6 +97,42 @@
       "bookingDate": "Booking date",
       "paymentStatus": "Payment status",
       "bookingStatus": "Booking status"
+    },
+    "import": {
+      "button": "CSV import",
+      "title": "Import bookings (dev/staging)",
+      "instructionsTitle": "Instructions (dev/staging only)",
+      "step1": "Download the CSV template",
+      "step2": "Fill in one row per pilgrim; use the same booking_reference for pilgrims in the same booking",
+      "step3": "Turn on preview to validate first without saving",
+      "step4": "Upload the file",
+      "downloadTemplate": "Download CSV template",
+      "uploadFile": "Upload CSV file",
+      "selectedFile": "Selected: <bidi>{name}</bidi>",
+      "previewToggle": "Preview (do not save changes)",
+      "summaryStatus": "Status: <strong>{status}</strong>",
+      "summaryCounts": "Rows: {rows} · Bookings: {bookings}",
+      "summaryResult": "Success: {success} · Errors: {errors}",
+      "rowErrorsTitle": "Row errors ({count})",
+      "rowError": "Row {row}: {message}",
+      "issuesTitle": "Booking issues ({count})",
+      "resultsTitle": "Bookings ({count})",
+      "pilgrimsAttached": " · {attached} pilgrims linked",
+      "pilgrimsAttachedWithErrors": " · {attached} pilgrims linked, {errors} error(s)",
+      "submitBusy": "Working...",
+      "submitPreview": "Show preview",
+      "submitImport": "Import",
+      "templateFailed": "Template download failed",
+      "importDone": "Import finished: {status}",
+      "importFailed": "Import failed",
+      "selectFileFirst": "Select a file first",
+      "unknownError": "Unknown error",
+      "status": {
+        "dry_run": "Trial import",
+        "succeeded": "Succeeded",
+        "partial": "Partially succeeded",
+        "failed": "Failed"
+      }
     }
   },
   "errors": {

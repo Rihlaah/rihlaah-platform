@@ -97,6 +97,42 @@
       "bookingDate": "Boekingsdatum",
       "paymentStatus": "Betaalstatus",
       "bookingStatus": "Boekingsstatus"
+    },
+    "import": {
+      "button": "CSV import",
+      "title": "Boekingen importeren (dev/staging)",
+      "instructionsTitle": "Instructies (alleen dev/staging)",
+      "step1": "Download het CSV template",
+      "step2": "Vul één rij per pelgrim in; gebruik dezelfde booking_reference voor pelgrims in dezelfde boeking",
+      "step3": "Schakel preview in om eerst te valideren zonder op te slaan",
+      "step4": "Upload het bestand",
+      "downloadTemplate": "Download CSV template",
+      "uploadFile": "Upload CSV bestand",
+      "selectedFile": "Geselecteerd: <bidi>{name}</bidi>",
+      "previewToggle": "Preview (geen wijzigingen opslaan)",
+      "summaryStatus": "Status: <strong>{status}</strong>",
+      "summaryCounts": "Rijen: {rows} · Boekingen: {bookings}",
+      "summaryResult": "Succes: {success} · Fouten: {errors}",
+      "rowErrorsTitle": "Rij-fouten ({count})",
+      "rowError": "Rij {row}: {message}",
+      "issuesTitle": "Boekings-issues ({count})",
+      "resultsTitle": "Boekingen ({count})",
+      "pilgrimsAttached": " · {attached} pelgrims gekoppeld",
+      "pilgrimsAttachedWithErrors": " · {attached} pelgrims gekoppeld, {errors} fout(en)",
+      "submitBusy": "Bezig...",
+      "submitPreview": "Preview tonen",
+      "submitImport": "Importeren",
+      "templateFailed": "Template download mislukt",
+      "importDone": "Import voltooid: {status}",
+      "importFailed": "Import mislukt",
+      "selectFileFirst": "Selecteer eerst een bestand",
+      "unknownError": "Onbekende fout",
+      "status": {
+        "dry_run": "Proefimport",
+        "succeeded": "Geslaagd",
+        "partial": "Gedeeltelijk geslaagd",
+        "failed": "Mislukt"
+      }
     }
   },
   "errors": {
