@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { queryKeys } from '@/lib/query-keys';
 import { formatDateNl } from '@/lib/visa/visa-dates';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
@@ -62,7 +63,7 @@ function useVisaDocumentUpload({ pilgrimId, pilgrimName, fields }: VisaDocumentP
 /** Pick an existing "visum" document of the pilgrim, or upload a new one. */
 export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
   const { documents, fields } = props;
-  const { translate } = useVisaText();
+  const { translate, locale } = useVisaText();
   const { uploadError, handleFileChange } = useVisaDocumentUpload(props);
   const visaDocuments = documents.filter((doc) => doc.document_type === VISA_DOCUMENT_TYPE);
   const isUploadChoice = fields.documentChoice === UPLOAD_NEW_DOCUMENT;
@@ -79,7 +80,8 @@ export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
           <option value="">{translate('document.none')}</option>
           {visaDocuments.map((doc) => (
             <option key={doc.id} value={doc.id}>
-              {doc.document_name} ({formatDateNl(doc.upload_date)})
+              {isolateLeftToRight(doc.document_name, locale)} (
+              {formatDateNl(doc.upload_date, locale)})
             </option>
           ))}
           <option value={UPLOAD_NEW_DOCUMENT}>{translate('document.upload')}</option>

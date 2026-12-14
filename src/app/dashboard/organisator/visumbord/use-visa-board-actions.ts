@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { joinNames } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
 import { formatPilgrimCount } from '@/lib/visa/visa-board-copy';
@@ -146,7 +147,7 @@ function useMoveWithUndo(execute: ExecuteChange) {
         return;
       }
       const message = text.translate('toast.moved', {
-        name: pilgrimFullName(row),
+        name: isolateLeftToRight(pilgrimFullName(row), text.locale),
         column: text.translate(`columns.${target}`),
       });
       showUndoToast(message, () => {

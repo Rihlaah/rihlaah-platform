@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { pilgrimFullName } from '@/lib/visa/visa-board-logic';
 import { formatDateNl } from '@/lib/visa/visa-dates';
 import { visaErrorText } from '@/lib/visa/visa-error-text';
@@ -152,7 +153,7 @@ function ApproveVisaFormBody({ row, onSubmit, onCancel }: ApproveVisaDialogProps
 /** "Visum goedkeuren": link a covering visa or record a new one, then approve. */
 export default function ApproveVisaDialog(props: ApproveVisaDialogProps) {
   const { row, onCancel } = props;
-  const { translate } = useVisaText();
+  const { translate, locale } = useVisaText();
   return (
     <StandardModal
       isOpen
@@ -164,9 +165,9 @@ export default function ApproveVisaDialog(props: ApproveVisaDialogProps) {
     >
       <p className="-mt-4 mb-6 text-sm text-gray-600" data-ph-mask>
         {translate('approve.subtitle', {
-          name: pilgrimFullName(row),
-          trip: row.trip_name,
-          date: formatDateNl(row.trip_end_date),
+          name: isolateLeftToRight(pilgrimFullName(row), locale),
+          trip: isolateLeftToRight(row.trip_name, locale),
+          date: formatDateNl(row.trip_end_date, locale),
         })}
       </p>
       <ApproveVisaFormBody {...props} />

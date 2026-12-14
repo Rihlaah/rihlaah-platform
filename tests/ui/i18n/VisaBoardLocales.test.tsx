@@ -98,7 +98,7 @@ describe('visa board in Arabic', () => {
   it('shows the previous rejection with a Gregorian month and Western digits', async () => {
     render(<VisaCardDetails row={ROW} />, { wrapper: await intlWrapper('ar') });
 
-    expect(screen.getByText(/رفض سابقا — الرحلة Umrah 2025/)).toBeInTheDocument();
+    expect(screen.getByText(/رفض سابقا — الرحلة \u2068Umrah 2025\u2069/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/[٠-٩]/);
   });
 

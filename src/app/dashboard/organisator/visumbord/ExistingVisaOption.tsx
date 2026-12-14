@@ -3,12 +3,14 @@
 import { useTranslations } from 'next-intl';
 
 import { formatDateNl } from '@/lib/visa/visa-dates';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { ApproveVisaForm } from './use-approve-visa-form';
 import type { PilgrimVisa } from '@/lib/types/visa-board';
 
 function ExistingVisaRow({ form, visa }: { form: ApproveVisaForm; visa: PilgrimVisa }) {
   const translate = useTranslations('bookings.visa');
+  const locale = useAppLocale();
   return (
     <label className="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm">
       <input
@@ -20,7 +22,7 @@ function ExistingVisaRow({ form, visa }: { form: ApproveVisaForm; visa: PilgrimV
       />
       <span className="flex-1">
         {translate.rich('card.validUntil', {
-          date: formatDateNl(visa.expiry_date),
+          date: formatDateNl(visa.expiry_date, locale),
           strong: (chunks) => (
             <strong>
               <bdi>{chunks}</bdi>

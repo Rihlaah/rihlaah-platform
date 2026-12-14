@@ -4,6 +4,7 @@
  * full timestamps are read in the viewer's local time.
  */
 
+import { isolateAsLeftToRight } from '@/lib/i18n/bidi';
 import { type EnabledLocale, intlTagOf } from '@/lib/i18n/locale-registry';
 
 import { DUTCH_VISA_TEXT, formatDayCount, type VisaText } from './visa-text';
@@ -105,13 +106,17 @@ export function getDefaultVisaExpiryDate(now: Date = new Date()): string {
   return addOneYear(getAmsterdamToday(now));
 }
 
-/** `DD-MM-JJJJ`, zero-padded; `''` for empty or invalid input. */
-export function formatDateNl(iso: string | null | undefined): string {
+/**
+ * `DD-MM-JJJJ`, zero-padded; `''` for empty or invalid input. In Arabic the date is one
+ * left-to-right run, so it does not read year first inside an Arabic sentence.
+ */
+export function formatDateNl(iso: string | null | undefined, locale: EnabledLocale = 'nl'): string {
   const date = parseCalendarDate(iso);
   if (!date) {
     return '';
   }
-  return `${padPart(date.day, DATE_PART_WIDTH)}-${padPart(date.month, DATE_PART_WIDTH)}-${padPart(date.year, YEAR_PART_WIDTH)}`;
+  const text = `${padPart(date.day, DATE_PART_WIDTH)}-${padPart(date.month, DATE_PART_WIDTH)}-${padPart(date.year, YEAR_PART_WIDTH)}`;
+  return isolateAsLeftToRight(text, locale);
 }
 
 /** e.g. "maart 2026" ("March 2026", "مارس 2026"); `''` for empty or invalid input. */

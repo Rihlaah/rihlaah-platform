@@ -99,7 +99,8 @@ export default function TripSectionHeader({
           <bdi>{trip.tripName}</bdi>
         </h2>
         <span className="text-sm text-gray-500">
-          <bdi>{formatDateNl(trip.startDate)}</bdi> – <bdi>{formatDateNl(trip.endDate)}</bdi>
+          <bdi>{formatDateNl(trip.startDate, locale)}</bdi> –{' '}
+          <bdi>{formatDateNl(trip.endDate, locale)}</bdi>
         </span>
         <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
           {formatDaysUntilDeparture(daysUntil(trip.startDate), text)}

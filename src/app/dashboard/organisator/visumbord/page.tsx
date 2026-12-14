@@ -4,6 +4,7 @@ import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import {
   applyPendingMoves,
   filterBoardRows,
@@ -100,7 +101,7 @@ function useBoardTrips(rows: VisaBoardRow[], filters: VisaBoardFilters, actions:
 
 function BoardDialogs({ actions }: { actions: VisaBoardActions }) {
   const { approveTarget, rejectTarget } = actions;
-  const { translate } = useVisaText();
+  const { translate, locale } = useVisaText();
   return (
     <>
       {approveTarget && (
@@ -115,7 +116,7 @@ function BoardDialogs({ actions }: { actions: VisaBoardActions }) {
         isOpen={rejectTarget !== null}
         title={translate('reject.title')}
         message={translate('reject.message', {
-          name: rejectTarget ? pilgrimFullName(rejectTarget) : '',
+          name: rejectTarget ? isolateLeftToRight(pilgrimFullName(rejectTarget), locale) : '',
         })}
         confirmButtonText={translate('reject.confirm')}
         destructive

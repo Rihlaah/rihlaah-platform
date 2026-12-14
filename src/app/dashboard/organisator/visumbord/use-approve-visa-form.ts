@@ -34,7 +34,7 @@ export function getExpiryDateError(
   if (!expiryDate || expiryDate > tripEndDate) {
     return null;
   }
-  return text.translate('approve.dateError', { date: formatDateNl(tripEndDate) });
+  return text.translate('approve.dateError', { date: formatDateNl(tripEndDate, text.locale) });
 }
 
 /**

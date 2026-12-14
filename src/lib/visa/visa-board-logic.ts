@@ -3,6 +3,7 @@
  * ordering, per-trip grouping, filtering and daily-check alert texts.
  * No React, no Supabase.
  */
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { BOARD_COLUMNS } from '@/lib/types/visa-board';
 
 import {
@@ -46,30 +47,32 @@ const DUTCH_LOCALE = 'nl';
 const COMBINING_MARKS_PATTERN = /[̀-ͯ]/g;
 
 const HINT_MESSAGES: Record<VisaHintCode, HintMessageBuilder> = {
-  visa_no_longer_covers: (row, { translate }) => ({
+  visa_no_longer_covers: (row, { translate, locale }) => ({
     kind: 'warning',
     text: translate('hints.visa_no_longer_covers', {
-      date: formatDateNl(row.linked_visa_expiry_date),
+      date: formatDateNl(row.linked_visa_expiry_date, locale),
     }),
   }),
-  rejected: (row, { translate }) => ({
+  rejected: (row, { translate, locale }) => ({
     kind: 'critical',
-    text: translate('hints.rejected', { date: formatDateNl(row.visa_status_changed_at) }),
+    text: translate('hints.rejected', { date: formatDateNl(row.visa_status_changed_at, locale) }),
   }),
-  candidate_visa: (row, { translate }) => ({
+  candidate_visa: (row, { translate, locale }) => ({
     kind: 'info',
-    text: translate('hints.candidate_visa', { date: formatDateNl(row.candidate_visa_expiry_date) }),
+    text: translate('hints.candidate_visa', {
+      date: formatDateNl(row.candidate_visa_expiry_date, locale),
+    }),
   }),
-  previous_visa_expires_during_trip: (row, { translate }) => ({
+  previous_visa_expires_during_trip: (row, { translate, locale }) => ({
     kind: 'warning',
     text: translate('hints.previous_visa_expires_during_trip', {
-      date: formatDateNl(row.latest_visa_expiry_date),
+      date: formatDateNl(row.latest_visa_expiry_date, locale),
     }),
   }),
-  previous_visa_expired: (row, { translate }) => ({
+  previous_visa_expired: (row, { translate, locale }) => ({
     kind: 'neutral',
     text: translate('hints.previous_visa_expired', {
-      date: formatDateNl(row.latest_visa_expiry_date),
+      date: formatDateNl(row.latest_visa_expiry_date, locale),
     }),
   }),
 };
@@ -135,7 +138,7 @@ export function getPreviousRejectionLabel(
     return null;
   }
   return text.translate('card.previousRejection', {
-    trip: row.previous_rejection_trip_name,
+    trip: isolateLeftToRight(row.previous_rejection_trip_name, text.locale),
     month: formatMonthYearNl(row.previous_rejection_at, text.locale),
   });
 }
