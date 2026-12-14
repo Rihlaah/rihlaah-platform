@@ -6,6 +6,9 @@ import { type EnabledLocale, isEnabledLocale } from './locale-registry';
 
 export const LOCALE_COOKIE_NAME = 'rihlaah_locale';
 
+/** Request header the mobile app sends with its language on every call. */
+export const APP_LOCALE_HEADER = 'x-app-locale';
+
 const SECONDS_PER_YEAR = 31_536_000;
 
 export function readLocaleCookie(value: string | null | undefined): EnabledLocale | null {

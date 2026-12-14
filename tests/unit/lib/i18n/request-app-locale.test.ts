@@ -42,6 +42,21 @@ describe('resolveRequestAppLocale', () => {
     expect(await resolveRequestAppLocale()).toBe('nl');
   });
 
+  it('reads x-app-locale from the mobile app before Accept-Language', async () => {
+    request.headers.set('x-app-locale', 'ar');
+    request.headers.set('accept-language', 'nl-NL');
+    expect(await resolveRequestAppLocale()).toBe('ar');
+  });
+
+  it('answers a request without any language signal in Dutch', async () => {
+    expect(await resolveRequestAppLocale()).toBe('nl');
+  });
+
+  it('gives English to an unsupported Accept-Language', async () => {
+    request.headers.set('accept-language', 'de-AT');
+    expect(await resolveRequestAppLocale()).toBe('en');
+  });
+
   it('passes the public page context header on to the facts lookup', async () => {
     request.headers.set('x-rihlaah-public-page', '{"kind":"booking-page"}');
     await resolveRequestAppLocale();

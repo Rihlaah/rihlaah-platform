@@ -8,6 +8,8 @@ import { matchEnabledLocale } from './resolve-locale';
 export interface RequestLocaleFacts {
   /** Value of the rihlaah_locale cookie (an explicit choice). */
   cookieValue: string | null | undefined;
+  /** Value of the x-app-locale request header (the mobile app sends it). */
+  appLocaleHeader: string | null;
   acceptLanguage: string | null;
   /** organizations.default_locale of the public page's organisation. */
   organizationDefault: string | null;
@@ -52,14 +54,28 @@ function organizationDefaultFor(facts: RequestLocaleFacts): EnabledLocale | null
   return facts.organizationDefault;
 }
 
+function appLocaleFor(facts: RequestLocaleFacts): EnabledLocale | null {
+  return facts.appLocaleHeader ? matchEnabledLocale([facts.appLocaleHeader.trim()]) : null;
+}
+
+/**
+ * A request with no cookie, no x-app-locale and no Accept-Language is a legacy
+ * or server-side caller (old app builds, organisation template sites,
+ * scripts): it keeps getting Dutch, as before the card.
+ */
+function hasNoLanguageSignal(facts: RequestLocaleFacts): boolean {
+  return !facts.cookieValue && !facts.appLocaleHeader && !facts.acceptLanguage;
+}
+
 export function decideRequestLocale(facts: RequestLocaleFacts): EnabledLocale {
   if (facts.forceDutch) {
     return 'nl';
   }
   return (
     readLocaleCookie(facts.cookieValue) ??
+    appLocaleFor(facts) ??
     matchEnabledLocale(parseAcceptLanguage(facts.acceptLanguage)) ??
     organizationDefaultFor(facts) ??
-    FALLBACK_LOCALE
+    (hasNoLanguageSignal(facts) ? 'nl' : FALLBACK_LOCALE)
   );
 }

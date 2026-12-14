@@ -2,7 +2,7 @@ import 'server-only';
 
 import { cookies, headers } from 'next/headers';
 
-import { LOCALE_COOKIE_NAME } from '@/lib/i18n/locale-cookie';
+import { APP_LOCALE_HEADER, LOCALE_COOKIE_NAME } from '@/lib/i18n/locale-cookie';
 import { PUBLIC_PAGE_CONTEXT_HEADER } from '@/lib/i18n/public-page-context';
 import { decideRequestLocale } from '@/lib/i18n/request-locale';
 import { hasSessionCookie } from '@/lib/security/cross-site-request';
@@ -19,6 +19,7 @@ export async function resolveRequestAppLocale(): Promise<EnabledLocale> {
   const pageFacts = await readPublicPageLocaleFacts(headerStore.get(PUBLIC_PAGE_CONTEXT_HEADER));
   return decideRequestLocale({
     cookieValue: cookieStore.get(LOCALE_COOKIE_NAME)?.value,
+    appLocaleHeader: headerStore.get(APP_LOCALE_HEADER),
     acceptLanguage: headerStore.get('accept-language'),
     organizationDefault: pageFacts.organizationDefault,
     signedIn: hasSessionCookie(cookieStore.getAll().map((cookie) => cookie.name)),
