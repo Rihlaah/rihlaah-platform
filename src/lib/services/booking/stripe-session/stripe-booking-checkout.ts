@@ -10,7 +10,6 @@ import {
   discardInitiatedRow,
   fetchInitiatedStripeSessions,
   initiateStripePayment,
-  isWinningCheckoutClaim,
   markStripeSessionRowExpired,
 } from './stored-stripe-sessions';
 import { decideStoredSessionAction } from './stripe-session-decision';
@@ -25,7 +24,7 @@ import type { StripeCheckoutInput } from '@/lib/services/payments/stripe-checkou
 // open Checkout session per booking. A POST reuses the stored open session
 // for the same amount; any other open session of the booking is expired
 // before a new one is created and stored. UC-CHAOS-031: of parallel calls
-// only the first claim goes on to Stripe. UC-CHAOS-011/013: when Stripe is
+// only the first database claim goes on to Stripe. UC-CHAOS-011/013: when Stripe is
 // unreachable no session is started and the call answers 503.
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -150,21 +149,12 @@ async function expireUnstoredSessions(input: StripeBookingCheckoutInput): Promis
   );
 }
 
-async function claimCheckout(input: StripeBookingCheckoutInput): Promise<string> {
+async function createStoredSession(input: StripeBookingCheckoutInput): Promise<CheckoutResult> {
   const rowId = await initiateStripePayment({
     bookingId: input.booking.id,
     amount: input.paymentAmount,
     paymentType: input.paymentMethod === 'deposit' ? 'deposit' : 'full',
   });
-  if (!(await isWinningCheckoutClaim(input.booking.id, rowId))) {
-    await discardInitiatedRow(rowId);
-    throw new CheckoutConflictError('CHECKOUT_IN_PROGRESS');
-  }
-  return rowId;
-}
-
-async function createStoredSession(input: StripeBookingCheckoutInput): Promise<CheckoutResult> {
-  const rowId = await claimCheckout(input);
   try {
     await expireUnstoredSessions(input);
     const outcome = await startStripeCheckout(input);
