@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { applyAmendment } from '@/lib/services/booking/amendment/amendment-apply';
@@ -26,9 +26,6 @@ import type { NextRequest } from 'next/server';
 const CONTEXT = 'organizer-amendment-apply';
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_SERVER_ERROR = 500;
-const BACKEND_UNREACHABLE_COPY =
-  'De wijziging kon niet worden bevestigd. Controleer de boeking en probeer het zo nodig opnieuw.';
-const LOGIN_FAILED_COPY = 'Het aanmaken van een account voor een persoon is mislukt.';
 
 // The edge call runs refunds, payment link and mails; allow for it.
 export const maxDuration = 60;
@@ -78,11 +75,17 @@ async function mapInfrastructureError(error: unknown, bookingId: string): Promis
   }
   if (error instanceof AmendmentBackendUnreachableError) {
     alertFailure('api.amendment.backend-unreachable', 'booking-amend unreachable', bookingId);
-    return NextResponse.json({ error: BACKEND_UNREACHABLE_COPY }, { status: HTTP_BAD_GATEWAY });
+    return NextResponse.json(
+      { error: await serverMessage('amendment.backendUnreachable') },
+      { status: HTTP_BAD_GATEWAY },
+    );
   }
   if (error instanceof AmendmentLoginError) {
     alertFailure('api.amendment.login-failed', 'Amendment login creation failed', bookingId);
-    return NextResponse.json({ error: LOGIN_FAILED_COPY }, { status: HTTP_SERVER_ERROR });
+    return NextResponse.json(
+      { error: await serverMessage('amendment.loginFailed') },
+      { status: HTTP_SERVER_ERROR },
+    );
   }
   alertFailure('api.amendment.unhandled', 'Unhandled error applying an amendment', bookingId);
   return apiError(await serverMessage('errors.internal'), HTTP_SERVER_ERROR, {
@@ -112,7 +115,10 @@ export async function POST(
   if (!uuidSchema.safeParse(bookingId).success) {
     return apiError(await serverMessage('errors.invalidRequestData'), 400);
   }
-  const validation = validateBody(amendmentApplyRequestSchema, await readJson(req));
+  const validation = await validateBodyInRequestLanguage(
+    amendmentApplyRequestSchema,
+    await readJson(req),
+  );
   if (!validation.success) {
     return validation.response;
   }

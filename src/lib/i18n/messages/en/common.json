@@ -133,6 +133,10 @@
       "noAccommodations": "No accommodations found for this trip",
       "activationEmailSent": "Activation email sent successfully",
       "stripeConnected": "Stripe account successfully connected"
+    },
+    "amendment": {
+      "backendUnreachable": "The change could not be confirmed. Check the booking and try again if needed.",
+      "loginFailed": "Creating an account for a person failed."
     }
   }
 }

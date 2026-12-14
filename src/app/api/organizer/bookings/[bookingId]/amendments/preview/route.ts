@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { AmendmentRefusalError } from '@/lib/services/booking/amendment/amendment-errors';
 import { previewAmendment } from '@/lib/services/booking/amendment/amendment-preview';
@@ -55,7 +55,10 @@ export async function POST(
   if (!uuidSchema.safeParse(bookingId).success) {
     return apiError(await serverMessage('errors.invalidRequestData'), 400);
   }
-  const validation = validateBody(amendmentRequestSchema, await readJson(req));
+  const validation = await validateBodyInRequestLanguage(
+    amendmentRequestSchema,
+    await readJson(req),
+  );
   if (!validation.success) {
     return validation.response;
   }

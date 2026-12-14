@@ -133,6 +133,10 @@
       "noAccommodations": "لم يتم العثور على إقامات لهذه الرحلة",
       "activationEmailSent": "تم إرسال رسالة التفعيل بنجاح",
       "stripeConnected": "تم ربط حساب Stripe بنجاح"
+    },
+    "amendment": {
+      "backendUnreachable": "تعذر تأكيد التعديل. تحقق من الحجز وحاول مرة أخرى إذا لزم الأمر.",
+      "loginFailed": "فشل إنشاء حساب لأحد الأشخاص."
     }
   }
 }

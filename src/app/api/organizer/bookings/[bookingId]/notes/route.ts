@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { createNote } from '@/lib/services/organizer/organizer-notes-service';
@@ -55,7 +55,7 @@ export async function POST(
     const noteSchema = createBookingNoteSchema(
       await getRequestTranslator('bookingNotes.validation'),
     );
-    const validation = validateBody(noteSchema, body);
+    const validation = await validateBodyInRequestLanguage(noteSchema, body);
     if (!validation.success) {
       return validation.response;
     }

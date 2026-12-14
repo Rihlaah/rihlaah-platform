@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
 import {
@@ -54,7 +54,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     await assertPilgrimOrgAccess(id);
 
     const body = await req.json();
-    const validation = validateBody(updatePilgrimSchema, body);
+    const validation = await validateBodyInRequestLanguage(updatePilgrimSchema, body);
     if (!validation.success) {
       return validation.response;
     }
