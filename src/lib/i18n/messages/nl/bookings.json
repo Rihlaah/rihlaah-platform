@@ -625,5 +625,74 @@
       "released": "{name} losgelaten, niet verplaatst",
       "cancel": "Verplaatsen geannuleerd"
     }
+  },
+  "exports": {
+    "card": {
+      "title": "Exports"
+    },
+    "rows": {
+      "airlineNamelist": {
+        "title": "Namelist luchtvaartmaatschappij",
+        "description": "Passagierslijst per vlucht voor de luchtvaartmaatschappij.",
+        "button": "Namelist exporteren"
+      },
+      "roomList": {
+        "title": "Kamerindeling",
+        "description": "Kamerlijst per accommodatie voor het hotel.",
+        "button": "Kamerindeling exporteren"
+      }
+    },
+    "reasons": {
+      "noFlights": "Voeg eerst een vlucht toe aan deze reis.",
+      "noPilgrims": "Nog geen pelgrims op deze reis.",
+      "noAccommodations": "Voeg eerst een accommodatie toe aan deze reis.",
+      "noRoomAssignment": "Maak eerst een kamerindeling.",
+      "noRoomListYet": "Nog geen kamerindeling"
+    },
+    "errors": {
+      "unauthorized": "Je sessie is verlopen. Log opnieuw in en probeer het nog eens.",
+      "forbidden": "Je hebt geen toegang om deze export te maken. Alleen organisatoren van deze reis kunnen exporteren.",
+      "not_found": "De reis, vlucht of accommodatie is niet gevonden. Vernieuw de pagina en probeer het opnieuw.",
+      "no_rooms": "Nog geen kamerindeling voor deze accommodatie.",
+      "network": "Geen verbinding met de server. Controleer je internet en probeer het opnieuw.",
+      "unknown": "De export is mislukt. Probeer het opnieuw."
+    },
+    "footer": {
+      "acknowledge": "Ik heb de waarschuwingen gezien",
+      "back": "Terug",
+      "export": "Exporteren",
+      "exportAnyway": "Toch exporteren",
+      "exporting": "Bezig met exporteren..."
+    },
+    "common": {
+      "check": "Controleren",
+      "checking": "Gegevens controleren...",
+      "pilgrimCount": "Aantal pelgrims",
+      "downloaded": "{file} is gedownload.",
+      "noWarnings": "Geen waarschuwingen."
+    },
+    "namelist": {
+      "title": "Namelist luchtvaartmaatschappij",
+      "chooseFlight": "Kies de vlucht waarvoor je de namelist wilt maken.",
+      "outbound": "Heenvlucht",
+      "inbound": "Terugvlucht",
+      "route": "{airline} - {from} naar {to}",
+      "extraBaggage": "Met extra bagage (geel)",
+      "fileName": "Bestandsnaam",
+      "ready": "Geen waarschuwingen. De namelist is klaar."
+    },
+    "roomList": {
+      "title": "Kamerindeling",
+      "chooseAccommodations": "Kies de accommodaties waarvoor je de kamerindeling wilt maken.",
+      "dateRange": "{start} t/m {end}",
+      "guides": "Gidsen",
+      "dinner": "Met diner",
+      "bedless": "Zonder bed",
+      "formatFailed": "{format}: {message}",
+      "format": {
+        "pdf": "Kamerindeling (PDF)",
+        "hotel_xml": "Roominglist hotel (Excel)"
+      }
+    }
   }
 }

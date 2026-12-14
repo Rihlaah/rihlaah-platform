@@ -625,5 +625,74 @@
       "released": "{name} released, not moved",
       "cancel": "Move cancelled"
     }
+  },
+  "exports": {
+    "card": {
+      "title": "Exports"
+    },
+    "rows": {
+      "airlineNamelist": {
+        "title": "Airline name list",
+        "description": "Passenger list per flight for the airline.",
+        "button": "Export name list"
+      },
+      "roomList": {
+        "title": "Room list",
+        "description": "Room list per accommodation for the hotel.",
+        "button": "Export room list"
+      }
+    },
+    "reasons": {
+      "noFlights": "First add a flight to this trip.",
+      "noPilgrims": "No pilgrims on this trip yet.",
+      "noAccommodations": "First add an accommodation to this trip.",
+      "noRoomAssignment": "First make a room allocation.",
+      "noRoomListYet": "No room allocation yet"
+    },
+    "errors": {
+      "unauthorized": "Your session has expired. Log in again and try once more.",
+      "forbidden": "You do not have access to make this export. Only organisers of this trip can export.",
+      "not_found": "The trip, flight or accommodation was not found. Refresh the page and try again.",
+      "no_rooms": "No room allocation for this accommodation yet.",
+      "network": "No connection to the server. Check your internet and try again.",
+      "unknown": "The export failed. Please try again."
+    },
+    "footer": {
+      "acknowledge": "I have seen the warnings",
+      "back": "Back",
+      "export": "Export",
+      "exportAnyway": "Export anyway",
+      "exporting": "Exporting..."
+    },
+    "common": {
+      "check": "Check",
+      "checking": "Checking data...",
+      "pilgrimCount": "Number of pilgrims",
+      "downloaded": "{file} has been downloaded.",
+      "noWarnings": "No warnings."
+    },
+    "namelist": {
+      "title": "Airline name list",
+      "chooseFlight": "Choose the flight you want to make the name list for.",
+      "outbound": "Outbound flight",
+      "inbound": "Return flight",
+      "route": "{airline} - {from} to {to}",
+      "extraBaggage": "With extra baggage (yellow)",
+      "fileName": "File name",
+      "ready": "No warnings. The name list is ready."
+    },
+    "roomList": {
+      "title": "Room list",
+      "chooseAccommodations": "Choose the accommodations you want to make the room list for.",
+      "dateRange": "{start} to {end}",
+      "guides": "Guides",
+      "dinner": "With dinner",
+      "bedless": "Without bed",
+      "formatFailed": "{format}: {message}",
+      "format": {
+        "pdf": "Room list (PDF)",
+        "hotel_xml": "Hotel rooming list (Excel)"
+      }
+    }
   }
 }
