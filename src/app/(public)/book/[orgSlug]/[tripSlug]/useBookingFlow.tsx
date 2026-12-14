@@ -477,10 +477,13 @@ export function useBookingHandlers(deps: {
     };
   }
 
-  async function createBooking(bookingData: ReturnType<typeof buildBookingPayload>) {
+  async function createBooking(
+    bookingData: ReturnType<typeof buildBookingPayload>,
+    idempotencyKey: string,
+  ) {
     const resp = await fetch('/api/booking/create', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
       body: JSON.stringify(bookingData),
     });
     if (!resp.ok) {
@@ -491,12 +494,11 @@ export function useBookingHandlers(deps: {
   }
 
   async function createOrRetryPendingBooking(): Promise<string> {
-    pendingBookingRef.current = await createOrReuseBooking({
-      pending: pendingBookingRef.current,
+    return createOrReuseBooking({
+      pendingRef: pendingBookingRef,
       payload: buildBookingPayload(),
       createBooking,
     });
-    return pendingBookingRef.current.bookingId;
   }
 
   async function redirectToCheckout(bookingId: string) {

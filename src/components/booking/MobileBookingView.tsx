@@ -471,10 +471,13 @@ function buildBookingData(params: BuildBookingDataParams) {
   };
 }
 
-async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
+async function createBooking(
+  bookingData: ReturnType<typeof buildBookingData>,
+  idempotencyKey: string,
+) {
   const response = await fetch('/api/booking/create', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(bookingData),
   });
 
@@ -492,12 +495,7 @@ async function createOrRetryPendingBooking(
   pendingBooking: React.MutableRefObject<PendingBooking | null>,
   bookingData: ReturnType<typeof buildBookingData>,
 ): Promise<string> {
-  pendingBooking.current = await createOrReuseBooking({
-    pending: pendingBooking.current,
-    payload: bookingData,
-    createBooking,
-  });
-  return pendingBooking.current.bookingId;
+  return createOrReuseBooking({ pendingRef: pendingBooking, payload: bookingData, createBooking });
 }
 
 const HTTP_SERVER_ERROR = 500;
