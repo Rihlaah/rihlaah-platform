@@ -28,7 +28,12 @@ interface BookingNotesSectionProps {
   notes: BookingNote[];
 }
 
-type NoteData = { note_text: string; attachments?: string[] | null };
+type NoteData = {
+  note_text: string;
+  attachments?: string[] | null;
+  /** The note's `updated_at` as loaded; the server refuses the edit when it changed since. */
+  expected_updated_at?: string | null;
+};
 type CreateNoteFn = (vars: { bookingId: string; noteData: NoteData }) => Promise<void>;
 type UpdateNoteFn = (vars: {
   bookingId: string;
@@ -277,7 +282,13 @@ function useNoteEditHandlers(bookingId: string, updateNoteMutation: UpdateNoteFn
   };
 
   const handleUpdateNote = async (noteId: string, noteData: NoteData) => {
-    await updateNote({ updateNoteMutation, bookingId, noteId, noteData });
+    const expected_updated_at = editingNote?.updated_at ?? null;
+    await updateNote({
+      updateNoteMutation,
+      bookingId,
+      noteId,
+      noteData: { ...noteData, expected_updated_at },
+    });
     closeEditModal();
   };
 

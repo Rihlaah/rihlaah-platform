@@ -89,6 +89,7 @@ interface BookingsListOptions {
 interface BookingNotePayload {
   note_text: string;
   attachments?: string[] | null;
+  expected_updated_at?: string | null;
 }
 
 // --- Shared helpers ---
