@@ -688,6 +688,78 @@
       "closedHelp": "Heeft u een vraag? Neem contact op met {name}.",
       "notOpenHelp": "U kunt de stappen hieronder alvast doorlopen."
     },
+    "registration": {
+      "loading": "Het formulier wordt geladen…",
+      "intro": "Vul uw naam in zoals in uw paspoort. Alle vragen zijn verplicht, tenzij er optioneel staat.",
+      "photosExpired": "Uw ingevulde gegevens staan nog klaar, maar uw foto’s waren verlopen. Voeg ze opnieuw toe.",
+      "fields": {
+        "firstName": {
+          "label": "Voornaam",
+          "placeholder": "Voer uw voornaam in"
+        },
+        "lastName": {
+          "label": "Achternaam",
+          "placeholder": "Voer uw achternaam in"
+        },
+        "gender": {
+          "label": "Geslacht"
+        },
+        "email": {
+          "label": "E-mailadres",
+          "placeholder": "Voer uw e-mailadres in"
+        },
+        "phone": {
+          "label": "Telefoonnummer",
+          "placeholder": "Voer uw telefoonnummer in"
+        },
+        "passportNumber": {
+          "label": "Paspoortnummer",
+          "placeholder": "Voer uw paspoortnummer in",
+          "hint": "Zoals het in uw paspoort staat."
+        }
+      },
+      "companions": {
+        "label": "Aantal medereizigers",
+        "more": "Eén medereiziger meer",
+        "less": "Eén medereiziger minder",
+        "hint": "Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van uw medereizigers levert u later aan. U ontvangt hierover een e-mail."
+      },
+      "consent": "Ik geef {name} toestemming om deze gegevens en foto’s te gebruiken voor mijn aanmelding voor de hadj. Lees het <privacy>privacybeleid</privacy>.",
+      "previewNote": "Dit is een voorbeeld: versturen kan pas als het seizoen is gepubliceerd.",
+      "submit": "Aanmelding versturen",
+      "submitting": "Bezig met versturen…",
+      "clearData": {
+        "note": "Wat u invult, bewaren wij tot het versturen alleen op dit apparaat.",
+        "button": "Gegevens wissen",
+        "confirm": "Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?"
+      },
+      "errors": {
+        "summary": "{count, plural, one {Controleer de volgende vraag:} other {Controleer de volgende vragen:}}",
+        "network": "Er is geen verbinding. Controleer uw internet en probeer het opnieuw.",
+        "generic": "Er is iets misgegaan. Probeer het later opnieuw.",
+        "staleUpload": "De foto is niet goed doorgekomen. Voeg hem opnieuw toe."
+      },
+      "notices": {
+        "photosReset": "Uw eerder toegevoegde foto was verlopen. Voeg hem opnieuw toe."
+      },
+      "confirmation": {
+        "title": "U bent aangemeld",
+        "number": "Uw aanmeldnummer",
+        "email": "U krijgt een bevestiging per e-mail.",
+        "later": "{name} vraagt u later per e-mail om de overige gegevens aan te vullen."
+      },
+      "documents": {
+        "title": "Uw foto’s voor Nusuk",
+        "intro": "Maak hier uw eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.",
+        "optional": "(optioneel)",
+        "laterHint": "Heeft u deze nu niet bij de hand? Dan kunt u hem later aan {name} geven.",
+        "previewNote": "In de voorbeeldweergave worden geen foto’s verstuurd.",
+        "imageAlt": {
+          "pasfoto": "Uw pasfoto",
+          "passport": "Uw paspoortkopie"
+        }
+      }
+    },
     "shell": {
       "previewBanner": "Voorbeeld: dit seizoen is nog niet gepubliceerd. Alleen u en uw collega’s zien deze pagina.",
       "whatsappLabel": "Stuur ons een bericht via WhatsApp",

@@ -688,6 +688,78 @@
       "closedHelp": "Do you have a question? Contact {name}.",
       "notOpenHelp": "You can already go through the steps below."
     },
+    "registration": {
+      "loading": "The form is loading…",
+      "intro": "Enter your name as it appears in your passport. All questions are required unless it says optional.",
+      "photosExpired": "Your entered details are still there, but your photos had expired. Add them again.",
+      "fields": {
+        "firstName": {
+          "label": "First name",
+          "placeholder": "Enter your first name"
+        },
+        "lastName": {
+          "label": "Last name",
+          "placeholder": "Enter your last name"
+        },
+        "gender": {
+          "label": "Gender"
+        },
+        "email": {
+          "label": "E-mail address",
+          "placeholder": "Enter your e-mail address"
+        },
+        "phone": {
+          "label": "Phone number",
+          "placeholder": "Enter your phone number"
+        },
+        "passportNumber": {
+          "label": "Passport number",
+          "placeholder": "Enter your passport number",
+          "hint": "As it appears in your passport."
+        }
+      },
+      "companions": {
+        "label": "Number of companions",
+        "more": "One more companion",
+        "less": "One companion fewer",
+        "hint": "How many people are travelling with you, not counting yourself? Only the number: you provide your companions’ details later. You will receive an e-mail about this."
+      },
+      "consent": "I give {name} permission to use this information and these photos for my Hajj registration. Read the <privacy>privacy policy</privacy>.",
+      "previewNote": "This is a preview: you can only send once the season has been published.",
+      "submit": "Send registration",
+      "submitting": "Sending…",
+      "clearData": {
+        "note": "What you enter is only stored on this device until you send it.",
+        "button": "Clear data",
+        "confirm": "Do you want to delete all entered data and the photos on this device?"
+      },
+      "errors": {
+        "summary": "{count, plural, one {Check the following question:} other {Check the following questions:}}",
+        "network": "There is no connection. Check your internet and try again.",
+        "generic": "Something went wrong. Please try again later.",
+        "staleUpload": "The photo did not come through properly. Add it again."
+      },
+      "notices": {
+        "photosReset": "The photo you added earlier had expired. Add it again."
+      },
+      "confirmation": {
+        "title": "You are registered",
+        "number": "Your registration number",
+        "email": "You will receive a confirmation by e-mail.",
+        "later": "{name} will ask you by e-mail later to complete the remaining details."
+      },
+      "documents": {
+        "title": "Your photos for Nusuk",
+        "intro": "Prepare your own passport photo and passport copy here in the format Nusuk asks for.",
+        "optional": "(optional)",
+        "laterHint": "Do you not have this at hand right now? Then you can give it to {name} later.",
+        "previewNote": "In the preview, no photos are sent.",
+        "imageAlt": {
+          "pasfoto": "Your passport photo",
+          "passport": "Your passport copy"
+        }
+      }
+    },
     "shell": {
       "previewBanner": "Preview: this season has not been published yet. Only you and your colleagues see this page.",
       "whatsappLabel": "Send us a message on WhatsApp",
