@@ -1211,7 +1211,9 @@
     "generic": "حدث خطأ. حاول مرة أخرى لاحقا.",
     "noPilgrimsToAssign": "لا يوجد مسافرون لتوزيعهم.",
     "noRoomAccess": "ليس لديك صلاحية الوصول إلى توزيع الغرف في هذا الفندق.",
-    "reconcileFailed": "حدث خطأ أثناء تحديث حالة المسافر."
+    "reconcileFailed": "حدث خطأ أثناء تحديث حالة المسافر.",
+    "duplicateTripCode": "توجد رحلة بهذا trip_code بالفعل. حاول مرة أخرى.",
+    "databaseError": "خطأ في قاعدة البيانات: {message}"
   },
   "apiMessages": {
     "activityCreated": "تم إنشاء النشاط بنجاح",

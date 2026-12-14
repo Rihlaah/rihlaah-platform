@@ -1211,7 +1211,9 @@
     "generic": "An error occurred. Try again later.",
     "noPilgrimsToAssign": "No pilgrims to assign.",
     "noRoomAccess": "You do not have access to the room allocation of this accommodation.",
-    "reconcileFailed": "An error occurred while updating the pilgrim status."
+    "reconcileFailed": "An error occurred while updating the pilgrim status.",
+    "duplicateTripCode": "A trip with this trip_code already exists. Try again.",
+    "databaseError": "Database error: {message}"
   },
   "apiMessages": {
     "activityCreated": "Activity created successfully",

@@ -73,6 +73,11 @@ const anonClient = {
   },
 };
 
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: vi.fn(async () => 'nl'),
+}));
+
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => adminClient,
 }));

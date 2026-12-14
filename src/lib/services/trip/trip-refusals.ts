@@ -128,3 +128,16 @@ export function tripRefusalErrorText(
     ? tripPilgrimBookedMessage(error.bookingNumber, translate)
     : localizeRefusalText(error.message, translate);
 }
+
+/**
+ * The text of a trip-limit refusal: Dutch unless a translator (namespace
+ * trips.list) is given. `maxActieveReizen` 0 means no active subscription.
+ */
+export function tripLimitMessage(
+  maxActieveReizen: number,
+  translate: Translate = dutchText('trips.list'),
+): string {
+  return maxActieveReizen > 0
+    ? translate('limitReached', { maxTrips: maxActieveReizen })
+    : translate('noSubscription');
+}

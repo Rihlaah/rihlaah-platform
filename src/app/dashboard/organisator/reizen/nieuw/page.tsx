@@ -496,13 +496,13 @@ function buildIncompleteStepMessage(step: number, translate: Translate): string 
 function findWizardError(
   upToStep: number,
   formData: TripCreationData,
-  translate: Translate,
+  translators: { create: Translate; refusals: Translate },
 ): string | null {
   const incompleteStep = findFirstIncompleteStep(upToStep, formData);
   if (incompleteStep !== null) {
-    return buildIncompleteStepMessage(incompleteStep, translate);
+    return buildIncompleteStepMessage(incompleteStep, translators.create);
   }
-  return resolveTripDateError(formData.end_date);
+  return resolveTripDateError(formData.end_date, new Date(), translators.refusals);
 }
 
 function resolveArrivalTransferDateTime(
@@ -1021,6 +1021,7 @@ function isTripDraftDirty(formData: TripCreationData): boolean {
 export default function NieuweReisPage() {
   const router = useRouter();
   const translate = useTranslations('trips.create');
+  const translateRefusals = useTranslations('trips.refusals');
   const translateFlights = useTranslations('trips.create.flights');
   const translateStays = useTranslations('trips.create.stays');
   const translateTimeline = useTranslations('trips.create.timeline');
@@ -1544,7 +1545,10 @@ export default function NieuweReisPage() {
   ]);
 
   const nextStep = () => {
-    const wizardError = findWizardError(currentStep, formData, translate);
+    const wizardError = findWizardError(currentStep, formData, {
+      create: translate,
+      refusals: translateRefusals,
+    });
     if (wizardError) {
       setError(wizardError);
       return;
@@ -1646,7 +1650,10 @@ export default function NieuweReisPage() {
   });
 
   const isTripDataComplete = (): boolean => {
-    const wizardError = findWizardError(5, formData, translate);
+    const wizardError = findWizardError(5, formData, {
+      create: translate,
+      refusals: translateRefusals,
+    });
     if (wizardError) {
       setError(wizardError);
       return false;
@@ -1695,7 +1702,7 @@ export default function NieuweReisPage() {
         return;
       }
       const message = err instanceof Error ? err.message : '';
-      setError(resolveSubmitError(message));
+      setError(resolveSubmitError(message, translateRefusals));
     } finally {
       setSaving(false);
     }

@@ -1211,7 +1211,9 @@
     "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
     "noPilgrimsToAssign": "Geen pelgrims om in te delen.",
     "noRoomAccess": "Je hebt geen toegang tot de kamerindeling van deze accommodatie.",
-    "reconcileFailed": "Er is een fout opgetreden bij het bijwerken van de pelgrimstatus."
+    "reconcileFailed": "Er is een fout opgetreden bij het bijwerken van de pelgrimstatus.",
+    "duplicateTripCode": "Er bestaat al een reis met deze trip_code. Probeer het opnieuw.",
+    "databaseError": "Database fout: {message}"
   },
   "apiMessages": {
     "activityCreated": "Activiteit succesvol aangemaakt",

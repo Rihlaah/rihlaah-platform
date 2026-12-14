@@ -9,6 +9,7 @@ import {
   TRIP_END_DATE_IN_PAST_MESSAGE,
   TRIP_GUIDE_NOT_FOUND_MESSAGE,
   TRIP_NAME_ALREADY_EXISTS_MESSAGE,
+  tripLimitMessage,
 } from './trip-refusals';
 
 import type { Trip } from '@/lib/types';
@@ -146,7 +147,7 @@ async function checkTripLimitForOrganization(
       return {
         code: 'TRIP_LIMIT_REACHED',
         maxActieveReizen: 0,
-        message: 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
+        message: tripLimitMessage(0),
       };
     }
 
@@ -154,7 +155,7 @@ async function checkTripLimitForOrganization(
       return {
         code: 'TRIP_LIMIT_REACHED',
         maxActieveReizen: limits.maxActieveReizen,
-        message: `Het maximum van ${limits.maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`,
+        message: tripLimitMessage(limits.maxActieveReizen),
       };
     }
   } catch {
