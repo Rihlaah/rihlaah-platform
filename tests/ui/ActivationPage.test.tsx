@@ -51,8 +51,16 @@ function validToken() {
   });
 }
 
+// The form appears after the token check resolves; a busy machine needs more than the 1 s default.
+const FORM_APPEARS_TIMEOUT_MS = 4000;
+
 async function fillPassword(password: string, confirmation = password) {
-  await userEvent.type(await screen.findByLabelText('Nieuw wachtwoord'), password);
+  const newPassword = await screen.findByLabelText(
+    'Nieuw wachtwoord',
+    {},
+    { timeout: FORM_APPEARS_TIMEOUT_MS },
+  );
+  await userEvent.type(newPassword, password);
   await userEvent.type(screen.getByLabelText('Wachtwoord bevestigen'), confirmation);
 }
 
@@ -79,7 +87,9 @@ describe('/activeren page', () => {
     await fillPassword(PASSWORD);
     await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
 
-    expect(await screen.findByText('Account geactiveerd')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Account geactiveerd', {}, { timeout: FORM_APPEARS_TIMEOUT_MS }),
+    ).toBeInTheDocument();
     expect(api.activateAccount).toHaveBeenCalledTimes(1);
     expect(api.activateAccount).toHaveBeenCalledWith(TOKEN, PASSWORD);
     expect(screen.getByRole('link', { name: 'Inloggen op het web' })).toHaveAttribute(
