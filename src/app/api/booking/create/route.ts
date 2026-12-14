@@ -18,6 +18,7 @@ import {
   PENDING_BOOKING_COOKIE,
   PENDING_BOOKING_COOKIE_MAX_AGE_SECONDS,
 } from '@/lib/services/booking/pending-booking-cookie';
+import { isUuid } from '@/lib/utils/uuid';
 import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -73,6 +74,13 @@ function withPendingBookingCookie(
   return response;
 }
 
+// UC-CHAOS-003: the booking page's key for one set of form values; a retry
+// after a lost answer resends it. Anything that is not a UUID is ignored.
+function idempotencyKeyOf(req: NextRequest): string | null {
+  const key = req.headers.get('idempotency-key');
+  return isUuid(key) ? key : null;
+}
+
 // Card #297 (PLAT-607): one counter shared by every instance (Postgres).
 async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | null> {
   if (hasLoadTestBypass(req.headers)) {
@@ -107,7 +115,7 @@ export async function POST(req: NextRequest) {
     // open booking itself, so a refused request changes nothing.
     const result = await runWithChaosScope(
       { organizationId: validation.data.organization_id },
-      () => createBooking(validation.data),
+      () => createBooking(validation.data, { idempotencyKey: idempotencyKeyOf(req) }),
     );
     const response = withBookingResultCookie(NextResponse.json(result), result.booking.id);
     return withPendingBookingCookie(response, {
