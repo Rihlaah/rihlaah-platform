@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,6 +11,9 @@ import { intlWrapper } from '../../../stubs/intl-wrapper';
 import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
 
+const mocks = vi.hoisted(() => ({ trackGaEvent: vi.fn() }));
+
+vi.mock('@/lib/analytics/ga', () => ({ trackGaEvent: mocks.trackGaEvent }));
 vi.mock('@/hooks/hajj-photo/useDevicePhotos', () => ({
   useDevicePhotos: () => ({ photos: {}, isLoaded: true, isPersistent: true, save: vi.fn() }),
 }));
@@ -60,10 +63,10 @@ const LABELS: Record<EnabledLocale, Record<string, string>> = {
   },
 };
 
-async function renderForm(locale: EnabledLocale, informal = false) {
+async function renderForm(locale: EnabledLocale, informal = false, onRegistered = vi.fn()) {
   const view = render(
     <HajjCopyProvider informal={informal}>
-      <HajjRegistrationForm config={CONFIG} onRegistered={vi.fn()} />
+      <HajjRegistrationForm config={CONFIG} onRegistered={onRegistered} />
     </HajjCopyProvider>,
     { wrapper: await intlWrapper(locale) },
   );
@@ -162,6 +165,70 @@ describe('registration confirmation', () => {
 
       expect(screen.getByRole('heading', { name: new RegExp(title) })).toBeInTheDocument();
       expect(screen.getByText('HAJJ-2027-0042').tagName).toBe('BDI');
+    },
+  );
+});
+
+// The send and what is tracked do not depend on the language: the request body, the analytics
+// event and the hand-over to the guide are the same in Dutch, English and Arabic.
+describe('sending the registration', () => {
+  async function fillAndSend(locale: EnabledLocale, onRegistered = vi.fn()) {
+    await renderForm(locale, false, onRegistered);
+    const labels = LABELS[locale] ?? {};
+    await userEvent.type(screen.getByLabelText(labels.first ?? ''), 'Aisha');
+    await userEvent.type(document.getElementById('hajj-last_name') as HTMLElement, 'Bakker');
+    await userEvent.click(screen.getByRole('radio', { name: labels.male ?? '' }));
+    await userEvent.type(screen.getByLabelText(labels.email ?? ''), 'aisha@example.test');
+    await userEvent.type(document.getElementById('hajj-phone') as HTMLElement, '0612345678');
+    await userEvent.type(
+      document.getElementById('hajj-passport_number') as HTMLElement,
+      'NX0011234',
+    );
+    await userEvent.click(document.getElementById('hajj-consent') as HTMLElement);
+    await userEvent.click(screen.getByRole('button', { name: labels.submit ?? '' }));
+  }
+
+  it('posts the same body, event and hand-over in every language', async () => {
+    const bodies: Record<string, unknown> = {};
+    const handOvers: Record<string, unknown> = {};
+    for (const locale of ['nl', 'en', 'ar'] as const) {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({ registration_number: 'HAJJ-2027-0042' }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const onRegistered = vi.fn();
+      mocks.trackGaEvent.mockClear();
+      window.localStorage.clear();
+      await fillAndSend(locale, onRegistered);
+      await vi.waitFor(() => expect(onRegistered).toHaveBeenCalled());
+
+      const [, init] =
+        fetchMock.mock.calls.find(([url]) => String(url).endsWith('/registrations')) ?? [];
+      bodies[locale] = JSON.parse(String((init as RequestInit).body));
+      handOvers[locale] = [onRegistered.mock.calls, mocks.trackGaEvent.mock.calls];
+      cleanup();
+    }
+
+    expect(bodies.nl).toMatchObject({ first_name: 'Aisha', passport_number: 'NX0011234' });
+    expect(bodies.en).toEqual(bodies.nl);
+    expect(bodies.ar).toEqual(bodies.nl);
+    expect(handOvers.en).toEqual(handOvers.nl);
+    expect(handOvers.ar).toEqual(handOvers.nl);
+  });
+
+  it.each([
+    ['nl', 'Er is geen verbinding. Controleer uw internet en probeer het opnieuw.'],
+    ['en', 'There is no connection. Check your internet and try again.'],
+    ['ar', 'لا يوجد اتصال. يرجى التحقق من الإنترنت والمحاولة مرة أخرى.'],
+  ] as const)(
+    '%s: writes the page sentence when there is no connection',
+    async (locale, sentence) => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+      await fillAndSend(locale);
+
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
     },
   );
 });
