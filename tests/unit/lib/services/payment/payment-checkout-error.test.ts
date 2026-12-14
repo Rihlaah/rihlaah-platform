@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PAYMENT_CHECKOUT_FALLBACK,
   paymentCheckoutErrorText,
+  paymentCheckoutFailureText,
 } from '@/lib/services/payment/payment-checkout-error';
 
 describe('paymentCheckoutErrorText (card #646 §11)', () => {
@@ -34,5 +35,25 @@ describe('paymentCheckoutErrorText (card #646 §11)', () => {
   it('falls back when the body is empty or not JSON', () => {
     expect(paymentCheckoutErrorText(null)).toBe(PAYMENT_CHECKOUT_FALLBACK);
     expect(paymentCheckoutErrorText({})).toBe(PAYMENT_CHECKOUT_FALLBACK);
+  });
+});
+
+describe('paymentCheckoutFailureText (chaos UC-CHAOS-012 / 019)', () => {
+  it('never shows the backend text for a server error', () => {
+    expect(
+      paymentCheckoutFailureText(500, { error: 'Er is een fout opgetreden: Stripe said no' }),
+    ).toBe(PAYMENT_CHECKOUT_FALLBACK);
+    expect(paymentCheckoutFailureText(503, null)).toBe(PAYMENT_CHECKOUT_FALLBACK);
+  });
+
+  it('keeps the refusal text for a client error', () => {
+    expect(
+      paymentCheckoutFailureText(409, { code: 'AMENDMENT_IN_PROGRESS', error: 'x' }),
+    ).toContain('wordt op dit moment gewijzigd');
+  });
+
+  it('mentions the payment and a retry in the fallback', () => {
+    expect(PAYMENT_CHECKOUT_FALLBACK).toMatch(/betaling/);
+    expect(PAYMENT_CHECKOUT_FALLBACK).toMatch(/opnieuw/);
   });
 });
