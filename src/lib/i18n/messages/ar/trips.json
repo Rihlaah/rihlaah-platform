@@ -412,8 +412,8 @@
     "accommodation": {
       "cityTitle": "المدينة {number}",
       "city": "المدينة",
-      "checkIn": "تسجيل الوصول",
-      "checkOut": "تسجيل المغادرة",
+      "checkIn": "الوصول",
+      "checkOut": "المغادرة",
       "hotel": "الفندق",
       "selectHotel": "اختر الفندق",
       "noHotels": "لم يتم إدخال أي فنادق لمدينة {city} بعد.",
@@ -815,8 +815,8 @@
       "nights": "{count, plural, zero {{count} ليلة} one {ليلة واحدة} two {ليلتان} few {{count} ليال} many {{count} ليلة} other {{count} ليلة}}",
       "cityHeading": "المدينة {number}",
       "edit": "تعديل",
-      "checkIn": "تسجيل الوصول",
-      "checkOut": "تسجيل المغادرة",
+      "checkIn": "الوصول",
+      "checkOut": "المغادرة",
       "checkOutNeedsTransport": "اختر وسيلة النقل أدناه أولا لحساب الوقت",
       "adjustToOverride": "اضبط الوقت يدويا للتجاوز",
       "outboundHeading": "رحلة الذهاب",
@@ -858,8 +858,8 @@
       "fallbackTitle": "توزيع الغرف",
       "back": "رجوع",
       "notFilledIn": "غير مدخل",
-      "checkIn": "تسجيل الوصول",
-      "checkOut": "تسجيل المغادرة"
+      "checkIn": "الوصول",
+      "checkOut": "المغادرة"
     },
     "availability": {
       "title": "توفر الغرف",
