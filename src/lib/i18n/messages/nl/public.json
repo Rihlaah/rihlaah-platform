@@ -280,6 +280,23 @@
       "checkoutInitFailed": "Fout bij initiëren van betaling",
       "noPaymentUrl": "Geen betaal-URL ontvangen",
       "noTripInfo": "Geen reisinformatie beschikbaar."
+    },
+    "personTypes": {
+      "adult": {
+        "name": "Volwassenen",
+        "description": "Vanaf 12 jaar",
+        "singular": "Volwassene"
+      },
+      "child": {
+        "name": "Kinderen",
+        "description": "2 t/m 11 jaar",
+        "singular": "Kind"
+      },
+      "infant": {
+        "name": "Baby's",
+        "description": "0 t/m 1 jaar",
+        "singular": "Baby"
+      }
     }
   },
   "result": {

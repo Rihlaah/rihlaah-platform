@@ -280,6 +280,23 @@
       "checkoutInitFailed": "حدث خطأ أثناء بدء الدفع",
       "noPaymentUrl": "لم يتم استلام رابط الدفع",
       "noTripInfo": "لا توجد معلومات عن الرحلة."
+    },
+    "personTypes": {
+      "adult": {
+        "name": "البالغون",
+        "description": "من 12 سنة فما فوق",
+        "singular": "بالغ"
+      },
+      "child": {
+        "name": "الأطفال",
+        "description": "من 2 إلى 11 سنة",
+        "singular": "طفل"
+      },
+      "infant": {
+        "name": "الرضع",
+        "description": "من 0 إلى 1 سنة",
+        "singular": "رضيع"
+      }
     }
   },
   "result": {

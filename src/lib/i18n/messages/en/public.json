@@ -280,6 +280,23 @@
       "checkoutInitFailed": "Error starting the payment",
       "noPaymentUrl": "No payment URL received",
       "noTripInfo": "No trip information available."
+    },
+    "personTypes": {
+      "adult": {
+        "name": "Adults",
+        "description": "From 12 years",
+        "singular": "Adult"
+      },
+      "child": {
+        "name": "Children",
+        "description": "2 to 11 years",
+        "singular": "Child"
+      },
+      "infant": {
+        "name": "Babies",
+        "description": "0 to 1 year",
+        "singular": "Baby"
+      }
     }
   },
   "result": {
