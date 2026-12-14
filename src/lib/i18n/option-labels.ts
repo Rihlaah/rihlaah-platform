@@ -1,3 +1,6 @@
+import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
+import { NATIONALITIES } from '@/lib/constants/nationalities';
+
 import type { Translate } from './translate';
 
 // Card #703: option lists (nationalities, relationships, preferred languages,
@@ -47,3 +50,36 @@ export const GENDER_OPTIONS: OptionList = {
   group: 'gender',
   slugs: { male: 'male', female: 'female' },
 };
+
+// The slug of a stored value in the catalog: accents and punctuation dropped,
+// camelCase ("Dominicaanse (Republiek)" -> "dominicaanseRepubliek").
+export function optionSlugOf(storedValue: string): string {
+  const words = storedValue
+    .normalize('NFD')
+    .replace(/\p{Mn}/gu, '')
+    .match(/[A-Za-z0-9]+/g);
+  if (!words) {
+    return '';
+  }
+  const [first, ...rest] = words;
+  const capitalised = rest.map(
+    (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+  );
+  return [first.toLowerCase(), ...capitalised].join('');
+}
+
+function listOf(group: string, storedValues: readonly string[]): OptionList {
+  return {
+    group,
+    slugs: Object.fromEntries(storedValues.map((value) => [value, optionSlugOf(value)])),
+  };
+}
+
+/** Nationalities ("Marokkaanse"): the stored value is the Dutch word. */
+export const NATIONALITY_OPTIONS: OptionList = listOf('nationalities', NATIONALITIES);
+
+/** Medical conditions ("Epilepsie"): the stored value is the Dutch text. */
+export const MEDICAL_CONDITION_OPTIONS: OptionList = listOf(
+  'medicalConditions',
+  MEDICAL_CONDITIONS,
+);
