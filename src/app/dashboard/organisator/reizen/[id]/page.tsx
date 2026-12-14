@@ -34,6 +34,7 @@ import { hasRole } from '@/lib/helpers/role-utils';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { calculateTripStatus, getTripStatusColor } from '@/lib/helpers/trip-utils';
+import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
 import {
@@ -1818,6 +1819,7 @@ function TripDetailContent() {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
+          ...appLocaleHeaders(),
         },
         body: JSON.stringify(payload),
       });
