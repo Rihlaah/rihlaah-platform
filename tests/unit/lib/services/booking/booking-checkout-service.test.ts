@@ -32,7 +32,6 @@ vi.mock('@/lib/services/booking/stripe-session/stored-stripe-sessions', () => ({
   attachStripeSession: vi.fn(async () => undefined),
   markStripeSessionRowExpired: vi.fn(async () => undefined),
   discardInitiatedRow: vi.fn(async () => undefined),
-  isWinningCheckoutClaim: vi.fn(async () => true),
 }));
 
 vi.mock('@/lib/services/booking/expire-open-checkout', () => ({

@@ -14,7 +14,6 @@ const store = vi.hoisted(() => ({
   attachStripeSession: vi.fn(),
   markStripeSessionRowExpired: vi.fn(),
   discardInitiatedRow: vi.fn(),
-  isWinningCheckoutClaim: vi.fn(),
 }));
 
 const sweep = vi.hoisted(() => vi.fn());
@@ -69,7 +68,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   store.fetchInitiatedStripeSessions.mockResolvedValue([]);
   store.initiateStripePayment.mockResolvedValue('pay-new');
-  store.isWinningCheckoutClaim.mockResolvedValue(true);
   sweep.mockResolvedValue(undefined);
   stripeMocks.create.mockResolvedValue({ id: 'cs_new', url: 'https://stripe/new' });
 });
@@ -155,11 +153,14 @@ describe('runStripeBookingCheckout (card #439)', () => {
 
   // UC-CHAOS-031: five parallel calls, one session.
   it('refuses with CHECKOUT_IN_PROGRESS when a parallel call claimed the booking first', async () => {
-    store.isWinningCheckoutClaim.mockResolvedValue(false);
+    const { CheckoutConflictError } =
+      await import('@/lib/services/booking/stripe-session/checkout-conflict-error');
+    store.initiateStripePayment.mockRejectedValue(
+      new CheckoutConflictError('CHECKOUT_IN_PROGRESS'),
+    );
 
     await expect(run()).rejects.toMatchObject({ code: 'CHECKOUT_IN_PROGRESS' });
-    expect(store.isWinningCheckoutClaim).toHaveBeenCalledWith('bk-1', 'pay-new');
-    expect(store.discardInitiatedRow).toHaveBeenCalledWith('pay-new');
+    expect(store.discardInitiatedRow).not.toHaveBeenCalled();
     expect(sweep).not.toHaveBeenCalled();
     expect(stripeMocks.create).not.toHaveBeenCalled();
   });
