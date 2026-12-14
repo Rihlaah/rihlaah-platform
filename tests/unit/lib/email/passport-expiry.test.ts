@@ -10,6 +10,9 @@ vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: resendSendMock } },
   logEmailToDB: logEmailToDBMock,
 }));
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
 
 const branding: EmailBranding = {
   logoUrl: 'https://example.test/logo.png',
@@ -64,6 +67,7 @@ describe('sendBrandedPassportExpiryAlert', () => {
       category: 'passport_expiry_alert',
       bookingId: 'b-1',
       organizationId: 'o-1',
+      locale: 'nl',
     });
   });
 

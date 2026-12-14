@@ -943,6 +943,8 @@ async function sendPassportExpiryEmail(params: {
     tripName: input.tripName,
     passportExpiryDate: formatDateNL(expiryDate),
     requiredExpiryDate: formatDateNL(requiredDate.toISOString()),
+    passportExpiryDateValue: expiryDate,
+    requiredExpiryDateValue: requiredDate.toISOString(),
     branding: input.branding,
     bookingId: input.bookingId,
     organizationId: input.organizationId,

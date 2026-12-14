@@ -2,6 +2,10 @@ import * as React from 'react';
 
 import { Button, Column, Row, Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
+import { directionAttributes, isolated, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 export interface PassportExpiryEmailProps {
@@ -14,196 +18,162 @@ export interface PassportExpiryEmailProps {
   branding: EmailBranding;
   updateLink?: string;
   variant?: 'alert' | 'reminder';
+  /** How long the link stays valid, already written in the language of the mail. */
   linkExpiresText?: string;
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
 }
 
-const HEADER_TITLES: Record<'alert' | 'reminder', string> = {
-  alert: 'Paspoort actie vereist',
-  reminder: 'Herinnering: paspoort bijwerken',
-};
+type Variant = 'alert' | 'reminder';
 
-const buildPreviewText = (variant: 'alert' | 'reminder', tripName: string): string =>
-  variant === 'reminder'
-    ? `Herinnering: uw paspoortgegevens voor ${tripName} zijn nog niet bijgewerkt`
-    : `Actie vereist: uw paspoort verloopt te vroeg voor ${tripName}`;
+interface LanguageProps {
+  language: EmailLanguage;
+}
 
-const buildDependentPreviewText = (
-  variant: 'alert' | 'reminder',
-  tripName: string,
-  dependentName: string,
-): string =>
-  variant === 'reminder'
-    ? `Herinnering: de paspoortgegevens van ${dependentName} voor ${tripName} zijn nog niet bijgewerkt`
-    : `Actie vereist: het paspoort van ${dependentName} verloopt te vroeg voor ${tripName}`;
+interface AudienceProps extends LanguageProps {
+  /** The dependent pilgrim the mail is about; unset when it is about the recipient. */
+  dependentName?: string;
+}
+
+const variantSuffix = (variant: Variant): string => (variant === 'reminder' ? 'Reminder' : 'Alert');
+
+// A dependent pilgrim has its own variant of every sentence: `introDependentAlert`.
+const messageKey = (base: string, dependentName?: string, variant?: Variant): string =>
+  `passportExpiry.${base}${dependentName ? 'Dependent' : ''}${variant ? variantSuffix(variant) : ''}`;
+
+/** The subject line of the mail (the inbox subject). */
+export const passportExpirySubject = (params: {
+  variant: Variant;
+  tripName: string;
+  /** Set when the mail is about a dependent pilgrim. */
+  dependentName?: string;
+  language: EmailLanguage;
+}): string =>
+  params.language.translate(messageKey('subject', params.dependentName, params.variant), {
+    tripName: params.tripName,
+    dependentName: params.dependentName ?? '',
+  });
+
+const RichParagraph = ({
+  messageKey: key,
+  values,
+  language,
+}: {
+  messageKey: string;
+  values: Record<string, string>;
+} & LanguageProps) => (
+  <Text style={directedStyles(baseStyles, language).paragraph}>
+    {language.translate.rich(key, { ...richTagsFor(language), ...values })}
+  </Text>
+);
 
 const PassportDetailsSection = ({
   passportExpiryDate,
   requiredExpiryDate,
+  language,
 }: {
   passportExpiryDate: string;
   requiredExpiryDate: string;
-}) => (
-  <Section style={styles.warningBox}>
-    <Row>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Paspoort geldig tot</Text>
-        <Text style={styles.detailValue}>{passportExpiryDate}</Text>
-      </Column>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Minimaal vereist tot</Text>
-        <Text style={styles.detailValue}>{requiredExpiryDate}</Text>
-      </Column>
-    </Row>
-  </Section>
-);
-
-const DependentIntroParagraph = ({
-  tripName,
-  isReminder,
-  dependentName,
-}: {
-  tripName: string;
-  isReminder: boolean;
-  dependentName: string;
-}) =>
-  isReminder ? (
-    <Text style={styles.paragraph}>
-      Dit is een herinnering. De paspoortgegevens van {dependentName} voor{' '}
-      <strong>{tripName}</strong> zijn nog niet bijgewerkt, terwijl het huidige paspoort van{' '}
-      {dependentName} niet lang genoeg geldig is voor deze reis.
-    </Text>
-  ) : (
-    <Text style={styles.paragraph}>
-      Bedankt voor het invullen van de reisgegevens voor <strong>{tripName}</strong>. We hebben
-      geconstateerd dat het paspoort van {dependentName} niet lang genoeg geldig is voor deze reis.
-    </Text>
+} & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.warningBox} {...directionAttributes(language)}>
+      <Row>
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>{language.translate('passportExpiry.validUntil')}</Text>
+          <Text style={styles.detailValue}>{isolated(language, passportExpiryDate)}</Text>
+        </Column>
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>
+            {language.translate('passportExpiry.requiredUntil')}
+          </Text>
+          <Text style={styles.detailValue}>{isolated(language, requiredExpiryDate)}</Text>
+        </Column>
+      </Row>
+    </Section>
   );
-
-const IntroParagraph = ({ tripName, isReminder }: { tripName: string; isReminder: boolean }) =>
-  isReminder ? (
-    <Text style={styles.paragraph}>
-      Dit is een herinnering. Uw paspoortgegevens voor <strong>{tripName}</strong> zijn nog niet
-      bijgewerkt, terwijl uw huidige paspoort niet lang genoeg geldig is voor deze reis.
-    </Text>
-  ) : (
-    <Text style={styles.paragraph}>
-      Bedankt voor het invullen van uw reisgegevens voor <strong>{tripName}</strong>. We hebben
-      geconstateerd dat uw paspoort niet lang genoeg geldig is voor deze reis.
-    </Text>
-  );
+};
 
 const UpdateLinkCta = ({
   updateLink,
   linkExpiresText,
   buttonColor,
+  language,
 }: {
   updateLink: string;
   linkExpiresText?: string;
   buttonColor: string;
-}) => (
-  <Section style={styles.ctaSection}>
-    <Button href={updateLink} style={{ ...styles.ctaButton, backgroundColor: buttonColor }}>
-      Paspoortgegevens bijwerken
-    </Button>
-    {linkExpiresText && (
-      <Text style={styles.linkExpiresText}>De link verloopt {linkExpiresText}.</Text>
-    )}
-  </Section>
-);
-
-const ValidityRuleParagraph = ({ dependentName }: { dependentName?: string }) =>
-  dependentName ? (
-    <Text style={styles.paragraph}>
-      Voor internationale reizen is het vereist dat het paspoort minimaal{' '}
-      <strong>6 maanden geldig</strong> is na vertrek. Wij adviseren u zo spoedig mogelijk een nieuw
-      paspoort voor {dependentName} aan te vragen bij de gemeente.
-    </Text>
-  ) : (
-    <Text style={styles.paragraph}>
-      Voor internationale reizen is het vereist dat uw paspoort minimaal{' '}
-      <strong>6 maanden geldig</strong> is na vertrek. Wij adviseren u zo spoedig mogelijk een nieuw
-      paspoort aan te vragen bij de gemeente.
-    </Text>
+} & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.ctaSection} {...directionAttributes(language)}>
+      <Button href={updateLink} style={{ ...styles.ctaButton, backgroundColor: buttonColor }}>
+        {language.translate('passportExpiry.button')}
+      </Button>
+      {linkExpiresText && (
+        <Text style={styles.linkExpiresText}>
+          {language.translate('passportExpiry.linkExpires', { when: linkExpiresText })}
+        </Text>
+      )}
+    </Section>
   );
-
-const ClosingWithoutLink = ({ dependentName }: { dependentName?: string }) =>
-  dependentName ? (
-    <Text style={styles.paragraph}>
-      Zodra {dependentName} een nieuw paspoort heeft, kunt u contact opnemen met ons zodat wij de
-      paspoortgegevens van {dependentName} kunnen bijwerken.
-    </Text>
-  ) : (
-    <Text style={styles.paragraph}>
-      Zodra u een nieuw paspoort heeft, kunt u contact opnemen met ons zodat wij uw gegevens kunnen
-      bijwerken.
-    </Text>
-  );
-
-const ClosingLinkParagraph = ({ dependentName }: { dependentName?: string }) =>
-  dependentName ? (
-    <Text style={styles.paragraph}>
-      Heeft {dependentName} al een nieuw paspoort? Geef de nieuwe paspoortgegevens van{' '}
-      {dependentName} dan direct door via de knop hieronder. Deze link is 14 dagen geldig.
-    </Text>
-  ) : (
-    <Text style={styles.paragraph}>
-      Heeft u al een nieuw paspoort? Geef uw nieuwe paspoortgegevens dan direct door via de knop
-      hieronder. Deze link is 14 dagen geldig.
-    </Text>
-  );
+};
 
 const ClosingSection = ({
   updateLink,
   linkExpiresText,
   buttonColor,
   dependentName,
+  language,
 }: {
   updateLink?: string;
   linkExpiresText?: string;
   buttonColor: string;
-  dependentName?: string;
-}) => {
+} & AudienceProps) => {
+  const values = { dependentName: dependentName ?? '' };
   if (!updateLink) {
-    return <ClosingWithoutLink dependentName={dependentName} />;
+    return (
+      <RichParagraph
+        messageKey={messageKey('closingNoLink', dependentName)}
+        values={values}
+        language={language}
+      />
+    );
   }
 
   return (
     <>
-      <ClosingLinkParagraph dependentName={dependentName} />
+      <RichParagraph
+        messageKey={messageKey('closingLink', dependentName)}
+        values={values}
+        language={language}
+      />
       <UpdateLinkCta
         updateLink={updateLink}
         linkExpiresText={linkExpiresText}
         buttonColor={buttonColor}
+        language={language}
       />
     </>
   );
 };
 
-const MAIN_BOOKER_FALLBACK_GREETING = 'hoofdboeker';
-
 // A dependent pilgrim has no own e-mail address: the main booker receives the
 // mail, is greeted by name and reads about the dependent's passport.
-const resolveAudience = (pilgrimName: string, mainBookerName?: string | null) =>
-  mainBookerName == null
-    ? { greetingName: pilgrimName, dependentName: undefined }
-    : { greetingName: mainBookerName || MAIN_BOOKER_FALLBACK_GREETING, dependentName: pilgrimName };
+const resolveAudience = (
+  params: { pilgrimName: string; mainBookerName?: string | null } & LanguageProps,
+) =>
+  params.mainBookerName == null
+    ? { greetingName: params.pilgrimName, dependentName: undefined }
+    : {
+        greetingName:
+          params.mainBookerName || params.language.translate('passportExpiry.fallbackMainBooker'),
+        dependentName: params.pilgrimName,
+      };
 
-const PassportIntro = (props: {
-  variant: 'alert' | 'reminder';
-  tripName: string;
-  dependentName?: string;
-}) => {
-  const isReminder = props.variant === 'reminder';
-  return props.dependentName ? (
-    <DependentIntroParagraph
-      tripName={props.tripName}
-      isReminder={isReminder}
-      dependentName={props.dependentName}
-    />
-  ) : (
-    <IntroParagraph tripName={props.tripName} isReminder={isReminder} />
-  );
-};
+// ============================================
+// Passport Expiry Email Component
+// ============================================
 
 export const PassportExpiryEmail = ({
   pilgrimName,
@@ -215,31 +185,51 @@ export const PassportExpiryEmail = ({
   updateLink,
   variant = 'alert',
   linkExpiresText,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: PassportExpiryEmailProps) => {
-  const { greetingName, dependentName } = resolveAudience(pilgrimName, mainBookerName);
-  const previewText = dependentName
-    ? buildDependentPreviewText(variant, tripName, dependentName)
-    : buildPreviewText(variant, tripName);
+  const { greetingName, dependentName } = resolveAudience({
+    pilgrimName,
+    mainBookerName,
+    language,
+  });
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
+  const values = { tripName, dependentName: dependentName ?? '' };
   return (
-    <EmailLayout previewText={previewText} headerTitle={HEADER_TITLES[variant]} branding={branding}>
-      <Text style={styles.greeting}>Beste {greetingName},</Text>
-      <PassportIntro variant={variant} tripName={tripName} dependentName={dependentName} />
+    <EmailLayout
+      previewText={translate(messageKey('preview', dependentName, variant), values)}
+      headerTitle={translate(`passportExpiry.header${variantSuffix(variant)}`)}
+      branding={branding}
+      language={language}
+    >
+      <Text style={styles.greeting}>{translate('common.greeting', { name: greetingName })}</Text>
+      <RichParagraph
+        messageKey={messageKey('intro', dependentName, variant)}
+        values={values}
+        language={language}
+      />
       <PassportDetailsSection
         passportExpiryDate={passportExpiryDate}
         requiredExpiryDate={requiredExpiryDate}
+        language={language}
       />
-      <ValidityRuleParagraph dependentName={dependentName} />
+      <RichParagraph
+        messageKey={messageKey('rule', dependentName)}
+        values={values}
+        language={language}
+      />
       <ClosingSection
         updateLink={updateLink}
         linkExpiresText={linkExpiresText}
         buttonColor={branding.buttonColor}
         dependentName={dependentName}
+        language={language}
       />
     </EmailLayout>
   );
 };
 
-const styles = {
+const baseStyles = {
   greeting: {
     color: '#1F2937',
     fontSize: '16px',
