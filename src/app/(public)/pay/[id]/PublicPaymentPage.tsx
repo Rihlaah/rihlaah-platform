@@ -1,8 +1,9 @@
 import { cache } from 'react';
 import { Roboto } from 'next/font/google';
+import { useTranslations } from 'next-intl';
 
+import { isLanguageChoiceOffered } from '@/lib/i18n/server/language-choice';
 import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
-import { PAYMENT_LINK_EXPIRED_TEXT } from '@/lib/services/payment/payment-checkout-error';
 import { fetchPaymentStatus } from '@/lib/services/payment/payment-status-client';
 import {
   isProcessorReturn,
@@ -15,6 +16,7 @@ import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defa
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 import ReturnPoller from '@/components/public/ReturnPoller';
+import { useLeftToRight, useMoney } from '@/hooks/useMoney';
 
 import PaymentClient from './PaymentClient';
 
@@ -96,29 +98,6 @@ interface BrandingValues {
   headerBackgroundColor: string;
   logoUrl: string | null;
   secondaryColor: string;
-}
-
-function formatAmount(amount: number | string | null): string {
-  if (!amount) {
-    return '€ 0,00';
-  }
-
-  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(numAmount);
-}
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
 }
 
 const DEFAULT_PAY_BRANDING = {
@@ -243,11 +222,18 @@ async function pullStatusOnReturn(
 export default async function PublicPaymentPage({ params, searchParams }: PageProps) {
   const { id: paymentId } = await params;
   const query = await searchParams;
+  const showLanguageSwitcher = await isLanguageChoiceOffered();
 
   const data = await fetchPaymentData(paymentId);
 
   if (!data) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    return (
+      <BookingNotFound
+        organization={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+        showLanguageSwitcher={showLanguageSwitcher}
+      />
+    );
   }
 
   const { payment, booking, organization, orgSettings, outstandingBalance } = data;
@@ -262,7 +248,11 @@ export default async function PublicPaymentPage({ params, searchParams }: PagePr
   const view = resolvePublicPaymentView(viewInput);
 
   return (
-    <PageWrapper organization={organization} branding={branding}>
+    <PageWrapper
+      organization={organization}
+      branding={branding}
+      showLanguageSwitcher={showLanguageSwitcher}
+    >
       <PaymentViewContent
         view={view}
         notice={resolvePublicPaymentFormNotice(viewInput)}
@@ -277,10 +267,11 @@ export default async function PublicPaymentPage({ params, searchParams }: PagePr
 interface PageWrapperProps {
   organization: OrganizationRecord;
   branding: BrandingValues;
+  showLanguageSwitcher: boolean;
   children: React.ReactNode;
 }
 
-function PageWrapper({ organization, branding, children }: PageWrapperProps) {
+function PageWrapper({ organization, branding, showLanguageSwitcher, children }: PageWrapperProps) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -296,6 +287,7 @@ function PageWrapper({ organization, branding, children }: PageWrapperProps) {
           phone: organization.phone || null,
         }}
         maxWidth="max-w-lg"
+        showLanguageSwitcher={showLanguageSwitcher}
       >
         {children}
       </PublicPageLayout>
@@ -341,26 +333,30 @@ function PaymentViewContent({
 
 type BlockingView = Exclude<PublicPaymentView, 'success' | 'form'>;
 
-function blockingCopy(view: BlockingView, data: PaymentPageData, outstandingBalance: number) {
+function blockingCopy(
+  view: BlockingView,
+  amounts: { linkAmount: string; openAmount: string },
+  translate: (key: string, values?: Record<string, string>) => string,
+) {
   const copies: Record<BlockingView, Omit<BlockingContentProps, 'organization'>> = {
     cancelled: {
-      title: 'Betaling niet mogelijk',
-      message: 'Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten.',
+      title: translate('blocked.cancelledTitle'),
+      message: translate('blocked.cancelledMessage'),
     },
     // Card #646: an organizer link closed by an amendment (B11).
     link_expired: {
-      title: 'Betaallink niet meer geldig',
-      message: PAYMENT_LINK_EXPIRED_TEXT,
+      title: translate('blocked.expiredTitle'),
+      message: translate('errors.linkExpired'),
       showWarning: true,
     },
     already_paid: {
-      title: 'Betaling reeds voldaan',
-      message: 'Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer.',
+      title: translate('blocked.alreadyPaidTitle'),
+      message: translate('blocked.alreadyPaidMessage'),
     },
     overpaid: {
-      title: 'Openstaand saldo gewijzigd',
-      message: `Het bedrag van deze betaallink (${formatCurrency(Number(data.payment.amount))}) is hoger dan het huidige openstaande saldo (${formatCurrency(outstandingBalance)}).`,
-      extraInfo: 'Vraag een nieuwe betaallink aan voor het correcte restbedrag.',
+      title: translate('blocked.overpaidTitle'),
+      message: translate('blocked.overpaidMessage', amounts),
+      extraInfo: translate('blocked.overpaidExtra'),
       showWarning: true,
     },
   };
@@ -372,7 +368,13 @@ function BlockingViewContent(props: {
   data: PaymentPageData;
   outstandingBalance: number;
 }) {
-  const copy = blockingCopy(props.view, props.data, props.outstandingBalance);
+  const translate = useTranslations('public.pay');
+  const money = useMoney();
+  const amounts = {
+    linkAmount: money(Number(props.data.payment.amount)),
+    openAmount: money(props.outstandingBalance),
+  };
+  const copy = blockingCopy(props.view, amounts, translate);
   return <BlockingContent {...copy} organization={props.data.organization} />;
 }
 
@@ -406,20 +408,24 @@ function BlockingContent({
 
 // Card #445: the thank-you names what was paid and for which booking.
 function SuccessContent({ amount, bookingNumber }: { amount: number; bookingNumber: string }) {
+  const translate = useTranslations('public.pay');
+  const money = useMoney();
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <div className="mb-4 text-green-600">
         <SuccessIcon />
       </div>
-      <h1 className="mb-4 text-3xl font-bold text-gray-900">Bedankt voor uw betaling!</h1>
+      <h1 className="mb-4 text-3xl font-bold text-gray-900">{translate('success.title')}</h1>
       <p className="text-lg leading-relaxed text-gray-600">
-        We hebben uw betaling in goede orde ontvangen.
+        {translate('success.received')}
         <br />
-        Nu is het aan ons om er een onvergetelijke reis van te maken. Tot snel!
+        {translate('success.closing')}
       </p>
       <div className="mt-8 space-y-6">
-        <DetailRow label="Betaald bedrag" value={formatAmount(amount)} />
-        {bookingNumber && <DetailRow label="Boekingsnummer" value={`#${bookingNumber}`} />}
+        <DetailRow label={translate('success.paidAmount')} value={money(Number(amount) || 0)} />
+        {bookingNumber && (
+          <DetailRow label={translate('bookingNumber')} value={`#${bookingNumber}`} dir="ltr" />
+        )}
       </div>
     </div>
   );
@@ -440,10 +446,13 @@ function PaymentFormContent({
   buttonColor,
   notice,
 }: PaymentFormContentProps) {
+  const translate = useTranslations('public.pay');
+  const money = useMoney();
+  const isolate = useLeftToRight();
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <h1 className="mb-8 text-3xl font-bold text-gray-900">
-        Betaalverzoek van {organization.company_name}
+        {translate('form.title', { organization: isolate(organization.company_name) })}
       </h1>
 
       {notice && (
@@ -452,13 +461,21 @@ function PaymentFormContent({
 
       <div className="mb-8 space-y-6">
         {booking.booking_number && (
-          <DetailRow label="Boekingsnummer" value={`#${booking.booking_number}`} />
+          <DetailRow
+            label={translate('bookingNumber')}
+            value={`#${booking.booking_number}`}
+            dir="ltr"
+          />
         )}
-        {payment.description && <DetailRow label="Omschrijving" value={payment.description} />}
-        {booking.trip && <DetailRow label="Reis" value={booking.trip.trip_name} />}
+        {payment.description && (
+          <DetailRow label={translate('form.description')} value={payment.description} dir="auto" />
+        )}
+        {booking.trip && (
+          <DetailRow label={translate('form.trip')} value={booking.trip.trip_name} dir="auto" />
+        )}
         <div>
-          <p className="mb-2 text-lg text-gray-600">Te betalen</p>
-          <p className="text-5xl font-bold text-gray-900">{formatAmount(payment.amount)}</p>
+          <p className="mb-2 text-lg text-gray-600">{translate('form.amountDue')}</p>
+          <p className="text-5xl font-bold text-gray-900">{money(Number(payment.amount) || 0)}</p>
         </div>
       </div>
 
@@ -482,10 +499,12 @@ interface PaymentFormNoticeProps {
 // settled (the ?return=1 reload resolves the view from the stored row); a
 // failed or still unconfirmed payment after 30 s lands on ?status=failed.
 function PaymentFormNotice({ notice, payment, organization }: PaymentFormNoticeProps) {
+  const translate = useTranslations('public.pay');
+  const processingText = useTranslations('public.notices.processing');
   if (notice === 'failed') {
     return (
       <div className="mb-8 rounded-lg border border-red-200 bg-red-50 p-4" role="alert">
-        <p className="text-red-700">Betaling niet gelukt. Probeer het opnieuw.</p>
+        <p className="text-red-700">{translate('failedNotice')}</p>
       </div>
     );
   }
@@ -494,7 +513,7 @@ function PaymentFormNotice({ notice, payment, organization }: PaymentFormNoticeP
   const failedUrl = `/pay/${encodeURIComponent(payment.id)}?status=failed`;
   return (
     <div className="mb-8 rounded-lg border border-gray-200 bg-gray-50 p-4">
-      <p className="mb-2 text-gray-700">Betaling wordt verwerkt…</p>
+      <p className="mb-2 text-gray-700">{processingText('title')}</p>
       <ReturnPoller
         paymentId={payment.id}
         bookingId={payment.booking_id}
@@ -502,18 +521,18 @@ function PaymentFormNotice({ notice, payment, organization }: PaymentFormNoticeP
         failedUrl={failedUrl}
         fallbackUrl={pageUrl}
         exhaustedUrl={failedUrl}
-        fallbackLabel="Pagina vernieuwen"
+        fallbackLabel={translate('refreshPage')}
         contact={{ email: organization.email, phone: organization.phone }}
       />
     </div>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({ label, value, dir }: { label: string; value: string; dir?: 'ltr' | 'auto' }) {
   return (
     <div>
       <p className="mb-1 text-base text-gray-600">{label}</p>
-      <p className="text-lg text-gray-900" data-ph-mask>
+      <p className="text-lg text-gray-900" dir={dir} data-ph-mask>
         {value}
       </p>
     </div>
@@ -521,17 +540,19 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 function ContactInfo({ organization }: { organization: OrganizationRecord }) {
+  const translate = useTranslations('public.pay.contact');
+  const isolate = useLeftToRight();
   return (
     <div className="mt-8">
       <p className="mb-4 leading-relaxed text-gray-600">
-        <span className="font-semibold text-gray-900">Hulp nodig?</span>
+        <span className="font-semibold text-gray-900">{translate('needHelp')}</span>
       </p>
-      <p className="mb-4 leading-relaxed text-gray-600">Neem contact op met uw reisorganisatie.</p>
+      <p className="mb-4 leading-relaxed text-gray-600">{translate('contactOrganisation')}</p>
       <p className="mb-4 leading-relaxed text-gray-600">
-        E-mail: {organization.email || 'info@umrahtravell.nl'}
+        {translate('email', { email: isolate(organization.email || 'info@umrahtravell.nl') })}
       </p>
       <p className="leading-relaxed text-gray-600">
-        Telefoon: {organization.phone || '02355667785'}
+        {translate('phone', { phone: isolate(organization.phone || '02355667785') })}
       </p>
     </div>
   );

@@ -1,9 +1,13 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import PublicPaymentPage from '@/app/(public)/pay/[id]/PublicPaymentPage';
+
+const { render } = intlRenderers();
 
 // Card #646 §11 / test plan A3: an organizer link closed by an amendment shows the
 // plain "niet meer geldig" text up front, without a pay button.
