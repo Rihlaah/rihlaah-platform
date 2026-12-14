@@ -58,12 +58,17 @@ function extractErrorMessage(err: unknown, saveFailedMessage: string): string {
   return saveFailedMessage;
 }
 
-function resolveLoadError(
-  organizer: Organizer | null | undefined,
-  organizerIsError: boolean,
-  user: UserWithOrganization | null | undefined,
-  translate: Translate,
-): string {
+type LoadErrorParams = Pick<
+  PageErrorParams,
+  'organizer' | 'organizerIsError' | 'user' | 'translate'
+>;
+
+function resolveLoadError({
+  organizer,
+  organizerIsError,
+  user,
+  translate,
+}: LoadErrorParams): string {
   if (organizerIsError) {
     return translate('messages.loadFailed');
   }
@@ -107,7 +112,7 @@ function resolvePageError({
   if (loading) {
     return '';
   }
-  return resolveLoadError(organizer, organizerIsError, user, translate) || actionError;
+  return resolveLoadError({ organizer, organizerIsError, user, translate }) || actionError;
 }
 
 function shouldBlockOnLoadError(
