@@ -40,8 +40,8 @@
       "whatsapp": "مع رمز الدولة، مثل +31612345678. ترك الحقل فارغا يخفي زر واتساب.",
       "community": "يبدأ بـ https://. ترك الحقل فارغا يخفي هذا الجزء من الصفحة.",
       "privacy": "يبدأ بـ https://. ترك الحقل فارغا يستخدم بيان الخصوصية الخاص بـ Rihlaah.",
-      "maxPersons": "يحتسب الحاجز الرئيسي ضمن العدد.",
-      "maxPersonsExample": "يحتسب الحاجز الرئيسي ضمن العدد. عند {persons} يمكن التسجيل مع {companions, plural, zero {عدم وجود مرافقين} one {مرافق واحد} two {مرافقين اثنين} few {{companions} مرافقين} many {{companions} مرافقا} other {{companions} مرافق}} كحد أقصى."
+      "maxPersons": "يحتسب صاحب الحجز الرئيسي ضمن العدد.",
+      "maxPersonsExample": "يحتسب صاحب الحجز الرئيسي ضمن العدد. عند {persons} يمكن التسجيل مع {companions, plural, zero {عدم وجود مرافقين} one {مرافق واحد} two {مرافقين اثنين} few {{companions} مرافقين} many {{companions} مرافقا} other {{companions} مرافق}} كحد أقصى."
     },
     "requirements": {
       "required": "إلزامي",
@@ -179,7 +179,7 @@
     },
     "facts": {
       "registration": "التسجيل",
-      "mainBooker": "الحاجز الرئيسي",
+      "mainBooker": "صاحب الحجز الرئيسي",
       "registrationNumber": "رقم التسجيل",
       "season": "الموسم",
       "createdAt": "تاريخ التسجيل",
