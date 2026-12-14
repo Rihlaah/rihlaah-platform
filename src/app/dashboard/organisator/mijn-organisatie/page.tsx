@@ -831,6 +831,15 @@ function AddOrganizerForm({
 
 // --- Organizers section ---
 
+function ActiveOrganizerCount({ limit }: { limit: OrganizerLimit }) {
+  const translate = useTranslations('organization.page.organizers');
+  const text =
+    limit.max === -1
+      ? translate('activeCountUnlimited', { current: limit.current })
+      : translate('activeCount', { current: limit.current, max: limit.max ?? 0 });
+  return <p className="mt-1 text-sm text-gray-600">{text}</p>;
+}
+
 interface OrganizersSectionProps {
   organizers: Organizer[];
   organizerLimit: OrganizerLimit | null;
@@ -898,16 +907,7 @@ function OrganizersSection({
       <div className="mb-4 flex items-center justify-between">
         <div>
           <SectionTitle title={translate('sections.organizers')} />
-          {organizerLimit && (
-            <p className="mt-1 text-sm text-gray-600">
-              {organizerLimit.max === -1
-                ? translate('organizers.activeCountUnlimited', { current: organizerLimit.current })
-                : translate('organizers.activeCount', {
-                    current: organizerLimit.current,
-                    max: organizerLimit.max ?? 0,
-                  })}
-            </p>
-          )}
+          {organizerLimit && <ActiveOrganizerCount limit={organizerLimit} />}
         </div>
         <button
           type="button"
