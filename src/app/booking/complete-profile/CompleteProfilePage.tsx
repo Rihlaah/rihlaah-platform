@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 
 import { scopeExtrasToPersons } from '@/lib/booking-extras/partial-extras';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
@@ -14,6 +15,7 @@ import PublicPageLayout from '@/components/public/PublicPageLayout';
 import CompleteProfileForm from './CompleteProfileForm';
 
 import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
+import type { Translate } from '@/lib/i18n/translate';
 import type { CompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
 
 interface PageProps {
@@ -84,6 +86,14 @@ interface BookingRecord {
     end_date: string | null;
   } | null;
   booking_pilgrims: BookingPilgrim[] | null;
+}
+
+// Card #703: the sentences of the pages that refuse a link, in the language of the visitor.
+type PageErrorKind =
+  'invalidLink' | 'expired' | 'used' | 'noMainBooker' | 'loadError' | 'organizationError';
+
+function errorPageContent(translate: Translate, kind: PageErrorKind) {
+  return { title: translate(`${kind}.title`), message: translate(`${kind}.message`) };
 }
 
 function resolveColor(value: string | null | undefined, fallback: string): string {
@@ -187,7 +197,11 @@ function ErrorPage({ title, message }: { title: string; message: string }) {
   );
 }
 
-async function renderErrorPage(title: string, message: string, bookingId: string | null = null) {
+async function renderErrorPage(kind: PageErrorKind, bookingId: string | null = null) {
+  const { title, message } = errorPageContent(
+    await getTranslations('public.completeProfile.page'),
+    kind,
+  );
   let organizationId: string | null = null;
 
   if (bookingId) {
@@ -211,6 +225,7 @@ async function renderErrorPage(title: string, message: string, bookingId: string
       organization={organization}
       maxWidth="max-w-3xl"
       useWhiteCard={true}
+      showLanguageSwitcher
     >
       <ErrorPage title={title} message={message} />
     </PublicPageLayout>
@@ -311,37 +326,13 @@ function applySoftReset(booking: BookingRecord): BookingRecord {
   return booking;
 }
 
-function renderMissingTokenPage() {
-  return (
-    <PublicPageLayout
-      settings={DEFAULT_BRANDING}
-      organization={DEFAULT_ORG_INFO}
-      maxWidth="max-w-3xl"
-      useWhiteCard={true}
-    >
-      <ErrorPage
-        title="Link niet meer geldig"
-        message="Deze link is niet meer geldig of bestaat niet."
-      />
-    </PublicPageLayout>
-  );
-}
-
 async function validateTokenGuards(tokenData: TokenRecord) {
   if (isTokenExpired(tokenData)) {
-    return renderErrorPage(
-      'Link verlopen',
-      'Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.',
-      tokenData.booking_id,
-    );
+    return renderErrorPage('expired', tokenData.booking_id);
   }
 
   if (tokenData.used_at) {
-    return renderErrorPage(
-      'Link al gebruikt',
-      'Deze link is al gebruikt. Als u uw gegevens wilt aanpassen, neem dan contact op met uw reisorganisatie.',
-      tokenData.booking_id,
-    );
+    return renderErrorPage('used', tokenData.booking_id);
   }
 
   return null;
@@ -352,11 +343,7 @@ async function validateBookingMainBooker(booking: BookingRecord) {
 
   if (!mainBooker) {
     return {
-      error: await renderErrorPage(
-        'Gegevens niet gevonden',
-        'De hoofdboeker gegevens konden niet worden gevonden.',
-        booking.id,
-      ),
+      error: await renderErrorPage('noMainBooker', booking.id),
     };
   }
 
@@ -367,16 +354,13 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
   const { token } = await searchParams;
 
   if (!token) {
-    return renderMissingTokenPage();
+    return renderErrorPage('invalidLink');
   }
 
   const tokenWithBooking = await fetchTokenWithBooking(token);
 
   if (!tokenWithBooking) {
-    return renderErrorPage(
-      'Link niet meer geldig',
-      'Deze link is niet meer geldig of bestaat niet.',
-    );
+    return renderErrorPage('invalidLink');
   }
 
   const tokenError = await validateTokenGuards(tokenWithBooking.token);
@@ -408,17 +392,10 @@ async function resolveScope(token: string) {
     return { value: await fetchCompletionTokenScope(token) };
   } catch (error) {
     if (error instanceof BookingTokenError) {
-      return {
-        error: await renderErrorPage(
-          'Link niet meer geldig',
-          'Deze link is niet meer geldig of bestaat niet.',
-        ),
-      };
+      return { error: await renderErrorPage('invalidLink') };
     }
     console.error('[complete-profile] could not resolve the persons of the link', error);
-    return {
-      error: await renderErrorPage('Fout opgetreden', 'De gegevens konden niet worden opgehaald.'),
-    };
+    return { error: await renderErrorPage('loadError') };
   }
 }
 
@@ -492,11 +469,7 @@ async function renderProfileForm({ booking: fullBooking, token, scope }: RenderF
     : fullBooking;
 
   if (!orgResult.data) {
-    return renderErrorPage(
-      'Fout opgetreden',
-      'Organisatiegegevens konden niet worden opgehaald.',
-      booking.id,
-    );
+    return renderErrorPage('organizationError', booking.id);
   }
 
   const organization = orgResult.data as OrganizationRecord;
@@ -517,6 +490,7 @@ async function renderProfileForm({ booking: fullBooking, token, scope }: RenderF
         phone: organization.phone || null,
       }}
       maxWidth="max-w-3xl"
+      showLanguageSwitcher
     >
       {}
       <CompleteProfileForm
