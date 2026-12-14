@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
+import { localizePilgrimActionMessage } from '@/lib/i18n/server/pilgrim-action-messages';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 
@@ -52,12 +53,14 @@ export async function validateBodyInRequestLanguage<T extends z.ZodType>(
     return { success: true, data: result.data };
   }
   const translateMessage = await getRequestTranslator('pilgrims.messages');
-  const details = Object.fromEntries(
-    Object.entries(result.error.flatten().fieldErrors).map(([field, messages]) => [
-      field,
-      (messages as string[]).map((message) => translatePilgrimMessage(message, translateMessage)),
-    ]),
-  );
+  const details: Record<string, string[]> = {};
+  for (const [field, messages] of Object.entries(result.error.flatten().fieldErrors)) {
+    details[field] = await Promise.all(
+      (messages as string[]).map((message) =>
+        localizePilgrimActionMessage(translatePilgrimMessage(message, translateMessage)),
+      ),
+    );
+  }
   return {
     success: false,
     response: NextResponse.json(

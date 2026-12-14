@@ -56,3 +56,17 @@ describe('validateBodyInRequestLanguage', () => {
     expect(body.details.first_name[0]).not.toBe('Voornaam is verplicht');
   });
 });
+
+describe('validateBodyInRequestLanguage: common schema messages', () => {
+  const commonSchema = z.object({ id: z.string().uuid('Ongeldig ID') });
+
+  it('translates a common schema message and keeps Dutch without a signal', async () => {
+    requestHeaders.value = { 'accept-language': 'en' };
+    const english = await validateBodyInRequestLanguage(commonSchema, { id: 'x' });
+    requestHeaders.value = {};
+    const dutch = await validateBodyInRequestLanguage(commonSchema, { id: 'x' });
+
+    expect(english.success || (await english.response.json()).details.id).toEqual(['Invalid ID']);
+    expect(dutch.success || (await dutch.response.json()).details.id).toEqual(['Ongeldig ID']);
+  });
+});
