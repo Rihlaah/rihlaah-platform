@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { isolateAsLeftToRight, isolateLeftToRight } from '@/lib/i18n/bidi';
-import { formatCurrency } from '@/lib/i18n/format';
+import { isolateAsLeftToRight, isolateLeftToRight, isolateSignedAmount } from '@/lib/i18n/bidi';
+import { formatCalendarDate, formatCurrency } from '@/lib/i18n/format';
 
 // Card #703: amounts and codes keep their order inside right-to-left text.
 
@@ -30,17 +30,29 @@ describe('isolateLeftToRight', () => {
 describe('isolateAsLeftToRight', () => {
   it('leaves Dutch and English text byte-identical', () => {
     expect(isolateAsLeftToRight('13-01-2027', 'nl')).toBe('13-01-2027');
-    expect(isolateAsLeftToRight('- €\u00a05,00', 'en')).toBe('- €\u00a05,00');
+    expect(isolateAsLeftToRight('13/01/2027', 'en')).toBe('13/01/2027');
   });
 
   it('wraps Arabic text in a left-to-right isolate, whatever its first letter is', () => {
     expect(isolateAsLeftToRight('13-01-2027', 'ar')).toBe('\u206613-01-2027\u2069');
   });
 
-  it('drops the direction marks Intl adds, so the sign stays in front of the amount', () => {
+  it('drops the direction marks Intl puts between the parts of an Arabic date', () => {
+    const intlDate = formatCalendarDate('2027-01-13', 'ar', 'numeric');
+    expect(isolateAsLeftToRight('13\u200f/01\u200f/2027', 'ar')).toBe('\u206613/01/2027\u2069');
+    expect(intlDate).toBe('\u206613/01/2027\u2069');
+  });
+});
+
+describe('isolateSignedAmount', () => {
+  it('leaves Dutch and English text byte-identical', () => {
+    const amount = formatCurrency(AMOUNT, 'nl');
+    expect(isolateSignedAmount('- ', amount, 'nl')).toBe(`- ${amount}`);
+    expect(isolateSignedAmount('-', '€5.00', 'en')).toBe('-€5.00');
+  });
+
+  it('puts the sign and the amount in one left-to-right run, the amount isolated inside', () => {
     const amount = formatCurrency(AMOUNT, 'ar');
-    expect(isolateAsLeftToRight(`- ${amount}`, 'ar')).toBe(
-      `\u2066- ${amount.replaceAll('\u200f', '')}\u2069`,
-    );
+    expect(isolateSignedAmount('- ', amount, 'ar')).toBe(`\u2066- \u2068${amount}\u2069\u2069`);
   });
 });

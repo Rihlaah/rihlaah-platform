@@ -44,7 +44,7 @@ describe('trip card in every language', () => {
     render(<TripCard trip={FUTURE_TRIP} />, { wrapper: await intlWrapper('ar') });
 
     expect(screen.getByText('لم تبدأ الرحلة بعد')).toBeInTheDocument();
-    expect(screen.getByText('⁨13-01-2099⁩ حتى ⁨23-01-2099⁩')).toBeInTheDocument();
+    expect(screen.getByText('⁦13-01-2099⁩ حتى ⁦23-01-2099⁩')).toBeInTheDocument();
     expect(screen.getByAltText('المرشد')).toBeInTheDocument();
   });
 });

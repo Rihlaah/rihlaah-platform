@@ -249,7 +249,7 @@
       "roomFallback": "Kamer"
     },
     "discount": {
-      "applied": "Korting toegepast: -{amount}",
+      "applied": "Korting toegepast: {amount}",
       "appliedShort": "Korting toegepast",
       "enterCode": "Voer een kortingscode in",
       "stillInvalid": "Code niet meer geldig voor dit bedrag",

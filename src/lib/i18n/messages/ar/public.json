@@ -249,7 +249,7 @@
       "roomFallback": "غرفة"
     },
     "discount": {
-      "applied": "تم تطبيق الخصم: -{amount}",
+      "applied": "تم تطبيق الخصم: {amount}",
       "appliedShort": "تم تطبيق الخصم",
       "enterCode": "أدخل رمز الخصم",
       "stillInvalid": "الرمز لم يعد صالحا لهذا المبلغ",

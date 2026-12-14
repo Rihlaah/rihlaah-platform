@@ -106,6 +106,6 @@ describe('guide detail page', () => {
     expect(screen.getByText('في الرحلة')).toBeInTheDocument();
     expect(screen.getByText('لم يفتح بعد')).toBeInTheDocument();
     expect(screen.getByText('yusuf@example.com')).toHaveAttribute('dir', 'ltr');
-    expect(screen.getByText('01-05-1990')).toBeInTheDocument();
+    expect(screen.getByText('\u206601-05-1990\u2069')).toBeInTheDocument();
   });
 });

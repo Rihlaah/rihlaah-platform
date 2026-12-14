@@ -249,7 +249,7 @@
       "roomFallback": "Room"
     },
     "discount": {
-      "applied": "Discount applied: -{amount}",
+      "applied": "Discount applied: {amount}",
       "appliedShort": "Discount applied",
       "enterCode": "Enter a discount code",
       "stillInvalid": "The code is no longer valid for this amount",

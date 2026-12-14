@@ -1,3 +1,4 @@
+import { isolateSignedAmount } from '@/lib/i18n/bidi';
 import { dutchText } from '@/lib/i18n/dutch-text';
 import { formatCurrency } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
@@ -59,7 +60,11 @@ function toValidateResult(
   return {
     success: true,
     message: language.translate('public.booking.discount.applied', {
-      amount: formatCurrency(decision.discount.amount, language.locale),
+      amount: isolateSignedAmount(
+        '-',
+        formatCurrency(decision.discount.amount, language.locale),
+        language.locale,
+      ),
     }),
     discountAmount: decision.discount.amount,
     codeId: decision.discount.codeId,

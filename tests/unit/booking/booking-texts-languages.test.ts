@@ -154,6 +154,11 @@ describe('discount answer in English and Arabic', () => {
     expect((await validate('en')).message).toBe('Discount applied: -€150.00');
   });
 
+  it('keeps the sign in front of the amount of the applied discount in Arabic', async () => {
+    const message = (await validate('ar')).message;
+    expect(message).toMatch(/^تم تطبيق الخصم: \u2066-\u2068\u200f150\.00\u00a0€\u2069\u2069$/);
+  });
+
   it('words the refusal of a code in Arabic', async () => {
     rpcAnswer = { data: null, error: { message: 'DISCOUNT_EXPIRED' } };
 
