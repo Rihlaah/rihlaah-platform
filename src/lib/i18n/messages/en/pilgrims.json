@@ -20,5 +20,54 @@
     "Baby": "Baby",
     "Kind": "Child",
     "Afhankelijke": "Dependant"
+  },
+  "visas": {
+    "title": "Visas",
+    "add": "Add visa",
+    "edit": "Edit visa",
+    "empty": "No visas recorded yet",
+    "columns": {
+      "expiryDate": "Expiry date",
+      "visaNumber": "Visa number",
+      "document": "Document",
+      "status": "Status"
+    },
+    "expired": "expired",
+    "valid": "valid",
+    "viewDocument": "View document",
+    "noDocument": "No document",
+    "uploadPrompt": "Visa document uploaded. Do you want to record a visa right away?",
+    "record": "Record visa",
+    "deleteTitle": "Delete visa",
+    "deleteMessage": "Are you sure you want to delete this visa?",
+    "deleteFailed": "Deleting failed.",
+    "saveFailed": "The visa could not be saved.",
+    "form": {
+      "expiryDate": "Expiry date",
+      "expiryDateOptional": "Expiry date (optional)",
+      "visaNumber": "Visa number",
+      "document": "Document"
+    },
+    "tripStatus": {
+      "title": "Visa status per trip",
+      "none": "No planned trips",
+      "openBoard": "View on the Visa board"
+    },
+    "column": {
+      "to_request": "To request",
+      "requested": "Requested",
+      "approved": "Approved"
+    },
+    "rpcErrors": {
+      "NOT_AUTHORIZED": "You do not have access to this pilgrim or trip.",
+      "VISA_STATUS_CHANGED_ELSEWHERE": "This pilgrim has meanwhile been changed by someone else.",
+      "VISA_DOES_NOT_COVER_TRIP": "The visa must be valid until after the return journey.",
+      "VISA_BELONGS_TO_OTHER_PILGRIM": "This visa belongs to another pilgrim.",
+      "DOCUMENT_INVALID": "The selected document is not a visa document of this pilgrim.",
+      "INVALID_STATUS": "Invalid visa status.",
+      "VISA_NOT_FOUND": "The visa was not found.",
+      "VISA_LINKED_TO_APPROVED_TRIP": "This visa is linked to an approved trip.",
+      "generic": "Updating the visa failed. Please try again later."
+    }
   }
 }

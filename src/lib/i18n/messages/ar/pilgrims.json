@@ -20,5 +20,54 @@
     "Baby": "رضيع",
     "Kind": "طفل",
     "Afhankelijke": "مرافق"
+  },
+  "visas": {
+    "title": "التأشيرات",
+    "add": "إضافة تأشيرة",
+    "edit": "تعديل التأشيرة",
+    "empty": "لم يتم تسجيل أي تأشيرات بعد",
+    "columns": {
+      "expiryDate": "تاريخ الانتهاء",
+      "visaNumber": "رقم التأشيرة",
+      "document": "المستند",
+      "status": "الحالة"
+    },
+    "expired": "منتهية",
+    "valid": "سارية",
+    "viewDocument": "عرض المستند",
+    "noDocument": "لا يوجد مستند",
+    "uploadPrompt": "تم رفع مستند التأشيرة. هل تريد تسجيل التأشيرة الآن؟",
+    "record": "تسجيل التأشيرة",
+    "deleteTitle": "حذف التأشيرة",
+    "deleteMessage": "هل أنت متأكد أنك تريد حذف هذه التأشيرة؟",
+    "deleteFailed": "فشل الحذف.",
+    "saveFailed": "تعذر حفظ التأشيرة.",
+    "form": {
+      "expiryDate": "تاريخ الانتهاء",
+      "expiryDateOptional": "تاريخ الانتهاء (اختياري)",
+      "visaNumber": "رقم التأشيرة",
+      "document": "المستند"
+    },
+    "tripStatus": {
+      "title": "حالة التأشيرة لكل رحلة",
+      "none": "لا توجد رحلات مخططة",
+      "openBoard": "عرض في لوحة التأشيرات"
+    },
+    "column": {
+      "to_request": "للطلب",
+      "requested": "تم الطلب",
+      "approved": "تمت الموافقة"
+    },
+    "rpcErrors": {
+      "NOT_AUTHORIZED": "ليس لديك صلاحية الوصول إلى هذا المسافر أو هذه الرحلة.",
+      "VISA_STATUS_CHANGED_ELSEWHERE": "تم تعديل هذا المسافر من قبل شخص آخر في هذه الأثناء.",
+      "VISA_DOES_NOT_COVER_TRIP": "يجب أن تكون التأشيرة سارية حتى ما بعد رحلة العودة.",
+      "VISA_BELONGS_TO_OTHER_PILGRIM": "هذه التأشيرة تخص مسافرا آخر.",
+      "DOCUMENT_INVALID": "المستند المختار ليس مستند تأشيرة لهذا المسافر.",
+      "INVALID_STATUS": "حالة التأشيرة غير صالحة.",
+      "VISA_NOT_FOUND": "لم يتم العثور على التأشيرة.",
+      "VISA_LINKED_TO_APPROVED_TRIP": "هذه التأشيرة مرتبطة برحلة تمت الموافقة عليها.",
+      "generic": "فشل تحديث التأشيرة. حاول مرة أخرى لاحقا."
+    }
   }
 }

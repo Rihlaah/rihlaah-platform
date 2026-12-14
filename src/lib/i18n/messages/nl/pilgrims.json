@@ -20,5 +20,54 @@
     "Baby": "Baby",
     "Kind": "Kind",
     "Afhankelijke": "Afhankelijke"
+  },
+  "visas": {
+    "title": "Visums",
+    "add": "Visum toevoegen",
+    "edit": "Visum bewerken",
+    "empty": "Nog geen visums vastgelegd",
+    "columns": {
+      "expiryDate": "Vervaldatum",
+      "visaNumber": "Visumnummer",
+      "document": "Document",
+      "status": "Status"
+    },
+    "expired": "verlopen",
+    "valid": "geldig",
+    "viewDocument": "Document bekijken",
+    "noDocument": "Geen document",
+    "uploadPrompt": "Visumdocument geüpload. Wil je meteen een visum vastleggen?",
+    "record": "Visum vastleggen",
+    "deleteTitle": "Visum verwijderen",
+    "deleteMessage": "Weet je zeker dat je dit visum wilt verwijderen?",
+    "deleteFailed": "Verwijderen is mislukt.",
+    "saveFailed": "Het visum kon niet worden opgeslagen.",
+    "form": {
+      "expiryDate": "Vervaldatum",
+      "expiryDateOptional": "Vervaldatum (optioneel)",
+      "visaNumber": "Visumnummer",
+      "document": "Document"
+    },
+    "tripStatus": {
+      "title": "Visumstatus per reis",
+      "none": "Geen geplande reizen",
+      "openBoard": "Bekijk op het Visumbord"
+    },
+    "column": {
+      "to_request": "Aan te vragen",
+      "requested": "Aangevraagd",
+      "approved": "Goedgekeurd"
+    },
+    "rpcErrors": {
+      "NOT_AUTHORIZED": "Je hebt geen toegang tot deze pelgrim of reis.",
+      "VISA_STATUS_CHANGED_ELSEWHERE": "Deze pelgrim is intussen door iemand anders gewijzigd.",
+      "VISA_DOES_NOT_COVER_TRIP": "Het visum moet geldig zijn tot na de terugreis.",
+      "VISA_BELONGS_TO_OTHER_PILGRIM": "Dit visum hoort bij een andere pelgrim.",
+      "DOCUMENT_INVALID": "Het gekozen document is geen visumdocument van deze pelgrim.",
+      "INVALID_STATUS": "Ongeldige visumstatus.",
+      "VISA_NOT_FOUND": "Het visum is niet gevonden.",
+      "VISA_LINKED_TO_APPROVED_TRIP": "Dit visum is gekoppeld aan een goedgekeurde reis.",
+      "generic": "Het bijwerken van het visum is mislukt. Probeer het later opnieuw."
+    }
   }
 }
