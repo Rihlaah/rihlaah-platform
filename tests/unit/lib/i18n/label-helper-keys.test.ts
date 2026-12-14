@@ -20,6 +20,8 @@ import {
 import { detailStatusKey } from '@/lib/utils/pilgrim-detail-labels';
 import { stripeConnectErrorKey } from '@/lib/utils/stripe-connect-copy';
 
+import { STORED_VALUES } from './dynamic-keys/helper-keys';
+
 // Card #703: helpers that RETURN a catalog key (`translate(entityStatusKey(x))`)
 // are invisible to translator-keys-exist.test.ts. Two things break them: a key
 // that the catalog does not hold, and a caller that opens another namespace than
@@ -38,17 +40,6 @@ interface HelperSpec {
   /** The translator namespace the key is relative to. */
   namespace: string;
 }
-
-const STORED_VALUES = [
-  ...['pending', 'initiated', 'requires_action', 'queued', 'paid', 'succeeded', 'failed'],
-  ...['expired', 'refund_pending', 'refunded', 'cancelled', 'canceled', 'confirmed', 'unpaid'],
-  ...['awaiting_payment', 'deposit_paid', 'overpaid', 'partially_refunded', 'active', 'inactive'],
-  ...['invited', 'trial', 'none', 'email', 'email_support', 'priority', 'priority_support'],
-  ...['phone', 'phone_support', 'cash', 'contant', 'bank_transfer', 'ideal', 'card', 'creditcard'],
-  ...['credit_card', 'bancontact', 'link', 'payment_link', 'online', 'stripe', 'mollie'],
-  ...['imported', 'other', 'deposit', 'remainder', 'full', 'refund', 'session', 'denied'],
-  ...['state', 'exchange', 'no_profile', 'user', 'bogus', ''],
-];
 
 const HELPERS: HelperSpec[] = [
   { name: 'entityStatusKey', helper: entityStatusKey, namespace: ORGANIZATION_LABEL_NAMESPACE },
