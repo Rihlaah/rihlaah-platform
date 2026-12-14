@@ -3,7 +3,9 @@ import WhatsAppIcon from './WhatsAppIcon';
 const LINK_LABEL = 'Stuur ons een bericht via WhatsApp';
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hajj-ink)]';
-const WHATSAPP_BUTTON = `${FOCUS} flex items-center justify-center bg-[#25D366] text-white shadow-lg`;
+// WhatsApp's own green (#25D366) gives white text a contrast of 1.98:1; this darker green gives 5.0:1
+// (WCAG AA asks 4.5:1 for the "WhatsApp" label of the bar below 768 px).
+const WHATSAPP_BUTTON = `${FOCUS} flex items-center justify-center bg-[#15803D] text-white shadow-lg`;
 
 // The WhatsApp button fixed to the bottom of every Hajj page. Below 768 px: a full-width bar with a
 // spacer, so the footer never hides behind it. From 768 px: a round bubble bottom right.
