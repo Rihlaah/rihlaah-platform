@@ -67,7 +67,7 @@ describe('UC-PLAT-246: booking detail page and cancel modal', () => {
   it('labels every booking detail table as a scroll region', () => {
     // Card #636: PilgrimsCard moved out of the page into its own component.
     const pilgrimsCard = source('src/components/organizer/PilgrimsCard.tsx');
-    expect((bookingPage + pilgrimsCard).match(/scrollRegionLabel="/g)).toHaveLength(3);
+    expect((bookingPage + pilgrimsCard).match(/scrollRegionLabel=/g)).toHaveLength(3);
   });
 });
 

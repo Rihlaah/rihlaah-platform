@@ -75,5 +75,98 @@
         "fallback": "فشل الربط مع Mollie. حاول مرة أخرى."
       }
     }
+  },
+  "page": {
+    "edit": "تعديل",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "sections": {
+      "details": "بيانات الشركة",
+      "contact": "جهة الاتصال",
+      "billing": "بيانات الفوترة",
+      "subscription": "خطة الاشتراك",
+      "planDetails": "تفاصيل الخطة",
+      "organizers": "المنظِّمون"
+    },
+    "fields": {
+      "companyName": "اسم الشركة",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "mobile": "الجوال",
+      "address": "العنوان",
+      "postalCode": "الرمز البريدي",
+      "city": "المدينة",
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "iban": "IBAN",
+      "vatNumber": "رقم ضريبة القيمة المضافة",
+      "cocNumber": "رقم السجل التجاري"
+    },
+    "plan": {
+      "current": "الخطة الحالية",
+      "loading": "جار تحميل الخطة...",
+      "none": "لم يتم العثور على خطة",
+      "startDate": "تاريخ البدء",
+      "endDate": "تاريخ الانتهاء",
+      "notAvailable": "غير متاح",
+      "unlimited": "غير محدود",
+      "yes": "نعم",
+      "no": "لا",
+      "maxOrganizers": "الحد الأقصى للمنظِّمين",
+      "maxTrips": "الحد الأقصى للرحلات النشطة",
+      "emailSupport": "الدعم عبر البريد الإلكتروني",
+      "support247": "دعم على مدار الساعة",
+      "change": "هل تريد تغيير الخطة الحالية؟ تواصل مع مدير حسابك."
+    },
+    "supportLevels": {
+      "none": "لا يوجد",
+      "email": "البريد الإلكتروني",
+      "priority": "أولوية",
+      "phone": "عبر الهاتف"
+    },
+    "entityStatus": {
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "pending": "قيد الانتظار",
+      "invited": "تمت الدعوة",
+      "expired": "منتهي",
+      "cancelled": "ملغى",
+      "trial": "فترة تجريبية",
+      "unknown": "غير معروف"
+    },
+    "organizers": {
+      "addTitle": "إضافة منظِّم جديد",
+      "emailPlaceholder": "البريد الإلكتروني",
+      "statusLabel": "حالة المنظِّم",
+      "statusActive": "نشط",
+      "statusInactive": "غير نشط",
+      "statusPending": "قيد المعالجة",
+      "cancel": "إلغاء",
+      "add": "إضافة",
+      "adding": "جار الإضافة...",
+      "status": "الحالة",
+      "activation": "التفعيل",
+      "activeCountUnlimited": "المنظِّمون النشطون: {current} (غير محدود)",
+      "activeCount": "المنظِّمون النشطون: {current}/{max}",
+      "limitReached": "تم الوصول إلى الحد الأقصى لعدد المنظِّمين ({max}) في هذا الاشتراك.",
+      "empty": "لم يتم العثور على منظِّمين"
+    },
+    "noOrganization": "لا توجد شركة مرتبطة بحسابك.",
+    "errors": {
+      "notSignedIn": "لم يتم تسجيل الدخول",
+      "stripeLinkFailed": "فشل ربط حساب Stripe",
+      "stripeLinkError": "حدث خطأ أثناء ربط Stripe",
+      "stripeStatusError": "حدث خطأ أثناء تحميل حالة Stripe",
+      "noOrganization": "لم يتم العثور على شركة",
+      "noStripeUrl": "لم يتم استلام رابط Stripe",
+      "stripeConnectError": "حدث خطأ أثناء الاتصال بـ Stripe",
+      "stripeOnboardUrl": "تعذر تحميل رابط إعداد Stripe",
+      "saveFailed": "حدث خطأ أثناء حفظ التغييرات",
+      "limitCheck": "تعذر التحقق من الحد",
+      "limitReached": "تم الوصول إلى الحد الأقصى لعدد المنظِّمين في هذا الاشتراك.",
+      "addFailed": "حدث خطأ أثناء إضافة المنظِّم. حاول مرة أخرى لاحقا.",
+      "addUnknown": "حدث خطأ غير معروف أثناء إضافة المنظِّم",
+      "rateLimited": "محاولات كثيرة جدا. حاول مرة أخرى بعد 15 دقيقة."
+    }
   }
 }

@@ -18,10 +18,11 @@ export interface AccountCreationRefusal {
 export function describeAccountCreationRefusal(
   refusal: AccountCreationRefusal,
   fallback: string,
+  rateLimitedMessage: string = RATE_LIMITED_MESSAGE,
 ): string {
   const { status, body } = refusal;
   if (status === HTTP_TOO_MANY_REQUESTS) {
-    return RATE_LIMITED_MESSAGE;
+    return rateLimitedMessage;
   }
   const known = typeof body.code === 'string' && DUTCH_REFUSAL_CODES.includes(body.code);
   return known && typeof body.error === 'string' ? body.error : fallback;

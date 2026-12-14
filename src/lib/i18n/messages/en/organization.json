@@ -75,5 +75,98 @@
         "fallback": "Connecting with Mollie failed. Try again."
       }
     }
+  },
+  "page": {
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "sections": {
+      "details": "Organisation details",
+      "contact": "Contact person",
+      "billing": "Billing details",
+      "subscription": "Subscription plan",
+      "planDetails": "Plan details",
+      "organizers": "Organizers"
+    },
+    "fields": {
+      "companyName": "Company name",
+      "email": "Email address",
+      "phone": "Phone",
+      "mobile": "Mobile",
+      "address": "Address",
+      "postalCode": "Postal code",
+      "city": "City",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "iban": "IBAN",
+      "vatNumber": "VAT number",
+      "cocNumber": "Chamber of Commerce number"
+    },
+    "plan": {
+      "current": "Current plan",
+      "loading": "Loading the plan...",
+      "none": "No plan found",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "notAvailable": "Not available",
+      "unlimited": "Unlimited",
+      "yes": "Yes",
+      "no": "No",
+      "maxOrganizers": "Maximum organizers",
+      "maxTrips": "Maximum active trips",
+      "emailSupport": "Email support",
+      "support247": "24/7 support",
+      "change": "Do you want to change your current plan? Contact your account manager."
+    },
+    "supportLevels": {
+      "none": "None",
+      "email": "Email",
+      "priority": "Priority",
+      "phone": "By phone"
+    },
+    "entityStatus": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Awaiting",
+      "invited": "Invited",
+      "expired": "Expired",
+      "cancelled": "Cancelled",
+      "trial": "Trial",
+      "unknown": "Unknown"
+    },
+    "organizers": {
+      "addTitle": "Add a new organizer",
+      "emailPlaceholder": "Email",
+      "statusLabel": "Organizer status",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "statusPending": "Pending",
+      "cancel": "Cancel",
+      "add": "Add",
+      "adding": "Adding...",
+      "status": "Status",
+      "activation": "Activation",
+      "activeCountUnlimited": "Active organizers: {current} (unlimited)",
+      "activeCount": "Active organizers: {current}/{max}",
+      "limitReached": "The maximum number of organizers ({max}) for this subscription has been reached.",
+      "empty": "No organizers found"
+    },
+    "noOrganization": "No organisation is linked to your account.",
+    "errors": {
+      "notSignedIn": "Not signed in",
+      "stripeLinkFailed": "Linking the Stripe account failed",
+      "stripeLinkError": "An error occurred while connecting Stripe",
+      "stripeStatusError": "An error occurred while loading the Stripe status",
+      "noOrganization": "No organisation found",
+      "noStripeUrl": "No Stripe URL received",
+      "stripeConnectError": "An error occurred while connecting to Stripe",
+      "stripeOnboardUrl": "Could not load the Stripe onboarding URL",
+      "saveFailed": "An error occurred while saving the changes",
+      "limitCheck": "Could not check the limit",
+      "limitReached": "The maximum number of organizers for this subscription has been reached.",
+      "addFailed": "An error occurred while adding the organizer. Please try again later.",
+      "addUnknown": "An unknown error occurred while adding the organizer",
+      "rateLimited": "Too many attempts. Try again in 15 minutes."
+    }
   }
 }
