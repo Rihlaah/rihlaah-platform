@@ -112,7 +112,7 @@
       "unlimited": "غير محدود",
       "yes": "نعم",
       "no": "لا",
-      "maxOrganizers": "الحد الأقصى للمنظِّمين",
+      "maxOrganizers": "الحد الأقصى للمنظمين",
       "maxTrips": "الحد الأقصى للرحلات النشطة",
       "emailSupport": "الدعم عبر البريد الإلكتروني",
       "support247": "دعم على مدار الساعة",
@@ -135,7 +135,7 @@
       "unknown": "غير معروف"
     },
     "organizers": {
-      "addTitle": "إضافة منظِّم جديد",
+      "addTitle": "إضافة منظم جديد",
       "emailPlaceholder": "البريد الإلكتروني",
       "statusLabel": "حالة المنظِّم",
       "statusActive": "نشط",
@@ -149,7 +149,7 @@
       "activeCountUnlimited": "المنظِّمون النشطون: {current} (غير محدود)",
       "activeCount": "المنظِّمون النشطون: {current}/{max}",
       "limitReached": "تم الوصول إلى الحد الأقصى لعدد المنظِّمين ({max}) في هذا الاشتراك.",
-      "empty": "لم يتم العثور على منظِّمين"
+      "empty": "لم يتم العثور على منظمين"
     },
     "noOrganization": "لا توجد شركة مرتبطة بحسابك.",
     "errors": {

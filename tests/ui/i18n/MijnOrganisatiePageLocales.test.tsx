@@ -75,7 +75,7 @@ describe('Mijn organisatie page', () => {
       'Geen organisatoren gevonden',
     ],
     ['en', 'Organisation details', 'Company name', 'No plan found', 'No organizers found'],
-    ['ar', 'بيانات الشركة', 'اسم الشركة', 'لم يتم العثور على خطة', 'لم يتم العثور على منظِّمين'],
+    ['ar', 'بيانات الشركة', 'اسم الشركة', 'لم يتم العثور على خطة', 'لم يتم العثور على منظمين'],
   ] as const)('shows the %s texts', async (locale, section, field, noPlan, noOrganizers) => {
     const Intl = await intlWrapper(locale);
     const client = new QueryClient();

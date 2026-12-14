@@ -11,7 +11,8 @@
     "child": "Kind",
     "sibling": "Broer/Zus",
     "friend": "Vriend/Vriendin",
-    "other": "Anders"
+    "other": "Anders",
+    "family": "Familie"
   },
   "gender": {
     "male": "Man",
@@ -231,5 +232,11 @@
     "slaapapneu": "Slaapapneu",
     "visueleBeperkingBlindSlechtziend": "Visuele beperking (Blind / Slechtziend)",
     "zwangerschap": "Zwangerschap"
+  },
+  "contactMethods": {
+    "telephone": "Telefoon",
+    "email": "E-mail",
+    "whatsapp": "Whatsapp",
+    "inPerson": "In persoon"
   }
 }

@@ -19,6 +19,7 @@ const PILGRIM_MESSAGE_KEYS = [
   'birthDateFuture',
   'firstNameRequired',
   'lastNameRequired',
+  'documentTypeNotAllowed',
 ] as const;
 
 const pilgrimMessages = knownMessages('pilgrims.messages', PILGRIM_MESSAGE_KEYS);

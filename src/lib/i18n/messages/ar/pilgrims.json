@@ -80,7 +80,8 @@
     "lastNameTooLong": "يجب ألا يزيد اسم العائلة عن 100 حرف",
     "birthDateFuture": "لا يمكن أن يكون تاريخ الميلاد في المستقبل",
     "firstNameRequired": "الاسم الأول مطلوب",
-    "lastNameRequired": "اسم العائلة مطلوب"
+    "lastNameRequired": "اسم العائلة مطلوب",
+    "documentTypeNotAllowed": "يسمح فقط بملفات PDF والصور وWord وExcel"
   },
   "new": {
     "title": "مسافر جديد",
@@ -267,6 +268,216 @@
       "next": "التالي",
       "question": "سؤال",
       "noAnswers": "لا توجد إجابات متاحة لهذا الإرسال."
+    }
+  },
+  "detail": {
+    "dependent": {
+      "notice": "يسافر هذا المسافر كمرافق لـ {name}.",
+      "mainBooker": "صاحب الحجز الرئيسي"
+    },
+    "photo": {
+      "failedBanner": "تعذر رفع صورة الملف الشخصي. عدل البيانات الشخصية للمحاولة مرة أخرى.",
+      "retry": "إعادة المحاولة",
+      "failed": "فشل الرفع",
+      "uploading": "جار رفع الصورة…",
+      "uploadingButton": "جار الرفع...",
+      "upload": "رفع"
+    },
+    "travelStatus": {
+      "on_trip": "في رحلة",
+      "planned": "مخطط",
+      "archived": "مؤرشف"
+    },
+    "errors": {
+      "uploadFailed": "فشل الرفع",
+      "generic": "حدث خطأ.",
+      "save": "حدث خطأ أثناء الحفظ",
+      "relationUpdate": "حدث خطأ أثناء تحديث صلة القرابة",
+      "noteCreate": "حدث خطأ أثناء إنشاء الملاحظة",
+      "noteDelete": "حدث خطأ أثناء حذف الملاحظة",
+      "pilgrimDelete": "حدث خطأ أثناء حذف المسافر",
+      "statusUpdate": "حدث خطأ أثناء تحديث الحالة",
+      "onlyImages": "يسمح بالصور فقط",
+      "photoTooLarge": "الملف كبير جدا. الحد الأقصى 5 ميغابايت",
+      "photoUpload": "حدث خطأ أثناء رفع الصورة",
+      "documentOverwrite": "حدث خطأ أثناء استبدال المستند",
+      "documentDelete": "حدث خطأ أثناء حذف المستند"
+    },
+    "account": {
+      "noLinked": "ليس لدى المسافر حساب مرتبط",
+      "busy": "جار المعالجة...",
+      "deactivate": "إلغاء تفعيل الحساب",
+      "activate": "تفعيل الحساب",
+      "title": "الوصول واستخدام التطبيق",
+      "status": "حالة الحساب",
+      "lastLogin": "آخر تسجيل دخول إلى التطبيق",
+      "documentVerification": "حالة التحقق من المستندات",
+      "appVersion": "إصدار التطبيق",
+      "appNotOpened": "لم يفتح بعد"
+    },
+    "actions": {
+      "cancel": "إلغاء",
+      "save": "حفظ"
+    },
+    "placeholders": {
+      "gender": "اختر الجنس",
+      "language": "اختر اللغة المفضلة",
+      "relation": "اختر صلة القرابة"
+    },
+    "fields": {
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "gender": "الجنس",
+      "dateOfBirth": "تاريخ الميلاد",
+      "nationality": "الجنسية",
+      "preferredLanguage": "اللغة المفضلة",
+      "email": "البريد الإلكتروني",
+      "emailLocked": "لا يمكن تغيير البريد الإلكتروني",
+      "address": "العنوان",
+      "city": "المدينة",
+      "mobile": "الجوال",
+      "postalCode": "الرمز البريدي",
+      "relation": "صلة القرابة",
+      "fullName": "الاسم الكامل",
+      "passportNumber": "رقم جواز السفر",
+      "passportExpiry": "تاريخ انتهاء جواز السفر",
+      "medicalConditions": "الحالات الطبية",
+      "wheelchair": "استخدام كرسي متحرك"
+    },
+    "values": {
+      "none": "لا يوجد",
+      "yes": "نعم",
+      "no": "لا",
+      "unknown": "غير معروف"
+    },
+    "sections": {
+      "personal": "البيانات الشخصية",
+      "contact": "بيانات الاتصال",
+      "emergency": "جهة اتصال للطوارئ",
+      "documents": "معلومات السفر والمستندات",
+      "medical": "الاحتياجات الطبية والخاصة",
+      "bookings": "الحجوزات",
+      "trips": "الرحلات",
+      "relations": "الصلة بمسافرين آخرين",
+      "documentsList": "المستندات"
+    },
+    "passportLink": {
+      "resend": "إعادة الإرسال",
+      "tooltip": "يرسل إلى المسافر رابطا جديدا لتحديث جواز السفر"
+    },
+    "bookings": {
+      "date": "تاريخ الحجز",
+      "number": "رقم الحجز",
+      "trip": "الرحلة",
+      "status": "حالة الحجز",
+      "paymentStatus": "حالة الدفع",
+      "empty": "لم يتم العثور على حجوزات.",
+      "navigate": "انتقال"
+    },
+    "trips": {
+      "date": "تواريخ الرحلة",
+      "trip": "الرحلة",
+      "status": "حالة الرحلة",
+      "empty": "لم يتم العثور على رحلات."
+    },
+    "related": {
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "relation": "صلة القرابة",
+      "trip": "الرحلة",
+      "empty": "لا توجد صلات بمسافرين آخرين.",
+      "typePlaceholder": "نوع الصلة",
+      "edit": "تعديل",
+      "viewProfile": "عرض الملف الشخصي"
+    },
+    "statuses": {
+      "paid": "مدفوع",
+      "depositPaid": "مدفوع جزئيا",
+      "overpaid": "رصيد دائن",
+      "unpaid": "غير مدفوع",
+      "pending": "قيد المعالجة",
+      "initiated": "بدأ",
+      "queued": "بانتظار الرصيد لدى Mollie",
+      "failed": "فشل",
+      "expired": "منتهي",
+      "refundPending": "تم طلب الاسترداد",
+      "refunded": "تم الاسترداد",
+      "cancelled": "ملغى",
+      "confirmed": "مؤكد",
+      "unknown": "غير معروف"
+    },
+    "documents": {
+      "loading": "جار تحميل المستندات",
+      "uploadFailed": "حدث خطأ أثناء رفع المستند",
+      "uploading": "جار رفع المستند...",
+      "name": "الاسم",
+      "type": "النوع",
+      "uploadDate": "تاريخ الرفع",
+      "empty": "لم يتم العثور على مستندات.",
+      "view": "عرض المستند",
+      "download": "تنزيل المستند",
+      "overwrite": "استبدال المستند",
+      "delete": "حذف المستند"
+    },
+    "documentTypes": {
+      "passport": "جواز السفر",
+      "visum": "التأشيرة",
+      "certificate": "شهادة",
+      "insurance": "التأمين",
+      "other": "أخرى",
+      "passportPhoto": "صورة جواز السفر"
+    },
+    "notes": {
+      "by": "بواسطة: {name}",
+      "attachments": "يحتوي على {count, plural, one {مرفق واحد} two {مرفقين} few {# مرفقات} many {# مرفقا} other {# مرفق}}",
+      "edit": "تعديل",
+      "createAction": "إنشاء إجراء",
+      "delete": "حذف",
+      "title": "الملاحظات / مرات التواصل",
+      "empty": "لم يتم تسجيل أي ملاحظات / مرات تواصل لهذا المسافر. أنشئ ملاحظة / تواصلا جديدا."
+    },
+    "clientContact": {
+      "title": "التواصل مع العميل",
+      "new": "جديد",
+      "registrationDate": "تاريخ التسجيل",
+      "lastInteraction": "آخر تفاعل",
+      "preferredMethod": "طريقة التواصل المفضلة",
+      "selectPreference": "اختر التفضيل"
+    },
+    "management": {
+      "title": "الإدارة",
+      "resetPassword": "إعادة تعيين كلمة المرور",
+      "makeIndependent": "إنشاء حساب مستخدم",
+      "makeIndependentHint": "امنح هذا المسافر حسابا وبريدا إلكترونيا ورقم جوال خاصا به",
+      "delete": "حذف المسافر"
+    },
+    "activation": {
+      "availableFrom": "متاح اعتبارا من {date}",
+      "noWindow": "ليس لدى المسافر رحلة قادمة ضمن فترة التفعيل"
+    },
+    "attachments": {
+      "alt": "المرفق {number}",
+      "open": "فتح المرفق",
+      "download": "تنزيل",
+      "none": "لم يتم العثور على مرفقات.",
+      "title": "المرفق"
+    },
+    "confirmDeleteDocument": "هل أنت متأكد أنك تريد حذف هذا المستند؟ لا يمكن التراجع عن هذا الإجراء.",
+    "notFound": {
+      "title": "لم يتم العثور على المسافر",
+      "message": "تعذر العثور على المسافر المطلوب.",
+      "back": "العودة إلى المسافرين"
+    },
+    "deleteModal": {
+      "message": "هل أنت متأكد أنك تريد حذف {name}؟ لا يمكن التراجع عن هذا الإجراء. اكتب ''{word}'' للتأكيد.",
+      "word": "حذف",
+      "confirm": "حذف",
+      "cancel": "إلغاء",
+      "person": "هذا المسافر"
+    },
+    "noteDeleteModal": {
+      "title": "حذف الملاحظة",
+      "message": "هل أنت متأكد أنك تريد حذف هذه الملاحظة؟"
     }
   }
 }

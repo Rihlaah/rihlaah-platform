@@ -11,7 +11,8 @@
     "child": "الابن أو الابنة",
     "sibling": "الأخ أو الأخت",
     "friend": "الصديق أو الصديقة",
-    "other": "آخر"
+    "other": "آخر",
+    "family": "العائلة"
   },
   "gender": {
     "male": "ذكر",
@@ -231,5 +232,11 @@
     "slaapapneu": "انقطاع النفس أثناء النوم",
     "visueleBeperkingBlindSlechtziend": "إعاقة بصرية (كفيف / ضعيف البصر)",
     "zwangerschap": "الحمل"
+  },
+  "contactMethods": {
+    "telephone": "الهاتف",
+    "email": "البريد الإلكتروني",
+    "whatsapp": "واتساب",
+    "inPerson": "شخصيا"
   }
 }

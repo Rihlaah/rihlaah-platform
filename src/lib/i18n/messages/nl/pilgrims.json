@@ -80,7 +80,8 @@
     "lastNameTooLong": "Achternaam mag maximaal 100 tekens bevatten",
     "birthDateFuture": "Geboortedatum kan niet in de toekomst liggen",
     "firstNameRequired": "Voornaam is verplicht",
-    "lastNameRequired": "Achternaam is verplicht"
+    "lastNameRequired": "Achternaam is verplicht",
+    "documentTypeNotAllowed": "Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan"
   },
   "new": {
     "title": "Nieuwe pelgrim",
@@ -267,6 +268,216 @@
       "next": "Volgende",
       "question": "Vraag",
       "noAnswers": "Geen antwoorden beschikbaar voor deze inzending."
+    }
+  },
+  "detail": {
+    "dependent": {
+      "notice": "Deze pelgrim reist als afhankelijke van {name}.",
+      "mainBooker": "de hoofdboeker"
+    },
+    "photo": {
+      "failedBanner": "De profielfoto kon niet worden geüpload. Bewerk de persoonsgegevens om opnieuw te proberen.",
+      "retry": "Opnieuw proberen",
+      "failed": "Upload mislukt",
+      "uploading": "Foto wordt geüpload…",
+      "uploadingButton": "Uploaden...",
+      "upload": "Upload"
+    },
+    "travelStatus": {
+      "on_trip": "Op reis",
+      "planned": "Gepland",
+      "archived": "Gearchiveerd"
+    },
+    "errors": {
+      "uploadFailed": "Upload mislukt",
+      "generic": "Er is een fout opgetreden.",
+      "save": "Er is een fout opgetreden bij het opslaan",
+      "relationUpdate": "Er is een fout opgetreden bij het bijwerken van de relatie",
+      "noteCreate": "Er is een fout opgetreden bij het aanmaken van de notitie",
+      "noteDelete": "Er is een fout opgetreden bij het verwijderen van de notitie",
+      "pilgrimDelete": "Er is een fout opgetreden bij het verwijderen van de pelgrim",
+      "statusUpdate": "Er is een fout opgetreden bij het bijwerken van de status",
+      "onlyImages": "Alleen afbeeldingen zijn toegestaan",
+      "photoTooLarge": "Bestand is te groot. Maximum 5MB toegestaan",
+      "photoUpload": "Er is een fout opgetreden bij het uploaden van de foto",
+      "documentOverwrite": "Er is een fout opgetreden bij het overschrijven van het document",
+      "documentDelete": "Er is een fout opgetreden bij het verwijderen van het document"
+    },
+    "account": {
+      "noLinked": "Pelgrim heeft geen gekoppeld account",
+      "busy": "Bezig...",
+      "deactivate": "Account deactiveren",
+      "activate": "Account activeren",
+      "title": "Toegang & appgebruik",
+      "status": "Accountstatus",
+      "lastLogin": "Laatste app login",
+      "documentVerification": "Verificatiestatus documenten",
+      "appVersion": "Appversie",
+      "appNotOpened": "Nog niet geopend"
+    },
+    "actions": {
+      "cancel": "Annuleer",
+      "save": "Opslaan"
+    },
+    "placeholders": {
+      "gender": "Selecteer geslacht",
+      "language": "Selecteer voorkeurstaal",
+      "relation": "Selecteer relatie"
+    },
+    "fields": {
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "dateOfBirth": "Geboortedatum",
+      "nationality": "Nationaliteit",
+      "preferredLanguage": "Voorkeurstaal",
+      "email": "E-mailadres",
+      "emailLocked": "E-mailadres kan niet gewijzigd worden",
+      "address": "Adres",
+      "city": "Stad",
+      "mobile": "Mobiel",
+      "postalCode": "Postcode",
+      "relation": "Relatie",
+      "fullName": "Volledige naam",
+      "passportNumber": "Paspoortnummer",
+      "passportExpiry": "Vervaldatum paspoort",
+      "medicalConditions": "Medische aandoeningen",
+      "wheelchair": "Rolstoelgebruik"
+    },
+    "values": {
+      "none": "Geen",
+      "yes": "Ja",
+      "no": "Nee",
+      "unknown": "Onbekend"
+    },
+    "sections": {
+      "personal": "Persoonsgegevens",
+      "contact": "Contactgegevens",
+      "emergency": "Noodcontact",
+      "documents": "Reis- en documentinformatie",
+      "medical": "Medische en bijzondere behoeften",
+      "bookings": "Boekingen",
+      "trips": "Reizen",
+      "relations": "Relatie tot andere pelgrims",
+      "documentsList": "Documenten"
+    },
+    "passportLink": {
+      "resend": "Opnieuw versturen",
+      "tooltip": "Stuurt de pelgrim een nieuwe link om het paspoort bij te werken"
+    },
+    "bookings": {
+      "date": "Boekingsdatum",
+      "number": "Boekingsnummer",
+      "trip": "Reis",
+      "status": "Boekingsstatus",
+      "paymentStatus": "Betaalstatus",
+      "empty": "Geen boekingen gevonden.",
+      "navigate": "Navigate"
+    },
+    "trips": {
+      "date": "Reisdatum",
+      "trip": "Reis",
+      "status": "Reisstatus",
+      "empty": "Geen reizen gevonden."
+    },
+    "related": {
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "relation": "Relatie",
+      "trip": "Reis",
+      "empty": "Er zijn geen relaties tot andere pelgrims.",
+      "typePlaceholder": "Relatie type",
+      "edit": "Bewerken",
+      "viewProfile": "Bekijk profiel"
+    },
+    "statuses": {
+      "paid": "Betaald",
+      "depositPaid": "Deels betaald",
+      "overpaid": "Tegoed",
+      "unpaid": "Niet betaald",
+      "pending": "In behandeling",
+      "initiated": "Gestart",
+      "queued": "Wacht op saldo bij Mollie",
+      "failed": "Mislukt",
+      "expired": "Verlopen",
+      "refundPending": "Terugbetaling aangevraagd",
+      "refunded": "Terugbetaald",
+      "cancelled": "Geannuleerd",
+      "confirmed": "Bevestigd",
+      "unknown": "Onbekend"
+    },
+    "documents": {
+      "loading": "Documenten worden geladen",
+      "uploadFailed": "Er is een fout opgetreden bij het uploaden van het document",
+      "uploading": "Document wordt geüpload...",
+      "name": "Naam",
+      "type": "Type",
+      "uploadDate": "Uploaddatum",
+      "empty": "Geen documenten gevonden.",
+      "view": "Document bekijken",
+      "download": "Document downloaden",
+      "overwrite": "Document overschrijven",
+      "delete": "Document verwijderen"
+    },
+    "documentTypes": {
+      "passport": "Paspoort",
+      "visum": "Visum",
+      "certificate": "Certificaat",
+      "insurance": "Verzekering",
+      "other": "Overig",
+      "passportPhoto": "Pasfoto"
+    },
+    "notes": {
+      "by": "Door: {name}",
+      "attachments": "Bevat {count, plural, one {# bijlage} other {# bijlagen}}",
+      "edit": "Bewerken",
+      "createAction": "Actie aanmaken",
+      "delete": "Verwijderen",
+      "title": "Notities / Contactmomenten",
+      "empty": "Er zijn geen notities / contactmomenten geregistreerd voor deze pelgrim. Maak een nieuwe notitie / contactmoment aan."
+    },
+    "clientContact": {
+      "title": "Klantcontact",
+      "new": "Nieuw",
+      "registrationDate": "Registratiedatum",
+      "lastInteraction": "Laatste interactie",
+      "preferredMethod": "Voorkeursmethode contact",
+      "selectPreference": "Selecteer voorkeur"
+    },
+    "management": {
+      "title": "Beheer",
+      "resetPassword": "Wachtwoord resetten",
+      "makeIndependent": "Gebruikersaccount aanmaken",
+      "makeIndependentHint": "Geef deze pelgrim een eigen account, e-mailadres en mobiel nummer",
+      "delete": "Pelgrim verwijderen"
+    },
+    "activation": {
+      "availableFrom": "Beschikbaar vanaf {date}",
+      "noWindow": "Pelgrim heeft geen aankomende reis binnen een activatievenster"
+    },
+    "attachments": {
+      "alt": "Bijlage {number}",
+      "open": "Open bijlage",
+      "download": "Downloaden",
+      "none": "Geen bijlagen gevonden.",
+      "title": "Bijlage"
+    },
+    "confirmDeleteDocument": "Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+    "notFound": {
+      "title": "Pelgrim niet gevonden",
+      "message": "De gevraagde pelgrim kon niet worden gevonden.",
+      "back": "Terug naar pelgrims"
+    },
+    "deleteModal": {
+      "message": "Weet je zeker dat je {name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ ''{word}'' om te bevestigen.",
+      "word": "verwijder",
+      "confirm": "Verwijderen",
+      "cancel": "Annuleren",
+      "person": "deze pelgrim"
+    },
+    "noteDeleteModal": {
+      "title": "Notitie verwijderen",
+      "message": "Weet je zeker dat je deze notitie wilt verwijderen?"
     }
   }
 }

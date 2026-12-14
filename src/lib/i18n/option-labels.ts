@@ -46,6 +46,23 @@ export const RELATIONSHIP_OPTIONS: OptionList = {
   },
 };
 
+/** The relationship of an emergency contact (a shorter list than `RELATIONSHIP_OPTIONS`). */
+export const EMERGENCY_RELATION_OPTIONS: OptionList = {
+  group: 'relations',
+  slugs: { Familie: 'family', 'Vriend/Vriendin': 'friend', Anders: 'other' },
+};
+
+/** How a customer-contact note or the preferred contact method was made. */
+export const CONTACT_METHOD_OPTIONS: OptionList = {
+  group: 'contactMethods',
+  slugs: {
+    Telefoon: 'telephone',
+    'E-mail': 'email',
+    Whatsapp: 'whatsapp',
+    'In persoon': 'inPerson',
+  },
+};
+
 export const GENDER_OPTIONS: OptionList = {
   group: 'gender',
   slugs: { male: 'male', female: 'female' },

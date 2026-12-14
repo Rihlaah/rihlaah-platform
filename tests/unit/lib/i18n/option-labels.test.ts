@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { intlTagOf } from '@/lib/i18n/locale-registry';
 import { loadMessages } from '@/lib/i18n/messages/load-messages';
 import {
+  CONTACT_METHOD_OPTIONS,
+  EMERGENCY_RELATION_OPTIONS,
   GENDER_OPTIONS,
   MEDICAL_CONDITION_OPTIONS,
   NATIONALITY_OPTIONS,
@@ -22,6 +24,8 @@ const LISTS: Record<string, OptionList> = {
   relationship: RELATIONSHIP_OPTIONS,
   nationality: NATIONALITY_OPTIONS,
   medicalCondition: MEDICAL_CONDITION_OPTIONS,
+  emergencyRelation: EMERGENCY_RELATION_OPTIONS,
+  contactMethod: CONTACT_METHOD_OPTIONS,
 };
 
 async function optionsTranslator(locale: 'nl' | 'en' | 'ar') {
