@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { intlWrapper } from '../stubs/intl-wrapper';
+
 import InvoicePage from '@/app/dashboard/organisator/boekingen/[id]/invoice/page';
 
 // Card #192: "Cannot read properties of null (reading 'map')" on the
@@ -111,9 +113,11 @@ beforeEach(() => {
   }) as unknown as typeof fetch;
 });
 
+const wrapper = await intlWrapper('nl');
+
 describe('TC-BUG-192: invoice page renders when extras_selection is null', () => {
   it('renders the invoice content instead of throwing', async () => {
-    render(<InvoicePage />);
+    render(<InvoicePage />, { wrapper });
 
     expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
     expect(screen.getByText('Test Reisbureau')).toBeInTheDocument();
@@ -125,7 +129,7 @@ describe('TC-BUG-192: invoice page renders when extras_selection is null', () =>
   });
 
   it('still exposes working download/print/email actions', async () => {
-    render(<InvoicePage />);
+    render(<InvoicePage />, { wrapper });
 
     await screen.findByText('Factuurnr INV-0001');
 
@@ -168,7 +172,7 @@ describe('Card #240 P3: invoice page renders fixed lines from person_types', () 
       }),
     }) as unknown as typeof fetch;
 
-    render(<InvoicePage />);
+    render(<InvoicePage />, { wrapper });
 
     expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
     expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
@@ -194,7 +198,7 @@ describe('Card #634: invoice page renders snapshot lines', () => {
       }),
     }) as unknown as typeof fetch;
 
-    render(<InvoicePage />);
+    render(<InvoicePage />, { wrapper });
 
     expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
     expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
