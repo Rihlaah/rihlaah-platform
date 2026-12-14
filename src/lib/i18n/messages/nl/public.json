@@ -456,6 +456,36 @@
         "nothingOver": "Geen vingers, hoesje of andere voorwerpen over de pagina.",
         "original": "Stuur een <strong>originele foto in kleur</strong>: geen screenshot of foto die via WhatsApp is doorgestuurd."
       }
+    },
+    "page": {
+      "invalidLink": {
+        "title": "Link niet meer geldig",
+        "message": "Deze link is niet meer geldig of bestaat niet."
+      },
+      "expired": {
+        "title": "Link verlopen",
+        "message": "Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link."
+      },
+      "used": {
+        "title": "Link al gebruikt",
+        "message": "Deze link is al gebruikt. Als u uw gegevens wilt aanpassen, neem dan contact op met uw reisorganisatie."
+      },
+      "noMainBooker": {
+        "title": "Gegevens niet gevonden",
+        "message": "De hoofdboeker gegevens konden niet worden gevonden."
+      },
+      "loadError": {
+        "title": "Fout opgetreden",
+        "message": "De gegevens konden niet worden opgehaald."
+      },
+      "organizationError": {
+        "title": "Fout opgetreden",
+        "message": "Organisatiegegevens konden niet worden opgehaald."
+      }
+    },
+    "partialHeading": "Vul de gegevens in van: {names}",
+    "versionConflict": {
+      "reload": "Pagina opnieuw laden"
     }
   }
 }

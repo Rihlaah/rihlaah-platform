@@ -456,6 +456,36 @@
         "nothingOver": "No fingers, cover or other objects over the page.",
         "original": "Send an <strong>original colour photo</strong>: no screenshot and no photo that was forwarded through WhatsApp."
       }
+    },
+    "page": {
+      "invalidLink": {
+        "title": "Link no longer valid",
+        "message": "This link is no longer valid or does not exist."
+      },
+      "expired": {
+        "title": "Link expired",
+        "message": "This link has expired. Please contact your travel organisation for a new link."
+      },
+      "used": {
+        "title": "Link already used",
+        "message": "This link has already been used. If you want to change your details, please contact your travel organisation."
+      },
+      "noMainBooker": {
+        "title": "Details not found",
+        "message": "The details of the main booker could not be found."
+      },
+      "loadError": {
+        "title": "An error occurred",
+        "message": "The details could not be retrieved."
+      },
+      "organizationError": {
+        "title": "An error occurred",
+        "message": "The organisation details could not be retrieved."
+      }
+    },
+    "partialHeading": "Enter the details of: {names}",
+    "versionConflict": {
+      "reload": "Reload page"
     }
   }
 }
