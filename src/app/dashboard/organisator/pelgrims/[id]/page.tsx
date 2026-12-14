@@ -2956,7 +2956,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       setShowDocumentUpload(false);
       return null;
     } catch (err: unknown) {
-      return err instanceof Error ? err.message : translate('documents.uploadFailed');
+      return err instanceof Error ? showMessage(err.message) : translate('documents.uploadFailed');
     }
   };
 

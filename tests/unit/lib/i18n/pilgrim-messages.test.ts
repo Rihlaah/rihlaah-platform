@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { DOCUMENT_TYPE_REQUIRED_MESSAGE } from '@/lib/documents/document-type-required';
 import { DUTCH_PILGRIM_MESSAGES, translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
+import {
+  EMPTY_FILE_MESSAGE,
+  INVALID_CONTENT_MESSAGE,
+} from '@/lib/services/upload/file-upload-service';
 import { GENERIC_ERROR_MESSAGE } from '@/lib/utils/backend-error-message';
 import { INVALID_PHONE_MESSAGE } from '@/lib/utils/phone';
 import {
@@ -19,6 +24,12 @@ describe('pilgrim messages', () => {
     expect(DUTCH_PILGRIM_MESSAGES.uploadTooLarge).toBe(UPLOAD_TOO_LARGE_MESSAGE);
     expect(DUTCH_PILGRIM_MESSAGES.heicFailed).toBe(HEIC_CONVERSION_FAILED_MESSAGE);
     expect(DUTCH_PILGRIM_MESSAGES.genericError).toBe(GENERIC_ERROR_MESSAGE);
+  });
+
+  it('keeps the Dutch upload refusals of the server in the nl catalog', () => {
+    expect(DUTCH_PILGRIM_MESSAGES.emptyFile).toBe(EMPTY_FILE_MESSAGE);
+    expect(DUTCH_PILGRIM_MESSAGES.invalidContent).toBe(INVALID_CONTENT_MESSAGE);
+    expect(DUTCH_PILGRIM_MESSAGES.documentTypeRequired).toBe(DOCUMENT_TYPE_REQUIRED_MESSAGE);
   });
 
   it('keeps the Dutch validation messages in the nl catalog', () => {

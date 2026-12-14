@@ -81,7 +81,19 @@
     "birthDateFuture": "Date of birth cannot be in the future",
     "firstNameRequired": "First name is required",
     "lastNameRequired": "Last name is required",
-    "documentTypeNotAllowed": "Only PDF, image, Word and Excel files are allowed"
+    "documentTypeNotAllowed": "Only PDF, image, Word and Excel files are allowed",
+    "uploadNoFile": "No file uploaded",
+    "pilgrimIdRequired": "Pilgrim ID is required",
+    "documentNameRequired": "Document name is required",
+    "pilgrimNotFound": "Pilgrim not found",
+    "documentSaveFailed": "Saving the document failed",
+    "documentUploadFailed": "An error occurred while uploading the document",
+    "documentTooLarge": "The file is too large. Maximum size is 10 MB",
+    "photoTooLarge": "The file is too large. Maximum size is 5 MB",
+    "photoTypeNotAllowed": "Only JPEG, PNG and WebP files are allowed",
+    "emptyFile": "The file is empty",
+    "invalidContent": "The file is not a valid PDF, image or Office file",
+    "documentTypeRequired": "Choose a document type"
   },
   "new": {
     "title": "New pilgrim",

@@ -20,6 +20,18 @@ const PILGRIM_MESSAGE_KEYS = [
   'firstNameRequired',
   'lastNameRequired',
   'documentTypeNotAllowed',
+  'uploadNoFile',
+  'pilgrimIdRequired',
+  'documentNameRequired',
+  'pilgrimNotFound',
+  'documentSaveFailed',
+  'documentUploadFailed',
+  'documentTooLarge',
+  'photoTooLarge',
+  'photoTypeNotAllowed',
+  'emptyFile',
+  'invalidContent',
+  'documentTypeRequired',
 ] as const;
 
 const pilgrimMessages = knownMessages('pilgrims.messages', PILGRIM_MESSAGE_KEYS);

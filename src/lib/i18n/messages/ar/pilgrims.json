@@ -81,7 +81,19 @@
     "birthDateFuture": "لا يمكن أن يكون تاريخ الميلاد في المستقبل",
     "firstNameRequired": "الاسم الأول مطلوب",
     "lastNameRequired": "اسم العائلة مطلوب",
-    "documentTypeNotAllowed": "يسمح فقط بملفات PDF والصور وWord وExcel"
+    "documentTypeNotAllowed": "يسمح فقط بملفات PDF والصور وWord وExcel",
+    "uploadNoFile": "لم يتم رفع أي ملف",
+    "pilgrimIdRequired": "معرف المسافر مطلوب",
+    "documentNameRequired": "اسم المستند مطلوب",
+    "pilgrimNotFound": "لم يتم العثور على المسافر",
+    "documentSaveFailed": "فشل حفظ المستند",
+    "documentUploadFailed": "حدث خطأ أثناء رفع المستند",
+    "documentTooLarge": "الملف كبير جدا. الحد الأقصى للحجم 10 ميغابايت",
+    "photoTooLarge": "الملف كبير جدا. الحد الأقصى للحجم 5 ميغابايت",
+    "photoTypeNotAllowed": "يسمح فقط بملفات JPEG وPNG وWebP",
+    "emptyFile": "الملف فارغ",
+    "invalidContent": "الملف ليس ملف PDF أو صورة أو Office صالحا",
+    "documentTypeRequired": "اختر نوع المستند"
   },
   "new": {
     "title": "مسافر جديد",

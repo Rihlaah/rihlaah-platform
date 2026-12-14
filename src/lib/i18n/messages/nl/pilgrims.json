@@ -81,7 +81,19 @@
     "birthDateFuture": "Geboortedatum kan niet in de toekomst liggen",
     "firstNameRequired": "Voornaam is verplicht",
     "lastNameRequired": "Achternaam is verplicht",
-    "documentTypeNotAllowed": "Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan"
+    "documentTypeNotAllowed": "Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan",
+    "uploadNoFile": "Geen bestand geüpload",
+    "pilgrimIdRequired": "Pilgrim ID is vereist",
+    "documentNameRequired": "Document naam is vereist",
+    "pilgrimNotFound": "Pelgrim niet gevonden",
+    "documentSaveFailed": "Document opslaan is mislukt",
+    "documentUploadFailed": "Er is een fout opgetreden bij het uploaden van het document",
+    "documentTooLarge": "Bestand is te groot. Maximum grootte is 10MB",
+    "photoTooLarge": "Bestand is te groot. Maximum grootte is 5MB",
+    "photoTypeNotAllowed": "Alleen JPEG, PNG en WebP bestanden zijn toegestaan",
+    "emptyFile": "Het bestand is leeg",
+    "invalidContent": "Het bestand is geen geldig PDF-, afbeeldings- of Office-bestand",
+    "documentTypeRequired": "Kies een documenttype"
   },
   "new": {
     "title": "Nieuwe pelgrim",
