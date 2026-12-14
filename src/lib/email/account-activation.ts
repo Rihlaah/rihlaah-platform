@@ -1,8 +1,11 @@
 'use server';
 
-import { AccountActivationEmail } from '@/emails/AccountActivationEmail';
+import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
 import { logEmailToDB, resend } from './client';
+import { type EmailLanguage } from './email-language';
+import { localizedDate } from './localized-facts';
+import { groupRecipientsByLanguage, resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -12,6 +15,9 @@ interface SendBrandedActivationEmailParams {
   tripName?: string;
   tripStartDate?: string;
   tripEndDate?: string;
+  // Card #703: the raw dates behind the Dutch texts above.
+  tripStartDateValue?: string | null;
+  tripEndDateValue?: string | null;
   activationLink: string;
   branding: EmailBranding;
   ccOrganization?: boolean;
@@ -19,22 +25,23 @@ interface SendBrandedActivationEmailParams {
   isOrganizer?: boolean;
 }
 
-export const sendBrandedActivationEmail = async ({
-  to,
-  firstName,
-  tripName,
-  tripStartDate,
-  tripEndDate,
-  activationLink,
-  branding,
-  ccOrganization: _ccOrganization = true,
-  organizationId,
-  isOrganizer,
-}: SendBrandedActivationEmailParams) => {
+function localizedTripDates(params: SendBrandedActivationEmailParams, language: EmailLanguage) {
+  const { tripStartDate, tripEndDate, tripStartDateValue, tripEndDateValue } = params;
+  return {
+    tripStartDate: tripStartDate && localizedDate(language, tripStartDate, tripStartDateValue),
+    tripEndDate: tripEndDate && localizedDate(language, tripEndDate, tripEndDateValue),
+  };
+}
+
+export const sendBrandedActivationEmail = async (params: SendBrandedActivationEmailParams) => {
+  const { to, firstName, tripName, activationLink, branding, organizationId, isOrganizer } = params;
+
   try {
-    const subject = tripName
-      ? `Activeer je account voor ${tripName}`
-      : 'Activeer je Rihlaah account';
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = accountActivationSubject(tripName, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -44,11 +51,11 @@ export const sendBrandedActivationEmail = async ({
       react: AccountActivationEmail({
         firstName,
         tripName,
-        tripStartDate,
-        tripEndDate,
+        ...localizedTripDates(params, language),
         activationLink,
         branding,
         isOrganizer,
+        language,
       }),
     });
 
@@ -61,6 +68,7 @@ export const sendBrandedActivationEmail = async ({
       subject,
       category: 'account_activation',
       organizationId: organizationId || null,
+      locale: language.locale,
     });
 
     return { success: true, data };
@@ -79,6 +87,7 @@ interface SendActivationEmailParams {
     email: string;
     phone?: string;
   };
+  organizationId?: string | null;
 }
 
 export const sendActivationEmail = async ({
@@ -87,6 +96,7 @@ export const sendActivationEmail = async ({
   tripName,
   activationLink,
   organization,
+  organizationId,
 }: SendActivationEmailParams) => {
   const branding: EmailBranding = {
     logoUrl: '',
@@ -98,21 +108,35 @@ export const sendActivationEmail = async ({
   };
 
   try {
-    const data = await resend.emails.send({
-      from: `${organization.name} <bookings@mail.rihlaah.com>`,
-      to: [to],
-      cc: [organization.email],
-      replyTo: organization.email,
-      subject: `Activeer je account voor ${tripName}`,
-      react: AccountActivationEmail({
-        firstName,
-        tripName,
-        activationLink,
-        branding,
-      }),
-    });
+    const groups = await groupRecipientsByLanguage([
+      { address: to, role: 'to', query: { organizationId: organizationId ?? null, email: to } },
+      {
+        address: organization.email,
+        role: 'cc',
+        query: { organizationId: organizationId ?? null, email: organization.email },
+      },
+    ]);
+    const results = await Promise.all(
+      groups.map((group) =>
+        resend.emails.send({
+          from: `${organization.name} <bookings@mail.rihlaah.com>`,
+          to: group.to,
+          cc: group.cc.length > 0 ? group.cc : undefined,
+          replyTo: organization.email,
+          subject: accountActivationSubject(tripName, group.language),
+          react: AccountActivationEmail({
+            firstName,
+            tripName,
+            activationLink,
+            branding,
+            language: group.language,
+          }),
+        }),
+      ),
+    );
 
-    return { success: true, data };
+    // The first group is the booker's; a copy in another language is a mail of its own.
+    return { success: true, data: results[0] };
   } catch (error) {
     return { success: false, error };
   }

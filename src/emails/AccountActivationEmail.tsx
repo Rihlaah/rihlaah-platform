@@ -2,7 +2,11 @@ import * as React from 'react';
 
 import { Link, Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
 import { AppDownloadBadges, resolveEmailAssetsBaseUrl } from './AppDownloadBadges';
+import { directionAttributes, ltr, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -12,8 +16,8 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 interface AccountActivationEmailProps {
   firstName: string;
   tripName?: string; // Optional: may be unknown for organizers or when no trip is linked yet
-  tripStartDate?: string; // Pre-formatted (nl-NL) display date, e.g. "12 maart 2026"
-  tripEndDate?: string; // Pre-formatted (nl-NL) display date
+  tripStartDate?: string; // Display date, written in the language of the recipient by the sender
+  tripEndDate?: string; // Display date
   activationLink: string;
   branding: EmailBranding;
   // Explicit audience switch. When omitted, the audience is inferred from
@@ -23,6 +27,12 @@ interface AccountActivationEmailProps {
   // still gets their own organization's branding instead of the generic
   // Rihlaah fallback.
   isOrganizer?: boolean;
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
+}
+
+interface LanguageProps {
+  language: EmailLanguage;
 }
 
 // ============================================
@@ -32,12 +42,15 @@ interface AccountActivationEmailProps {
 const resolveIsOrganizer = (explicit: boolean | undefined, tripName: string | undefined) =>
   explicit ?? !tripName;
 
-const buildTripPeriodText = (tripStartDate?: string, tripEndDate?: string): string => {
-  if (!tripStartDate || !tripEndDate) {
-    return '';
-  }
-  return ` (van ${tripStartDate} t/m ${tripEndDate})`;
-};
+/** The subject line, also used as the preview text. */
+export function accountActivationSubject(
+  tripName: string | undefined,
+  language: EmailLanguage,
+): string {
+  return tripName
+    ? language.translate('accountActivation.subjectTrip', { tripName })
+    : language.translate('accountActivation.subjectNoTrip');
+}
 
 // ============================================
 // Sub-Components
@@ -47,79 +60,79 @@ const PilgrimIntroductionText = ({
   tripName,
   tripStartDate,
   tripEndDate,
+  language,
 }: {
   tripName?: string;
   tripStartDate?: string;
   tripEndDate?: string;
-}) => {
+} & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
   if (!tripName) {
     return (
       <Text style={styles.paragraph}>
-        Je account voor <strong>Rihlaah</strong> is nu beschikbaar! Om je goed te kunnen begeleiden
-        tijdens je reis, gebruiken wij een mobiele app. Download de app via de knoppen hieronder en
-        activeer daarna je account met de knop onderaan deze e-mail.
+        {translate.rich('accountActivation.introNoTrip', richTagsFor(language))}
       </Text>
     );
   }
 
-  const period = buildTripPeriodText(tripStartDate, tripEndDate);
-
   return (
     <Text style={styles.paragraph}>
-      Binnenkort vindt jouw reis <strong>{tripName}</strong> plaats{period}. Om je goed te kunnen
-      begeleiden tijdens de reis, gebruiken wij een mobiele app. Download de app via de knoppen
-      hieronder en activeer daarna je account met de knop onderaan deze e-mail.
+      {translate.rich('accountActivation.introTrip', {
+        tripName,
+        withPeriod: tripStartDate && tripEndDate ? 'yes' : 'no',
+        start: tripStartDate ?? '',
+        end: tripEndDate ?? '',
+        ...richTagsFor(language),
+      })}
     </Text>
   );
 };
 
-const OrganizerIntroductionText = () => (
-  <Text style={styles.paragraph}>
-    Je account voor <strong>Rihlaah</strong> is nu beschikbaar! We hebben een persoonlijk account
-    voor je aangemaakt zodat je toegang hebt tot het platform.
+const OrganizerIntroductionText = ({ language }: LanguageProps) => (
+  <Text style={directedStyles(baseStyles, language).paragraph}>
+    {language.translate.rich('accountActivation.introOrganizer', richTagsFor(language))}
   </Text>
 );
 
 const ActivationInstructionsSection = ({
   activationLink,
   buttonColor,
+  language,
 }: {
   activationLink: string;
   buttonColor: string;
-}) => (
-  <Section style={styles.instructionSection}>
-    <Text style={styles.paragraph}>
-      Klik op de knop hieronder om je account te activeren en een wachtwoord in te stellen.
-    </Text>
-    <Text style={styles.fallbackLink}>
-      Of kopieer deze link in je browser:{' '}
-      <Link href={activationLink} style={{ ...styles.link, color: buttonColor }}>
-        {activationLink}
-      </Link>
-    </Text>
-  </Section>
-);
+} & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
+  return (
+    <Section style={styles.instructionSection} {...directionAttributes(language)}>
+      <Text style={styles.paragraph}>{translate('accountActivation.instructions')}</Text>
+      <Text style={styles.fallbackLink}>
+        {translate('accountActivation.copyLink')}{' '}
+        <Link href={activationLink} style={{ ...styles.link, color: buttonColor }}>
+          {ltr(language, activationLink)}
+        </Link>
+      </Text>
+    </Section>
+  );
+};
 
-const FeaturesSection = ({ isOrganizer }: { isOrganizer: boolean }) => (
-  <Section style={styles.featuresSection}>
-    <Text style={styles.sectionTitle}>Na activatie kun je:</Text>
-    {isOrganizer ? (
-      <>
-        <Text style={styles.listItem}>• Rihlaah platform gebruiken</Text>
-        <Text style={styles.listItem}>• Reizen en boekingen beheren</Text>
-        <Text style={styles.listItem}>• Pelgrims en organizers beheren</Text>
-        <Text style={styles.listItem}>• Rapportages en statistieken bekijken</Text>
-      </>
-    ) : (
-      <>
-        <Text style={styles.listItem}>• Je reisschema bekijken</Text>
-        <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
-        <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
-        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
-      </>
-    )}
-  </Section>
-);
+const FeaturesSection = ({ isOrganizer, language }: { isOrganizer: boolean } & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
+  const audience = isOrganizer ? 'organizer' : 'pilgrim';
+  return (
+    <Section style={styles.featuresSection} {...directionAttributes(language)}>
+      <Text style={styles.sectionTitle}>{translate('accountActivation.featuresTitle')}</Text>
+      {[1, 2, 3, 4].map((number) => (
+        <Text key={number} style={styles.listItem}>
+          {translate(`accountActivation.${audience}Feature${number}`)}
+        </Text>
+      ))}
+    </Section>
+  );
+};
 
 // ============================================
 // Helper Functions
@@ -148,41 +161,44 @@ export const AccountActivationEmail = ({
   activationLink,
   branding: initialBranding,
   isOrganizer: isOrganizerProp,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: AccountActivationEmailProps) => {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   const isOrganizer = resolveIsOrganizer(isOrganizerProp, tripName);
+  const { translate } = language;
 
   const finalBranding = isOrganizer
     ? resolveOrganizerBranding(initialBranding, siteUrl)
     : initialBranding;
 
-  const previewText = tripName
-    ? `Activeer je account voor ${tripName}`
-    : 'Activeer je Rihlaah account';
-
   return (
     <EmailLayout
-      previewText={previewText}
-      headerTitle="Activeer je account"
+      previewText={accountActivationSubject(tripName, language)}
+      headerTitle={translate('accountActivation.headerTitle')}
       branding={finalBranding}
-      cta={{ text: 'Activeer mijn account', link: activationLink }}
+      language={language}
+      cta={{ text: translate('accountActivation.cta'), link: activationLink }}
     >
-      <Text style={styles.greeting}>Beste {firstName},</Text>
+      <Text style={baseStyles.greeting}>{translate('common.greeting', { name: firstName })}</Text>
       {isOrganizer ? (
-        <OrganizerIntroductionText />
+        <OrganizerIntroductionText language={language} />
       ) : (
         <PilgrimIntroductionText
           tripName={tripName}
           tripStartDate={tripStartDate}
           tripEndDate={tripEndDate}
+          language={language}
         />
       )}
-      {!isOrganizer && <AppDownloadBadges assetBaseUrl={resolveEmailAssetsBaseUrl()} />}
+      {!isOrganizer && (
+        <AppDownloadBadges assetBaseUrl={resolveEmailAssetsBaseUrl()} language={language} />
+      )}
       <ActivationInstructionsSection
         activationLink={activationLink}
         buttonColor={finalBranding.buttonColor}
+        language={language}
       />
-      <FeaturesSection isOrganizer={isOrganizer} />
+      <FeaturesSection isOrganizer={isOrganizer} language={language} />
     </EmailLayout>
   );
 };
@@ -191,7 +207,7 @@ export const AccountActivationEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   greeting: {
     color: '#1F2937',
     fontSize: '16px',

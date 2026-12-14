@@ -9,6 +9,9 @@ vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: resendSendMock } },
   logEmailToDB: logEmailToDBMock,
 }));
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
 
 const branding: EmailBranding = {
   logoUrl: 'https://cdn.rihlaah.com/logo.png',
@@ -54,6 +57,7 @@ describe('TC-EMAIL-01: sendBrandedActivationEmail', () => {
       subject: 'Activeer je account voor Umrah 2026',
       category: 'account_activation',
       organizationId: 'org-test-id',
+      locale: 'nl',
     });
   });
 
