@@ -69,7 +69,7 @@ cancel reason, and the text of a feedback answer.
 - `formatTripGuideNames` (trips list "Begeleiders" cell) is computed in the server service and joins with ", ";
   it needs the request language to use the Arabic comma.
 
-## 4. Dashboard QA round (2026-12-14)
+## 6. Dashboard QA round (2026-12-14)
 
 - **Language after sign-in.** `syncLocaleAfterSignIn` answers the choice the cookie now follows (`'automatic'`, a code, or
   `null` when skipped). `useLoginHandlers` remembers whether that language differs from the one on screen
