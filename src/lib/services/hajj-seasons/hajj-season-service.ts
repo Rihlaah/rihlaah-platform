@@ -11,7 +11,10 @@ import {
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
-import { hajjSeasonInputSchema } from '@/lib/validations/hajj-season.schema';
+import {
+  createHajjSeasonInputSchema,
+  hajjSeasonInputSchema,
+} from '@/lib/validations/hajj-season.schema';
 
 import { buildSeasonAddresses } from './hajj-season-addresses';
 import {
@@ -24,6 +27,7 @@ import { toSeasonDetail, toSeasonListItem, toSeasonPayload } from './hajj-season
 
 import type { HajjSeasonRow } from './hajj-season-rows';
 import type { HajjSeasonDetail, HajjSeasonListItem } from './hajj-season-types';
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjSeasonPatch } from '@/lib/repositories/hajj-season-admin-repository';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -44,6 +48,20 @@ interface SeasonCaller {
 
 interface SeasonRequest extends SeasonCaller {
   seasonId: string;
+}
+
+/**
+ * The input of a write. `translate` (the `hajj.seasonForm.validation` translator) gives the messages
+ * of a wrong input in the language of the request; without one they are Dutch.
+ */
+interface SeasonWriteInput {
+  input: unknown;
+  translate?: Translate;
+}
+
+function parseSeasonInput({ input, translate }: SeasonWriteInput) {
+  const schema = translate ? createHajjSeasonInputSchema(translate) : hajjSeasonInputSchema;
+  return toSeasonPayload(schema.parse(input));
 }
 
 interface OpenedSeasons {
@@ -127,10 +145,10 @@ export async function getHajjSeason(request: SeasonRequest): Promise<HajjSeasonD
 }
 
 export async function createHajjSeason(
-  request: SeasonCaller & { input: unknown },
+  request: SeasonCaller & SeasonWriteInput,
 ): Promise<HajjSeasonDetail> {
   const opened = await openSeasons(request);
-  const payload = toSeasonPayload(hajjSeasonInputSchema.parse(request.input));
+  const payload = parseSeasonInput(request);
   try {
     const row = await insertSeasonRow(opened.client, opened.organizationId, payload);
     return detailOf(opened, row);
@@ -140,10 +158,10 @@ export async function createHajjSeason(
 }
 
 export async function updateHajjSeason(
-  request: SeasonRequest & { input: unknown },
+  request: SeasonRequest & SeasonWriteInput,
 ): Promise<HajjSeasonDetail> {
   const opened = await openSeasons(request);
-  const payload = toSeasonPayload(hajjSeasonInputSchema.parse(request.input));
+  const payload = parseSeasonInput(request);
   await requireSeasonRow(opened, request.seasonId);
   return detailOf(opened, await writeSeason(opened, request.seasonId, payload));
 }

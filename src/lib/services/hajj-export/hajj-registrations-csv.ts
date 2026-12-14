@@ -1,8 +1,13 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
 
 // Card #683: the CSV of the Hajj registrations of a season, built for the Dutch Excel: UTF-8 with a
 // BOM, `;` as separator, CRLF, every field quoted. A value that Excel would take for a formula gets
 // a leading apostrophe, so a phone number "+31612345678" is written as "'+31612345678".
+// Card #703: the headings and the labels for gender and yes / no follow the organiser's language
+// (`translate` reads `hajj.csv`; Dutch without one); names, numbers and the date stay as they are.
 
 const BOM = '﻿';
 const SEPARATOR = ';';
@@ -10,19 +15,21 @@ const LINE_END = '\r\n';
 const FORMULA_TRIGGERS = ['=', '+', '-', '@', '\t', '\r'];
 const AMSTERDAM_TIME_ZONE = 'Europe/Amsterdam';
 
-const HEADERS = [
-  'Aanmeldnummer',
-  'Voornaam',
-  'Achternaam',
-  'Geslacht',
-  'E-mail',
-  'Telefoon',
-  'Paspoortnummer',
-  'Aantal medereizigers',
-  'Pasfoto',
-  'Paspoortkopie',
-  'Aangemeld op',
+const HEADER_KEYS = [
+  'registrationNumber',
+  'firstName',
+  'lastName',
+  'gender',
+  'email',
+  'phone',
+  'passportNumber',
+  'companionCount',
+  'photo',
+  'passportCopy',
+  'createdAt',
 ];
+
+const DUTCH = dutchText('hajj.csv');
 
 const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: AMSTERDAM_TIME_ZONE,
@@ -45,15 +52,15 @@ function field(value: string): string {
   return `"${neutralise(value).replace(/"/g, '""')}"`;
 }
 
-function genderLabel(gender: HajjListRpcRow['main_gender']): string {
+function genderLabel(gender: HajjListRpcRow['main_gender'], translate: Translate): string {
   if (gender === 'male') {
-    return 'Man';
+    return translate('male');
   }
-  return gender === 'female' ? 'Vrouw' : '';
+  return gender === 'female' ? translate('female') : '';
 }
 
-function yesNo(value: boolean): string {
-  return value ? 'ja' : 'nee';
+function yesNo(value: boolean, translate: Translate): string {
+  return value ? translate('yes') : translate('no');
 }
 
 /** `dd-mm-jjjj uu:mm` in the time of Amsterdam. */
@@ -68,19 +75,19 @@ function hasMainBooker(row: HajjListRpcRow): boolean {
   return `${row.main_first_name ?? ''}${row.main_last_name ?? ''}`.trim() !== '';
 }
 
-function toCells(row: HajjListRpcRow): string[] {
+function toCells(row: HajjListRpcRow, translate: Translate): string[] {
   const main = hasMainBooker(row);
   return [
     row.registration_number,
     (main ? row.main_first_name : row.contact_first_name) ?? '',
     (main ? row.main_last_name : row.contact_last_name) ?? '',
-    genderLabel(row.main_gender),
+    genderLabel(row.main_gender, translate),
     row.contact_email,
     row.contact_phone,
     row.main_passport_number ?? '',
     String(row.companion_count),
-    yesNo(row.has_photo),
-    yesNo(row.has_passport_copy),
+    yesNo(row.has_photo, translate),
+    yesNo(row.has_passport_copy, translate),
     formatAmsterdamDateTime(row.created_at),
   ];
 }
@@ -89,7 +96,11 @@ function toLine(cells: string[]): string {
   return cells.map(field).join(SEPARATOR);
 }
 
-export function buildHajjRegistrationsCsv(rows: HajjListRpcRow[]): string {
-  const lines = [HEADERS, ...rows.map(toCells)].map(toLine);
+export function buildHajjRegistrationsCsv(
+  rows: HajjListRpcRow[],
+  translate: Translate = DUTCH,
+): string {
+  const headers = HEADER_KEYS.map((key) => translate(`headers.${key}`));
+  const lines = [headers, ...rows.map((row) => toCells(row, translate))].map(toLine);
   return `${BOM}${lines.join(LINE_END)}${LINE_END}`;
 }

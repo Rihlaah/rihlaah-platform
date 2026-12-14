@@ -1,16 +1,17 @@
 import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjErrorResponse, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { isRangeAcceptable } from '@/lib/services/hajj-analytics-dashboard/analytics-range';
 import { getHajjAnalytics } from '@/lib/services/hajj-analytics-dashboard/hajj-analytics-service';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { NextRequest } from 'next/server';
 
 // Card #687: the organiser's Hajj analytics. `from` and `to` are ISO moments (half-open range, at
 // most 800 days); when left out the season's creation and "now" are used.
 
 const HTTP_BAD_REQUEST = 400;
-const INVALID_PERIOD_MESSAGE = 'Ongeldige periode';
 
 type ParsedMoment = { ok: true; value: Date | null } | { ok: false };
 
@@ -22,19 +23,20 @@ function parseMoment(raw: string | null): ParsedMoment {
   return Number.isNaN(value.getTime()) ? { ok: false } : { ok: true, value };
 }
 
-function invalidPeriod(): NextResponse {
+function invalidPeriod(translate: Translate): NextResponse {
   return NextResponse.json(
-    { error: INVALID_PERIOD_MESSAGE },
+    { error: translate('api.invalidPeriod') },
     { status: HTTP_BAD_REQUEST, headers: { 'Cache-Control': 'no-store' } },
   );
 }
 
 export async function GET(request: NextRequest) {
+  const translate = await getRequestTranslator('hajj');
   const params = request.nextUrl.searchParams;
   const from = parseMoment(params.get('from'));
   const to = parseMoment(params.get('to'));
   if (!from.ok || !to.ok || (from.value && to.value && !isRangeAcceptable(from.value, to.value))) {
-    return invalidPeriod();
+    return invalidPeriod(translate);
   }
   try {
     const view = await getHajjAnalytics({
@@ -45,6 +47,6 @@ export async function GET(request: NextRequest) {
     });
     return hajjJson(view);
   } catch (error: unknown) {
-    return hajjErrorResponse(error);
+    return hajjErrorResponse(error, translate);
   }
 }

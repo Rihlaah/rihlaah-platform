@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjErrorResponse } from '@/lib/helpers/hajj-dashboard-api';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import {
   exportHajjRegistrations,
   HajjExportTooLargeError,
@@ -14,10 +15,9 @@ import type { NextRequest } from 'next/server';
 const MAX_SEARCH_LENGTH = 100;
 const HTTP_UNPROCESSABLE = 422;
 const NO_STORE = { 'Cache-Control': 'no-store' };
-const TOO_LARGE_MESSAGE =
-  'Er zijn te veel aanmeldingen om in één bestand te exporteren. Verfijn de zoekopdracht en probeer het opnieuw.';
 
 export async function GET(request: NextRequest) {
+  const translate = await getRequestTranslator('hajj');
   const params = request.nextUrl.searchParams;
   try {
     const { csv, filename } = await exportHajjRegistrations({
@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
       seasonSlug: params.get('season') || null,
       search: (params.get('q') ?? '').slice(0, MAX_SEARCH_LENGTH),
       now: new Date(),
+      translate: (key, values) => translate(`csv.${key}`, values),
     });
     return new NextResponse(csv, {
       headers: {
@@ -36,10 +37,10 @@ export async function GET(request: NextRequest) {
   } catch (error: unknown) {
     if (error instanceof HajjExportTooLargeError) {
       return NextResponse.json(
-        { error: TOO_LARGE_MESSAGE },
+        { error: translate('api.exportTooLarge') },
         { status: HTTP_UNPROCESSABLE, headers: NO_STORE },
       );
     }
-    return hajjErrorResponse(error);
+    return hajjErrorResponse(error, translate);
   }
 }

@@ -1,0 +1,134 @@
+{
+  "loading": "Laden",
+  "nav": {
+    "label": "Hadj",
+    "registrations": "Aanmeldingen",
+    "seasons": "Seizoenen",
+    "analytics": "Analytics"
+  },
+  "seasonForm": {
+    "titleSeason": "Seizoen",
+    "titleNew": "Nieuw seizoen",
+    "save": "Opslaan",
+    "create": "Seizoen aanmaken",
+    "saved": "Opgeslagen.",
+    "busy": "Bezig…",
+    "genericError": "Er is iets misgegaan. Probeer het later opnieuw.",
+    "sections": {
+      "season": "Seizoen",
+      "registration": "Aanmelding",
+      "contact": "Contact en partners",
+      "rules": "Documenten en groepsgrootte"
+    },
+    "fields": {
+      "label": "Naam",
+      "hijriYear": "Hijri-jaar",
+      "expectedStart": "Verwachte begindatum",
+      "expectedEnd": "Verwachte einddatum",
+      "opens": "Aanmelding opent op",
+      "closes": "Aanmelding sluit op",
+      "whatsapp": "WhatsApp-nummer",
+      "community": "WhatsApp-communitylink",
+      "privacy": "Privacy-URL",
+      "passportCopy": "Paspoortkopie",
+      "photo": "Pasfoto",
+      "maxPersons": "Maximaal aantal personen per aanmelding"
+    },
+    "help": {
+      "publicName": "Zo ziet de bezoeker de naam: <strong>{name}</strong>",
+      "window": "Tijden in Nederlandse tijd. Leeg betekent geen limiet: zonder openingsdatum kan men direct aanmelden, zonder sluitingsdatum blijft de aanmelding open.",
+      "whatsapp": "Met landcode, bijvoorbeeld +31612345678. Leeg laten verbergt de WhatsApp-knop.",
+      "community": "Begint met https://. Leeg laten verbergt dit onderdeel op de pagina.",
+      "privacy": "Begint met https://. Leeg laten gebruikt de privacyverklaring van Rihlaah.",
+      "maxPersons": "De hoofdboeker telt mee.",
+      "maxPersonsExample": "De hoofdboeker telt mee. Bij {persons} kan men met maximaal {companions} medereizigers aanmelden."
+    },
+    "requirements": {
+      "required": "Verplicht",
+      "optional": "Optioneel",
+      "hidden": "Niet vragen"
+    },
+    "partners": {
+      "title": "Namen van de Saoedische partner(s)",
+      "partner": "Partner {number}",
+      "remove": "Verwijder partner {number}",
+      "add": "Partner toevoegen"
+    },
+    "addresses": {
+      "title": "Adres van de pagina",
+      "slug": "Korte naam in het adres",
+      "rihlaah": "Rihlaah-adres",
+      "own": "Eigen domein"
+    },
+    "publish": {
+      "title": "Publicatie",
+      "status": "Status: <emphasis>{status}</emphasis>",
+      "publish": {
+        "button": "Publiceren",
+        "title": "Seizoen publiceren",
+        "message": "De pagina wordt zichtbaar voor iedereen en bezoekers kunnen zich aanmelden zodra de aanmelding open is.",
+        "confirm": "Ja, publiceren"
+      },
+      "unpublish": {
+        "button": "Publicatie intrekken",
+        "title": "Publicatie intrekken",
+        "message": "De pagina verdwijnt voor bezoekers. Bestaande aanmeldingen blijven staan. U kunt het seizoen later opnieuw publiceren.",
+        "confirm": "Ja, intrekken"
+      }
+    },
+    "validation": {
+      "label": "Vul de naam van het seizoen in.",
+      "labelMax": "De naam mag maximaal {max} tekens bevatten.",
+      "hijriYear": "Vul een Hijri-jaar tussen {min} en {max} in.",
+      "start": "Vul de verwachte begindatum in.",
+      "end": "Vul de verwachte einddatum in.",
+      "endBeforeStart": "De einddatum kan niet voor de begindatum liggen.",
+      "dateTime": "Vul een geldige datum en tijd in.",
+      "closesBeforeOpens": "De aanmelding moet sluiten na het moment van openen.",
+      "whatsapp": "Vul een telefoonnummer in, bijvoorbeeld +31612345678.",
+      "https": "Vul een link in die begint met https://.",
+      "requirement": "Kies verplicht, optioneel of niet vragen.",
+      "maxPersons": "Vul een aantal personen tussen {min} en {max} in.",
+      "partnerName": "Vul een naam in."
+    },
+    "api": {
+      "checkFields": "Controleer de gemarkeerde velden.",
+      "noPermission": "U heeft geen rechten om seizoenen te wijzigen.",
+      "state": "Dit seizoen kan in de huidige status niet worden gewijzigd.",
+      "conflictHijriYear": "Deze organisatie heeft al een seizoen voor dit Hijri-jaar.",
+      "conflictLabel": "Er bestaat al een seizoen met deze naam en dit jaar."
+    }
+  },
+  "api": {
+    "notLoggedIn": "Niet ingelogd",
+    "noAccess": "Geen toegang",
+    "notFound": "Niet gevonden",
+    "invalidPeriod": "Ongeldige periode",
+    "exportTooLarge": "Er zijn te veel aanmeldingen om in één bestand te exporteren. Verfijn de zoekopdracht en probeer het opnieuw.",
+    "document": {
+      "alreadyPresent": "Dit document is al aangeleverd. Een bestaand document wordt niet vervangen.",
+      "invalidRequest": "Kies een pasfoto of paspoortkopie om toe te voegen.",
+      "notRequested": "Dit seizoen vraagt niet om dit document.",
+      "storageFailed": "Het opslaan van het document is niet gelukt. Probeer het opnieuw."
+    }
+  },
+  "csv": {
+    "headers": {
+      "registrationNumber": "Aanmeldnummer",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "email": "E-mail",
+      "phone": "Telefoon",
+      "passportNumber": "Paspoortnummer",
+      "companionCount": "Aantal medereizigers",
+      "photo": "Pasfoto",
+      "passportCopy": "Paspoortkopie",
+      "createdAt": "Aangemeld op"
+    },
+    "male": "Man",
+    "female": "Vrouw",
+    "yes": "ja",
+    "no": "nee"
+  }
+}

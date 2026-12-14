@@ -1,0 +1,134 @@
+{
+  "loading": "Loading",
+  "nav": {
+    "label": "Hajj",
+    "registrations": "Registrations",
+    "seasons": "Seasons",
+    "analytics": "Analytics"
+  },
+  "seasonForm": {
+    "titleSeason": "Season",
+    "titleNew": "New season",
+    "save": "Save",
+    "create": "Create season",
+    "saved": "Saved.",
+    "busy": "Working…",
+    "genericError": "Something went wrong. Please try again later.",
+    "sections": {
+      "season": "Season",
+      "registration": "Registration",
+      "contact": "Contact and partners",
+      "rules": "Documents and group size"
+    },
+    "fields": {
+      "label": "Name",
+      "hijriYear": "Hijri year",
+      "expectedStart": "Expected start date",
+      "expectedEnd": "Expected end date",
+      "opens": "Registration opens on",
+      "closes": "Registration closes on",
+      "whatsapp": "WhatsApp number",
+      "community": "WhatsApp community link",
+      "privacy": "Privacy URL",
+      "passportCopy": "Passport copy",
+      "photo": "Passport photo",
+      "maxPersons": "Maximum number of people per registration"
+    },
+    "help": {
+      "publicName": "This is how the visitor sees the name: <strong>{name}</strong>",
+      "window": "Times in Dutch time. Empty means no limit: without an opening date people can register straight away, without a closing date registration stays open.",
+      "whatsapp": "With country code, for example +31612345678. Leaving it empty hides the WhatsApp button.",
+      "community": "Starts with https://. Leaving it empty hides this part of the page.",
+      "privacy": "Starts with https://. Leaving it empty uses the Rihlaah privacy statement.",
+      "maxPersons": "The main booker counts too.",
+      "maxPersonsExample": "The main booker counts too. With {persons}, people can register with up to {companions, plural, one {1 co-traveller} other {{companions} co-travellers}}."
+    },
+    "requirements": {
+      "required": "Required",
+      "optional": "Optional",
+      "hidden": "Do not ask"
+    },
+    "partners": {
+      "title": "Names of the Saudi partner(s)",
+      "partner": "Partner {number}",
+      "remove": "Remove partner {number}",
+      "add": "Add partner"
+    },
+    "addresses": {
+      "title": "Page address",
+      "slug": "Short name in the address",
+      "rihlaah": "Rihlaah address",
+      "own": "Own domain"
+    },
+    "publish": {
+      "title": "Publication",
+      "status": "Status: <emphasis>{status}</emphasis>",
+      "publish": {
+        "button": "Publish",
+        "title": "Publish season",
+        "message": "The page becomes visible to everyone and visitors can register as soon as registration is open.",
+        "confirm": "Yes, publish"
+      },
+      "unpublish": {
+        "button": "Withdraw publication",
+        "title": "Withdraw publication",
+        "message": "The page disappears for visitors. Existing registrations stay. You can publish the season again later.",
+        "confirm": "Yes, withdraw"
+      }
+    },
+    "validation": {
+      "label": "Enter the name of the season.",
+      "labelMax": "The name can be at most {max} characters long.",
+      "hijriYear": "Enter a Hijri year between {min} and {max}.",
+      "start": "Enter the expected start date.",
+      "end": "Enter the expected end date.",
+      "endBeforeStart": "The end date cannot be before the start date.",
+      "dateTime": "Enter a valid date and time.",
+      "closesBeforeOpens": "Registration must close after the moment it opens.",
+      "whatsapp": "Enter a phone number, for example +31612345678.",
+      "https": "Enter a link that starts with https://.",
+      "requirement": "Choose required, optional or do not ask.",
+      "maxPersons": "Enter a number of people between {min} and {max}.",
+      "partnerName": "Enter a name."
+    },
+    "api": {
+      "checkFields": "Check the marked fields.",
+      "noPermission": "You do not have permission to change seasons.",
+      "state": "This season cannot be changed in its current status.",
+      "conflictHijriYear": "This organisation already has a season for this Hijri year.",
+      "conflictLabel": "A season with this name and year already exists."
+    }
+  },
+  "api": {
+    "notLoggedIn": "Not signed in",
+    "noAccess": "No access",
+    "notFound": "Not found",
+    "invalidPeriod": "Invalid period",
+    "exportTooLarge": "There are too many registrations to export in one file. Refine the search and try again.",
+    "document": {
+      "alreadyPresent": "This document has already been provided. An existing document is not replaced.",
+      "invalidRequest": "Choose a passport photo or passport copy to add.",
+      "notRequested": "This season does not ask for this document.",
+      "storageFailed": "Saving the document failed. Please try again."
+    }
+  },
+  "csv": {
+    "headers": {
+      "registrationNumber": "Registration number",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "email": "Email",
+      "phone": "Phone",
+      "passportNumber": "Passport number",
+      "companionCount": "Number of co-travellers",
+      "photo": "Passport photo",
+      "passportCopy": "Passport copy",
+      "createdAt": "Registered on"
+    },
+    "male": "Male",
+    "female": "Female",
+    "yes": "yes",
+    "no": "no"
+  }
+}
