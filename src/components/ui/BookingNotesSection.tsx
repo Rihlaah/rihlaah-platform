@@ -169,13 +169,9 @@ type UpdateNoteParams = {
   noteData: NoteData;
 };
 
+// The edit modal shows a failure (e.g. the EDIT_CONFLICT notice) once, in its own catch.
 async function updateNote({ updateNoteMutation, bookingId, noteId, noteData }: UpdateNoteParams) {
-  try {
-    await updateNoteMutation({ bookingId, noteId, noteData });
-  } catch (error: unknown) {
-    alert(error instanceof Error ? error.message : 'Fout bij bijwerken notitie');
-    throw error;
-  }
+  await updateNoteMutation({ bookingId, noteId, noteData });
 }
 
 type DeleteNoteParams = {
