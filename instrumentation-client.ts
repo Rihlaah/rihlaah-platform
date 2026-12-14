@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 
 import { releaseName } from '@/lib/observability/deploy-environment';
+import { isForeignScriptError } from '@/lib/observability/foreign-script-error';
 import {
   browserDeployEnvironment,
   currentPosthogReplayUrl,
@@ -29,7 +30,10 @@ const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 // NEXT_PUBLIC_POSTHOG_KEY and outside staging/production builds.
 initPosthog();
 
-function prepareSentryEvent(event: ErrorEvent): ErrorEvent {
+function prepareSentryEvent(event: ErrorEvent): ErrorEvent | null {
+  if (isForeignScriptError(event)) {
+    return null;
+  }
   return attachPosthogReplay(scrubSentryEvent(event), currentPosthogReplayUrl());
 }
 
