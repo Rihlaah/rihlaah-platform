@@ -694,5 +694,69 @@
         "hotel_xml": "Hotel rooming list (Excel)"
       }
     }
+  },
+  "notes": {
+    "title": {
+      "create": "Create note / contact moment",
+      "edit": "Edit note / contact moment",
+      "bookingCreate": "Create note",
+      "bookingEdit": "Edit note"
+    },
+    "method": {
+      "label": "Contact method",
+      "phone": "Phone",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "inPerson": "In person"
+    },
+    "reason": {
+      "label": "Reason",
+      "aria": "Reason for contact",
+      "packages": "Information about packages",
+      "bookingPayment": "Booking or payment",
+      "visaDocuments": "Visa or documents",
+      "preparation": "Preparation and departure",
+      "rooms": "Room or group allocation",
+      "helpOnTrip": "Help during the trip",
+      "complaint": "Report a complaint or problem",
+      "other": "Other"
+    },
+    "field": {
+      "note": "Note",
+      "placeholder": "Enter your note here...",
+      "attachment": "Attachment",
+      "optional": "(optional)",
+      "attachments": "Attachments",
+      "upload": "Upload attachment(s)",
+      "uploadNew": "Upload new attachment(s)",
+      "filesSelected": "{count, plural, one {{count} file selected} other {{count} files selected}}",
+      "viewCurrent": "View current attachment",
+      "attachmentNumber": "Attachment {number}"
+    },
+    "action": {
+      "cancel": "Cancel",
+      "save": "Save",
+      "busy": "Busy...",
+      "remove": "Delete",
+      "edit": "Edit",
+      "createAction": "Create action",
+      "new": "New"
+    },
+    "error": {
+      "fillAll": "Fill in all required fields",
+      "fillNote": "Fill in the note",
+      "saveFailed": "An error occurred while saving the note",
+      "updateFailed": "An error occurred while updating the note",
+      "createFailed": "Error creating the note",
+      "deleteFailed": "Error deleting the note",
+      "uploadFailed": "Upload failed",
+      "uploadFailedStatus": "Upload failed: {status} {statusText}",
+      "fileName": "(File: {name})"
+    },
+    "section": {
+      "title": "Notes",
+      "empty": "There are no notes yet. Create a new note.",
+      "confirmDelete": "Are you sure you want to delete this note?"
+    }
   }
 }

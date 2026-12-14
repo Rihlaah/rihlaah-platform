@@ -694,5 +694,69 @@
         "hotel_xml": "Roominglist hotel (Excel)"
       }
     }
+  },
+  "notes": {
+    "title": {
+      "create": "Notitie / contactmoment aanmaken",
+      "edit": "Notitie / contactmoment bewerken",
+      "bookingCreate": "Notitie aanmaken",
+      "bookingEdit": "Notitie bewerken"
+    },
+    "method": {
+      "label": "Contactmethode",
+      "phone": "Telefoon",
+      "email": "E-mail",
+      "whatsapp": "Whatsapp",
+      "inPerson": "In persoon"
+    },
+    "reason": {
+      "label": "Reden",
+      "aria": "Reden van contact",
+      "packages": "Informatie over pakketten",
+      "bookingPayment": "Boeking of betaling",
+      "visaDocuments": "Visum of documenten",
+      "preparation": "Voorbereiding en vertrek",
+      "rooms": "Kamer of groepsindeling",
+      "helpOnTrip": "Hulp tijdens de reis",
+      "complaint": "Klacht of probleem melden",
+      "other": "Overig"
+    },
+    "field": {
+      "note": "Notitie",
+      "placeholder": "Voer hier uw notitie in...",
+      "attachment": "Bijlage",
+      "optional": "(optioneel)",
+      "attachments": "Bijlagen",
+      "upload": "Upload bijlage(n)",
+      "uploadNew": "Upload nieuwe bijlage(n)",
+      "filesSelected": "{count} bestand(en) geselecteerd",
+      "viewCurrent": "Huidige bijlage bekijken",
+      "attachmentNumber": "Bijlage {number}"
+    },
+    "action": {
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "busy": "Bezig...",
+      "remove": "Verwijderen",
+      "edit": "Bewerken",
+      "createAction": "Actie aanmaken",
+      "new": "Nieuw"
+    },
+    "error": {
+      "fillAll": "Vul alle verplichte velden in",
+      "fillNote": "Vul de notitie in",
+      "saveFailed": "Er is een fout opgetreden bij het opslaan van de notitie",
+      "updateFailed": "Er is een fout opgetreden bij het bijwerken van de notitie",
+      "createFailed": "Fout bij aanmaken notitie",
+      "deleteFailed": "Fout bij verwijderen notitie",
+      "uploadFailed": "Upload mislukt",
+      "uploadFailedStatus": "Upload mislukt: {status} {statusText}",
+      "fileName": "(Bestand: {name})"
+    },
+    "section": {
+      "title": "Notities",
+      "empty": "Er zijn nog geen notities. Maak een nieuwe notitie aan.",
+      "confirmDelete": "Weet je zeker dat je deze notitie wilt verwijderen?"
+    }
   }
 }

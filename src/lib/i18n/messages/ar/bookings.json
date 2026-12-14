@@ -694,5 +694,69 @@
         "hotel_xml": "قائمة الغرف للفندق (Excel)"
       }
     }
+  },
+  "notes": {
+    "title": {
+      "create": "إنشاء ملاحظة / تواصل",
+      "edit": "تعديل ملاحظة / تواصل",
+      "bookingCreate": "إنشاء ملاحظة",
+      "bookingEdit": "تعديل الملاحظة"
+    },
+    "method": {
+      "label": "طريقة التواصل",
+      "phone": "هاتف",
+      "email": "بريد إلكتروني",
+      "whatsapp": "واتساب",
+      "inPerson": "شخصيا"
+    },
+    "reason": {
+      "label": "السبب",
+      "aria": "سبب التواصل",
+      "packages": "معلومات عن الباقات",
+      "bookingPayment": "الحجز أو الدفع",
+      "visaDocuments": "التأشيرة أو المستندات",
+      "preparation": "التحضير والمغادرة",
+      "rooms": "توزيع الغرف أو المجموعات",
+      "helpOnTrip": "المساعدة أثناء الرحلة",
+      "complaint": "الإبلاغ عن شكوى أو مشكلة",
+      "other": "أخرى"
+    },
+    "field": {
+      "note": "الملاحظة",
+      "placeholder": "أدخل ملاحظتك هنا...",
+      "attachment": "مرفق",
+      "optional": "(اختياري)",
+      "attachments": "المرفقات",
+      "upload": "رفع مرفق أو أكثر",
+      "uploadNew": "رفع مرفق جديد أو أكثر",
+      "filesSelected": "{count, plural, one {تم تحديد ملف واحد} two {تم تحديد ملفين} few {تم تحديد {count} ملفات} many {تم تحديد {count} ملفا} other {تم تحديد {count} ملف}}",
+      "viewCurrent": "عرض المرفق الحالي",
+      "attachmentNumber": "المرفق {number}"
+    },
+    "action": {
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "busy": "جار المعالجة...",
+      "remove": "حذف",
+      "edit": "تعديل",
+      "createAction": "إنشاء إجراء",
+      "new": "جديد"
+    },
+    "error": {
+      "fillAll": "املأ جميع الحقول المطلوبة",
+      "fillNote": "أدخل الملاحظة",
+      "saveFailed": "حدث خطأ أثناء حفظ الملاحظة",
+      "updateFailed": "حدث خطأ أثناء تحديث الملاحظة",
+      "createFailed": "خطأ في إنشاء الملاحظة",
+      "deleteFailed": "خطأ في حذف الملاحظة",
+      "uploadFailed": "فشل الرفع",
+      "uploadFailedStatus": "فشل الرفع: {status} {statusText}",
+      "fileName": "(الملف: {name})"
+    },
+    "section": {
+      "title": "الملاحظات",
+      "empty": "لا توجد ملاحظات بعد. أنشئ ملاحظة جديدة.",
+      "confirmDelete": "هل أنت متأكد أنك تريد حذف هذه الملاحظة؟"
+    }
   }
 }
