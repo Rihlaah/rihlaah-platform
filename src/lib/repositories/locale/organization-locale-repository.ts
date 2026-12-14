@@ -69,6 +69,24 @@ export async function findOrganizationLocaleByBooking(
   };
 }
 
+// The pay page names a payment; its booking names the organisation.
+export async function findOrganizationLocaleByPayment(
+  paymentId: string,
+): Promise<OrganizationLocale | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('booking_payments')
+    .select('booking:bookings(organization_id, organization:organizations(default_locale))')
+    .eq('id', paymentId)
+    .maybeSingle<{ booking: BookingOrganizationRow | null }>();
+  if (error || !data?.booking) {
+    return null;
+  }
+  return {
+    organizationId: data.booking.organization_id,
+    defaultLocale: data.booking.organization?.default_locale ?? null,
+  };
+}
+
 /** The organisation's default language code, null when it cannot be read. */
 export async function findOrganizationDefaultLocale(
   organizationId: string,

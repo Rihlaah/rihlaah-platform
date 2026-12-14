@@ -9,12 +9,14 @@ import { serializePublicPageContext } from '@/lib/i18n/public-page-context';
 const mocks = vi.hoisted(() => ({
   bySlug: vi.fn(),
   byBooking: vi.fn(),
+  byPayment: vi.fn(),
   settings: vi.fn(),
 }));
 
 vi.mock('@/lib/repositories/locale/organization-locale-repository', () => ({
   findOrganizationLocaleBySlug: mocks.bySlug,
   findOrganizationLocaleByBooking: mocks.byBooking,
+  findOrganizationLocaleByPayment: mocks.byPayment,
 }));
 vi.mock('@/lib/services/booking/fetch-org-page-settings', () => ({
   fetchOrgPageSettings: mocks.settings,
@@ -23,6 +25,7 @@ vi.mock('@/lib/services/booking/fetch-org-page-settings', () => ({
 const { readPublicPageLocaleFacts } = await import('@/lib/i18n/server/public-page-locale');
 
 const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const PAYMENT_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const ORGANIZATION = { organizationId: 'org-1', defaultLocale: 'ar' };
 
 function bookingPage(slug = 'acme') {
@@ -37,6 +40,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.bySlug.mockResolvedValue(ORGANIZATION);
   mocks.byBooking.mockResolvedValue(ORGANIZATION);
+  mocks.byPayment.mockResolvedValue(ORGANIZATION);
   templateIs('basic');
 });
 
@@ -68,6 +72,18 @@ describe('readPublicPageLocaleFacts', () => {
     const context = serializePublicPageContext({ kind: 'booking-result', bookingId: BOOKING_ID });
     expect(await readPublicPageLocaleFacts(context)).toMatchObject({ forceDutch: true });
     expect(mocks.byBooking).toHaveBeenCalledWith(BOOKING_ID);
+  });
+
+  it('finds the organisation of a pay page through its payment', async () => {
+    const context = serializePublicPageContext({ kind: 'payment-page', paymentId: PAYMENT_ID });
+    expect(await readPublicPageLocaleFacts(context)).toEqual({
+      forceDutch: false,
+      organizationDefault: 'ar',
+    });
+    expect(mocks.byPayment).toHaveBeenCalledWith(PAYMENT_ID);
+
+    templateIs('demo-travels');
+    expect(await readPublicPageLocaleFacts(context)).toMatchObject({ forceDutch: true });
   });
 
   it('keeps a Hajj page translated when only the checkout has a template', async () => {

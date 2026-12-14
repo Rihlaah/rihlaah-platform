@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { parsePublicPageContext, type PublicPageContext } from '@/lib/i18n/public-page-context';
 import {
   findOrganizationLocaleByBooking,
+  findOrganizationLocaleByPayment,
   findOrganizationLocaleBySlug,
   type OrganizationLocale,
 } from '@/lib/repositories/locale/organization-locale-repository';
@@ -29,9 +30,14 @@ export interface PublicPageLocaleFacts {
 const NO_FACTS: PublicPageLocaleFacts = { forceDutch: false, organizationDefault: null };
 
 function findOrganization(context: PublicPageContext): Promise<OrganizationLocale | null> {
-  return context.kind === 'booking-result'
-    ? findOrganizationLocaleByBooking(context.bookingId)
-    : findOrganizationLocaleBySlug(context.organizationSlug);
+  switch (context.kind) {
+    case 'booking-result':
+      return findOrganizationLocaleByBooking(context.bookingId);
+    case 'payment-page':
+      return findOrganizationLocaleByPayment(context.paymentId);
+    default:
+      return findOrganizationLocaleBySlug(context.organizationSlug);
+  }
 }
 
 // Mirrors the pages: a failed settings read renders the default template.

@@ -21,7 +21,9 @@ import {
 } from '@/lib/auth/session-guard';
 import {
   PUBLIC_PAGE_CONTEXT_HEADER,
+  type PublicPageContext,
   publicPageContextOf,
+  publicPageContextOfReferer,
   serializePublicPageContext,
 } from '@/lib/i18n/public-page-context';
 import {
@@ -114,8 +116,17 @@ function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
 // Card #703: the organisation context of a public page, for the request
 // locale (custom templates stay Dutch). Always set or removed here, so a
 // browser cannot send its own.
+function publicPageContextOfRequest(request: NextRequest, url: URL): PublicPageContext | null {
+  const pageContext = publicPageContextOf(url.pathname, url.searchParams);
+  if (pageContext || !isApiRoute(url.pathname)) {
+    return pageContext;
+  }
+  // An API call carries no page: the page that made it names the organisation.
+  return publicPageContextOfReferer(request.headers.get('referer'), request.headers.get('host'));
+}
+
 function forwardPublicPageContext(request: NextRequest, url: URL) {
-  const context = publicPageContextOf(url.pathname, url.searchParams);
+  const context = publicPageContextOfRequest(request, url);
   if (context) {
     request.headers.set(PUBLIC_PAGE_CONTEXT_HEADER, serializePublicPageContext(context));
   } else {
