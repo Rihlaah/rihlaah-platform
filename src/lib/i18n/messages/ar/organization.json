@@ -8,5 +8,72 @@
     "saved": "تم حفظ اللغة الافتراضية",
     "saveFailed": "تعذر حفظ اللغة الافتراضية. يرجى المحاولة مرة أخرى."
   },
-  "detailsSaved": "تم حفظ بيانات شركة السفر"
+  "detailsSaved": "تم حفظ بيانات شركة السفر",
+  "payments": {
+    "banner": {
+      "goToOrganization": "الانتقال إلى شركتي",
+      "stripeNotReady": "لا يمكنك استلام المدفوعات عبر الإنترنت بعد. أكمل ربط حساب Stripe.",
+      "mollieNotReady": "لا يمكنك استلام المدفوعات عبر الإنترنت بعد. أكمل ربط حساب Mollie."
+    },
+    "stripe": {
+      "authorizing": "جار ربط حساب Stripe...",
+      "checking": "جار التحقق من حالة Stripe...",
+      "ready": "تم ربط Stripe (جاهز للحجوزات)",
+      "incompleteTitle": "لم يكتمل ربط Stripe",
+      "continue": "المتابعة مع Stripe",
+      "connectPrompt": "اربط حساب Stripe الخاص بك لتتمكن من استلام المدفوعات.",
+      "connect": "الربط مع Stripe",
+      "connecting": "جار الربط...",
+      "errors": {
+        "failed": "فشل الربط مع Stripe. حاول مرة أخرى.",
+        "session": "سجل الدخول وحاول الربط مع Stripe مرة أخرى."
+      }
+    },
+    "mollie": {
+      "genericError": "حدث خطأ في Mollie",
+      "notSignedIn": "لم يتم تسجيل الدخول",
+      "status": {
+        "notConnected": "غير مرتبط",
+        "disconnected": "انقطع الربط، أعد الربط",
+        "needsData": "تحتاج Mollie إلى مزيد من المعلومات",
+        "inReview": "تتحقق Mollie من معلوماتك",
+        "connected": "Mollie مرتبط ونشط ✔"
+      },
+      "dashboardLink": "الانتقال إلى لوحة تحكم Mollie",
+      "reconnect": "إعادة الربط",
+      "linkedWith": "مرتبط مع: {name}",
+      "accountFallback": "حساب Mollie",
+      "profileId": "معرف الملف: {id}",
+      "methodsLabel": "طرق الدفع في Mollie",
+      "methods": {
+        "ideal": "iDEAL | Wero",
+        "bancontact": "Bancontact",
+        "creditcard": "بطاقة ائتمان"
+      },
+      "methodStatus": "{method}: {status}",
+      "badge": {
+        "active": "نشط",
+        "pending": "قيد المعالجة",
+        "rejected": "مرفوض",
+        "inactive": "غير نشط"
+      },
+      "actions": {
+        "connect": "ربط حساب Mollie حالي",
+        "connecting": "جار الربط...",
+        "activate": "تفعيل طرق الدفع",
+        "refresh": "تحديث الحالة",
+        "busy": "جار المعالجة...",
+        "disconnect": "إلغاء الربط",
+        "confirmDisconnect": "هل أنت متأكد؟ أكد إلغاء الربط"
+      },
+      "reasons": {
+        "denied": "لقد رفضت الربط في Mollie.",
+        "state": "انتهت صلاحية الربط أو أنه غير صالح. حاول مرة أخرى.",
+        "exchange": "لم تمنح Mollie حق الوصول. حاول مرة أخرى.",
+        "no_profile": "ليس لدى حساب Mollie الخاص بك ملف موقع إلكتروني بعد. تحتاج إليه لاستلام المدفوعات. افتح لوحة تحكم Mollie وانتقل إلى الإعدادات > ملفات المواقع الإلكترونية. أنشئ ملفا هناك (يكفي عنوان موقع صالح). ثم انقر مرة أخرى على \"ربط حساب Mollie حالي\".",
+        "user": "سجل الدخول بالحساب نفسه الذي بدأت به الربط.",
+        "fallback": "فشل الربط مع Mollie. حاول مرة أخرى."
+      }
+    }
+  }
 }

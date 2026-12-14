@@ -8,5 +8,72 @@
     "saved": "Default language saved",
     "saveFailed": "The default language could not be saved. Please try again."
   },
-  "detailsSaved": "Organisation details saved"
+  "detailsSaved": "Organisation details saved",
+  "payments": {
+    "banner": {
+      "goToOrganization": "Go to My organisation",
+      "stripeNotReady": "You cannot receive online payments yet. Finish your Stripe connection.",
+      "mollieNotReady": "You cannot receive online payments yet. Finish your Mollie connection."
+    },
+    "stripe": {
+      "authorizing": "Connecting your Stripe account...",
+      "checking": "Checking the Stripe status...",
+      "ready": "Stripe connected (ready for bookings)",
+      "incompleteTitle": "Stripe connection not finished",
+      "continue": "Continue with Stripe",
+      "connectPrompt": "Connect your Stripe account to receive payments.",
+      "connect": "Connect with Stripe",
+      "connecting": "Connecting...",
+      "errors": {
+        "failed": "Connecting with Stripe failed. Try again.",
+        "session": "Sign in and try connecting with Stripe again."
+      }
+    },
+    "mollie": {
+      "genericError": "An error occurred with Mollie",
+      "notSignedIn": "Not signed in",
+      "status": {
+        "notConnected": "Not connected",
+        "disconnected": "Connection lost, connect again",
+        "needsData": "Mollie still needs information",
+        "inReview": "Mollie is checking your information",
+        "connected": "Mollie is connected and active ✔"
+      },
+      "dashboardLink": "Go to the Mollie dashboard",
+      "reconnect": "Connect again",
+      "linkedWith": "Connected with: {name}",
+      "accountFallback": "Mollie account",
+      "profileId": "Profile ID: {id}",
+      "methodsLabel": "Payment methods at Mollie",
+      "methods": {
+        "ideal": "iDEAL | Wero",
+        "bancontact": "Bancontact",
+        "creditcard": "Credit card"
+      },
+      "methodStatus": "{method}: {status}",
+      "badge": {
+        "active": "Active",
+        "pending": "Pending",
+        "rejected": "Rejected",
+        "inactive": "Not active"
+      },
+      "actions": {
+        "connect": "Connect existing Mollie account",
+        "connecting": "Connecting...",
+        "activate": "Activate payment methods",
+        "refresh": "Refresh status",
+        "busy": "Working...",
+        "disconnect": "Disconnect",
+        "confirmDisconnect": "Are you sure? Confirm disconnecting"
+      },
+      "reasons": {
+        "denied": "You declined the connection in Mollie.",
+        "state": "The connection has expired or is invalid. Try again.",
+        "exchange": "Mollie did not grant access. Try again.",
+        "no_profile": "Your Mollie account does not have a website profile yet. You need one to receive payments. Open the Mollie dashboard and go to Settings > Website profiles. Create a profile there (a valid website URL is enough). Then click \"Connect existing Mollie account\" again.",
+        "user": "Sign in with the same account you used to start the connection.",
+        "fallback": "Connecting with Mollie failed. Try again."
+      }
+    }
+  }
 }

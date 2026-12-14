@@ -2,5 +2,11 @@
   "errors": {
     "invalidUser": "Ongeldige gebruiker.",
     "userNotFound": "Gebruiker niet gevonden."
+  },
+  "resendActivation": {
+    "label": "Activatiemail opnieuw sturen",
+    "busy": "Bezig...",
+    "sent": "Activatiemail verstuurd",
+    "failed": "De activatiemail kon niet worden verstuurd. Probeer het later opnieuw."
   }
 }

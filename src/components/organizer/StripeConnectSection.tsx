@@ -1,8 +1,4 @@
-import {
-  STRIPE_CONTINUE_BUTTON,
-  STRIPE_INCOMPLETE_TITLE,
-  STRIPE_READY_TITLE,
-} from '@/lib/utils/stripe-connect-copy';
+import { useTranslations } from 'next-intl';
 
 import type { StripeConnectionState } from '@/lib/services/payment/online-payment-availability';
 
@@ -26,30 +22,33 @@ function Notice(props: { tone: string; children: React.ReactNode }) {
 }
 
 function ReadyNotice() {
+  const translate = useTranslations('organization.payments.stripe');
   return (
     <Notice tone="bg-green-50">
       <svg className="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
       </svg>
-      <p className="font-medium text-green-700">{STRIPE_READY_TITLE}</p>
+      <p className="font-medium text-green-700">{translate('ready')}</p>
     </Notice>
   );
 }
 
 function ConnectActionButton(props: { busy: boolean; label: string; onClick: () => void }) {
+  const translate = useTranslations('organization.payments.stripe');
   return (
     <button type="button" onClick={props.onClick} disabled={props.busy} className={PRIMARY_BUTTON}>
-      {props.busy ? 'Verbinden...' : props.label}
+      {props.busy ? translate('connecting') : props.label}
     </button>
   );
 }
 
 export default function StripeConnectSection(props: StripeConnectSectionProps) {
+  const translate = useTranslations('organization.payments.stripe');
   if (props.stripeAuthorizing) {
     return (
       <Notice tone="bg-blue-50">
         <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-600"></div>
-        <p className="text-blue-700">Stripe account wordt gekoppeld...</p>
+        <p className="text-blue-700">{translate('authorizing')}</p>
       </Notice>
     );
   }
@@ -59,7 +58,7 @@ export default function StripeConnectSection(props: StripeConnectSectionProps) {
   if (props.state === 'unknown') {
     return (
       <Notice tone="bg-gray-50">
-        <p className="text-gray-600">Stripe-status wordt gecontroleerd...</p>
+        <p className="text-gray-600">{translate('checking')}</p>
       </Notice>
     );
   }
@@ -67,13 +66,11 @@ export default function StripeConnectSection(props: StripeConnectSectionProps) {
   return (
     <div className="flex flex-wrap items-center gap-4" data-testid="stripe-connect-action">
       <p className={incomplete ? 'font-medium text-yellow-800' : 'text-gray-600'}>
-        {incomplete
-          ? STRIPE_INCOMPLETE_TITLE
-          : 'Koppel uw Stripe account om betalingen te kunnen ontvangen.'}
+        {incomplete ? translate('incompleteTitle') : translate('connectPrompt')}
       </p>
       <ConnectActionButton
         busy={props.stripeConnecting}
-        label={incomplete ? STRIPE_CONTINUE_BUTTON : 'Koppel met Stripe'}
+        label={incomplete ? translate('continue') : translate('connect')}
         onClick={props.onConnectStripe}
       />
     </div>

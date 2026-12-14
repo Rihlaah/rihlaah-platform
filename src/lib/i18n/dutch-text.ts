@@ -3,6 +3,7 @@ import { createTranslator } from 'next-intl';
 import { DEFAULT_TIME_ZONE } from './format';
 import authMessages from './messages/nl/auth.json';
 import commonMessages from './messages/nl/common.json';
+import organizationMessages from './messages/nl/organization.json';
 import pilgrimsMessages from './messages/nl/pilgrims.json';
 import profileMessages from './messages/nl/profile.json';
 import tripsMessages from './messages/nl/trips.json';
@@ -19,6 +20,7 @@ import type { Translate } from './translate';
 const DUTCH_MESSAGES: MessageTree = {
   auth: authMessages,
   common: commonMessages,
+  organization: organizationMessages,
   pilgrims: pilgrimsMessages,
   profile: profileMessages,
   trips: tripsMessages,

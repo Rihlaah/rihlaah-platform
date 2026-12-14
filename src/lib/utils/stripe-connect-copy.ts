@@ -12,3 +12,8 @@ export const STRIPE_NOT_READY_BANNER =
 export function describeStripeConnectError(reason: string | null): string {
   return reason === 'session' ? STRIPE_SESSION_COPY : STRIPE_CONNECT_FAILED_COPY;
 }
+
+/** Catalog key (namespace `organization`) for the `?stripe_error=<reason>` text. */
+export function stripeConnectErrorKey(reason: string | null): string {
+  return reason === 'session' ? 'payments.stripe.errors.session' : 'payments.stripe.errors.failed';
+}

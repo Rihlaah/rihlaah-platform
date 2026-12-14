@@ -203,5 +203,15 @@
     "label": "Document status",
     "incomplete": "Incomplete",
     "complete": "Complete"
+  },
+  "activation": {
+    "resend": "Resend activation link",
+    "sent": "New activation link sent. The previous link no longer works."
+  },
+  "roomCard": {
+    "title": "Pilgrims",
+    "empty": "No pilgrims found",
+    "noRoomPlace": "No room place",
+    "roomType": "Room type"
   }
 }

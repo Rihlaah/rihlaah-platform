@@ -8,5 +8,72 @@
     "saved": "Standaardtaal opgeslagen",
     "saveFailed": "De standaardtaal kon niet worden opgeslagen. Probeer het opnieuw."
   },
-  "detailsSaved": "Organisatiegegevens opgeslagen"
+  "detailsSaved": "Organisatiegegevens opgeslagen",
+  "payments": {
+    "banner": {
+      "goToOrganization": "Naar Mijn organisatie",
+      "stripeNotReady": "Je kunt nog geen online betalingen ontvangen. Rond je Stripe-koppeling af.",
+      "mollieNotReady": "Je kunt nog geen online betalingen ontvangen. Rond je Mollie-koppeling af."
+    },
+    "stripe": {
+      "authorizing": "Stripe account wordt gekoppeld...",
+      "checking": "Stripe-status wordt gecontroleerd...",
+      "ready": "Stripe Gekoppeld (Klaar voor boeking)",
+      "incompleteTitle": "Stripe-koppeling niet afgerond",
+      "continue": "Verder met Stripe",
+      "connectPrompt": "Koppel uw Stripe account om betalingen te kunnen ontvangen.",
+      "connect": "Koppel met Stripe",
+      "connecting": "Verbinden...",
+      "errors": {
+        "failed": "Koppelen met Stripe is mislukt. Probeer het opnieuw.",
+        "session": "Log in en probeer het koppelen met Stripe opnieuw."
+      }
+    },
+    "mollie": {
+      "genericError": "Er is een fout opgetreden bij Mollie",
+      "notSignedIn": "Niet ingelogd",
+      "status": {
+        "notConnected": "Niet gekoppeld",
+        "disconnected": "Koppeling verbroken, opnieuw koppelen",
+        "needsData": "Mollie heeft nog gegevens nodig",
+        "inReview": "Mollie controleert je gegevens",
+        "connected": "Mollie is gekoppeld en actief ✔"
+      },
+      "dashboardLink": "Ga naar het Mollie-dashboard",
+      "reconnect": "Opnieuw koppelen",
+      "linkedWith": "Gekoppeld met: {name}",
+      "accountFallback": "Mollie-account",
+      "profileId": "Profiel-ID: {id}",
+      "methodsLabel": "Betaalmethodes bij Mollie",
+      "methods": {
+        "ideal": "iDEAL | Wero",
+        "bancontact": "Bancontact",
+        "creditcard": "Creditcard"
+      },
+      "methodStatus": "{method}: {status}",
+      "badge": {
+        "active": "Actief",
+        "pending": "In behandeling",
+        "rejected": "Afgewezen",
+        "inactive": "Niet actief"
+      },
+      "actions": {
+        "connect": "Koppel bestaand Mollie-account",
+        "connecting": "Verbinden...",
+        "activate": "Activeer betaalmethodes",
+        "refresh": "Ververs status",
+        "busy": "Bezig...",
+        "disconnect": "Ontkoppelen",
+        "confirmDisconnect": "Weet je het zeker? Ontkoppelen bevestigen"
+      },
+      "reasons": {
+        "denied": "Je hebt de koppeling in Mollie geweigerd.",
+        "state": "De koppeling is verlopen of ongeldig. Probeer het opnieuw.",
+        "exchange": "Mollie gaf geen toegang. Probeer het opnieuw.",
+        "no_profile": "Je Mollie-account heeft nog geen website-profiel. Dat heb je nodig om betalingen te ontvangen. Open het Mollie-dashboard en ga naar Instellingen > Website-profielen. Maak daar een profiel aan (een geldige website-URL is genoeg). Klik daarna opnieuw op \"Koppel bestaand Mollie-account\".",
+        "user": "Log in met hetzelfde account waarmee je de koppeling startte.",
+        "fallback": "Koppelen met Mollie is mislukt. Probeer het opnieuw."
+      }
+    }
+  }
 }

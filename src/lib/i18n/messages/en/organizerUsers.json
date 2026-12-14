@@ -2,5 +2,11 @@
   "errors": {
     "invalidUser": "Invalid user.",
     "userNotFound": "User not found."
+  },
+  "resendActivation": {
+    "label": "Resend activation email",
+    "busy": "Working...",
+    "sent": "Activation email sent",
+    "failed": "The activation email could not be sent. Please try again later."
   }
 }

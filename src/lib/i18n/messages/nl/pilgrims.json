@@ -203,5 +203,15 @@
     "label": "Documentstatus",
     "incomplete": "Incompleet",
     "complete": "Compleet"
+  },
+  "activation": {
+    "resend": "Activatielink opnieuw versturen",
+    "sent": "Nieuwe activatielink verstuurd. De vorige link werkt niet meer."
+  },
+  "roomCard": {
+    "title": "Pelgrims",
+    "empty": "Geen pelgrims gevonden",
+    "noRoomPlace": "Geen kamerplaats",
+    "roomType": "Kamertype"
   }
 }
