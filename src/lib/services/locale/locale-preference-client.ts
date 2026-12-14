@@ -38,18 +38,21 @@ async function rememberBrowserLanguage(
 
 /**
  * After sign-in: the cookie follows the profile (set, or cleared for
- * automatic). Never throws; on a failed read the cookie stays as it is.
+ * automatic). Answers the choice the cookie now follows, or null when the
+ * sync was skipped. Never throws; on a failed read the cookie stays as it is.
  */
 export async function syncLocaleAfterSignIn(
   supabase: SupabaseClient,
   browserLanguages: readonly string[],
-): Promise<void> {
+): Promise<LocaleChoice | null> {
   try {
     const stored = await fetchOwnUserLocale(supabase);
     applyCookie(stored?.preferredLocale ?? null);
     await rememberBrowserLanguage(supabase, stored, browserLanguages);
+    return isEnabledLocale(stored?.preferredLocale) ? stored.preferredLocale : 'automatic';
   } catch (error) {
     console.warn('[locale] sync after sign-in skipped:', error);
+    return null;
   }
 }
 

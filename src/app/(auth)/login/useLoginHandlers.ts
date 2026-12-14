@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -15,10 +16,15 @@ import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
 import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { MFA_REQUIRED_CODE, signInThroughGateway } from '@/lib/services/auth/flows/sign-in-client';
-import { syncLocaleAfterSignIn } from '@/lib/services/locale/locale-preference-client';
+import {
+  type LocaleChoice,
+  syncLocaleAfterSignIn,
+} from '@/lib/services/locale/locale-preference-client';
+import { languageChanged, openPageInNewLanguage } from '@/lib/services/locale/sign-in-navigation';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import { startSecondFactor } from './secondFactorState';
 import { type SecondFactorHandlers, useSecondFactorStep } from './useSecondFactorStep';
@@ -29,6 +35,12 @@ import type { Translate } from '@/lib/i18n/translate';
 
 type StateUpdater = (updater: (prev: LoginState) => LoginState) => void;
 type CompleteLoginFn = (role?: string) => Promise<void>;
+
+/** Where the page after sign-in opens; see `useSignInNavigation`. */
+interface SignInNavigation {
+  rememberLanguage: (choice: LocaleChoice | null | undefined) => void;
+  goTo: (path: string) => void;
+}
 
 /** What every step after the password needs: the language, the state and the finish. */
 interface SignInContext {
@@ -251,14 +263,28 @@ function resolveLandingPath(roleToUse?: string): string {
   return roleToUse === MARKETER_ROLE ? MARKETER_HOME_PATH : readPostLoginPath();
 }
 
-function useCompleteLogin(): CompleteLoginFn {
+// Card #703: a client navigation keeps the root layout and its messages, so
+// when the sign-in changed the language the next page is loaded in full.
+// Otherwise it is the same client navigation as before.
+function useSignInNavigation(): SignInNavigation {
   const router = useRouter();
+  const renderedLocale = useAppLocale();
+  const languageIsNew = useRef(false);
+  return {
+    rememberLanguage: (choice) => {
+      languageIsNew.current = languageChanged(renderedLocale, choice, navigator.languages);
+    },
+    goTo: (path) => (languageIsNew.current ? openPageInNewLanguage(path) : router.push(path)),
+  };
+}
+
+function useCompleteLogin(navigation: SignInNavigation): CompleteLoginFn {
   return async (roleToUse?: string) => {
     if (roleToUse) {
       setCurrentRole(roleToUse);
     }
     await updateLastLogin();
-    router.push(resolveLandingPath(roleToUse));
+    navigation.goTo(resolveLandingPath(roleToUse));
   };
 }
 
@@ -318,9 +344,8 @@ function useModalHandlers(state: LoginState, context: SignInContext) {
 
 // Everything after a signed-in session: used by the password form and by the
 // second factor step (card #691).
-function useFinishSignIn(context: SignInContext) {
+function useFinishSignIn(context: SignInContext, navigation: SignInNavigation) {
   const { translate, setState } = context;
-  const router = useRouter();
   return async (userId: string) => {
     const accessResult = await validateWebAccess(userId);
     if (!accessResult.allowed) {
@@ -328,9 +353,9 @@ function useFinishSignIn(context: SignInContext) {
       return;
     }
     // Card #703: the language cookie follows the profile before the next page.
-    await syncLocaleAfterSignIn(supabase, navigator.languages);
+    navigation.rememberLanguage(await syncLocaleAfterSignIn(supabase, navigator.languages));
     if (accessResult.isAdmin) {
-      router.push(ADMIN_ORG_PICKER_PATH);
+      navigation.goTo(ADMIN_ORG_PICKER_PATH);
       return;
     }
     setRlsOrganization();
@@ -344,9 +369,10 @@ export function useLoginHandlers(
   captcha: CaptchaChallenge,
 ): LoginHandlers {
   const translate = useTranslations('auth');
-  const completeLogin = useCompleteLogin();
+  const navigation = useSignInNavigation();
+  const completeLogin = useCompleteLogin(navigation);
   const context: SignInContext = { translate, setState, completeLogin };
-  const finishSignIn = useFinishSignIn(context);
+  const finishSignIn = useFinishSignIn(context, navigation);
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();

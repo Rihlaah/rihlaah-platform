@@ -30,7 +30,10 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
-vi.mock('@/lib/services/locale/sign-in-navigation', () => ({ openPageInNewLanguage }));
+vi.mock('@/lib/services/locale/sign-in-navigation', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  openPageInNewLanguage,
+}));
 
 let usersTableRows: { role: string | string[] }[] = [];
 const signInMock = vi.fn();
