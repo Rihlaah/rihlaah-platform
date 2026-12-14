@@ -5,6 +5,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { BookingRefusalError, BookingRpcError, BookingTokenError } from './booking-errors';
 import { assertPersonsWithinScope, fetchCompletionTokenScope } from './completion-token-scope';
 
+import type { LocalizedMessage } from './booking-errors';
 import type {
   BookedExtraAssignment,
   ExtraAssignmentPayload,
@@ -15,7 +16,7 @@ import type {
 // the RPCs (p_completion_token), and the RPCs run through the service-role
 // client, which never leaves the server.
 
-const INVALID_LINK_MESSAGE = 'Ongeldige of verlopen link';
+const INVALID_LINK_MESSAGE: LocalizedMessage = { key: 'public.completeProfile.api.invalidLink' };
 
 interface TokenRow {
   booking_id: string;

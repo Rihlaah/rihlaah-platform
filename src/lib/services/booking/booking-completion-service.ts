@@ -32,6 +32,7 @@ import {
   fetchCompletionTokenScope,
 } from './completion-token-scope';
 
+import type { LocalizedMessage } from './booking-errors';
 import type {
   PilgrimCompletionData,
   ProcessCompletionParams,
@@ -42,8 +43,9 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
 /** Card #663: shown to the main booker for every unusable completion token. */
-const TOKEN_UNUSABLE_MESSAGE =
-  'Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.';
+const TOKEN_UNUSABLE_MESSAGE: LocalizedMessage = {
+  key: 'public.completeProfile.api.tokenUnusable',
+};
 
 // --- Main entry point ---
 
@@ -337,8 +339,9 @@ function passportPhotoMissingError(message: string): BookingRefusalError {
   return new BookingRefusalError('PASSPORT_PHOTO_MISSING', { booking_pilgrim_ids: ids });
 }
 
-const PILGRIM_COUNT_MESSAGE =
-  'Het aantal pelgrims komt niet overeen met uw boeking. Ververs de pagina en probeer het opnieuw.';
+const PILGRIM_COUNT_MESSAGE: LocalizedMessage = {
+  key: 'public.completeProfile.api.pilgrimCountMismatch',
+};
 
 /** Card #663: every known RPC error as a Dutch sentence for the main booker. */
 const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
@@ -353,7 +356,7 @@ const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: st
     {
       marker: 'BOOKING_PILGRIM_NOT_IN_TOKEN',
       build: () =>
-        new BookingValidationError('Deze link geldt niet voor alle ingevulde reizigers.'),
+        new BookingValidationError({ key: 'public.completeProfile.api.personsOutOfScope' }),
     },
     {
       marker: 'BOOKING_EXTRAS_UNASSIGNED',
@@ -367,9 +370,7 @@ const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: st
     {
       marker: 'ROOM_TYPE_BOOKED_MISMATCH',
       build: () =>
-        new BookingValidationError(
-          'Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie.',
-        ),
+        new BookingValidationError({ key: 'public.completeProfile.api.roomTypeMismatch' }),
     },
   ];
 
