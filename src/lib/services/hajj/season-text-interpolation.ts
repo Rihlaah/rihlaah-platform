@@ -49,8 +49,8 @@ export function buildSeasonTextVariables(input: SeasonTextInput): SeasonTextVari
   const isolated = input.partnerNames.map((name) => isolateLeftToRight(name, language.locale));
   return {
     ...buildNusukSpecLabels(language),
-    orgName: input.organizationName,
-    seasonLabel: input.seasonLabel,
+    orgName: isolateLeftToRight(input.organizationName, language.locale),
+    seasonLabel: isolateLeftToRight(input.seasonLabel, language.locale),
     hijriYear: String(input.hijriYear),
     dates: input.dates,
     partnerNames: joinNames(isolated, language),

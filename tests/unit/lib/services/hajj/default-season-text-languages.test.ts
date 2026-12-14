@@ -126,6 +126,7 @@ describe('the default texts in the visitor’s language', () => {
     expect(view.steps[0]?.durationLabel).toBe('10 دقائق');
     expect(view.steps[1]?.nusukRequirements[0]).toContain('⁨480 × 640⁩');
     expect(view.steps[8]?.how[1]).toBe('ابحث في القائمة عن: ⁨Alpha Tours⁩ و⁨Beta⁩.');
+    expect(view.content.trust.title).toBe('كيف تساعدك ⁨Testreizen⁩');
     expect(everyText(view).join(' ')).not.toMatch(/[٠-٩]/);
   });
 

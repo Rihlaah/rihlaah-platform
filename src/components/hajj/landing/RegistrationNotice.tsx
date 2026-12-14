@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { toEnabledLocale } from '@/lib/i18n/locale-registry';
 import { formatSeasonTimestampDate } from '@/lib/services/hajj/hajj-season-dates';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
@@ -30,7 +31,7 @@ export default function RegistrationNotice({ view }: { view: PublicHajjSeasonVie
       <p className="mt-1">
         <HajjText
           id={isClosed ? 'landing.closedHelp' : 'landing.notOpenHelp'}
-          values={{ name: organization.name }}
+          values={{ name: isolateLeftToRight(organization.name, locale) }}
         />
       </p>
       {isClosed && <ContactLines email={organization.email} phone={organization.phone} />}
