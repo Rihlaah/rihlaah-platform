@@ -471,7 +471,8 @@
       "arrange": "Arrange groups",
       "rearrange": "Rearrange groups",
       "pilgrimCount": "{count, plural, one {1 pilgrim} other {{count} pilgrims}}",
-      "none": "No groups have been created yet. Click 'Arrange groups' to divide all pilgrims into groups automatically."
+      "none": "No groups have been created yet. Click 'Arrange groups' to divide all pilgrims into groups automatically.",
+      "noGuide": "No guide assigned"
     },
     "rooms": {
       "availability": "Room availability",
@@ -898,6 +899,56 @@
     "occupancy": {
       "unlabeledSingular": "Person without a bed",
       "unlabeledPlural": "People without a bed"
+    }
+  },
+  "groupDetail": {
+    "noGuide": "No guide assigned",
+    "notFound": "Group not found",
+    "editTitle": "Edit group",
+    "fields": {
+      "groupName": "Group name",
+      "guides": "Guides"
+    },
+    "actions": {
+      "deleteGroup": "Delete group",
+      "deleting": "Deleting...",
+      "remove": "Remove",
+      "adding": "Adding..."
+    },
+    "pilgrims": {
+      "title": "Pilgrims {countLabel}",
+      "emptySearch": "No pilgrims found starting with \"{searchTerm}\"",
+      "empty": "No pilgrims in this group"
+    },
+    "columns": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "group": "Group"
+    },
+    "addModal": {
+      "title": "Add pilgrim to group",
+      "allAssigned": "All pilgrims are already assigned to a group."
+    },
+    "removeModal": {
+      "title": "Remove pilgrim from group",
+      "message": "Are you sure you want to remove {name} from this group?"
+    },
+    "deleteModal": {
+      "title": "Delete group",
+      "message": "Are you sure you want to delete the group \"{name}\"? All pilgrims are removed from the group but stay in the trip."
+    },
+    "errors": {
+      "loadFailed": "An error occurred while loading the group",
+      "archivedEdit": "Groups of archived trips cannot be edited",
+      "archivedAdd": "Pilgrims cannot be added to groups of archived trips",
+      "saveFailed": "An error occurred while saving the changes",
+      "removeFailed": "An error occurred while removing the pilgrim",
+      "targetNotFound": "Target group not found",
+      "moveFailed": "An error occurred while moving the pilgrim",
+      "addFailed": "An error occurred while adding the pilgrim",
+      "deleteFailed": "An error occurred while deleting the group",
+      "groupFull": "This group is full ({count}/{max}). Remove a pilgrim from this group first.",
+      "targetGroupFull": "Group {name} is full ({count}/{max}). Remove a pilgrim from this group first."
     }
   }
 }

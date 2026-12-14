@@ -471,7 +471,8 @@
       "arrange": "Groepen indelen",
       "rearrange": "Groepen opnieuw indelen",
       "pilgrimCount": "{count} pelgrims",
-      "none": "Er zijn nog geen groepen aangemaakt. Klik op 'Groepen indelen' om alle pelgrims automatisch in groepen in te delen."
+      "none": "Er zijn nog geen groepen aangemaakt. Klik op 'Groepen indelen' om alle pelgrims automatisch in groepen in te delen.",
+      "noGuide": "Geen begeleider toegewezen"
     },
     "rooms": {
       "availability": "Kamerbeschikbaarheid",
@@ -898,6 +899,56 @@
     "occupancy": {
       "unlabeledSingular": "Persoon zonder bed",
       "unlabeledPlural": "Personen zonder bed"
+    }
+  },
+  "groupDetail": {
+    "noGuide": "Geen begeleider toegewezen",
+    "notFound": "Groep niet gevonden",
+    "editTitle": "Groep bewerken",
+    "fields": {
+      "groupName": "Groepsnaam",
+      "guides": "Begeleiders"
+    },
+    "actions": {
+      "deleteGroup": "Verwijder groep",
+      "deleting": "Verwijderen...",
+      "remove": "Verwijder",
+      "adding": "Toevoegen..."
+    },
+    "pilgrims": {
+      "title": "Pelgrims {countLabel}",
+      "emptySearch": "Geen pelgrims gevonden die beginnen met \"{searchTerm}\"",
+      "empty": "Geen pelgrims in deze groep"
+    },
+    "columns": {
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "group": "Groep"
+    },
+    "addModal": {
+      "title": "Pelgrim toevoegen aan groep",
+      "allAssigned": "Alle pelgrims zijn al toegewezen aan een groep."
+    },
+    "removeModal": {
+      "title": "Pelgrim verwijderen uit groep",
+      "message": "Weet je zeker dat je {name} uit deze groep wilt verwijderen?"
+    },
+    "deleteModal": {
+      "title": "Groep verwijderen",
+      "message": "Weet je zeker dat je de groep \"{name}\" wilt verwijderen? Alle pelgrims worden uit de groep verwijderd maar blijven wel in de reis."
+    },
+    "errors": {
+      "loadFailed": "Er is een fout opgetreden bij het laden van de groep",
+      "archivedEdit": "Groepen van gearchiveerde reizen kunnen niet worden bewerkt",
+      "archivedAdd": "Pelgrims kunnen niet worden toegevoegd aan groepen van gearchiveerde reizen",
+      "saveFailed": "Er is een fout opgetreden bij het opslaan van de wijzigingen",
+      "removeFailed": "Er is een fout opgetreden bij het verwijderen van de pelgrim",
+      "targetNotFound": "Doelgroep niet gevonden",
+      "moveFailed": "Er is een fout opgetreden bij het verplaatsen van de pelgrim",
+      "addFailed": "Er is een fout opgetreden bij het toevoegen van de pelgrim",
+      "deleteFailed": "Er is een fout opgetreden bij het verwijderen van de groep",
+      "groupFull": "Deze groep is vol ({count}/{max}). Verwijder eerst een pelgrim uit deze groep.",
+      "targetGroupFull": "Groep {name} is vol ({count}/{max}). Verwijder eerst een pelgrim uit deze groep."
     }
   }
 }

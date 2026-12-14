@@ -1,3 +1,5 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import type { GroupGuide } from '@/lib/types';
 
 /**
@@ -24,7 +26,8 @@ export function guidesFromLinks(links: GroupGuideLink[] | null | undefined): Gro
   return (links ?? []).map((link) => link.guide).filter((guide) => guide !== null);
 }
 
-export const NO_GROUP_GUIDE_LABEL = 'Geen begeleider toegewezen';
+// Card #703: the Dutch default comes from the catalog; screens pass their own language's label.
+export const NO_GROUP_GUIDE_LABEL = dutchText('trips.groupDetail')('noGuide');
 
 /** "Voornaam Achternaam" of one guide. */
 export function formatGuideName(guide: Pick<GroupGuide, 'first_name' | 'last_name'>): string {
@@ -32,9 +35,12 @@ export function formatGuideName(guide: Pick<GroupGuide, 'first_name' | 'last_nam
 }
 
 /** Every guide of a group, comma-separated; the empty label when there are none. */
-export function formatGroupGuideNames(guides: GroupGuide[] | null | undefined): string {
+export function formatGroupGuideNames(
+  guides: GroupGuide[] | null | undefined,
+  emptyLabel: string = NO_GROUP_GUIDE_LABEL,
+): string {
   const names = (guides ?? []).map(formatGuideName).filter((name) => name.length > 0);
-  return names.length > 0 ? names.join(', ') : NO_GROUP_GUIDE_LABEL;
+  return names.length > 0 ? names.join(', ') : emptyLabel;
 }
 
 /** The guide ids of a group, for seeding the multi-select. */

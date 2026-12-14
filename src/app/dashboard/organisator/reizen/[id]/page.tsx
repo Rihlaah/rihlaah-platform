@@ -4557,7 +4557,7 @@ function TripDetailContent() {
                       <div>
                         <SectionTitle title={group.group_name} className="mb-2" />
                         <div className="mb-4 space-y-1 text-lg text-gray-600">
-                          <p>{formatGroupGuideNames(group.guides)}</p>
+                          <p>{formatGroupGuideNames(group.guides, translate('groups.noGuide'))}</p>
                           <p>
                             {translate('groups.pilgrimCount', { count: group.pilgrim_count || 0 })}
                           </p>
