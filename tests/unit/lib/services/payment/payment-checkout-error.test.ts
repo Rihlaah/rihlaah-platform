@@ -38,17 +38,23 @@ describe('paymentCheckoutErrorText (card #646 §11)', () => {
   });
 });
 
+const HTTP_CONFLICT = 409;
+const HTTP_INTERNAL_ERROR = 500;
+const HTTP_UNAVAILABLE = 503;
+
 describe('paymentCheckoutFailureText (chaos UC-CHAOS-012 / 019)', () => {
   it('never shows the backend text for a server error', () => {
     expect(
-      paymentCheckoutFailureText(500, { error: 'Er is een fout opgetreden: Stripe said no' }),
+      paymentCheckoutFailureText(HTTP_INTERNAL_ERROR, {
+        error: 'Er is een fout opgetreden: Stripe said no',
+      }),
     ).toBe(PAYMENT_CHECKOUT_FALLBACK);
-    expect(paymentCheckoutFailureText(503, null)).toBe(PAYMENT_CHECKOUT_FALLBACK);
+    expect(paymentCheckoutFailureText(HTTP_UNAVAILABLE, null)).toBe(PAYMENT_CHECKOUT_FALLBACK);
   });
 
   it('keeps the refusal text for a client error', () => {
     expect(
-      paymentCheckoutFailureText(409, { code: 'AMENDMENT_IN_PROGRESS', error: 'x' }),
+      paymentCheckoutFailureText(HTTP_CONFLICT, { code: 'AMENDMENT_IN_PROGRESS', error: 'x' }),
     ).toContain('wordt op dit moment gewijzigd');
   });
 
