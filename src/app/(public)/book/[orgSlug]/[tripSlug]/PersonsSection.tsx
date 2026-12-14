@@ -8,6 +8,7 @@ import { formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { useAppLocale } from '@/hooks/useAppLocale';
+import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 
 import { priceRuleLabel } from './bookingPriceUtils';
 
@@ -106,6 +107,7 @@ function PersonCounter({
   person,
 }: Omit<PersonRowProps, 'secondaryColor'>) {
   const translate = useTranslations('public.booking.counter');
+  const shownName = usePersonTypeTexts()(person).name;
   const iconStyle = { color: textColor || '#000' };
   const isDecrementDimmed = isVolgeboekt || currentValue <= 0;
 
@@ -128,7 +130,7 @@ function PersonCounter({
           isVolgeboekt={isVolgeboekt}
           icon={<ChevronUp className="h-5 w-5" style={iconStyle} />}
           dimmed={false}
-          label={translate('increase', { name: person.name })}
+          label={translate('increase', { name: shownName })}
         />
         <CounterButton
           onClick={onDecrement}
@@ -136,7 +138,7 @@ function PersonCounter({
           isVolgeboekt={false}
           icon={<ChevronDown className="h-5 w-5" style={iconStyle} />}
           dimmed={isDecrementDimmed}
-          label={translate('decrease', { name: person.name })}
+          label={translate('decrease', { name: shownName })}
         />
       </div>
     </div>
@@ -153,6 +155,7 @@ function PersonRow({
   onIncrement,
   onDecrement,
 }: PersonRowProps) {
+  const texts = usePersonTypeTexts()(person);
   return (
     <div
       className="flex items-center justify-between rounded-2xl border border-gray-100/50 p-6 shadow-sm"
@@ -160,11 +163,11 @@ function PersonRow({
     >
       <div>
         <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-          {person.name}
+          {texts.name}
         </div>
-        {person.description && (
+        {texts.description && (
           <div className="mt-1 text-lg opacity-70" style={{ color: textColor || '#000' }}>
-            {person.description}
+            {texts.description}
           </div>
         )}
         <PriceRuleLine person={person} textColor={textColor} />

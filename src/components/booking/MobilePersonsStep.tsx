@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { useAppLocale } from '@/hooks/useAppLocale';
+import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
@@ -121,6 +122,7 @@ function PersonRow({
   backgroundColor: string;
 }) {
   const locale = useAppLocale();
+  const texts = usePersonTypeTexts()(person);
   const priceRuleText = useTranslations('public.booking.priceRule');
   const ruleLabel = priceRuleLabel(
     person.price_rule,
@@ -130,8 +132,8 @@ function PersonRow({
   return (
     <div className="mx-4 mb-3 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
       <div>
-        <div className="font-bold text-gray-900">{person.name}</div>
-        {person.description && <div className="text-xs text-gray-500">{person.description}</div>}
+        <div className="font-bold text-gray-900">{texts.name}</div>
+        {texts.description && <div className="text-xs text-gray-500">{texts.description}</div>}
         {ruleLabel && <div className="text-xs font-medium text-gray-700">{ruleLabel}</div>}
       </div>
       <VerticalCounter
