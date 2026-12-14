@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
+import { rememberBookerLanguage } from '@/lib/i18n/server/booker-language';
 import {
   PASSPORT_PHOTO_DOCUMENT_LABEL,
   PASSPORT_PHOTO_DOCUMENT_TYPE,
@@ -189,6 +190,9 @@ export async function enrichPilgrimsWithAuth(input: {
   // booker's auth_user_id so they resolve to the same login without an
   // account or users row of their own.
   const mainBookerAuthId = resolveMainBookerAuthId(enrichedPilgrims, mainBookerBookingPilgrimId);
+  // Card #703: the booker signed in nowhere, so the language of this request is
+  // the only language known of the new login.
+  await rememberBookerLanguage(mainBookerAuthId);
   return enrichedPilgrims.map((pilgrim) => applyDependentAuthId(pilgrim, mainBookerAuthId));
 }
 
