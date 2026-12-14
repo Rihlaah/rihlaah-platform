@@ -1,16 +1,22 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { joinNames } from '@/lib/i18n/format';
+import { APP_LOCALE_HEADER } from '@/lib/i18n/locale-cookie';
+import { translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
 import { personTypeByName, roomPlacesFor } from '@/lib/services/booking/pricing/person-type-lookup';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { validateUploadSize } from '@/lib/utils/prepare-upload-file';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { SuccessToast } from '@/components/ui/SuccessToast';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
 import ExtrasAssignmentSection from './ExtrasAssignmentSection';
@@ -24,6 +30,8 @@ import type {
   BookedExtraAssignment,
   ExtraAssignmentPayload,
 } from '@/lib/booking-extras/extras-assignment';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface RoomSelection {
@@ -75,6 +83,43 @@ interface CompleteProfileFormProps {
   extras?: BookedExtraAssignment[];
   /** Card #647: the link covers only the persons in `booking.booking_pilgrims`. */
   isPartial?: boolean;
+}
+
+// Card #703: the texts the plain helpers of this form need, in the language of the page.
+interface FormTexts {
+  locale: EnabledLocale;
+  /** `public.completeProfile` */
+  translate: Translate;
+  /** `pilgrims.messages`: the Dutch refusals of the upload helpers. */
+  translateMessage: Translate;
+  uploadFailed: string;
+}
+
+/** The token of the link and the texts, for every call this form makes to the API. */
+interface FormRequest {
+  token: string;
+  texts: FormTexts;
+}
+
+function useFormTexts(): FormTexts {
+  const locale = useAppLocale();
+  const translate = useTranslations('public.completeProfile');
+  const translateMessage = useTranslations('pilgrims.messages');
+  const uploadFailed = useTranslations('pilgrims.detail.errors')('uploadFailed');
+  return useMemo(
+    () => ({ locale, translate, translateMessage, uploadFailed }),
+    [locale, translate, translateMessage, uploadFailed],
+  );
+}
+
+function useFormRequest(token: string): FormRequest {
+  const texts = useFormTexts();
+  return useMemo(() => ({ token, texts }), [token, texts]);
+}
+
+// The answer of the API is in the language of this page.
+function localeHeaders(locale: EnabledLocale, extra: Record<string, string> = {}) {
+  return { ...extra, [APP_LOCALE_HEADER]: locale };
 }
 
 /** A person type with `room_places === 0` (e.g. a baby) shares the main
@@ -391,19 +436,23 @@ function buildCleanedPilgrimsForDraft(
 async function uploadSinglePassport(
   bookingPilgrim: BookingPilgrim,
   passportFile: File,
-  token: string,
+  request: FormRequest,
 ): Promise<{ bookingPilgrimId: string; url: string }> {
   const formDataToSend = new FormData();
-  formDataToSend.append('token', token);
+  formDataToSend.append('token', request.token);
   formDataToSend.append('booking_pilgrim_id', bookingPilgrim.id);
   formDataToSend.append('file', passportFile);
   const tooLargeMessage = validateUploadSize(passportFile);
   if (tooLargeMessage) {
     throw new Error(tooLargeMessage);
   }
-  const res = await fetch('/api/booking/upload-draft', { method: 'POST', body: formDataToSend });
+  const res = await fetch('/api/booking/upload-draft', {
+    method: 'POST',
+    headers: localeHeaders(request.texts.locale),
+    body: formDataToSend,
+  });
   if (!res.ok) {
-    throw new Error(await readUploadErrorMessage(res, 'Upload mislukt'));
+    throw new Error(await readUploadErrorMessage(res, request.texts.uploadFailed));
   }
   const data = await res.json();
   return { bookingPilgrimId: bookingPilgrim.id, url: data.url };
@@ -412,7 +461,7 @@ async function uploadSinglePassport(
 async function uploadPassportFilesForPilgrims(
   bookingPilgrims: BookingPilgrim[],
   formData: Record<string, PilgrimFormData>,
-  token: string,
+  request: FormRequest,
 ): Promise<{ bookingPilgrimId: string; url: string }[]> {
   const uploadPromises = bookingPilgrims
     .filter((bookingPilgrim) => {
@@ -420,7 +469,7 @@ async function uploadPassportFilesForPilgrims(
       return pilgrimFormData?.passportFile && !pilgrimFormData.passportDocumentUrl;
     })
     .map((bookingPilgrim) =>
-      uploadSinglePassport(bookingPilgrim, formData[bookingPilgrim.id].passportFile!, token),
+      uploadSinglePassport(bookingPilgrim, formData[bookingPilgrim.id].passportFile!, request),
     );
   return Promise.all(uploadPromises);
 }
@@ -488,34 +537,39 @@ interface SuccessViewProps {
   phone: string | null;
 }
 
-function buildContactLine(email: string | null, phone: string | null): string {
+function buildContactLine(
+  { email, phone }: SuccessViewProps,
+  translate: Translate,
+  locale: EnabledLocale,
+): string {
+  const values = {
+    email: email ? isolateLeftToRight(email, locale) : '',
+    phone: phone ? isolateLeftToRight(phone, locale) : '',
+  };
   if (email && phone) {
-    return `via ${email} of ${phone}`;
+    return translate('success.viaBoth', values);
   }
   if (email) {
-    return `via ${email}`;
+    return translate('success.viaEmail', values);
   }
-  if (phone) {
-    return `via ${phone}`;
-  }
-  return '';
+  return phone ? translate('success.viaPhone', values) : '';
 }
 
 function SuccessView({ email, phone }: SuccessViewProps) {
-  const contactLine = buildContactLine(email, phone);
+  const translate = useTranslations('public.completeProfile');
+  const locale = useAppLocale();
+  const contactLine = buildContactLine({ email, phone }, translate, locale);
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <div className="mb-6 flex justify-center">
         <CheckCircle className="h-24 w-24 text-green-500" />
       </div>
-      <h1 className="mb-4 text-3xl font-bold text-gray-900">Djazaka Allahu khayran!</h1>
-      <p className="text-lg leading-relaxed text-gray-600">
-        Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen
-        deze verwerken.
-      </p>
+      <h1 className="mb-4 text-3xl font-bold text-gray-900">{translate('success.title')}</h1>
+      <p className="text-lg leading-relaxed text-gray-600">{translate('success.thanks')}</p>
       <p className="mt-4 text-lg leading-relaxed text-gray-600">
-        Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te nemen
-        {contactLine ? ` ${contactLine}` : ''}.
+        {contactLine
+          ? translate('success.questionsWithContact', { contact: contactLine })
+          : translate('success.questionsNoContact')}
       </p>
     </div>
   );
@@ -527,12 +581,19 @@ interface WelcomeCardProps {
 }
 
 function WelcomeCard({ customerName, tripName }: WelcomeCardProps) {
+  const translate = useTranslations('public.completeProfile.welcome');
+  const locale = useAppLocale();
   return (
     <div className="mb-8 rounded-[32px] bg-white p-8 shadow-xl">
-      <h1 className="mb-2 text-3xl font-bold text-gray-900">Welkom, {customerName}</h1>
+      <h1 className="mb-2 text-3xl font-bold text-gray-900">
+        {translate('title', { name: isolateLeftToRight(customerName, locale) })}
+      </h1>
       <p className="text-lg text-gray-600">
-        Vul hieronder de gegevens in voor jouw reis naar{' '}
-        <span className="font-semibold">{tripName}</span>.
+        {translate.rich('intro', {
+          trip: (chunks) => <span className="font-semibold">{chunks}</span>,
+          // The trip name is typed by the organisation: shown as typed.
+          tripName: isolateLeftToRight(tripName, locale),
+        })}
       </p>
     </div>
   );
@@ -548,9 +609,15 @@ interface FormActionsProps {
 }
 
 function ExtrasBlockedHint({ extraNames }: { extraNames: string[] }) {
+  const translate = useTranslations('public.completeProfile.form');
+  const locale = useAppLocale();
+  const names = joinNames(
+    extraNames.map((name) => isolateLeftToRight(name, locale)),
+    locale,
+  );
   return (
     <p className="mt-8 text-center text-sm text-red-600" role="alert" data-testid="extras-blocked">
-      Wijs eerst alle geboekte stuks toe voordat u de gegevens opslaat: {extraNames.join(', ')}.
+      {translate('extrasBlocked', { names })}
     </p>
   );
 }
@@ -595,6 +662,8 @@ interface DraftButtonProps {
 }
 
 function DraftButton({ isSavingDraft, isDisabled, buttonColor, onSaveDraft }: DraftButtonProps) {
+  const translate = useTranslations('public.completeProfile.form');
+  const translateStatus = useTranslations('common.status');
   return (
     <button
       type="button"
@@ -610,9 +679,9 @@ function DraftButton({ isSavingDraft, isDisabled, buttonColor, onSaveDraft }: Dr
       }}
     >
       {isSavingDraft ? (
-        <SpinnerLabel color={buttonColor} label="Opslaan..." />
+        <SpinnerLabel color={buttonColor} label={translateStatus('saving')} />
       ) : (
-        'Tussentijds opslaan'
+        translate('saveDraft')
       )}
     </button>
   );
@@ -625,6 +694,8 @@ interface SubmitButtonProps {
 }
 
 function SubmitButton({ isSubmitting, isDisabled, buttonColor }: SubmitButtonProps) {
+  const translate = useTranslations('public.completeProfile.form');
+  const translateStatus = useTranslations('common.status');
   return (
     <button
       type="submit"
@@ -634,7 +705,11 @@ function SubmitButton({ isSubmitting, isDisabled, buttonColor }: SubmitButtonPro
       }`}
       style={{ backgroundColor: buttonColor }}
     >
-      {isSubmitting ? <SpinnerLabel color="white" label="Opslaan..." /> : 'Gegevens opslaan'}
+      {isSubmitting ? (
+        <SpinnerLabel color="white" label={translateStatus('saving')} />
+      ) : (
+        translate('submit')
+      )}
     </button>
   );
 }
@@ -694,13 +769,18 @@ function RoomAssignmentSection({
   personTypes,
   onUpdate,
 }: RoomAssignmentSectionProps) {
+  const translate = useTranslations('public.completeProfile.rooms');
   const mainBookerPilgrim =
     sortedPilgrims.find((pilgrim) => pilgrim.type === 'main') || sortedPilgrims[0];
-  const mainBookerName = resolveMainBookerName(mainBookerPilgrim, formData);
+  const mainBookerName = resolveMainBookerName(
+    mainBookerPilgrim,
+    formData,
+    translate('theMainBooker'),
+  );
 
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-lg">
-      <h2 className="mb-6 text-2xl font-semibold text-gray-900">Wie slaapt in welke kamer?</h2>
+      <h2 className="mb-6 text-2xl font-semibold text-gray-900">{translate('title')}</h2>
       <div className="space-y-4">
         {sortedPilgrims.map((pilgrim, index) => (
           <RoomAssignmentRow
@@ -724,9 +804,10 @@ function RoomAssignmentSection({
 function resolveMainBookerName(
   mainBookerPilgrim: BookingPilgrim | undefined,
   formData: Record<string, PilgrimFormData>,
+  fallbackName: string,
 ): string {
   if (!mainBookerPilgrim) {
-    return 'de hoofdboeker';
+    return fallbackName;
   }
   const mainBookerData = formData[mainBookerPilgrim.id] || ({} as PilgrimFormData);
   const liveName = `${mainBookerData.firstName || ''} ${mainBookerData.lastName || ''}`.trim();
@@ -735,13 +816,13 @@ function resolveMainBookerName(
   }
   const dbFirst = filterPlaceholderName(mainBookerPilgrim.first_name);
   const dbLast = filterPlaceholderName(mainBookerPilgrim.last_name);
-  return `${dbFirst} ${dbLast}`.trim() || 'de hoofdboeker';
+  return `${dbFirst} ${dbLast}`.trim() || fallbackName;
 }
 
 function resolvePilgrimDisplayName(
   pilgrim: BookingPilgrim,
-  index: number,
   formData: Record<string, PilgrimFormData>,
+  fallbackName: string,
 ): string {
   const pilgrimData = formData[pilgrim.id] || ({} as PilgrimFormData);
   const liveName = `${pilgrimData.firstName || ''} ${pilgrimData.lastName || ''}`.trim();
@@ -750,7 +831,7 @@ function resolvePilgrimDisplayName(
   }
   const dbFirst = filterPlaceholderName(pilgrim.first_name);
   const dbLast = filterPlaceholderName(pilgrim.last_name);
-  return `${dbFirst} ${dbLast}`.trim() || `Pelgrim ${index + 1}`;
+  return `${dbFirst} ${dbLast}`.trim() || fallbackName;
 }
 
 interface RoomAssignmentRowProps {
@@ -780,8 +861,14 @@ function RoomAssignmentRow({
   personTypes,
   onUpdate,
 }: RoomAssignmentRowProps) {
+  const translate = useTranslations('public.completeProfile');
+  const locale = useAppLocale();
   const pilgrimData = formData[pilgrim.id] || ({} as PilgrimFormData);
-  const pilgrimName = resolvePilgrimDisplayName(pilgrim, index, formData);
+  const pilgrimName = resolvePilgrimDisplayName(
+    pilgrim,
+    formData,
+    translate('form.pilgrimFallback', { number: index + 1 }),
+  );
   const isRoomless = isRoomlessPilgrim(pilgrim, personTypes);
   const availableRooms = getAvailableRoomsForPilgrim({
     currentPilgrimId: pilgrim.id,
@@ -793,30 +880,51 @@ function RoomAssignmentRow({
 
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">{pilgrimName}:</label>
+      <label className="text-base font-medium text-gray-700 lg:pt-3">
+        {isolateLeftToRight(pilgrimName, locale)}:
+      </label>
       {isRoomless ? (
-        <div className="w-full px-4 py-2 text-gray-600">Zelfde kamer als {mainBookerName}</div>
+        <div className="w-full px-4 py-2 text-gray-600">
+          {translate('rooms.sameRoom', { name: isolateLeftToRight(mainBookerName, locale) })}
+        </div>
       ) : (
-        <select
+        <RoomSelect
           value={pilgrimData.assignedRoom || ''}
-          onChange={(e) => onUpdate(pilgrim.id, 'assignedRoom', e.target.value)}
-          className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-          style={{ borderColor: settings.buttonColor }}
-          required
-        >
-          <option value="">Selecteer kamer...</option>
-          {availableRooms.map((room, idx) => (
-            <option key={idx} value={room}>
-              {room}
-            </option>
-          ))}
-        </select>
+          rooms={availableRooms}
+          buttonColor={settings.buttonColor}
+          onChange={(room) => onUpdate(pilgrim.id, 'assignedRoom', room)}
+        />
       )}
     </div>
   );
 }
 
-const GENERIC_SAVE_ERROR = 'Er is een fout opgetreden bij het opslaan van de gegevens';
+interface RoomSelectProps {
+  value: string;
+  rooms: string[];
+  buttonColor: string;
+  onChange: (room: string) => void;
+}
+
+function RoomSelect({ value, rooms, buttonColor, onChange }: RoomSelectProps) {
+  const translate = useTranslations('public.completeProfile.rooms');
+  return (
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
+      style={{ borderColor: buttonColor }}
+      required
+    >
+      <option value="">{translate('select')}</option>
+      {rooms.map((room, idx) => (
+        <option key={idx} value={room}>
+          {room}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function findMainBookerId(booking: Booking): string | undefined {
   return booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main')?.id;
@@ -841,15 +949,16 @@ function prepareSubmissionData(
 
 interface PostToApiInput {
   url: string;
-  token: string;
+  request: FormRequest;
   pilgrims: unknown[];
   expectedVersion?: number | null;
 }
 
-async function postToApi({ url, token, pilgrims, expectedVersion }: PostToApiInput) {
+async function postToApi({ url, request, pilgrims, expectedVersion }: PostToApiInput) {
+  const { token, texts } = request;
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: localeHeaders(texts.locale, { 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       token,
       pilgrims,
@@ -861,7 +970,7 @@ async function postToApi({ url, token, pilgrims, expectedVersion }: PostToApiInp
 
 interface SubmitHandlerInput {
   booking: Booking;
-  token: string;
+  request: FormRequest;
   formData: Record<string, PilgrimFormData>;
   setIsSubmitting: (value: boolean) => void;
   setIsSubmitted: (value: boolean) => void;
@@ -877,20 +986,21 @@ interface SubmitHandlerInput {
 }
 
 /** Saves the booked-extras assignment first; returns false (values kept) on failure. */
-async function saveExtrasAssignment(token: string, payloads: ExtraAssignmentPayload[]) {
+async function saveExtrasAssignment(request: FormRequest, payloads: ExtraAssignmentPayload[]) {
   if (payloads.length === 0) {
     return true;
   }
+  const { token, texts } = request;
   const response = await fetch('/api/booking/extras-assignment', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: localeHeaders(texts.locale, { 'Content-Type': 'application/json' }),
     body: JSON.stringify({ token, extras: payloads }),
   });
   if (response.ok) {
     return true;
   }
   const responseData = await response.json().catch(() => ({}));
-  toast.error(responseData.error || GENERIC_SAVE_ERROR, { duration: 5000 });
+  toast.error(responseData.error || texts.translate('form.saveError'), { duration: 5000 });
   return false;
 }
 
@@ -913,9 +1023,10 @@ function reportCompletionRefusal(deps: SubmitHandlerInput, responseData: Complet
     reportMissingPhotos(deps, ids.length ? ids : findPilgrimsWithoutPhoto(deps.formData));
     return;
   }
-  toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
-    duration: 5000,
-  });
+  toast.error(
+    responseData.error || responseData.message || deps.request.texts.translate('form.saveError'),
+    { duration: 5000 },
+  );
 }
 
 /**
@@ -933,7 +1044,7 @@ async function keepEnteredDataOnConflict(
   try {
     await postToApi({
       url: '/api/booking/save-draft',
-      token: deps.token,
+      request: deps.request,
       pilgrims: buildCleanedPilgrimsForDraft(entered.pilgrims, entered.submissionData),
     });
   } catch (error) {
@@ -942,12 +1053,19 @@ async function keepEnteredDataOnConflict(
 }
 
 async function executeSubmit(deps: SubmitHandlerInput): Promise<void> {
-  const { booking, token, formData, extrasPayloads, setIsSubmitting, setIsSubmitted, setFormData } =
-    deps;
+  const {
+    booking,
+    request,
+    formData,
+    extrasPayloads,
+    setIsSubmitting,
+    setIsSubmitted,
+    setFormData,
+  } = deps;
   const uploadResults = await uploadPassportFilesForPilgrims(
     booking.booking_pilgrims || [],
     formData,
-    token,
+    request,
   );
   setFormData((prev) => applyUploadedUrlsToFormData(prev, uploadResults));
   const updatedFormData = applyUploadedUrlsToFormData({ ...formData }, uploadResults);
@@ -958,13 +1076,13 @@ async function executeSubmit(deps: SubmitHandlerInput): Promise<void> {
     throw new Error('No pilgrims data to submit');
   }
   const cleanedPilgrims = buildCleanedPilgrimsForSubmit(pilgrims, submissionData);
-  if (!(await saveExtrasAssignment(token, extrasPayloads))) {
+  if (!(await saveExtrasAssignment(request, extrasPayloads))) {
     setIsSubmitting(false);
     return;
   }
   const { response, responseData } = await postToApi({
     url: '/api/booking/process-completion',
-    token,
+    request,
     pilgrims: cleanedPilgrims,
     expectedVersion: booking.version,
   });
@@ -983,7 +1101,7 @@ async function executeSubmit(deps: SubmitHandlerInput): Promise<void> {
 
 interface DraftHandlerInput {
   booking: Booking;
-  token: string;
+  request: FormRequest;
   formData: Record<string, PilgrimFormData>;
   setIsSavingDraft: (value: boolean) => void;
   setFormData: (
@@ -992,28 +1110,31 @@ interface DraftHandlerInput {
   onVersionConflict: () => void;
 }
 
-function reportDraftFailure(responseData: CompletionRefusal, onVersionConflict: () => void) {
+function reportDraftFailure(
+  responseData: CompletionRefusal,
+  onVersionConflict: () => void,
+  saveError: string,
+) {
   if (responseData.code === VERSION_CONFLICT_CODE) {
     onVersionConflict();
     return;
   }
-  toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
-    duration: 5000,
-  });
+  toast.error(responseData.error || responseData.message || saveError, { duration: 5000 });
 }
 
 async function executeSaveDraft({
   booking,
-  token,
+  request,
   formData,
   setIsSavingDraft,
   setFormData,
   onVersionConflict,
 }: DraftHandlerInput): Promise<void> {
+  const { texts } = request;
   const uploadResults = await uploadPassportFilesForPilgrims(
     booking.booking_pilgrims || [],
     formData,
-    token,
+    request,
   );
   setFormData((prev) => applyUploadedUrlsToFormData(prev, uploadResults));
   const updatedFormData = applyUploadedUrlsToFormData({ ...formData }, uploadResults);
@@ -1025,39 +1146,36 @@ async function executeSaveDraft({
   const cleanedPilgrims = buildCleanedPilgrimsForDraft(pilgrims, submissionData);
   const { response, responseData } = await postToApi({
     url: '/api/booking/save-draft',
-    token,
+    request,
     pilgrims: cleanedPilgrims,
   });
   if (!response.ok) {
-    reportDraftFailure(responseData, onVersionConflict);
+    reportDraftFailure(responseData, onVersionConflict, texts.translate('form.saveError'));
     setIsSavingDraft(false);
     return;
   }
   if (!responseData.ok) {
     throw new Error(responseData.error || 'Unknown error');
   }
-  toast.custom(
-    () => (
-      <SuccessToast message="Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail." />
-    ),
-    { duration: 5000 },
-  );
+  toast.custom(() => <SuccessToast message={texts.translate('form.draftSaved')} />, {
+    duration: 5000,
+  });
 }
 
-function resolveCustomerName(booking: Booking): string {
+function resolveCustomerName(booking: Booking, fallbackName: string): string {
   const mainBooker =
     booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main') ??
     booking.main_booker_context;
   if (!mainBooker) {
-    return 'Geachte klant';
+    return fallbackName;
   }
-  return `${mainBooker.first_name || ''} ${mainBooker.last_name || ''}`.trim() || 'Geachte klant';
+  return `${mainBooker.first_name || ''} ${mainBooker.last_name || ''}`.trim() || fallbackName;
 }
 
-const UNEXPECTED_ERROR_MESSAGE = 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
-
-function resolveErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : UNEXPECTED_ERROR_MESSAGE;
+function resolveErrorMessage(error: unknown, texts: FormTexts): string {
+  return error instanceof Error
+    ? translatePilgrimMessage(error.message, texts.translateMessage)
+    : texts.translate('form.unexpectedError');
 }
 
 interface UseCompleteProfileFormResult {
@@ -1137,7 +1255,7 @@ function backgroundUploadFor(
   return value instanceof File ? (BACKGROUND_UPLOADS[field] ?? null) : null;
 }
 
-function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, token: string) {
+function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, request: FormRequest) {
   return (
     pilgrimId: string,
     field: keyof PilgrimFormData,
@@ -1153,7 +1271,7 @@ function makeUpdatePilgrimData(setFormData: SetPilgrimFormData, token: string) {
       return { ...prev, [pilgrimId]: nextPilgrim };
     });
     if (upload) {
-      void uploadInBackground({ pilgrimId, file: value as File, token, setFormData, upload });
+      void uploadInBackground({ pilgrimId, file: value as File, request, setFormData, upload });
     }
   };
 }
@@ -1183,7 +1301,7 @@ function applyUploadResultToPilgrim(
 async function uploadInBackground(input: {
   pilgrimId: string;
   file: File;
-  token: string;
+  request: FormRequest;
   setFormData: SetPilgrimFormData;
   upload: BackgroundUpload;
 }): Promise<void> {
@@ -1192,12 +1310,14 @@ async function uploadInBackground(input: {
     if (tooLargeMessage) {
       throw new Error(tooLargeMessage);
     }
+    const { token, texts } = input.request;
     const res = await fetch(input.upload.endpoint, {
       method: 'POST',
-      body: buildUploadFormData(input.token, input.pilgrimId, input.file),
+      headers: localeHeaders(texts.locale),
+      body: buildUploadFormData(token, input.pilgrimId, input.file),
     });
     if (!res.ok) {
-      throw new Error(await readUploadErrorMessage(res, 'Upload mislukt'));
+      throw new Error(await readUploadErrorMessage(res, texts.uploadFailed));
     }
     const data = await res.json();
     applyUploadResultToPilgrim(
@@ -1207,9 +1327,13 @@ async function uploadInBackground(input: {
     );
   } catch (error) {
     applyUploadResultToPilgrim(input.setFormData, input.pilgrimId, input.upload.failedPatch);
-    toast.error(error instanceof Error ? error.message : 'Upload mislukt. Probeer het opnieuw.', {
-      duration: 5000,
-    });
+    const { texts } = input.request;
+    toast.error(
+      error instanceof Error
+        ? translatePilgrimMessage(error.message, texts.translateMessage)
+        : texts.translate('form.uploadFailedRetry'),
+      { duration: 5000 },
+    );
   }
 }
 
@@ -1242,7 +1366,7 @@ function useSubmitCallback(base: SubmitBaseDeps, extrasState: ExtrasAssignmentSt
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `base` is rebuilt every render; its parts are listed
     [
       base.booking,
-      base.token,
+      base.request,
       base.formData,
       base.sortedPilgrims,
       extrasPayloads,
@@ -1260,6 +1384,13 @@ function usePilgrimExpansion(booking: Booking, personTypes: PersonTypeConfig[]) 
   return { expandedPilgrims, togglePilgrim, expandPilgrims };
 }
 
+function useSortedPilgrims(booking: Booking, personTypes: PersonTypeConfig[]) {
+  return useMemo(
+    () => sortPilgrims(booking.booking_pilgrims || [], personTypes),
+    [booking.booking_pilgrims, personTypes],
+  );
+}
+
 function useIsAnyUploading(formData: Record<string, PilgrimFormData>): boolean {
   return useMemo(
     () =>
@@ -1270,6 +1401,32 @@ function useIsAnyUploading(formData: Record<string, PilgrimFormData>): boolean {
   );
 }
 
+interface DraftSavingInput {
+  booking: Booking;
+  request: FormRequest;
+  formData: Record<string, PilgrimFormData>;
+  setFormData: SetPilgrimFormData;
+  onVersionConflict: () => void;
+}
+
+function useDraftSaving(input: DraftSavingInput) {
+  const { booking, request, formData, setFormData, onVersionConflict } = input;
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const handleSaveDraft = useCallback(
+    () =>
+      runSaveDraft({
+        booking,
+        request,
+        formData,
+        setIsSavingDraft,
+        setFormData,
+        onVersionConflict,
+      }),
+    [booking, request, formData, setFormData, onVersionConflict],
+  );
+  return { isSavingDraft, handleSaveDraft };
+}
+
 function useCompleteProfileForm({
   booking,
   token,
@@ -1278,7 +1435,6 @@ function useCompleteProfileForm({
 }: CompleteProfileFormInputs): UseCompleteProfileFormResult {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isVersionConflict, setIsVersionConflict] = useState(false);
   const onVersionConflict = useCallback(() => setIsVersionConflict(true), []);
   const expansion = usePilgrimExpansion(booking, personTypes);
@@ -1286,22 +1442,22 @@ function useCompleteProfileForm({
     buildInitialFormData(booking.booking_pilgrims || [], personTypes),
   );
   const [showTooltip, setShowTooltip] = useState<string | null>(null);
-  const sortedPilgrims = useMemo(
-    () => sortPilgrims(booking.booking_pilgrims || [], personTypes),
-    [booking.booking_pilgrims, personTypes],
-  );
+  const sortedPilgrims = useSortedPilgrims(booking, personTypes);
   const isAnyUploading = useIsAnyUploading(formData);
-  const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, token), [token]);
-  const submitDeps = { booking, token, formData, setIsSubmitting, setIsSubmitted, setFormData };
+  const request = useFormRequest(token);
+  const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, request), [request]);
+  const submitDeps = { booking, request, formData, setIsSubmitting, setIsSubmitted, setFormData };
   const handleSubmit = useSubmitCallback(
     { ...submitDeps, sortedPilgrims, expandPilgrims: expansion.expandPilgrims, onVersionConflict },
     extrasState,
   );
-  const handleSaveDraft = useCallback(
-    () =>
-      runSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData, onVersionConflict }),
-    [booking, token, formData, onVersionConflict],
-  );
+  const { isSavingDraft, handleSaveDraft } = useDraftSaving({
+    booking,
+    request,
+    formData,
+    setFormData,
+    onVersionConflict,
+  });
   return {
     isSubmitted,
     isSubmitting,
@@ -1344,32 +1500,44 @@ function markPhotosMissing(
   return next;
 }
 
-export function missingPhotoMessage(names: string[]): string {
-  return `Pasfoto ontbreekt voor: ${names.join(', ')}. Upload een pasfoto voor iedere pelgrim voordat u opslaat.`;
+export function missingPhotoMessage(names: string[], texts: FormTexts): string {
+  const listed = joinNames(
+    names.map((name) => isolateLeftToRight(name, texts.locale)),
+    texts.locale,
+  );
+  return texts.translate('form.photoMissing', { names: listed });
 }
 
 function reportMissingPhotos(deps: SubmitHandlerInput, pilgrimIds: string[]): void {
   const names = deps.sortedPilgrims
     .map((pilgrim, index) => ({ pilgrim, index }))
     .filter(({ pilgrim }) => pilgrimIds.includes(pilgrim.id))
-    .map(({ pilgrim, index }) => resolvePilgrimDisplayName(pilgrim, index, deps.formData));
+    .map(({ pilgrim, index }) =>
+      resolvePilgrimDisplayName(
+        pilgrim,
+        deps.formData,
+        deps.request.texts.translate('form.pilgrimFallback', { number: index + 1 }),
+      ),
+    );
   deps.setFormData((prev) => markPhotosMissing(prev, pilgrimIds));
   deps.expandPilgrims(pilgrimIds);
-  toast.custom(() => <ErrorToast message={missingPhotoMessage(names)} />, { duration: 8000 });
+  toast.custom(() => <ErrorToast message={missingPhotoMessage(names, deps.request.texts)} />, {
+    duration: 8000,
+  });
 }
 
 async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<void> {
   e.preventDefault();
   if (deps.hasIncompleteExtras) {
-    toast.error('Wijs eerst alle geboekte extra’s toe aan reizigers.', { duration: 5000 });
+    toast.error(deps.request.texts.translate('form.assignExtrasFirst'), { duration: 5000 });
     return;
   }
   if (!validatePassportUploads(deps.formData)) {
     toast.custom(
-      () => (
-        <ErrorToast message="Upload een kopie van het paspoort voor iedere pelgrim voordat u opslaat." />
-      ),
-      { duration: 5000 },
+      () => <ErrorToast message={deps.request.texts.translate('form.passportCopyRequired')} />,
+      {
+        duration: 5000,
+      },
     );
     return;
   }
@@ -1382,7 +1550,7 @@ async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<
   try {
     await executeSubmit(deps);
   } catch (error: unknown) {
-    toast.error(resolveErrorMessage(error), { duration: 5000 });
+    toast.error(resolveErrorMessage(error, deps.request.texts), { duration: 5000 });
     deps.setIsSubmitting(false);
   }
 }
@@ -1392,7 +1560,7 @@ async function runSaveDraft(deps: DraftHandlerInput): Promise<void> {
   try {
     await executeSaveDraft(deps);
   } catch (error: unknown) {
-    toast.error(resolveErrorMessage(error), { duration: 5000 });
+    toast.error(resolveErrorMessage(error, deps.request.texts), { duration: 5000 });
   } finally {
     deps.setIsSavingDraft(false);
   }
@@ -1529,8 +1697,18 @@ function useRoomSection({
   });
 }
 
-function tripNameOf(booking: Booking): string {
-  return booking.trip?.trip_name || 'Reis';
+function tripNameOf(booking: Booking, fallbackName: string): string {
+  return booking.trip?.trip_name || fallbackName;
+}
+
+function BookingWelcomeCard({ booking }: { booking: Booking }) {
+  const translate = useTranslations('public.completeProfile.welcome');
+  return (
+    <WelcomeCard
+      customerName={resolveCustomerName(booking, translate('customerFallback'))}
+      tripName={tripNameOf(booking, translate('tripFallback'))}
+    />
+  );
 }
 
 function ProfileForm({
@@ -1556,7 +1734,7 @@ function ProfileForm({
   return (
     <div className="p-8">
       <form onSubmit={onSubmit}>
-        <WelcomeCard customerName={resolveCustomerName(booking)} tripName={tripNameOf(booking)} />
+        <BookingWelcomeCard booking={booking} />
         {notices}
         <PilgrimCardList
           sortedPilgrims={sortedPilgrims}
@@ -1585,14 +1763,21 @@ function ProfileForm({
 
 const NO_EXTRAS: BookedExtraAssignment[] = [];
 
-function renderExtrasSection(
-  extrasState: ExtrasAssignmentState,
-  formState: UseCompleteProfileFormResult,
-  settings: Settings,
-): React.ReactNode {
+interface ExtrasSectionInput {
+  extrasState: ExtrasAssignmentState;
+  formState: UseCompleteProfileFormResult;
+  settings: Settings;
+}
+
+function FormExtrasSection({ extrasState, formState, settings }: ExtrasSectionInput) {
+  const translate = useTranslations('public.completeProfile');
   const pilgrims = formState.sortedPilgrims.map((pilgrim, index) => ({
     id: pilgrim.id,
-    name: resolvePilgrimDisplayName(pilgrim, index, formState.formData),
+    name: resolvePilgrimDisplayName(
+      pilgrim,
+      formState.formData,
+      translate('form.pilgrimFallback', { number: index + 1 }),
+    ),
   }));
   return (
     <ExtrasAssignmentSection
@@ -1607,24 +1792,30 @@ function renderExtrasSection(
 }
 
 /** The persons' stored names, placeholders such as "Mede-reiziger" included. */
-function describePartialNames(formState: UseCompleteProfileFormResult): string[] {
+function describePartialNames(
+  formState: UseCompleteProfileFormResult,
+  translate: Translate,
+): string[] {
   return formState.sortedPilgrims.map((pilgrim, index) => {
     const name = `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.trim();
-    return name || `Pelgrim ${index + 1}`;
+    return name || translate('form.pilgrimFallback', { number: index + 1 });
   });
 }
 
-function renderNotices(input: {
+function FormNotices(input: {
   formState: UseCompleteProfileFormResult;
   settings: Settings;
   isPartial: boolean;
-}): React.ReactNode {
+}) {
+  const translate = useTranslations('public.completeProfile');
   return (
     <>
       {input.formState.isVersionConflict && (
         <VersionConflictNotice buttonColor={input.settings.buttonColor} />
       )}
-      {input.isPartial && <PartialTokenHeading names={describePartialNames(input.formState)} />}
+      {input.isPartial && (
+        <PartialTokenHeading names={describePartialNames(input.formState, translate)} />
+      )}
     </>
   );
 }
@@ -1667,10 +1858,10 @@ export default function CompleteProfileForm({
       sections={
         <>
           {roomSection}
-          {renderExtrasSection(extrasState, formState, settings)}
+          <FormExtrasSection extrasState={extrasState} formState={formState} settings={settings} />
         </>
       }
-      notices={renderNotices({ formState, settings, isPartial })}
+      notices={<FormNotices formState={formState} settings={settings} isPartial={isPartial} />}
       incompleteExtraNames={extrasState.incompleteExtras.map((extra) => extra.extra_name)}
       personTypes={personTypes}
       onToggle={formState.togglePilgrim}
