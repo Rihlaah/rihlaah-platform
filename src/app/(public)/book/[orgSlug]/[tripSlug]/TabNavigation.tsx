@@ -1,6 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import DOMPurify from 'dompurify';
 
@@ -128,12 +129,15 @@ function getGridPosition(
   return { colStart: Math.max(1, startDay), colSpan: span };
 }
 
-function resolveAccCity(acc: { city?: string; hotel_name?: string } | undefined): string | null {
+function resolveAccCity(
+  acc: { city?: string; hotel_name?: string } | undefined,
+  unknownCityLabel: string,
+): string | null {
   if (acc?.city && acc.city.trim() !== '') {
     return acc.city;
   }
   if (acc?.hotel_name) {
-    return 'Stad onbekend';
+    return unknownCityLabel;
   }
   return null;
 }
@@ -240,6 +244,7 @@ function TabButton({ label, tabKey, activeTab, onSelect, buttonColor }: TabButto
 }
 
 function BackToOverviewButton({ onBack }: { onBack: () => void }) {
+  const translate = useTranslations('public.booking');
   return (
     <div className="mb-6">
       <button
@@ -256,50 +261,56 @@ function BackToOverviewButton({ onBack }: { onBack: () => void }) {
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
+          className="rtl:-scale-x-100"
         >
           <path d="m15 18-6-6 6-6" />
         </svg>
-        Terug naar overzicht
+        {translate('backToOverview')}
       </button>
     </div>
   );
 }
 
 function FaqContent({ faq }: { faq?: FaqItem[] }) {
+  const translate = useTranslations('public.booking.faq');
   return (
     <div>
-      <h2 className="mb-4 text-2xl font-bold">Veelgestelde vragen</h2>
+      <h2 className="mb-4 text-2xl font-bold">{translate('title')}</h2>
       {faq && Array.isArray(faq) && faq.length > 0 ? (
         <div className="space-y-6" style={{ fontSize: '20px' }}>
           {faq.map((item, index) => (
             <div key={index} className="border-b border-gray-200 pb-4">
-              <h3 className="mb-2 font-semibold" style={{ fontSize: '20px' }}>
-                {item.question || `Vraag ${index + 1}`}
+              <h3 className="mb-2 font-semibold" dir="auto" style={{ fontSize: '20px' }}>
+                {item.question || translate('questionFallback', { number: index + 1 })}
               </h3>
-              <p className="text-gray-600">{item.answer || 'Geen antwoord beschikbaar.'}</p>
+              <p className="text-gray-600" dir="auto">
+                {item.answer || translate('noAnswer')}
+              </p>
             </div>
           ))}
         </div>
       ) : (
-        <p style={{ fontSize: '20px' }}>Geen veelgestelde vragen beschikbaar.</p>
+        <p style={{ fontSize: '20px' }}>{translate('empty')}</p>
       )}
     </div>
   );
 }
 
 function InfoContent({ longInfo }: { longInfo?: string | null }) {
+  const translate = useTranslations('public.booking.info');
   return (
     <div>
-      <h2 className="mb-4 text-2xl font-bold">Reisinformatie</h2>
+      <h2 className="mb-4 text-2xl font-bold">{translate('title')}</h2>
       <div className="prose max-w-none text-gray-600" style={{ fontSize: '20px' }}>
         {longInfo ? (
           <div
             dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(longInfo) }}
+            dir="auto"
             style={{ fontSize: '20px' }}
             className="[&_*]:text-[20px]"
           />
         ) : (
-          <p>Geen extra informatie beschikbaar.</p>
+          <p>{translate('empty')}</p>
         )}
       </div>
     </div>
@@ -315,25 +326,26 @@ function TabNavigationHeader({
   setActiveTab: (tab: Tab) => void;
   buttonColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking.tabs');
   return (
     <div className="mx-auto mt-16 mb-8 max-w-7xl px-4 sm:px-6 lg:px-8">
-      <nav className="-mb-px flex gap-32 border-b border-gray-200" aria-label="Tabs">
+      <nav className="-mb-px flex gap-32 border-b border-gray-200" aria-label={translate('label')}>
         <TabButton
-          label="Prijzen en boeken"
+          label={translate('booking')}
           tabKey="booking"
           activeTab={activeTab}
           onSelect={setActiveTab}
           buttonColor={buttonColor}
         />
         <TabButton
-          label="Reisinformatie"
+          label={translate('info')}
           tabKey="info"
           activeTab={activeTab}
           onSelect={setActiveTab}
           buttonColor={buttonColor}
         />
         <TabButton
-          label="Veelgestelde vragen"
+          label={translate('faq')}
           tabKey="faq"
           activeTab={activeTab}
           onSelect={setActiveTab}
@@ -725,6 +737,7 @@ interface BookingTimelineSectionProps {
 }
 
 function BookingTimelineSection(props: BookingTimelineSectionProps) {
+  const translate = useTranslations('public.booking.timeline');
   if (props.bookingStep !== 1 || !props.startDate || !props.endDate) {
     return null;
   }
@@ -747,7 +760,7 @@ function BookingTimelineSection(props: BookingTimelineSectionProps) {
       toYMD={toYMD}
       getGridPosition={getGridPosition}
       isIntercityTransport={isIntercityTransport}
-      resolveAccCity={resolveAccCity}
+      resolveAccCity={(acc) => resolveAccCity(acc, translate('unknownCity'))}
     />
   );
 }

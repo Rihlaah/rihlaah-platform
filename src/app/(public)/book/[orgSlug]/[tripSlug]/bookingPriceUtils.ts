@@ -1,10 +1,14 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { calculateBookingPrice } from '@/lib/services/booking/pricing';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   ExtraLineInput,
   RoomLineInput,
 } from '@/lib/services/booking/pricing/booking-price-calculator';
 import type { PersonTypeConfig, PriceRule } from '@/lib/types/person-type';
+
+const dutchPriceRuleText = dutchText('public.booking.priceRule');
 
 export interface ExtraItem {
   id?: string;
@@ -34,19 +38,18 @@ export interface RoomTypeItem {
 }
 
 /**
- * Dutch one-liner describing a person type's price rule, or null when the
- * type is priced by its room place (`none`). The caller supplies the
- * currency formatter so each template keeps its own number style.
+ * One-liner describing a person type's price rule, or null when the type is
+ * priced by its room place (`none`). The caller supplies the number formatter
+ * so each template keeps its own number style; the words are Dutch unless the
+ * caller passes the `public.booking.priceRule` translator (card #703).
  */
 export function priceRuleLabel(
   rule: PriceRule,
   formatAmount: (amount: number) => string,
+  translate: Translate = dutchPriceRuleText,
 ): string | null {
-  if (rule.kind === 'fixed') {
-    return `Vaste prijs € ${formatAmount(rule.amount)}`;
-  }
-  if (rule.kind === 'discount') {
-    return `€ ${formatAmount(rule.amount)} korting`;
+  if (rule.kind === 'fixed' || rule.kind === 'discount') {
+    return translate(rule.kind, { amount: formatAmount(rule.amount) });
   }
   return null;
 }

@@ -80,5 +80,77 @@
     "amountDue": "Amount due: {amount}",
     "submitting": "Processing...",
     "payAgain": "Pay again"
+  },
+  "booking": {
+    "hero": {
+      "coverAlt": "Cover photo",
+      "noImage": "No image",
+      "soldOut": "Sold out",
+      "defaultPromotion": "Unique trip",
+      "priceFrom": "from p.p.",
+      "dateRange": "{start} to {end}",
+      "duration": "({count, plural, one {{count} day} other {{count} days}})",
+      "priceValue": "€{price}"
+    },
+    "tabs": {
+      "label": "Tabs",
+      "booking": "Prices and booking",
+      "info": "Trip information",
+      "faq": "Frequently asked questions"
+    },
+    "backToOverview": "Back to overview",
+    "faq": {
+      "title": "Frequently asked questions",
+      "questionFallback": "Question {number}",
+      "noAnswer": "No answer available.",
+      "empty": "No frequently asked questions available."
+    },
+    "info": {
+      "title": "Trip information",
+      "empty": "No additional information available."
+    },
+    "timeline": {
+      "title": "This is what your trip looks like",
+      "dateUnavailable": "Date not available",
+      "noDate": "No date available",
+      "outbound": "Outbound flight",
+      "return": "Return flight",
+      "flightAlt": "Flight",
+      "stayAlt": "Stay",
+      "stayIn": "Stay at {hotel}",
+      "nights": "{count, plural, one {{count} night} other {{count} nights}}",
+      "transportAlt": "Transport",
+      "tripFromTo": "Trip from {from} to {to}",
+      "startFallback": "Start",
+      "endFallback": "End",
+      "umrahAlt": "Umrah",
+      "umrahActivity": "Performing the Umrah",
+      "unknownCity": "City unknown"
+    },
+    "priceRule": {
+      "fixed": "Fixed price €{amount}",
+      "discount": "€{amount} discount"
+    },
+    "persons": {
+      "title": "1. Number of people"
+    },
+    "counter": {
+      "increase": "Increase the number of {name}",
+      "decrease": "Decrease the number of {name}"
+    },
+    "rooms": {
+      "title": "2. Room selection",
+      "photoAlt": "Room photo",
+      "roomFallback": "room",
+      "price": "€{price}",
+      "perPerson": "Per person"
+    },
+    "extras": {
+      "title": "3. Extras",
+      "photoAlt": "Extra photo",
+      "perBooking": "Per booking",
+      "perPerson": "Per person",
+      "price": "€{price}"
+    }
   }
 }

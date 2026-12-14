@@ -80,5 +80,77 @@
     "amountDue": "المبلغ المستحق: {amount}",
     "submitting": "جار المعالجة...",
     "payAgain": "إعادة الدفع"
+  },
+  "booking": {
+    "hero": {
+      "coverAlt": "صورة الغلاف",
+      "noImage": "لا توجد صورة",
+      "soldOut": "نفدت الأماكن",
+      "defaultPromotion": "رحلة فريدة",
+      "priceFrom": "ابتداء من (للشخص)",
+      "dateRange": "من {start} إلى {end}",
+      "duration": "({count, plural, zero {{count} يوم} one {يوم واحد} two {يومان} few {{count} أيام} many {{count} يوما} other {{count} يوم}})",
+      "priceValue": "{price} €"
+    },
+    "tabs": {
+      "label": "علامات التبويب",
+      "booking": "الأسعار والحجز",
+      "info": "معلومات الرحلة",
+      "faq": "الأسئلة الشائعة"
+    },
+    "backToOverview": "العودة إلى النظرة العامة",
+    "faq": {
+      "title": "الأسئلة الشائعة",
+      "questionFallback": "السؤال {number}",
+      "noAnswer": "لا توجد إجابة متاحة.",
+      "empty": "لا توجد أسئلة شائعة متاحة."
+    },
+    "info": {
+      "title": "معلومات الرحلة",
+      "empty": "لا توجد معلومات إضافية متاحة."
+    },
+    "timeline": {
+      "title": "هكذا تبدو رحلتك",
+      "dateUnavailable": "التاريخ غير متاح",
+      "noDate": "لا يوجد تاريخ متاح",
+      "outbound": "رحلة الذهاب",
+      "return": "رحلة العودة",
+      "flightAlt": "رحلة جوية",
+      "stayAlt": "الإقامة",
+      "stayIn": "الإقامة في {hotel}",
+      "nights": "{count, plural, zero {{count} ليلة} one {ليلة واحدة} two {ليلتان} few {{count} ليال} many {{count} ليلة} other {{count} ليلة}}",
+      "transportAlt": "النقل",
+      "tripFromTo": "رحلة من {from} إلى {to}",
+      "startFallback": "البداية",
+      "endFallback": "النهاية",
+      "umrahAlt": "العمرة",
+      "umrahActivity": "أداء العمرة",
+      "unknownCity": "المدينة غير معروفة"
+    },
+    "priceRule": {
+      "fixed": "سعر ثابت {amount} €",
+      "discount": "خصم {amount} €"
+    },
+    "persons": {
+      "title": "1. عدد الأشخاص"
+    },
+    "counter": {
+      "increase": "زيادة عدد {name}",
+      "decrease": "تقليل عدد {name}"
+    },
+    "rooms": {
+      "title": "2. اختيار الغرفة",
+      "photoAlt": "صورة الغرفة",
+      "roomFallback": "الغرفة",
+      "price": "{price} €",
+      "perPerson": "للشخص الواحد"
+    },
+    "extras": {
+      "title": "3. الإضافات",
+      "photoAlt": "صورة الإضافة",
+      "perBooking": "للحجز الواحد",
+      "perPerson": "للشخص الواحد",
+      "price": "{price} €"
+    }
   }
 }

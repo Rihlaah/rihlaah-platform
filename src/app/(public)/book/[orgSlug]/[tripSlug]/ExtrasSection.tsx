@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
@@ -82,10 +83,11 @@ interface ExtraPriceActionProps {
 }
 
 function ExtraImage({ imageUrl, name }: ExtraImageProps) {
+  const translate = useTranslations('public.booking.extras');
   return (
     <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-2xl bg-gray-100 md:w-48">
       {imageUrl ? (
-        <Image src={imageUrl} alt={name || 'Extra foto'} fill className="object-cover" />
+        <Image src={imageUrl} alt={name || translate('photoAlt')} fill className="object-cover" />
       ) : (
         <div className="flex h-full items-center justify-center text-gray-300">
           <Sparkles className="h-10 w-10" />
@@ -205,13 +207,14 @@ function ExtraCounter({
 }
 
 function ExtraPriceAction({ price, priceType, textColor, counterProps }: ExtraPriceActionProps) {
-  const priceLabel = priceType === 'per_booking' ? 'Per boeking' : 'Per persoon';
+  const translate = useTranslations('public.booking.extras');
+  const priceLabel = priceType === 'per_booking' ? translate('perBooking') : translate('perPerson');
 
   return (
-    <div className="flex w-full flex-row items-end justify-between pl-4 md:w-auto md:flex-col">
-      <div className="mb-0 text-right md:mb-4">
+    <div className="flex w-full flex-row items-end justify-between ps-4 md:w-auto md:flex-col">
+      <div className="mb-0 text-end md:mb-4">
         <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-          € {Math.round(price)}
+          {translate('price', { price: Math.round(price) })}
         </div>
         <div className="text-sm opacity-60" style={{ color: textColor || '#000' }}>
           {priceLabel}
@@ -295,6 +298,7 @@ export default function ExtrasSection({
   isVolgeboekt = false,
   trackEvent,
 }: ExtrasSectionProps) {
+  const translate = useTranslations('public.booking.extras');
   const uniqueExtras = deduplicateExtras(extras);
 
   if (uniqueExtras.length === 0) {
@@ -304,7 +308,7 @@ export default function ExtrasSection({
   return (
     <div>
       <h2 className="mb-6 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        3. Extra&apos;s
+        {translate('title')}
       </h2>
       <div className="flex flex-col gap-6">
         {uniqueExtras.map(({ extra, originalIndex }) => {

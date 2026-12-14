@@ -80,5 +80,77 @@
     "amountDue": "Te betalen: {amount}",
     "submitting": "Verwerken...",
     "payAgain": "Opnieuw betalen"
+  },
+  "booking": {
+    "hero": {
+      "coverAlt": "Omslagfoto",
+      "noImage": "Geen afbeelding",
+      "soldOut": "Uitverkocht",
+      "defaultPromotion": "Unieke reis",
+      "priceFrom": "vanaf p.p.",
+      "dateRange": "{start} t/m {end}",
+      "duration": "({count} dagen)",
+      "priceValue": "€ {price}"
+    },
+    "tabs": {
+      "label": "Tabs",
+      "booking": "Prijzen en boeken",
+      "info": "Reisinformatie",
+      "faq": "Veelgestelde vragen"
+    },
+    "backToOverview": "Terug naar overzicht",
+    "faq": {
+      "title": "Veelgestelde vragen",
+      "questionFallback": "Vraag {number}",
+      "noAnswer": "Geen antwoord beschikbaar.",
+      "empty": "Geen veelgestelde vragen beschikbaar."
+    },
+    "info": {
+      "title": "Reisinformatie",
+      "empty": "Geen extra informatie beschikbaar."
+    },
+    "timeline": {
+      "title": "Zo ziet uw reis eruit",
+      "dateUnavailable": "Datum niet beschikbaar",
+      "noDate": "Geen datum beschikbaar",
+      "outbound": "Heenvlucht",
+      "return": "Terugvlucht",
+      "flightAlt": "Vlucht",
+      "stayAlt": "Verblijf",
+      "stayIn": "Verblijf in {hotel}",
+      "nights": "{count} nachten",
+      "transportAlt": "Transport",
+      "tripFromTo": "Reis van {from} naar {to}",
+      "startFallback": "Start",
+      "endFallback": "Eind",
+      "umrahAlt": "Umrah",
+      "umrahActivity": "Verrichten van de Umrah",
+      "unknownCity": "Stad onbekend"
+    },
+    "priceRule": {
+      "fixed": "Vaste prijs € {amount}",
+      "discount": "€ {amount} korting"
+    },
+    "persons": {
+      "title": "1. Aantal personen"
+    },
+    "counter": {
+      "increase": "Aantal {name} verhogen",
+      "decrease": "Aantal {name} verlagen"
+    },
+    "rooms": {
+      "title": "2. Kamerkeuze",
+      "photoAlt": "Kamerfoto",
+      "roomFallback": "kamer",
+      "price": "€ {price}",
+      "perPerson": "Per persoon"
+    },
+    "extras": {
+      "title": "3. Extra's",
+      "photoAlt": "Extra foto",
+      "perBooking": "Per boeking",
+      "perPerson": "Per persoon",
+      "price": "€ {price}"
+    }
   }
 }

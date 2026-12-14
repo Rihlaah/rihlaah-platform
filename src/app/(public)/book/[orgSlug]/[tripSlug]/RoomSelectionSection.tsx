@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { Check, ChevronDown, ChevronUp, ImageIcon } from 'lucide-react';
 
@@ -50,12 +51,13 @@ interface RoomCardCounterProps extends ThemeColors {
 }
 
 function RoomCardImage({ room }: { room: RoomType }) {
+  const translate = useTranslations('public.booking.rooms');
   return (
     <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-2xl bg-gray-100 md:w-48">
       {room.image_url ? (
         <Image
           src={room.image_url}
-          alt={room.room_type || 'Kamerfoto'}
+          alt={room.room_type || translate('photoAlt')}
           fill
           className="object-cover"
         />
@@ -112,12 +114,13 @@ function RoomCounterButtons({
   onIncrement: () => void;
   onDecrement: () => void;
 }) {
+  const translate = useTranslations('public.booking.counter');
   const iconStyle = { color: textColor || '#000' };
 
   return (
     <div className="flex flex-col gap-1">
       <button
-        aria-label={`Aantal ${roomType} verhogen`}
+        aria-label={translate('increase', { name: roomType })}
         onClick={onIncrement}
         className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
         type="button"
@@ -126,7 +129,7 @@ function RoomCounterButtons({
         <ChevronUp className="h-5 w-5" style={iconStyle} />
       </button>
       <button
-        aria-label={`Aantal ${roomType} verlagen`}
+        aria-label={translate('decrease', { name: roomType })}
         onClick={onDecrement}
         className="transition-opacity hover:opacity-60"
         disabled={isDecrementDisabled}
@@ -151,6 +154,7 @@ function RoomCardCounter({
   textColor,
   backgroundColor,
 }: RoomCardCounterProps) {
+  const translate = useTranslations('public.booking.rooms');
   const handleIncrement = () => {
     updateRoom(roomTypeCountId, 1);
     if (trackEvent) {
@@ -169,7 +173,7 @@ function RoomCardCounter({
         {currentCount}
       </span>
       <RoomCounterButtons
-        roomType={roomType ?? 'kamer'}
+        roomType={roomType ?? translate('roomFallback')}
         textColor={textColor}
         isVolgeboekt={isVolgeboekt}
         isDecrementDisabled={isDecrementDisabled}
@@ -189,14 +193,15 @@ function RoomCardPriceAction({
   textColor?: string | null;
   children: React.ReactNode;
 }) {
+  const translate = useTranslations('public.booking.rooms');
   return (
-    <div className="flex flex-row items-end justify-between pl-4 md:flex-col">
-      <div className="mb-4 text-right">
+    <div className="flex flex-row items-end justify-between ps-4 md:flex-col">
+      <div className="mb-4 text-end">
         <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-          € {Math.round(pricePerPerson || 0)}
+          {translate('price', { price: Math.round(pricePerPerson || 0) })}
         </div>
         <div className="text-sm opacity-60" style={{ color: textColor || '#000' }}>
-          Per persoon
+          {translate('perPerson')}
         </div>
       </div>
       {children}
@@ -262,6 +267,7 @@ export default function RoomSelectionSection({
   isVolgeboekt = false,
   trackEvent,
 }: RoomSelectionSectionProps) {
+  const translate = useTranslations('public.booking.rooms');
   const bookableRooms = roomtypes.filter((room) => room.is_bookable !== false);
 
   if (bookableRooms.length === 0) {
@@ -271,7 +277,7 @@ export default function RoomSelectionSection({
   return (
     <div>
       <h2 className="mb-6 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        2. Kamerkeuze
+        {translate('title')}
       </h2>
       <div className="flex flex-col gap-6">
         {bookableRooms.map((room) => (
