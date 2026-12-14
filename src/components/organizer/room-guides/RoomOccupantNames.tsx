@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { guideAssignmentName } from '@/lib/helpers/room-guides';
 
 import GuideBadge from './GuideBadge';
@@ -17,13 +19,14 @@ function separatorAfter(index: number, total: number): string {
 
 /**
  * The names of everyone in a room, comma-separated: the pilgrims first, then the guides with the
- * "Gids" badge (card #680).
+ * guide badge (card #680).
  */
 export default function RoomOccupantNames({
   assignments,
   guideAssignments,
   tripGuides = [],
 }: RoomOccupantNamesProps) {
+  const translate = useTranslations('trips.rooms.edit.guides');
   const total = assignments.length + guideAssignments.length;
   return (
     <>
@@ -35,7 +38,7 @@ export default function RoomOccupantNames({
       ))}
       {guideAssignments.map((guideAssignment, index) => (
         <span key={guideAssignment.id}>
-          {guideAssignmentName(guideAssignment, tripGuides)}
+          {guideAssignmentName(guideAssignment, tripGuides, translate('unknownName'))}
           <GuideBadge />
           {separatorAfter(assignments.length + index, total)}
         </span>

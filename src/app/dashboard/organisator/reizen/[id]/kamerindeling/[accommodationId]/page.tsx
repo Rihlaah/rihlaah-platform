@@ -418,7 +418,10 @@ function UnassignedPilgrimsSection({
             const pilgrimWithReason = unassignedPilgrimsWithReasons.find(
               (up) => up.pilgrim.id === pilgrim.id,
             );
-            const reason = pilgrimWithReason?.reason || translate('fallbackReason');
+            const reason =
+              pilgrimWithReason?.reasonCode === 'not_assigned'
+                ? translate('fallbackReason')
+                : pilgrimWithReason?.reason || translate('fallbackReason');
             return (
               <div
                 key={index}

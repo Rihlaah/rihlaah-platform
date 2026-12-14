@@ -14,6 +14,8 @@ import { ROOM_FULL_REFUSAL } from '@/lib/services/room-assignment/manual-assignm
 import { TRIP_ARCHIVED_MESSAGE, TripArchivedError } from '@/lib/services/trip/trip-refusals';
 import { countBedsTaken } from '@/lib/utils/room-occupancy-label';
 
+import { ROOM_EDIT_ERRORS } from './room-edit-errors';
+
 import type { GroupGuide, RoomAvailability, TripWithDetails } from '@/lib/types';
 
 /**
@@ -43,8 +45,8 @@ export interface GuideAssignmentHandlers {
   handleRemoveGuide: (assignmentId: string) => Promise<void>;
 }
 
-const ADD_FALLBACK_ERROR = 'Fout bij het toevoegen van gids';
-const REMOVE_FALLBACK_ERROR = 'Fout bij het verwijderen van gids';
+const ADD_FALLBACK_ERROR = ROOM_EDIT_ERRORS.addGuide;
+const REMOVE_FALLBACK_ERROR = ROOM_EDIT_ERRORS.removeGuide;
 
 /** The server's Dutch refusal (gender lock, full room, archived, ...), else the fallback line. */
 function guideErrorMessage(error: unknown, fallback: string): string {

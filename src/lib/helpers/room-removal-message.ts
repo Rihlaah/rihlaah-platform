@@ -30,7 +30,9 @@ function describeLapsingGuides(
     return null;
   }
   const names = formatList(
-    guideAssignments.map((assignment) => guideAssignmentName(assignment, [])),
+    guideAssignments.map((assignment) =>
+      guideAssignmentName(assignment, [], translate('unknownGuide')),
+    ),
     locale,
   );
   const key = guideAssignments.length === 1 ? 'oneGuide' : 'manyGuides';

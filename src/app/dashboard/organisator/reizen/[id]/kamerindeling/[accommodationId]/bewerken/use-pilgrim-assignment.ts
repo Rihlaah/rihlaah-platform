@@ -8,6 +8,7 @@ import { RoomAssignmentRefusedError } from '@/lib/repositories/room-repository';
 import { ROOM_FULL_REFUSAL } from '@/lib/services/room-assignment/manual-assignment-rules';
 import { TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 
+import { ROOM_EDIT_ERRORS } from './room-edit-errors';
 import { buildUserName, isRoomFull } from './use-edit-room-assignment';
 
 import type { Pilgrim, RoomAvailability, TripWithDetails, User } from '@/lib/types';
@@ -37,7 +38,7 @@ type RoomAvailabilitySnapshot = {
 };
 
 const ARCHIVED_ERROR = TRIP_ARCHIVED_MESSAGE;
-const ADDITION_FALLBACK_ERROR = 'Fout bij het toevoegen van pelgrim';
+const ADDITION_FALLBACK_ERROR = ROOM_EDIT_ERRORS.addPilgrim;
 
 /** The server's Dutch refusal (gender lock, full room, archived), else a generic line. */
 function additionErrorMessage(error: unknown): string {
@@ -285,7 +286,7 @@ async function runPilgrimRemoval(
     await executePilgrimRemoval({ assignmentId, pilgrimId, read, actions });
   } catch {
     restoreSnapshot(snapshot, actions);
-    actions.setError('Fout bij het verwijderen van pelgrim');
+    actions.setError(ROOM_EDIT_ERRORS.removePilgrim);
   } finally {
     inflightRemovals.delete(assignmentId);
     actions.setSaving(false);
