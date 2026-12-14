@@ -98,5 +98,160 @@
       "paymentStatus": "Betaalstatus",
       "bookingStatus": "Boekingsstatus"
     }
+  },
+  "errors": {
+    "loadBookingDetail": "Boekingsgegevens laden mislukt"
+  },
+  "detail": {
+    "title": "Boeking #{bookingNumber}",
+    "sending": "Versturen...",
+    "notFound": {
+      "title": "Boeking niet gevonden",
+      "message": "De gevraagde boeking kon niet worden gevonden.",
+      "back": "Terug naar boekingen"
+    },
+    "mainBooker": {
+      "title": "Hoofdboeker",
+      "fullName": "Volledige naam",
+      "notFilledIn": "Niet ingevuld",
+      "email": "E-mailadres",
+      "phone": "Telefoon",
+      "bookingNumber": "Boekingsnummer",
+      "bookingDate": "Boekingdatum",
+      "totalPrice": "Totale prijs",
+      "paymentStatus": "Betaalstatus"
+    },
+    "trip": {
+      "title": "Reis",
+      "calendarAlt": "Kalender",
+      "guideAlt": "Begeleider",
+      "dateRange": "<bdi>{start}</bdi> t/m <bdi>{end}</bdi>"
+    },
+    "products": {
+      "title": "Producten",
+      "product": "Product",
+      "quantity": "Aantal",
+      "price": "Prijs",
+      "subtotal": "Subtotaal",
+      "discountWithCode": "Korting: {code}",
+      "discount": "Korting"
+    },
+    "payments": {
+      "title": "Betalingen",
+      "add": "+ Betaling",
+      "empty": "Geen betalingen gevonden",
+      "dateTime": "Datum & tijd",
+      "transactionId": "Transactie ID",
+      "type": "Soort betaling",
+      "status": "Status",
+      "amount": "Bedrag",
+      "method": "Betaalmethode",
+      "description": "Omschrijving",
+      "link": "Betaallink",
+      "copyLink": "Kopieer betaallink",
+      "copyAlt": "Kopieer",
+      "copied": "Gekopieerd!"
+    },
+    "documents": {
+      "title": "Facturen & Creditnota's",
+      "empty": "Geen documenten beschikbaar",
+      "virtualInvoice": "Factuur #{number}",
+      "draft": "Concept",
+      "view": "Bekijk",
+      "creditNoteFor": "Creditnota bij {number}",
+      "creditNote": "Creditnota",
+      "current": "Geldend",
+      "credited": "Gecrediteerd"
+    },
+    "manage": {
+      "title": "Beheer",
+      "resend": "Stuur boekingsbevestiging opnieuw",
+      "formFilledIn": "Pelgrim heeft gegevens al definitief ingevuld",
+      "sendReminder": "Stuur betalingsherinnering",
+      "cancelBooking": "Boeking annuleren"
+    },
+    "reminder": {
+      "title": "Betalingsherinnering versturen",
+      "question": "Binnen welk termijn moet de betaling worden gedaan?",
+      "options": {
+        "oneWeek": "1 week",
+        "hours72": "72 uur",
+        "hours48": "48 uur",
+        "hours24": "24 uur",
+        "other": "Anders"
+      },
+      "amount": "Aantal",
+      "amountPlaceholder": "Bijv. 5",
+      "unit": "Eenheid",
+      "units": {
+        "days": "Dagen",
+        "hours": "Uur",
+        "weeks": "Weken"
+      },
+      "unitNames": {
+        "dagen": "dagen",
+        "uur": "uur",
+        "weken": "weken"
+      },
+      "amountInteger": "Vul een geheel getal van minimaal 1 in.",
+      "amountMaximum": "Kies maximaal {maximum} {unit}.",
+      "send": "Versturen"
+    },
+    "paymentModal": {
+      "title": "Betaling toevoegen",
+      "linkTitle": "Betaallink aangemaakt",
+      "linkSent": "Betaallink aangemaakt en gestuurd naar de klant.",
+      "amount": "Bedrag",
+      "description": "Omschrijving",
+      "descriptionPlaceholder": "Restbetaling",
+      "method": "Betaalwijze",
+      "online": "Online (Betaallink)",
+      "onlineHint": "Klant kiest de betaalmethode bij het afrekenen",
+      "cash": "Contant / Overboeking",
+      "cashHint": "Reeds ontvangen",
+      "create": "Aanmaken",
+      "invalidAmount": "Voer een geldig bedrag in",
+      "noLink": "Geen betaallink ontvangen"
+    },
+    "badges": {
+      "paid": "Betaald",
+      "inProgress": "In behandeling",
+      "failed": "Mislukt",
+      "expired": "Verlopen",
+      "closed": "Gesloten",
+      "canceled": "Geannuleerd",
+      "refunded": "Terugbetaald",
+      "refundInProgress": "Terugbetaling",
+      "refundQueued": "Wacht op saldo bij Mollie",
+      "unknown": "-"
+    }
+  },
+  "actions": {
+    "bookingNotFound": "Boeking niet gevonden",
+    "formAlreadyFilledIn": "De pelgrim heeft het formulier al ingevuld. Een nieuwe email is niet nodig.",
+    "noMainBookerEmail": "Geen e-mailadres gevonden voor de hoofdboeker",
+    "tokenFailed": "Kon geen nieuwe token aanmaken",
+    "emailFailed": "Kon de email niet versturen",
+    "confirmationSent": "Boekingsbevestiging gestuurd naar {email}",
+    "unexpected": "Er is een onverwachte fout opgetreden",
+    "reminderNoAccess": "Je hebt geen toegang tot deze boeking.",
+    "reminderConfirmedOnly": "Alleen bevestigde boekingen kunnen een betalingsherinnering krijgen.",
+    "reminderOutstandingUnknown": "Het openstaande bedrag kon niet worden bepaald.",
+    "reminderNothingOutstanding": "Deze boeking heeft geen openstaand bedrag.",
+    "reminderSent": "Betalingsherinnering gestuurd naar {email}",
+    "reminderNotAuthorized": "Niet geautoriseerd. Log opnieuw in.",
+    "resendFailed": "Er is een fout opgetreden",
+    "reminderFailed": "Er is een fout opgetreden bij het versturen van de betalingsherinnering."
+  },
+  "lines": {
+    "discount": "Korting {label}",
+    "sharesParentsRoom": "{label} (op kamer bij ouders)"
+  },
+  "balance": {
+    "total": "Totaal te betalen",
+    "paid": "Betaald",
+    "refunded": "Teruggestort",
+    "outstanding": "Openstaand",
+    "credit": "Tegoed"
   }
 }

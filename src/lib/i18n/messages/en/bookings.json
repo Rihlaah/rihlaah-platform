@@ -98,5 +98,160 @@
       "paymentStatus": "Payment status",
       "bookingStatus": "Booking status"
     }
+  },
+  "errors": {
+    "loadBookingDetail": "Could not load the booking details"
+  },
+  "detail": {
+    "title": "Booking #{bookingNumber}",
+    "sending": "Sending...",
+    "notFound": {
+      "title": "Booking not found",
+      "message": "The requested booking could not be found.",
+      "back": "Back to bookings"
+    },
+    "mainBooker": {
+      "title": "Main booker",
+      "fullName": "Full name",
+      "notFilledIn": "Not filled in",
+      "email": "Email address",
+      "phone": "Phone",
+      "bookingNumber": "Booking number",
+      "bookingDate": "Booking date",
+      "totalPrice": "Total price",
+      "paymentStatus": "Payment status"
+    },
+    "trip": {
+      "title": "Trip",
+      "calendarAlt": "Calendar",
+      "guideAlt": "Guide",
+      "dateRange": "<bdi>{start}</bdi> to <bdi>{end}</bdi>"
+    },
+    "products": {
+      "title": "Products",
+      "product": "Product",
+      "quantity": "Quantity",
+      "price": "Price",
+      "subtotal": "Subtotal",
+      "discountWithCode": "Discount: {code}",
+      "discount": "Discount"
+    },
+    "payments": {
+      "title": "Payments",
+      "add": "+ Payment",
+      "empty": "No payments found",
+      "dateTime": "Date & time",
+      "transactionId": "Transaction ID",
+      "type": "Payment type",
+      "status": "Status",
+      "amount": "Amount",
+      "method": "Payment method",
+      "description": "Description",
+      "link": "Payment link",
+      "copyLink": "Copy payment link",
+      "copyAlt": "Copy",
+      "copied": "Copied!"
+    },
+    "documents": {
+      "title": "Invoices & credit notes",
+      "empty": "No documents available",
+      "virtualInvoice": "Invoice #{number}",
+      "draft": "Draft",
+      "view": "View",
+      "creditNoteFor": "Credit note for {number}",
+      "creditNote": "Credit note",
+      "current": "Current",
+      "credited": "Credited"
+    },
+    "manage": {
+      "title": "Management",
+      "resend": "Resend the booking confirmation",
+      "formFilledIn": "The pilgrim has already submitted the details",
+      "sendReminder": "Send payment reminder",
+      "cancelBooking": "Cancel booking"
+    },
+    "reminder": {
+      "title": "Send payment reminder",
+      "question": "Within what period must the payment be made?",
+      "options": {
+        "oneWeek": "1 week",
+        "hours72": "72 hours",
+        "hours48": "48 hours",
+        "hours24": "24 hours",
+        "other": "Other"
+      },
+      "amount": "Amount",
+      "amountPlaceholder": "E.g. 5",
+      "unit": "Unit",
+      "units": {
+        "days": "Days",
+        "hours": "Hours",
+        "weeks": "Weeks"
+      },
+      "unitNames": {
+        "dagen": "days",
+        "uur": "hours",
+        "weken": "weeks"
+      },
+      "amountInteger": "Enter a whole number of at least 1.",
+      "amountMaximum": "Choose at most {maximum} {unit}.",
+      "send": "Send"
+    },
+    "paymentModal": {
+      "title": "Add payment",
+      "linkTitle": "Payment link created",
+      "linkSent": "Payment link created and sent to the customer.",
+      "amount": "Amount",
+      "description": "Description",
+      "descriptionPlaceholder": "Remaining payment",
+      "method": "Payment method",
+      "online": "Online (payment link)",
+      "onlineHint": "The customer chooses the payment method at checkout",
+      "cash": "Cash / bank transfer",
+      "cashHint": "Already received",
+      "create": "Create",
+      "invalidAmount": "Enter a valid amount",
+      "noLink": "No payment link received"
+    },
+    "badges": {
+      "paid": "Paid",
+      "inProgress": "Pending",
+      "failed": "Failed",
+      "expired": "Expired",
+      "closed": "Closed",
+      "canceled": "Cancelled",
+      "refunded": "Refunded",
+      "refundInProgress": "Refund",
+      "refundQueued": "Waiting for balance at Mollie",
+      "unknown": "-"
+    }
+  },
+  "actions": {
+    "bookingNotFound": "Booking not found",
+    "formAlreadyFilledIn": "The pilgrim has already filled in the form. A new email is not needed.",
+    "noMainBookerEmail": "No email address found for the main booker",
+    "tokenFailed": "Could not create a new token",
+    "emailFailed": "Could not send the email",
+    "confirmationSent": "Booking confirmation sent to {email}",
+    "unexpected": "An unexpected error occurred",
+    "reminderNoAccess": "You do not have access to this booking.",
+    "reminderConfirmedOnly": "Only confirmed bookings can receive a payment reminder.",
+    "reminderOutstandingUnknown": "The outstanding amount could not be determined.",
+    "reminderNothingOutstanding": "This booking has no outstanding amount.",
+    "reminderSent": "Payment reminder sent to {email}",
+    "reminderNotAuthorized": "Not authorised. Sign in again.",
+    "resendFailed": "An error occurred",
+    "reminderFailed": "An error occurred while sending the payment reminder."
+  },
+  "lines": {
+    "discount": "Discount {label}",
+    "sharesParentsRoom": "{label} (in the parents’ room)"
+  },
+  "balance": {
+    "total": "Total to pay",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "outstanding": "Outstanding",
+    "credit": "Credit"
   }
 }
