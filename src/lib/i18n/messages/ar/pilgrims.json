@@ -1,0 +1,24 @@
+{
+  "list": {
+    "title": "المسافرون",
+    "count": "{count, plural, zero {لا يوجد مسافرون} one {مسافر واحد} two {مسافران} few {{count} مسافرين} many {{count} مسافرا} other {{count} مسافر}}",
+    "searchPlaceholder": "بحث",
+    "addNew": "إضافة مسافر جديد",
+    "loadFailed": "حدث خطأ أثناء تحميل المسافرين.",
+    "noResultsFor": "لم يتم العثور على مسافرين لـ «{term}»",
+    "noResults": "لم يتم العثور على مسافرين",
+    "pageOf": "الصفحة {page} من {total}",
+    "columns": {
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "email": "البريد الإلكتروني",
+      "mobile": "الجوال",
+      "trips": "الرحلات"
+    }
+  },
+  "dependent": {
+    "Baby": "رضيع",
+    "Kind": "طفل",
+    "Afhankelijke": "مرافق"
+  }
+}

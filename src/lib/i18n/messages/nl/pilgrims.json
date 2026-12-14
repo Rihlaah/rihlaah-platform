@@ -1,0 +1,24 @@
+{
+  "list": {
+    "title": "Pelgrims",
+    "count": "{count} pelgrims",
+    "searchPlaceholder": "Zoeken",
+    "addNew": "Nieuwe pelgrim toevoegen",
+    "loadFailed": "Er is een fout opgetreden bij het ophalen van de pelgrims.",
+    "noResultsFor": "Geen pelgrims gevonden voor “{term}”",
+    "noResults": "Geen pelgrims gevonden",
+    "pageOf": "Pagina {page} van {total}",
+    "columns": {
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "email": "E-mailadres",
+      "mobile": "Mobiel",
+      "trips": "Reizen"
+    }
+  },
+  "dependent": {
+    "Baby": "Baby",
+    "Kind": "Kind",
+    "Afhankelijke": "Afhankelijke"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "list": {
+    "title": "Pilgrims",
+    "count": "{count, plural, one {1 pilgrim} other {{count} pilgrims}}",
+    "searchPlaceholder": "Search",
+    "addNew": "Add new pilgrim",
+    "loadFailed": "An error occurred while loading the pilgrims.",
+    "noResultsFor": "No pilgrims found for “{term}”",
+    "noResults": "No pilgrims found",
+    "pageOf": "Page {page} of {total}",
+    "columns": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email address",
+      "mobile": "Mobile",
+      "trips": "Trips"
+    }
+  },
+  "dependent": {
+    "Baby": "Baby",
+    "Kind": "Child",
+    "Afhankelijke": "Dependant"
+  }
+}
