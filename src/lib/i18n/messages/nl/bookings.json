@@ -791,5 +791,28 @@
       "scheduled": "Ingepland",
       "active": "Actief"
     }
+  },
+  "invoice": {
+    "actions": "Acties",
+    "download": "Download PDF",
+    "print": "Print",
+    "sending": "Versturen...",
+    "sendToCustomer": "Verstuur naar klant",
+    "noCustomerEmail": "Klant heeft geen e-mailadres",
+    "backToBooking": "Terug naar boeking",
+    "loading": "Laden...",
+    "notFound": "Factuur niet gevonden",
+    "loadFailed": "Er is een fout opgetreden bij het laden van de factuur",
+    "printFailed": "Kon afdrukvoorbeeld niet laden.",
+    "pdfFailed": "Het is niet gelukt de PDF te genereren. Probeer het opnieuw.",
+    "mainBookerNoEmail": "Hoofdboeker heeft geen e-mailadres.",
+    "sendFailed": "Er is een fout opgetreden bij het versturen.",
+    "invoiceNotFound": "Factuur niet gevonden.",
+    "bookingNotFound": "Boeking niet gevonden.",
+    "organizationNotFound": "Organisatie niet gevonden.",
+    "unexpected": "Er is een onverwachte fout opgetreden.",
+    "mailFailed": "Fout bij het versturen van de e-mail.",
+    "sentInvoice": "Factuur verstuurd naar {email}",
+    "sentCreditNote": "Creditnota verstuurd naar {email}"
   }
 }

@@ -791,5 +791,28 @@
       "scheduled": "Scheduled",
       "active": "Active"
     }
+  },
+  "invoice": {
+    "actions": "Actions",
+    "download": "Download PDF",
+    "print": "Print",
+    "sending": "Sending...",
+    "sendToCustomer": "Send to customer",
+    "noCustomerEmail": "The customer has no email address",
+    "backToBooking": "Back to booking",
+    "loading": "Loading...",
+    "notFound": "Invoice not found",
+    "loadFailed": "An error occurred while loading the invoice",
+    "printFailed": "Could not load the print preview.",
+    "pdfFailed": "Generating the PDF failed. Please try again.",
+    "mainBookerNoEmail": "The main booker has no email address.",
+    "sendFailed": "An error occurred while sending.",
+    "invoiceNotFound": "Invoice not found.",
+    "bookingNotFound": "Booking not found.",
+    "organizationNotFound": "Organisation not found.",
+    "unexpected": "An unexpected error occurred.",
+    "mailFailed": "Error sending the email.",
+    "sentInvoice": "Invoice sent to {email}",
+    "sentCreditNote": "Credit note sent to {email}"
   }
 }

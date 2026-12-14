@@ -1,5 +1,6 @@
 'use server';
 
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import {
   emailInvoiceToCustomer as emailInvoiceService,
   emailInvoiceToCustomerLegacy as emailInvoiceLegacyService,
@@ -10,7 +11,12 @@ export async function emailInvoiceToCustomer(
   invoiceId: string,
   pdfBase64: string,
 ) {
-  return emailInvoiceService({ bookingId, invoiceId, pdfBase64 });
+  return emailInvoiceService({
+    bookingId,
+    invoiceId,
+    pdfBase64,
+    translate: await getRequestTranslator('bookings.invoice'),
+  });
 }
 
 export async function emailInvoiceToCustomerLegacy(
@@ -18,5 +24,10 @@ export async function emailInvoiceToCustomerLegacy(
   invoiceId: string,
   pdfBase64: string,
 ) {
-  return emailInvoiceLegacyService({ bookingId, invoiceId, pdfBase64 });
+  return emailInvoiceLegacyService({
+    bookingId,
+    invoiceId,
+    pdfBase64,
+    translate: await getRequestTranslator('bookings.invoice'),
+  });
 }

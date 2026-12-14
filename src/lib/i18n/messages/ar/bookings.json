@@ -791,5 +791,28 @@
       "scheduled": "مجدول",
       "active": "نشط"
     }
+  },
+  "invoice": {
+    "actions": "الإجراءات",
+    "download": "تنزيل PDF",
+    "print": "طباعة",
+    "sending": "جار الإرسال...",
+    "sendToCustomer": "إرسال إلى العميل",
+    "noCustomerEmail": "العميل ليس لديه عنوان بريد إلكتروني",
+    "backToBooking": "العودة إلى الحجز",
+    "loading": "جار التحميل...",
+    "notFound": "لم يتم العثور على الفاتورة",
+    "loadFailed": "حدث خطأ أثناء تحميل الفاتورة",
+    "printFailed": "تعذر تحميل معاينة الطباعة.",
+    "pdfFailed": "تعذر إنشاء ملف PDF. حاول مرة أخرى.",
+    "mainBookerNoEmail": "صاحب الحجز الرئيسي ليس لديه عنوان بريد إلكتروني.",
+    "sendFailed": "حدث خطأ أثناء الإرسال.",
+    "invoiceNotFound": "لم يتم العثور على الفاتورة.",
+    "bookingNotFound": "لم يتم العثور على الحجز.",
+    "organizationNotFound": "لم يتم العثور على المنظمة.",
+    "unexpected": "حدث خطأ غير متوقع.",
+    "mailFailed": "خطأ في إرسال البريد الإلكتروني.",
+    "sentInvoice": "تم إرسال الفاتورة إلى {email}",
+    "sentCreditNote": "تم إرسال إشعار الدائن إلى {email}"
   }
 }
