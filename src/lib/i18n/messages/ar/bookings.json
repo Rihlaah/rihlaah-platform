@@ -98,5 +98,160 @@
       "paymentStatus": "حالة الدفع",
       "bookingStatus": "حالة الحجز"
     }
+  },
+  "errors": {
+    "loadBookingDetail": "تعذر تحميل بيانات الحجز"
+  },
+  "detail": {
+    "title": "الحجز #{bookingNumber}",
+    "sending": "جار الإرسال...",
+    "notFound": {
+      "title": "لم يتم العثور على الحجز",
+      "message": "تعذر العثور على الحجز المطلوب.",
+      "back": "العودة إلى الحجوزات"
+    },
+    "mainBooker": {
+      "title": "صاحب الحجز الرئيسي",
+      "fullName": "الاسم الكامل",
+      "notFilledIn": "غير مدخل",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "bookingNumber": "رقم الحجز",
+      "bookingDate": "تاريخ الحجز",
+      "totalPrice": "السعر الإجمالي",
+      "paymentStatus": "حالة الدفع"
+    },
+    "trip": {
+      "title": "الرحلة",
+      "calendarAlt": "التقويم",
+      "guideAlt": "المرشد",
+      "dateRange": "من <bdi>{start}</bdi> إلى <bdi>{end}</bdi>"
+    },
+    "products": {
+      "title": "المنتجات",
+      "product": "المنتج",
+      "quantity": "العدد",
+      "price": "السعر",
+      "subtotal": "المجموع الفرعي",
+      "discountWithCode": "خصم: {code}",
+      "discount": "خصم"
+    },
+    "payments": {
+      "title": "الدفعات",
+      "add": "+ دفعة",
+      "empty": "لم يتم العثور على دفعات",
+      "dateTime": "التاريخ والوقت",
+      "transactionId": "رقم المعاملة",
+      "type": "نوع الدفع",
+      "status": "الحالة",
+      "amount": "المبلغ",
+      "method": "طريقة الدفع",
+      "description": "الوصف",
+      "link": "رابط الدفع",
+      "copyLink": "نسخ رابط الدفع",
+      "copyAlt": "نسخ",
+      "copied": "تم النسخ!"
+    },
+    "documents": {
+      "title": "الفواتير وإشعارات الدائن",
+      "empty": "لا توجد مستندات",
+      "virtualInvoice": "فاتورة #{number}",
+      "draft": "مسودة",
+      "view": "عرض",
+      "creditNoteFor": "إشعار دائن للفاتورة {number}",
+      "creditNote": "إشعار دائن",
+      "current": "ساري",
+      "credited": "تم الإشعار بالدائن"
+    },
+    "manage": {
+      "title": "الإدارة",
+      "resend": "إعادة إرسال تأكيد الحجز",
+      "formFilledIn": "أدخل المسافر بياناته نهائيا",
+      "sendReminder": "إرسال تذكير بالدفع",
+      "cancelBooking": "إلغاء الحجز"
+    },
+    "reminder": {
+      "title": "إرسال تذكير بالدفع",
+      "question": "خلال أي مدة يجب إتمام الدفع؟",
+      "options": {
+        "oneWeek": "أسبوع واحد",
+        "hours72": "72 ساعة",
+        "hours48": "48 ساعة",
+        "hours24": "24 ساعة",
+        "other": "أخرى"
+      },
+      "amount": "العدد",
+      "amountPlaceholder": "مثلا 5",
+      "unit": "الوحدة",
+      "units": {
+        "days": "أيام",
+        "hours": "ساعات",
+        "weeks": "أسابيع"
+      },
+      "unitNames": {
+        "dagen": "أيام",
+        "uur": "ساعات",
+        "weken": "أسابيع"
+      },
+      "amountInteger": "أدخل عددا صحيحا لا يقل عن 1.",
+      "amountMaximum": "اختر {maximum} {unit} كحد أقصى.",
+      "send": "إرسال"
+    },
+    "paymentModal": {
+      "title": "إضافة دفعة",
+      "linkTitle": "تم إنشاء رابط الدفع",
+      "linkSent": "تم إنشاء رابط الدفع وإرساله إلى العميل.",
+      "amount": "المبلغ",
+      "description": "الوصف",
+      "descriptionPlaceholder": "الدفعة المتبقية",
+      "method": "طريقة الدفع",
+      "online": "عبر الإنترنت (رابط الدفع)",
+      "onlineHint": "يختار العميل طريقة الدفع عند إتمام الشراء",
+      "cash": "نقدا / تحويل مصرفي",
+      "cashHint": "تم استلامه",
+      "create": "إنشاء",
+      "invalidAmount": "أدخل مبلغا صحيحا",
+      "noLink": "لم يتم استلام رابط الدفع"
+    },
+    "badges": {
+      "paid": "مدفوع",
+      "inProgress": "قيد المعالجة",
+      "failed": "فشل",
+      "expired": "منتهي",
+      "closed": "مغلق",
+      "canceled": "ملغى",
+      "refunded": "تم الاسترداد",
+      "refundInProgress": "استرداد",
+      "refundQueued": "بانتظار الرصيد لدى Mollie",
+      "unknown": "-"
+    }
+  },
+  "actions": {
+    "bookingNotFound": "لم يتم العثور على الحجز",
+    "formAlreadyFilledIn": "أكمل المسافر النموذج بالفعل. لا حاجة إلى رسالة جديدة.",
+    "noMainBookerEmail": "لم يتم العثور على بريد إلكتروني لصاحب الحجز الرئيسي",
+    "tokenFailed": "تعذر إنشاء رمز جديد",
+    "emailFailed": "تعذر إرسال الرسالة",
+    "confirmationSent": "تم إرسال تأكيد الحجز إلى {email}",
+    "unexpected": "حدث خطأ غير متوقع",
+    "reminderNoAccess": "ليس لديك صلاحية الوصول إلى هذا الحجز.",
+    "reminderConfirmedOnly": "لا يمكن إرسال تذكير بالدفع إلا للحجوزات المؤكدة.",
+    "reminderOutstandingUnknown": "تعذر تحديد المبلغ المستحق.",
+    "reminderNothingOutstanding": "لا يوجد مبلغ مستحق لهذا الحجز.",
+    "reminderSent": "تم إرسال تذكير بالدفع إلى {email}",
+    "reminderNotAuthorized": "غير مصرح. سجل الدخول مرة أخرى.",
+    "resendFailed": "حدث خطأ",
+    "reminderFailed": "حدث خطأ أثناء إرسال تذكير بالدفع."
+  },
+  "lines": {
+    "discount": "خصم {label}",
+    "sharesParentsRoom": "{label} (في غرفة الوالدين)"
+  },
+  "balance": {
+    "total": "إجمالي المبلغ المطلوب",
+    "paid": "المدفوع",
+    "refunded": "المسترد",
+    "outstanding": "المستحق",
+    "credit": "الرصيد الدائن"
   }
 }

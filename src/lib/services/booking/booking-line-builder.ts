@@ -1,6 +1,8 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { personTypeByName } from '@/lib/services/booking/pricing/person-type-lookup';
 import { resolvePersonTypes } from '@/lib/types/person-type';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 /**
@@ -42,6 +44,8 @@ export interface BuildBookingLinesInput {
   pilgrims: BookingLinePilgrim[];
   roomSelection: BookingLineRoomSelectionItem[];
   personTypes: PersonTypeConfig[];
+  /** Wording of the generated lines (namespace bookings.lines); Dutch by default. */
+  translate?: Translate;
 }
 
 // A traveler with no recognizable person-type label priced as an adult
@@ -72,10 +76,12 @@ interface LineGroupAccumulators {
   fixedGroups: Map<string, LineGroup>;
   roomlessGroups: Map<string, LineGroup>;
   discountGroups: Map<string, LineGroup>;
+  translate: Translate;
 }
 
-function createAccumulators(): LineGroupAccumulators {
+function createAccumulators(translate: Translate): LineGroupAccumulators {
   return {
+    translate,
     roomGroups: new Map(),
     fixedGroups: new Map(),
     roomlessGroups: new Map(),
@@ -122,7 +128,7 @@ function accumulateRoomDiscount(params: {
   }
   addToGroup(params.accumulators.discountGroups, {
     key: params.match.singularLabel,
-    label: `Korting ${params.match.singularLabel}`,
+    label: params.accumulators.translate('discount', { label: params.match.singularLabel }),
     roomType: null,
     unitPrice: -rule.amount,
   });
@@ -163,7 +169,7 @@ function accumulateRoomlessPilgrim(params: {
 
   addToGroup(accumulators.roomlessGroups, {
     key: match.singularLabel,
-    label: `${match.singularLabel} (op kamer bij ouders)`,
+    label: accumulators.translate('sharesParentsRoom', { label: match.singularLabel }),
     roomType: null,
     unitPrice: 0,
   });
@@ -207,8 +213,9 @@ export function buildBookingLines({
   pilgrims,
   roomSelection,
   personTypes,
+  translate = dutchText('bookings.lines'),
 }: BuildBookingLinesInput): BookingLine[] {
-  const accumulators = createAccumulators();
+  const accumulators = createAccumulators(translate);
 
   for (const pilgrim of pilgrims) {
     accumulatePilgrim({ accumulators, pilgrim, roomSelection, personTypes });

@@ -1,3 +1,5 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import type { Translate } from '@/lib/i18n/translate';
 
 export type PaymentDeadlineUnit = 'dagen' | 'uur' | 'weken';
@@ -19,18 +21,22 @@ export function formatPaymentDeadline(amount: number, unit: PaymentDeadlineUnit)
   return amount === 1 ? `1 ${SINGULAR_LABEL[unit]}` : `${amount} ${unit}`;
 }
 
-/** Returns a Dutch error message for an invalid custom amount, or null when it is valid. */
+/**
+ * Returns an error message for an invalid custom amount, or null when it is valid. Dutch unless a
+ * translator (namespace bookings.detail.reminder) is given.
+ */
 export function validateCustomDeadlineAmount(
   rawAmount: string,
   unit: PaymentDeadlineUnit,
+  translate: Translate = dutchText('bookings.detail.reminder'),
 ): string | null {
   const trimmed = rawAmount.trim();
   if (!/^\d+$/.test(trimmed) || Number(trimmed) < 1) {
-    return 'Vul een geheel getal van minimaal 1 in.';
+    return translate('amountInteger');
   }
   const maximum = MAX_DEADLINE_AMOUNT[unit];
   if (Number(trimmed) > maximum) {
-    return `Kies maximaal ${maximum} ${unit}.`;
+    return translate('amountMaximum', { maximum, unit: translate(`unitNames.${unit}`) });
   }
   return null;
 }
