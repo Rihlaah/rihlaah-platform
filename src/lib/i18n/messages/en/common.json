@@ -185,5 +185,8 @@
   "dateRange": "{start} to {end}",
   "footer": {
     "build": "Version {version} · build {build}"
+  },
+  "chart": {
+    "noData": "No data available"
   }
 }

@@ -185,5 +185,8 @@
   "dateRange": "{start} حتى {end}",
   "footer": {
     "build": "الإصدار {version} · البناء {build}"
+  },
+  "chart": {
+    "noData": "لا توجد بيانات"
   }
 }

@@ -185,5 +185,8 @@
   "dateRange": "{start} t/m {end}",
   "footer": {
     "build": "Versie {version} · build {build}"
+  },
+  "chart": {
+    "noData": "Geen data beschikbaar"
   }
 }

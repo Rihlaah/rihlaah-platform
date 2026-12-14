@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 
 interface PieChartDataItem {
   label: string;
@@ -102,6 +103,7 @@ export default function PieChart({
   showLegend = true,
   hideFromLegend = [],
 }: PieChartProps) {
+  const translate = useTranslations('common.chart');
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   if (total === 0) {
@@ -110,7 +112,7 @@ export default function PieChart({
         className="flex flex-col items-center justify-center"
         style={{ width: size, height: size }}
       >
-        <div className="text-lg-custom text-gray-400">Geen data beschikbaar</div>
+        <div className="text-lg-custom text-gray-400">{translate('noData')}</div>
       </div>
     );
   }
