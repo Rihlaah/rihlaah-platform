@@ -28,5 +28,35 @@
     "contactToPay": "Neem contact met ons op om de betaling in orde te maken.",
     "questions": "Heb je vragen over deze betaling? Neem dan contact met ons op via <email>{companyEmail}</email> of bel <phone>{companyPhone}</phone>.",
     "closing": "We zien je graag op {startDate}!"
+  },
+  "common": {
+    "greeting": "Beste {name},"
+  },
+  "paymentFailed": {
+    "subject": "Betaling niet gelukt voor boeking {bookingNumber}",
+    "headerTitle": "Betaling niet gelukt",
+    "retryButton": "Opnieuw betalen",
+    "failed": "De betaling voor boeking <code>{bookingNumber}</code> — reis <name>{tripName}</name> is niet gelukt. Uw boeking staat nog open.",
+    "retry": "Klik op de knop hieronder om de betaling opnieuw te doen."
+  },
+  "paymentLink": {
+    "subject": "Betaallink voor je {tripName} reis",
+    "preview": "Betaallink ontvangen voor je {tripName} reis",
+    "headerTitle": "Betaallink",
+    "payNow": "Betaal nu",
+    "intro": "Hierbij ontvang je een betaallink voor boeking <code>{bookingNumber}</code> — reis <name>{tripName}</name>.",
+    "clickToPay": "Klik op de knop hieronder om direct te betalen.",
+    "amountTitle": "Te betalen bedrag",
+    "trip": "Reis: {tripName}"
+  },
+  "refundNotice": {
+    "subject": "Terugbetaling voor je boeking {bookingNumber}",
+    "headerTitle": "Terugbetaling",
+    "intro": "Over je boeking <code>{bookingNumber}</code>:",
+    "online": "De terugbetaling van <code>{amount}</code> is in gang gezet. Het kan enkele werkdagen duren voordat het bedrag op je rekening staat.",
+    "cash": "<code>{amount}</code> wordt contant/per overboeking terugbetaald door <bidi>{companyName}</bidi>."
+  },
+  "paymentReceipt": {
+    "subject": "Betaling ontvangen voor boeking {bookingNumber}"
   }
 }

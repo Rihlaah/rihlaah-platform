@@ -28,5 +28,35 @@
     "contactToPay": "Please contact us to arrange the payment.",
     "questions": "Do you have questions about this payment? Contact us at <email>{companyEmail}</email> or call <phone>{companyPhone}</phone>.",
     "closing": "We look forward to seeing you on {startDate}!"
+  },
+  "common": {
+    "greeting": "Dear {name},"
+  },
+  "paymentFailed": {
+    "subject": "Payment failed for booking {bookingNumber}",
+    "headerTitle": "Payment failed",
+    "retryButton": "Pay again",
+    "failed": "The payment for booking <code>{bookingNumber}</code> — trip <name>{tripName}</name> did not go through. Your booking is still open.",
+    "retry": "Click the button below to pay again."
+  },
+  "paymentLink": {
+    "subject": "Payment link for your {tripName} trip",
+    "preview": "Payment link received for your {tripName} trip",
+    "headerTitle": "Payment link",
+    "payNow": "Pay now",
+    "intro": "Here is a payment link for booking <code>{bookingNumber}</code> — trip <name>{tripName}</name>.",
+    "clickToPay": "Click the button below to pay right away.",
+    "amountTitle": "Amount to pay",
+    "trip": "Trip: {tripName}"
+  },
+  "refundNotice": {
+    "subject": "Refund for your booking {bookingNumber}",
+    "headerTitle": "Refund",
+    "intro": "About your booking <code>{bookingNumber}</code>:",
+    "online": "The refund of <code>{amount}</code> has been started. It can take a few working days before the amount is in your account.",
+    "cash": "<code>{amount}</code> will be refunded in cash or by bank transfer by <bidi>{companyName}</bidi>."
+  },
+  "paymentReceipt": {
+    "subject": "Payment received for booking {bookingNumber}"
   }
 }

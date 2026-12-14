@@ -28,5 +28,35 @@
     "contactToPay": "يرجى التواصل معنا لترتيب الدفع.",
     "questions": "هل لديك أسئلة حول هذا الدفع؟ تواصل معنا عبر <email>{companyEmail}</email> أو اتصل بنا على <phone>{companyPhone}</phone>.",
     "closing": "نتطلع إلى رؤيتك في {startDate}!"
+  },
+  "common": {
+    "greeting": "مرحبا {name}،"
+  },
+  "paymentFailed": {
+    "subject": "تعذر إتمام الدفع للحجز {bookingNumber}",
+    "headerTitle": "تعذر إتمام الدفع",
+    "retryButton": "إعادة الدفع",
+    "failed": "تعذر إتمام الدفع للحجز <code>{bookingNumber}</code> — الرحلة <name>{tripName}</name>. حجزك لا يزال مفتوحا.",
+    "retry": "انقر على الزر أدناه لإعادة الدفع."
+  },
+  "paymentLink": {
+    "subject": "رابط الدفع لرحلتك {tripName}",
+    "preview": "تم استلام رابط الدفع لرحلتك {tripName}",
+    "headerTitle": "رابط الدفع",
+    "payNow": "ادفع الآن",
+    "intro": "نرسل لك رابط الدفع للحجز <code>{bookingNumber}</code> — الرحلة <name>{tripName}</name>.",
+    "clickToPay": "انقر على الزر أدناه للدفع مباشرة.",
+    "amountTitle": "المبلغ المطلوب",
+    "trip": "الرحلة: {tripName}"
+  },
+  "refundNotice": {
+    "subject": "استرداد مبلغ حجزك {bookingNumber}",
+    "headerTitle": "استرداد المبلغ",
+    "intro": "بخصوص حجزك <code>{bookingNumber}</code>:",
+    "online": "تم البدء في استرداد مبلغ <code>{amount}</code>. قد يستغرق وصول المبلغ إلى حسابك بضعة أيام عمل.",
+    "cash": "سيتم استرداد مبلغ <code>{amount}</code> نقدا أو بالتحويل المصرفي من قبل <bidi>{companyName}</bidi>."
+  },
+  "paymentReceipt": {
+    "subject": "تم استلام الدفع للحجز {bookingNumber}"
   }
 }

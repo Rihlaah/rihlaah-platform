@@ -59,4 +59,69 @@ export const GOLDEN_CASES: GoldenCase[] = [
       });
     },
   },
+  {
+    name: 'payment-failed',
+    send: async () => {
+      const { sendBrandedPaymentFailedEmail } = await import('@/lib/email/payment-failed');
+      return sendBrandedPaymentFailedEmail({
+        to: 'ahmed@example.test',
+        customerName: 'Ahmed Al-Hassan',
+        bookingNumber: 'RIH-2026-0042',
+        tripName: 'Umrah Ramadan 2027',
+        retryLink: 'https://app.rihlaah.test/booking/retry/abc',
+        branding: BRANDING,
+        bookingId: 'booking-1',
+        organizationId: ORGANIZATION_ID,
+      });
+    },
+  },
+  {
+    name: 'payment-link',
+    send: async () => {
+      const { sendBrandedPaymentLinkEmail } = await import('@/lib/email/payment-link');
+      return sendBrandedPaymentLinkEmail({
+        to: 'ahmed@example.test',
+        customerName: 'Ahmed Al-Hassan',
+        bookingNumber: 'RIH-2026-0042',
+        tripName: 'Umrah Ramadan 2027',
+        amount: '€ 450,00',
+        paymentLink: 'https://app.rihlaah.test/pay/abc',
+        branding: BRANDING,
+        bookingId: 'booking-1',
+        organizationId: ORGANIZATION_ID,
+      });
+    },
+  },
+  {
+    name: 'refund-notice-online-and-cash',
+    send: async () => {
+      const { sendBrandedRefundNoticeEmail } = await import('@/lib/email/refund-notice');
+      return sendBrandedRefundNoticeEmail({
+        to: 'ahmed@example.test',
+        customerName: 'Ahmed Al-Hassan',
+        bookingId: 'booking-1',
+        bookingNumber: 'RIH-2026-0042',
+        onlineAmount: 1250.5,
+        cashAmount: 300,
+        branding: BRANDING,
+        organizationId: ORGANIZATION_ID,
+      });
+    },
+  },
+  {
+    name: 'refund-notice-online-only',
+    send: async () => {
+      const { sendBrandedRefundNoticeEmail } = await import('@/lib/email/refund-notice');
+      return sendBrandedRefundNoticeEmail({
+        to: 'ahmed@example.test',
+        customerName: 'Ahmed Al-Hassan',
+        bookingId: 'booking-1',
+        bookingNumber: 'RIH-2026-0042',
+        onlineAmount: 99,
+        cashAmount: 0,
+        branding: BRANDING,
+        organizationId: ORGANIZATION_ID,
+      });
+    },
+  },
 ];

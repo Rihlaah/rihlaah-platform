@@ -1,8 +1,9 @@
 'use server';
 
-import { RefundNoticeEmail } from '@/emails/RefundNoticeEmail';
+import { RefundNoticeEmail, refundNoticeSubject } from '@/emails/RefundNoticeEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -19,9 +20,13 @@ interface SendBrandedRefundNoticeEmailParams {
 
 export const sendBrandedRefundNoticeEmail = async (params: SendBrandedRefundNoticeEmailParams) => {
   const { to, bookingId, bookingNumber, branding, organizationId } = params;
-  const subject = `Terugbetaling voor je boeking ${bookingNumber}`;
 
   try {
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = refundNoticeSubject(bookingNumber, language);
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
@@ -33,6 +38,7 @@ export const sendBrandedRefundNoticeEmail = async (params: SendBrandedRefundNoti
         onlineAmount: params.onlineAmount,
         cashAmount: params.cashAmount,
         branding,
+        language,
       }),
     });
 
@@ -44,6 +50,7 @@ export const sendBrandedRefundNoticeEmail = async (params: SendBrandedRefundNoti
         subject,
         category: 'refund_notice',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 

@@ -29,3 +29,23 @@ export function isolated(language: EmailLanguage, value: React.ReactNode): React
 export function directionAttributes(language: EmailLanguage): { dir?: 'rtl' } {
   return isRightToLeft(language) ? { dir: 'rtl' } : {};
 }
+
+type RichTag = (chunks: React.ReactNode) => React.ReactNode;
+
+/**
+ * The tags the e-mail messages use. Every rich message gets all of them, so a
+ * catalog can use any tag in any language:
+ * <strong> bold, <code> a bold booking number or code kept left-to-right,
+ * <name> a bold name (person, trip, hotel) that reads in its own direction,
+ * <ltr> a value kept left-to-right, <bidi> a name or date that reads in its
+ * own direction.
+ */
+export function richTagsFor(language: EmailLanguage): Record<string, RichTag> {
+  return {
+    strong: (chunks) => <strong>{chunks}</strong>,
+    code: (chunks) => <strong>{ltr(language, chunks)}</strong>,
+    name: (chunks) => <strong>{isolated(language, chunks)}</strong>,
+    ltr: (chunks) => ltr(language, chunks),
+    bidi: (chunks) => isolated(language, chunks),
+  };
+}

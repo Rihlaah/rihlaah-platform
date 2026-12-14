@@ -1,8 +1,10 @@
 'use server';
 
-import { PaymentLinkEmail } from '@/emails/PaymentLinkEmail';
+import { PaymentLinkEmail, paymentLinkSubject } from '@/emails/PaymentLinkEmail';
 
 import { logEmailToDB, resend } from './client';
+import { localizedAmount } from './localized-facts';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -11,7 +13,9 @@ interface SendBrandedPaymentLinkEmailParams {
   customerName: string;
   bookingNumber: string;
   tripName: string;
-  amount: string; // Formatted currency string
+  amount: string; // Formatted currency string (Dutch)
+  /** Card #703: the raw amount, so other languages can format it themselves. */
+  amountValue?: number;
   paymentLink: string;
   branding: EmailBranding;
   bookingId?: string | null;
@@ -24,13 +28,18 @@ export const sendBrandedPaymentLinkEmail = async ({
   bookingNumber,
   tripName,
   amount,
+  amountValue,
   paymentLink,
   branding,
   bookingId,
   organizationId,
 }: SendBrandedPaymentLinkEmailParams) => {
   try {
-    const subject = `Betaallink voor je ${tripName} reis`;
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = paymentLinkSubject(tripName, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -41,9 +50,10 @@ export const sendBrandedPaymentLinkEmail = async ({
         customerName,
         bookingNumber,
         tripName,
-        amount,
+        amount: localizedAmount(language, amount, amountValue),
         paymentLink,
         branding,
+        language,
       }),
     });
 
@@ -55,6 +65,7 @@ export const sendBrandedPaymentLinkEmail = async ({
         subject,
         category: 'payment_link',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 

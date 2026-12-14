@@ -119,6 +119,7 @@ export async function sendPaymentLinkEmail(input: PaymentLinkInput): Promise<Pay
     bookingNumber: booking.booking_number,
     tripName: trip?.trip_name || 'Reis',
     amount: formatCurrencyEur(input.paymentAmount),
+    amountValue: input.paymentAmount,
     paymentLink: input.paymentLink,
     branding,
     bookingId: input.bookingId,
