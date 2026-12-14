@@ -1,8 +1,13 @@
 'use server';
 
-import { BookingCancellationEmail, type RefundDetails } from '@/emails/BookingCancellationEmail';
+import {
+  BookingCancellationEmail,
+  bookingCancellationSubject,
+  type RefundDetails,
+} from '@/emails/BookingCancellationEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -24,7 +29,11 @@ export const sendBrandedBookingCancellationEmail = async ({
   organizationId,
 }: SendBrandedBookingCancellationEmailParams) => {
   try {
-    const subject = `Boeking ${bookingNumber} geannuleerd`;
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = bookingCancellationSubject(bookingNumber, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -36,6 +45,7 @@ export const sendBrandedBookingCancellationEmail = async ({
         bookingNumber,
         refundDetails,
         branding,
+        language,
       }),
     });
 
@@ -46,6 +56,7 @@ export const sendBrandedBookingCancellationEmail = async ({
         subject,
         category: 'cancellation',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 

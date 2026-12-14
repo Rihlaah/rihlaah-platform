@@ -31,7 +31,8 @@
   },
   "common": {
     "greeting": "Dear {name},",
-    "fallbackCustomerName": "Valued customer",
+    "fallbackCustomerName": "valued customer",
+    "fallbackBookerName": "valued customer",
     "fallbackTripName": "Trip",
     "notProvided": "Not provided"
   },
@@ -111,5 +112,19 @@
     "nextPassports": "• Upload passports",
     "nextRooms": "• Select the room type for each pilgrim",
     "nextPayments": "• Make payments"
+  },
+  "bookingCancellation": {
+    "subject": "Booking {bookingNumber} cancelled",
+    "preview": "Your booking {bookingNumber} has been cancelled",
+    "headerTitle": "Booking cancelled",
+    "cancelled": "Your booking <code>{bookingNumber}</code> has been cancelled.",
+    "noRefund": "No refund applies to this cancellation.",
+    "onlinePending": "The amount of <strong><ltr>{amount}</ltr></strong> has been requested from the payment provider and will be credited to your account within a few working days.",
+    "onlineDone": "The amount of <strong><ltr>{amount}</ltr></strong> has been refunded to your account. It will show on your account within a few working days.",
+    "cashOnly": "A refund of <strong><ltr>{amount}</ltr></strong> will be made. Because you paid in cash, please contact us to arrange a time to collect the amount.",
+    "mixedIntro": "A refund will be made for a total of <strong><ltr>{total}</ltr></strong>:",
+    "mixedOnlineDone": "<strong><ltr>{amount}</ltr></strong> will be refunded to your account (visible within a few working days)",
+    "mixedCash": "<strong><ltr>{amount}</ltr></strong> must be collected in cash. Please contact us to arrange a time.",
+    "questions": "Do you have questions about this cancellation? Feel free to contact us at <link><ltr>{companyEmail}</ltr></link>{withPhone, select, yes { or call us on <ltr>{companyPhone}</ltr>} other {}}."
   }
 }

@@ -32,6 +32,7 @@
   "common": {
     "greeting": "Beste {name},",
     "fallbackCustomerName": "Geachte klant",
+    "fallbackBookerName": "Beste klant",
     "fallbackTripName": "Reis",
     "notProvided": "Niet opgegeven"
   },
@@ -111,5 +112,19 @@
     "nextPassports": "• Paspoorten uploaden",
     "nextRooms": "• Kamertype voor iedere pelgrim selecteren",
     "nextPayments": "• Betalingen doen"
+  },
+  "bookingCancellation": {
+    "subject": "Boeking {bookingNumber} geannuleerd",
+    "preview": "Uw boeking {bookingNumber} is geannuleerd",
+    "headerTitle": "Boeking geannuleerd",
+    "cancelled": "Uw boeking <code>{bookingNumber}</code> is geannuleerd.",
+    "noRefund": "Er is geen terugbetaling van toepassing voor deze annulering.",
+    "onlinePending": "Het bedrag van <strong><ltr>{amount}</ltr></strong> is aangevraagd bij de betaalprovider en wordt binnen enkele werkdagen op uw rekening bijgeschreven.",
+    "onlineDone": "Het bedrag van <strong><ltr>{amount}</ltr></strong> is teruggestort op uw rekening. Dit staat binnen enkele werkdagen op uw rekening.",
+    "cashOnly": "Er vindt een terugbetaling van <strong><ltr>{amount}</ltr></strong> plaats. Omdat u contant heeft betaald, verzoeken wij u contact op te nemen om een afspraak te maken voor het ophalen van het bedrag.",
+    "mixedIntro": "Er vindt een terugbetaling plaats van in totaal <strong><ltr>{total}</ltr></strong>:",
+    "mixedOnlineDone": "<strong><ltr>{amount}</ltr></strong> wordt teruggestort op uw rekening (binnen enkele werkdagen zichtbaar)",
+    "mixedCash": "<strong><ltr>{amount}</ltr></strong> dient contant te worden opgehaald. Wij verzoeken u contact met ons op te nemen om een afspraak te maken.",
+    "questions": "Heeft u vragen over deze annulering? Neem gerust contact met ons op via <link><ltr>{companyEmail}</ltr></link>{withPhone, select, yes { of bel ons op <ltr>{companyPhone}</ltr>} other {}}."
   }
 }

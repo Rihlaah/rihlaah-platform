@@ -32,6 +32,7 @@
   "common": {
     "greeting": "مرحبا {name}،",
     "fallbackCustomerName": "عميلنا الكريم",
+    "fallbackBookerName": "عميلنا الكريم",
     "fallbackTripName": "الرحلة",
     "notProvided": "غير محدد"
   },
@@ -111,5 +112,19 @@
     "nextPassports": "• رفع جوازات السفر",
     "nextRooms": "• اختيار نوع الغرفة لكل مسافر",
     "nextPayments": "• إجراء الدفعات"
+  },
+  "bookingCancellation": {
+    "subject": "تم إلغاء الحجز {bookingNumber}",
+    "preview": "تم إلغاء حجزك {bookingNumber}",
+    "headerTitle": "تم إلغاء الحجز",
+    "cancelled": "تم إلغاء حجزك <code>{bookingNumber}</code>.",
+    "noRefund": "لا يوجد استرداد لهذا الإلغاء.",
+    "onlinePending": "تم طلب استرداد مبلغ <strong><ltr>{amount}</ltr></strong> من مزود الدفع، وسيتم إضافته إلى حسابك خلال بضعة أيام عمل.",
+    "onlineDone": "تم استرداد مبلغ <strong><ltr>{amount}</ltr></strong> إلى حسابك. سيظهر في حسابك خلال بضعة أيام عمل.",
+    "cashOnly": "سيتم استرداد مبلغ <strong><ltr>{amount}</ltr></strong>. بما أنك دفعت نقدا، نرجو التواصل معنا لتحديد موعد لاستلام المبلغ.",
+    "mixedIntro": "سيتم استرداد مبلغ إجمالي قدره <strong><ltr>{total}</ltr></strong>:",
+    "mixedOnlineDone": "سيتم استرداد <strong><ltr>{amount}</ltr></strong> إلى حسابك (يظهر خلال بضعة أيام عمل)",
+    "mixedCash": "يجب استلام <strong><ltr>{amount}</ltr></strong> نقدا. نرجو التواصل معنا لتحديد موعد.",
+    "questions": "هل لديك أسئلة حول هذا الإلغاء؟ يسعدنا تواصلك معنا عبر <link><ltr>{companyEmail}</ltr></link>{withPhone, select, yes { أو اتصل بنا على <ltr>{companyPhone}</ltr>} other {}}."
   }
 }

@@ -165,6 +165,7 @@ export const GOLDEN_CASES: GoldenCase[] = [
     },
   },
   ...bookingConfirmationCases(),
+  ...bookingCancellationCases(),
 ];
 
 function bookingConfirmationCases(): GoldenCase[] {
@@ -261,6 +262,41 @@ function bookingConfirmationCases(): GoldenCase[] {
           organizationId: ORGANIZATION_ID,
         });
       },
+    },
+  ];
+}
+
+function bookingCancellationCases(): GoldenCase[] {
+  const cancel = (refundDetails: Record<string, unknown>) => async () => {
+    const { sendBrandedBookingCancellationEmail } =
+      await import('@/lib/email/booking-cancellation');
+    return sendBrandedBookingCancellationEmail({
+      to: 'ahmed@example.test',
+      customerName: 'Ahmed Al-Hassan',
+      bookingNumber: 'RIH-2026-0042',
+      refundDetails: refundDetails as { total: number; stripe: number; cash: number },
+      branding: BRANDING,
+      organizationId: ORGANIZATION_ID,
+    });
+  };
+  return [
+    { name: 'booking-cancellation-no-refund', send: cancel({ total: 0, stripe: 0, cash: 0 }) },
+    {
+      name: 'booking-cancellation-online-done',
+      send: cancel({ total: 500, stripe: 500, cash: 0 }),
+    },
+    {
+      name: 'booking-cancellation-online-pending',
+      send: cancel({ total: 500, stripe: 500, cash: 0, pending: true }),
+    },
+    { name: 'booking-cancellation-cash', send: cancel({ total: 250.5, stripe: 0, cash: 250.5 }) },
+    {
+      name: 'booking-cancellation-mixed-done',
+      send: cancel({ total: 750.5, stripe: 500, cash: 250.5 }),
+    },
+    {
+      name: 'booking-cancellation-mixed-pending',
+      send: cancel({ total: 750.5, stripe: 500, cash: 250.5, pending: true }),
     },
   ];
 }
