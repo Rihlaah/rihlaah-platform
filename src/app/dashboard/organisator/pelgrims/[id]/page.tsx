@@ -65,6 +65,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import MakeIndependentModal from '@/components/modals/MakeIndependentModal';
 import NoteCreateModal from '@/components/modals/NoteCreateModal';
 import NoteEditModal from '@/components/modals/NoteEditModal';
+import { contactReasonLabel } from '@/components/modals/NoteFormFields';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
@@ -1893,6 +1894,7 @@ function NoteContent({
   onOpenAttachment: (note: NoteRecord) => void;
 }) {
   const translate = useTranslations('pilgrims.detail');
+  const notesTranslate = useTranslations('bookings.notes');
   const label = useOptionLabel();
   return (
     <div className="flex-1">
@@ -1908,7 +1910,7 @@ function NoteContent({
         {note.contact_reason && (
           <>
             <span>•</span>
-            <span>{note.contact_reason}</span>
+            <span>{contactReasonLabel(note.contact_reason, notesTranslate)}</span>
           </>
         )}
         {note.attachment_urls && note.attachment_urls.length > 0 && (

@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
+import type { Translate } from '@/lib/i18n/translate';
+
 // Card #703: the form parts the four note modals share. The option VALUES are
 // stored in the database and stay Dutch; only the visible labels translate.
 
@@ -27,6 +29,12 @@ export const CONTACT_REASON_OPTIONS = [
   ['Klacht of probleem melden', 'complaint'],
   ['Overig', 'other'],
 ] as const;
+
+/** The label of a stored contact reason; `translate` is the `bookings.notes` translator. */
+export function contactReasonLabel(storedValue: string, translate: Translate): string {
+  const entry = CONTACT_REASON_OPTIONS.find(([stored]) => stored === storedValue);
+  return entry ? translate(`reason.${entry[1]}`) : storedValue;
+}
 
 interface ValueFieldProps {
   value: string;
