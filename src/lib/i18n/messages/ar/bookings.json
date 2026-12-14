@@ -814,5 +814,62 @@
     "mailFailed": "خطأ في إرسال البريد الإلكتروني.",
     "sentInvoice": "تم إرسال الفاتورة إلى {email}",
     "sentCreditNote": "تم إرسال إشعار الدائن إلى {email}"
+  },
+  "statistics": {
+    "title": "الإحصاءات",
+    "loading": "جار التحميل...",
+    "period": {
+      "aria": "اختر الفترة",
+      "today": "اليوم",
+      "days7": "7 أيام",
+      "days30": "30 يوما",
+      "year": "هذا العام",
+      "custom": "مخصص",
+      "startDate": "تاريخ البداية",
+      "endDate": "تاريخ النهاية",
+      "to": "إلى"
+    },
+    "kpi": {
+      "bookings": "الحجوزات",
+      "pilgrims": "المسافرون",
+      "revenue": "الإيرادات",
+      "cancellations": "الإلغاءات",
+      "averageRevenue": "متوسط الإيرادات لكل حجز",
+      "averagePilgrims": "متوسط المسافرين لكل حجز",
+      "leadTime": "الحجز قبل المغادرة",
+      "leadTimeDays": "{count, plural, one {يوم واحد} two {يومان} few {{count} أيام} many {{count} يوما} other {{count} يوم}}",
+      "leadTimeHint": "متوسط المدة بين الحجز والرحلة"
+    },
+    "paymentStatus": {
+      "title": "حالة الدفع",
+      "paid": "مدفوع:",
+      "partlyPaid": "مدفوع جزئيا:",
+      "credit": "رصيد دائن:",
+      "unpaid": "غير مدفوع:",
+      "overdue": "متأخر:"
+    },
+    "chart": {
+      "title": "نظرة عامة",
+      "revenue": "الإيرادات",
+      "bookings": "الحجوزات",
+      "pilgrims": "المسافرون"
+    },
+    "trips": {
+      "title": "الرحلات",
+      "total": "إجمالي عدد الرحلات",
+      "top": "أفضل 3 رحلات",
+      "bookingCount": "{count, plural, one {حجز واحد} two {حجزان} few {{count} حجوزات} many {{count} حجزا} other {{count} حجز}}"
+    },
+    "pilgrimsBlock": {
+      "title": "المسافرون في الحجوزات",
+      "total": "العدد الإجمالي",
+      "gender": "الجنس",
+      "male": "ذكر",
+      "female": "أنثى",
+      "averageAge": "متوسط العمر",
+      "years": "{age} سنة",
+      "medical": "طبي",
+      "mobility": "الحركة"
+    }
   }
 }

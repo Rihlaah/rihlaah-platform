@@ -814,5 +814,62 @@
     "mailFailed": "Fout bij het versturen van de e-mail.",
     "sentInvoice": "Factuur verstuurd naar {email}",
     "sentCreditNote": "Creditnota verstuurd naar {email}"
+  },
+  "statistics": {
+    "title": "Statistieken",
+    "loading": "Laden...",
+    "period": {
+      "aria": "Periode selecteren",
+      "today": "Vandaag",
+      "days7": "7 dagen",
+      "days30": "30 dagen",
+      "year": "Dit jaar",
+      "custom": "Aangepast",
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "to": "t/m"
+    },
+    "kpi": {
+      "bookings": "Boekingen",
+      "pilgrims": "Pelgrims",
+      "revenue": "Omzet",
+      "cancellations": "Annuleringen",
+      "averageRevenue": "Gemiddelde omzet per boeking",
+      "averagePilgrims": "Gem. pelgrims/boeking",
+      "leadTime": "Boeking voor vertrek",
+      "leadTimeDays": "{count} dagen",
+      "leadTimeHint": "Gemiddelde tijd tussen boeking en reis"
+    },
+    "paymentStatus": {
+      "title": "Betaalstatus",
+      "paid": "Betaald:",
+      "partlyPaid": "Deels betaald:",
+      "credit": "Tegoed:",
+      "unpaid": "Niet betaald:",
+      "overdue": "Achterstallig:"
+    },
+    "chart": {
+      "title": "Overzicht",
+      "revenue": "Omzet",
+      "bookings": "Boekingen",
+      "pilgrims": "Pelgrims"
+    },
+    "trips": {
+      "title": "Reizen",
+      "total": "Totaal aantal reizen",
+      "top": "Top 3 reizen",
+      "bookingCount": "{count} boekingen"
+    },
+    "pilgrimsBlock": {
+      "title": "Pelgrims in boekingen",
+      "total": "Totaal aantal",
+      "gender": "Geslacht",
+      "male": "Man",
+      "female": "Vrouw",
+      "averageAge": "Gemiddelde leeftijd",
+      "years": "{age} jaar",
+      "medical": "Medisch",
+      "mobility": "Mobiliteit"
+    }
   }
 }

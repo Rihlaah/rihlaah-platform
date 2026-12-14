@@ -814,5 +814,62 @@
     "mailFailed": "Error sending the email.",
     "sentInvoice": "Invoice sent to {email}",
     "sentCreditNote": "Credit note sent to {email}"
+  },
+  "statistics": {
+    "title": "Statistics",
+    "loading": "Loading...",
+    "period": {
+      "aria": "Select period",
+      "today": "Today",
+      "days7": "7 days",
+      "days30": "30 days",
+      "year": "This year",
+      "custom": "Custom",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "to": "to"
+    },
+    "kpi": {
+      "bookings": "Bookings",
+      "pilgrims": "Pilgrims",
+      "revenue": "Revenue",
+      "cancellations": "Cancellations",
+      "averageRevenue": "Average revenue per booking",
+      "averagePilgrims": "Avg. pilgrims/booking",
+      "leadTime": "Booking before departure",
+      "leadTimeDays": "{count, plural, one {{count} day} other {{count} days}}",
+      "leadTimeHint": "Average time between booking and trip"
+    },
+    "paymentStatus": {
+      "title": "Payment status",
+      "paid": "Paid:",
+      "partlyPaid": "Partly paid:",
+      "credit": "Credit:",
+      "unpaid": "Not paid:",
+      "overdue": "Overdue:"
+    },
+    "chart": {
+      "title": "Overview",
+      "revenue": "Revenue",
+      "bookings": "Bookings",
+      "pilgrims": "Pilgrims"
+    },
+    "trips": {
+      "title": "Trips",
+      "total": "Total number of trips",
+      "top": "Top 3 trips",
+      "bookingCount": "{count, plural, one {{count} booking} other {{count} bookings}}"
+    },
+    "pilgrimsBlock": {
+      "title": "Pilgrims in bookings",
+      "total": "Total number",
+      "gender": "Gender",
+      "male": "Male",
+      "female": "Female",
+      "averageAge": "Average age",
+      "years": "{age} years",
+      "medical": "Medical",
+      "mobility": "Mobility"
+    }
   }
 }
