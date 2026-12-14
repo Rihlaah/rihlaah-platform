@@ -134,5 +134,27 @@
     },
     "submit": "Aanmaken",
     "submitting": "Aanmaken..."
+  },
+  "documents": {
+    "uploadFailed": "Er is een fout opgetreden bij het uploaden van het document",
+    "fileRequired": "Kies eerst een bestand",
+    "nameRequired": "Document naam is vereist",
+    "typeRequired": "Kies een documenttype",
+    "newTitle": "Nieuw document uploaden",
+    "nameLabel": "Document naam",
+    "namePlaceholder": "bijv. Paspoort, Visum, Certificaat",
+    "typeLabel": "Document type",
+    "typePlaceholder": "Selecteer type",
+    "fileLabel": "Bestand",
+    "uploadHint": "JPG, PNG, HEIC of PDF, maximaal 4 MB",
+    "upload": "Uploaden",
+    "uploading": "Uploaden...",
+    "access": {
+      "wrongPassword": "Onjuist wachtwoord. Probeer het opnieuw.",
+      "notFound": "Document niet gevonden.",
+      "openFailed": "Het document kon niet worden geopend. Probeer het later opnieuw.",
+      "downloadFailed": "Het document kon niet worden gedownload. Probeer het later opnieuw.",
+      "downloadFailedTitle": "Downloaden mislukt"
+    }
   }
 }

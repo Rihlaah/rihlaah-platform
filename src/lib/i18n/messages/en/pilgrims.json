@@ -134,5 +134,27 @@
     },
     "submit": "Create",
     "submitting": "Creating..."
+  },
+  "documents": {
+    "uploadFailed": "An error occurred while uploading the document",
+    "fileRequired": "Choose a file first",
+    "nameRequired": "Document name is required",
+    "typeRequired": "Choose a document type",
+    "newTitle": "Upload new document",
+    "nameLabel": "Document name",
+    "namePlaceholder": "e.g. Passport, Visa, Certificate",
+    "typeLabel": "Document type",
+    "typePlaceholder": "Select type",
+    "fileLabel": "File",
+    "uploadHint": "JPG, PNG, HEIC or PDF, maximum 4 MB",
+    "upload": "Upload",
+    "uploading": "Uploading...",
+    "access": {
+      "wrongPassword": "Incorrect password. Try again.",
+      "notFound": "Document not found.",
+      "openFailed": "The document could not be opened. Please try again later.",
+      "downloadFailed": "The document could not be downloaded. Please try again later.",
+      "downloadFailedTitle": "Download failed"
+    }
   }
 }

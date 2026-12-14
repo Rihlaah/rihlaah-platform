@@ -134,5 +134,27 @@
     },
     "submit": "إنشاء",
     "submitting": "جار الإنشاء..."
+  },
+  "documents": {
+    "uploadFailed": "حدث خطأ أثناء رفع المستند",
+    "fileRequired": "اختر ملفا أولا",
+    "nameRequired": "اسم المستند مطلوب",
+    "typeRequired": "اختر نوع المستند",
+    "newTitle": "رفع مستند جديد",
+    "nameLabel": "اسم المستند",
+    "namePlaceholder": "مثال: جواز السفر، تأشيرة، شهادة",
+    "typeLabel": "نوع المستند",
+    "typePlaceholder": "اختر النوع",
+    "fileLabel": "الملف",
+    "uploadHint": "JPG أو PNG أو HEIC أو PDF، بحد أقصى 4 ميغابايت",
+    "upload": "رفع",
+    "uploading": "جار الرفع...",
+    "access": {
+      "wrongPassword": "كلمة المرور غير صحيحة. حاول مرة أخرى.",
+      "notFound": "لم يتم العثور على المستند.",
+      "openFailed": "تعذر فتح المستند. حاول مرة أخرى لاحقا.",
+      "downloadFailed": "تعذر تنزيل المستند. حاول مرة أخرى لاحقا.",
+      "downloadFailedTitle": "فشل التنزيل"
+    }
   }
 }
