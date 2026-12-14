@@ -426,7 +426,15 @@
   },
   "completeProfile": {
     "api": {
-      "fileTypeNotAllowed": "Only PDF files and images are allowed"
+      "fileTypeNotAllowed": "Only PDF files and images are allowed",
+      "invalidLink": "Invalid or expired link",
+      "linkExpired": "The link has expired",
+      "noFile": "No file was uploaded",
+      "personsOutOfScope": "This link does not apply to all the travellers entered.",
+      "personsCountMismatch": "The number of travellers entered does not match this link. Reload the page.",
+      "tokenUnusable": "This link has expired or has already been used. Please contact your travel organisation.",
+      "pilgrimCountMismatch": "The number of travellers does not match your booking. Refresh the page and try again.",
+      "roomTypeMismatch": "The room type does not match your booking. Please contact your travel organisation."
     },
     "fields": {
       "datePlaceholder": "dd-mm-yyyy",

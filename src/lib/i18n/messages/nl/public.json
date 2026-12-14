@@ -426,7 +426,15 @@
   },
   "completeProfile": {
     "api": {
-      "fileTypeNotAllowed": "Alleen PDF en afbeeldingen zijn toegestaan"
+      "fileTypeNotAllowed": "Alleen PDF en afbeeldingen zijn toegestaan",
+      "invalidLink": "Ongeldige of verlopen link",
+      "linkExpired": "Link is verlopen",
+      "noFile": "Geen bestand geupload",
+      "personsOutOfScope": "Deze link geldt niet voor alle ingevulde reizigers.",
+      "personsCountMismatch": "Het aantal ingevulde reizigers komt niet overeen met deze link. Laad de pagina opnieuw.",
+      "tokenUnusable": "Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.",
+      "pilgrimCountMismatch": "Het aantal pelgrims komt niet overeen met uw boeking. Ververs de pagina en probeer het opnieuw.",
+      "roomTypeMismatch": "Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie."
     },
     "fields": {
       "datePlaceholder": "dd-mm-jjjj",
