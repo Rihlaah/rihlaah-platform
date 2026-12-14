@@ -4,6 +4,7 @@ import { useCallback, useRef } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
 import { nusukFileName, type NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   FIELD_ERROR,
@@ -14,6 +15,8 @@ import {
 import PhotoSlot, { PHOTO_SLOT_BOX } from '@/components/hajj/device-photos/PhotoSlot';
 import PhotoSlotHeading from '@/components/hajj/device-photos/PhotoSlotHeading';
 import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useHajjFailureText } from '@/hooks/useHajjFailureText';
 
 import type { DocumentUploadStatus } from '@/hooks/useHajjDocumentUpload';
 import type { HajjDocumentRequirement } from '@/lib/types/hajj';
@@ -33,23 +36,20 @@ export interface DocumentSlotProps {
   onFile: (file: File) => Promise<boolean>;
 }
 
-const IMAGE_ALT: Record<NusukPhotoKind, string> = {
-  pasfoto: 'Uw pasfoto',
-  passport: 'Uw paspoortkopie',
-};
-
 function UploadFeedback({ status }: { status: DocumentUploadStatus }) {
+  const copy = useHajjCopy();
+  const failureText = useHajjFailureText();
   if (status.state === 'uploading') {
     return (
       <p role="status" className="text-[15px] font-medium text-[var(--hajj-ink)]">
-        Bezig met versturen…
+        {copy('registration.submitting')}
       </p>
     );
   }
   if (status.state === 'error') {
     return (
       <p role="alert" className={FIELD_ERROR}>
-        {status.message}
+        {failureText(status)}
       </p>
     );
   }
@@ -57,9 +57,14 @@ function UploadFeedback({ status }: { status: DocumentUploadStatus }) {
 }
 
 function SlotIntro(props: DocumentSlotProps) {
+  const copy = useHajjCopy();
+  const locale = useAppLocale();
   const isOptional = props.requirement === 'optional';
   const suffix = isOptional ? (
-    <span className="font-normal text-[var(--hajj-muted)]"> (optioneel)</span>
+    <span className="font-normal text-[var(--hajj-muted)]">
+      {' '}
+      {copy('registration.documents.optional')}
+    </span>
   ) : null;
   return (
     <>
@@ -67,8 +72,8 @@ function SlotIntro(props: DocumentSlotProps) {
       {isOptional && !props.hasDocument && (
         <p className={FIELD_HINT}>
           <HajjText
-            formal={`Heeft u deze nu niet bij de hand? Dan kunt u hem later aan ${props.organizationName} geven.`}
-            informal={`Heb je deze nu niet bij de hand? Dan kun je hem later aan ${props.organizationName} geven.`}
+            id="registration.documents.laterHint"
+            values={{ name: isolateLeftToRight(props.organizationName, locale) }}
           />
         </p>
       )}
@@ -120,7 +125,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
     return (
       <section id={sectionId} tabIndex={-1} className={PHOTO_SLOT_BOX}>
         {header}
-        <p className={FIELD_HINT}>In de voorbeeldweergave worden geen foto’s verstuurd.</p>
+        <p className={FIELD_HINT}>{copy('registration.documents.previewNote')}</p>
       </section>
     );
   }
@@ -128,10 +133,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
     <PhotoSlot
       kind={props.kind}
       fileName={nusukFileName(props.kind)}
-      imageAlt={copy(
-        IMAGE_ALT[props.kind],
-        props.kind === 'pasfoto' ? 'Je pasfoto' : 'Je paspoortkopie',
-      )}
+      imageAlt={copy(`registration.documents.imageAlt.${props.kind}`)}
       file={props.deviceFile}
       isAdded={props.hasDocument}
       header={header}

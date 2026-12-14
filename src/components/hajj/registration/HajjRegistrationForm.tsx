@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { clearDevicePhotos } from '@/lib/hajj-photo/device-photo-store';
 import { bindField } from '@/lib/services/hajj-registration-form/field-binding';
@@ -25,13 +26,6 @@ import TextField from './TextField';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
 
-const PHOTOS_EXPIRED_NOTICE =
-  'Uw ingevulde gegevens staan nog klaar, maar uw foto’s waren verlopen. Voeg ze opnieuw toe.';
-const GENDER_OPTIONS = [
-  { value: 'male', label: 'Man' },
-  { value: 'female', label: 'Vrouw' },
-];
-
 interface FormPartProps {
   controller: HajjRegistrationController;
   config: HajjRegistrationFormConfig;
@@ -54,15 +48,17 @@ function NameFields({ bind }: { bind: Bind }) {
     <>
       <TextField
         {...bind('first_name')}
-        label="Voornaam"
-        placeholder={copy('Voer uw voornaam in', 'Je voornaam')}
+        label={copy('registration.fields.firstName.label')}
+        placeholder={copy('registration.fields.firstName.placeholder')}
         autoComplete="given-name"
+        direction="auto"
       />
       <TextField
         {...bind('last_name')}
-        label="Achternaam"
-        placeholder={copy('Voer uw achternaam in', 'Je achternaam')}
+        label={copy('registration.fields.lastName.label')}
+        placeholder={copy('registration.fields.lastName.placeholder')}
         autoComplete="family-name"
+        direction="auto"
       />
     </>
   );
@@ -74,28 +70,31 @@ function ContactFields({ bind }: { bind: Bind }) {
     <>
       <TextField
         {...bind('email')}
-        label="E-mailadres"
-        placeholder={copy('Voer uw e-mailadres in', 'Je e-mailadres')}
+        label={copy('registration.fields.email.label')}
+        placeholder={copy('registration.fields.email.placeholder')}
         type="email"
         autoComplete="email"
         inputMode="email"
+        direction="ltr"
       />
       <TextField
         {...bind('phone')}
-        label="Telefoonnummer"
-        placeholder={copy('Voer uw telefoonnummer in', 'Je telefoonnummer')}
+        label={copy('registration.fields.phone.label')}
+        placeholder={copy('registration.fields.phone.placeholder')}
         type="tel"
         autoComplete="tel"
         inputMode="tel"
+        direction="ltr"
       />
       <TextField
         {...bind('passport_number')}
-        label="Paspoortnummer"
-        placeholder={copy('Voer uw paspoortnummer in', 'Je paspoortnummer')}
+        label={copy('registration.fields.passportNumber.label')}
+        placeholder={copy('registration.fields.passportNumber.placeholder')}
         autoComplete="off"
         autoCapitalize="characters"
-        hint={copy('Zoals het in uw paspoort staat.', 'Zoals het in je paspoort staat.')}
+        hint={copy('registration.fields.passportNumber.hint')}
         maxLength={30}
+        direction="ltr"
       />
     </>
   );
@@ -103,6 +102,8 @@ function ContactFields({ bind }: { bind: Bind }) {
 
 // The fields in one white card, as the booking page's "Gegevens Hoofdboeker".
 function PersonalFields({ controller, config }: FormPartProps) {
+  const copy = useHajjCopy();
+  const genders = useTranslations('options.gender');
   const bind: Bind = (field) => bindField(controller, field);
   const { form, errors, setField } = controller;
   return (
@@ -110,9 +111,12 @@ function PersonalFields({ controller, config }: FormPartProps) {
       <NameFields bind={bind} />
       <ChoiceField
         path="gender"
-        legend="Geslacht"
+        legend={copy('registration.fields.gender.label')}
         value={form.gender}
-        options={GENDER_OPTIONS}
+        options={[
+          { value: 'male', label: genders('male') },
+          { value: 'female', label: genders('female') },
+        ]}
         error={errors.gender}
         onChange={(value) => setField('gender', value === 'female' ? 'female' : 'male')}
       />
@@ -143,6 +147,7 @@ function CompanionField({
 }
 
 function SendPart({ controller, config }: FormPartProps) {
+  const copy = useHajjCopy();
   const { form, errors, setField, submission } = controller;
   return (
     <>
@@ -155,9 +160,7 @@ function SendPart({ controller, config }: FormPartProps) {
       />
       <SubmitFeedback error={submission.error} config={config} />
       {config.isPreview && (
-        <p className="text-[15px] font-medium">
-          Dit is een voorbeeld: versturen kan pas als het seizoen is gepubliceerd.
-        </p>
+        <p className="text-[15px] font-medium">{copy('registration.previewNote')}</p>
       )}
       <button
         type="submit"
@@ -165,7 +168,7 @@ function SendPart({ controller, config }: FormPartProps) {
         disabled={submission.isSubmitting || config.isPreview}
         aria-busy={submission.isSubmitting || undefined}
       >
-        {submission.isSubmitting ? 'Bezig met versturen…' : 'Aanmelding versturen'}
+        {copy(submission.isSubmitting ? 'registration.submitting' : 'registration.submit')}
       </button>
     </>
   );
@@ -174,25 +177,15 @@ function SendPart({ controller, config }: FormPartProps) {
 function ClearDataLine({ onClear }: { onClear: () => void }) {
   const copy = useHajjCopy();
   const confirmAndClear = () => {
-    if (
-      window.confirm(
-        copy(
-          'Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?',
-          'Wil je alle ingevulde gegevens en de foto’s op dit apparaat wissen?',
-        ),
-      )
-    ) {
+    if (window.confirm(copy('registration.clearData.confirm'))) {
       onClear();
     }
   };
   return (
     <p className="text-sm text-[var(--hajj-muted)]">
-      <HajjText
-        formal="Wat u invult, bewaren wij tot het versturen alleen op dit apparaat."
-        informal="Tot je de aanmelding verstuurt, bewaren we je ingevulde gegevens alleen op dit apparaat."
-      />{' '}
+      <HajjText id="registration.clearData.note" />{' '}
       <button type="button" className={LINK_BUTTON} onClick={confirmAndClear}>
-        Gegevens wissen
+        {copy('registration.clearData.button')}
       </button>
     </p>
   );
@@ -206,13 +199,14 @@ interface HajjRegistrationFormProps {
 /** The short Hajj pre-registration of the main booker. Typed data survives a reload. */
 export default function HajjRegistrationForm({ config, onRegistered }: HajjRegistrationFormProps) {
   const copy = useHajjCopy();
+  const validation = useTranslations('hajj.public.validation');
   const state = useHajjRegistrationForm(
     hajjRegistrationStorageKey(config.orgSlug, config.seasonSlug),
   );
-  const controller = useHajjRegistration(config, state, onRegistered);
+  const controller = useHajjRegistration({ config, state, onRegistered, translate: validation });
   const [honeypot, setHoneypot] = useState('');
   if (!state.isRestored) {
-    return <p role="status">Het formulier wordt geladen…</p>;
+    return <p role="status">{copy('registration.loading')}</p>;
   }
   // The step title ("Aanmelden bij <org>") names the form; it comes right under the step intro.
   return (
@@ -228,13 +222,10 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
       <FormIntro />
       <Notices
         messages={[
-          state.photosExpired
-            ? copy(
-                PHOTOS_EXPIRED_NOTICE,
-                'Je ingevulde gegevens staan nog klaar, maar je foto’s zijn verlopen. Voeg ze opnieuw toe.',
-              )
+          state.photosExpired ? copy('registration.photosExpired') : null,
+          controller.uploads.notice
+            ? copy(`registration.notices.${controller.uploads.notice}`)
             : null,
-          controller.uploads.notice,
         ]}
       />
       <ErrorSummary errors={controller.errors} attempt={controller.failedAttempts} />
