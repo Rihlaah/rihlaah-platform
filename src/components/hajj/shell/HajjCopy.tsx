@@ -12,12 +12,7 @@ const InformalCopyContext = createContext(false);
 
 type CopyValues = Record<string, string | number>;
 
-// TEMPORARY (removed when the last screen is converted): a screen that still passes its two Dutch
-// texts, formal and informal, keeps working next to the catalog keys.
-export interface HajjCopy {
-  (key: string, values?: CopyValues): string;
-  (formalText: string, informalText: string): string;
-}
+export type HajjCopy = (key: string, values?: CopyValues) => string;
 
 // Shared form/guide controls keep the same voice as the season's editorial copy.
 export function HajjCopyProvider({
@@ -39,19 +34,13 @@ export function useHajjCopy(): HajjCopy {
   const informal = useContext(InformalCopyContext);
   const translate = useTranslations('hajj.public');
   const locale = useAppLocale();
-  const copy = (first: string, second?: CopyValues | string): string => {
-    if (typeof second === 'string') {
-      return informal ? second : first;
-    }
-    const informalText = informal && locale === 'nl' ? informalCopyOf(first, second) : null;
-    return informalText ?? translate(first, second);
+  return (key, values) => {
+    const informalText = informal && locale === 'nl' ? informalCopyOf(key, values) : null;
+    return informalText ?? translate(key, values);
   };
-  return copy as HajjCopy;
 }
 
-type HajjTextProps = { id: string; values?: CopyValues } | { formal: string; informal: string };
-
-export function HajjText(props: HajjTextProps) {
+export function HajjText({ id, values }: { id: string; values?: CopyValues }) {
   const copy = useHajjCopy();
-  return 'id' in props ? copy(props.id, props.values) : copy(props.formal, props.informal);
+  return copy(id, values);
 }
