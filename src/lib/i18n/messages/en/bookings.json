@@ -40,5 +40,63 @@
     "DUPLICATE_PILGRIM": "A traveller appears twice in the assignment. Refresh the page and try again.",
     "PILGRIM_NOT_IN_BOOKING": "A traveller does not belong to this booking. Refresh the page and try again.",
     "INTERNAL": "Something went wrong. Try again later."
+  },
+  "labels": {
+    "status": {
+      "paid": "Paid",
+      "depositPaid": "Partly paid",
+      "overpaid": "Credit",
+      "unpaid": "Not paid",
+      "pending": "Pending",
+      "initiated": "Started",
+      "queued": "Waiting for balance at Mollie",
+      "failed": "Failed",
+      "expired": "Expired",
+      "refundPending": "Refund requested",
+      "refunded": "Refunded",
+      "partiallyRefunded": "Partly refunded",
+      "cancelled": "Cancelled",
+      "confirmed": "Confirmed",
+      "unknown": "Unknown"
+    },
+    "paymentMethod": {
+      "cash": "Cash",
+      "bankTransfer": "Bank transfer",
+      "ideal": "iDEAL",
+      "card": "Credit card",
+      "bancontact": "Bancontact",
+      "paymentLink": "Payment link",
+      "online": "Online",
+      "stripe": "Stripe",
+      "mollie": "Mollie",
+      "imported": "Imported",
+      "other": "Other",
+      "unknown": "Unknown"
+    },
+    "paymentType": {
+      "deposit": "Deposit",
+      "remainder": "Remaining payment",
+      "full": "Full payment",
+      "refund": "Refund",
+      "unknown": "Unknown"
+    }
+  },
+  "filters": {
+    "allBookingStatuses": "All statuses",
+    "allPaymentStatuses": "All payment statuses"
+  },
+  "list": {
+    "title": "Bookings",
+    "allTrips": "All trips",
+    "empty": "No bookings found",
+    "unknownMainBooker": "Unknown",
+    "pageOf": "Page {page} of {total}",
+    "columns": {
+      "bookingNumber": "Booking number",
+      "mainBooker": "Main booker",
+      "bookingDate": "Booking date",
+      "paymentStatus": "Payment status",
+      "bookingStatus": "Booking status"
+    }
   }
 }

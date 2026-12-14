@@ -40,5 +40,63 @@
     "DUPLICATE_PILGRIM": "يظهر أحد المسافرين مرتين في التخصيص. أعد تحميل الصفحة وحاول مرة أخرى.",
     "PILGRIM_NOT_IN_BOOKING": "أحد المسافرين لا يخص هذا الحجز. أعد تحميل الصفحة وحاول مرة أخرى.",
     "INTERNAL": "حدث خطأ. حاول مرة أخرى لاحقا."
+  },
+  "labels": {
+    "status": {
+      "paid": "مدفوع",
+      "depositPaid": "مدفوع جزئيا",
+      "overpaid": "رصيد دائن",
+      "unpaid": "غير مدفوع",
+      "pending": "قيد المعالجة",
+      "initiated": "بدأ",
+      "queued": "بانتظار الرصيد لدى Mollie",
+      "failed": "فشل",
+      "expired": "منتهي",
+      "refundPending": "تم طلب الاسترداد",
+      "refunded": "تم الاسترداد",
+      "partiallyRefunded": "تم استرداد جزء منه",
+      "cancelled": "ملغى",
+      "confirmed": "مؤكد",
+      "unknown": "غير معروف"
+    },
+    "paymentMethod": {
+      "cash": "نقدا",
+      "bankTransfer": "تحويل مصرفي",
+      "ideal": "iDEAL",
+      "card": "بطاقة ائتمان",
+      "bancontact": "Bancontact",
+      "paymentLink": "رابط الدفع",
+      "online": "عبر الإنترنت",
+      "stripe": "Stripe",
+      "mollie": "Mollie",
+      "imported": "مستورد",
+      "other": "أخرى",
+      "unknown": "غير معروف"
+    },
+    "paymentType": {
+      "deposit": "دفعة مقدمة",
+      "remainder": "الدفعة المتبقية",
+      "full": "دفع كامل",
+      "refund": "استرداد",
+      "unknown": "غير معروف"
+    }
+  },
+  "filters": {
+    "allBookingStatuses": "كل الحالات",
+    "allPaymentStatuses": "كل حالات الدفع"
+  },
+  "list": {
+    "title": "الحجوزات",
+    "allTrips": "كل الرحلات",
+    "empty": "لم يتم العثور على حجوزات",
+    "unknownMainBooker": "غير معروف",
+    "pageOf": "الصفحة {page} من {total}",
+    "columns": {
+      "bookingNumber": "رقم الحجز",
+      "mainBooker": "صاحب الحجز الرئيسي",
+      "bookingDate": "تاريخ الحجز",
+      "paymentStatus": "حالة الدفع",
+      "bookingStatus": "حالة الحجز"
+    }
   }
 }

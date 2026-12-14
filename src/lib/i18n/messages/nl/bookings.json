@@ -40,5 +40,63 @@
     "DUPLICATE_PILGRIM": "Een reiziger komt dubbel voor in de toewijzing. Ververs de pagina en probeer het opnieuw.",
     "PILGRIM_NOT_IN_BOOKING": "Een reiziger hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
     "INTERNAL": "Er is een fout opgetreden. Probeer het later opnieuw."
+  },
+  "labels": {
+    "status": {
+      "paid": "Betaald",
+      "depositPaid": "Deels betaald",
+      "overpaid": "Tegoed",
+      "unpaid": "Niet betaald",
+      "pending": "In behandeling",
+      "initiated": "Gestart",
+      "queued": "Wacht op saldo bij Mollie",
+      "failed": "Mislukt",
+      "expired": "Verlopen",
+      "refundPending": "Terugbetaling aangevraagd",
+      "refunded": "Terugbetaald",
+      "partiallyRefunded": "Deels terugbetaald",
+      "cancelled": "Geannuleerd",
+      "confirmed": "Bevestigd",
+      "unknown": "Onbekend"
+    },
+    "paymentMethod": {
+      "cash": "Contant",
+      "bankTransfer": "Overschrijving",
+      "ideal": "iDEAL",
+      "card": "Creditcard",
+      "bancontact": "Bancontact",
+      "paymentLink": "Betaallink",
+      "online": "Online",
+      "stripe": "Stripe",
+      "mollie": "Mollie",
+      "imported": "Geïmporteerd",
+      "other": "Overig",
+      "unknown": "Onbekend"
+    },
+    "paymentType": {
+      "deposit": "Aanbetaling",
+      "remainder": "Restbetaling",
+      "full": "Volledig",
+      "refund": "Terugbetaling",
+      "unknown": "Onbekend"
+    }
+  },
+  "filters": {
+    "allBookingStatuses": "Alle statussen",
+    "allPaymentStatuses": "Alle betaalstatussen"
+  },
+  "list": {
+    "title": "Boekingen",
+    "allTrips": "Alle reizen",
+    "empty": "Geen boekingen gevonden",
+    "unknownMainBooker": "Onbekend",
+    "pageOf": "Pagina {page} van {total}",
+    "columns": {
+      "bookingNumber": "Boekingsnummer",
+      "mainBooker": "Hoofdboeker",
+      "bookingDate": "Boekingsdatum",
+      "paymentStatus": "Betaalstatus",
+      "bookingStatus": "Boekingsstatus"
+    }
   }
 }
