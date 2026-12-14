@@ -71,11 +71,14 @@ async function capturedMail(send: () => Promise<unknown>) {
 }
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://app.rihlaah.test');
+  vi.stubEnv('EMAIL_ASSETS_BASE_URL', 'https://assets.rihlaah.test/email-assets');
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(FIXED_NOW);
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 

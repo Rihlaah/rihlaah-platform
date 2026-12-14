@@ -168,6 +168,7 @@ export const GOLDEN_CASES: GoldenCase[] = [
   ...bookingCancellationCases(),
   ...bookingAmendmentCases(),
   ...invoiceCases(),
+  ...accountMailCases(),
 ];
 
 function bookingConfirmationCases(): GoldenCase[] {
@@ -420,6 +421,156 @@ function invoiceCases(): GoldenCase[] {
           },
           organizationId: ORGANIZATION_ID,
         } as never);
+      },
+    },
+  ];
+}
+
+function accountMailCases(): GoldenCase[] {
+  const activation = (extra: Record<string, unknown>) => async () => {
+    const { sendBrandedActivationEmail } = await import('@/lib/email/account-activation');
+    return sendBrandedActivationEmail({
+      to: 'fatima@example.test',
+      firstName: 'Fatima',
+      activationLink: 'https://app.rihlaah.test/activate?token=abc',
+      branding: BRANDING,
+      organizationId: ORGANIZATION_ID,
+      isOrganizer: false,
+      ...extra,
+    } as never);
+  };
+  const reminder = (daysUntilTrip: number) => async () => {
+    const { sendBrandedActivationReminder } = await import('@/lib/email/activation-reminder');
+    return sendBrandedActivationReminder({
+      to: 'fatima@example.test',
+      firstName: 'Fatima',
+      tripName: 'Umrah Ramadan 2027',
+      loginLink: 'https://app.rihlaah.test/login',
+      daysUntilTrip,
+      branding: BRANDING,
+      organizationId: ORGANIZATION_ID,
+    } as never);
+  };
+  const profile = (expiresInHours: number) => async () => {
+    const { sendBrandedProfileReminder } = await import('@/lib/email/profile-reminder');
+    return sendBrandedProfileReminder({
+      to: 'fatima@example.test',
+      customerName: 'Fatima Al-Hassan',
+      bookingNumber: 'RIH-2026-0042',
+      completionLink: 'https://app.rihlaah.test/booking/complete-profile?token=abc',
+      expiresInHours,
+      branding: BRANDING,
+      organizationId: ORGANIZATION_ID,
+    } as never);
+  };
+  const passport = (extra: Record<string, unknown>) => async () => {
+    const { sendBrandedPassportExpiryAlert } = await import('@/lib/email/passport-expiry');
+    return sendBrandedPassportExpiryAlert({
+      to: 'ahmed@example.test',
+      pilgrimName: 'Ahmed Al-Hassan',
+      tripName: 'Umrah Ramadan 2027',
+      passportExpiryDate: '1 maart 2027',
+      requiredExpiryDate: '5 juli 2027',
+      branding: BRANDING,
+      organizationId: ORGANIZATION_ID,
+      ...extra,
+    } as never);
+  };
+  const dates = {
+    tripStartDate: '5 januari 2027',
+    tripStartDateValue: '2027-01-05',
+    tripEndDate: '19 januari 2027',
+    tripEndDateValue: '2027-01-19',
+  };
+  const link = 'https://app.rihlaah.test/passport?token=abc';
+  return [
+    {
+      name: 'account-activation-pilgrim-trip',
+      send: activation({ tripName: 'Umrah Ramadan 2027', ...dates }),
+    },
+    { name: 'account-activation-pilgrim-no-trip', send: activation({}) },
+    { name: 'account-activation-organizer', send: activation({ isOrganizer: true }) },
+    {
+      name: 'account-activation-legacy',
+      send: async () => {
+        const { sendActivationEmail } = await import('@/lib/email/account-activation');
+        return sendActivationEmail({
+          to: 'fatima@example.test',
+          firstName: 'Fatima',
+          tripName: 'Umrah Ramadan 2027',
+          activationLink: 'https://app.rihlaah.test/activate?token=abc',
+          organization: {
+            name: 'Reizen Al Noor',
+            email: 'info@alnoor.test',
+            phone: '+31 20 123 4567',
+          },
+          organizationId: ORGANIZATION_ID,
+        } as never);
+      },
+    },
+    {
+      name: 'guide-activation',
+      send: async () => {
+        const { sendBrandedGuideActivationEmail } = await import('@/lib/email/guide-activation');
+        return sendBrandedGuideActivationEmail({
+          to: 'guide@example.test',
+          firstName: 'Yusuf',
+          activationLink: 'https://app.rihlaah.test/activate?token=abc',
+          branding: BRANDING,
+          organizationId: ORGANIZATION_ID,
+        });
+      },
+    },
+    { name: 'activation-reminder-today', send: reminder(0) },
+    { name: 'activation-reminder-tomorrow', send: reminder(1) },
+    { name: 'activation-reminder-days', send: reminder(5) },
+    {
+      name: 'guide-added',
+      send: async () => {
+        const { sendBrandedGuideAddedEmail } = await import('@/lib/email/guide-added');
+        return sendBrandedGuideAddedEmail({
+          to: 'guide@example.test',
+          firstName: 'Yusuf',
+          organizationName: 'Reizen Al Noor',
+          branding: BRANDING,
+          organizationId: ORGANIZATION_ID,
+        });
+      },
+    },
+    { name: 'profile-reminder-urgent', send: profile(10) },
+    { name: 'profile-reminder-warning', send: profile(30) },
+    { name: 'profile-reminder-plain', send: profile(100) },
+    { name: 'passport-expiry-alert', send: passport({}) },
+    {
+      name: 'passport-expiry-reminder-with-link',
+      send: passport({ variant: 'reminder', updateLink: link, linkExpiresText: 'over 14 dagen' }),
+    },
+    {
+      name: 'passport-expiry-dependent-alert-with-link',
+      send: passport({ mainBookerName: 'Hassan Al-Hassan', updateLink: link }),
+    },
+    {
+      name: 'passport-expiry-dependent-reminder',
+      send: passport({ mainBookerName: 'Hassan Al-Hassan', variant: 'reminder' }),
+    },
+    {
+      name: 'hajj-registration-confirmation',
+      send: async () => {
+        const { sendHajjRegistrationConfirmation } = await import('@/lib/email/hajj-registration');
+        return sendHajjRegistrationConfirmation({
+          to: 'ahmed@example.test',
+          organizationId: ORGANIZATION_ID,
+          props: {
+            branding: BRANDING,
+            contactName: 'Ahmed Al-Hassan',
+            registrationNumber: 'HJ-2027-0042',
+            seasonLabel: 'Hadj 2027',
+            hijriYear: 1448,
+            companionsLabel: '2 medereizigers',
+            companionCount: 2,
+            nextStepUrl: 'https://app.rihlaah.test/hadj/2027#na-aanmelding',
+          } as never,
+        });
       },
     },
   ];
