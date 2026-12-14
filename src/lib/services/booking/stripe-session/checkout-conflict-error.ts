@@ -5,6 +5,8 @@ import { BookingConflictError } from '@/lib/services/booking/booking-errors';
 const CHECKOUT_CONFLICT_MESSAGES = {
   PAYMENT_ALREADY_COMPLETED: 'Deze betaling is al voldaan.',
   BOOKING_NOT_PENDING: 'Deze boeking kan niet meer betaald worden.',
+  // UC-CHAOS-031: a parallel call for the same booking is starting the payment.
+  CHECKOUT_IN_PROGRESS: 'De betaling wordt al gestart. Probeer het over enkele seconden opnieuw.',
 } as const;
 
 export type CheckoutConflictCode = keyof typeof CHECKOUT_CONFLICT_MESSAGES;
