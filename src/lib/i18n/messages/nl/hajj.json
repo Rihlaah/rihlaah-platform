@@ -303,5 +303,55 @@
         "tablet": "Tablet"
       }
     }
+  },
+  "public": {
+    "api": {
+      "notFound": "Deze hadj-aanmelding bestaat niet (meer).",
+      "closed": "De vooraanmelding is op dit moment niet geopend.",
+      "invalid": "Niet alle gegevens zijn goed ingevuld. Controleer het formulier.",
+      "draftExpired": "Uw foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.",
+      "duplicate": "U heeft zich al geregistreerd. Wilt u uw registratie wijzigen? Neem dan contact met ons op.",
+      "internal": "Er is iets misgegaan. Probeer het later opnieuw.",
+      "uploadFailed": "Het opslaan van de foto is niet gelukt. Probeer het opnieuw.",
+      "eventsInvalid": "Deze gegevens zijn niet goed doorgekomen.",
+      "rateLimited": "Te veel verzoeken. Probeer het over {seconds} seconden opnieuw."
+    },
+    "validation": {
+      "firstNameRequired": "Vul uw voornaam in zoals in uw paspoort.",
+      "lastNameRequired": "Vul uw achternaam in zoals in uw paspoort.",
+      "tooLong": "Deze tekst is te lang.",
+      "genderInvalid": "Kies man of vrouw.",
+      "emailRequired": "Vul uw e-mailadres in.",
+      "emailInvalid": "Vul een geldig e-mailadres in.",
+      "phoneRequired": "Vul uw telefoonnummer in.",
+      "phoneInvalid": "Vul een geldig telefoonnummer in, bijvoorbeeld 0612345678.",
+      "passportInvalid": "Vul uw paspoortnummer in (letters en cijfers).",
+      "companionInvalid": "Vul het aantal medereizigers in als heel getal.",
+      "companionMaximum": "U kunt met maximaal {maximum} medereizigers aanmelden.",
+      "companionNone": "Voor dit seizoen meldt u alleen uzelf aan.",
+      "technical": "Deze gegevens zijn niet goed doorgekomen. Probeer het opnieuw.",
+      "consentRequired": "Geef toestemming om uw aanmelding te versturen.",
+      "photoMissing": "Voeg uw pasfoto toe.",
+      "passportMissing": "Voeg de foto van uw paspoort toe.",
+      "documentNotAsked": "Dit document wordt niet gevraagd.",
+      "passportAgain": "Voeg de foto van uw paspoort opnieuw toe.",
+      "photoAgain": "Voeg uw pasfoto opnieuw toe."
+    },
+    "nusuk": {
+      "messages": {
+        "pdf": "Een pdf werkt niet bij Nusuk. Maak een foto van uw paspoort.",
+        "backgroundWarning": "Uw achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.",
+        "unsupportedType": "Dit bestandstype wordt niet ondersteund. Kies een JPG, PNG of HEIC foto.",
+        "unreadable": "Deze foto kon niet worden geopend. Kies een andere foto.",
+        "encodingFailed": "Deze foto kan niet worden omgezet naar een bestand dat Nusuk accepteert. Kies een andere foto.",
+        "pasfotoTooSmall": "Deze foto is te klein. Kies een foto van minimaal {shortSide} x {longSide} pixels.",
+        "passportTooSmall": "Deze foto is te klein. Kies een foto van minimaal {shortSide} x {longSide} pixels.",
+        "pasfotoWrongSize": "De pasfoto moet precies {width} x {height} pixels zijn.",
+        "passportTooLarge": "De paspoortfoto mag aan de langste kant hooguit {maxLongSide} pixels zijn.",
+        "tooHeavy": "Het bestand is groter dan 1 MB.",
+        "wrongFormatPasfoto": "De pasfoto moet een PNG-bestand zijn.",
+        "wrongFormatPassport": "De paspoortfoto moet een JPG-bestand zijn."
+      }
+    }
   }
 }

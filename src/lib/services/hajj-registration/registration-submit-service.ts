@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { dutchText } from '@/lib/i18n/dutch-text';
 import {
   createHajjRegistration,
   listHajjDraftFiles,
@@ -11,6 +12,7 @@ import { hajjDraftFolder, isOwnDraftDocumentPath } from './draft-paths';
 import { isUsableHajjDraft } from './draft-service';
 import { mapCreateRegistrationError } from './rpc-error-mapping';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
 import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
 
@@ -66,10 +68,7 @@ function documentPathsOf(input: HajjRegistrationInput): string[] {
   return [input.passport_path, input.photo_path].filter((path): path is string => !!path);
 }
 
-const FOREIGN_PATH_MESSAGES = {
-  passport_path: 'Voeg de foto van uw paspoort opnieuw toe.',
-  photo_path: 'Voeg uw pasfoto opnieuw toe.',
-} as const;
+const DUTCH_VALIDATION = dutchText('hajj.public.validation');
 
 /**
  * The photos whose path is not one this flow handed out for this draft, of the right kind, with
@@ -78,23 +77,29 @@ const FOREIGN_PATH_MESSAGES = {
 export function foreignDraftPathFields(
   input: HajjRegistrationInput,
   draftId: string,
+  translate: Translate = DUTCH_VALIDATION,
 ): Record<string, string> {
   const fields: Record<string, string> = {};
   if (input.passport_path && !isOwnDraftDocumentPath(input.passport_path, draftId, 'passport')) {
-    fields.passport_path = FOREIGN_PATH_MESSAGES.passport_path;
+    fields.passport_path = translate('passportAgain');
   }
   if (input.photo_path && !isOwnDraftDocumentPath(input.photo_path, draftId, 'pasfoto')) {
-    fields.photo_path = FOREIGN_PATH_MESSAGES.photo_path;
+    fields.photo_path = translate('photoAgain');
   }
   return fields;
 }
 
 type DraftCheck = { draftId: string | null } | { failure: SubmitHajjRegistrationOutcome };
 
+interface DraftCheckContext {
+  seasonId: string;
+  now: Date;
+  translate: Translate;
+}
+
 async function checkDraft(
   input: HajjRegistrationInput,
-  seasonId: string,
-  now: Date,
+  { seasonId, now, translate }: DraftCheckContext,
 ): Promise<DraftCheck> {
   if (!documentPathsOf(input).length) {
     return { draftId: null };
@@ -102,7 +107,7 @@ async function checkDraft(
   if (!input.draft_id || !input.draft_token) {
     return { failure: { kind: 'draft_expired' } };
   }
-  const foreignFields = foreignDraftPathFields(input, input.draft_id);
+  const foreignFields = foreignDraftPathFields(input, input.draft_id, translate);
   if (Object.keys(foreignFields).length) {
     return { failure: { kind: 'invalid', fields: foreignFields } };
   }
@@ -133,9 +138,15 @@ export async function submitHajjRegistration(input: {
   season: HajjSeasonRow;
   registration: HajjRegistrationInput;
   now?: Date;
+  /** Translator for `hajj.public.validation`; Dutch without one. */
+  translate?: Translate;
 }): Promise<SubmitHajjRegistrationOutcome> {
   const now = input.now ?? new Date();
-  const draft = await checkDraft(input.registration, input.season.id, now);
+  const draft = await checkDraft(input.registration, {
+    seasonId: input.season.id,
+    now,
+    translate: input.translate ?? DUTCH_VALIDATION,
+  });
   if ('failure' in draft) {
     return draft.failure;
   }

@@ -303,5 +303,55 @@
         "tablet": "Tablet"
       }
     }
+  },
+  "public": {
+    "api": {
+      "notFound": "This Hajj registration does not exist (any more).",
+      "closed": "Pre-registration is not open at the moment.",
+      "invalid": "Not all details are filled in correctly. Check the form.",
+      "draftExpired": "We no longer have your photos. Add the photos again and try once more.",
+      "duplicate": "You have already registered. Do you want to change your registration? Please contact us.",
+      "internal": "Something went wrong. Please try again later.",
+      "uploadFailed": "Saving the photo failed. Please try again.",
+      "eventsInvalid": "This data did not arrive correctly.",
+      "rateLimited": "Too many requests. Try again in {seconds, plural, one {{seconds} second} other {{seconds} seconds}}."
+    },
+    "validation": {
+      "firstNameRequired": "Enter your first name as it appears in your passport.",
+      "lastNameRequired": "Enter your last name as it appears in your passport.",
+      "tooLong": "This text is too long.",
+      "genderInvalid": "Choose male or female.",
+      "emailRequired": "Enter your e-mail address.",
+      "emailInvalid": "Enter a valid e-mail address.",
+      "phoneRequired": "Enter your phone number.",
+      "phoneInvalid": "Enter a valid phone number, for example 0612345678.",
+      "passportInvalid": "Enter your passport number (letters and digits).",
+      "companionInvalid": "Enter the number of co-travellers as a whole number.",
+      "companionMaximum": "{maximum, plural, one {You can register at most 1 co-traveller.} other {You can register at most {maximum} co-travellers.}}",
+      "companionNone": "For this season you only register yourself.",
+      "technical": "This data did not arrive correctly. Please try again.",
+      "consentRequired": "Give permission to send your registration.",
+      "photoMissing": "Add your passport photo.",
+      "passportMissing": "Add the photo of your passport.",
+      "documentNotAsked": "This document is not requested.",
+      "passportAgain": "Add the photo of your passport again.",
+      "photoAgain": "Add your passport photo again."
+    },
+    "nusuk": {
+      "messages": {
+        "pdf": "A PDF does not work with Nusuk. Take a photo of your passport.",
+        "backgroundWarning": "Your background does not look white or plain; Nusuk may refuse the photo.",
+        "unsupportedType": "This file type is not supported. Choose a JPG, PNG or HEIC photo.",
+        "unreadable": "This photo could not be opened. Choose another photo.",
+        "encodingFailed": "This photo cannot be converted to a file that Nusuk accepts. Choose another photo.",
+        "pasfotoTooSmall": "This photo is too small. Choose a photo of at least {shortSide} x {longSide} pixels.",
+        "passportTooSmall": "This photo is too small. Choose a photo of at least {shortSide} x {longSide} pixels.",
+        "pasfotoWrongSize": "The passport photo must be exactly {width} x {height} pixels.",
+        "passportTooLarge": "The passport copy may be at most {maxLongSide} pixels on its longest side.",
+        "tooHeavy": "The file is larger than 1 MB.",
+        "wrongFormatPasfoto": "The passport photo must be a PNG file.",
+        "wrongFormatPassport": "The passport copy must be a JPG file."
+      }
+    }
   }
 }
