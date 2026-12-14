@@ -74,8 +74,7 @@ async function createNewBooking(
   const mainBooker = transformMainBooker(params.main_booker);
   validateMainBooker(mainBooker);
 
-  const pilgrimsCount = resolvePilgrimsCount(params, context.personTypes);
-  validatePilgrimsCount(pilgrimsCount);
+  const pilgrimsCount = resolveValidPilgrimsCount(params, context.personTypes);
 
   const selections = await enrichAndValidateSelections(params, context);
   assertPaymentMethodOffered({
@@ -313,6 +312,15 @@ function resolvePilgrimsCount(
     return countRoomPersons(params.travelers, personTypes);
   }
   return params.pilgrims_count ?? 0;
+}
+
+function resolveValidPilgrimsCount(
+  params: CreateBookingParams,
+  personTypes: PersonTypeConfig[],
+): number {
+  const count = resolvePilgrimsCount(params, personTypes);
+  validatePilgrimsCount(count);
+  return count;
 }
 
 function validatePilgrimsCount(count: number): void {
