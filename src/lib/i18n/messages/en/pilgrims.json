@@ -229,5 +229,44 @@
     "filterLabel": "Extra",
     "allExtras": "All extras",
     "cellLabel": "{name}'s extras: {count}"
+  },
+  "feedback": {
+    "title": "Feedback",
+    "summary": "Summary",
+    "empty": "No feedback available yet.",
+    "columns": {
+      "pilgrim": "Pilgrim",
+      "trip": "Trip"
+    },
+    "categories": {
+      "organization": "Organisation",
+      "communicatie": "Communication",
+      "begeleiding": "Guidance",
+      "reisschema": "Itinerary",
+      "accommodatie": "Accommodation",
+      "transport": "Transport",
+      "religieuze_begeleiding": "Religious guidance",
+      "aanbeveling": "Recommendation"
+    },
+    "filters": {
+      "allTrips": "All trips",
+      "period": "Select period",
+      "today": "Today",
+      "sevenDays": "7 days",
+      "thirtyDays": "30 days",
+      "thisYear": "This year",
+      "custom": "Custom",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "until": "to"
+    },
+    "unknownPilgrim": "Unknown",
+    "unknownTrip": "Unknown trip",
+    "detail": {
+      "previous": "Previous",
+      "next": "Next",
+      "question": "Question",
+      "noAnswers": "No answers available for this submission."
+    }
   }
 }

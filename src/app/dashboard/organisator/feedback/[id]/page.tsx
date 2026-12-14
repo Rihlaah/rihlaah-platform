@@ -3,6 +3,7 @@
 import { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Star, StarHalf } from 'lucide-react';
@@ -72,9 +73,9 @@ function renderAnswerValue(
   return <span className="text-gray-500">—</span>;
 }
 
-function parseAnswerRow(row: AnswerRow) {
+function parseAnswerRow(row: AnswerRow, questionFallback: string) {
   const question = row.question;
-  const questionText = question?.question_text ?? 'Vraag';
+  const questionText = question?.question_text ?? questionFallback;
   const questionType = (question?.question_type ?? '').toLowerCase();
   const isNps = questionType === 'nps' || questionType === 'aanbeveling';
   const ratingVal = row.rating_value != null ? Number(row.rating_value) : null;
@@ -84,7 +85,11 @@ function parseAnswerRow(row: AnswerRow) {
 }
 
 function AnswerCard({ row, index, currentId }: AnswerCardProps) {
-  const { questionText, isNps, ratingVal, textVal, sortOrder } = parseAnswerRow(row);
+  const translate = useTranslations('pilgrims.feedback.detail');
+  const { questionText, isNps, ratingVal, textVal, sortOrder } = parseAnswerRow(
+    row,
+    translate('question'),
+  );
 
   return (
     <div
@@ -105,12 +110,9 @@ interface AnswerListProps {
 }
 
 function AnswerList({ answers, currentId }: AnswerListProps) {
+  const translate = useTranslations('pilgrims.feedback.detail');
   if (answers.length === 0) {
-    return (
-      <p className="py-8 text-center text-gray-500">
-        Geen antwoorden beschikbaar voor deze inzending.
-      </p>
-    );
+    return <p className="py-8 text-center text-gray-500">{translate('noAnswers')}</p>;
   }
   return (
     <>
@@ -147,6 +149,7 @@ interface PilgrimRecord {
   last_name: string | null;
 }
 
+// The names stay empty when unknown: the fallback text is chosen at display time, in the reader's language.
 async function fetchPilgrimByUserId(userId: string): Promise<{ name: string; id: string } | null> {
   const { data: pilgrim } = await supabase
     .from('pilgrims')
@@ -158,12 +161,12 @@ async function fetchPilgrimByUserId(userId: string): Promise<{ name: string; id:
   }
   const record = pilgrim as PilgrimRecord;
   const name = [record.first_name, record.last_name].filter(Boolean).join(' ').trim();
-  return { name: name || 'Onbekend', id: record.id };
+  return { name, id: record.id };
 }
 
 async function fetchAnswersBySubmission(submissionId: string): Promise<{
   answers: AnswerRow[];
-  tripName: string;
+  tripName: string | null;
   tripId: string | null;
   userId: string | null;
 }> {
@@ -179,7 +182,7 @@ async function fetchAnswersBySubmission(submissionId: string): Promise<{
     .eq('submission_id', submissionId);
 
   if (supabaseError) {
-    return { answers: [], tripName: 'Onbekende reis', tripId: null, userId: null };
+    return { answers: [], tripName: null, tripId: null, userId: null };
   }
 
   const typed = (rawAnswers ?? []) as unknown as AnswerRow[];
@@ -189,7 +192,7 @@ async function fetchAnswersBySubmission(submissionId: string): Promise<{
 function extractSubmissionMeta(firstAnswer: AnswerRow | undefined) {
   const submission = firstAnswer?.submission;
   return {
-    tripName: submission?.trip?.trip_name ?? 'Onbekende reis',
+    tripName: submission?.trip?.trip_name ?? null,
     tripId: submission?.trip_id ?? null,
     userId: submission?.user_id ?? null,
   };
@@ -198,19 +201,23 @@ function extractSubmissionMeta(firstAnswer: AnswerRow | undefined) {
 /** Resolve the feedback-detail query result to page-friendly fields with defaults. */
 function resolveFeedbackDetail(
   data: Awaited<ReturnType<typeof fetchAnswersBySubmission>> | undefined,
+  unknownTrip: string,
 ) {
   return {
     answers: data?.answers ?? [],
-    tripName: data?.tripName ?? 'Onbekende reis',
+    tripName: data?.tripName || unknownTrip,
     tripId: data?.tripId ?? null,
     userId: data?.userId ?? null,
   };
 }
 
 /** Resolve the pilgrim-lookup query result to page-friendly fields with defaults. */
-function resolvePilgrimDisplay(data: Awaited<ReturnType<typeof fetchPilgrimByUserId>> | undefined) {
+function resolvePilgrimDisplay(
+  data: Awaited<ReturnType<typeof fetchPilgrimByUserId>> | undefined,
+  unknownPilgrim: string,
+) {
   return {
-    pilgrimName: data?.name ?? 'Onbekend',
+    pilgrimName: data?.name || unknownPilgrim,
     pilgrimId: data?.id ?? null,
   };
 }
@@ -237,6 +244,7 @@ function sortAnswersByQuestionOrder(answers: AnswerRow[]): AnswerRow[] {
 }
 
 function FeedbackDetailContent() {
+  const translate = useTranslations('pilgrims.feedback');
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -258,7 +266,10 @@ function FeedbackDetailContent() {
     staleTime: staleTimes.volatile,
     refetchOnMount: 'always',
   });
-  const { answers, tripName, tripId, userId } = resolveFeedbackDetail(detailQuery.data);
+  const { answers, tripName, tripId, userId } = resolveFeedbackDetail(
+    detailQuery.data,
+    translate('unknownTrip'),
+  );
   const loading = detailQuery.isPending;
 
   const pilgrimQuery = useQuery({
@@ -267,7 +278,10 @@ function FeedbackDetailContent() {
     enabled: !!userId,
     staleTime: staleTimes.standard,
   });
-  const { pilgrimName, pilgrimId } = resolvePilgrimDisplay(pilgrimQuery.data);
+  const { pilgrimName, pilgrimId } = resolvePilgrimDisplay(
+    pilgrimQuery.data,
+    translate('unknownPilgrim'),
+  );
 
   const sortedAnswers = useMemo(() => sortAnswersByQuestionOrder(answers), [answers]);
 
@@ -307,9 +321,9 @@ function FeedbackDetailContent() {
             onClick={handlePrev}
             disabled={!canPrev}
             className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-            aria-label="Vorige"
+            aria-label={translate('detail.previous')}
           >
-            <ChevronLeft className="h-6 w-6" />
+            <ChevronLeft className="h-6 w-6 rtl:rotate-180" />
           </button>
           <div className="mx-4 flex flex-1 flex-wrap items-center justify-center gap-1 truncate text-center text-lg font-semibold text-gray-800">
             <HeaderCrumb
@@ -325,9 +339,9 @@ function FeedbackDetailContent() {
             onClick={handleNext}
             disabled={!canNext}
             className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-            aria-label="Volgende"
+            aria-label={translate('detail.next')}
           >
-            <ChevronRight className="h-6 w-6" />
+            <ChevronRight className="h-6 w-6 rtl:rotate-180" />
           </button>
         </div>
 

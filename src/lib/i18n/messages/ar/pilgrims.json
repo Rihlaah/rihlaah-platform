@@ -229,5 +229,44 @@
     "filterLabel": "الإضافة",
     "allExtras": "كل الإضافات",
     "cellLabel": "إضافات {name}: {count}"
+  },
+  "feedback": {
+    "title": "الملاحظات",
+    "summary": "الملخص",
+    "empty": "لا توجد ملاحظات متاحة بعد.",
+    "columns": {
+      "pilgrim": "المسافر",
+      "trip": "الرحلة"
+    },
+    "categories": {
+      "organization": "الشركة",
+      "communicatie": "التواصل",
+      "begeleiding": "المرافقة",
+      "reisschema": "برنامج الرحلة",
+      "accommodatie": "الإقامة",
+      "transport": "النقل",
+      "religieuze_begeleiding": "الإرشاد الديني",
+      "aanbeveling": "التوصية"
+    },
+    "filters": {
+      "allTrips": "كل الرحلات",
+      "period": "اختيار الفترة",
+      "today": "اليوم",
+      "sevenDays": "7 أيام",
+      "thirtyDays": "30 يوما",
+      "thisYear": "هذا العام",
+      "custom": "مخصص",
+      "startDate": "تاريخ البدء",
+      "endDate": "تاريخ الانتهاء",
+      "until": "إلى"
+    },
+    "unknownPilgrim": "غير معروف",
+    "unknownTrip": "رحلة غير معروفة",
+    "detail": {
+      "previous": "السابق",
+      "next": "التالي",
+      "question": "سؤال",
+      "noAnswers": "لا توجد إجابات متاحة لهذا الإرسال."
+    }
   }
 }
