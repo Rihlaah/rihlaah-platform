@@ -13,6 +13,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 const { fetchRoomPlacesLeft, isSoldOutByPlaces } =
   await import('@/lib/services/booking/room-places-left');
 
+const FOUR_BED_PLACES_LEFT = 3;
+
 beforeEach(() => {
   rpcMock.mockClear();
   rpcAnswer = { data: [], error: null };
@@ -23,7 +25,7 @@ describe('fetchRoomPlacesLeft', () => {
     rpcAnswer = {
       data: [
         { room_type: '2-persoons', places_left: 0 },
-        { room_type: '4-persoons', places_left: 3 },
+        { room_type: '4-persoons', places_left: FOUR_BED_PLACES_LEFT },
       ],
       error: null,
     };
@@ -34,7 +36,7 @@ describe('fetchRoomPlacesLeft', () => {
     expect(placesLeft).toEqual(
       new Map([
         ['2-persoons', 0],
-        ['4-persoons', 3],
+        ['4-persoons', FOUR_BED_PLACES_LEFT],
       ]),
     );
   });

@@ -31,6 +31,8 @@ vi.mock('@/lib/services/booking/expire-open-checkout', () => ({
 const NOW_SECONDS = Math.floor(Date.now() / 1000);
 const ONE_HOUR_SECONDS = 3600;
 const DEPOSIT_CENTS = 30_000;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
 
 function input(paymentAmount = 1000) {
   return {
@@ -167,7 +169,7 @@ describe('runStripeBookingCheckout (card #439)', () => {
 
   // UC-CHAOS-011/013: no new session while an older one might still be open.
   it('starts no session when the sweep of open sessions fails', async () => {
-    sweep.mockRejectedValue(stripeError('StripeRateLimitError', 429));
+    sweep.mockRejectedValue(stripeError('StripeRateLimitError', HTTP_TOO_MANY_REQUESTS));
 
     await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
     expect(stripeMocks.create).not.toHaveBeenCalled();
@@ -183,7 +185,9 @@ describe('runStripeBookingCheckout (card #439)', () => {
 
   it('tells the booker in Dutch to try the payment again, without Stripe text', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    stripeMocks.create.mockRejectedValue(stripeError('StripeRateLimitError', 429));
+    stripeMocks.create.mockRejectedValue(
+      stripeError('StripeRateLimitError', HTTP_TOO_MANY_REQUESTS),
+    );
 
     const error: Error = await run().then(
       () => new Error('the checkout did not fail'),
@@ -196,7 +200,7 @@ describe('runStripeBookingCheckout (card #439)', () => {
   });
 
   it('answers a Stripe 5xx on create as a temporary provider failure', async () => {
-    stripeMocks.create.mockRejectedValue(stripeError('StripeAPIError', 500));
+    stripeMocks.create.mockRejectedValue(stripeError('StripeAPIError', HTTP_SERVER_ERROR));
 
     await expect(run()).rejects.toMatchObject({ name: 'BookingUpstreamError' });
   });
