@@ -19,6 +19,7 @@ import {
 } from '@/lib/utils/booking-price-confirmation';
 import { getDaysArray } from '@/lib/utils/booking-transport-utils';
 import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
+import { readJsonBody, requireJsonBody } from '@/lib/utils/read-json-response';
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
 import MobilePersonsStep from '@/components/booking/MobilePersonsStep';
@@ -471,10 +472,13 @@ function buildBookingData(params: BuildBookingDataParams) {
   };
 }
 
-async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
+async function createBooking(
+  bookingData: ReturnType<typeof buildBookingData>,
+  idempotencyKey: string,
+) {
   const response = await fetch('/api/booking/create', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(bookingData),
   });
 
@@ -482,8 +486,11 @@ async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
     throw await readBookingCreateRefusal(response);
   }
 
-  const { booking } = await response.json();
-  return booking.id as string;
+  const { booking } = await requireJsonBody<{ booking: { id: string } }>(
+    response,
+    BOOKING_FAILED_MESSAGE,
+  );
+  return booking.id;
 }
 
 // A retry after a failed checkout pays for the booking it left behind as
@@ -492,16 +499,12 @@ async function createOrRetryPendingBooking(
   pendingBooking: React.MutableRefObject<PendingBooking | null>,
   bookingData: ReturnType<typeof buildBookingData>,
 ): Promise<string> {
-  pendingBooking.current = await createOrReuseBooking({
-    pending: pendingBooking.current,
-    payload: bookingData,
-    createBooking,
-  });
-  return pendingBooking.current.bookingId;
+  return createOrReuseBooking({ pendingRef: pendingBooking, payload: bookingData, createBooking });
 }
 
 const HTTP_SERVER_ERROR = 500;
 const CHECKOUT_FAILED_MESSAGE = 'Het starten van de betaling is mislukt. Probeer het opnieuw.';
+const BOOKING_FAILED_MESSAGE = 'Er is een fout opgetreden bij het boeken. Probeer het opnieuw.';
 const UNEXPECTED_ERROR_MESSAGE = 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
 
 // A fetch that never reached the server throws a TypeError with an English
@@ -546,11 +549,14 @@ async function submitBookingAndRedirect(config: {
     throw new Error(CHECKOUT_FAILED_MESSAGE);
   }
   if (!checkoutResponse.ok) {
-    const errorData = await checkoutResponse.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Fout bij initiëren van betaling');
+    const errorData = (await readJsonBody(checkoutResponse)) as { error?: string } | null;
+    throw new Error(errorData?.error || 'Fout bij initiëren van betaling');
   }
 
-  const { url } = await checkoutResponse.json();
+  const { url } = await requireJsonBody<{ url?: string }>(
+    checkoutResponse,
+    CHECKOUT_FAILED_MESSAGE,
+  );
   if (url) {
     window.location.href = url;
   } else {

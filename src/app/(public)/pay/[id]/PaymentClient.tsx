@@ -2,8 +2,12 @@
 
 import { useState } from 'react';
 
-import { paymentCheckoutErrorText } from '@/lib/services/payment/payment-checkout-error';
+import {
+  PAYMENT_CHECKOUT_FALLBACK,
+  paymentCheckoutFailureText,
+} from '@/lib/services/payment/payment-checkout-error';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
+import { readJsonBody, requireJsonBody } from '@/lib/utils/read-json-response';
 
 interface PaymentClientProps {
   paymentId: string;
@@ -26,14 +30,13 @@ async function initiateCheckout(paymentId: string): Promise<string> {
   });
 
   if (!response.ok) {
-    const errorData: unknown = await response.json().catch(() => null);
-    throw new Error(paymentCheckoutErrorText(errorData));
+    throw new Error(paymentCheckoutFailureText(response.status, await readJsonBody(response)));
   }
 
-  const { url } = await response.json();
+  const { url } = await requireJsonBody<{ url?: string }>(response, PAYMENT_CHECKOUT_FALLBACK);
 
   if (!url) {
-    throw new Error('Geen checkout URL ontvangen');
+    throw new Error(PAYMENT_CHECKOUT_FALLBACK);
   }
 
   return url;
@@ -43,10 +46,12 @@ function payButtonLabel(isRetry: boolean): string {
   return isRetry ? 'Opnieuw betalen' : 'Betalen';
 }
 
+// A fetch that never reached the server throws a TypeError with an English
+// browser message ("Failed to fetch"); show Dutch copy for that instead.
 function extractErrorMessage(error: unknown): string {
-  return error instanceof Error
+  return error instanceof Error && !(error instanceof TypeError)
     ? error.message
-    : 'Er is een fout opgetreden bij het starten van de betaling';
+    : PAYMENT_CHECKOUT_FALLBACK;
 }
 
 export default function PaymentClient({

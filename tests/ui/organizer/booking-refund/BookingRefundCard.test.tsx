@@ -24,6 +24,7 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 vi.mock('@/lib/storage/organization-storage', () => ({
   getCurrentOrganizationId: () => 'org-1',
+  withSelectedOrganization: (url: string) => url,
 }));
 
 const ONLY_CASH = 'Het meerdere kan alleen contant of per overboeking terugbetaald worden';

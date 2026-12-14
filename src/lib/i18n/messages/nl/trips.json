@@ -1232,7 +1232,8 @@
     "noRoomAccess": "Je hebt geen toegang tot de kamerindeling van deze accommodatie.",
     "reconcileFailed": "Er is een fout opgetreden bij het bijwerken van de pelgrimstatus.",
     "duplicateTripCode": "Er bestaat al een reis met deze trip_code. Probeer het opnieuw.",
-    "databaseError": "Database fout: {message}"
+    "databaseError": "Database fout: {message}",
+    "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien."
   },
   "apiMessages": {
     "activityCreated": "Activiteit succesvol aangemaakt",

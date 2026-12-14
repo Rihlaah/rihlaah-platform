@@ -19,6 +19,7 @@ import {
 import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
 import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
+  EditConflictError,
   TRIP_END_DATE_IN_PAST_MESSAGE,
   TripArchivedError,
   TripPilgrimBookedError,
@@ -314,6 +315,29 @@ async function assertPilgrimNotBooked(tripId: string, pilgrimId: string): Promis
   if (data?.booking_pilgrim_id) {
     throw new TripPilgrimBookedError(data.booking_number);
   }
+}
+
+/** Updates the flight only while its `updated_at` is still `expectedUpdatedAt`; otherwise another organiser got there first. */
+async function updateFlightIfUnchanged(
+  flightId: string,
+  flightData: Partial<TripFlightWritePayload>,
+  expectedUpdatedAt: string,
+): Promise<TripFlight> {
+  const { data, error } = await supabase
+    .from('trip_flights')
+    .update({ ...flightData, updated_at: new Date().toISOString() })
+    .eq('id', flightId)
+    .eq('updated_at', expectedUpdatedAt)
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+  if (!data) {
+    throw new EditConflictError();
+  }
+  return data as TripFlight;
 }
 
 export const tripService = {
@@ -642,9 +666,14 @@ export const tripService = {
     return data as TripTransport;
   },
 
+  /**
+   * `expectedUpdatedAt` is the row's `updated_at` as the form loaded it: when set, the write is a
+   * compare-and-set and an organiser who saved in between makes this one throw EditConflictError.
+   */
   async updateFlight(
     flightId: string,
     flightData: Partial<TripFlightWritePayload>,
+    expectedUpdatedAt?: string | null,
   ): Promise<TripFlight> {
     const { data: flight, error: fetchError } = await supabase
       .from('trip_flights')
@@ -659,6 +688,10 @@ export const tripService = {
     const isArchived = await this.isArchived(flight.trip_id);
     if (isArchived) {
       throw new TripArchivedError();
+    }
+
+    if (expectedUpdatedAt) {
+      return updateFlightIfUnchanged(flightId, flightData, expectedUpdatedAt);
     }
 
     const { data, error } = await supabase

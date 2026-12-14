@@ -31,6 +31,7 @@ const refusalMessages = knownMessages('trips.refusals', [
   'noPilgrimsToAssign',
   'noRoomAccess',
   'reconcileFailed',
+  'editConflict',
 ]);
 
 /** A known refusal text in the language of `translate` (namespace trips.refusals); unknown text unchanged. */
@@ -94,6 +95,20 @@ export class TripArchivedError extends Error {
   constructor() {
     super(TRIP_ARCHIVED_MESSAGE);
     this.name = 'TripArchivedError';
+  }
+}
+
+/** Chaos UC-041/042: a save built on a stale copy of a row is refused (compare-and-set on `updated_at`). */
+export const EDIT_CONFLICT_CODE = 'EDIT_CONFLICT';
+export const EDIT_CONFLICT_MESSAGE = REFUSAL_DUTCH_TEXT.editConflict;
+
+/** Thrown when another organiser changed the row after this form loaded it. */
+export class EditConflictError extends Error {
+  readonly code = EDIT_CONFLICT_CODE;
+
+  constructor() {
+    super(EDIT_CONFLICT_MESSAGE);
+    this.name = 'EditConflictError';
   }
 }
 

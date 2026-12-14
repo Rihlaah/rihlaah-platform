@@ -1232,7 +1232,8 @@
     "noRoomAccess": "You do not have access to the room allocation of this accommodation.",
     "reconcileFailed": "An error occurred while updating the pilgrim status.",
     "duplicateTripCode": "A trip with this trip_code already exists. Try again.",
-    "databaseError": "Database error: {message}"
+    "databaseError": "Database error: {message}",
+    "editConflict": "This item has been changed by someone else in the meantime. Reload the page to see the latest version."
   },
   "apiMessages": {
     "activityCreated": "Activity created successfully",

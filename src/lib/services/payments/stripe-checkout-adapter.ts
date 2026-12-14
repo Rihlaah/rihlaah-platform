@@ -12,6 +12,18 @@ import type { CheckoutOutcome } from './types';
 
 const APPLICATION_FEE_PERCENTAGE = 0;
 
+// UC-CHAOS-011/013: the booking page waits for this call. A hung Stripe call
+// ends after 8 s (the default is 80 s) and a click makes no automatic retry,
+// so the booker gets an answer well within 15 s and Stripe never sees a retry
+// storm; "Opnieuw proberen" is the retry.
+const STRIPE_TIMEOUT_MS = 8_000;
+const STRIPE_MAX_NETWORK_RETRIES = 0;
+const STRIPE_OPTIONS = {
+  apiVersion: '2026-08-26.dahlia',
+  timeout: STRIPE_TIMEOUT_MS,
+  maxNetworkRetries: STRIPE_MAX_NETWORK_RETRIES,
+} as const;
+
 let stripeClient: Stripe | null = null;
 
 export function getBookingStripeClient(): Stripe {
@@ -23,12 +35,10 @@ export function getBookingStripeClient(): Stripe {
   }
   stripeClient = isChaosEnabled()
     ? new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2026-08-26.dahlia',
+        ...STRIPE_OPTIONS,
         httpClient: Stripe.createFetchHttpClient(chaosFetch('stripe')),
       })
-    : new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2026-08-26.dahlia',
-      });
+    : new Stripe(process.env.STRIPE_SECRET_KEY, STRIPE_OPTIONS);
   return stripeClient;
 }
 

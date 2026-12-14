@@ -4,7 +4,10 @@
  * `{ error: { message } }`. Known codes get plain Dutch text for the pilgrim.
  */
 
-export const PAYMENT_CHECKOUT_FALLBACK = 'Fout bij het aanmaken van betaalsessie';
+export const PAYMENT_CHECKOUT_FALLBACK =
+  'De betaling kon niet worden gestart. Probeer het opnieuw.';
+
+const HTTP_SERVER_ERROR = 500;
 
 export const PAYMENT_LINK_EXPIRED_TEXT =
   'Deze betaallink is niet meer geldig. Neem contact op met de organisatie.';
@@ -32,4 +35,13 @@ export function paymentCheckoutErrorText(body: unknown): string {
   };
   const known = typeof record.code === 'string' ? CODE_TEXTS[record.code] : undefined;
   return known ?? legacyMessage(record.error) ?? PAYMENT_CHECKOUT_FALLBACK;
+}
+
+/**
+ * The text for a refused payment-checkout call. A server error (the function or
+ * the payment provider is down) never shows the backend text: it can be raw or
+ * name the provider, so the pilgrim gets the plain fallback and tries again.
+ */
+export function paymentCheckoutFailureText(status: number, body: unknown): string {
+  return status >= HTTP_SERVER_ERROR ? PAYMENT_CHECKOUT_FALLBACK : paymentCheckoutErrorText(body);
 }

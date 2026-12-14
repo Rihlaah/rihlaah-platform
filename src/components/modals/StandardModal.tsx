@@ -90,23 +90,26 @@ export default function StandardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 overflow-y-auto"
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
       onClick={onClose}
     >
-      <div
-        className={`rounded-2xl bg-white shadow-xl ${widthClass} relative w-full min-w-0 overflow-x-hidden p-6 break-words sm:p-12`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {showCloseX && <ModalCloseXButton onClose={onClose} />}
+      {/* A modal taller than the window scrolls inside the overlay instead of being cut off. */}
+      <div className="flex min-h-full items-center justify-center p-4">
+        <div
+          className={`rounded-2xl bg-white shadow-xl ${widthClass} relative w-full min-w-0 overflow-x-hidden p-6 break-words sm:p-12`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {showCloseX && <ModalCloseXButton onClose={onClose} />}
 
-        <h3 className={`text-title mb-8 text-2xl font-semibold ${titleAlignClass}`}>{title}</h3>
+          <h3 className={`text-title mb-8 text-2xl font-semibold ${titleAlignClass}`}>{title}</h3>
 
-        <div className="mb-12">{children}</div>
+          <div className="mb-12">{children}</div>
 
-        {showCloseButton && (
-          <ModalFooterButton onClose={onClose} text={closeButtonText ?? translate('close')} />
-        )}
+          {showCloseButton && (
+            <ModalFooterButton onClose={onClose} text={closeButtonText ?? translate('close')} />
+          )}
+        </div>
       </div>
     </div>
   );
