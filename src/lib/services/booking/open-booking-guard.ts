@@ -1,10 +1,12 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { BookingConflictError } from './booking-errors';
+import { BookingConflictError, type LocalizedMessage } from './booking-errors';
 import { expireOpenStripeCheckouts, type ReplacedBooking } from './expire-open-checkout';
 
-export const OPEN_BOOKING_MESSAGE =
-  'Er staat al een boeking open voor dit e-mailadres en deze reis.';
+const OPEN_BOOKING: LocalizedMessage = { key: 'public.apiMessages.openBooking' };
+
+export const OPEN_BOOKING_MESSAGE = dutchText()(OPEN_BOOKING.key);
 
 // A payment in one of these states can still end up as money received, so the
 // booking behind it must not be replaced.
@@ -86,7 +88,7 @@ export async function supersedeOpenBookingsForEmail(lookup: OpenBookingLookup): 
   }
   const bookingIds = earlierBookings.map((booking) => booking.bookingId);
   if (await hasPaymentThatBlocks(bookingIds)) {
-    throw new BookingConflictError(OPEN_BOOKING_MESSAGE);
+    throw new BookingConflictError(OPEN_BOOKING);
   }
   await cancelBookings(bookingIds);
   await expireOpenStripeCheckouts(earlierBookings);
