@@ -1,4 +1,7 @@
-import { NUSUK_SPEC_LABELS } from './nusuk-spec-labels';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+
+import { buildNusukSpecLabels } from './nusuk-spec-labels';
+import { DUTCH_SEASON_LANGUAGE, type SeasonLanguage } from './season-language';
 
 export type SeasonTextVariables = Record<string, string>;
 
@@ -8,36 +11,50 @@ export interface SeasonTextInput {
   hijriYear: number;
   dates: string;
   partnerNames: string[];
+  language?: SeasonLanguage;
 }
 
-const NO_PARTNER_LINE = 'Wij laten u weten welke aanbieder u kiest.';
 const PLACEHOLDER = /\{([A-Za-z]+)\}/g;
 
-/** "A", "A en B", "A, B en C" */
-export function joinNames(names: string[]): string {
+/** "A", "A en B", "A, B en C" (and "A and B" / "A و B" in the other languages). */
+export function joinNames(
+  names: string[],
+  { translate }: SeasonLanguage = DUTCH_SEASON_LANGUAGE,
+): string {
+  const last = names[names.length - 1];
   if (names.length <= 1) {
-    return names[0] ?? '';
+    return last ?? '';
   }
-  return `${names.slice(0, -1).join(', ')} en ${names[names.length - 1]}`;
+  const head = names.slice(0, -1).join(translate('names.separator'));
+  return translate('names.joinLast', { head, last });
 }
 
-function partnerLineOf(partnerNames: string[]): string {
+// A partner name that ends in a full stop ("Foo Inc.") keeps it without a second one after it.
+function withoutClosingFullStop(names: string[]): string[] {
+  const last = names[names.length - 1];
+  return last?.endsWith('.') ? [...names.slice(0, -1), last.slice(0, -1)] : names;
+}
+
+function partnerLineOf(partnerNames: string[], language: SeasonLanguage): string {
   if (partnerNames.length === 0) {
-    return NO_PARTNER_LINE;
+    return language.translate('names.noPartnerLine');
   }
-  const names = joinNames(partnerNames);
-  return `Zoek in de lijst naar: ${names}${names.endsWith('.') ? '' : '.'}`;
+  const names = withoutClosingFullStop(partnerNames);
+  const isolated = names.map((name) => isolateLeftToRight(name, language.locale));
+  return language.translate('names.partnerLine', { names: joinNames(isolated, language) });
 }
 
 export function buildSeasonTextVariables(input: SeasonTextInput): SeasonTextVariables {
+  const language = input.language ?? DUTCH_SEASON_LANGUAGE;
+  const isolated = input.partnerNames.map((name) => isolateLeftToRight(name, language.locale));
   return {
-    ...NUSUK_SPEC_LABELS,
+    ...buildNusukSpecLabels(language),
     orgName: input.organizationName,
     seasonLabel: input.seasonLabel,
     hijriYear: String(input.hijriYear),
     dates: input.dates,
-    partnerNames: joinNames(input.partnerNames),
-    partnerLine: partnerLineOf(input.partnerNames),
+    partnerNames: joinNames(isolated, language),
+    partnerLine: partnerLineOf(input.partnerNames, language),
   };
 }
 

@@ -353,6 +353,329 @@
         "wrongFormatPassport": "De paspoortfoto moet een JPG-bestand zijn."
       }
     },
+    "defaults": {
+      "content": {
+        "heroTitle": "Uw hadj, stap voor stap",
+        "heroIntro": "Voor de hadj meldt u zich aan op Nusuk, het officiële platform van Saoedi-Arabië. {orgName} helpt u daarbij: meld u hier gratis en vrijblijvend aan en volg de stappen hieronder.",
+        "heroBody": "Aanmelden is gratis en verplicht u tot niets. Loopt u ergens op vast, dan denken wij met u mee.",
+        "trust": {
+          "title": "Zo helpt {orgName} u",
+          "intro": "U hoeft de inschrijving niet alleen te doen. Wij lopen de stappen samen met u door.",
+          "items": {
+            "1": {
+              "title": "Gratis",
+              "subtitle": "Vooraanmelding",
+              "text": "Aanmelden kost niets en verplicht u tot niets."
+            },
+            "2": {
+              "title": "Stap voor stap",
+              "subtitle": "Uw gids voor Nusuk",
+              "text": "Elke stap laat zien wat u doet en wat u nodig heeft."
+            },
+            "3": {
+              "title": "Foto’s",
+              "subtitle": "In het juiste formaat",
+              "text": "Maak uw pasfoto en paspoortkopie hier klaar volgens de eisen van Nusuk."
+            },
+            "4": {
+              "title": "Hulp",
+              "subtitle": "Een vraag? Wij helpen",
+              "text": "Loopt u vast? Stel uw vraag, dan helpen wij u verder."
+            }
+          }
+        },
+        "price": {
+          "title": "Prijzen {seasonLabel}",
+          "text": "De prijzen van de pakketten zijn nog niet bekend. Nusuk maakt ze bekend en u ziet ze op Nusuk. Meldt u zich nu aan, dan laten wij u weten zodra er meer duidelijk is."
+        },
+        "phases": {
+          "1": "Voorbereiden met {orgName}",
+          "2": "Registreren op Nusuk",
+          "3": "Betalen en boeken"
+        },
+        "guideTitle": "De inschrijving in 11 stappen",
+        "guideIntro": "Elke stap laat zien wat u doet en wat u nodig heeft. Uw voortgang wordt op dit apparaat bewaard.",
+        "faq": {
+          "1": {
+            "question": "Wat is Nusuk?",
+            "answer": "Nusuk is het officiële platform van Saoedi-Arabië waar u zich voor de hadj aanmeldt en uw pakket boekt."
+          },
+          "2": {
+            "question": "Kost de vooraanmelding iets?",
+            "answer": "Nee. De vooraanmelding bij {orgName} is gratis en verplicht u tot niets."
+          },
+          "3": {
+            "question": "Wat heb ik nodig om te beginnen?",
+            "answer": "Een geldig paspoort (na aankomst nog minimaal 6 maanden geldig), een pasfoto en een e-mailadres. Reist u met anderen, dan heeft u van elke medereiziger ook een paspoort, een pasfoto en een e-mailadres nodig."
+          },
+          "4": {
+            "question": "Kan ik met mijn gezin of reisgezelschap meedoen?",
+            "answer": "Ja. Bij uw aanmelding geeft u op met hoeveel personen u meereist; hun gegevens vragen wij later. Alleen u maakt een Nusuk-account; uw medereizigers voegt u later in Nusuk toe als familielid."
+          },
+          "5": {
+            "question": "Wanneer weet ik wat het kost?",
+            "answer": "Zodra Nusuk de pakketten en prijzen bekendmaakt. Wij houden u op de hoogte."
+          },
+          "6": {
+            "question": "Ik loop vast. Wat nu?",
+            "answer": "Neem contact met ons op. Bij elke stap vindt u een knop om uw vraag direct aan ons te stellen."
+          }
+        }
+      },
+      "specs": {
+        "pasfoto": "{format} van precies {dimensions} pixels, maximaal {maxSize}, op een witte achtergrond",
+        "passport": "{format}, de langste zijde maximaal {longSide} pixels en maximaal {maxSize}",
+        "maxSize": "1 MB"
+      },
+      "names": {
+        "separator": ", ",
+        "joinLast": "{head} en {last}",
+        "partnerLine": "Zoek in de lijst naar: {names}.",
+        "noPartnerLine": "Wij laten u weten welke aanbieder u kiest."
+      },
+      "steps": {
+        "aanmelden": {
+          "title": "Aanmelden bij {orgName}",
+          "intro": "Meld u hieronder aan bij {orgName}. De vooraanmelding is gratis en u zit nergens aan vast.",
+          "duration": "10 min"
+        },
+        "documenten-klaarzetten": {
+          "title": "Documenten klaarzetten",
+          "intro": "Nusuk accepteert alleen heel kleine bestanden in een vaste vorm. Uw eigen pasfoto en paspoortkopie maakte u al bij uw aanmelding in stap 1; u vindt ze hieronder terug. Maak hier dezelfde twee bestanden voor elke medereiziger, voordat u op Nusuk begint.",
+          "duration": "10 min p.p.",
+          "how": {
+            "1": "Fotografeer per medereiziger de gegevenspagina van het paspoort recht van boven, zonder flits, met beide regels onderaan goed leesbaar.",
+            "2": "Maak per medereiziger een pasfoto: recht van voren, schouders in beeld en een lichte, effen achtergrond.",
+            "3": "Zet beide foto’s hieronder met de fototool in het juiste formaat. Met ‘Deze foto gebruiken’ wordt het bestand op uw apparaat opgeslagen.",
+            "4": "Staan uw eigen foto’s hieronder niet klaar, bijvoorbeeld op een ander apparaat? Maak ze dan hier opnieuw.",
+            "5": "Alleen u maakt een Nusuk-account. Uw medereizigers voegt u later in Nusuk toe als familielid. Per medereiziger heeft u dan een paspoort, een pasfoto en een e-mailadres nodig."
+          },
+          "needs": {
+            "1": {
+              "term": "Paspoort",
+              "text": "Van uzelf en van elke medereiziger, nog minimaal 6 maanden geldig na aankomst in Saoedi-Arabië."
+            },
+            "2": {
+              "term": "Pasfoto",
+              "text": "Van uzelf en van elke medereiziger, recht van voren."
+            },
+            "3": {
+              "term": "Paspoortfoto",
+              "text": "Een foto van de gegevenspagina van elk paspoort."
+            },
+            "4": {
+              "term": "E-mailadres",
+              "text": "Uw eigen adres voor uw Nusuk-account, en een e-mailadres per medereiziger."
+            },
+            "5": {
+              "term": "Mobiel nummer",
+              "text": "Om sms-codes te ontvangen."
+            }
+          },
+          "requirements": {
+            "1": "Pasfoto: {pasfotoSpec}.",
+            "2": "Paspoort: {passportSpec}. Een pdf wordt niet geaccepteerd."
+          },
+          "notes": {
+            "1": "Elke medereiziger heeft eigen bestanden nodig, ook kinderen."
+          }
+        },
+        "nusuk-account": {
+          "title": "Account aanmaken op Nusuk",
+          "intro": "Nusuk is het officiële platform van Saoedi-Arabië voor de hadj. Als hoofdboeker maakt u één account aan. Uw medereizigers voegt u later in Nusuk toe als familielid.",
+          "duration": "10 min",
+          "cta": "Naar Nusuk",
+          "how": {
+            "1": "Ga naar hajj.nusuk.sa en kies [[Start Registration]].",
+            "2": "Kies bij het land het land waar u woont, niet uw nationaliteit.",
+            "3": "Vul uw e-mailadres in. Er komt een code per e-mail; kijk ook in uw spam.",
+            "4": "Bedenk een sterk wachtwoord en bewaar uw inloggegevens veilig."
+          },
+          "needs": {
+            "1": {
+              "term": "E-mailadres",
+              "text": "Uw eigen e-mailadres, voor uw Nusuk-account."
+            },
+            "2": {
+              "term": "Wachtwoord",
+              "text": "Een combinatie van letters, cijfers en een speciaal teken."
+            }
+          },
+          "notes": {
+            "1": "Zonder Nusuk-account kunt u de hadj niet boeken.",
+            "2": "Uw medereizigers maken geen eigen account. Per medereiziger heeft u later in Nusuk een paspoort, een pasfoto en een e-mailadres nodig."
+          }
+        },
+        "paspoort-en-pasfoto": {
+          "title": "Paspoort en pasfoto uploaden",
+          "intro": "Upload de twee bestanden uit stap 2. Nusuk leest de paspoortgegevens zelf uit het bestand.",
+          "duration": "10 min",
+          "cta": "Foto’s klaarmaken",
+          "how": {
+            "1": "Kies op Nusuk bij uw documenten [[Upload your Documents]].",
+            "2": "Upload het paspoortbestand en daarna de pasfoto.",
+            "3": "Controleer de samenvatting: naam, geboortedatum, paspoortnummer en datums moeten kloppen.",
+            "4": "Bewaar de aanvraag en ga later verder als u dat wilt."
+          },
+          "needs": {
+            "1": {
+              "term": "Paspoortbestand",
+              "text": "{passportFile}"
+            },
+            "2": {
+              "term": "Pasfoto",
+              "text": "{pasfotoFile}"
+            }
+          },
+          "requirements": {
+            "1": "Pasfoto: {pasfotoSpec}.",
+            "2": "Paspoort: {passportSpec}."
+          },
+          "notes": {
+            "1": "Krijgt u een melding over de grootte of afmeting? Maak de foto dan opnieuw klaar met de fototool."
+          }
+        },
+        "aanvraag-invullen": {
+          "title": "Aanvraag invullen",
+          "intro": "Nu vult u de overige gegevens in. Neem de tijd en lees elke vraag goed: wat u invult wordt gecontroleerd.",
+          "duration": "15 min",
+          "how": {
+            "1": "Vul uw contactgegevens en uw beroep in.",
+            "2": "Kies bij aankomst voor reizen per vliegtuig.",
+            "3": "Beantwoord de vragen met ja of nee en vul de gezondheidsgegevens in.",
+            "4": "Zet de vinkjes aan het einde aan, bevestig en verstuur de aanvraag."
+          },
+          "needs": {
+            "1": {
+              "term": "Contactgegevens",
+              "text": "Adres, telefoonnummer en e-mailadres."
+            },
+            "2": {
+              "term": "Gezondheid",
+              "text": "Bloedgroep en medische gegevens, voor zorg onderweg."
+            }
+          },
+          "notes": {
+            "1": "Reist u met medereizigers? Die voegt u later in Nusuk toe als familielid."
+          }
+        },
+        "wachten-op-controle": {
+          "title": "Wachten op controle",
+          "intro": "Nusuk controleert uw aanvraag. U hoeft niets te doen, behalve de e-mail van Nusuk in de gaten houden.",
+          "duration": "enkele dagen",
+          "nextLabel": "Ik ben goedgekeurd, verder",
+          "how": {
+            "1": "Controleer uw e-mail, ook de spam.",
+            "2": "Bewaar de goedkeuring van Nusuk zodra u die ontvangt.",
+            "3": "Is uw aanvraag afgewezen? Stuur ons een schermafbeelding, dan kijken wij mee."
+          },
+          "notes": {
+            "1": "Hoe lang de controle duurt, bepaalt Nusuk."
+          }
+        },
+        "voorkeur-kiezen": {
+          "title": "Uw voorkeur kiezen",
+          "intro": "Na goedkeuring kiest u op Nusuk de categorie die het best bij u past. Dit is nog geen boeking.",
+          "duration": "5 min",
+          "how": {
+            "1": "Open uw goedgekeurde aanvraag op Nusuk.",
+            "2": "Kies de categorie waar u voor wilt gaan.",
+            "3": "Reist u samen met anderen? Kies dan dezelfde categorie."
+          },
+          "needs": {
+            "1": {
+              "term": "Overleg",
+              "text": "Spreek met uw reisgezelschap af welke categorie u kiest."
+            }
+          },
+          "notes": {
+            "1": "De categorieën en de prijzen bepaalt Nusuk; ze zijn nu nog niet bekend."
+          }
+        },
+        "e-wallet": {
+          "title": "E-wallet activeren en opwaarderen",
+          "intro": "U betaalt het pakket vanuit de e-wallet in uw Nusuk-account. Het tegoed moet er staan voordat u boekt.",
+          "duration": "10 min",
+          "how": {
+            "1": "Activeer de e-wallet in uw Nusuk-account.",
+            "2": "Maak het bedrag over naar het rekeningnummer dat Nusuk toont.",
+            "3": "Gebruik daarbij exact de omschrijving die Nusuk opgeeft.",
+            "4": "Wacht tot het tegoed zichtbaar is in uw e-wallet."
+          },
+          "needs": {
+            "1": {
+              "term": "Bankrekening",
+              "text": "Een rekening waarmee u internationaal kunt overmaken."
+            },
+            "2": {
+              "term": "Tijd",
+              "text": "Een internationale overboeking kan enkele werkdagen duren."
+            }
+          },
+          "notes": {
+            "1": "Zorg dat het tegoed op tijd klaarstaat, zodat u direct kunt boeken wanneer de pakketten opengaan."
+          }
+        },
+        "aanbieder-kiezen": {
+          "title": "Aanbieder kiezen",
+          "intro": "Zodra de pakketten openen, kiest u op Nusuk de aanbieder waarmee u wilt reizen.",
+          "duration": "2 min",
+          "how": {
+            "1": "Open de lijst met aanbieders op Nusuk.",
+            "2": "{partnerLine}",
+            "3": "Controleer dat de pakketten voor uw land zichtbaar zijn."
+          },
+          "needs": {
+            "1": {
+              "term": "Tegoed",
+              "text": "Het tegoed in uw e-wallet staat klaar."
+            }
+          },
+          "notes": {
+            "1": "Kiest u een andere aanbieder, dan kan {orgName} u onderweg niet begeleiden."
+          }
+        },
+        "pakket-boeken": {
+          "title": "Pakket kiezen en boeken",
+          "intro": "Wanneer de pakketten vrijkomen, boekt u uw pakket op Nusuk. {orgName} laat u weten wat u precies moet kiezen.",
+          "duration": "5 min",
+          "how": {
+            "1": "Wacht tot {orgName} u laat weten dat de pakketten open zijn.",
+            "2": "Kies het pakket dat u met ons heeft besproken.",
+            "3": "Controleer de reisdata en de namen van uw reisgezelschap.",
+            "4": "Betaal vanuit uw e-wallet en wacht op de bevestiging."
+          },
+          "needs": {
+            "1": {
+              "term": "E-wallet",
+              "text": "Voldoende tegoed voor alle reizigers."
+            }
+          },
+          "notes": {
+            "1": "Hoeveel het pakket kost en wanneer het opent, weten wij pas als Nusuk dat bekendmaakt."
+          }
+        },
+        "bevestiging-doorgeven": {
+          "title": "Controleren en aan ons doorgeven",
+          "intro": "Controleer uw reisschema op Nusuk en bewaar de bevestiging. Die geeft u later aan ons door, dan kunnen wij de rest voor u regelen.",
+          "duration": "5 min",
+          "how": {
+            "1": "Bekijk uw boeking op Nusuk en controleer namen en data.",
+            "2": "Download de boekingsbevestiging en bewaar die goed.",
+            "3": "{orgName} vraagt u later per e-mail om de overige gegevens en de bevestiging van Nusuk aan te vullen."
+          },
+          "needs": {
+            "1": {
+              "term": "Bevestiging",
+              "text": "De gedownloade boekingsbevestiging van Nusuk."
+            }
+          },
+          "notes": {
+            "1": "Ziet u een fout in een naam of datum? Meld dit meteen, dan zoeken we samen een oplossing."
+          }
+        }
+      }
+    },
     "landing": {
       "eyebrow": "{label} · {year} AH",
       "coverAlt": "Omslagfoto",

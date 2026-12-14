@@ -353,6 +353,329 @@
         "wrongFormatPassport": "The passport copy must be a JPG file."
       }
     },
+    "defaults": {
+      "content": {
+        "heroTitle": "Your Hajj, step by step",
+        "heroIntro": "For the Hajj you register on Nusuk, the official platform of Saudi Arabia. {orgName} helps you with this: register here, free of charge and without obligation, and follow the steps below.",
+        "heroBody": "Registering is free and commits you to nothing. If you get stuck anywhere, we will help you.",
+        "trust": {
+          "title": "How {orgName} helps you",
+          "intro": "You do not have to register on your own. We go through the steps with you.",
+          "items": {
+            "1": {
+              "title": "Free",
+              "subtitle": "Pre-registration",
+              "text": "Registering costs nothing and commits you to nothing."
+            },
+            "2": {
+              "title": "Step by step",
+              "subtitle": "Your guide to Nusuk",
+              "text": "Each step shows what you do and what you need."
+            },
+            "3": {
+              "title": "Photos",
+              "subtitle": "In the right format",
+              "text": "Prepare your passport photo and passport copy here according to the Nusuk requirements."
+            },
+            "4": {
+              "title": "Help",
+              "subtitle": "A question? We help",
+              "text": "Stuck? Ask your question and we will help you further."
+            }
+          }
+        },
+        "price": {
+          "title": "Prices {seasonLabel}",
+          "text": "The prices of the packages are not known yet. Nusuk announces them and you will see them on Nusuk. Register now and we will let you know as soon as more is clear."
+        },
+        "phases": {
+          "1": "Preparing with {orgName}",
+          "2": "Registering on Nusuk",
+          "3": "Paying and booking"
+        },
+        "guideTitle": "Registration in 11 steps",
+        "guideIntro": "Each step shows what you do and what you need. Your progress is saved on this device.",
+        "faq": {
+          "1": {
+            "question": "What is Nusuk?",
+            "answer": "Nusuk is the official platform of Saudi Arabia where you register for the Hajj and book your package."
+          },
+          "2": {
+            "question": "Does pre-registration cost anything?",
+            "answer": "No. Pre-registration with {orgName} is free and commits you to nothing."
+          },
+          "3": {
+            "question": "What do I need to get started?",
+            "answer": "A valid passport (still valid for at least 6 months after arrival), a passport photo and an e-mail address. If you travel with others, you also need a passport, a passport photo and an e-mail address for each companion."
+          },
+          "4": {
+            "question": "Can I join with my family or travel group?",
+            "answer": "Yes. When you register you state how many people travel with you; we ask for their details later. Only you create a Nusuk account; you add your companions later in Nusuk as family members."
+          },
+          "5": {
+            "question": "When will I know what it costs?",
+            "answer": "As soon as Nusuk announces the packages and prices. We will keep you informed."
+          },
+          "6": {
+            "question": "I am stuck. What now?",
+            "answer": "Contact us. Every step has a button to ask us your question directly."
+          }
+        }
+      },
+      "specs": {
+        "pasfoto": "{format}, exactly {dimensions} pixels, at most {maxSize}, on a white background",
+        "passport": "{format}, longest side at most {longSide} pixels and at most {maxSize}",
+        "maxSize": "1 MB"
+      },
+      "names": {
+        "separator": ", ",
+        "joinLast": "{head} and {last}",
+        "partnerLine": "Look for this in the list: {names}.",
+        "noPartnerLine": "We will tell you which provider to choose."
+      },
+      "steps": {
+        "aanmelden": {
+          "title": "Register with {orgName}",
+          "intro": "Register with {orgName} below. Pre-registration is free and you are not tied to anything.",
+          "duration": "10 min"
+        },
+        "documenten-klaarzetten": {
+          "title": "Get your documents ready",
+          "intro": "Nusuk only accepts very small files in a fixed format. You already made your own passport photo and passport copy when you registered in step 1; you will find them again below. Make the same two files for each companion here, before you start on Nusuk.",
+          "duration": "10 min per person",
+          "how": {
+            "1": "For each companion, photograph the data page of the passport straight from above, without flash, with both lines at the bottom clearly readable.",
+            "2": "Take a passport photo of each companion: straight from the front, shoulders in view and a light, plain background.",
+            "3": "Convert both photos below to the right format with the photo tool. With ‘Use this photo’ the file is saved on your device.",
+            "4": "Are your own photos not ready below, for example because they are on another device? Then make them again here.",
+            "5": "Only you create a Nusuk account. You add your companions later in Nusuk as family members. For each companion you then need a passport, a passport photo and an e-mail address."
+          },
+          "needs": {
+            "1": {
+              "term": "Passport",
+              "text": "Yours and that of each companion, still valid for at least 6 months after arrival in Saudi Arabia."
+            },
+            "2": {
+              "term": "Passport photo",
+              "text": "Of yourself and of each companion, straight from the front."
+            },
+            "3": {
+              "term": "Passport page photo",
+              "text": "A photo of the data page of each passport."
+            },
+            "4": {
+              "term": "E-mail address",
+              "text": "Your own address for your Nusuk account, and one e-mail address per companion."
+            },
+            "5": {
+              "term": "Mobile number",
+              "text": "To receive text message codes."
+            }
+          },
+          "requirements": {
+            "1": "Passport photo: {pasfotoSpec}.",
+            "2": "Passport: {passportSpec}. A PDF is not accepted."
+          },
+          "notes": {
+            "1": "Each companion needs their own files, children too."
+          }
+        },
+        "nusuk-account": {
+          "title": "Create an account on Nusuk",
+          "intro": "Nusuk is the official platform of Saudi Arabia for the Hajj. As the main booker you create one account. You add your companions later in Nusuk as family members.",
+          "duration": "10 min",
+          "cta": "Go to Nusuk",
+          "how": {
+            "1": "Go to hajj.nusuk.sa and choose [[Start Registration]].",
+            "2": "For the country, choose the country where you live, not your nationality.",
+            "3": "Enter your e-mail address. A code arrives by e-mail; check your spam as well.",
+            "4": "Choose a strong password and keep your login details safe."
+          },
+          "needs": {
+            "1": {
+              "term": "E-mail address",
+              "text": "Your own e-mail address, for your Nusuk account."
+            },
+            "2": {
+              "term": "Password",
+              "text": "A combination of letters, numbers and a special character."
+            }
+          },
+          "notes": {
+            "1": "Without a Nusuk account you cannot book the Hajj.",
+            "2": "Your companions do not create their own account. For each companion you later need a passport, a passport photo and an e-mail address in Nusuk."
+          }
+        },
+        "paspoort-en-pasfoto": {
+          "title": "Upload passport and passport photo",
+          "intro": "Upload the two files from step 2. Nusuk reads the passport details from the file itself.",
+          "duration": "10 min",
+          "cta": "Prepare photos",
+          "how": {
+            "1": "On Nusuk, choose [[Upload your Documents]] under your documents.",
+            "2": "Upload the passport file and then the passport photo.",
+            "3": "Check the summary: name, date of birth, passport number and dates must be correct.",
+            "4": "Save the application and continue later if you wish."
+          },
+          "needs": {
+            "1": {
+              "term": "Passport file",
+              "text": "{passportFile}"
+            },
+            "2": {
+              "term": "Passport photo",
+              "text": "{pasfotoFile}"
+            }
+          },
+          "requirements": {
+            "1": "Passport photo: {pasfotoSpec}.",
+            "2": "Passport: {passportSpec}."
+          },
+          "notes": {
+            "1": "Do you get a message about the size or dimensions? Then prepare the photo again with the photo tool."
+          }
+        },
+        "aanvraag-invullen": {
+          "title": "Fill in the application",
+          "intro": "Now you fill in the remaining details. Take your time and read each question carefully: what you enter is checked.",
+          "duration": "15 min",
+          "how": {
+            "1": "Enter your contact details and your occupation.",
+            "2": "For arrival, choose travelling by plane.",
+            "3": "Answer the questions with yes or no and enter the health details.",
+            "4": "Tick the boxes at the end, confirm and submit the application."
+          },
+          "needs": {
+            "1": {
+              "term": "Contact details",
+              "text": "Address, phone number and e-mail address."
+            },
+            "2": {
+              "term": "Health",
+              "text": "Blood type and medical details, for care along the way."
+            }
+          },
+          "notes": {
+            "1": "Are you travelling with companions? You add them later in Nusuk as family members."
+          }
+        },
+        "wachten-op-controle": {
+          "title": "Waiting for review",
+          "intro": "Nusuk reviews your application. You do not have to do anything except keep an eye on the e-mail from Nusuk.",
+          "duration": "a few days",
+          "nextLabel": "I have been approved, continue",
+          "how": {
+            "1": "Check your e-mail, including spam.",
+            "2": "Keep the approval from Nusuk as soon as you receive it.",
+            "3": "Was your application rejected? Send us a screenshot and we will take a look."
+          },
+          "notes": {
+            "1": "Nusuk decides how long the review takes."
+          }
+        },
+        "voorkeur-kiezen": {
+          "title": "Choose your preference",
+          "intro": "After approval you choose on Nusuk the category that suits you best. This is not a booking yet.",
+          "duration": "5 min",
+          "how": {
+            "1": "Open your approved application on Nusuk.",
+            "2": "Choose the category you want to go for.",
+            "3": "Are you travelling with others? Then choose the same category."
+          },
+          "needs": {
+            "1": {
+              "term": "Discussion",
+              "text": "Agree with your travel group which category you choose."
+            }
+          },
+          "notes": {
+            "1": "Nusuk determines the categories and the prices; they are not known yet."
+          }
+        },
+        "e-wallet": {
+          "title": "Activate and top up the e-wallet",
+          "intro": "You pay for the package from the e-wallet in your Nusuk account. The balance must be there before you book.",
+          "duration": "10 min",
+          "how": {
+            "1": "Activate the e-wallet in your Nusuk account.",
+            "2": "Transfer the amount to the account number that Nusuk shows.",
+            "3": "Use exactly the description that Nusuk gives.",
+            "4": "Wait until the balance is visible in your e-wallet."
+          },
+          "needs": {
+            "1": {
+              "term": "Bank account",
+              "text": "An account you can make international transfers from."
+            },
+            "2": {
+              "term": "Time",
+              "text": "An international transfer can take several working days."
+            }
+          },
+          "notes": {
+            "1": "Make sure the balance is ready in time, so you can book straight away when the packages open."
+          }
+        },
+        "aanbieder-kiezen": {
+          "title": "Choose a provider",
+          "intro": "As soon as the packages open, you choose on Nusuk the provider you want to travel with.",
+          "duration": "2 min",
+          "how": {
+            "1": "Open the list of providers on Nusuk.",
+            "2": "{partnerLine}",
+            "3": "Check that the packages for your country are visible."
+          },
+          "needs": {
+            "1": {
+              "term": "Balance",
+              "text": "The balance in your e-wallet is ready."
+            }
+          },
+          "notes": {
+            "1": "If you choose a different provider, {orgName} cannot guide you along the way."
+          }
+        },
+        "pakket-boeken": {
+          "title": "Choose and book a package",
+          "intro": "When the packages are released, you book your package on Nusuk. {orgName} will let you know exactly what to choose.",
+          "duration": "5 min",
+          "how": {
+            "1": "Wait until {orgName} lets you know that the packages are open.",
+            "2": "Choose the package you discussed with us.",
+            "3": "Check the travel dates and the names of your travel group.",
+            "4": "Pay from your e-wallet and wait for the confirmation."
+          },
+          "needs": {
+            "1": {
+              "term": "E-wallet",
+              "text": "Enough balance for all travellers."
+            }
+          },
+          "notes": {
+            "1": "We will only know how much the package costs and when it opens once Nusuk announces it."
+          }
+        },
+        "bevestiging-doorgeven": {
+          "title": "Check and pass on to us",
+          "intro": "Check your travel schedule on Nusuk and keep the confirmation. You pass it on to us later, so we can arrange the rest for you.",
+          "duration": "5 min",
+          "how": {
+            "1": "View your booking on Nusuk and check names and dates.",
+            "2": "Download the booking confirmation and keep it safe.",
+            "3": "{orgName} will later ask you by e-mail to complete the remaining details and the confirmation from Nusuk."
+          },
+          "needs": {
+            "1": {
+              "term": "Confirmation",
+              "text": "The downloaded booking confirmation from Nusuk."
+            }
+          },
+          "notes": {
+            "1": "Do you see an error in a name or date? Report it right away and we will find a solution together."
+          }
+        }
+      }
+    },
     "landing": {
       "eyebrow": "{label} · {year} AH",
       "coverAlt": "Cover photo",
