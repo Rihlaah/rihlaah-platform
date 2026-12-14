@@ -9,6 +9,7 @@ import {
   addPilgrimToTrip,
 } from '@/lib/services/trip/trip-pilgrim-link-service';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { NextRequest } from 'next/server';
 
 const HTTP_CONFLICT = 409;
@@ -24,8 +25,11 @@ function isValidRoomTypeBooked(
   );
 }
 
-async function linkResultResponse(result: AddPilgrimResult, tripId: string): Promise<NextResponse> {
-  const translate = await getRequestTranslator('trips.apiMessages');
+function linkResultResponse(
+  result: AddPilgrimResult,
+  tripId: string,
+  translate: Translate,
+): NextResponse {
   if (result.authError) {
     return NextResponse.json({ error: result.authError }, { status: result.authStatus ?? 401 });
   }
@@ -80,7 +84,7 @@ export async function POST(
     const authHeader = request.headers.get('authorization');
     const result = await addPilgrimToTrip({ authHeader, tripId, pilgrimId, roomTypeBooked });
 
-    return await linkResultResponse(result, tripId);
+    return linkResultResponse(result, tripId, translate);
   } catch (error) {
     void sendAlert({
       severity: 'P3',
