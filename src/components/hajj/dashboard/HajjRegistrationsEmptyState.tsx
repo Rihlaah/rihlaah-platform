@@ -1,6 +1,9 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { HAJJ_NEW_SEASON_PATH } from '@/lib/services/hajj-seasons/hajj-season-paths';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 export type HajjEmptyKind = 'no-season' | 'no-registrations' | 'no-results' | 'empty-page';
 
@@ -9,16 +12,16 @@ interface HajjRegistrationsEmptyStateProps {
   search?: string;
 }
 
-function messageFor(kind: HajjEmptyKind, search: string): string {
+function messageFor(kind: HajjEmptyKind, search: string, translate: Translate): string {
   switch (kind) {
     case 'no-season':
-      return 'Deze organisatie heeft nog geen Hadj-seizoen.';
+      return translate('empty.noSeason');
     case 'no-registrations':
-      return 'Er zijn nog geen aanmeldingen voor dit seizoen.';
+      return translate('empty.noRegistrations');
     case 'no-results':
-      return `Geen aanmeldingen gevonden voor “${search}”.`;
+      return translate('empty.noResults', { search });
     case 'empty-page':
-      return 'Er zijn geen aanmeldingen op deze pagina.';
+      return translate('empty.emptyPage');
   }
 }
 
@@ -26,15 +29,16 @@ export default function HajjRegistrationsEmptyState({
   kind,
   search = '',
 }: HajjRegistrationsEmptyStateProps) {
+  const translate = useTranslations('hajj.dashboard');
   return (
     <div className="py-12 text-center">
-      <p className="text-base text-gray-500">{messageFor(kind, search)}</p>
+      <p className="text-base text-gray-500">{messageFor(kind, search, translate)}</p>
       {kind === 'no-season' && (
         <Link
           href={HAJJ_NEW_SEASON_PATH}
           className="mt-4 inline-block rounded-lg bg-yellow-500 px-5 py-2 font-medium text-white hover:bg-yellow-600"
         >
-          Nieuw seizoen
+          {translate('newSeason')}
         </Link>
       )}
     </div>

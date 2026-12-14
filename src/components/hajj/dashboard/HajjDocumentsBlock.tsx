@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
@@ -32,7 +33,6 @@ interface DocumentRowProps {
 const BUTTON_CLASS =
   'rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60';
 
-const LABELS: Record<HajjDocumentKind, string> = { photo: 'Pasfoto', passport: 'Paspoortkopie' };
 const KINDS: HajjDocumentKind[] = ['photo', 'passport'];
 
 function PresentActions({
@@ -40,38 +40,40 @@ function PresentActions({
   kind,
   label,
 }: Omit<DocumentRowProps, 'state' | 'isAdding' | 'onStartAdding' | 'onAdded' | 'onCancel'>) {
-  const lowerCaseLabel = label.toLowerCase();
+  const translate = useTranslations('hajj.dashboard.documents');
+  const lowerCaseLabel = label.toLocaleLowerCase();
   return (
     <span className="flex gap-2">
       <SecureDocumentViewButton
         source="hajj_registrations"
         documentId={registrationId}
         documentKind={kind}
-        title={`${label} bekijken`}
+        title={translate('viewTitle', { label })}
         className={BUTTON_CLASS}
       >
-        Bekijken <span className="sr-only">{lowerCaseLabel}</span>
+        {translate('view')} <span className="sr-only">{lowerCaseLabel}</span>
       </SecureDocumentViewButton>
       <SecureDocumentDownloadButton
         source="hajj_registrations"
         documentId={registrationId}
         documentKind={kind}
-        title={`Downloaden ${lowerCaseLabel}`}
+        title={translate('downloadTitle', { document: lowerCaseLabel })}
         className={BUTTON_CLASS}
       >
-        Downloaden
+        {translate('download')}
       </SecureDocumentDownloadButton>
     </span>
   );
 }
 
 function MissingActions({ label, state, isAdding, onStartAdding }: DocumentRowProps) {
+  const translate = useTranslations('hajj.dashboard.documents');
   return (
     <span className="flex items-center gap-3">
-      <span className="text-gray-500">Niet aangeleverd</span>
+      <span className="text-gray-500">{translate('missing')}</span>
       {state === 'addable' && !isAdding && (
         <button type="button" className={BUTTON_CLASS} onClick={onStartAdding}>
-          Document toevoegen <span className="sr-only">{label.toLowerCase()}</span>
+          {translate('add')} <span className="sr-only">{label.toLocaleLowerCase()}</span>
         </button>
       )}
     </span>
@@ -105,6 +107,7 @@ const NOTHING_TO_ADD: HajjMainBookerDocuments = {
  * file the season asks for can be added (card #683, D4); an existing one is never replaced.
  */
 export default function HajjDocumentsBlock({ registrationId, documents }: HajjDocumentsBlockProps) {
+  const translate = useTranslations('hajj.dashboard.documents');
   const [addingKind, setAddingKind] = useState<HajjDocumentKind | null>(null);
   const [addedKind, setAddedKind] = useState<HajjDocumentKind | null>(null);
   const states = documents ?? NOTHING_TO_ADD;
@@ -115,7 +118,7 @@ export default function HajjDocumentsBlock({ registrationId, documents }: HajjDo
       data-ph-mask
     >
       <h2 id="hajj-documents" className="mb-2 text-xl font-semibold text-gray-900">
-        Documenten
+        {translate('title')}
       </h2>
       <ul className="divide-y divide-gray-200">
         {KINDS.map((kind) => (
@@ -123,7 +126,7 @@ export default function HajjDocumentsBlock({ registrationId, documents }: HajjDo
             key={kind}
             registrationId={registrationId}
             kind={kind}
-            label={LABELS[kind]}
+            label={translate(kind)}
             state={states[kind]}
             isAdding={addingKind === kind}
             onStartAdding={() => {
@@ -140,7 +143,7 @@ export default function HajjDocumentsBlock({ registrationId, documents }: HajjDo
       </ul>
       {addedKind && (
         <p role="status" className="mt-3 text-sm font-medium text-green-700">
-          De {LABELS[addedKind].toLowerCase()} is toegevoegd.
+          {translate('added', { document: translate(addedKind).toLocaleLowerCase() })}
         </p>
       )}
     </section>

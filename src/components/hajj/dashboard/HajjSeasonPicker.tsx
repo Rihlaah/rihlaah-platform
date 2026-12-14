@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import type { HajjDashboardSeason } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 interface HajjSeasonPickerProps {
@@ -14,13 +16,14 @@ export default function HajjSeasonPicker({
   selectedSlug,
   onSelect,
 }: HajjSeasonPickerProps) {
+  const translate = useTranslations('hajj.dashboard');
   if (seasons.length <= 1) {
     return <p className="text-lg font-medium text-gray-900">{seasons[0]?.name}</p>;
   }
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor="hajj-season" className="text-sm font-medium text-gray-700">
-        Seizoen
+        {translate('season')}
       </label>
       <select
         id="hajj-season"

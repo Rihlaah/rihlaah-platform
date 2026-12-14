@@ -130,5 +130,82 @@
     "female": "أنثى",
     "yes": "نعم",
     "no": "لا"
+  },
+  "dashboard": {
+    "title": "الحج",
+    "count": "{count, plural, zero {لا توجد تسجيلات} one {تسجيل واحد} two {تسجيلان} few {{count} تسجيلات} many {{count} تسجيلا} other {{count} تسجيل}}",
+    "loadError": "حدث خطأ أثناء جلب التسجيلات.",
+    "newSeason": "موسم جديد",
+    "season": "الموسم",
+    "empty": {
+      "noSeason": "ليس لدى هذه الشركة موسم حج بعد.",
+      "noRegistrations": "لا توجد تسجيلات لهذا الموسم بعد.",
+      "noResults": "لم يتم العثور على تسجيلات تطابق “{search}”.",
+      "emptyPage": "لا توجد تسجيلات في هذه الصفحة."
+    },
+    "search": {
+      "label": "بحث",
+      "placeholder": "ابحث بالرقم أو الاسم أو البريد الإلكتروني أو الهاتف أو جواز السفر"
+    },
+    "table": {
+      "label": "التسجيلات",
+      "registrationNumber": "رقم التسجيل",
+      "name": "الاسم",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "companions": "المرافقون",
+      "photo": "الصورة الشخصية",
+      "passportCopy": "نسخة جواز السفر",
+      "createdAt": "تاريخ التسجيل",
+      "yes": "نعم",
+      "no": "لا"
+    },
+    "pagination": {
+      "label": "ترقيم الصفحات",
+      "previous": "السابق",
+      "next": "التالي",
+      "pageOf": "الصفحة {page} من {pageCount}"
+    },
+    "export": {
+      "idle": "تصدير (CSV)",
+      "busy": "جار التصدير…",
+      "nothing": "لا توجد تسجيلات للتصدير.",
+      "error": "حدث خطأ أثناء تصدير التسجيلات.",
+      "onlySearch": "يصدر فقط التسجيلات التي تطابق “{search}”."
+    },
+    "detail": {
+      "back": "العودة إلى التسجيلات",
+      "error": "حدث خطأ أثناء جلب التسجيل."
+    },
+    "facts": {
+      "registration": "التسجيل",
+      "mainBooker": "الحاجز الرئيسي",
+      "registrationNumber": "رقم التسجيل",
+      "season": "الموسم",
+      "createdAt": "تاريخ التسجيل",
+      "companionCount": "عدد المرافقين",
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "gender": "الجنس",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "passportNumber": "رقم جواز السفر",
+      "male": "ذكر",
+      "female": "أنثى"
+    },
+    "documents": {
+      "title": "المستندات",
+      "photo": "الصورة الشخصية",
+      "passport": "نسخة جواز السفر",
+      "view": "عرض",
+      "download": "تنزيل",
+      "viewTitle": "عرض {label}",
+      "downloadTitle": "تنزيل {document}",
+      "missing": "لم يتم تقديمه",
+      "add": "إضافة مستند",
+      "added": "تمت إضافة {document}.",
+      "adding": "جار الإضافة…",
+      "addFailed": "تعذرت إضافة المستند. حاول مرة أخرى."
+    }
   }
 }

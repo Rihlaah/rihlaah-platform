@@ -130,5 +130,82 @@
     "female": "Vrouw",
     "yes": "ja",
     "no": "nee"
+  },
+  "dashboard": {
+    "title": "Hadj",
+    "count": "{count, plural, one {1 aanmelding} other {{count} aanmeldingen}}",
+    "loadError": "Er is een fout opgetreden bij het ophalen van de aanmeldingen.",
+    "newSeason": "Nieuw seizoen",
+    "season": "Seizoen",
+    "empty": {
+      "noSeason": "Deze organisatie heeft nog geen Hadj-seizoen.",
+      "noRegistrations": "Er zijn nog geen aanmeldingen voor dit seizoen.",
+      "noResults": "Geen aanmeldingen gevonden voor “{search}”.",
+      "emptyPage": "Er zijn geen aanmeldingen op deze pagina."
+    },
+    "search": {
+      "label": "Zoeken",
+      "placeholder": "Zoek op nummer, naam, e-mail, telefoon of paspoort"
+    },
+    "table": {
+      "label": "Aanmeldingen",
+      "registrationNumber": "Aanmeldnummer",
+      "name": "Naam",
+      "email": "E-mail",
+      "phone": "Telefoon",
+      "companions": "Medereizigers",
+      "photo": "Pasfoto",
+      "passportCopy": "Paspoortkopie",
+      "createdAt": "Aangemeld op",
+      "yes": "Ja",
+      "no": "Nee"
+    },
+    "pagination": {
+      "label": "Paginering",
+      "previous": "Vorige",
+      "next": "Volgende",
+      "pageOf": "Pagina {page} van {pageCount}"
+    },
+    "export": {
+      "idle": "Exporteren (CSV)",
+      "busy": "Exporteren…",
+      "nothing": "Er zijn geen aanmeldingen om te exporteren.",
+      "error": "Er is een fout opgetreden bij het exporteren van de aanmeldingen.",
+      "onlySearch": "Exporteert alleen de aanmeldingen die bij “{search}” passen."
+    },
+    "detail": {
+      "back": "Terug naar aanmeldingen",
+      "error": "Er is een fout opgetreden bij het ophalen van de aanmelding."
+    },
+    "facts": {
+      "registration": "Aanmelding",
+      "mainBooker": "Hoofdboeker",
+      "registrationNumber": "Aanmeldnummer",
+      "season": "Seizoen",
+      "createdAt": "Aangemeld op",
+      "companionCount": "Aantal medereizigers",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "email": "E-mail",
+      "phone": "Telefoon",
+      "passportNumber": "Paspoortnummer",
+      "male": "Man",
+      "female": "Vrouw"
+    },
+    "documents": {
+      "title": "Documenten",
+      "photo": "Pasfoto",
+      "passport": "Paspoortkopie",
+      "view": "Bekijken",
+      "download": "Downloaden",
+      "viewTitle": "{label} bekijken",
+      "downloadTitle": "Downloaden {document}",
+      "missing": "Niet aangeleverd",
+      "add": "Document toevoegen",
+      "added": "De {document} is toegevoegd.",
+      "adding": "Bezig met toevoegen…",
+      "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw."
+    }
   }
 }

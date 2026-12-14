@@ -130,5 +130,82 @@
     "female": "Female",
     "yes": "yes",
     "no": "no"
+  },
+  "dashboard": {
+    "title": "Hajj",
+    "count": "{count, plural, one {1 registration} other {{count} registrations}}",
+    "loadError": "An error occurred while loading the registrations.",
+    "newSeason": "New season",
+    "season": "Season",
+    "empty": {
+      "noSeason": "This organisation does not have a Hajj season yet.",
+      "noRegistrations": "There are no registrations for this season yet.",
+      "noResults": "No registrations found for “{search}”.",
+      "emptyPage": "There are no registrations on this page."
+    },
+    "search": {
+      "label": "Search",
+      "placeholder": "Search by number, name, email, phone or passport"
+    },
+    "table": {
+      "label": "Registrations",
+      "registrationNumber": "Registration number",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "companions": "Co-travellers",
+      "photo": "Passport photo",
+      "passportCopy": "Passport copy",
+      "createdAt": "Registered on",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pageCount}"
+    },
+    "export": {
+      "idle": "Export (CSV)",
+      "busy": "Exporting…",
+      "nothing": "There are no registrations to export.",
+      "error": "An error occurred while exporting the registrations.",
+      "onlySearch": "Only exports the registrations that match “{search}”."
+    },
+    "detail": {
+      "back": "Back to registrations",
+      "error": "An error occurred while loading the registration."
+    },
+    "facts": {
+      "registration": "Registration",
+      "mainBooker": "Main booker",
+      "registrationNumber": "Registration number",
+      "season": "Season",
+      "createdAt": "Registered on",
+      "companionCount": "Number of co-travellers",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "email": "Email",
+      "phone": "Phone",
+      "passportNumber": "Passport number",
+      "male": "Male",
+      "female": "Female"
+    },
+    "documents": {
+      "title": "Documents",
+      "photo": "Passport photo",
+      "passport": "Passport copy",
+      "view": "View",
+      "download": "Download",
+      "viewTitle": "View {label}",
+      "downloadTitle": "Download {document}",
+      "missing": "Not provided",
+      "add": "Add document",
+      "added": "The {document} has been added.",
+      "adding": "Adding…",
+      "addFailed": "Adding the document failed. Please try again."
+    }
   }
 }

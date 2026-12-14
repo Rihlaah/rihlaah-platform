@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { notFound, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import { buildHajjListHref, parseHajjListParams } from '@/lib/utils/hajj-dashboard-paths';
@@ -21,10 +22,6 @@ import type { HajjRegistrationListResult } from '@/lib/services/hajj-dashboard/h
 const HTTP_NOT_FOUND = 404;
 const PAGE_CLASS = 'mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8';
 
-function countLabel(total: number): string {
-  return total === 1 ? '1 aanmelding' : `${total} aanmeldingen`;
-}
-
 function emptyKindOf(result: HajjRegistrationListResult, search: string): HajjEmptyKind | null {
   if (!result.season) {
     return 'no-season';
@@ -43,9 +40,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function LoadingSkeleton() {
+  const translate = useTranslations('hajj');
   return (
     <Shell>
-      <div role="status" aria-label="Laden" className="animate-pulse">
+      <div role="status" aria-label={translate('loading')} className="animate-pulse">
         <div className="mb-6 h-8 w-1/4 rounded bg-gray-200" />
         <div className="h-64 rounded-lg bg-gray-100" />
       </div>
@@ -54,12 +52,11 @@ function LoadingSkeleton() {
 }
 
 function LoadError() {
+  const translate = useTranslations('hajj.dashboard');
   return (
     <Shell>
       <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4">
-        <p className="text-red-800">
-          Er is een fout opgetreden bij het ophalen van de aanmeldingen.
-        </p>
+        <p className="text-red-800">{translate('loadError')}</p>
       </div>
     </Shell>
   );
@@ -93,6 +90,7 @@ function ListToolbar({ data, search, onSelectSeason, onSearch }: ListToolbarProp
 
 export default function HajjRegistrationsPage() {
   useDashboardGuard();
+  const translate = useTranslations('hajj.dashboard');
   const router = useRouter();
   const state = parseHajjListParams(useSearchParams());
   const { data, isPending, error } = useHajjRegistrations(state);
@@ -114,7 +112,10 @@ export default function HajjRegistrationsPage() {
   const listState = { season: data.season?.slug ?? state.season, search: state.search };
   return (
     <Shell>
-      <PageTitle title="Hadj" subtitle={data.season ? countLabel(data.total) : undefined} />
+      <PageTitle
+        title={translate('title')}
+        subtitle={data.season ? translate('count', { count: data.total }) : undefined}
+      />
       <ListToolbar
         data={data}
         search={state.search}
