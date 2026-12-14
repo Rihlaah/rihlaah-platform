@@ -39,7 +39,11 @@ import {
   getTripStatusText,
 } from '@/lib/helpers/trip-utils';
 import { queryKeys } from '@/lib/query-keys';
-import { TripArchivedError, TripPilgrimBookedError } from '@/lib/services/trip/trip-refusals';
+import {
+  EditConflictError,
+  TripArchivedError,
+  TripPilgrimBookedError,
+} from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 import {
@@ -670,6 +674,13 @@ function TripDetailContent() {
   const airports = airportList ?? [];
   const airlines = airlineList ?? [];
   const [isSavingFlight, setIsSavingFlight] = useState(false);
+  // Set when another organiser changed the flight after this modal loaded it.
+  const [flightConflictMessage, setFlightConflictMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editingFlight) {
+      setFlightConflictMessage(null);
+    }
+  }, [editingFlight]);
 
   // Schedule read comes from useTripSchedule (error → null, as before).
   // loadingSchedule stays local: it drives the generate/overwrite buttons.
@@ -2153,16 +2164,20 @@ function TripDetailContent() {
 
   const saveFlightSection = async () => {
     for (const flight of editData.flights) {
-      await tripService.updateFlight(flight.id, {
-        flight_type: flight.flight_type,
-        leg_order: flight.leg_order,
-        connection_type: flight.connection_type,
-        flight_number: flight.flight_number,
-        departure_time: flight.departure_time,
-        arrival_time: flight.arrival_time,
-        departure_date: flight.departure_date || undefined,
-        ...nonEmptyFlightReferenceIds(flight),
-      });
+      await tripService.updateFlight(
+        flight.id,
+        {
+          flight_type: flight.flight_type,
+          leg_order: flight.leg_order,
+          connection_type: flight.connection_type,
+          flight_number: flight.flight_number,
+          departure_time: flight.departure_time,
+          arrival_time: flight.arrival_time,
+          departure_date: flight.departure_date || undefined,
+          ...nonEmptyFlightReferenceIds(flight),
+        },
+        flight.updated_at,
+      );
     }
   };
 
@@ -2268,22 +2283,27 @@ function TripDetailContent() {
     }
 
     setIsSavingFlight(true);
+    setFlightConflictMessage(null);
     try {
       // 1. Update in Database. Only the reference ids are sent — a trigger
       // derives the airport/airline text — and an id left empty (no matching
       // reference row) is omitted so the stored text survives.
-      await tripService.updateFlight(editingFlight.id, {
-        flight_number: editingFlight.flight_number,
-        departure_time: editingFlight.departure_time,
-        arrival_time: editingFlight.arrival_time,
-        departure_date: editingFlight.departure_date || undefined,
-        ...flightZonePayload(editingFlight),
-        ...nonEmptyFlightReferenceIds({
-          departure_airport_id: editingFlight.departure_airport_id,
-          arrival_airport_id: editingFlight.arrival_airport_id,
-          airline_id: editingFlight.airline_id,
-        }),
-      });
+      const savedFlight = await tripService.updateFlight(
+        editingFlight.id,
+        {
+          flight_number: editingFlight.flight_number,
+          departure_time: editingFlight.departure_time,
+          arrival_time: editingFlight.arrival_time,
+          departure_date: editingFlight.departure_date || undefined,
+          ...flightZonePayload(editingFlight),
+          ...nonEmptyFlightReferenceIds({
+            departure_airport_id: editingFlight.departure_airport_id,
+            arrival_airport_id: editingFlight.arrival_airport_id,
+            airline_id: editingFlight.airline_id,
+          }),
+        },
+        editingFlight.updated_at,
+      );
 
       // 2. Update Local State (zodat je de wijziging direct ziet zonder refresh)
       setTrip((prev) =>
@@ -2291,7 +2311,9 @@ function TripDetailContent() {
           ? {
               ...prev,
               flights: prev.flights.map((flight) =>
-                flight.id === editingFlight.id ? editingFlight : flight,
+                flight.id === editingFlight.id
+                  ? { ...editingFlight, updated_at: savedFlight.updated_at }
+                  : flight,
               ),
             }
           : null,
@@ -2301,8 +2323,12 @@ function TripDetailContent() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.trips.detail(tripId) });
 
       setEditingFlight(null);
-    } catch {
-      alert('Kon vlucht niet opslaan');
+    } catch (err: unknown) {
+      if (err instanceof EditConflictError) {
+        setFlightConflictMessage(err.message);
+      } else {
+        alert('Kon vlucht niet opslaan');
+      }
     } finally {
       setIsSavingFlight(false);
     }
@@ -7243,6 +7269,14 @@ function TripDetailContent() {
           showCloseButton={false}
         >
           <form onSubmit={handleSaveFlight} className="space-y-4">
+            {flightConflictMessage && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-red-700"
+              >
+                {flightConflictMessage}
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="mb-1 block text-base font-medium text-gray-700">Airline</label>
