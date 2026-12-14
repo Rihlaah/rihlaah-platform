@@ -82,8 +82,19 @@ describe('syncLocaleAfterSignIn', () => {
     repository.fetchOwn.mockRejectedValue(new Error('offline'));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    await expect(syncLocaleAfterSignIn(supabase, ['nl'])).resolves.toBeUndefined();
+    await expect(syncLocaleAfterSignIn(supabase, ['nl'])).resolves.toBeNull();
     expect(localeCookie()).toBe('ar');
+  });
+
+  it('tells which choice the cookie now follows', async () => {
+    repository.fetchOwn.mockResolvedValue({ preferredLocale: 'en', lastResolvedLocale: 'nl' });
+    expect(await syncLocaleAfterSignIn(supabase, ['nl'])).toBe('en');
+
+    repository.fetchOwn.mockResolvedValue({ preferredLocale: null, lastResolvedLocale: 'nl' });
+    expect(await syncLocaleAfterSignIn(supabase, ['nl'])).toBe('automatic');
+
+    repository.fetchOwn.mockResolvedValue(null);
+    expect(await syncLocaleAfterSignIn(supabase, ['nl'])).toBe('automatic');
   });
 });
 
