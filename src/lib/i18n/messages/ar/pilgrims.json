@@ -493,5 +493,40 @@
     },
     "referenceTitle": "المرجع: {reference}",
     "referenceShort": "المرجع"
+  },
+  "bookingExtras": {
+    "title": "الإضافات لكل مسافر",
+    "lockedNotice": "بدأت الرحلة: لم يعد بالإمكان تغيير توزيع الإضافات.",
+    "saved": "تم حفظ توزيع الإضافات.",
+    "remaining": "المتبقي للتوزيع: {count}",
+    "ofBooked": " (من أصل {count} محجوز)",
+    "less": "أقل: {label}",
+    "more": "أكثر: {label}",
+    "stepperLabel": "{extra} لـ {pilgrim}",
+    "save": "حفظ",
+    "saving": "جار الحفظ...",
+    "cancel": "إلغاء",
+    "incomplete": "وزع جميع القطع المحجوزة قبل الحفظ.",
+    "columns": {
+      "extra": "الإضافة",
+      "quantity": "العدد",
+      "pilgrim": "المسافر"
+    },
+    "unassigned": "المتبقي للتوزيع",
+    "errors": {
+      "fallback": "فشل حفظ الإضافات. حاول مرة أخرى.",
+      "BOOKING_NOT_FOUND": "لم يتم العثور على الحجز. حاول مرة أخرى أو تواصل مع الشركة المنظمة للرحلة.",
+      "BOOKING_CANCELLED": "تم إلغاء هذا الحجز.",
+      "COMPLETION_TOKEN_INVALID": "هذا الرابط لم يعد صالحا. تواصل مع الشركة المنظمة لرحلتك.",
+      "EXTRAS_ASSIGNMENT_FORBIDDEN": "لا يحق لك توزيع إضافات هذا الحجز.",
+      "EXTRAS_ASSIGNMENT_LOCKED": "لم يعد بالإمكان تغيير إضافات هذا الحجز.",
+      "EXTRA_NOT_IN_BOOKING": "إحدى الإضافات لا تخص هذا الحجز. حدث الصفحة وحاول مرة أخرى.",
+      "INVALID_ASSIGNMENTS": "توزيع الإضافات غير صالح. تحقق من الأعداد.",
+      "INVALID_QUANTITY": "أحد أعداد الإضافات غير صالح. استخدم أعدادا صحيحة تبدأ من 0.",
+      "DUPLICATE_PILGRIM": "يظهر مسافر مرتين في التوزيع. حدث الصفحة وحاول مرة أخرى.",
+      "PILGRIM_NOT_IN_BOOKING": "أحد المسافرين لا يخص هذا الحجز. حدث الصفحة وحاول مرة أخرى.",
+      "QUANTITY_SUM_MISMATCH": "عدد القطع الموزعة لا يطابق عدد القطع المحجوزة.",
+      "BOOKING_EXTRAS_UNASSIGNED": "وزع أولا جميع الإضافات المحجوزة على المسافرين قبل حفظ البيانات."
+    }
   }
 }

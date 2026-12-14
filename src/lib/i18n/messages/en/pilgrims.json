@@ -493,5 +493,40 @@
     },
     "referenceTitle": "Reference: {reference}",
     "referenceShort": "Ref."
+  },
+  "bookingExtras": {
+    "title": "Extras per pilgrim",
+    "lockedNotice": "The trip has started: the split of the extras can no longer be changed.",
+    "saved": "The split of the extras has been saved.",
+    "remaining": "Still to assign: {count}",
+    "ofBooked": " (of {count} booked)",
+    "less": "Fewer: {label}",
+    "more": "More: {label}",
+    "stepperLabel": "{extra} for {pilgrim}",
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "incomplete": "Assign all booked items before you save.",
+    "columns": {
+      "extra": "Extra",
+      "quantity": "Quantity",
+      "pilgrim": "Pilgrim"
+    },
+    "unassigned": "Still to assign",
+    "errors": {
+      "fallback": "Saving the extras failed. Try again.",
+      "BOOKING_NOT_FOUND": "Booking not found. Try again or contact the travel organisation.",
+      "BOOKING_CANCELLED": "This booking has been cancelled.",
+      "COMPLETION_TOKEN_INVALID": "This link is no longer valid. Contact your travel organisation.",
+      "EXTRAS_ASSIGNMENT_FORBIDDEN": "You may not assign the extras of this booking.",
+      "EXTRAS_ASSIGNMENT_LOCKED": "The extras of this booking can no longer be changed.",
+      "EXTRA_NOT_IN_BOOKING": "One of the extras does not belong to this booking. Refresh the page and try again.",
+      "INVALID_ASSIGNMENTS": "The assignment of the extras is not valid. Check the quantities.",
+      "INVALID_QUANTITY": "A quantity for the extras is not valid. Use whole numbers of 0 or more.",
+      "DUPLICATE_PILGRIM": "A traveller appears twice in the assignment. Refresh the page and try again.",
+      "PILGRIM_NOT_IN_BOOKING": "A traveller does not belong to this booking. Refresh the page and try again.",
+      "QUANTITY_SUM_MISMATCH": "The number of assigned items does not match the number of booked items.",
+      "BOOKING_EXTRAS_UNASSIGNED": "First assign all booked extras to travellers before you save the data."
+    }
   }
 }

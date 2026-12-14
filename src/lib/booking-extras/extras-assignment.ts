@@ -129,7 +129,7 @@ export function buildAssignmentPayloads(
   }));
 }
 
-const EXTRAS_ERROR_CODES = [
+export const EXTRAS_ERROR_CODES = [
   'BOOKING_NOT_FOUND',
   'BOOKING_CANCELLED',
   'COMPLETION_TOKEN_INVALID',

@@ -493,5 +493,40 @@
     },
     "referenceTitle": "Referentie: {reference}",
     "referenceShort": "Ref."
+  },
+  "bookingExtras": {
+    "title": "Extra’s per pelgrim",
+    "lockedNotice": "De reis is gestart: de verdeling van de extra’s kan niet meer worden gewijzigd.",
+    "saved": "De verdeling van de extra’s is opgeslagen.",
+    "remaining": "Nog toe te wijzen: {count}",
+    "ofBooked": " (van {count} geboekt)",
+    "less": "Minder: {label}",
+    "more": "Meer: {label}",
+    "stepperLabel": "{extra} voor {pilgrim}",
+    "save": "Opslaan",
+    "saving": "Opslaan...",
+    "cancel": "Annuleren",
+    "incomplete": "Wijs alle geboekte stuks toe voordat u opslaat.",
+    "columns": {
+      "extra": "Extra",
+      "quantity": "Aantal",
+      "pilgrim": "Pelgrim"
+    },
+    "unassigned": "Nog toe te wijzen",
+    "errors": {
+      "fallback": "Opslaan van de extra’s is mislukt. Probeer het opnieuw.",
+      "BOOKING_NOT_FOUND": "Boeking niet gevonden. Probeer het opnieuw of neem contact op met de reisorganisatie.",
+      "BOOKING_CANCELLED": "Deze boeking is geannuleerd.",
+      "COMPLETION_TOKEN_INVALID": "Deze link is niet meer geldig. Neem contact op met uw reisorganisatie.",
+      "EXTRAS_ASSIGNMENT_FORBIDDEN": "U mag de extra’s van deze boeking niet toewijzen.",
+      "EXTRAS_ASSIGNMENT_LOCKED": "De extra’s van deze boeking kunnen niet meer worden gewijzigd.",
+      "EXTRA_NOT_IN_BOOKING": "Een van de extra’s hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
+      "INVALID_ASSIGNMENTS": "De toewijzing van de extra’s is ongeldig. Controleer de aantallen.",
+      "INVALID_QUANTITY": "Een aantal bij de extra’s is ongeldig. Gebruik hele aantallen van 0 of meer.",
+      "DUPLICATE_PILGRIM": "Een reiziger komt dubbel voor in de toewijzing. Ververs de pagina en probeer het opnieuw.",
+      "PILGRIM_NOT_IN_BOOKING": "Een reiziger hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
+      "QUANTITY_SUM_MISMATCH": "Het aantal toegewezen stuks komt niet overeen met het aantal geboekte stuks.",
+      "BOOKING_EXTRAS_UNASSIGNED": "Wijs eerst alle geboekte extra’s toe aan reizigers voordat u de gegevens opslaat."
+    }
   }
 }

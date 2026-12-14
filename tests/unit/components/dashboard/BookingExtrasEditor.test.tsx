@@ -132,4 +132,27 @@ describe('BookingExtrasEditor', () => {
 
     expect(screen.queryByRole('button', { name: 'Opslaan' })).toBeNull();
   });
+
+  it.each([
+    ['en', 'Extras per pilgrim', 'Still to assign'],
+    ['ar', 'الإضافات لكل مسافر', 'المتبقي للتوزيع'],
+  ] as const)('shows the %s summary titles', async (locale, title, unassigned) => {
+    extrasData[0].assignments = [];
+    try {
+      render(
+        <BookingExtrasEditor
+          bookingId="booking-1"
+          tripId="trip-1"
+          tripStartDate="2999-01-01"
+          isCancelled={false}
+          pilgrims={pilgrims}
+        />,
+        { wrapper: await intlWrapper(locale) },
+      );
+      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(screen.getByText(unassigned)).toBeInTheDocument();
+    } finally {
+      extrasData[0].assignments = [{ booking_pilgrim_id: 'a', quantity: 2 }];
+    }
+  });
 });
