@@ -1,8 +1,9 @@
 'use server';
 
-import { GuideAddedEmail } from '@/emails/GuideAddedEmail';
+import { GuideAddedEmail, guideAddedSubject } from '@/emails/GuideAddedEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -22,7 +23,11 @@ export const sendBrandedGuideAddedEmail = async ({
   organizationId,
 }: SendBrandedGuideAddedEmailParams) => {
   try {
-    const subject = `Je bent toegevoegd als begeleider bij ${organizationName}`;
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = guideAddedSubject(organizationName, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -33,6 +38,7 @@ export const sendBrandedGuideAddedEmail = async ({
         firstName,
         organizationName,
         branding,
+        language,
       }),
     });
 
@@ -45,6 +51,7 @@ export const sendBrandedGuideAddedEmail = async ({
       subject,
       category: 'guide_added',
       organizationId: organizationId || null,
+      locale: language.locale,
     });
 
     return { success: true, data };

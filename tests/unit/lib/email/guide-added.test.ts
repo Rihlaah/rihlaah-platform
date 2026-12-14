@@ -9,6 +9,9 @@ vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: resendSendMock } },
   logEmailToDB: logEmailToDBMock,
 }));
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
 
 const branding: EmailBranding = {
   logoUrl: 'https://cdn.rihlaah.com/logo.png',
@@ -45,6 +48,7 @@ describe('sendBrandedGuideAddedEmail', () => {
       subject: 'Je bent toegevoegd als begeleider bij Org BV',
       category: 'guide_added',
       organizationId: 'org-test-id',
+      locale: 'nl',
     });
   });
 
