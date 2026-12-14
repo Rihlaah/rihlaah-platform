@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formatBuildInfo } from '@/lib/build-info';
+import { formatBuildInfo } from '@/lib/build-info-text';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 const version = process.env.NEXT_PUBLIC_APP_VERSION ?? '';

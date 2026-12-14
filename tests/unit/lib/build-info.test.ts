@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatBuildInfo, resolveBuildInfo } from '@/lib/build-info';
+import { resolveBuildInfo } from '@/lib/build-info';
+import { formatBuildInfo } from '@/lib/build-info-text';
 import { dutchText } from '@/lib/i18n/dutch-text';
 
 describe('resolveBuildInfo', () => {
