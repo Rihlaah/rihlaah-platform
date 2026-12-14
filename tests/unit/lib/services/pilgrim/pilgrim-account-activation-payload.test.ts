@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-// The service transitively imports `@/lib/email` (Resend) at module load.
-// Provide a key so no real client is constructed during the dynamic import.
-process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
+import { buildPilgrimActivationEmailPayload } from '@/lib/services/pilgrim/pilgrim-account-service';
+
+// The service transitively imports `@/lib/email` (Resend) at module load. The key is set before
+// the static import above runs (vi.hoisted), so no real client is constructed. A dynamic import
+// inside each test paid the whole module graph against the 5 s timeout on a busy machine.
+vi.hoisted(() => {
+  process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
+});
 
 const branding = {
   logoUrl: 'https://cdn.rihlaah.com/org-logo.png',
@@ -15,9 +20,6 @@ const branding = {
 
 describe('buildPilgrimActivationEmailPayload', () => {
   it('formats the trip dates to nl-NL display strings and forces isOrganizer:false', async () => {
-    const { buildPilgrimActivationEmailPayload } =
-      await import('@/lib/services/pilgrim/pilgrim-account-service');
-
     const payload = buildPilgrimActivationEmailPayload({
       email: 'pilgrim@test.nl',
       firstName: 'Amina',
@@ -39,9 +41,6 @@ describe('buildPilgrimActivationEmailPayload', () => {
   });
 
   it('degrades gracefully (no date strings) when a trip date is missing', async () => {
-    const { buildPilgrimActivationEmailPayload } =
-      await import('@/lib/services/pilgrim/pilgrim-account-service');
-
     const payload = buildPilgrimActivationEmailPayload({
       email: 'pilgrim@test.nl',
       firstName: 'Amina',
@@ -60,9 +59,6 @@ describe('buildPilgrimActivationEmailPayload', () => {
   });
 
   it('hands over no first name when none is known (the mail writes the stand-in)', async () => {
-    const { buildPilgrimActivationEmailPayload } =
-      await import('@/lib/services/pilgrim/pilgrim-account-service');
-
     const payload = buildPilgrimActivationEmailPayload({
       email: 'pilgrim@test.nl',
       firstName: '',
