@@ -154,6 +154,23 @@ describe('POST /api/booking/create', () => {
     expect(params).not.toHaveProperty('discount_amount');
   });
 
+  it('passes a UUID Idempotency-Key header to the service (UC-CHAOS-003)', async () => {
+    createBookingMock.mockResolvedValue({ success: true, booking: { id: 'bk-1' } });
+    const key = '55555555-5555-4555-8555-555555555555';
+
+    await callRoute(validBody, { 'x-forwarded-for': uniqueIp(), 'idempotency-key': key });
+
+    expect(createBookingMock.mock.calls[0][1]).toEqual({ idempotencyKey: key });
+  });
+
+  it('ignores an Idempotency-Key header that is not a UUID', async () => {
+    createBookingMock.mockResolvedValue({ success: true, booking: { id: 'bk-1' } });
+
+    await callRoute(validBody, { 'x-forwarded-for': uniqueIp(), 'idempotency-key': 'not-a-key' });
+
+    expect(createBookingMock.mock.calls[0][1]).toEqual({ idempotencyKey: null });
+  });
+
   it('answers a refusal with its code, Dutch text and new total', async () => {
     const { BookingRefusalError } = await import('@/lib/services/booking/booking-errors');
     createBookingMock.mockRejectedValue(
