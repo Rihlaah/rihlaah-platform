@@ -68,3 +68,24 @@ cancel reason, and the text of a feedback answer.
 - Zod messages whose `details` no screen shows (`trip.schema`, `makeIndependentSchema`).
 - `formatTripGuideNames` (trips list "Begeleiders" cell) is computed in the server service and joins with ", ";
   it needs the request language to use the Arabic comma.
+
+## 4. Dashboard QA round (2026-12-14)
+
+- **Language after sign-in.** `syncLocaleAfterSignIn` answers the choice the cookie now follows (`'automatic'`, a code, or
+  `null` when skipped). `useLoginHandlers` remembers whether that language differs from the one on screen
+  (`languageChanged`, `src/lib/services/locale/sign-in-navigation.ts`); when it does, every path after sign-in (normal,
+  admin picker, second factor, organisation chooser, `next` target) opens the page with `window.location.assign`, because
+  a client navigation keeps the root layout and its messages. Unchanged language = the same `router.push` as before.
+- **Missing keys.** `tests/stubs/intl-wrapper.tsx` throws on any next-intl error, so a render test fails on a missing key.
+  `tests/unit/lib/i18n/translator-keys-exist.test.ts` checks every literal `translate('key')` (and `` `group.${slug}` ``)
+  against the nl catalog under the namespace of its translator; `label-helper-keys.test.ts` checks every key a helper
+  returns (`entityStatusKey`, `bookingStatusKey`, ...) in nl, en and ar and the namespace at each call site. A helper
+  whose keys are relative to a fixed namespace exports it (`ORGANIZATION_LABEL_NAMESPACE`).
+- **Date ranges.** `formatDateRangeText` (`src/lib/i18n/format.ts`) puts `common.dateRange` between two formatted dates
+  and isolates each date left-to-right in Arabic. The trip card and the room-list chooser use it.
+- **Hijri date.** Dutch shows the text of the date service. English and Arabic are written from the day-month-year string
+  of the same answer with `organization.dashboard.hijri` (month names in the catalog); `hijriApiDate` is kept next to
+  `hijriDate` in localStorage.
+- **Left as is.** The invoice page keeps the Dutch invoice document (Product / Aantal / Prijs / Totaal, "Kamer",
+  "Extra", "Korting"), as the invoice PDF does. `GuideHeader` and `PilgrimHeader` have no importer (dead code).
+  The pilgrim visa block and the visa board print their range as one isolated `dd-mm-yyyy – dd-mm-yyyy`.
