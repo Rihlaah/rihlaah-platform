@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { deleteNote, updateNote } from '@/lib/services/organizer/organizer-notes-service';
 import {
@@ -20,7 +21,10 @@ async function mapServiceError(error: unknown, context: string): Promise<NextRes
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
   if (error instanceof OrganizerAuthError) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json(
+      { error: await serverMessage('access.unauthorized') },
+      { status: 401 },
+    );
   }
   if (error instanceof OrganizerForbiddenError) {
     return NextResponse.json({ error: error.message }, { status: 403 });
@@ -36,9 +40,9 @@ async function mapServiceError(error: unknown, context: string): Promise<NextRes
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   if (error instanceof OrganizerDatabaseError) {
-    return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+    return apiError(await serverMessage('errors.internal'), 500, { error, context });
   }
-  return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+  return apiError(await serverMessage('errors.internal'), 500, { error, context });
 }
 
 export async function PATCH(

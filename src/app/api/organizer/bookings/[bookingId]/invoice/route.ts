@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getInvoiceData } from '@/lib/services/organizer/organizer-invoice-service';
 import {
   OrganizerAuthError,
@@ -12,7 +13,7 @@ import {
 
 import type { NextRequest } from 'next/server';
 
-function mapServiceError(error: unknown, context: string): NextResponse {
+async function mapServiceError(error: unknown, context: string): Promise<NextResponse> {
   if (error instanceof OrganizerValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
@@ -27,10 +28,10 @@ function mapServiceError(error: unknown, context: string): NextResponse {
   }
   if (error instanceof OrganizerDatabaseError) {
     console.error(`[${context}] database error:`, error);
-    return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+    return apiError(await serverMessage('errors.internal'), 500, { error, context });
   }
   console.error(`[${context}] unexpected error:`, error);
-  return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+  return apiError(await serverMessage('errors.internal'), 500, { error, context });
 }
 
 export async function GET(

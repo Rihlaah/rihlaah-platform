@@ -49,10 +49,10 @@ function conflictMessage(error: HajjSeasonConflictError, translate: Translate): 
   return translate(`seasonForm.api.${key}`);
 }
 
-export function hajjSeasonErrorResponse(
+export async function hajjSeasonErrorResponse(
   error: unknown,
   translate: Translate = DUTCH,
-): NextResponse {
+): Promise<NextResponse> {
   if (error instanceof ZodError) {
     return failure(HTTP_UNPROCESSABLE, {
       error: translate('seasonForm.api.checkFields'),

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import {
   getSubscriptionLimits,
   SubscriptionPlanError,
@@ -26,10 +27,7 @@ export async function GET(request: NextRequest) {
     const accessToken = extractAccessToken(request.headers.get('authorization'));
 
     if (!accessToken) {
-      return NextResponse.json(
-        { error: 'Unauthorized - No authorization token found' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: await serverMessage('access.noToken') }, { status: 401 });
     }
 
     const {
@@ -38,7 +36,7 @@ export async function GET(request: NextRequest) {
     } = await verifyUserFromToken(accessToken);
 
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, {
+      return apiError(await serverMessage('access.unauthorized'), 401, {
         error: authError,
         context: 'subscription-plans/limits',
       });
@@ -56,7 +54,7 @@ export async function GET(request: NextRequest) {
     if (error instanceof SubscriptionPlanError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, {
+    return apiError(await serverMessage('errors.internal'), 500, {
       error: error,
       context: 'subscription-plans/limits',
     });

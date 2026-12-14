@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { AmendmentRefusalError } from '@/lib/services/booking/amendment/amendment-errors';
 import { previewAmendment } from '@/lib/services/booking/amendment/amendment-preview';
 import { amendmentRequestSchema } from '@/lib/services/booking/amendment/amendment-request.schema';
@@ -17,7 +18,7 @@ import type { NextRequest } from 'next/server';
 
 const CONTEXT = 'organizer-amendment-preview';
 
-function mapError(error: unknown): NextResponse {
+async function mapError(error: unknown): Promise<NextResponse> {
   if (error instanceof AmendmentRefusalError) {
     return NextResponse.json({ code: error.code, error: error.message }, { status: error.status });
   }
@@ -31,7 +32,7 @@ function mapError(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   console.error(`[${CONTEXT}] unexpected error:`, error);
-  return apiError(API_ERRORS.INTERNAL, 500, { error, context: CONTEXT });
+  return apiError(await serverMessage('errors.internal'), 500, { error, context: CONTEXT });
 }
 
 async function readJson(req: NextRequest): Promise<unknown> {
@@ -52,7 +53,7 @@ export async function POST(
 ) {
   const { bookingId } = await params;
   if (!uuidSchema.safeParse(bookingId).success) {
-    return apiError(API_ERRORS.VALIDATION, 400);
+    return apiError(await serverMessage('errors.invalidRequestData'), 400);
   }
   const validation = validateBody(amendmentRequestSchema, await readJson(req));
   if (!validation.success) {

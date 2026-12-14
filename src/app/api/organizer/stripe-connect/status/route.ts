@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
   OrganizerAuthError,
@@ -22,12 +23,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(await refreshStripeConnectionStatus(organizationId));
   } catch (error) {
     if (error instanceof OrganizerAuthError) {
-      return apiError(API_ERRORS.UNAUTHORIZED, HTTP_UNAUTHORIZED);
+      return apiError(await serverMessage('access.unauthorized'), HTTP_UNAUTHORIZED);
     }
     if (error instanceof OrganizerForbiddenError) {
-      return apiError(API_ERRORS.UNAUTHORIZED, HTTP_FORBIDDEN);
+      return apiError(await serverMessage('access.unauthorized'), HTTP_FORBIDDEN);
     }
-    return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+    return apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_SERVER_ERROR, {
       error,
       context: 'stripe-connect-status',
     });

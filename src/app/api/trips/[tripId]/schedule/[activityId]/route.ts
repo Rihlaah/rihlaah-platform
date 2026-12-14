@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import {
@@ -68,7 +69,7 @@ export async function PUT(
 
 async function mapUpdateError(error: unknown, tripId: string | undefined): Promise<NextResponse> {
   if (error instanceof TripNotFoundOrForbidden) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
   }
   if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
     return await tripArchivedResponse();
@@ -77,11 +78,14 @@ async function mapUpdateError(error: unknown, tripId: string | undefined): Promi
     return invalidTimeZoneResponse();
   }
   if (error instanceof Error && error.message === 'ACTIVITY_NOT_FOUND') {
-    return NextResponse.json({ error: 'Activity not found' }, { status: 404 });
+    return NextResponse.json(
+      { error: await serverMessage('errors.activityNotFound') },
+      { status: 404 },
+    );
   }
   return reportIfUnhandled({
     response: NextResponse.json(
-      { error: 'Internal server error' },
+      { error: await serverMessage('errors.internal') },
       { status: HTTP_INTERNAL_SERVER_ERROR },
     ),
     eventKey: 'api.trips.schedule.update.unhandled',
@@ -105,14 +109,14 @@ export async function DELETE(
     return NextResponse.json({ success: true, message: translate('activityDeleted') });
   } catch (error) {
     if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
       return await tripArchivedResponse();
     }
     return reportIfUnhandled({
       response: NextResponse.json(
-        { error: 'Internal server error' },
+        { error: await serverMessage('errors.internal') },
         { status: HTTP_INTERNAL_SERVER_ERROR },
       ),
       eventKey: 'api.trips.schedule.delete.unhandled',

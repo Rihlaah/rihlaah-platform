@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import {
   deleteGuide,
@@ -32,7 +33,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const { id } = await params;
 
     if (!id) {
-      return NextResponse.json({ error: 'Guide ID is required' }, { status: 400 });
+      return NextResponse.json({ error: await serverMessage('required.guideId') }, { status: 400 });
     }
 
     await assertGuideOrgAccess(id);
@@ -40,11 +41,14 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     return NextResponse.json({
       success: true,
-      message: 'Guide deleted successfully',
+      message: await serverMessage('messages.guideDeleted'),
     });
   } catch (error) {
     if (error instanceof GuideNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'guides-delete' });
+      return apiError(await serverMessage('errors.resourceNotFound'), 404, {
+        error: error,
+        context: 'guides-delete',
+      });
     }
     if (error instanceof GuideIsLeadGuideError) {
       const translate = await getRequestTranslator('trips.guides.serverMessages');
@@ -56,6 +60,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'guides-delete' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'guides-delete',
+    });
   }
 }
