@@ -57,7 +57,11 @@ async function discardCreatedLogin(account: ProvisionedAccount): Promise<void> {
   }
 }
 
-/** Runs `work`; when it throws, removes the login only if this request created it. */
+/**
+ * Runs `work`; when it throws, removes the login only if this request created
+ * it. A conflict means another request stored a row for the same address, so
+ * that row now depends on the login and it stays (`AccountRowConflictError`).
+ */
 export async function withLoginRollback<T>(
   account: ProvisionedAccount,
   work: () => Promise<T>,
@@ -65,7 +69,9 @@ export async function withLoginRollback<T>(
   try {
     return await work();
   } catch (error) {
-    await discardCreatedLogin(account);
+    if (!(error instanceof AccountRowConflictError)) {
+      await discardCreatedLogin(account);
+    }
     throw error;
   }
 }
