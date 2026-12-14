@@ -185,7 +185,10 @@ describe('runStripeBookingCheckout (card #439)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     stripeMocks.create.mockRejectedValue(stripeError('StripeRateLimitError', 429));
 
-    const error = await run().catch((caught: unknown) => caught as Error);
+    const error: Error = await run().then(
+      () => new Error('the checkout did not fail'),
+      (caught: unknown) => caught as Error,
+    );
 
     expect(error.message).toMatch(/betaling|betalen/i);
     expect(error.message).toMatch(/probeer|opnieuw/i);
