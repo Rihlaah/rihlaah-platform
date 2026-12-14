@@ -676,6 +676,60 @@
         }
       }
     },
+    "guide": {
+      "where": {
+        "title": "أين أنت الآن؟",
+        "choices": {
+          "justStarted": "أنا في البداية",
+          "hasAccount": "لدي حساب في نسك بالفعل",
+          "approved": "تمت الموافقة على طلبي"
+        },
+        "start": "ابدأ من الخطوة {number}",
+        "goTo": "انتقل إلى الخطوة {number}"
+      },
+      "progress": {
+        "label": "التقدم",
+        "step": "الخطوة {number} من {count}"
+      },
+      "drawer": {
+        "title": "جميع الخطوات",
+        "closeBackdrop": "إغلاق الخطوات",
+        "close": "إغلاق"
+      },
+      "list": {
+        "label": "خطوات التسجيل",
+        "done": "(تم)"
+      },
+      "badges": {
+        "organization": "لدى {name}",
+        "nusuk": "في نسك",
+        "wait": "انتظار"
+      },
+      "card": {
+        "previous": "→ السابق",
+        "nextArrow": "{label} ←",
+        "next": "تم، الخطوة التالية",
+        "last": "تم، لقد انتهيت",
+        "readOnlyNext": "عرض الخطوة التالية",
+        "video": "مشاهدة فيديو الشرح",
+        "howTitle": "طريقة التنفيذ",
+        "needsTitle": "ما تحتاج إليه",
+        "requirementsTitle": "ما تشترطه نسك",
+        "notesTitle": "ملاحظة",
+        "nusukCalls": "تظهر لك هذه الخطوة في نسك باسم",
+        "help": "المساعدة عبر WhatsApp",
+        "alreadyRegistered": "لقد سجلت لدى {name} بالفعل"
+      },
+      "reminder": {
+        "text": "لم تسجل لدى {name} بعد.",
+        "link": "الانتقال إلى الخطوة 1"
+      },
+      "registered": {
+        "title": "تم تسجيلك.",
+        "number": "رقم تسجيلك هو",
+        "email": "سيصلك تأكيد عبر البريد الإلكتروني."
+      }
+    },
     "landing": {
       "eyebrow": "{label} · {year} هـ",
       "coverAlt": "صورة الغلاف",

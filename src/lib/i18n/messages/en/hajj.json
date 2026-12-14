@@ -676,6 +676,60 @@
         }
       }
     },
+    "guide": {
+      "where": {
+        "title": "Where are you now?",
+        "choices": {
+          "justStarted": "I am just starting",
+          "hasAccount": "I already have a Nusuk account",
+          "approved": "My application has been approved"
+        },
+        "start": "Start at step {number}",
+        "goTo": "Go to step {number}"
+      },
+      "progress": {
+        "label": "Progress",
+        "step": "Step {number} of {count}"
+      },
+      "drawer": {
+        "title": "All steps",
+        "closeBackdrop": "Close the steps",
+        "close": "Close"
+      },
+      "list": {
+        "label": "Steps of the registration",
+        "done": "(done)"
+      },
+      "badges": {
+        "organization": "With {name}",
+        "nusuk": "On Nusuk",
+        "wait": "Please wait"
+      },
+      "card": {
+        "previous": "← Previous",
+        "nextArrow": "{label} →",
+        "next": "Done, next step",
+        "last": "Done, I am finished",
+        "readOnlyNext": "View the next step",
+        "video": "Watch the explanation video",
+        "howTitle": "How to do it",
+        "needsTitle": "What you need",
+        "requirementsTitle": "What Nusuk requires",
+        "notesTitle": "Note",
+        "nusukCalls": "On Nusuk you see this as",
+        "help": "Help via WhatsApp",
+        "alreadyRegistered": "I have already registered with {name}"
+      },
+      "reminder": {
+        "text": "You have not registered with {name} yet.",
+        "link": "Go to step 1"
+      },
+      "registered": {
+        "title": "You are registered.",
+        "number": "Your registration number is",
+        "email": "You will receive a confirmation by e-mail."
+      }
+    },
     "landing": {
       "eyebrow": "{label} · {year} AH",
       "coverAlt": "Cover photo",

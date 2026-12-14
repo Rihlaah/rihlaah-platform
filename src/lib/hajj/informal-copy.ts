@@ -37,6 +37,14 @@ const INFORMAL_NL: Readonly<Record<string, string>> = {
     'Heb je deze nu niet bij de hand? Dan kun je hem later aan {name} geven.',
   'registration.documents.imageAlt.pasfoto': 'Je pasfoto',
   'registration.documents.imageAlt.passport': 'Je paspoortkopie',
+  'guide.where.title': 'Waar sta je in je voorbereiding?',
+  'guide.card.nusukCalls': 'Op Nusuk heet dit',
+  'guide.card.howTitle': 'Zo ga je verder',
+  'guide.card.needsTitle': 'Dit heb je nodig',
+  'guide.reminder.text': 'Heb je je al aangemeld bij {name}? Zo kunnen we je op de hoogte houden.',
+  'guide.registered.title': 'Je bent aangemeld.',
+  'guide.registered.number': 'Je aanmeldnummer is',
+  'guide.registered.email': 'Je ontvangt een bevestiging per e-mail.',
 };
 
 /** The informal Dutch text of a catalog key with its {placeholders} filled, or null when it has none. */

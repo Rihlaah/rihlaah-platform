@@ -676,6 +676,60 @@
         }
       }
     },
+    "guide": {
+      "where": {
+        "title": "Waar bent u nu?",
+        "choices": {
+          "justStarted": "Ik begin net",
+          "hasAccount": "Ik heb al een Nusuk-account",
+          "approved": "Mijn aanvraag is goedgekeurd"
+        },
+        "start": "Start bij stap {number}",
+        "goTo": "Ga naar stap {number}"
+      },
+      "progress": {
+        "label": "Voortgang",
+        "step": "Stap {number} van {count}"
+      },
+      "drawer": {
+        "title": "Alle stappen",
+        "closeBackdrop": "Stappen sluiten",
+        "close": "Sluiten"
+      },
+      "list": {
+        "label": "Stappen van de inschrijving",
+        "done": "(gelukt)"
+      },
+      "badges": {
+        "organization": "Bij {name}",
+        "nusuk": "Op Nusuk",
+        "wait": "Even wachten"
+      },
+      "card": {
+        "previous": "← Vorige",
+        "nextArrow": "{label} →",
+        "next": "Gelukt, volgende stap",
+        "last": "Gelukt, ik ben klaar",
+        "readOnlyNext": "Volgende stap bekijken",
+        "video": "Bekijk de uitlegvideo",
+        "howTitle": "Zo doet u het",
+        "needsTitle": "Dit heeft u nodig",
+        "requirementsTitle": "Wat Nusuk eist",
+        "notesTitle": "Let op",
+        "nusukCalls": "Op Nusuk ziet u dit als",
+        "help": "Hulp via WhatsApp",
+        "alreadyRegistered": "Ik heb mij al aangemeld bij {name}"
+      },
+      "reminder": {
+        "text": "U heeft zich nog niet aangemeld bij {name}.",
+        "link": "Naar stap 1"
+      },
+      "registered": {
+        "title": "U bent aangemeld.",
+        "number": "Uw aanmeldnummer is",
+        "email": "U krijgt een bevestiging per e-mail."
+      }
+    },
     "landing": {
       "eyebrow": "{label} · {year} AH",
       "coverAlt": "Omslagfoto",
