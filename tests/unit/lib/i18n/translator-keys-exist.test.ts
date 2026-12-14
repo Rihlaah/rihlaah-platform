@@ -32,12 +32,16 @@ function messageTree(): Tree {
   return tree;
 }
 
-function resolves(tree: Tree, fullKey: string): boolean {
+function nodeAt(tree: Tree, fullKey: string): string | Tree | undefined {
   let node: string | Tree | undefined = tree;
   for (const part of fullKey.split('.')) {
     node = typeof node === 'object' ? node[part] : undefined;
   }
-  return typeof node === 'string';
+  return node;
+}
+
+function resolves(tree: Tree, fullKey: string): boolean {
+  return typeof nodeAt(tree, fullKey) === 'string';
 }
 
 function sourceFiles(): string[] {
@@ -68,6 +72,13 @@ function declarationsOf(chunk: string): Declaration[] {
   }));
 }
 
+// A call like translate(<backtick>status.${slug}<backtick>): the part before `${` must be a group of the catalog.
+function groupCallsOf(chunk: string, name: string): { key: string; at: number }[] {
+  const escaped = name.replace(/[$]/g, '\\$');
+  const call = new RegExp(`(?<![\\w$.])${escaped}\\(\\s*\\x60([\\w.]*)\\.\\$\\{`, 'g');
+  return [...chunk.matchAll(call)].map((match) => ({ key: match[1], at: match.index ?? 0 }));
+}
+
 function callsOf(chunk: string, name: string): { key: string; at: number }[] {
   const escaped = name.replace(/[$]/g, '\\$');
   const call = new RegExp(
@@ -86,6 +97,13 @@ function missingKeysOfChunk(file: string, chunk: string, tree: Tree): string[] {
       const governing = own.filter((declaration) => declaration.at < at).pop();
       if (governing && !resolves(tree, `${governing.namespace}.${key}`)) {
         missing.push(`${file}: ${governing.namespace}.${key}`);
+      }
+    }
+    for (const { key, at } of groupCallsOf(chunk, name)) {
+      const governing = own.filter((declaration) => declaration.at < at).pop();
+      const group = governing && nodeAt(tree, `${governing.namespace}.${key}`);
+      if (governing && typeof group !== 'object') {
+        missing.push(`${file}: ${governing.namespace}.${key}.\${...}`);
       }
     }
   }
