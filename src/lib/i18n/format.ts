@@ -1,4 +1,4 @@
-import { isolateLeftToRight } from './bidi';
+import { isolateAsLeftToRight, isolateLeftToRight } from './bidi';
 import { type EnabledLocale, intlTagOf } from './locale-registry';
 
 import type { Translate } from './translate';
@@ -32,7 +32,8 @@ function calendarDateOf(isoDate: string): Date | null {
 
 /**
  * A calendar date ("2027-05-01", or the date part of a timestamp) without a
- * time zone shift: "1 mei 2027", "1 May 2027", "1 مايو 2027".
+ * time zone shift: "1 mei 2027", "1 May 2027", "1 مايو 2027". The numeric style is one
+ * left-to-right run in Arabic ("13/01/2027" does not turn into "2027/01/13").
  */
 export function formatCalendarDate(
   isoDate: string,
@@ -44,7 +45,8 @@ export function formatCalendarDate(
     return isoDate;
   }
   const options = { ...CALENDAR_DATE_OPTIONS[style], timeZone: 'UTC' };
-  return new Intl.DateTimeFormat(intlTagOf(locale), options).format(date);
+  const text = new Intl.DateTimeFormat(intlTagOf(locale), options).format(date);
+  return style === 'numeric' ? isolateAsLeftToRight(text, locale) : text;
 }
 
 function yearOf(isoDate: string): string {

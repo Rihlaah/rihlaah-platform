@@ -7,6 +7,7 @@
 // formatted from their parts and never through `new Date('YYYY-MM-DD')`,
 // which parses as UTC midnight and shifts the day in western time zones.
 
+import { isolateAsLeftToRight } from '@/lib/i18n/bidi';
 import { type EnabledLocale, intlTagOf } from '@/lib/i18n/locale-registry';
 
 export const DEFAULT_ORGANIZATION_TIME_ZONE = 'Europe/Amsterdam';
@@ -78,7 +79,10 @@ const NUMERIC_DATE: Intl.DateTimeFormatOptions = {
   year: 'numeric',
 };
 
-/** dd-mm-yyyy, or '' when the value is empty or invalid. */
+/**
+ * dd-mm-yyyy, or '' when the value is empty or invalid. In Arabic the date is one left-to-right
+ * run, so right-to-left text around it does not turn it into year-month-day.
+ */
 export function formatDateNumeric(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
@@ -88,7 +92,8 @@ export function formatDateNumeric(
   if (!parts) {
     return '';
   }
-  return `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
+  const numeric = `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
+  return isolateAsLeftToRight(numeric, locale);
 }
 
 /** dd-mm-yyyy HH:mm in the organization's time zone, or '' when invalid. */
@@ -106,7 +111,10 @@ export function formatDateTimeNumeric(
     return '';
   }
   const date = `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
-  return `${date} ${pickPart(parts, 'hour')}:${pickPart(parts, 'minute')}`;
+  return isolateAsLeftToRight(
+    `${date} ${pickPart(parts, 'hour')}:${pickPart(parts, 'minute')}`,
+    locale,
+  );
 }
 
 /** "3 augustus 2026", or '' when the value is empty or invalid. */
