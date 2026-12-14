@@ -1,20 +1,18 @@
 'use client';
 
-import 'dayjs/locale/nl';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { useEffect, useState } from 'react';
-
-import dayjs from 'dayjs';
-
+import { formatDateOnly } from '@/lib/utils/time-zone/date-only';
 import { useActivityFormZone } from '@/hooks/useActivityFormZone';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import ActivityTimeZoneRow, { ActivityDeadlineZoneNote } from './ActivityTimeZoneRow';
 import StandardModal from './StandardModal';
 
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { StayZone, StayZoneSource } from '@/lib/utils/time-zone/stay-zone';
-
-// Set Dutch locale for dayjs
-dayjs.locale('nl');
 
 interface Activity {
   id: string;
@@ -48,20 +46,16 @@ interface ActivityEditModalProps {
   stays?: StayZoneSource[];
 }
 
-const ACTIVITY_TYPES = [
-  { value: 'Actie', label: 'Actie' },
-  { value: 'Vlucht', label: 'Vlucht' },
-  { value: 'Verblijf', label: 'Verblijf' },
-  { value: 'Transport', label: 'Transport' },
-  { value: 'Excursie', label: 'Excursie' },
-];
+// The values are stored as they are (Dutch type names, response codes); only
+// the label shown follows the language.
+const ACTIVITY_TYPES = ['Actie', 'Vlucht', 'Verblijf', 'Transport', 'Excursie'];
 
 const REACTIE_TYPES = [
-  { value: 'no_response', label: 'Geen reactie vereist' },
-  { value: 'mark_read', label: 'Markeren als gelezen' },
-  { value: 'mark_done', label: 'Markeren als gedaan' },
-  { value: 'confirm_presence', label: 'Aanwezigheid bevestigen' },
-  { value: 'participation_choice', label: 'Deelnamekeuze' },
+  'no_response',
+  'mark_read',
+  'mark_done',
+  'confirm_presence',
+  'participation_choice',
 ];
 
 interface DoelgroepOption {
@@ -69,27 +63,37 @@ interface DoelgroepOption {
   label: string;
 }
 
-const BASE_DOELGROEP_OPTIONS: DoelgroepOption[] = [
-  { value: 'all', label: 'Alle pelgrims' },
-  { value: 'men', label: 'Mannen' },
-  { value: 'women', label: 'Vrouwen' },
-  { value: 'extra_care', label: 'Extra begeleiding' },
-];
+const BASE_DOELGROEP_VALUES = ['all', 'men', 'women', 'extra_care'];
 
-function buildDoelgroepOptions(groups: { id: string; group_name: string }[]): DoelgroepOption[] {
-  const options = [...BASE_DOELGROEP_OPTIONS];
+interface TripGroupName {
+  id: string;
+  group_name: string;
+}
+
+function buildDoelgroepOptions(groups: TripGroupName[], translate: Translate): DoelgroepOption[] {
+  const options = BASE_DOELGROEP_VALUES.map((value) => ({
+    value,
+    label: translate(`targets.${value}`),
+  }));
   for (const group of groups) {
     options.push(
       { value: `group:${group.id}`, label: group.group_name },
-      { value: `men_group:${group.id}`, label: `Mannen ${group.group_name}` },
-      { value: `women_group:${group.id}`, label: `Vrouwen ${group.group_name}` },
+      {
+        value: `men_group:${group.id}`,
+        label: translate('targets.menGroup', { group: group.group_name }),
+      },
+      {
+        value: `women_group:${group.id}`,
+        label: translate('targets.womenGroup', { group: group.group_name }),
+      },
     );
   }
   return options;
 }
 
 function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
-  const [options, setOptions] = useState<DoelgroepOption[]>(BASE_DOELGROEP_OPTIONS);
+  const translate = useTranslations('trips.activity');
+  const [groups, setGroups] = useState<TripGroupName[]>([]);
 
   useEffect(() => {
     if (!tripId) {
@@ -101,7 +105,7 @@ function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { groups?: { id: string; group_name: string }[] } | null) => {
         if (!cancelled && data) {
-          setOptions(buildDoelgroepOptions(data.groups ?? []));
+          setGroups(data.groups ?? []);
         }
       })
       .catch(() => {});
@@ -111,7 +115,7 @@ function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
     };
   }, [tripId]);
 
-  return options;
+  return useMemo(() => buildDoelgroepOptions(groups, translate), [groups, translate]);
 }
 
 const DEFAULT_FORM_DATA = {
@@ -329,8 +333,14 @@ async function performSave({
   }
 }
 
-function formatDateInDutch(dateString: string) {
-  return dayjs(dateString).format('dddd DD MMMM YYYY');
+function formatActivityDate(dateString: string, locale: EnabledLocale): string {
+  const weekday = formatDateOnly(dateString, { weekday: 'long' }, locale);
+  const date = formatDateOnly(
+    dateString,
+    { day: '2-digit', month: 'long', year: 'numeric' },
+    locale,
+  );
+  return weekday ? `${weekday} ${date}` : '';
 }
 
 function resolveDisplayDate(isCreateMode: boolean, selectedDate?: string, activityDate?: string) {
@@ -372,17 +382,21 @@ function ActivityModalLayout({
   onDelete,
   onClose,
 }: ActivityModalLayoutProps) {
+  const translate = useTranslations('trips.activity');
+  const locale = useAppLocale();
   const isSaveDisabled = computeIsSaveDisabled(isLoading, formData);
   return (
     <StandardModal
       isOpen={isOpen}
-      title={isCreateMode ? 'Nieuwe activiteit' : 'Activiteit bewerken'}
+      title={isCreateMode ? translate('titleNew') : translate('titleEdit')}
       onClose={onClose}
       showCloseButton={false}
       maxWidth="2xl"
       titleAlign="left"
     >
-      <p className="-mt-6 mb-6 text-left text-gray-600">{formatDateInDutch(displayDate)}</p>
+      <p className="-mt-6 mb-6 text-start text-gray-600">
+        {formatActivityDate(displayDate, locale)}
+      </p>
       <ActivityFormFields
         formData={formData}
         doelgroepOptions={doelgroepOptions}
@@ -416,31 +430,36 @@ function ActivityCategoryAndTitleRow({
   titel,
   onInputChange,
 }: CategoryAndTitleRowProps) {
+  const translate = useTranslations('trips.activity');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Categorie</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.category')}
+        </label>
         <select
           value={activiteitstype}
           onChange={(e) => onInputChange('activiteitstype', e.target.value)}
           className={INPUT_CLASS}
-          title="Categorie"
+          title={translate('fields.category')}
         >
           {ACTIVITY_TYPES.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
+            <option key={type} value={type}>
+              {translate(`types.${type}`)}
             </option>
           ))}
         </select>
       </div>
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Titel</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.title')}
+        </label>
         <input
           type="text"
           value={titel}
           onChange={(e) => onInputChange('titel', e.target.value)}
           className={INPUT_CLASS}
-          title="Titel"
+          title={translate('fields.title')}
         />
       </div>
     </div>
@@ -454,26 +473,31 @@ interface DateAndTimeRowProps {
 }
 
 function ActivityDateAndTimeRow({ datum, starttijd, onInputChange }: DateAndTimeRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Datum</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">{translate('date')}</label>
         <input
           type="date"
           value={datum}
           onChange={(e) => onInputChange('datum', e.target.value)}
           className={INPUT_CLASS}
-          title="Datum"
+          title={translate('date')}
+          dir="ltr"
         />
       </div>
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Starttijd</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('startTime')}
+        </label>
         <input
           type="time"
           value={starttijd}
           onChange={(e) => onInputChange('starttijd', e.target.value)}
           className={INPUT_CLASS}
-          title="Starttijd"
+          title={translate('startTime')}
+          dir="ltr"
         />
       </div>
     </div>
@@ -488,19 +512,23 @@ interface DeadlineRowProps {
 }
 
 function ActivityDeadlineRow({ deadline, timeZone, date, onInputChange }: DeadlineRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
     <div
       className="grid grid-cols-1 items-end gap-x-6 gap-y-2 sm:grid-cols-2"
       data-testid="activity-deadline-row"
     >
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Deadline (optioneel)</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('deadline')}
+        </label>
         <input
           type="time"
           value={deadline}
           onChange={(e) => onInputChange('deadline', e.target.value)}
           className={INPUT_CLASS}
-          title="Deadline"
+          title={translate('deadlineShort')}
+          dir="ltr"
         />
       </div>
       <div className="sm:pb-2.5">
@@ -521,10 +549,13 @@ function ActivitySendMethodRow({
   toonInSchema,
   onInputChange,
 }: SendMethodRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Verzendmethode</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('sendMethod')}
+        </label>
         <div className="space-y-2">
           <label className="flex items-center">
             <input
@@ -532,9 +563,9 @@ function ActivitySendMethodRow({
               checked={verzendNotificatie}
               onChange={(e) => onInputChange('verzendNotificatie', e.target.checked)}
               className={CHECKBOX_CLASS}
-              title="Stuur notificatie"
+              title={translate('sendNotification')}
             />
-            <span className="ml-2 text-sm text-gray-700">Stuur notificatie</span>
+            <span className="ms-2 text-sm text-gray-700">{translate('sendNotification')}</span>
           </label>
           <label className="flex items-center">
             <input
@@ -542,9 +573,9 @@ function ActivitySendMethodRow({
               checked={toonInSchema}
               onChange={(e) => onInputChange('toonInSchema', e.target.checked)}
               className={CHECKBOX_CLASS}
-              title="Toon in reisschema"
+              title={translate('showInSchedule')}
             />
-            <span className="ml-2 text-sm text-gray-700">Toon in reisschema</span>
+            <span className="ms-2 text-sm text-gray-700">{translate('showInSchedule')}</span>
           </label>
         </div>
       </div>
@@ -566,30 +597,35 @@ function ActivityReactieAndDoelgroepRow({
   doelgroepOptions,
   onInputChange,
 }: ReactieAndDoelgroepRowProps) {
+  const translate = useTranslations('trips.activity');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Type Reactie</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.responseType')}
+        </label>
         <select
           value={typeReactie}
           onChange={(e) => onInputChange('typeReactie', e.target.value)}
           className={INPUT_CLASS}
-          title="Type Reactie"
+          title={translate('fields.responseType')}
         >
           {REACTIE_TYPES.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
+            <option key={type} value={type}>
+              {translate(`responseTypes.${type}`)}
             </option>
           ))}
         </select>
       </div>
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Doelgroep</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.targetGroup')}
+        </label>
         <select
           value={target_group}
           onChange={(e) => onInputChange('target_group', e.target.value)}
           className={INPUT_CLASS}
-          title="Doelgroep"
+          title={translate('fields.targetGroup')}
         >
           {doelgroepOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -608,15 +644,19 @@ interface DescriptionRowProps {
 }
 
 function ActivityDescriptionRow({ description, onInputChange }: DescriptionRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
+      <label className="mb-2 block text-sm font-medium text-gray-700">
+        {translate('description')}
+      </label>
       <textarea
         value={description}
         onChange={(e) => onInputChange('description', e.target.value)}
         rows={4}
         className={TEXTAREA_CLASS}
-        title="Omschrijving"
+        title={translate('description')}
+        dir="auto"
       />
     </div>
   );
@@ -696,6 +736,9 @@ function ActivityFormActions({
   onDelete,
   onClose,
 }: ActivityFormActionsProps) {
+  const translate = useTranslations('trips.activity');
+  const translateCommon = useTranslations('common.actions');
+  const translateStatus = useTranslations('common.status');
   return (
     <div className="mt-12 flex items-center justify-between">
       {!isCreateMode && (
@@ -705,17 +748,17 @@ function ActivityFormActions({
           disabled={isDeleting}
           className="rounded-lg bg-red-500 px-6 py-3 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isDeleting ? 'Verwijderen...' : 'Verwijder'}
+          {isDeleting ? translate('deleting') : translate('delete')}
         </button>
       )}
       {isCreateMode && <div></div>}
-      <div className="flex space-x-4">
+      <div className="flex space-x-4 rtl:space-x-reverse">
         <button
           type="button"
           onClick={onClose}
           className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-gray-700 transition-colors hover:bg-gray-50"
         >
-          Annuleer
+          {translate('cancel')}
         </button>
         <button
           type="button"
@@ -723,7 +766,7 @@ function ActivityFormActions({
           disabled={isSaveDisabled}
           className="rounded-lg bg-yellow-500 px-6 py-3 text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isLoading ? 'Opslaan...' : 'Opslaan'}
+          {isLoading ? translateStatus('saving') : translateCommon('save')}
         </button>
       </div>
     </div>

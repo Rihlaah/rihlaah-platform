@@ -411,5 +411,63 @@
     "title": "Add group",
     "create": "Create",
     "creating": "Creating..."
+  },
+  "schedule": {
+    "day": "Day {number} - {dayName} {date}",
+    "addActivity": "+ Activity",
+    "editActivity": "Edit activity",
+    "loading": "Loading trip schedule...",
+    "empty": "No trip schedule available",
+    "loadFailed": "An error occurred while loading the trip schedule",
+    "noActivities": "No group activities are planned for this day",
+    "columns": {
+      "time": "Time",
+      "activity": "Activity",
+      "description": "Description"
+    }
+  },
+  "activity": {
+    "titleNew": "New activity",
+    "titleEdit": "Edit activity",
+    "fields": {
+      "category": "Category",
+      "title": "Title",
+      "date": "Date",
+      "startTime": "Start time",
+      "deadline": "Deadline (optional)",
+      "deadlineShort": "Deadline",
+      "sendMethod": "Delivery method",
+      "sendNotification": "Send notification",
+      "showInSchedule": "Show in trip schedule",
+      "responseType": "Response type",
+      "targetGroup": "Target group",
+      "description": "Description"
+    },
+    "deadlineZoneNote": "Same time zone as the start time ({gmt}).",
+    "types": {
+      "Actie": "Action",
+      "Vlucht": "Flight",
+      "Verblijf": "Stay",
+      "Transport": "Transport",
+      "Excursie": "Excursion"
+    },
+    "responseTypes": {
+      "no_response": "No response required",
+      "mark_read": "Mark as read",
+      "mark_done": "Mark as done",
+      "confirm_presence": "Confirm presence",
+      "participation_choice": "Participation choice"
+    },
+    "targets": {
+      "all": "All pilgrims",
+      "men": "Men",
+      "women": "Women",
+      "extra_care": "Extra support",
+      "menGroup": "Men {group}",
+      "womenGroup": "Women {group}"
+    },
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "cancel": "Cancel"
   }
 }

@@ -411,5 +411,63 @@
     "title": "إضافة مجموعة",
     "create": "إنشاء",
     "creating": "جارٍ الإنشاء..."
+  },
+  "schedule": {
+    "day": "اليوم {number} - {dayName} {date}",
+    "addActivity": "+ نشاط",
+    "editActivity": "تعديل النشاط",
+    "loading": "جارٍ تحميل جدول الرحلة...",
+    "empty": "لا يوجد جدول للرحلة",
+    "loadFailed": "حدث خطأ أثناء تحميل جدول الرحلة",
+    "noActivities": "لا توجد أنشطة جماعية مخطط لها لهذا اليوم",
+    "columns": {
+      "time": "الوقت",
+      "activity": "النشاط",
+      "description": "الوصف"
+    }
+  },
+  "activity": {
+    "titleNew": "نشاط جديد",
+    "titleEdit": "تعديل النشاط",
+    "fields": {
+      "category": "الفئة",
+      "title": "العنوان",
+      "date": "التاريخ",
+      "startTime": "وقت البدء",
+      "deadline": "الموعد النهائي (اختياري)",
+      "deadlineShort": "الموعد النهائي",
+      "sendMethod": "طريقة الإرسال",
+      "sendNotification": "إرسال إشعار",
+      "showInSchedule": "عرض في جدول الرحلة",
+      "responseType": "نوع الرد",
+      "targetGroup": "الفئة المستهدفة",
+      "description": "الوصف"
+    },
+    "deadlineZoneNote": "نفس المنطقة الزمنية لوقت البدء ({gmt}).",
+    "types": {
+      "Actie": "إجراء",
+      "Vlucht": "رحلة طيران",
+      "Verblijf": "إقامة",
+      "Transport": "نقل",
+      "Excursie": "جولة"
+    },
+    "responseTypes": {
+      "no_response": "لا يتطلب ردًا",
+      "mark_read": "وضع علامة مقروء",
+      "mark_done": "وضع علامة منجز",
+      "confirm_presence": "تأكيد الحضور",
+      "participation_choice": "اختيار المشاركة"
+    },
+    "targets": {
+      "all": "جميع المسافرين",
+      "men": "الرجال",
+      "women": "النساء",
+      "extra_care": "مرافقة إضافية",
+      "menGroup": "رجال {group}",
+      "womenGroup": "نساء {group}"
+    },
+    "delete": "حذف",
+    "deleting": "جارٍ الحذف...",
+    "cancel": "إلغاء"
   }
 }

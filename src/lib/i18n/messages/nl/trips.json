@@ -411,5 +411,63 @@
     "title": "Groep toevoegen",
     "create": "Aanmaken",
     "creating": "Aanmaken..."
+  },
+  "schedule": {
+    "day": "Dag {number} - {dayName} {date}",
+    "addActivity": "+ Activiteit",
+    "editActivity": "Bewerk activiteit",
+    "loading": "Reisschema laden...",
+    "empty": "Geen reisschema beschikbaar",
+    "loadFailed": "Er is een fout opgetreden bij het ophalen van het reisschema",
+    "noActivities": "Er zijn geen groepsactiviteiten gepland voor deze dag",
+    "columns": {
+      "time": "Tijd",
+      "activity": "Activiteit",
+      "description": "Omschrijving"
+    }
+  },
+  "activity": {
+    "titleNew": "Nieuwe activiteit",
+    "titleEdit": "Activiteit bewerken",
+    "fields": {
+      "category": "Categorie",
+      "title": "Titel",
+      "date": "Datum",
+      "startTime": "Starttijd",
+      "deadline": "Deadline (optioneel)",
+      "deadlineShort": "Deadline",
+      "sendMethod": "Verzendmethode",
+      "sendNotification": "Stuur notificatie",
+      "showInSchedule": "Toon in reisschema",
+      "responseType": "Type Reactie",
+      "targetGroup": "Doelgroep",
+      "description": "Omschrijving"
+    },
+    "deadlineZoneNote": "Dezelfde tijdzone als de starttijd ({gmt}).",
+    "types": {
+      "Actie": "Actie",
+      "Vlucht": "Vlucht",
+      "Verblijf": "Verblijf",
+      "Transport": "Transport",
+      "Excursie": "Excursie"
+    },
+    "responseTypes": {
+      "no_response": "Geen reactie vereist",
+      "mark_read": "Markeren als gelezen",
+      "mark_done": "Markeren als gedaan",
+      "confirm_presence": "Aanwezigheid bevestigen",
+      "participation_choice": "Deelnamekeuze"
+    },
+    "targets": {
+      "all": "Alle pelgrims",
+      "men": "Mannen",
+      "women": "Vrouwen",
+      "extra_care": "Extra begeleiding",
+      "menGroup": "Mannen {group}",
+      "womenGroup": "Vrouwen {group}"
+    },
+    "delete": "Verwijder",
+    "deleting": "Verwijderen...",
+    "cancel": "Annuleer"
   }
 }
