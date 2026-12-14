@@ -81,7 +81,7 @@ describe('passport photo guidelines', () => {
   it.each([
     ['nl', 'Richtlijnen voor de pasfoto', 'De foto is maximaal 6 maanden oud.'],
     ['en', 'Passport photo guidelines', 'The photo is at most 6 months old.'],
-    ['ar', 'إرشادات صورة جواز السفر', 'يجب ألا يزيد عمر الصورة عن 6 أشهر.'],
+    ['ar', 'إرشادات الصورة الشخصية', 'يجب ألا يزيد عمر الصورة عن 6 أشهر.'],
   ] as const)('shows the %s copy', async (locale, title, rule) => {
     render(<PassportPhotoGuidelines />, { wrapper: await intlWrapper(locale) });
     expect(screen.getByText(title)).toBeInTheDocument();
