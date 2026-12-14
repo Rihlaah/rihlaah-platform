@@ -1,4 +1,5 @@
 import { sendBrandedBookingAmendmentEmail } from '@/lib/email';
+import { resolveEmailLanguage } from '@/lib/email/recipient-language';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import {
@@ -99,17 +100,23 @@ export async function sendBookingAmendmentEmail(
     buildAttachments(amendment.result, booking.id),
   ]);
 
+  // Card #703: the diff is written in the language of the recipient.
+  const language = await resolveEmailLanguage({
+    organizationId: booking.organization_id,
+    email: recipient.email,
+  });
   const emailResult = await sendBrandedBookingAmendmentEmail({
     to: recipient.email,
     customerName: recipient.customerName,
     bookingId: booking.id,
     bookingNumber: after.booking?.booking_number ?? booking.booking_number,
-    diff: diffAmendmentSnapshots(before, after),
+    diff: diffAmendmentSnapshots(before, after, language),
     money: buildAmendmentMoneyBlock({ input, balance }),
     completion: buildAmendmentCompletionBlock({ input, after, result: amendment.result }),
     attachments,
     branding,
     organizationId: booking.organization_id,
+    language,
   });
   if (!emailResult.success || emailResult.data?.error) {
     throw new InternalEmailError('Kon de e-mail niet versturen', emailResult.error);

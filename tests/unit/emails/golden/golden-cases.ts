@@ -166,6 +166,7 @@ export const GOLDEN_CASES: GoldenCase[] = [
   },
   ...bookingConfirmationCases(),
   ...bookingCancellationCases(),
+  ...bookingAmendmentCases(),
 ];
 
 function bookingConfirmationCases(): GoldenCase[] {
@@ -297,6 +298,72 @@ function bookingCancellationCases(): GoldenCase[] {
     {
       name: 'booking-cancellation-mixed-pending',
       send: cancel({ total: 750.5, stripe: 500, cash: 250.5, pending: true }),
+    },
+  ];
+}
+
+function bookingAmendmentCases(): GoldenCase[] {
+  const diff = {
+    tripChange: {
+      from: 'Umrah Ramadan 2027 (5 januari 2027 - 19 januari 2027)',
+      to: 'Umrah Sjawwal 2027 (2 februari 2027 - 16 februari 2027)',
+    },
+    rows: [
+      { category: 'person', label: 'Persoon toegevoegd', was: '-', now: 'Fatima Al-Hassan' },
+      { category: 'room', label: 'Kamer Ahmed Al-Hassan', was: 'Quad', now: 'Double' },
+      { category: 'fee', label: 'Wijzigingskosten', was: '€ 0,00', now: '€ 25,00' },
+    ],
+    total: { from: 3150, to: 5240.5 },
+  };
+  const amend = (extra: Record<string, unknown>) => async () => {
+    const { sendBrandedBookingAmendmentEmail } = await import('@/lib/email/booking-amendment');
+    return sendBrandedBookingAmendmentEmail({
+      to: 'ahmed@example.test',
+      customerName: 'Ahmed Al-Hassan',
+      bookingId: 'booking-1',
+      bookingNumber: 'RIH-2026-0042',
+      diff,
+      money: null,
+      completion: null,
+      attachments: [],
+      branding: BRANDING,
+      organizationId: ORGANIZATION_ID,
+      ...extra,
+    } as never);
+  };
+  return [
+    {
+      name: 'booking-amendment-pay-with-completion',
+      send: amend({
+        money: {
+          kind: 'pay',
+          paid: 3150,
+          open: 2090.5,
+          paymentUrl: 'https://app.rihlaah.test/pay/x',
+        },
+        completion: {
+          names: ['Fatima Al-Hassan', 'Yusuf Al-Hassan'],
+          url: 'https://app.rihlaah.test/booking/complete-profile?token=t',
+        },
+      }),
+    },
+    {
+      name: 'booking-amendment-pay-without-paid',
+      send: amend({
+        money: { kind: 'pay', paid: null, open: 90, paymentUrl: null },
+        diff: { ...diff, tripChange: null },
+      }),
+    },
+    {
+      name: 'booking-amendment-refund',
+      send: amend({
+        money: { kind: 'refund', amount: 120.25 },
+        diff: { ...diff, tripChange: null },
+      }),
+    },
+    {
+      name: 'booking-amendment-credit',
+      send: amend({ money: { kind: 'credit', amount: 75 }, diff: { ...diff, tripChange: null } }),
     },
   ];
 }

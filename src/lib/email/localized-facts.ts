@@ -1,4 +1,4 @@
-import { formatCalendarDate, formatCurrency } from '@/lib/i18n/format';
+import { formatCalendarDate, formatCurrency, formatList } from '@/lib/i18n/format';
 
 import type { EmailLanguage } from './email-language';
 
@@ -34,4 +34,9 @@ export function localizedDate(
     return language.translate('common.notProvided');
   }
   return formatCalendarDate(isoDate.slice(0, ISO_DATE_LENGTH), language.locale);
+}
+
+/** Names in a row: Dutch keeps the comma-joined text it always had. */
+export function joinedNames(language: EmailLanguage, names: string[]): string {
+  return language.locale === 'nl' ? names.join(', ') : formatList(names, language.locale);
 }
