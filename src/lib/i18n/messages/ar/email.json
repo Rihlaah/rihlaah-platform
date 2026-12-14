@@ -37,6 +37,7 @@
     "fallbackTripName": "الرحلة",
     "fallbackPilgrimName": "مسافر",
     "fallbackUserName": "مستخدمنا الكريم",
+    "fallbackOrganizationName": "الشركة",
     "notProvided": "غير محدد"
   },
   "paymentFailed": {

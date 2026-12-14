@@ -18,14 +18,14 @@ interface GuideEmailInput {
   shouldSendActivation: boolean;
 }
 
-async function fetchOrganizationName(organizationId: string): Promise<string> {
+async function fetchOrganizationName(organizationId: string): Promise<string | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organizations')
     .select('company_name')
     .eq('id', organizationId)
     .single();
-  return data?.company_name ?? 'de organization';
+  return data?.company_name ?? null;
 }
 
 // Card #618: an /activeren token link (14 days, single use), no longer a

@@ -10,7 +10,8 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 interface SendBrandedGuideAddedEmailParams {
   to: string;
   firstName: string;
-  organizationName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  organizationName: string | null;
   branding: EmailBranding;
   organizationId?: string | null;
 }
@@ -27,7 +28,8 @@ export const sendBrandedGuideAddedEmail = async ({
       organizationId: organizationId ?? null,
       email: to,
     });
-    const subject = guideAddedSubject(organizationName, language);
+    const resolvedName = organizationName || language.translate('common.fallbackOrganizationName');
+    const subject = guideAddedSubject(resolvedName, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -36,7 +38,7 @@ export const sendBrandedGuideAddedEmail = async ({
       subject,
       react: GuideAddedEmail({
         firstName,
-        organizationName,
+        organizationName: resolvedName,
         branding,
         language,
       }),

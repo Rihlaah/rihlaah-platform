@@ -37,6 +37,7 @@
     "fallbackTripName": "Reis",
     "fallbackPilgrimName": "Pelgrim",
     "fallbackUserName": "Beste gebruiker",
+    "fallbackOrganizationName": "de organization",
     "notProvided": "Niet opgegeven"
   },
   "paymentFailed": {

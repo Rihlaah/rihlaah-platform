@@ -104,3 +104,28 @@ describe('trip name stand-in in the subject', () => {
     expect(subject).toContain(expected);
   });
 });
+
+describe('guide added mail without an organisation name', () => {
+  const send = async () => {
+    const { sendBrandedGuideAddedEmail } = await import('@/lib/email/guide-added');
+    return sendBrandedGuideAddedEmail({
+      to: 'yusuf@example.test',
+      firstName: 'Yusuf',
+      organizationName: null,
+      branding: TEST_BRANDING,
+      organizationId: 'org-1',
+    });
+  };
+
+  it.each([
+    ['nl', 'Je bent toegevoegd als begeleider bij de organization'],
+    ['en', 'You have been added as a guide at the organisation'],
+    ['ar', 'الشركة'],
+  ])('writes the stand-in in %s', async (locale, expected) => {
+    localeMock.mockResolvedValue(locale);
+
+    const { subject } = await mailText(send);
+
+    expect(subject).toContain(expected);
+  });
+});

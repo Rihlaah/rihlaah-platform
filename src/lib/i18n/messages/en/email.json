@@ -37,6 +37,7 @@
     "fallbackTripName": "Trip",
     "fallbackPilgrimName": "Pilgrim",
     "fallbackUserName": "valued user",
+    "fallbackOrganizationName": "the organisation",
     "notProvided": "Not provided"
   },
   "paymentFailed": {
