@@ -108,6 +108,7 @@ async function uploadProfilePhoto(guideId: string, photo: File): Promise<void> {
 
 export default function NieuweBegeleiderPage() {
   const translate = useTranslations('trips.guides.new');
+  const options = useTranslations('trips.guides.options');
   const commonStatus = useTranslations('common.status');
   const commonActions = useTranslations('common.actions');
   const router = useRouter();
@@ -329,9 +330,9 @@ export default function NieuweBegeleiderPage() {
                     onChange={(e) => handleInputChange('gender', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">{translate('fields.genderPlaceholder')}</option>
-                    <option value="male">{translate('fields.male')}</option>
-                    <option value="female">{translate('fields.female')}</option>
+                    <option value="">{options('placeholders.gender')}</option>
+                    <option value="male">{options('gender.male')}</option>
+                    <option value="female">{options('gender.female')}</option>
                   </select>
                 </div>
                 <div>
@@ -344,11 +345,11 @@ export default function NieuweBegeleiderPage() {
                     onChange={(e) => handleInputChange('preferred_language', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">{translate('fields.preferredLanguagePlaceholder')}</option>
-                    <option value="Nederlands">{translate('languages.dutch')}</option>
-                    <option value="Arabisch (darija)">{translate('languages.arabicDarija')}</option>
-                    <option value="Arabisch(فصحى)">{translate('languages.arabicFusha')}</option>
-                    <option value="Engels">{translate('languages.english')}</option>
+                    <option value="">{options('placeholders.preferredLanguage')}</option>
+                    <option value="Nederlands">{options('languages.dutch')}</option>
+                    <option value="Arabisch (darija)">{options('languages.arabicDarija')}</option>
+                    <option value="Arabisch(فصحى)">{options('languages.arabicFusha')}</option>
+                    <option value="Engels">{options('languages.english')}</option>
                   </select>
                 </div>
                 <div>
@@ -452,13 +453,13 @@ export default function NieuweBegeleiderPage() {
                     }
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">{translate('fields.relationshipPlaceholder')}</option>
-                    <option value="Partner">{translate('relations.partner')}</option>
-                    <option value="Ouder">{translate('relations.parent')}</option>
-                    <option value="Kind">{translate('relations.child')}</option>
-                    <option value="Broer/Zus">{translate('relations.sibling')}</option>
-                    <option value="Vriend/Vriendin">{translate('relations.friend')}</option>
-                    <option value="Anders">{translate('relations.other')}</option>
+                    <option value="">{options('placeholders.relationship')}</option>
+                    <option value="Partner">{options('relations.partner')}</option>
+                    <option value="Ouder">{options('relations.parent')}</option>
+                    <option value="Kind">{options('relations.child')}</option>
+                    <option value="Broer/Zus">{options('relations.sibling')}</option>
+                    <option value="Vriend/Vriendin">{options('relations.friend')}</option>
+                    <option value="Anders">{options('relations.other')}</option>
                   </select>
                 </div>
                 <div>
@@ -528,11 +529,11 @@ export default function NieuweBegeleiderPage() {
                     onChange={(e) => handleInputChange('visa_status', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">{translate('fields.visaStatusPlaceholder')}</option>
-                    <option value="Valid">{translate('visa.valid')}</option>
-                    <option value="Expired">{translate('visa.expired')}</option>
-                    <option value="Requested">{translate('visa.requested')}</option>
-                    <option value="To request">{translate('visa.toRequest')}</option>
+                    <option value="">{options('placeholders.visaStatus')}</option>
+                    <option value="Valid">{options('visa.valid')}</option>
+                    <option value="Expired">{options('visa.expired')}</option>
+                    <option value="Requested">{options('visa.requested')}</option>
+                    <option value="To request">{options('visa.toRequest')}</option>
                   </select>
                 </div>
                 <div>

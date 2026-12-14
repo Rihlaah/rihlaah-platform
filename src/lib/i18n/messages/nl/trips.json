@@ -54,11 +54,7 @@
         "dateOfBirth": "Geboortedatum *",
         "nationality": "Nationaliteit *",
         "gender": "Geslacht *",
-        "genderPlaceholder": "Selecteer geslacht",
-        "male": "Man",
-        "female": "Vrouw",
         "preferredLanguage": "Voorkeurstaal *",
-        "preferredLanguagePlaceholder": "Selecteer voorkeurstaal",
         "status": "Status",
         "statusActive": "Actief",
         "statusInactive": "Inactief",
@@ -68,15 +64,19 @@
         "postalCode": "Postcode *",
         "city": "Stad *",
         "relationship": "Relatie *",
-        "relationshipPlaceholder": "Selecteer relatie",
         "fullName": "Volledige naam *",
         "passportNumber": "Paspoortnummer *",
         "passportExpiry": "Vervaldatum paspoort *",
         "visaStatus": "Visum status *",
-        "visaStatusPlaceholder": "Selecteer status",
         "visaExpiry": "Vervaldatum visum",
         "medicalConditions": "Medische aandoeningen"
       },
+      "actions": {
+        "create": "Aanmaken",
+        "creating": "Aanmaken..."
+      }
+    },
+    "options": {
       "languages": {
         "dutch": "Nederlands",
         "arabicDarija": "Arabisch (darija)",
@@ -97,10 +97,139 @@
         "requested": "Aangevraagd",
         "toRequest": "Nog aanvragen"
       },
-      "actions": {
-        "create": "Aanmaken",
-        "creating": "Aanmaken..."
+      "gender": {
+        "male": "Man",
+        "female": "Vrouw"
+      },
+      "placeholders": {
+        "gender": "Selecteer geslacht",
+        "preferredLanguage": "Selecteer voorkeurstaal",
+        "relationship": "Selecteer relatie",
+        "visaStatus": "Selecteer status"
+      },
+      "visaStored": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "requested": "Requested",
+        "toRequest": "To request"
       }
+    },
+    "detail": {
+      "travelStatus": {
+        "planned": "Gepland",
+        "on_trip": "Op reis",
+        "completed": "Voltooid",
+        "cancelled": "Geannuleerd",
+        "archived": "Gearchiveerd",
+        "unknown": "Onbekend"
+      },
+      "sections": {
+        "persoonsgegevens": "Persoonsgegevens",
+        "contactgegevens": "Contactgegevens",
+        "noodcontact": "Noodcontact",
+        "documentinformatie": "Reis- en documentinformatie",
+        "medische": "Medische en bijzondere behoeften",
+        "travels": "Reizen",
+        "documents": "Documenten",
+        "access": "Toegang & appgebruik",
+        "manage": "Beheer"
+      },
+      "actions": {
+        "cancelEdit": "Annuleer",
+        "upload": "Upload",
+        "uploading": "Uploaden..."
+      },
+      "fields": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "gender": "Geslacht",
+        "dateOfBirth": "Geboortedatum",
+        "nationality": "Nationaliteit",
+        "preferredLanguage": "Voorkeurstaal",
+        "email": "E-mailadres",
+        "mobile": "Mobiel",
+        "address": "Adres",
+        "postalCode": "Postcode",
+        "city": "Stad",
+        "relationship": "Relatie",
+        "fullName": "Volledige naam",
+        "passportNumber": "Paspoortnummer",
+        "passportExpiry": "Vervaldatum paspoort",
+        "visaStatus": "Visum status",
+        "visaExpiry": "Vervaldatum visum",
+        "medicalConditions": "Medische aandoeningen",
+        "medicalPlaceholder": "Vermeld relevante medische informatie...",
+        "medicalNone": "Geen"
+      },
+      "travels": {
+        "date": "Reisdatum",
+        "trip": "Reis",
+        "status": "Reisstatus",
+        "empty": "Geen reizen gevonden.",
+        "open": "Navigate"
+      },
+      "documents": {
+        "name": "Naam",
+        "uploadDate": "Uploaddatum",
+        "empty": "Geen documenten gevonden.",
+        "view": "Document bekijken",
+        "download": "Document downloaden",
+        "overwrite": "Document overschrijven",
+        "delete": "Document verwijderen",
+        "confirmDelete": "Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+        "types": {
+          "paspoort": "Paspoort",
+          "visum": "Visum",
+          "certificaat": "Certificaat",
+          "verzekering": "Verzekering",
+          "overig": "Overig"
+        }
+      },
+      "access": {
+        "accountStatus": "Accountstatus",
+        "lastLogin": "Laatste app login",
+        "lastLoginNone": "Geen",
+        "appVersion": "Appversie",
+        "appNotOpened": "Nog niet geopend",
+        "documentVerification": "Verificatiestatus documenten",
+        "statuses": {
+          "active": "Active",
+          "inactive": "Inactive",
+          "pending": "Pending",
+          "complete": "Complete"
+        }
+      },
+      "manage": {
+        "resetPassword": "Wachtwoord resetten",
+        "anonymize": "AVG anonimiseren",
+        "delete": "Begeleider verwijderen",
+        "deactivate": "Account deactiveren",
+        "activate": "Account activeren"
+      },
+      "deleteModal": {
+        "title": "Begeleider Verwijderen",
+        "message": "Weet je zeker dat je deze begeleider wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.",
+        "confirmationText": "verwijder"
+      },
+      "errors": {
+        "title": "Fout",
+        "notFound": "Begeleider niet gevonden",
+        "noOrganization": "Geen organisatie gevonden voor deze gebruiker",
+        "noAccess": "Je hebt geen toegang tot deze begeleider",
+        "loadFailed": "Er is een fout opgetreden bij het laden van de begeleider gegevens",
+        "saveFailed": "Er is een fout opgetreden bij het opslaan van de begeleider",
+        "deleteFailed": "Er is een fout opgetreden bij het verwijderen van de begeleider",
+        "statusFailed": "Er is een fout opgetreden bij het wijzigen van de accountstatus",
+        "photoNotImage": "Alleen afbeeldingen zijn toegestaan",
+        "photoTooLarge": "Bestand is te groot. Maximum 5MB toegestaan",
+        "photoUploadFallback": "Upload mislukt",
+        "photoUploadFailed": "Er is een fout opgetreden bij het uploaden van de foto",
+        "documentTypes": "Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan",
+        "documentUploadFailed": "Er is een fout opgetreden bij het uploaden van het document",
+        "documentOverwriteFailed": "Er is een fout opgetreden bij het overschrijven van het document",
+        "documentDeleteFailed": "Er is een fout opgetreden bij het verwijderen van het document"
+      },
+      "back": "Terug naar Begeleiders"
     }
   },
   "list": {

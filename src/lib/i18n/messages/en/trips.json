@@ -54,11 +54,7 @@
         "dateOfBirth": "Date of birth *",
         "nationality": "Nationality *",
         "gender": "Gender *",
-        "genderPlaceholder": "Select gender",
-        "male": "Male",
-        "female": "Female",
         "preferredLanguage": "Preferred language *",
-        "preferredLanguagePlaceholder": "Select preferred language",
         "status": "Status",
         "statusActive": "Active",
         "statusInactive": "Inactive",
@@ -68,15 +64,19 @@
         "postalCode": "Postal code *",
         "city": "City *",
         "relationship": "Relationship *",
-        "relationshipPlaceholder": "Select relationship",
         "fullName": "Full name *",
         "passportNumber": "Passport number *",
         "passportExpiry": "Passport expiry date *",
         "visaStatus": "Visa status *",
-        "visaStatusPlaceholder": "Select status",
         "visaExpiry": "Visa expiry date",
         "medicalConditions": "Medical conditions"
       },
+      "actions": {
+        "create": "Create",
+        "creating": "Creating..."
+      }
+    },
+    "options": {
       "languages": {
         "dutch": "Dutch",
         "arabicDarija": "Arabic (Darija)",
@@ -97,10 +97,139 @@
         "requested": "Requested",
         "toRequest": "Still to request"
       },
-      "actions": {
-        "create": "Create",
-        "creating": "Creating..."
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "placeholders": {
+        "gender": "Select gender",
+        "preferredLanguage": "Select preferred language",
+        "relationship": "Select relationship",
+        "visaStatus": "Select status"
+      },
+      "visaStored": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "requested": "Requested",
+        "toRequest": "To request"
       }
+    },
+    "detail": {
+      "travelStatus": {
+        "planned": "Planned",
+        "on_trip": "On trip",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "archived": "Archived",
+        "unknown": "Unknown"
+      },
+      "sections": {
+        "persoonsgegevens": "Personal details",
+        "contactgegevens": "Contact details",
+        "noodcontact": "Emergency contact",
+        "documentinformatie": "Travel and document information",
+        "medische": "Medical and special needs",
+        "travels": "Trips",
+        "documents": "Documents",
+        "access": "Access and app use",
+        "manage": "Management"
+      },
+      "actions": {
+        "cancelEdit": "Cancel",
+        "upload": "Upload",
+        "uploading": "Uploading..."
+      },
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "gender": "Gender",
+        "dateOfBirth": "Date of birth",
+        "nationality": "Nationality",
+        "preferredLanguage": "Preferred language",
+        "email": "Email address",
+        "mobile": "Mobile",
+        "address": "Address",
+        "postalCode": "Postal code",
+        "city": "City",
+        "relationship": "Relationship",
+        "fullName": "Full name",
+        "passportNumber": "Passport number",
+        "passportExpiry": "Passport expiry date",
+        "visaStatus": "Visa status",
+        "visaExpiry": "Visa expiry date",
+        "medicalConditions": "Medical conditions",
+        "medicalPlaceholder": "Enter any relevant medical information...",
+        "medicalNone": "None"
+      },
+      "travels": {
+        "date": "Trip date",
+        "trip": "Trip",
+        "status": "Trip status",
+        "empty": "No trips found.",
+        "open": "Open trip"
+      },
+      "documents": {
+        "name": "Name",
+        "uploadDate": "Upload date",
+        "empty": "No documents found.",
+        "view": "View document",
+        "download": "Download document",
+        "overwrite": "Replace document",
+        "delete": "Delete document",
+        "confirmDelete": "Are you sure you want to delete this document? This action cannot be undone.",
+        "types": {
+          "paspoort": "Passport",
+          "visum": "Visa",
+          "certificaat": "Certificate",
+          "verzekering": "Insurance",
+          "overig": "Other"
+        }
+      },
+      "access": {
+        "accountStatus": "Account status",
+        "lastLogin": "Last app login",
+        "lastLoginNone": "None",
+        "appVersion": "App version",
+        "appNotOpened": "Not opened yet",
+        "documentVerification": "Document verification status",
+        "statuses": {
+          "active": "Active",
+          "inactive": "Inactive",
+          "pending": "Pending",
+          "complete": "Complete"
+        }
+      },
+      "manage": {
+        "resetPassword": "Reset password",
+        "anonymize": "Anonymise (GDPR)",
+        "delete": "Delete guide",
+        "deactivate": "Deactivate account",
+        "activate": "Activate account"
+      },
+      "deleteModal": {
+        "title": "Delete guide",
+        "message": "Are you sure you want to delete this guide? This cannot be undone. Type 'delete' to confirm.",
+        "confirmationText": "delete"
+      },
+      "errors": {
+        "title": "Error",
+        "notFound": "Guide not found",
+        "noOrganization": "No organisation found for this user",
+        "noAccess": "You do not have access to this guide",
+        "loadFailed": "An error occurred while loading the guide data",
+        "saveFailed": "An error occurred while saving the guide",
+        "deleteFailed": "An error occurred while deleting the guide",
+        "statusFailed": "An error occurred while changing the account status",
+        "photoNotImage": "Only images are allowed",
+        "photoTooLarge": "The file is too large. Maximum 5MB allowed",
+        "photoUploadFallback": "Upload failed",
+        "photoUploadFailed": "An error occurred while uploading the photo",
+        "documentTypes": "Only PDF, image, Word and Excel files are allowed",
+        "documentUploadFailed": "An error occurred while uploading the document",
+        "documentOverwriteFailed": "An error occurred while replacing the document",
+        "documentDeleteFailed": "An error occurred while deleting the document"
+      },
+      "back": "Back to Guides"
     }
   },
   "list": {

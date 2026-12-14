@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import { supabase } from '@/lib/supabase/client';
-import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
-import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import { formatDateNumeric } from '@/lib/utils/date-time';
 import {
   pickPreparedFile,
   tryPrepareUploadFile,
@@ -42,11 +42,15 @@ import {
   useUpdateGuideUserStatus,
   useUploadGuideDocument,
 } from '@/hooks/queries/useGuides';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useGuideOptionLabels } from '@/hooks/useGuideOptionLabels';
 import { useLoginEmailChange } from '@/hooks/useLoginEmailChange';
 import { useStaffPasswordReset } from '@/hooks/useStaffPasswordReset';
 
 import type { DocumentUploadInput } from '@/components/documents/DocumentUploadForm';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
 
 // Guide may have auth_user_id that is not in the public Guide type
@@ -56,12 +60,12 @@ interface GuideWithAuthUserId extends Guide {
 
 type TravelStatus = GuideTravel['travel_status'];
 
-const TRAVEL_STATUS_LABELS: Record<TravelStatus, string> = {
-  planned: 'Gepland',
-  on_trip: 'Op reis',
-  completed: 'Voltooid',
-  cancelled: 'Geannuleerd',
-  archived: 'Gearchiveerd',
+const TRAVEL_STATUS_KEYS: Record<TravelStatus, string> = {
+  planned: 'travelStatus.planned',
+  on_trip: 'travelStatus.on_trip',
+  completed: 'travelStatus.completed',
+  cancelled: 'travelStatus.cancelled',
+  archived: 'travelStatus.archived',
 };
 
 const TRAVEL_STATUS_COLORS: Record<TravelStatus, string> = {
@@ -76,8 +80,8 @@ function getTravelStatusColor(status: TravelStatus): string {
   return TRAVEL_STATUS_COLORS[status] ?? 'bg-yellow-100 text-yellow-800';
 }
 
-function getTravelStatusLabel(status: TravelStatus): string {
-  return TRAVEL_STATUS_LABELS[status] ?? 'Onbekend';
+function getTravelStatusLabel(status: TravelStatus, translate: Translate): string {
+  return translate(TRAVEL_STATUS_KEYS[status] ?? 'travelStatus.unknown');
 }
 
 function getStatusBadgeColor(status: string): string {
@@ -96,21 +100,11 @@ function capitalizeFirst(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function formatGuideGender(gender: string | undefined | null): string {
-  if (gender === 'male') {
-    return 'Man';
-  }
-  if (gender === 'female') {
-    return 'Vrouw';
-  }
-  return '-';
-}
-
-function formatDate(dateString: string): string {
+function formatDate(dateString: string, locale: EnabledLocale): string {
   if (!dateString) {
     return '-';
   }
-  return formatDateNumericDutch(dateString);
+  return formatDateNumeric(dateString, undefined, locale);
 }
 
 function buildPersonalFields(guideData: Guide, userStatus?: string) {
@@ -183,43 +177,35 @@ function SectionActions({
   onSave,
   onCancel,
 }: SectionActionsProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const commonActions = useTranslations('common.actions');
+  const commonStatus = useTranslations('common.status');
   const isEditing = editingSection === sectionName;
   return (
     <div className="mb-4 flex items-center justify-between">
-      <div className="flex items-center space-x-3">
-        <SectionTitle title={getSectionTitle(sectionName)} />
+      <div className="flex items-center space-x-3 rtl:space-x-reverse">
+        <SectionTitle title={translate(`sections.${sectionName}`)} />
         {!isEditing && <EditButton onClick={onEdit} />}
       </div>
       {isEditing && (
-        <div className="flex space-x-2">
+        <div className="flex space-x-2 rtl:space-x-reverse">
           <button
             onClick={onCancel}
             className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
           >
-            Annuleer
+            {translate('actions.cancelEdit')}
           </button>
           <button
             onClick={onSave}
             disabled={saving}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
           >
-            {saving ? 'Opslaan...' : 'Opslaan'}
+            {saving ? commonStatus('saving') : commonActions('save')}
           </button>
         </div>
       )}
     </div>
   );
-}
-
-function getSectionTitle(sectionName: string): string {
-  const titles: Record<string, string> = {
-    persoonsgegevens: 'Persoonsgegevens',
-    contactgegevens: 'Contactgegevens',
-    noodcontact: 'Noodcontact',
-    documentinformatie: 'Reis- en documentinformatie',
-    medische: 'Medische en bijzondere behoeften',
-  };
-  return titles[sectionName] ?? sectionName;
 }
 
 interface EditableFieldProps {
@@ -239,14 +225,21 @@ function EditableTextField({
   onChange,
   type = 'text',
 }: EditableFieldProps) {
+  const isLatinValue = type === 'email' || type === 'tel';
   if (!isEditing) {
-    return <DataField label={label} value={displayValue} />;
+    return (
+      <DataField
+        label={label}
+        value={isLatinValue ? <bdi dir="ltr">{displayValue}</bdi> : displayValue}
+      />
+    );
   }
   return (
     <>
       <label className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
       <input
         type={type}
+        dir={isLatinValue ? 'ltr' : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -263,6 +256,7 @@ interface ProfilePhotoProps {
 }
 
 function ProfilePhoto({ guide, isEditing, uploadingPhoto, onUpload }: ProfilePhotoProps) {
+  const translate = useTranslations('trips.guides.detail');
   return (
     <div className="flex-shrink-0">
       <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
@@ -300,7 +294,7 @@ function ProfilePhoto({ guide, isEditing, uploadingPhoto, onUpload }: ProfilePho
               uploadingPhoto ? 'cursor-not-allowed opacity-50' : ''
             }`}
           >
-            {uploadingPhoto ? 'Uploaden...' : 'Upload'}
+            {uploadingPhoto ? translate('actions.uploading') : translate('actions.upload')}
           </label>
         </div>
       )}
@@ -379,11 +373,14 @@ function PersoonsgegevensFields({
   isEditing,
   onInputChange,
 }: PersoonsgegevensFieldsProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const locale = useAppLocale();
+  const optionLabels = useGuideOptionLabels();
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
         <EditableTextField
-          label="Voornaam"
+          label={translate('fields.firstName')}
           isEditing={isEditing}
           value={formData.first_name}
           displayValue={guide.first_name}
@@ -392,7 +389,7 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <EditableTextField
-          label="Achternaam"
+          label={translate('fields.lastName')}
           isEditing={isEditing}
           value={formData.last_name}
           displayValue={guide.last_name}
@@ -401,26 +398,26 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <GenderField
-          label="Geslacht"
+          label={translate('fields.gender')}
           isEditing={isEditing}
           value={formData.gender ?? ''}
-          displayValue={formatGuideGender(guide.gender)}
+          displayValue={optionLabels.gender(guide.gender)}
           onChange={(value) => onInputChange('gender', value)}
         />
       </div>
       <div>
         <EditableTextField
-          label="Geboortedatum"
+          label={translate('fields.dateOfBirth')}
           isEditing={isEditing}
           value={formData.date_of_birth ?? ''}
-          displayValue={formatDate(guide.date_of_birth || '')}
+          displayValue={formatDate(guide.date_of_birth || '', locale)}
           onChange={(value) => onInputChange('date_of_birth', value)}
           type="date"
         />
       </div>
       <div>
         <EditableTextField
-          label="Nationaliteit"
+          label={translate('fields.nationality')}
           isEditing={isEditing}
           value={formData.nationality ?? ''}
           displayValue={guide.nationality || '-'}
@@ -429,10 +426,10 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <PreferredLanguageField
-          label="Voorkeurstaal"
+          label={translate('fields.preferredLanguage')}
           isEditing={isEditing}
           value={formData.preferred_language ?? ''}
-          displayValue={guide.preferred_language || 'Nederlands'}
+          displayValue={optionLabels.language(guide.preferred_language || 'Nederlands')}
           onChange={(value) => onInputChange('preferred_language', value)}
         />
       </div>
@@ -483,35 +480,39 @@ interface SimpleFieldProps {
 }
 
 function GenderField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const options = useTranslations('trips.guides.options');
   return (
     <SelectField
-      label="Geslacht"
+      label={translate('fields.gender')}
       isEditing={isEditing}
       value={value}
       displayValue={displayValue}
       onChange={onChange}
     >
-      <option value="">Selecteer geslacht</option>
-      <option value="male">Man</option>
-      <option value="female">Vrouw</option>
+      <option value="">{options('placeholders.gender')}</option>
+      <option value="male">{options('gender.male')}</option>
+      <option value="female">{options('gender.female')}</option>
     </SelectField>
   );
 }
 
 function PreferredLanguageField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const options = useTranslations('trips.guides.options');
   return (
     <SelectField
-      label="Voorkeurstaal"
+      label={translate('fields.preferredLanguage')}
       isEditing={isEditing}
       value={value}
       displayValue={displayValue}
       onChange={onChange}
     >
-      <option value="">Selecteer voorkeurstaal</option>
-      <option value="Nederlands">Nederlands</option>
-      <option value="Arabisch (darija)">Arabisch (darija)</option>
-      <option value="Arabisch(فصحى)">Arabisch(&#x0641;&#x0635;&#x062D;&#x0649;)</option>
-      <option value="Engels">Engels</option>
+      <option value="">{options('placeholders.preferredLanguage')}</option>
+      <option value="Nederlands">{options('languages.dutch')}</option>
+      <option value="Arabisch (darija)">{options('languages.arabicDarija')}</option>
+      <option value="Arabisch(فصحى)">{options('languages.arabicFusha')}</option>
+      <option value="Engels">{options('languages.english')}</option>
     </SelectField>
   );
 }
@@ -537,6 +538,7 @@ function ContactgegevensSection({
   onCancel,
   onInputChange,
 }: ContactgegevensProps) {
+  const translate = useTranslations('trips.guides.detail');
   const isEditing = editingSection === 'contactgegevens';
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
@@ -553,7 +555,7 @@ function ContactgegevensSection({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <EditableTextField
-                label="E-mailadres"
+                label={translate('fields.email')}
                 isEditing={isEditing}
                 value={formData.email}
                 displayValue={guide.email}
@@ -563,7 +565,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="Mobiel"
+                label={translate('fields.mobile')}
                 isEditing={isEditing}
                 value={formData.mobile}
                 displayValue={guide.mobile || '-'}
@@ -573,7 +575,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="Adres"
+                label={translate('fields.address')}
                 isEditing={isEditing}
                 value={formData.address ?? ''}
                 displayValue={guide.address || '-'}
@@ -582,7 +584,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="Postcode"
+                label={translate('fields.postalCode')}
                 isEditing={isEditing}
                 value={formData.postal_code ?? ''}
                 displayValue={guide.postal_code || '-'}
@@ -591,7 +593,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="Stad"
+                label={translate('fields.city')}
                 isEditing={isEditing}
                 value={formData.city ?? ''}
                 displayValue={guide.city || '-'}
@@ -601,6 +603,43 @@ function ContactgegevensSection({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+interface RelationshipFieldProps {
+  isEditing: boolean;
+  value: string;
+  storedValue: string;
+  onChange: (value: string) => void;
+}
+
+function RelationshipField({ isEditing, value, storedValue, onChange }: RelationshipFieldProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const options = useTranslations('trips.guides.options');
+  const optionLabels = useGuideOptionLabels();
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-medium text-gray-700">
+        {translate('fields.relationship')}
+      </label>
+      {isEditing ? (
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+        >
+          <option value="">{options('placeholders.relationship')}</option>
+          <option value="Partner">{options('relations.partner')}</option>
+          <option value="Ouder">{options('relations.parent')}</option>
+          <option value="Kind">{options('relations.child')}</option>
+          <option value="Broer/Zus">{options('relations.sibling')}</option>
+          <option value="Vriend/Vriendin">{options('relations.friend')}</option>
+          <option value="Anders">{options('relations.other')}</option>
+        </select>
+      ) : (
+        <p className="text-gray-900">{optionLabels.relation(storedValue) || '-'}</p>
+      )}
     </div>
   );
 }
@@ -626,6 +665,7 @@ function NoodcontactSection({
   onCancel,
   onInputChange,
 }: NoodcontactProps) {
+  const translate = useTranslations('trips.guides.detail');
   const isEditing = editingSection === 'noodcontact';
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
@@ -640,33 +680,20 @@ function NoodcontactSection({
         />
         <div className="max-w-4xl">
           <div className="grid grid-cols-2 gap-4">
+            <RelationshipField
+              isEditing={isEditing}
+              value={formData.emergency_contact_relationship ?? ''}
+              storedValue={guide.emergency_contact_relationship || ''}
+              onChange={(value) => onInputChange('emergency_contact_relationship', value)}
+            />
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Relatie</label>
-              {isEditing ? (
-                <select
-                  value={formData.emergency_contact_relationship ?? ''}
-                  onChange={(event) =>
-                    onInputChange('emergency_contact_relationship', event.target.value)
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                >
-                  <option value="">Selecteer relatie</option>
-                  <option value="Partner">Partner</option>
-                  <option value="Ouder">Ouder</option>
-                  <option value="Kind">Kind</option>
-                  <option value="Broer/Zus">Broer/Zus</option>
-                  <option value="Vriend/Vriendin">Vriend/Vriendin</option>
-                  <option value="Anders">Anders</option>
-                </select>
-              ) : (
-                <p className="text-gray-900">{guide.emergency_contact_relationship || '-'}</p>
-              )}
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                {translate('fields.mobile')}
+              </label>
               {isEditing ? (
                 <input
                   type="tel"
+                  dir="ltr"
                   value={formData.emergency_contact_mobile ?? ''}
                   onChange={(event) =>
                     onInputChange('emergency_contact_mobile', event.target.value)
@@ -674,11 +701,15 @@ function NoodcontactSection({
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
               ) : (
-                <p className="text-gray-900">{guide.emergency_contact_mobile || '-'}</p>
+                <p className="text-gray-900">
+                  <bdi dir="ltr">{guide.emergency_contact_mobile || '-'}</bdi>
+                </p>
               )}
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Volledige naam</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                {translate('fields.fullName')}
+              </label>
               {isEditing ? (
                 <input
                   type="text"
@@ -721,23 +752,32 @@ function PaspoortFields({
   isEditing,
   onInputChange,
 }: DocumentinformatieFieldsProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const locale = useAppLocale();
   return (
     <>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Paspoortnummer</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">
+          {translate('fields.passportNumber')}
+        </label>
         {isEditing ? (
           <input
             type="text"
+            dir="ltr"
             value={formData.passport_number ?? ''}
             onChange={(event) => onInputChange('passport_number', event.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{guide.passport_number || '-'}</p>
+          <p className="text-gray-900">
+            <bdi dir="ltr">{guide.passport_number || '-'}</bdi>
+          </p>
         )}
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Vervaldatum paspoort</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">
+          {translate('fields.passportExpiry')}
+        </label>
         {isEditing ? (
           <input
             type="date"
@@ -746,7 +786,7 @@ function PaspoortFields({
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{formatDate(guide.passport_expiry_date || '')}</p>
+          <p className="text-gray-900">{formatDate(guide.passport_expiry_date || '', locale)}</p>
         )}
       </div>
     </>
@@ -754,28 +794,36 @@ function PaspoortFields({
 }
 
 function VisumFields({ guide, formData, isEditing, onInputChange }: DocumentinformatieFieldsProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const options = useTranslations('trips.guides.options');
+  const optionLabels = useGuideOptionLabels();
+  const locale = useAppLocale();
   return (
     <>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Visum status</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">
+          {translate('fields.visaStatus')}
+        </label>
         {isEditing ? (
           <select
             value={formData.visa_status ?? ''}
             onChange={(event) => onInputChange('visa_status', event.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
-            <option value="">Selecteer status</option>
-            <option value="Valid">Geldig</option>
-            <option value="Expired">Verlopen</option>
-            <option value="Requested">Aangevraagd</option>
-            <option value="To request">Nog aanvragen</option>
+            <option value="">{options('placeholders.visaStatus')}</option>
+            <option value="Valid">{options('visa.valid')}</option>
+            <option value="Expired">{options('visa.expired')}</option>
+            <option value="Requested">{options('visa.requested')}</option>
+            <option value="To request">{options('visa.toRequest')}</option>
           </select>
         ) : (
-          <p className="text-gray-900">{guide.visa_status || '-'}</p>
+          <p className="text-gray-900">{optionLabels.visaStatus(guide.visa_status || '') || '-'}</p>
         )}
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Vervaldatum visum</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">
+          {translate('fields.visaExpiry')}
+        </label>
         {isEditing ? (
           <input
             type="date"
@@ -784,7 +832,7 @@ function VisumFields({ guide, formData, isEditing, onInputChange }: Documentinfo
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{formatDate(guide.visa_expiry_date || '')}</p>
+          <p className="text-gray-900">{formatDate(guide.visa_expiry_date || '', locale)}</p>
         )}
       </div>
     </>
@@ -855,6 +903,7 @@ function MedischeSection({
   onCancel,
   onInputChange,
 }: MedischeProps) {
+  const translate = useTranslations('trips.guides.detail');
   const isEditing = editingSection === 'medische';
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
@@ -870,7 +919,7 @@ function MedischeSection({
         <div className="max-w-4xl">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Medische aandoeningen
+              {translate('fields.medicalConditions')}
             </label>
             {isEditing ? (
               <textarea
@@ -878,10 +927,12 @@ function MedischeSection({
                 onChange={(event) => onInputChange('medical_conditions', event.target.value)}
                 rows={2}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                placeholder="Vermeld relevante medische informatie..."
+                placeholder={translate('fields.medicalPlaceholder')}
               />
             ) : (
-              <p className="text-gray-900">{guide.medical_conditions || 'Geen'}</p>
+              <p className="text-gray-900">
+                {guide.medical_conditions || translate('fields.medicalNone')}
+              </p>
             )}
           </div>
         </div>
@@ -896,31 +947,32 @@ interface ReizenSectionProps {
 }
 
 function ReizenSection({ travels, onNavigate }: ReizenSectionProps) {
+  const translate = useTranslations('trips.guides.detail');
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
       <div className="p-6">
-        <SectionTitle title="Reizen" className="mb-4" />
+        <SectionTitle title={translate('sections.travels')} className="mb-4" />
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th
                   scope="col"
-                  className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                  className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
                 >
-                  Reisdatum
+                  {translate('travels.date')}
                 </th>
                 <th
                   scope="col"
-                  className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                  className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
                 >
-                  Reis
+                  {translate('travels.trip')}
                 </th>
                 <th
                   scope="col"
-                  className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                  className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
                 >
-                  Reisstatus
+                  {translate('travels.status')}
                 </th>
                 <th scope="col" className="relative px-6 py-3"></th>
               </tr>
@@ -932,7 +984,7 @@ function ReizenSection({ travels, onNavigate }: ReizenSectionProps) {
                     colSpan={4}
                     className="px-6 py-4 text-center text-base whitespace-nowrap text-gray-500"
                   >
-                    Geen reizen gevonden.
+                    {translate('travels.empty')}
                   </td>
                 </tr>
               ) : (
@@ -954,30 +1006,32 @@ interface TravelRowProps {
 }
 
 function TravelRow({ travel, onNavigate }: TravelRowProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const locale = useAppLocale();
   return (
     <tr className="hover:bg-gray-50">
       <td className="px-6 py-4 text-base whitespace-nowrap text-gray-900">
-        {formatDate(travel.travel_date)}
+        {formatDate(travel.travel_date, locale)}
       </td>
       <td className="px-6 py-4 text-base whitespace-nowrap text-gray-900">{travel.travel_name}</td>
       <td className="px-6 py-4 text-base whitespace-nowrap text-gray-900">
         <span
           className={`inline-flex rounded-full px-2 text-sm leading-5 font-semibold ${getTravelStatusColor(travel.travel_status)}`}
         >
-          {getTravelStatusLabel(travel.travel_status)}
+          {getTravelStatusLabel(travel.travel_status, translate)}
         </span>
       </td>
-      <td className="px-6 py-4 text-right text-base font-medium whitespace-nowrap">
+      <td className="px-6 py-4 text-end text-base font-medium whitespace-nowrap">
         <button
           onClick={() => onNavigate(travel.id)}
           className="text-yellow-400 hover:text-yellow-600"
         >
           <Image
             src="/icons/Arrow_icon.png"
-            alt="Navigate"
+            alt={translate('travels.open')}
             width={40}
             height={40}
-            className="h-[40px] w-[40px]"
+            className="h-[40px] w-[40px] rtl:-scale-x-100"
           />
         </button>
       </td>
@@ -985,15 +1039,8 @@ function TravelRow({ travel, onNavigate }: TravelRowProps) {
   );
 }
 
-const UPLOAD_FAILED_MESSAGE = 'Er is een fout opgetreden bij het uploaden van het document';
 const GUIDE_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx';
-const GUIDE_DOCUMENT_TYPE_OPTIONS = [
-  { value: 'paspoort', label: 'Paspoort' },
-  { value: 'visum', label: 'Visum' },
-  { value: 'certificaat', label: 'Certificaat' },
-  { value: 'verzekering', label: 'Verzekering' },
-  { value: 'overig', label: 'Overig' },
-];
+const GUIDE_DOCUMENT_TYPES = ['paspoort', 'visum', 'certificaat', 'verzekering', 'overig'] as const;
 
 interface DocumentenSectionProps {
   documents: GuideDocument[];
@@ -1018,21 +1065,26 @@ function DocumentenSection({
   onDocumentOverwrite,
   onDocumentDelete,
 }: DocumentenSectionProps) {
+  const translate = useTranslations('trips.guides.detail');
+  const typeOptions = GUIDE_DOCUMENT_TYPES.map((value) => ({
+    value,
+    label: translate(`documents.types.${value}`),
+  }));
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
       <div className="p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Documenten</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{translate('sections.documents')}</h2>
           <button
             onClick={onToggleUpload}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
           >
-            Upload
+            {translate('actions.upload')}
           </button>
         </div>
         {showDocumentUpload && (
           <DocumentUploadForm
-            typeOptions={GUIDE_DOCUMENT_TYPE_OPTIONS}
+            typeOptions={typeOptions}
             accept={GUIDE_DOCUMENT_ACCEPT}
             uploading={uploadingDocument}
             onUpload={onDocumentUpload}
@@ -1066,6 +1118,7 @@ function DocumentTable({
   onDocumentOverwrite,
   onDocumentDelete,
 }: DocumentTableProps) {
+  const translate = useTranslations('trips.guides.detail');
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
@@ -1073,15 +1126,15 @@ function DocumentTable({
           <tr>
             <th
               scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+              className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
             >
-              Naam
+              {translate('documents.name')}
             </th>
             <th
               scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+              className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
             >
-              Uploaddatum
+              {translate('documents.uploadDate')}
             </th>
             <th scope="col" className="relative px-6 py-3"></th>
           </tr>
@@ -1093,7 +1146,7 @@ function DocumentTable({
                 colSpan={3}
                 className="px-6 py-4 text-center text-sm whitespace-nowrap text-gray-500"
               >
-                Geen documenten gevonden.
+                {translate('documents.empty')}
               </td>
             </tr>
           ) : (
@@ -1129,6 +1182,7 @@ function DocumentRow({
   onDocumentOverwrite,
   onDocumentDelete,
 }: DocumentRowProps) {
+  const translate = useTranslations('trips.guides.detail');
   const isOverwriting = overwritingDocument === document.id;
   const isDeleting = deletingDocument === document.id;
   return (
@@ -1140,12 +1194,15 @@ function DocumentRow({
         <LocalDateTime value={document.upload_date} fallback="-" />
       </td>
       <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
-        <div className="flex items-center justify-end space-x-4" style={{ marginRight: '50px' }}>
+        <div
+          className="flex items-center justify-end space-x-4 rtl:space-x-reverse"
+          style={{ marginInlineEnd: '50px' }}
+        >
           <SecureDocumentViewButton
             source="guide_documents"
             documentId={document.id}
             className="text-yellow-400 transition-colors hover:text-yellow-500"
-            title="Document bekijken"
+            title={translate('documents.view')}
           >
             <ViewDocumentIcon />
           </SecureDocumentViewButton>
@@ -1153,7 +1210,7 @@ function DocumentRow({
             source="guide_documents"
             documentId={document.id}
             className="text-yellow-400 transition-colors hover:text-yellow-500"
-            title="Document downloaden"
+            title={translate('documents.download')}
           >
             <DocumentDownloadIcon />
           </SecureDocumentDownloadButton>
@@ -1168,7 +1225,7 @@ function DocumentRow({
             />
             <button
               className={`text-yellow-400 transition-colors hover:text-yellow-500 ${isOverwriting ? 'cursor-not-allowed opacity-50' : ''}`}
-              title="Document overschrijven"
+              title={translate('documents.overwrite')}
               disabled={isOverwriting}
             >
               <OverwriteDocumentIcon />
@@ -1178,7 +1235,7 @@ function DocumentRow({
             onClick={() => onDocumentDelete(document.id)}
             disabled={isDeleting}
             className={`text-red-500 transition-colors hover:text-red-600 ${isDeleting ? 'cursor-not-allowed opacity-50' : ''}`}
-            title="Document verwijderen"
+            title={translate('documents.delete')}
           >
             <DeleteDocumentIcon />
           </button>
@@ -1249,8 +1306,16 @@ function getVerificatieStatusColor(status: string | undefined): string {
   return 'bg-red-100 text-red-800';
 }
 
-function getAccountStatusLabel(status: string | undefined): string {
-  return capitalizeFirst(status || 'pending');
+const ACCESS_STATUS_KEYS: Record<string, string> = {
+  active: 'access.statuses.active',
+  inactive: 'access.statuses.inactive',
+  pending: 'access.statuses.pending',
+  complete: 'access.statuses.complete',
+};
+
+function getAccessStatusLabel(status: string, translate: Translate): string {
+  const key = ACCESS_STATUS_KEYS[status];
+  return key ? translate(key) : capitalizeFirst(status);
 }
 
 interface ToegangSectionProps {
@@ -1259,42 +1324,52 @@ interface ToegangSectionProps {
 }
 
 function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
+  const translate = useTranslations('trips.guides.detail');
   const accountStatus = guideUser?.status || 'pending';
   const verificatieStatus = guide.document_verification_status;
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
       <div className="p-6">
-        <SectionTitle title="Toegang &amp; appgebruik" className="mb-4" />
+        <SectionTitle title={translate('sections.access')} className="mb-4" />
         <div className="max-w-4xl">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Accountstatus</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                {translate('access.accountStatus')}
+              </label>
               <span
                 className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${getStatusBadgeColor(accountStatus)}`}
               >
-                {getAccountStatusLabel(accountStatus)}
+                {getAccessStatusLabel(accountStatus, translate)}
               </span>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Laatste app login
+                {translate('access.lastLogin')}
               </label>
               <p className="text-gray-900">
-                <LocalDateTime value={guideUser?.last_login} fallback="Geen" />
+                <LocalDateTime
+                  value={guideUser?.last_login}
+                  fallback={translate('access.lastLoginNone')}
+                />
               </p>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Appversie</label>
-              <p className="text-gray-900">{formatAppVersion(guide.app_version)}</p>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                {translate('access.appVersion')}
+              </label>
+              <p className="text-gray-900">
+                {guide.app_version?.trim() || translate('access.appNotOpened')}
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Verificatiestatus documenten
+                {translate('access.documentVerification')}
               </label>
               <span
                 className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${getVerificatieStatusColor(verificatieStatus)}`}
               >
-                {verificatieStatus ? capitalizeFirst(verificatieStatus) : 'Pending'}
+                {getAccessStatusLabel(verificatieStatus || 'pending', translate)}
               </span>
             </div>
           </div>
@@ -1321,17 +1396,21 @@ function BeheerSection({
   onToggleStatus,
   onDeleteConfirm,
 }: BeheerSectionProps) {
-  const toggleLabel = buildToggleLabel(saving, guideUser?.status);
+  const translate = useTranslations('trips.guides.detail');
+  const commonStatus = useTranslations('common.status');
+  const toggleLabel = saving
+    ? commonStatus('busy')
+    : buildToggleLabel(guideUser?.status, translate);
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
       <div className="p-6">
-        <SectionTitle title="Beheer" className="mb-4" />
+        <SectionTitle title={translate('sections.manage')} className="mb-4" />
         <div className="flex flex-wrap gap-3">
           <button
             onClick={onResetPassword}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
           >
-            Wachtwoord resetten
+            {translate('manage.resetPassword')}
           </button>
           <AccountActivationResendButton
             userId={guideUser?.id ?? null}
@@ -1345,13 +1424,13 @@ function BeheerSection({
             {toggleLabel}
           </button>
           <button className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500">
-            AVG anonimiseren
+            {translate('manage.anonymize')}
           </button>
           <button
             onClick={() => onDeleteConfirm(guide.id)}
             className="rounded bg-red-600 px-4 py-2 text-sm text-white transition-colors hover:bg-red-700"
           >
-            Begeleider verwijderen
+            {translate('manage.delete')}
           </button>
         </div>
       </div>
@@ -1359,11 +1438,8 @@ function BeheerSection({
   );
 }
 
-function buildToggleLabel(saving: boolean, status: string | undefined): string {
-  if (saving) {
-    return 'Bezig...';
-  }
-  return status === 'active' ? 'Account deactiveren' : 'Account activeren';
+function buildToggleLabel(status: string | undefined, translate: Translate): string {
+  return status === 'active' ? translate('manage.deactivate') : translate('manage.activate');
 }
 
 // ─── Page Component ───────────────────────────────────────────────────────────
@@ -1492,25 +1568,25 @@ function computeIsLoading(params: {
 function computeNoOrgError(params: {
   isCurrentUserPending: boolean;
   currentUser: OrgScopedUser | null | undefined;
+  translate: Translate;
 }): string | null {
   if (params.isCurrentUserPending || !params.currentUser) {
     return null;
   }
-  return params.currentUser.organization_id
-    ? null
-    : 'Geen organisatie gevonden voor deze gebruiker';
+  return params.currentUser.organization_id ? null : params.translate('errors.noOrganization');
 }
 
 function computeOrgMismatchError(params: {
   isNewGuide: boolean;
   fetchedGuide: Guide | undefined;
   organizationId: string | null;
+  translate: Translate;
 }): string | null {
   if (params.isNewGuide || !params.fetchedGuide || !params.organizationId) {
     return null;
   }
   return params.fetchedGuide.organization_id !== params.organizationId
-    ? 'Je hebt geen toegang tot deze begeleider'
+    ? params.translate('errors.noAccess')
     : null;
 }
 
@@ -1519,12 +1595,13 @@ function computeQueryLoadError(params: {
   guideQueryError: boolean;
   documentsQueryError: boolean;
   travelsQueryError: boolean;
+  translate: Translate;
 }): string | null {
   if (params.isNewGuide) {
     return null;
   }
   const hasError = params.guideQueryError || params.documentsQueryError || params.travelsQueryError;
-  return hasError ? 'Er is een fout opgetreden bij het laden van de begeleider gegevens' : null;
+  return hasError ? params.translate('errors.loadFailed') : null;
 }
 
 interface PageErrorInput {
@@ -1535,6 +1612,7 @@ interface PageErrorInput {
   fetchedGuide: Guide | undefined;
   organizationId: string | null;
   queryErrors: { guide: boolean; documents: boolean; travels: boolean };
+  translate: Translate;
 }
 
 function resolvePageError(input: PageErrorInput): string | null {
@@ -1543,17 +1621,20 @@ function resolvePageError(input: PageErrorInput): string | null {
     computeNoOrgError({
       isCurrentUserPending: input.isCurrentUserPending,
       currentUser: input.currentUser,
+      translate: input.translate,
     }) ??
     computeOrgMismatchError({
       isNewGuide: input.isNewGuide,
       fetchedGuide: input.fetchedGuide,
       organizationId: input.organizationId,
+      translate: input.translate,
     }) ??
     computeQueryLoadError({
       isNewGuide: input.isNewGuide,
       guideQueryError: input.queryErrors.guide,
       documentsQueryError: input.queryErrors.documents,
       travelsQueryError: input.queryErrors.travels,
+      translate: input.translate,
     })
   );
 }
@@ -1621,6 +1702,8 @@ function useSeededGuideForm(guide: Guide | null, guideUser: User | null) {
 }
 
 export default function GuideProfilePage() {
+  const translate = useTranslations('trips.guides.detail');
+  const commonActions = useTranslations('common.actions');
   const router = useRouter();
   const params = useParams();
   const guideId = params.guideId as string;
@@ -1688,6 +1771,7 @@ export default function GuideProfilePage() {
       documents: documentsQuery.isError,
       travels: travelsQuery.isError,
     },
+    translate,
   });
 
   const saving = isSaving(updateGuideMutation.isPending, updateGuideUserStatusMutation.isPending);
@@ -1716,7 +1800,7 @@ export default function GuideProfilePage() {
       setEditingSection(null);
       updateFormDataFromGuide(updatedGuide);
     } catch {
-      setActionError('Er is een fout opgetreden bij het opslaan van de begeleider');
+      setActionError(translate('errors.saveFailed'));
     }
   };
 
@@ -1750,10 +1834,7 @@ export default function GuideProfilePage() {
       await deleteGuideMutation.mutateAsync(guide.id);
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het verwijderen van de begeleider';
+      const message = err instanceof Error ? err.message : translate('errors.deleteFailed');
       setActionError(message);
     } finally {
       setDeleteConfirmation(null);
@@ -1775,7 +1856,7 @@ export default function GuideProfilePage() {
       });
       setGuideUser(updatedUser as User);
     } catch {
-      setActionError('Er is een fout opgetreden bij het wijzigen van de accountstatus');
+      setActionError(translate('errors.statusFailed'));
     }
   };
 
@@ -1786,12 +1867,12 @@ export default function GuideProfilePage() {
     }
 
     if (!file.type.startsWith('image/')) {
-      setActionError('Alleen afbeeldingen zijn toegestaan');
+      setActionError(translate('errors.photoNotImage'));
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setActionError('Bestand is te groot. Maximum 5MB toegestaan');
+      setActionError(translate('errors.photoTooLarge'));
       return;
     }
 
@@ -1809,18 +1890,16 @@ export default function GuideProfilePage() {
       });
 
       if (!response.ok) {
-        throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
+        throw new Error(
+          await readUploadErrorMessage(response, translate('errors.photoUploadFallback')),
+        );
       }
 
       const { url: photoUrl } = await response.json();
       await updateGuideProfilePhotoMutation.mutateAsync({ guideId: guide.id, photoUrl });
       setFormData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
     } catch (err: unknown) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van de foto',
-      );
+      setActionError(err instanceof Error ? err.message : translate('errors.photoUploadFailed'));
     } finally {
       setUploadingPhoto(false);
     }
@@ -1839,7 +1918,7 @@ export default function GuideProfilePage() {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
     if (!allowedTypes.includes(file.type)) {
-      return 'Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan';
+      return translate('errors.documentTypes');
     }
     return validateUploadSize(file);
   };
@@ -1850,7 +1929,7 @@ export default function GuideProfilePage() {
     file: pickedFile,
   }: DocumentUploadInput): Promise<string | null> => {
     if (!guide) {
-      return UPLOAD_FAILED_MESSAGE;
+      return translate('errors.documentUploadFailed');
     }
     const { file, error: preparationError } = await tryPrepareUploadFile(pickedFile);
     if (!file) {
@@ -1871,7 +1950,7 @@ export default function GuideProfilePage() {
       setShowDocumentUpload(false);
       return null;
     } catch (err: unknown) {
-      return err instanceof Error ? err.message : UPLOAD_FAILED_MESSAGE;
+      return err instanceof Error ? err.message : translate('errors.documentUploadFailed');
     }
   };
 
@@ -1896,9 +1975,7 @@ export default function GuideProfilePage() {
       await overwriteGuideDocumentMutation.mutateAsync({ guideId: guide.id, documentId, file });
     } catch (err: unknown) {
       setActionError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het overschrijven van het document',
+        err instanceof Error ? err.message : translate('errors.documentOverwriteFailed'),
       );
     } finally {
       setOverwritingDocument(null);
@@ -1906,11 +1983,7 @@ export default function GuideProfilePage() {
   };
 
   const handleDeleteDocument = async (documentId: string) => {
-    if (
-      !confirm(
-        'Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.',
-      )
-    ) {
+    if (!confirm(translate('documents.confirmDelete'))) {
       return;
     }
 
@@ -1919,11 +1992,7 @@ export default function GuideProfilePage() {
       setActionError(null);
       await deleteGuideDocumentMutation.mutateAsync(documentId);
     } catch (err: unknown) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het verwijderen van het document',
-      );
+      setActionError(err instanceof Error ? err.message : translate('errors.documentDeleteFailed'));
     } finally {
       setDeletingDocument(null);
     }
@@ -1959,13 +2028,13 @@ export default function GuideProfilePage() {
         <PageContainer>
           <div className="rounded-lg bg-white p-6 shadow">
             <div className="text-center">
-              <h1 className="mb-4 text-2xl font-bold text-gray-900">Fout</h1>
-              <p className="mb-6 text-gray-600">{pageError || 'Begeleider niet gevonden'}</p>
+              <h1 className="mb-4 text-2xl font-bold text-gray-900">{translate('errors.title')}</h1>
+              <p className="mb-6 text-gray-600">{pageError || translate('errors.notFound')}</p>
               <button
                 onClick={() => router.push('/dashboard/organisator/begeleiders')}
                 className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
               >
-                Terug naar Begeleiders
+                {translate('back')}
               </button>
             </div>
           </div>
@@ -2077,20 +2146,23 @@ export default function GuideProfilePage() {
             onClick={() => router.push('/dashboard/organisator/begeleiders')}
             className="px-4 py-2 text-gray-600 transition-colors hover:text-gray-800"
           >
-            &larr; Terug naar Begeleiders
+            <span aria-hidden="true" className="inline-block rtl:rotate-180">
+              &larr;
+            </span>{' '}
+            {translate('back')}
           </button>
         </div>
 
         <ConfirmationModal
           isOpen={!!deleteConfirmation}
-          title="Begeleider Verwijderen"
-          message="Weet je zeker dat je deze begeleider wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen."
-          confirmationText="verwijder"
+          title={translate('deleteModal.title')}
+          message={translate('deleteModal.message')}
+          confirmationText={translate('deleteModal.confirmationText')}
           requireTextInput={true}
           onConfirm={handleDeleteGuide}
           onCancel={() => setDeleteConfirmation(null)}
-          confirmButtonText="Verwijderen"
-          cancelButtonText="Annuleren"
+          confirmButtonText={commonActions('delete')}
+          cancelButtonText={commonActions('cancel')}
           isLoading={deleting}
         />
 

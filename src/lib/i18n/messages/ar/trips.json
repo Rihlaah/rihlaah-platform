@@ -54,11 +54,7 @@
         "dateOfBirth": "تاريخ الميلاد *",
         "nationality": "الجنسية *",
         "gender": "الجنس *",
-        "genderPlaceholder": "اختر الجنس",
-        "male": "ذكر",
-        "female": "أنثى",
         "preferredLanguage": "اللغة المفضلة *",
-        "preferredLanguagePlaceholder": "اختر اللغة المفضلة",
         "status": "الحالة",
         "statusActive": "نشط",
         "statusInactive": "غير نشط",
@@ -68,15 +64,19 @@
         "postalCode": "الرمز البريدي *",
         "city": "المدينة *",
         "relationship": "صلة القرابة *",
-        "relationshipPlaceholder": "اختر صلة القرابة",
         "fullName": "الاسم الكامل *",
         "passportNumber": "رقم جواز السفر *",
         "passportExpiry": "تاريخ انتهاء جواز السفر *",
         "visaStatus": "حالة التأشيرة *",
-        "visaStatusPlaceholder": "اختر الحالة",
         "visaExpiry": "تاريخ انتهاء التأشيرة",
         "medicalConditions": "الحالات الطبية"
       },
+      "actions": {
+        "create": "إنشاء",
+        "creating": "جار الإنشاء..."
+      }
+    },
+    "options": {
       "languages": {
         "dutch": "الهولندية",
         "arabicDarija": "العربية (الدارجة)",
@@ -97,10 +97,139 @@
         "requested": "تم الطلب",
         "toRequest": "لم يطلب بعد"
       },
-      "actions": {
-        "create": "إنشاء",
-        "creating": "جار الإنشاء..."
+      "gender": {
+        "male": "ذكر",
+        "female": "أنثى"
+      },
+      "placeholders": {
+        "gender": "اختر الجنس",
+        "preferredLanguage": "اختر اللغة المفضلة",
+        "relationship": "اختر صلة القرابة",
+        "visaStatus": "اختر الحالة"
+      },
+      "visaStored": {
+        "valid": "ساري",
+        "expired": "منتهي",
+        "requested": "تم الطلب",
+        "toRequest": "لم يطلب بعد"
       }
+    },
+    "detail": {
+      "travelStatus": {
+        "planned": "مخطط لها",
+        "on_trip": "في الرحلة",
+        "completed": "مكتملة",
+        "cancelled": "ملغاة",
+        "archived": "مؤرشفة",
+        "unknown": "غير معروفة"
+      },
+      "sections": {
+        "persoonsgegevens": "البيانات الشخصية",
+        "contactgegevens": "بيانات الاتصال",
+        "noodcontact": "جهة الاتصال في حالات الطوارئ",
+        "documentinformatie": "معلومات السفر والوثائق",
+        "medische": "الاحتياجات الطبية والخاصة",
+        "travels": "الرحلات",
+        "documents": "المستندات",
+        "access": "الوصول واستخدام التطبيق",
+        "manage": "الإدارة"
+      },
+      "actions": {
+        "cancelEdit": "إلغاء",
+        "upload": "رفع",
+        "uploading": "جار الرفع..."
+      },
+      "fields": {
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "gender": "الجنس",
+        "dateOfBirth": "تاريخ الميلاد",
+        "nationality": "الجنسية",
+        "preferredLanguage": "اللغة المفضلة",
+        "email": "البريد الإلكتروني",
+        "mobile": "الجوال",
+        "address": "العنوان",
+        "postalCode": "الرمز البريدي",
+        "city": "المدينة",
+        "relationship": "صلة القرابة",
+        "fullName": "الاسم الكامل",
+        "passportNumber": "رقم جواز السفر",
+        "passportExpiry": "تاريخ انتهاء جواز السفر",
+        "visaStatus": "حالة التأشيرة",
+        "visaExpiry": "تاريخ انتهاء التأشيرة",
+        "medicalConditions": "الحالات الطبية",
+        "medicalPlaceholder": "اذكر المعلومات الطبية ذات الصلة...",
+        "medicalNone": "لا يوجد"
+      },
+      "travels": {
+        "date": "تاريخ الرحلة",
+        "trip": "الرحلة",
+        "status": "حالة الرحلة",
+        "empty": "لم يتم العثور على رحلات.",
+        "open": "فتح الرحلة"
+      },
+      "documents": {
+        "name": "الاسم",
+        "uploadDate": "تاريخ الرفع",
+        "empty": "لم يتم العثور على مستندات.",
+        "view": "عرض المستند",
+        "download": "تنزيل المستند",
+        "overwrite": "استبدال المستند",
+        "delete": "حذف المستند",
+        "confirmDelete": "هل أنت متأكد أنك تريد حذف هذا المستند؟ لا يمكن التراجع عن هذا الإجراء.",
+        "types": {
+          "paspoort": "جواز السفر",
+          "visum": "التأشيرة",
+          "certificaat": "الشهادة",
+          "verzekering": "التأمين",
+          "overig": "أخرى"
+        }
+      },
+      "access": {
+        "accountStatus": "حالة الحساب",
+        "lastLogin": "آخر تسجيل دخول إلى التطبيق",
+        "lastLoginNone": "لا يوجد",
+        "appVersion": "إصدار التطبيق",
+        "appNotOpened": "لم يفتح بعد",
+        "documentVerification": "حالة التحقق من المستندات",
+        "statuses": {
+          "active": "نشط",
+          "inactive": "غير نشط",
+          "pending": "قيد الانتظار",
+          "complete": "مكتمل"
+        }
+      },
+      "manage": {
+        "resetPassword": "إعادة تعيين كلمة المرور",
+        "anonymize": "إخفاء الهوية (GDPR)",
+        "delete": "حذف المرشد",
+        "deactivate": "إلغاء تنشيط الحساب",
+        "activate": "تنشيط الحساب"
+      },
+      "deleteModal": {
+        "title": "حذف المرشد",
+        "message": "هل أنت متأكد أنك تريد حذف هذا المرشد؟ لا يمكن التراجع عن ذلك. اكتب 'حذف' للتأكيد.",
+        "confirmationText": "حذف"
+      },
+      "errors": {
+        "title": "خطأ",
+        "notFound": "لم يتم العثور على المرشد",
+        "noOrganization": "لم يتم العثور على شركة لهذا المستخدم",
+        "noAccess": "ليس لديك صلاحية الوصول إلى هذا المرشد",
+        "loadFailed": "حدث خطأ أثناء تحميل بيانات المرشد",
+        "saveFailed": "حدث خطأ أثناء حفظ المرشد",
+        "deleteFailed": "حدث خطأ أثناء حذف المرشد",
+        "statusFailed": "حدث خطأ أثناء تغيير حالة الحساب",
+        "photoNotImage": "يسمح بالصور فقط",
+        "photoTooLarge": "الملف كبير جدا. الحد الأقصى المسموح 5MB",
+        "photoUploadFallback": "فشل الرفع",
+        "photoUploadFailed": "حدث خطأ أثناء رفع الصورة",
+        "documentTypes": "يسمح فقط بملفات PDF والصور وWord وExcel",
+        "documentUploadFailed": "حدث خطأ أثناء رفع المستند",
+        "documentOverwriteFailed": "حدث خطأ أثناء استبدال المستند",
+        "documentDeleteFailed": "حدث خطأ أثناء حذف المستند"
+      },
+      "back": "العودة إلى المرشدين"
     }
   },
   "list": {
