@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
 import { uploadPassportPhotoDraft } from '@/lib/services/booking/booking-photo-draft-service';
+import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 
 import type { NextRequest } from 'next/server';
 
 // Card #605: the passport photo of complete-profile (profile token, no login).
+// Card #703: the refusals are in the language of the request.
 export async function POST(req: NextRequest) {
+  const { mapError } = await getRequestBookingErrors();
   try {
     const formData = await req.formData();
     const result = await uploadPassportPhotoDraft({
@@ -16,6 +18,6 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json(result);
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'upload-photo');
+    return mapError(error, 'upload-photo');
   }
 }
