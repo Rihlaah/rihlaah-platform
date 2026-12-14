@@ -39,4 +39,32 @@ describe('PaymentClient refusals', () => {
     expect(screen.queryByText('technical')).toBeNull();
     expect(screen.getByRole('button', { name: 'Betalen' })).toBeEnabled();
   });
+
+  it.each([
+    ['a 503 with an HTML body', () => new Response('<html>down</html>', { status: 503 })],
+    [
+      'a 500 from Stripe',
+      () => new Response(JSON.stringify({ error: 'Stripe 500' }), { status: 500 }),
+    ],
+    ['a network failure', () => Promise.reject(new TypeError('Failed to fetch'))],
+    [
+      'an HTML page with status 200',
+      () =>
+        new Response('<html>portal</html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html' },
+        }),
+    ],
+  ])('shows a Dutch payment error and allows a retry after %s', async (_name, respond) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => respond()),
+    );
+    render(<PaymentClient paymentId="pay-1" buttonColor="#000" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Betalen' }));
+    const message = await screen.findByText(/De betaling kon niet worden gestart/);
+    expect(message.textContent).toMatch(/opnieuw/);
+    expect(document.body.textContent).not.toMatch(/Failed to fetch|Stripe|<html/);
+    expect(screen.getByRole('button', { name: 'Betalen' })).toBeEnabled();
+  });
 });
