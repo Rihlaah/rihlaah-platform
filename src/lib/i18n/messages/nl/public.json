@@ -281,5 +281,80 @@
       "noPaymentUrl": "Geen betaal-URL ontvangen",
       "noTripInfo": "Geen reisinformatie beschikbaar."
     }
+  },
+  "result": {
+    "success": {
+      "cashTitle": "Bedankt voor uw boeking!",
+      "cashBody": "Uw boeking is ontvangen. U betaalt contant op kantoor. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.",
+      "paidTitle": "Bedankt! Uw boeking is succesvol afgerond.",
+      "paidBody": "We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.",
+      "noEmail": "Geen e-mail ontvangen? Controleer uw spamfolder.",
+      "noEmailContact": "Geen e-mail ontvangen? Controleer uw spamfolder of neem contact op met <mail>{email}</mail>",
+      "overviewTitle": "Boekingsoverzicht",
+      "bookingNumber": "Boekingsnummer:",
+      "trip": "Reis:",
+      "dates": "Reisdata:",
+      "travelers": "Aantal reizigers:",
+      "total": "Totaal bedrag:",
+      "paid": "Betaald:",
+      "outstanding": "Openstaand:",
+      "paymentMethod": "Betaalmethode:",
+      "stepOne": "Stap 1: Controleer uw gegevens in de bevestigingsmail.",
+      "stepTwo": "Stap 2: U ontvangt een mail om uw gegevens en die van uw mede-reizigers in te vullen.",
+      "stepThree": "Stap 3: Een aantal dagen voor vertrek ontvangt u een mail met een link om een account aan te maken in onze pelgrim-app.",
+      "questions": "Voor vragen kunt u ons <contact></contact>"
+    },
+    "backToTrip": "Terug naar reisinformatie",
+    "cancel": {
+      "title": "Betaling niet gelukt",
+      "body": "Probeer het opnieuw. Uw boeking is nog niet voltooid.",
+      "noticeTitle": "Let op!",
+      "notice": "Uw plek is <strong>nog niet gegarandeerd</strong> totdat de betaling succesvol is afgerond.",
+      "help": "Hulp nodig? U kunt ons <contact></contact>. Wij helpen u graag verder."
+    }
+  },
+  "pay": {
+    "closeButton": "Sluiten",
+    "pay": "Betalen",
+    "payAgain": "Opnieuw betalen",
+    "processing": "Bezig...",
+    "notConfigured": "Supabase URL niet geconfigureerd",
+    "errors": {
+      "fallback": "De betaling kon niet worden gestart. Probeer het opnieuw.",
+      "linkExpired": "Deze betaallink is niet meer geldig. Neem contact op met de organisatie.",
+      "amendmentInProgress": "Deze boeking wordt op dit moment gewijzigd. Probeer het over een paar minuten opnieuw.",
+      "amountExceedsOpen": "Dit bedrag is hoger dan wat er nog openstaat. Neem contact op met de organisatie."
+    },
+    "blocked": {
+      "cancelledTitle": "Betaling niet mogelijk",
+      "cancelledMessage": "Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten.",
+      "expiredTitle": "Betaallink niet meer geldig",
+      "alreadyPaidTitle": "Betaling reeds voldaan",
+      "alreadyPaidMessage": "Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer.",
+      "overpaidTitle": "Openstaand saldo gewijzigd",
+      "overpaidMessage": "Het bedrag van deze betaallink ({linkAmount}) is hoger dan het huidige openstaande saldo ({openAmount}).",
+      "overpaidExtra": "Vraag een nieuwe betaallink aan voor het correcte restbedrag."
+    },
+    "success": {
+      "title": "Bedankt voor uw betaling!",
+      "received": "We hebben uw betaling in goede orde ontvangen.",
+      "closing": "Nu is het aan ons om er een onvergetelijke reis van te maken. Tot snel!",
+      "paidAmount": "Betaald bedrag"
+    },
+    "bookingNumber": "Boekingsnummer",
+    "form": {
+      "title": "Betaalverzoek van {organization}",
+      "description": "Omschrijving",
+      "trip": "Reis",
+      "amountDue": "Te betalen"
+    },
+    "failedNotice": "Betaling niet gelukt. Probeer het opnieuw.",
+    "refreshPage": "Pagina vernieuwen",
+    "contact": {
+      "needHelp": "Hulp nodig?",
+      "contactOrganisation": "Neem contact op met uw reisorganisatie.",
+      "email": "E-mail: {email}",
+      "phone": "Telefoon: {phone}"
+    }
   }
 }

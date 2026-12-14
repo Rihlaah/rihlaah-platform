@@ -237,7 +237,7 @@
       "dateUnavailable": "Date not available",
       "title2": "Your booking",
       "overview": "Booking overview",
-      "travelerCount": "Number of travelers",
+      "travelerCount": "Number of travellers",
       "roomChoice": "Room choice",
       "paymentOverview": "Payment overview",
       "columnProduct": "Product",
@@ -274,12 +274,87 @@
       "termsRequired": "You must agree to the terms",
       "choosePayment": "Choose a payment method",
       "checkFields": "Check the highlighted fields",
-      "minOneRoomPerson": "There must be at least 1 traveler with their own room place.",
+      "minOneRoomPerson": "There must be at least 1 traveller with their own room place.",
       "maxPlaces": "You can select at most {places, plural, one {{places} place} other {{places} places}} for {persons, plural, one {{persons} person} other {{persons} people}}.",
       "unexpectedError": "An unexpected error occurred. Please try again.",
       "checkoutInitFailed": "Error starting the payment",
       "noPaymentUrl": "No payment URL received",
       "noTripInfo": "No trip information available."
+    }
+  },
+  "result": {
+    "success": {
+      "cashTitle": "Thank you for your booking!",
+      "cashBody": "We have received your booking. You pay cash at the office. You will receive a booking confirmation by e-mail within a few minutes.",
+      "paidTitle": "Thank you! Your booking has been completed successfully.",
+      "paidBody": "We have received your payment and your booking is confirmed. You will receive a booking confirmation by e-mail within a few minutes.",
+      "noEmail": "No e-mail received? Check your spam folder.",
+      "noEmailContact": "No e-mail received? Check your spam folder or contact <mail>{email}</mail>.",
+      "overviewTitle": "Booking overview",
+      "bookingNumber": "Booking number:",
+      "trip": "Trip:",
+      "dates": "Travel dates:",
+      "travelers": "Number of travellers:",
+      "total": "Total amount:",
+      "paid": "Paid:",
+      "outstanding": "Outstanding:",
+      "paymentMethod": "Payment method:",
+      "stepOne": "Step 1: Check your details in the confirmation e-mail.",
+      "stepTwo": "Step 2: You will receive an e-mail to fill in your details and those of your fellow travellers.",
+      "stepThree": "Step 3: A few days before departure you will receive an e-mail with a link to create an account in our pilgrim app.",
+      "questions": "For questions you can reach us <contact></contact>"
+    },
+    "backToTrip": "Back to trip information",
+    "cancel": {
+      "title": "Payment failed",
+      "body": "Please try again. Your booking has not been completed yet.",
+      "noticeTitle": "Please note!",
+      "notice": "Your place is <strong>not guaranteed yet</strong> until the payment has been completed successfully.",
+      "help": "Need help? You can reach us <contact></contact>. We are happy to help."
+    }
+  },
+  "pay": {
+    "closeButton": "Close",
+    "pay": "Pay",
+    "payAgain": "Pay again",
+    "processing": "Processing...",
+    "notConfigured": "Supabase URL not configured",
+    "errors": {
+      "fallback": "The payment could not be started. Please try again.",
+      "linkExpired": "This payment link is no longer valid. Please contact the travel organisation.",
+      "amendmentInProgress": "This booking is being changed right now. Please try again in a few minutes.",
+      "amountExceedsOpen": "This amount is higher than what is still outstanding. Please contact the travel organisation."
+    },
+    "blocked": {
+      "cancelledTitle": "Payment not possible",
+      "cancelledMessage": "This booking has been cancelled. You can no longer make a payment for it.",
+      "expiredTitle": "Payment link no longer valid",
+      "alreadyPaidTitle": "Payment already made",
+      "alreadyPaidMessage": "This booking has already been paid in full. There is no outstanding balance left.",
+      "overpaidTitle": "Outstanding balance changed",
+      "overpaidMessage": "The amount of this payment link ({linkAmount}) is higher than the current outstanding balance ({openAmount}).",
+      "overpaidExtra": "Request a new payment link for the correct remaining amount."
+    },
+    "success": {
+      "title": "Thank you for your payment!",
+      "received": "We have received your payment in good order.",
+      "closing": "Now it is up to us to make it an unforgettable trip. See you soon!",
+      "paidAmount": "Amount paid"
+    },
+    "bookingNumber": "Booking number",
+    "form": {
+      "title": "Payment request from {organization}",
+      "description": "Description",
+      "trip": "Trip",
+      "amountDue": "Amount to pay"
+    },
+    "failedNotice": "Payment failed. Please try again.",
+    "refreshPage": "Refresh the page",
+    "contact": {
+      "needHelp": "Need help?",
+      "contactOrganisation": "Please contact your travel organisation.",
+      "email": "E-mail: {email}",
+      "phone": "Phone: {phone}"
     }
   }
 }
