@@ -31,6 +31,30 @@ function saveDecryptedDocument(blob: Blob, documentName: string): void {
   revokeObjectUrlLater(objectUrl);
 }
 
+function DownloadDialogs({ download }: { download: ReturnType<typeof useSecureDocumentAccess> }) {
+  const translate = useTranslations('pilgrims.documents.access');
+  return (
+    <div className="contents whitespace-normal">
+      <ReauthDialog
+        action="download"
+        isOpen={download.isModalOpen}
+        isVerifying={download.isVerifying}
+        errorMessage={download.errorMessage}
+        onSubmit={(password) => void download.handlePasswordSubmit(password)}
+        onClose={download.closeModal}
+      />
+      <StandardModal
+        isOpen={download.standaloneErrorMessage !== null}
+        title={translate('downloadFailedTitle')}
+        onClose={download.dismissStandaloneError}
+        maxWidth="md"
+      >
+        <p className="text-center text-gray-700">{download.standaloneErrorMessage}</p>
+      </StandardModal>
+    </div>
+  );
+}
+
 /**
  * Downloads an encrypted pilgrim/guide document through the same secure route
  * and re-auth gate as the view button (card #665). The password is only asked
@@ -68,24 +92,7 @@ export default function SecureDocumentDownloadButton({
       >
         {children}
       </button>
-      <div className="contents whitespace-normal">
-        <ReauthDialog
-          action="download"
-          isOpen={download.isModalOpen}
-          isVerifying={download.isVerifying}
-          errorMessage={download.errorMessage}
-          onSubmit={(password) => void download.handlePasswordSubmit(password)}
-          onClose={download.closeModal}
-        />
-        <StandardModal
-          isOpen={download.standaloneErrorMessage !== null}
-          title={translate('downloadFailedTitle')}
-          onClose={download.dismissStandaloneError}
-          maxWidth="md"
-        >
-          <p className="text-center text-gray-700">{download.standaloneErrorMessage}</p>
-        </StandardModal>
-      </div>
+      <DownloadDialogs download={download} />
     </>
   );
 }

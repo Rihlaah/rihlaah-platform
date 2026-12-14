@@ -28,19 +28,20 @@ export interface DocumentUploadFormProps {
   onCancel: () => void;
 }
 
-function validateUploadFields(
-  file: File | undefined,
-  documentName: string,
-  documentType: string,
-  translate: Translate,
-): string | null {
-  if (!file) {
+interface UploadFields {
+  file: File | undefined;
+  documentName: string;
+  documentType: string;
+}
+
+function validateUploadFields(fields: UploadFields, translate: Translate): string | null {
+  if (!fields.file) {
     return translate('fileRequired');
   }
-  if (documentName === '') {
+  if (fields.documentName === '') {
     return translate('nameRequired');
   }
-  return isDocumentTypeMissing(documentType) ? translate('typeRequired') : null;
+  return isDocumentTypeMissing(fields.documentType) ? translate('typeRequired') : null;
 }
 
 function readFields(form: HTMLFormElement) {
@@ -64,7 +65,7 @@ function useDocumentUploadSubmit(onUpload: DocumentUploadFormProps['onUpload']) 
       return;
     }
     const { file, documentName, documentType } = readFields(form);
-    const validationMessage = validateUploadFields(file, documentName, documentType, translate);
+    const validationMessage = validateUploadFields({ file, documentName, documentType }, translate);
     setErrorMessage(validationMessage);
     if (validationMessage || !file) {
       return;
