@@ -2,65 +2,100 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 
+import { apiErrorCode } from '@/lib/helpers/api-error';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
-import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
+import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
+import { dutchText } from '@/lib/i18n/dutch-text';
 
+import type { HajjApiLanguage } from './hajj-api-language';
 import type { NextRequest } from 'next/server';
 
 // Card #683: the answers of the public Hajj API. Every body is `{ code, error }` with a generic
-// Dutch sentence; internal errors are only logged.
+// sentence in the visitor's language (Dutch for an organisation with its own skin); internal
+// errors are only logged.
 
 export type HajjApiErrorCode =
   'NOT_FOUND' | 'CLOSED' | 'INVALID' | 'DRAFT_EXPIRED' | 'DUPLICATE' | 'INTERNAL';
 
 // Decision #28 (hajj-contract.md §3): the exact wording of the duplicate message.
-export const HAJJ_DUPLICATE_MESSAGE =
-  'U heeft zich al geregistreerd. Wilt u uw registratie wijzigen? Neem dan contact met ons op.';
+export const HAJJ_DUPLICATE_MESSAGE = dutchText('hajj.public.api')('duplicate');
 
-const RESPONSES: Record<HajjApiErrorCode, { status: number; message: string }> = {
-  NOT_FOUND: { status: 404, message: 'Deze hadj-aanmelding bestaat niet (meer).' },
-  CLOSED: { status: 422, message: 'De vooraanmelding is op dit moment niet geopend.' },
-  INVALID: {
-    status: 422,
-    message: 'Niet alle gegevens zijn goed ingevuld. Controleer het formulier.',
-  },
-  DRAFT_EXPIRED: {
-    status: 422,
-    message:
-      'Uw foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.',
-  },
-  DUPLICATE: { status: 409, message: HAJJ_DUPLICATE_MESSAGE },
-  INTERNAL: { status: 500, message: 'Er is iets misgegaan. Probeer het later opnieuw.' },
+const RESPONSES: Record<HajjApiErrorCode, { status: number; messageKey: string }> = {
+  NOT_FOUND: { status: 404, messageKey: 'notFound' },
+  CLOSED: { status: 422, messageKey: 'closed' },
+  INVALID: { status: 422, messageKey: 'invalid' },
+  DRAFT_EXPIRED: { status: 422, messageKey: 'draftExpired' },
+  DUPLICATE: { status: 409, messageKey: 'duplicate' },
+  INTERNAL: { status: 500, messageKey: 'internal' },
 };
 
 const RATE_LIMIT_WINDOW_SECONDS = 900; // 15 minutes
+const HTTP_BAD_REQUEST = 400;
 
-export function hajjApiError(
+export async function hajjApiError(
   code: HajjApiErrorCode,
+  language: HajjApiLanguage,
   extra?: { message?: string; fields?: Record<string, string> },
-): NextResponse {
-  const { status, message } = RESPONSES[code];
+): Promise<NextResponse> {
+  const { status, messageKey } = RESPONSES[code];
+  const translate = await language.translator();
   return NextResponse.json(
-    { code, error: extra?.message ?? message, ...(extra?.fields ? { fields: extra.fields } : {}) },
+    {
+      code,
+      error: extra?.message ?? translate(`api.${messageKey}`),
+      ...(extra?.fields ? { fields: extra.fields } : {}),
+    },
     { status },
   );
 }
 
+/** The generic 500 for a failed storage of a photo (its own sentence). */
+export async function hajjUploadFailedError(language: HajjApiLanguage): Promise<NextResponse> {
+  const translate = await language.translator();
+  return hajjApiError('INTERNAL', language, { message: translate('api.uploadFailed') });
+}
+
+/** 400 for an analytics batch that is not valid. */
+export async function hajjInvalidBatchError(language: HajjApiLanguage): Promise<NextResponse> {
+  const translate = await language.translator();
+  return NextResponse.json(
+    { code: 'INVALID', error: translate('api.eventsInvalid') },
+    { status: HTTP_BAD_REQUEST },
+  );
+}
+
 /** Logs the cause server-side and answers the generic 500. */
-export function hajjInternalError(context: string, error: unknown): NextResponse {
+export function hajjInternalError(
+  context: string,
+  error: unknown,
+  language: HajjApiLanguage,
+): Promise<NextResponse> {
   console.error(`[hajj-api] ${context}`, error);
-  return hajjApiError('INTERNAL');
+  return hajjApiError('INTERNAL', language);
 }
 
 function clientIpOf(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
 }
 
+async function rateLimitedAnswer(
+  retryAfterSeconds: number,
+  language: HajjApiLanguage,
+): Promise<NextResponse> {
+  const seconds = Math.max(1, Math.ceil(retryAfterSeconds));
+  const translate = await language.translator();
+  return apiErrorCode('RATE_LIMITED', {
+    message: translate('api.rateLimited', { seconds }),
+    extra: { retry_after_seconds: seconds },
+    headers: { 'Retry-After': String(seconds) },
+  });
+}
+
 /** Per IP per 15 minutes, shared by every instance (bucket names `hajj-*`). */
 export async function refuseWhenHajjRateLimited(
   req: NextRequest,
-  bucket: string,
-  limit: number,
+  language: HajjApiLanguage,
+  { bucket, limit }: { bucket: string; limit: number },
 ): Promise<NextResponse | null> {
   if (hasLoadTestBypass(req.headers)) {
     return null;
@@ -71,7 +106,7 @@ export async function refuseWhenHajjRateLimited(
     limit,
     windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
   });
-  return decision.allowed ? null : rateLimitedResponse(decision.retryAfterSeconds);
+  return decision.allowed ? null : rateLimitedAnswer(decision.retryAfterSeconds, language);
 }
 
 export async function readJsonBody(req: NextRequest): Promise<unknown> {

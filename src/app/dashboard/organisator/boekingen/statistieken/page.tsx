@@ -406,11 +406,11 @@ export default function StatistiekenPage() {
 
       <PageContainer>
         {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <PageTitle title={translate('title')} />
 
           {/* Date Range Selector */}
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <select
               aria-label={translate('period.aria')}
               value={dateRange}
@@ -425,7 +425,7 @@ export default function StatistiekenPage() {
             </select>
 
             {dateRange === 'custom' && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="date"
                   aria-label={translate('period.startDate')}

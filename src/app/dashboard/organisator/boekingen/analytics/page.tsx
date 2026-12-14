@@ -1260,10 +1260,10 @@ export default function BookingAnalyticsPage() {
       <OrganizerHeader currentPage="boekingen-analytics" />
 
       <PageContainer>
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <PageTitle title={translate('title')} />
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="w-[300px]">
               <MultiSelect
                 options={trips.map((trip) => ({
@@ -1291,7 +1291,7 @@ export default function BookingAnalyticsPage() {
             </select>
 
             {dateRange === 'custom' && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="date"
                   value={customStartDate}

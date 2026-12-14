@@ -1,0 +1,234 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import HajjRegistrationForm from '@/components/hajj/registration/HajjRegistrationForm';
+import RegistrationConfirmation from '@/components/hajj/registration/RegistrationConfirmation';
+import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
+
+const mocks = vi.hoisted(() => ({ trackGaEvent: vi.fn() }));
+
+vi.mock('@/lib/analytics/ga', () => ({ trackGaEvent: mocks.trackGaEvent }));
+vi.mock('@/hooks/hajj-photo/useDevicePhotos', () => ({
+  useDevicePhotos: () => ({ photos: {}, isLoaded: true, isPersistent: true, save: vi.fn() }),
+}));
+
+// Card #703: the registration form of guide step 1 in English and Arabic, and the Celebrity Hajj
+// voice that stays Dutch.
+
+const CONFIG: HajjRegistrationFormConfig = {
+  orgSlug: 'test-org',
+  seasonSlug: '2027',
+  organizationName: 'Testreizen',
+  organizationEmail: 'info@example.test',
+  organizationPhone: null,
+  whatsappNumber: null,
+  maxPersons: 4,
+  privacyUrl: 'https://example.test/privacy',
+  passportCopyRequirement: 'hidden',
+  photoRequirement: 'hidden',
+  isOpen: true,
+  isPreview: false,
+};
+
+const LABELS: Record<EnabledLocale, Record<string, string>> = {
+  nl: {
+    first: 'Voornaam',
+    gender: 'Geslacht',
+    male: 'Man',
+    email: 'E-mailadres',
+    submit: 'Aanmelding versturen',
+    clear: 'Gegevens wissen',
+  },
+  en: {
+    first: 'First name',
+    gender: 'Gender',
+    male: 'Male',
+    email: 'E-mail address',
+    submit: 'Send registration',
+    clear: 'Clear data',
+  },
+  ar: {
+    first: 'الاسم الأول',
+    gender: 'الجنس',
+    male: 'ذكر',
+    email: 'البريد الإلكتروني',
+    submit: 'إرسال التسجيل',
+    clear: 'مسح البيانات',
+  },
+};
+
+async function renderForm(locale: EnabledLocale, informal = false, onRegistered = vi.fn()) {
+  const view = render(
+    <HajjCopyProvider informal={informal}>
+      <HajjRegistrationForm config={CONFIG} onRegistered={onRegistered} />
+    </HajjCopyProvider>,
+    { wrapper: await intlWrapper(locale) },
+  );
+  await screen.findByRole('button', { name: LABELS[locale]?.submit ?? '' });
+  return view;
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+describe('registration form', () => {
+  it.each(['nl', 'en', 'ar'] as const)(
+    '%s: writes the labels, the options and the buttons',
+    async (locale) => {
+      await renderForm(locale);
+      const labels = LABELS[locale] ?? {};
+
+      expect(screen.getByLabelText(labels.first ?? '')).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: labels.male ?? '' })).toBeInTheDocument();
+      expect(screen.getByLabelText(labels.email ?? '')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: labels.clear ?? '' })).toBeInTheDocument();
+    },
+  );
+
+  it.each(['en', 'ar'] as const)(
+    '%s: keeps e-mail, phone and passport number left to right and names open',
+    async (locale) => {
+      await renderForm(locale);
+      const labels = LABELS[locale] ?? {};
+
+      expect(screen.getByLabelText(labels.email ?? '')).toHaveAttribute('dir', 'ltr');
+      expect(screen.getByLabelText(labels.first ?? '')).toHaveAttribute('dir', 'auto');
+      for (const input of screen.getAllByRole('textbox')) {
+        expect(['ltr', 'auto']).toContain(input.getAttribute('dir'));
+      }
+    },
+  );
+
+  it.each([
+    ['nl', 'Controleer de volgende vragen:', 'Vul uw voornaam in zoals in uw paspoort.'],
+    [
+      'en',
+      'Check the following questions:',
+      'Enter your first name as it appears in your passport.',
+    ],
+    ['ar', 'يرجى مراجعة الأسئلة التالية:', 'أدخل اسمك الأول كما هو مكتوب في جواز سفرك.'],
+  ] as const)(
+    '%s: shows the summary and the field errors in the same language',
+    async (locale, summary, firstNameError) => {
+      await renderForm(locale);
+      await userEvent.click(screen.getByRole('button', { name: LABELS[locale]?.submit ?? '' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(within(alert).getByText(summary)).toBeInTheDocument();
+      expect(within(alert).getByRole('link', { name: firstNameError })).toBeInTheDocument();
+    },
+  );
+
+  it('shows the consent with a privacy link in the language of the visitor', async () => {
+    await renderForm('en');
+
+    const link = screen.getByRole('link', { name: 'privacy policy' });
+    expect(link).toHaveAttribute('href', 'https://example.test/privacy');
+    expect(screen.getByText(/I give Testreizen permission/)).toBeInTheDocument();
+  });
+
+  it('keeps the Celebrity Hajj voice in Dutch and English-speaking visitors in English', async () => {
+    const { unmount } = await renderForm('nl', true);
+    expect(screen.getByPlaceholderText('Je voornaam')).toBeInTheDocument();
+    unmount();
+
+    await renderForm('en', true);
+    expect(screen.getByPlaceholderText('Enter your first name')).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Je voornaam')).not.toBeInTheDocument();
+  });
+});
+
+describe('registration confirmation', () => {
+  it.each([
+    ['nl', 'U bent aangemeld'],
+    ['en', 'You are registered'],
+    ['ar', 'تم تسجيلك'],
+  ] as const)(
+    '%s: confirms the registration and keeps the number intact',
+    async (locale, title) => {
+      render(
+        <RegistrationConfirmation
+          registrationNumber="HAJJ-2027-0042"
+          organizationName="Testreizen"
+        />,
+        {
+          wrapper: await intlWrapper(locale),
+        },
+      );
+
+      expect(screen.getByRole('heading', { name: new RegExp(title) })).toBeInTheDocument();
+      expect(screen.getByText('HAJJ-2027-0042').tagName).toBe('BDI');
+    },
+  );
+});
+
+// The send and what is tracked do not depend on the language: the request body, the analytics
+// event and the hand-over to the guide are the same in Dutch, English and Arabic.
+describe('sending the registration', () => {
+  async function fillAndSend(locale: EnabledLocale, onRegistered = vi.fn()) {
+    await renderForm(locale, false, onRegistered);
+    const labels = LABELS[locale] ?? {};
+    await userEvent.type(screen.getByLabelText(labels.first ?? ''), 'Aisha');
+    await userEvent.type(document.getElementById('hajj-last_name') as HTMLElement, 'Bakker');
+    await userEvent.click(screen.getByRole('radio', { name: labels.male ?? '' }));
+    await userEvent.type(screen.getByLabelText(labels.email ?? ''), 'aisha@example.test');
+    await userEvent.type(document.getElementById('hajj-phone') as HTMLElement, '0612345678');
+    await userEvent.type(
+      document.getElementById('hajj-passport_number') as HTMLElement,
+      'NX0011234',
+    );
+    await userEvent.click(document.getElementById('hajj-consent') as HTMLElement);
+    await userEvent.click(screen.getByRole('button', { name: labels.submit ?? '' }));
+  }
+
+  it('posts the same body, event and hand-over in every language', async () => {
+    const bodies: Record<string, unknown> = {};
+    const handOvers: Record<string, unknown> = {};
+    for (const locale of ['nl', 'en', 'ar'] as const) {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({ registration_number: 'HAJJ-2027-0042' }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const onRegistered = vi.fn();
+      mocks.trackGaEvent.mockClear();
+      window.localStorage.clear();
+      await fillAndSend(locale, onRegistered);
+      await vi.waitFor(() => expect(onRegistered).toHaveBeenCalled());
+
+      const [, init] =
+        fetchMock.mock.calls.find(([url]) => String(url).endsWith('/registrations')) ?? [];
+      bodies[locale] = JSON.parse(String((init as RequestInit).body));
+      handOvers[locale] = [onRegistered.mock.calls, mocks.trackGaEvent.mock.calls];
+      cleanup();
+    }
+
+    expect(bodies.nl).toMatchObject({ first_name: 'Aisha', passport_number: 'NX0011234' });
+    expect(bodies.en).toEqual(bodies.nl);
+    expect(bodies.ar).toEqual(bodies.nl);
+    expect(handOvers.en).toEqual(handOvers.nl);
+    expect(handOvers.ar).toEqual(handOvers.nl);
+  });
+
+  it.each([
+    ['nl', 'Er is geen verbinding. Controleer uw internet en probeer het opnieuw.'],
+    ['en', 'There is no connection. Check your internet and try again.'],
+    ['ar', 'لا يوجد اتصال. يرجى التحقق من الإنترنت والمحاولة مرة أخرى.'],
+  ] as const)(
+    '%s: writes the page sentence when there is no connection',
+    async (locale, sentence) => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+      await fillAndSend(locale);
+
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
+    },
+  );
+});

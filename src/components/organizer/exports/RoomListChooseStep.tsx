@@ -1,7 +1,13 @@
+import { useTranslations } from 'next-intl';
+
 import { type ExportAccommodation } from '@/lib/exports/export-rows';
+import { formatDateRangeText } from '@/lib/i18n/format';
 import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useExportText } from '@/hooks/useExportText';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 
 interface RoomListChooseStepProps {
   accommodations: ExportAccommodation[];
@@ -13,6 +19,20 @@ interface RoomListChooseStepProps {
 const PRIMARY_BUTTON_CLASS =
   'min-w-[140px] rounded-lg bg-yellow-400 px-8 py-3 font-medium text-gray-900 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50';
 
+function stayDateRange(
+  accommodation: ExportAccommodation,
+  locale: EnabledLocale,
+  translateCommon: Translate,
+): string {
+  const dateOf = (isoDate: string) =>
+    formatDateNumeric(isoDate, DEFAULT_ORGANIZATION_TIME_ZONE, locale);
+  const range = {
+    start: dateOf(accommodation.check_in_date),
+    end: dateOf(accommodation.check_out_date),
+  };
+  return formatDateRangeText(range, locale, translateCommon);
+}
+
 function AccommodationOption({
   accommodation,
   selected,
@@ -23,6 +43,7 @@ function AccommodationOption({
   onToggle: () => void;
 }) {
   const { translate } = useExportText();
+  const translateCommon = useTranslations('common');
   const locale = useAppLocale();
   const disabled = !accommodation.hasRoomAssignment;
   return (
@@ -43,18 +64,7 @@ function AccommodationOption({
           {accommodation.hotel_name} - {accommodation.city}
         </span>
         <span className="block text-gray-600">
-          {translate('roomList.dateRange', {
-            start: formatDateNumeric(
-              accommodation.check_in_date,
-              DEFAULT_ORGANIZATION_TIME_ZONE,
-              locale,
-            ),
-            end: formatDateNumeric(
-              accommodation.check_out_date,
-              DEFAULT_ORGANIZATION_TIME_ZONE,
-              locale,
-            ),
-          })}
+          {stayDateRange(accommodation, locale, translateCommon)}
         </span>
         {disabled && (
           <span className="block text-gray-500">{translate('reasons.noRoomListYet')}</span>

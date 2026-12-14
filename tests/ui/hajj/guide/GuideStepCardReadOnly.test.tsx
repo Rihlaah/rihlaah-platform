@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import GuideStepCard, { type GuideStepCardProps } from '@/components/hajj/guide/GuideStepCard';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { HajjStep } from '@/lib/types/hajj';
 
 // Card #683 finding 2026-12-11: before registration opens, step 1 can only be read: no
@@ -26,7 +28,7 @@ const STEP_ONE: HajjStep = {
   nextLabel: null,
 };
 
-function renderStepOne(overrides: Partial<GuideStepCardProps>) {
+async function renderStepOne(overrides: Partial<GuideStepCardProps>) {
   render(
     <GuideStepCard
       step={STEP_ONE}
@@ -43,12 +45,13 @@ function renderStepOne(overrides: Partial<GuideStepCardProps>) {
       onComplete={vi.fn()}
       {...overrides}
     />,
+    { wrapper: await intlWrapper('nl') },
   );
 }
 
 describe('GuideStepCard step 1', () => {
-  it('before registration opens: "Volgende stap bekijken" and no "Ik heb mij al aangemeld"', () => {
-    renderStepOne({ isReadOnly: true, hidesIntro: true, offersAlreadyRegistered: false });
+  it('before registration opens: "Volgende stap bekijken" and no "Ik heb mij al aangemeld"', async () => {
+    await renderStepOne({ isReadOnly: true, hidesIntro: true, offersAlreadyRegistered: false });
 
     expect(screen.getByRole('button', { name: /Volgende stap bekijken/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Gelukt, volgende stap/ })).not.toBeInTheDocument();
@@ -57,8 +60,8 @@ describe('GuideStepCard step 1', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('a closed season keeps "Gelukt, volgende stap" and "Ik heb mij al aangemeld"', () => {
-    renderStepOne({ hidesIntro: true, offersAlreadyRegistered: true });
+  it('a closed season keeps "Gelukt, volgende stap" and "Ik heb mij al aangemeld"', async () => {
+    await renderStepOne({ hidesIntro: true, offersAlreadyRegistered: true });
 
     expect(screen.getByRole('button', { name: /Gelukt, volgende stap/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ik heb mij al aangemeld/ })).toBeInTheDocument();

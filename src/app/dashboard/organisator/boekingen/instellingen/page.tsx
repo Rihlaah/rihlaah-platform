@@ -1764,7 +1764,7 @@ function ModalHeaderImageField({
               accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
               onChange={onHeaderImageUpload}
               disabled={uploadingHeaderImage}
-              aria-label={translate('modal.uploadCoverPhoto')}
+              aria-label={translate('modal.uploadCoverPhotoLabel')}
               className="hidden"
               id="header-image-upload-input"
             />

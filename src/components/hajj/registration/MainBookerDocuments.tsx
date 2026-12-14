@@ -28,13 +28,10 @@ function DocumentsHeading() {
   return (
     <div>
       <h5 id="hajj-documents-title" className={CARD_TITLE_SECTION}>
-        <HajjText formal="Uw foto’s voor Nusuk" informal="Je foto’s voor Nusuk" />
+        <HajjText id="registration.documents.title" />
       </h5>
       <p className="mt-1 text-[15px]">
-        <HajjText
-          formal="Maak hier uw eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt."
-          informal="Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt."
-        />
+        <HajjText id="registration.documents.intro" />
       </p>
     </div>
   );

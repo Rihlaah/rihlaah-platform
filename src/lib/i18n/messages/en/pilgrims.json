@@ -528,5 +528,14 @@
       "QUANTITY_SUM_MISMATCH": "The number of assigned items does not match the number of booked items.",
       "BOOKING_EXTRAS_UNASSIGNED": "First assign all booked extras to travellers before you save the data."
     }
+  },
+  "makeIndependentModal": {
+    "title": "Create user account",
+    "explanationWithBooker": "{pilgrimName} gets their own account and receives an activation email. The pilgrim is then no longer visible in the app of {mainBookerName}.",
+    "explanationWithoutBooker": "{pilgrimName} gets their own account and receives an activation email. The pilgrim is then no longer visible in the app of the main booker.",
+    "emailRequired": "Enter an email address.",
+    "mobileRequired": "Enter a mobile number.",
+    "email": "Email address",
+    "mobile": "Mobile"
   }
 }

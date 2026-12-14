@@ -14,7 +14,11 @@ import { describeAccountCreationRefusal } from '@/lib/services/auth/account-crea
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import { mollieConnectReasonKey } from '@/lib/utils/mollie-connect-error-copy';
-import { entityStatusKey, supportLevelKey } from '@/lib/utils/organization-labels';
+import {
+  entityStatusKey,
+  ORGANIZATION_LABEL_NAMESPACE,
+  supportLevelKey,
+} from '@/lib/utils/organization-labels';
 import { resolvePlanId as resolvePlanIdFromIds } from '@/lib/utils/resolve-plan-id';
 import { stripeConnectErrorKey } from '@/lib/utils/stripe-connect-copy';
 import {
@@ -616,7 +620,7 @@ interface PlanDetailsProps {
 }
 
 function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
-  const translate = useTranslations('organization.page');
+  const translate = useTranslations(ORGANIZATION_LABEL_NAMESPACE);
   const unlimited = translate('plan.unlimited');
   return (
     <div className="mt-8">
@@ -869,7 +873,7 @@ function OrganizersSection({
   onAddSubmit,
   onEditOrganizer,
 }: OrganizersSectionProps) {
-  const translate = useTranslations('organization.page');
+  const translate = useTranslations(ORGANIZATION_LABEL_NAMESPACE);
   const columns: Column<Organizer>[] = [
     { header: translate('fields.firstName'), accessor: 'first_name' },
     { header: translate('fields.lastName'), accessor: 'last_name' },

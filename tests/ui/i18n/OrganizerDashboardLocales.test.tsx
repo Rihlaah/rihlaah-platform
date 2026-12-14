@@ -33,10 +33,10 @@ vi.mock('@/components/organizer/PaymentOnboardingBanner', () => ({ default: () =
 
 describe('organizer dashboard', () => {
   it.each([
-    ['nl', 'Meldingen (3)', 'Actieve reizen', 'Geen komende reizen gevonden'],
-    ['en', 'Alerts (3)', 'Active trips', 'No upcoming trips found'],
-    ['ar', 'التنبيهات (3)', 'الرحلات النشطة', 'لم يتم العثور على رحلات قادمة'],
-  ] as const)('shows the %s texts', async (locale, alerts, active, upcomingEmpty) => {
+    ['nl', 'Meldingen (3)', 'Actieve reizen', 'Geen komende reizen gevonden', '24 Safar 1447 AH'],
+    ['en', 'Alerts (3)', 'Active trips', 'No upcoming trips found', '24 Safar 1447 AH'],
+    ['ar', 'التنبيهات (3)', 'الرحلات النشطة', 'لم يتم العثور على رحلات قادمة', '24 صفر 1447 هـ'],
+  ] as const)('shows the %s texts', async (locale, alerts, active, upcomingEmpty, hijri) => {
     const Intl = await intlWrapper(locale);
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -47,5 +47,6 @@ describe('organizer dashboard', () => {
     expect(await screen.findByText(alerts)).toBeInTheDocument();
     expect(screen.getByText(active)).toBeInTheDocument();
     expect(screen.getByText(upcomingEmpty)).toBeInTheDocument();
+    expect(screen.getByText(hijri)).toBeInTheDocument();
   });
 });

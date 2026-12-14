@@ -1246,5 +1246,13 @@
     "pilgrimAlreadyLinked": "المسافر مرتبط بالفعل بهذه الرحلة",
     "tripNotFound": "الرحلة غير موجودة",
     "pilgrimNotFound": "المسافر غير موجود"
+  },
+  "card": {
+    "notYetOnTrip": "لم تبدأ الرحلة بعد",
+    "unknownLocation": "غير معروف",
+    "guideAlt": "المرشد",
+    "pilgrimsAlt": "المسافرون",
+    "locationAlt": "الموقع",
+    "navigateAlt": "انتقل إلى الرحلة"
   }
 }

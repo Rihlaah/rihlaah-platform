@@ -97,6 +97,42 @@
       "bookingDate": "تاريخ الحجز",
       "paymentStatus": "حالة الدفع",
       "bookingStatus": "حالة الحجز"
+    },
+    "import": {
+      "button": "استيراد CSV",
+      "title": "استيراد الحجوزات (تطوير/اختبار)",
+      "instructionsTitle": "التعليمات (للتطوير والاختبار فقط)",
+      "step1": "نزل قالب CSV",
+      "step2": "املأ صفا واحدا لكل مسافر، واستخدم نفس booking_reference للمسافرين في الحجز نفسه",
+      "step3": "فعل المعاينة للتحقق أولا دون حفظ",
+      "step4": "ارفع الملف",
+      "downloadTemplate": "تنزيل قالب CSV",
+      "uploadFile": "رفع ملف CSV",
+      "selectedFile": "المحدد: <bidi>{name}</bidi>",
+      "previewToggle": "معاينة (دون حفظ التغييرات)",
+      "summaryStatus": "الحالة: <strong>{status}</strong>",
+      "summaryCounts": "الصفوف: {rows} · الحجوزات: {bookings}",
+      "summaryResult": "النجاح: {success} · الأخطاء: {errors}",
+      "rowErrorsTitle": "أخطاء الصفوف ({count})",
+      "rowError": "الصف {row}: {message}",
+      "issuesTitle": "مشاكل الحجوزات ({count})",
+      "resultsTitle": "الحجوزات ({count})",
+      "pilgrimsAttached": " · تم ربط {attached} من المسافرين",
+      "pilgrimsAttachedWithErrors": " · تم ربط {attached} من المسافرين، و{errors} من الأخطاء",
+      "submitBusy": "جار التنفيذ...",
+      "submitPreview": "عرض المعاينة",
+      "submitImport": "استيراد",
+      "templateFailed": "فشل تنزيل القالب",
+      "importDone": "اكتمل الاستيراد: {status}",
+      "importFailed": "فشل الاستيراد",
+      "selectFileFirst": "اختر ملفا أولا",
+      "unknownError": "خطأ غير معروف",
+      "status": {
+        "dry_run": "استيراد تجريبي",
+        "succeeded": "نجح",
+        "partial": "نجح جزئيا",
+        "failed": "فشل"
+      }
     }
   },
   "errors": {
@@ -684,7 +720,6 @@
     "roomList": {
       "title": "توزيع الغرف",
       "chooseAccommodations": "اختر أماكن الإقامة التي تريد إنشاء توزيع الغرف لها.",
-      "dateRange": "{start} حتى {end}",
       "guides": "المرشدون",
       "dinner": "مع العشاء",
       "bedless": "بدون سرير",

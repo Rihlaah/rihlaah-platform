@@ -18,6 +18,10 @@ vi.mock('@/lib/helpers/shared-rate-limit', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   consumeSharedRateLimit: mocks.consumeSharedRateLimit,
 }));
+vi.mock('@/lib/i18n/server/public-page-locale', () => ({
+  // Card #703: no organisation lookup here; a request without a language signal is Dutch.
+  readPublicPageLocaleFacts: async () => ({ forceDutch: false, organizationDefault: null }),
+}));
 vi.mock('@/lib/repositories/hajj-analytics-events-repository', () => ({
   insertHajjAnalyticsEvents: mocks.insertHajjAnalyticsEvents,
 }));

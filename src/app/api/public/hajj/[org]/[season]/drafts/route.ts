@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { createHajjDraft } from '@/lib/services/hajj-registration/draft-service';
+import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
   hajjApiError,
   hajjInternalError,
@@ -19,22 +20,26 @@ interface RouteContext {
 
 // Card #683: a registration draft (the place the registration form's photos go). The body is `{}`.
 export async function POST(req: NextRequest, { params }: RouteContext) {
+  const { org, season } = await params;
+  const language = hajjApiLanguage(req, org);
   try {
-    const rateLimited = await refuseWhenHajjRateLimited(req, 'hajj-drafts', DRAFTS_PER_WINDOW);
+    const rateLimited = await refuseWhenHajjRateLimited(req, language, {
+      bucket: 'hajj-drafts',
+      limit: DRAFTS_PER_WINDOW,
+    });
     if (rateLimited) {
       return rateLimited;
     }
-    const { org, season } = await params;
     const gate = await loadPublishedHajjSeason(org, season);
     if (!gate) {
-      return hajjApiError('NOT_FOUND');
+      return hajjApiError('NOT_FOUND', language);
     }
     if (gate.registrationState !== 'open') {
-      return hajjApiError('CLOSED');
+      return hajjApiError('CLOSED', language);
     }
     const draft = await createHajjDraft(gate.season.id);
-    return draft ? NextResponse.json(draft, { status: HTTP_CREATED }) : hajjApiError('INTERNAL');
+    return draft ? NextResponse.json(draft, { status: HTTP_CREATED }) : hajjApiError('INTERNAL', language);
   } catch (error) {
-    return hajjInternalError('create draft', error);
+    return hajjInternalError('create draft', error, language);
   }
 }

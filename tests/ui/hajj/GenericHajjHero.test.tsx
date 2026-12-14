@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import GenericHajjHero from '@/components/hajj/landing/GenericHajjHero';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
 // Card #683: the generic skin's hero is the top of the default booking page: a white card with the
@@ -17,17 +19,20 @@ function viewWith(headerImageUrl: string | null): PublicHajjSeasonView {
 }
 
 describe('GenericHajjHero', () => {
-  it('shows the card with the title, the dates line, the texts and the register button', () => {
-    render(<GenericHajjHero view={viewWith(null)} eyebrow="HADJ 2027" title="Uw hadj" />);
+  it('shows the card with the title, the dates line, the texts and the register button', async () => {
+    render(<GenericHajjHero view={viewWith(null)} eyebrow="HADJ 2027" title="Uw hadj" />, {
+      wrapper: await intlWrapper('nl'),
+    });
     expect(screen.getByRole('heading', { level: 1, name: 'Uw hadj' })).toBeInTheDocument();
     expect(screen.getByText('HADJ 2027')).toBeInTheDocument();
     expect(screen.getByText('Intro tekst')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Aanmelden' })).toBeInTheDocument();
   });
 
-  it('shows the cover picture only when the organization has one', () => {
+  it('shows the cover picture only when the organization has one', async () => {
     const { rerender } = render(
       <GenericHajjHero view={viewWith(null)} eyebrow="HADJ 2027" title="Uw hadj" />,
+      { wrapper: await intlWrapper('nl') },
     );
     expect(screen.queryByRole('img', { name: 'Omslagfoto' })).not.toBeInTheDocument();
     rerender(

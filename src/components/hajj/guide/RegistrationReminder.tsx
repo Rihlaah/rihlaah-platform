@@ -1,5 +1,9 @@
+'use client';
+
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
-import { HajjText } from '@/components/hajj/shell/HajjCopy';
+import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 interface RegistrationReminderProps {
   organizationName: string;
@@ -12,21 +16,20 @@ export default function RegistrationReminder({
   organizationName,
   onGoToRegistration,
 }: RegistrationReminderProps) {
+  const copy = useHajjCopy();
+  const locale = useAppLocale();
   return (
     <p
       role="status"
       className="mb-4 rounded-xl bg-[var(--hajj-surface-deep)] px-4 py-3 text-[15px] text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:rounded-[10px]"
     >
-      <HajjText
-        formal={`U heeft zich nog niet aangemeld bij ${organizationName}.`}
-        informal={`Heb je je al aangemeld bij ${organizationName}? Zo kunnen we je op de hoogte houden.`}
-      />{' '}
+      {copy('guide.reminder.text', { name: isolateLeftToRight(organizationName, locale) })}{' '}
       <button
         type="button"
         onClick={onGoToRegistration}
         className={`${FOCUS_RING} font-bold text-[var(--hajj-accent-dark)] underline underline-offset-2`}
       >
-        Naar stap 1
+        <HajjText id="guide.reminder.link" />
       </button>
     </p>
   );

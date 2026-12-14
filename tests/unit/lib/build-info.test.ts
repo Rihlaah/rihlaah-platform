@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatBuildInfo, resolveBuildInfo } from '@/lib/build-info';
+import { resolveBuildInfo } from '@/lib/build-info';
+import { formatBuildInfo } from '@/lib/build-info-text';
+import { dutchText } from '@/lib/i18n/dutch-text';
 
 describe('resolveBuildInfo', () => {
   it('prefers the Vercel SHA and shortens it to 7 characters', () => {
@@ -29,8 +31,17 @@ describe('resolveBuildInfo', () => {
 
 describe('formatBuildInfo', () => {
   it('renders the Dutch footer text', () => {
-    expect(formatBuildInfo({ version: '1.0.0', build: 'a1b2c3d' })).toBe(
+    expect(formatBuildInfo({ version: '1.0.0', build: 'a1b2c3d' }, dutchText('common'), 'nl')).toBe(
       'Versie 1.0.0 · build a1b2c3d',
+    );
+  });
+
+  it('isolates the version and the build from the Arabic sentence', () => {
+    const arabic = (key: string, values?: Record<string, string | number>) =>
+      `الإصدار ${values?.version} · البناء ${values?.build}`;
+
+    expect(formatBuildInfo({ version: '1.0.0', build: 'a1b2c3d' }, arabic, 'ar')).toBe(
+      'الإصدار \u20681.0.0\u2069 · البناء \u2068a1b2c3d\u2069',
     );
   });
 });

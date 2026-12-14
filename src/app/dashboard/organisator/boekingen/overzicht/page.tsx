@@ -371,11 +371,11 @@ function BoekingenOverzichtContent() {
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header */}
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <PageTitle title={translate('list.title')} />
 
           {/* Filters: Trip Select + Search Bar + Dev Import */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <BookingImportButton onImportComplete={() => bookingsQuery.refetch()} />
             {/* Trip Filter Dropdown */}
             <SelectField

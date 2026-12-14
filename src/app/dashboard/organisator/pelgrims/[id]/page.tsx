@@ -37,7 +37,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateNumeric } from '@/lib/utils/date-time';
-import { entityStatusKey } from '@/lib/utils/organization-labels';
+import { entityStatusKey, ORGANIZATION_LABEL_NAMESPACE } from '@/lib/utils/organization-labels';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
 import { formatPhoneForDisplay } from '@/lib/utils/phone';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
@@ -2217,7 +2217,7 @@ interface AccountSectionProps {
 
 function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
   const translate = useTranslations('pilgrims.detail');
-  const translateOrganization = useTranslations('organization');
+  const translateOrganization = useTranslations(ORGANIZATION_LABEL_NAMESPACE);
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
