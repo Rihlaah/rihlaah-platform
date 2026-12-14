@@ -35,6 +35,8 @@
     "fallbackBookerName": "valued customer",
     "fallbackClientName": "valued customer",
     "fallbackTripName": "Trip",
+    "fallbackPilgrimName": "Pilgrim",
+    "fallbackUserName": "valued user",
     "notProvided": "Not provided"
   },
   "paymentFailed": {

@@ -4,7 +4,7 @@ import { PassportExpiryEmail, passportExpirySubject } from '@/emails/PassportExp
 
 import { logEmailToDB, resend } from './client';
 import { localizedLinkExpiry } from './link-expiry';
-import { localizedDate } from './localized-facts';
+import { localizedDate, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailLanguage } from './email-language';
@@ -15,7 +15,8 @@ export interface SendBrandedPassportExpiryAlertParams {
   pilgrimName: string;
   /** Set when the mail goes to the main booker about a dependent pilgrim. */
   mainBookerName?: string | null;
-  tripName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  tripName: string | null;
   passportExpiryDate: string;
   requiredExpiryDate: string;
   // Card #703: the raw dates behind the Dutch texts above (null = no date known).
@@ -38,6 +39,7 @@ function buildCategory(variant: 'alert' | 'reminder'): string {
 function localizedProps(params: SendBrandedPassportExpiryAlertParams, language: EmailLanguage) {
   return {
     ...params,
+    tripName: tripNameFor(language, params.tripName),
     passportExpiryDate: localizedDate(
       language,
       params.passportExpiryDate,
@@ -70,7 +72,7 @@ export async function sendBrandedPassportExpiryAlert(
     });
     const subject = passportExpirySubject({
       variant,
-      tripName: params.tripName,
+      tripName: tripNameFor(language, params.tripName),
       dependentName: params.mainBookerName == null ? undefined : params.pilgrimName,
       language,
     });

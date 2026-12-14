@@ -14,7 +14,8 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 // ============================================
 
 interface AccountActivationEmailProps {
-  firstName: string;
+  // `null` = unknown: the stand-in is written in the language of the mail.
+  firstName: string | null;
   tripName?: string; // Optional: may be unknown for organizers or when no trip is linked yet
   tripStartDate?: string; // Display date, written in the language of the recipient by the sender
   tripEndDate?: string; // Display date
@@ -38,6 +39,9 @@ interface LanguageProps {
 // ============================================
 // Helper Functions
 // ============================================
+
+const standInKey = (isOrganizer: boolean) =>
+  isOrganizer ? 'common.fallbackUserName' : 'common.fallbackBookerName';
 
 const resolveIsOrganizer = (explicit: boolean | undefined, tripName: string | undefined) =>
   explicit ?? !tripName;
@@ -179,7 +183,9 @@ export const AccountActivationEmail = ({
       language={language}
       cta={{ text: translate('accountActivation.cta'), link: activationLink }}
     >
-      <Text style={baseStyles.greeting}>{translate('common.greeting', { name: firstName })}</Text>
+      <Text style={baseStyles.greeting}>
+        {translate('common.greeting', { name: firstName || translate(standInKey(isOrganizer)) })}
+      </Text>
       {isOrganizer ? (
         <OrganizerIntroductionText language={language} />
       ) : (

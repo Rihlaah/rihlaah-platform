@@ -32,6 +32,8 @@ describe('buildPilgrimActivationEmailPayload', () => {
     expect(payload.tripName).toBe('Umrah Reis');
     expect(payload.tripStartDate).toBe('12 maart 2026');
     expect(payload.tripEndDate).toBe('22 maart 2026');
+    expect(payload.tripStartDateValue).toBe('2026-03-12');
+    expect(payload.tripEndDateValue).toBe('2026-03-22');
     expect(payload.isOrganizer).toBe(false);
     expect(payload.activationLink).toBe('https://app.rihlaah.com/activate?token=abc');
   });
@@ -57,7 +59,7 @@ describe('buildPilgrimActivationEmailPayload', () => {
     expect(payload.isOrganizer).toBe(false);
   });
 
-  it('falls back to "Beste klant" when no first name is known', async () => {
+  it('hands over no first name when none is known (the mail writes the stand-in)', async () => {
     const { buildPilgrimActivationEmailPayload } =
       await import('@/lib/services/pilgrim/pilgrim-account-service');
 
@@ -72,6 +74,6 @@ describe('buildPilgrimActivationEmailPayload', () => {
       branding,
     });
 
-    expect(payload.firstName).toBe('Beste klant');
+    expect(payload.firstName).toBeNull();
   });
 });

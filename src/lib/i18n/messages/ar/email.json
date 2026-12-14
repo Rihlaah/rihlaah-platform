@@ -35,6 +35,8 @@
     "fallbackBookerName": "عميلنا الكريم",
     "fallbackClientName": "عميلنا الكريم",
     "fallbackTripName": "الرحلة",
+    "fallbackPilgrimName": "مسافر",
+    "fallbackUserName": "مستخدمنا الكريم",
     "notProvided": "غير محدد"
   },
   "paymentFailed": {

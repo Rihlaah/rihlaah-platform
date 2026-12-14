@@ -189,10 +189,12 @@ async function maybeSendActivationEmail(params: {
 
   await sendBrandedActivationEmail({
     to: pilgrimDetails.email,
-    firstName: pilgrimDetails.firstName || 'Beste klant',
+    firstName: pilgrimDetails.firstName || null,
     tripName: tripDetails.name ?? undefined,
     tripStartDate: formatDateDutch(tripDetails.startDate) || undefined,
     tripEndDate: formatDateDutch(tripDetails.endDate) || undefined,
+    tripStartDateValue: tripDetails.startDate ?? null,
+    tripEndDateValue: tripDetails.endDate ?? null,
     activationLink,
     branding,
     ccOrganization: true,

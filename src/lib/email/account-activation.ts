@@ -11,7 +11,8 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedActivationEmailParams {
   to: string;
-  firstName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  firstName: string | null;
   tripName?: string;
   tripStartDate?: string;
   tripEndDate?: string;

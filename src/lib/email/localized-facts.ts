@@ -58,3 +58,8 @@ export function bookerNameFor(language: EmailLanguage, name: string | null | und
 export function tripNameFor(language: EmailLanguage, name: string | null | undefined): string {
   return name || language.translate('common.fallbackTripName');
 }
+
+/** The pilgrim, in a pilgrim mail without a first name ("Pelgrim"). */
+export function pilgrimNameFor(language: EmailLanguage, name: string | null | undefined): string {
+  return name || language.translate('common.fallbackPilgrimName');
+}

@@ -410,6 +410,8 @@ interface PostCompletionContext {
   /** Main booker's name, taken from the whole booking (dependents are mailed on their behalf). */
   mainBookerName: string | null;
   tripName: string;
+  /** The trip as the mails name it; `null` = unknown, the mail writes the stand-in. */
+  mailTripName: string | null;
   tripId: string | null;
   tripStartDate: string | null;
   tripEndDate: string | null;
@@ -446,6 +448,7 @@ interface BrandingResult {
 
 interface TripInfo {
   name: string;
+  mailName: string | null;
   id: string | null;
   startDate: string | null;
   endDate: string | null;
@@ -453,8 +456,10 @@ interface TripInfo {
 
 function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo {
   const trip = bookingData?.trip as Record<string, unknown> | null | undefined;
+  const tripName = (trip?.trip_name as string) || null;
   return {
-    name: (trip?.trip_name as string) || 'uw reis',
+    name: tripName || 'uw reis',
+    mailName: tripName,
     id: (trip?.id as string) || null,
     startDate: (trip?.start_date as string) || null,
     endDate: (trip?.end_date as string) || null,
@@ -476,6 +481,7 @@ function assemblePostCompletionContext(args: {
       : everyone,
     mainBookerName: findMainBookerName(everyone),
     tripName: tripInfo.name,
+    mailTripName: tripInfo.mailName,
     tripId: tripInfo.id,
     tripStartDate: tripInfo.startDate,
     tripEndDate: tripInfo.endDate,
@@ -716,6 +722,7 @@ async function activatePilgrims(
         organizationId: context.input.organizationId,
         bookingId: context.input.bookingId,
         tripName: context.tripName,
+        mailTripName: context.mailTripName,
         tripStartDate: context.tripStartDate,
         tripEndDate: context.tripEndDate,
         tripId: context.tripId,
@@ -800,6 +807,7 @@ interface PilgrimActivationInput {
   organizationId: string;
   bookingId: string;
   tripName: string;
+  mailTripName: string | null;
   tripStartDate: string | null;
   tripEndDate: string | null;
   tripId: string | null;
@@ -836,7 +844,7 @@ async function processSinglePilgrimActivation(
         userId: userRecord.id,
         email,
         firstName: input.pilgrim.first_name,
-        tripName: input.tripName,
+        tripName: input.mailTripName,
         tripStartDate: input.tripStartDate,
         tripEndDate: input.tripEndDate,
         organizationId: input.organizationId,
@@ -940,7 +948,7 @@ async function sendPassportExpiryEmail(params: {
   await sendBrandedPassportExpiryAlert({
     to: email,
     pilgrimName,
-    tripName: input.tripName,
+    tripName: input.mailTripName,
     passportExpiryDate: formatDateNL(expiryDate),
     requiredExpiryDate: formatDateNL(requiredDate.toISOString()),
     passportExpiryDateValue: expiryDate,

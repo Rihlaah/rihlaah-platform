@@ -217,8 +217,8 @@ export async function checkUserIsActive(userId: string): Promise<boolean> {
 
 export function buildPilgrimActivationEmailPayload(input: {
   email: string;
-  firstName: string;
-  tripName: string;
+  firstName: string | null;
+  tripName: string | null;
   tripStartDate?: string | null;
   tripEndDate?: string | null;
   activationLink: string;
@@ -227,10 +227,12 @@ export function buildPilgrimActivationEmailPayload(input: {
 }): Parameters<typeof sendBrandedActivationEmail>[0] {
   return {
     to: input.email,
-    firstName: input.firstName || 'Beste klant',
-    tripName: input.tripName,
+    firstName: input.firstName || null,
+    tripName: input.tripName || undefined,
     tripStartDate: formatDateDutch(input.tripStartDate ?? null) || undefined,
     tripEndDate: formatDateDutch(input.tripEndDate ?? null) || undefined,
+    tripStartDateValue: input.tripStartDate ?? null,
+    tripEndDateValue: input.tripEndDate ?? null,
     activationLink: input.activationLink,
     branding: input.branding,
     ccOrganization: true,
@@ -256,8 +258,8 @@ async function issueLinkSafely(userId: string) {
 export async function sendActivationEmail(input: {
   userId: string;
   email: string;
-  firstName: string;
-  tripName: string;
+  firstName: string | null;
+  tripName: string | null;
   tripStartDate?: string | null;
   tripEndDate?: string | null;
   organizationId: string;
