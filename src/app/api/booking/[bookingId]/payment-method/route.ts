@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
 import { updateBookingPaymentProvider } from '@/lib/services/booking/booking-payment-method-service';
 import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
@@ -26,7 +26,7 @@ export async function PATCH(
 
     const { bookingId } = await params;
     const body = await req.json();
-    const validation = validateBody(updatePaymentMethodSchema, body);
+    const validation = await validateBodyInRequestLanguage(updatePaymentMethodSchema, body);
     if (!validation.success) {
       return validation.response;
     }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
 import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
@@ -67,7 +67,7 @@ export async function POST(
 
     ({ bookingId } = await params);
     const body = await req.json();
-    const validation = validateBody(checkoutSchema, body);
+    const validation = await validateBodyInRequestLanguage(checkoutSchema, body);
     if (!validation.success) {
       return validation.response;
     }
