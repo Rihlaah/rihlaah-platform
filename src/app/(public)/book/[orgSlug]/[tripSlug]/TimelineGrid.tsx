@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { formatDayMonthShort } from '@/lib/i18n/format';
 import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { useAppLocale } from '@/hooks/useAppLocale';
+import { useLeftToRight } from '@/hooks/useMoney';
 
 import type { Translate } from '@/lib/i18n/translate';
 
@@ -292,6 +293,7 @@ function AccommodationCell({
   getGridPosition,
 }: AccommodationCellProps) {
   const translate = useTranslations('public.booking.timeline');
+  const isolate = useLeftToRight();
   if (!acc.check_in_date) {
     return null;
   }
@@ -323,7 +325,9 @@ function AccommodationCell({
         />
       </div>
       <div className="flex flex-col">
-        <span className="font-bold">{translate('stayIn', { hotel: acc.hotel_name ?? '' })}</span>
+        <span className="font-bold">
+          {translate('stayIn', { hotel: isolate(acc.hotel_name ?? '') })}
+        </span>
         <span className="font-medium opacity-90">{translate('nights', { count: nights })}</span>
       </div>
     </div>
@@ -347,6 +351,7 @@ function buildTransportRouteLabel(
   trans: TransportItem,
   { accommodations, resolveAccCity }: Pick<TransportCellProps, 'accommodations' | 'resolveAccCity'>,
   translate: Translate,
+  isolate: (text: string) => string,
 ): string {
   const transDateStr = String(trans.transport_date).substring(0, 10);
 
@@ -361,7 +366,7 @@ function buildTransportRouteLabel(
   const toCity = resolveAccCity(destAcc);
 
   if (fromCity && toCity) {
-    return translate('tripFromTo', { from: fromCity, to: toCity });
+    return translate('tripFromTo', { from: isolate(fromCity), to: isolate(toCity) });
   }
 
   const cleanedRoute = (trans.route_name || '')
@@ -371,7 +376,10 @@ function buildTransportRouteLabel(
   const parts = cleanedRoute.split(/→/);
   const rawFrom = parts[0]?.trim() || translate('startFallback');
   const rawTo = parts[1]?.trim() || translate('endFallback');
-  return translate('tripFromTo', { from: fromCity || rawFrom, to: toCity || rawTo });
+  return translate('tripFromTo', {
+    from: isolate(fromCity || rawFrom),
+    to: isolate(toCity || rawTo),
+  });
 }
 
 function resolveTransportIconSource(transportType?: string): string {
@@ -426,6 +434,7 @@ function TransportRowCell({
   resolveAccCity,
 }: TransportCellProps) {
   const translate = useTranslations('public.booking.timeline');
+  const isolate = useLeftToRight();
   const dayStr = toYMD(day);
   const dailyTransports = transport.filter(
     (item) =>
@@ -454,6 +463,7 @@ function TransportRowCell({
               trans,
               { accommodations, resolveAccCity },
               translate,
+              isolate,
             )}
             iconSrc={resolveTransportIconSource(trans.transport_type)}
             buttonColor={buttonColor}

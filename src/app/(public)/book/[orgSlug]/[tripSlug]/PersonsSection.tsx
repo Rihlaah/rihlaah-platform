@@ -163,11 +163,11 @@ function PersonRow({
     >
       <div>
         <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-          {texts.name}
+          <bdi>{texts.name}</bdi>
         </div>
         {texts.description && (
           <div className="mt-1 text-lg opacity-70" style={{ color: textColor || '#000' }}>
-            {texts.description}
+            <bdi>{texts.description}</bdi>
           </div>
         )}
         <PriceRuleLine person={person} textColor={textColor} />

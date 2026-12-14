@@ -416,7 +416,7 @@ function AccommodationItem({ accommodation, getPosition, itemStyle }: Accommodat
       <div className="mb-0.5 flex w-full flex-col items-center">
         <TimelineIcon src="/travel/verblijf.png" alt={translate('stayAlt')} />
         <span className="line-clamp-2 text-[9px] font-bold">
-          {accommodation.hotel_name || accommodation.city}
+          <bdi>{accommodation.hotel_name || accommodation.city}</bdi>
         </span>
       </div>
       <div className="mt-auto text-[8px] opacity-80">{translate('nights', { count: nights })}</div>

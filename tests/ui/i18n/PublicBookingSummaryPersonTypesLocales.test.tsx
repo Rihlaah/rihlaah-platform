@@ -96,7 +96,7 @@ describe.each(['en', 'ar'] as const)('the booking summary in %s', (locale) => {
   it('writes the place-less default and the discount detail with the shown singular', async () => {
     await renderSummary(locale, 2);
 
-    expect(screen.getByText(new RegExp(`^${shown.baby} \\(`))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`^\\u2068?${shown.baby}\\u2069? \\(`))).toBeInTheDocument();
     expect(
       screen.getByText(new RegExp(`^\\u2068?${shown.child}\\u2069?: 1 ×`)),
     ).toBeInTheDocument();

@@ -122,7 +122,7 @@ function ExtraInfo({ name, textFields, textColor, buttonColor }: ExtraInfoProps)
   return (
     <div className="grow pt-2">
       <h3 className="mb-4 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        {name}
+        <bdi>{name}</bdi>
       </h3>
       <ExtraFeatureList textFields={textFields} textColor={textColor} buttonColor={buttonColor} />
     </div>

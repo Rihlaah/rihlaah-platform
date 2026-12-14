@@ -244,7 +244,7 @@ function TripDetails({
   return (
     <div className="relative z-10 mt-4 flex w-full shrink-0 flex-col gap-2">
       <h1 className="text-3xl leading-tight font-bold" style={{ color: textColor }}>
-        {trip.trip_name}
+        <bdi>{trip.trip_name}</bdi>
       </h1>
       <p className="text-lg font-medium" style={{ color: textColor }}>
         {translate('dateRange', { start: formattedStartDate, end: formattedEndDate })}

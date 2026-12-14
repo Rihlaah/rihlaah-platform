@@ -128,6 +128,7 @@ function buildRoomlessLines(
   travelers: Record<string, number>,
   personTypes: PersonTypeConfig[],
   translate: Translate,
+  isolate: (text: string) => string,
 ): InvoiceLine[] {
   return personTypes
     .filter((personType) => personType.room_places === 0)
@@ -135,7 +136,7 @@ function buildRoomlessLines(
     .filter((personType) => (travelers[personType.name] || 0) > 0)
     .map((personType) => ({
       label: translate('summary.roomlessLine', {
-        name: personType.label_singular ?? personType.name,
+        name: isolate(personType.label_singular ?? personType.name),
       }),
       quantity: travelers[personType.name],
       price: 0,
@@ -232,7 +233,7 @@ function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
 
   return [
     ...invoiceLines,
-    ...buildRoomlessLines(travelers, shownPersonTypes, translate),
+    ...buildRoomlessLines(travelers, shownPersonTypes, translate, isolate),
     ...buildPersonRuleLines(travelers, shownPersonTypes),
   ];
 }
@@ -447,7 +448,9 @@ function ExtrasSummaryStep1({
           const extraKey = buildExtraKey(extra, originalIndex);
           return (
             <div key={extraKey} className="flex justify-between">
-              <span className="text-gray-600">{extra.name}:</span>
+              <span className="text-gray-600">
+                <bdi>{extra.name}</bdi>:
+              </span>
               <span className="font-medium" style={{ color: textColor || '#000' }}>
                 {selectedExtras[extraKey] || 0}
               </span>
@@ -1026,7 +1029,7 @@ function TripInfoStep2({
   return (
     <div className="mb-8 text-start">
       <div className="text-xl font-medium" style={{ color: textColor || '#000' }}>
-        {tripName}
+        <bdi>{tripName}</bdi>
       </div>
       <div className="mt-1 text-gray-600">
         {hasDateRange ? (
@@ -1435,7 +1438,7 @@ function Step1Layout(props: Step1LayoutProps) {
             className="mb-2 text-center text-2xl font-bold"
             style={{ color: textColor || '#000' }}
           >
-            {tripName}
+            <bdi>{tripName}</bdi>
           </h3>
           <div className="my-3 border-b-2 border-dashed border-gray-200" />
           <TripDatesSummary {...props} />

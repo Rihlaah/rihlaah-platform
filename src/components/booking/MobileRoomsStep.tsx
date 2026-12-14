@@ -232,7 +232,9 @@ function RoomCard({
       <RoomImage room={room} />
 
       <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
-        <div className="mb-1.5 truncate text-sm font-bold">{room.room_type}</div>
+        <div className="mb-1.5 truncate text-sm font-bold">
+          <bdi>{room.room_type}</bdi>
+        </div>
         <RoomFeaturesList descriptions={descriptions} buttonColor={buttonColor} />
         <div className="mt-auto pt-1 text-sm font-bold">
           {translate('rooms.price', { price: formatPrice(price, locale) })}{' '}

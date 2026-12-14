@@ -132,8 +132,14 @@ function PersonRow({
   return (
     <div className="mx-4 mb-3 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
       <div>
-        <div className="font-bold text-gray-900">{texts.name}</div>
-        {texts.description && <div className="text-xs text-gray-500">{texts.description}</div>}
+        <div className="font-bold text-gray-900">
+          <bdi>{texts.name}</bdi>
+        </div>
+        {texts.description && (
+          <div className="text-xs text-gray-500">
+            <bdi>{texts.description}</bdi>
+          </div>
+        )}
         {ruleLabel && <div className="text-xs font-medium text-gray-700">{ruleLabel}</div>}
       </div>
       <VerticalCounter

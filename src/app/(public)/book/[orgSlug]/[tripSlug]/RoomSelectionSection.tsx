@@ -231,7 +231,7 @@ function RoomCard({
 
       <div className="flex-grow pt-2">
         <h3 className="mb-4 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-          {room.room_type}
+          <bdi>{room.room_type}</bdi>
         </h3>
         <RoomCardDescriptions
           descriptions={descriptions}

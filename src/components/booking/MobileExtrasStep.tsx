@@ -236,7 +236,9 @@ function ExtraCard({
       <ExtraImage extra={extra} />
 
       <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
-        <div className="mb-1.5 truncate text-sm font-bold">{extra.name}</div>
+        <div className="mb-1.5 truncate text-sm font-bold">
+          <bdi>{extra.name}</bdi>
+        </div>
         <ExtraFeaturesList features={features} buttonColor={buttonColor} />
         <div className="mt-auto pt-1 text-sm font-bold">
           {translate('extras.price', { price: formatPrice(price, locale) })}{' '}
