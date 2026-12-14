@@ -429,7 +429,14 @@
       "fileTypeNotAllowed": "Alleen PDF en afbeeldingen zijn toegestaan"
     },
     "fields": {
-      "datePlaceholder": "dd-mm-jjjj"
+      "datePlaceholder": "dd-mm-jjjj",
+      "emergencyName": "Naam *",
+      "medicalConditions": "Medische aandoeningen *",
+      "wheelchair": "Rolstoelgebruik *",
+      "yes": "Ja",
+      "no": "Nee",
+      "searchNationality": "Zoek nationaliteit...",
+      "searchCondition": "Zoek aandoening..."
     },
     "passport": {
       "heading": "Paspoort",
@@ -486,6 +493,28 @@
     "partialHeading": "Vul de gegevens in van: {names}",
     "versionConflict": {
       "reload": "Pagina opnieuw laden"
+    },
+    "card": {
+      "title": "Pelgrim {number} ({type})",
+      "thisPilgrim": "deze pelgrim",
+      "moreInfo": "Meer informatie",
+      "useMainBookerData": "Gebruik gegevens van hoofdboeker",
+      "appLoginTooltip": "Iedere pelgrim krijgt een eigen app-login om tijdens de reis de juiste begeleiding te kunnen krijgen. In het geval van een kind of oudere zonder smartphone, vink dan deze optie aan, zodat de pelgrim aan het app-account van de hoofdboeker wordt gekoppeld.",
+      "useMainBookerAddress": "Gebruik dezelfde adresgegevens als de hoofdboeker",
+      "addressFromMainBooker": "Adres wordt overgenomen van hoofdboeker",
+      "useMainBookerEmergency": "Gebruik dezelfde gegevens van hoofdboeker",
+      "emergencyFromMainBooker": "Noodcontact wordt overgenomen van hoofdboeker"
+    },
+    "sections": {
+      "address": "Adresgegevens"
+    },
+    "photo": {
+      "heading": "Pasfoto *",
+      "uploading": "Pasfoto wordt geüpload…",
+      "saved": "✓ Pasfoto opgeslagen",
+      "choose": "Foto kiezen",
+      "chosenAlt": "Gekozen pasfoto",
+      "missing": "Pasfoto ontbreekt voor {name}. Upload een pasfoto om verder te gaan."
     }
   }
 }

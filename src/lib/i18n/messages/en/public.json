@@ -429,7 +429,14 @@
       "fileTypeNotAllowed": "Only PDF files and images are allowed"
     },
     "fields": {
-      "datePlaceholder": "dd-mm-yyyy"
+      "datePlaceholder": "dd-mm-yyyy",
+      "emergencyName": "Name *",
+      "medicalConditions": "Medical conditions *",
+      "wheelchair": "Wheelchair use *",
+      "yes": "Yes",
+      "no": "No",
+      "searchNationality": "Search nationality...",
+      "searchCondition": "Search condition..."
     },
     "passport": {
       "heading": "Passport",
@@ -486,6 +493,28 @@
     "partialHeading": "Enter the details of: {names}",
     "versionConflict": {
       "reload": "Reload page"
+    },
+    "card": {
+      "title": "Pilgrim {number} ({type})",
+      "thisPilgrim": "this pilgrim",
+      "moreInfo": "More information",
+      "useMainBookerData": "Use the main booker details",
+      "appLoginTooltip": "Every pilgrim gets their own app login so that they can receive the right guidance during the trip. For a child or an older person without a smartphone, tick this option so that the pilgrim is linked to the app account of the main booker.",
+      "useMainBookerAddress": "Use the same address details as the main booker",
+      "addressFromMainBooker": "The address is taken from the main booker",
+      "useMainBookerEmergency": "Use the same details as the main booker",
+      "emergencyFromMainBooker": "The emergency contact is taken from the main booker"
+    },
+    "sections": {
+      "address": "Address details"
+    },
+    "photo": {
+      "heading": "Passport photo *",
+      "uploading": "Uploading passport photo…",
+      "saved": "✓ Passport photo saved",
+      "choose": "Choose photo",
+      "chosenAlt": "Chosen passport photo",
+      "missing": "Passport photo is missing for {name}. Upload a passport photo to continue."
     }
   }
 }

@@ -429,7 +429,14 @@
       "fileTypeNotAllowed": "يسمح بملفات PDF والصور فقط"
     },
     "fields": {
-      "datePlaceholder": "dd-mm-yyyy"
+      "datePlaceholder": "dd-mm-yyyy",
+      "emergencyName": "الاسم *",
+      "medicalConditions": "الحالات الطبية *",
+      "wheelchair": "استخدام كرسي متحرك *",
+      "yes": "نعم",
+      "no": "لا",
+      "searchNationality": "ابحث عن الجنسية...",
+      "searchCondition": "ابحث عن حالة طبية..."
     },
     "passport": {
       "heading": "جواز السفر",
@@ -486,6 +493,28 @@
     "partialHeading": "أدخل بيانات: {names}",
     "versionConflict": {
       "reload": "إعادة تحميل الصفحة"
+    },
+    "card": {
+      "title": "المسافر {number} ({type})",
+      "thisPilgrim": "هذا المسافر",
+      "moreInfo": "مزيد من المعلومات",
+      "useMainBookerData": "استخدام بيانات صاحب الحجز الرئيسي",
+      "appLoginTooltip": "يحصل كل مسافر على حساب خاص به في التطبيق ليتمكن من الحصول على الإرشاد المناسب أثناء الرحلة. إذا كان المسافر طفلا أو شخصا مسنا بدون هاتف ذكي، فحدد هذا الخيار ليتم ربط المسافر بحساب صاحب الحجز الرئيسي في التطبيق.",
+      "useMainBookerAddress": "استخدام بيانات العنوان نفسها لصاحب الحجز الرئيسي",
+      "addressFromMainBooker": "يتم أخذ العنوان من صاحب الحجز الرئيسي",
+      "useMainBookerEmergency": "استخدام البيانات نفسها لصاحب الحجز الرئيسي",
+      "emergencyFromMainBooker": "يتم أخذ جهة الاتصال للطوارئ من صاحب الحجز الرئيسي"
+    },
+    "sections": {
+      "address": "بيانات العنوان"
+    },
+    "photo": {
+      "heading": "الصورة الشخصية *",
+      "uploading": "جاري تحميل الصورة الشخصية…",
+      "saved": "✓ تم حفظ الصورة الشخصية",
+      "choose": "اختيار صورة",
+      "chosenAlt": "الصورة الشخصية المختارة",
+      "missing": "الصورة الشخصية مفقودة للمسافر {name}. ارفع الصورة الشخصية للمتابعة."
     }
   }
 }
