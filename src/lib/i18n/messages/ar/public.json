@@ -154,7 +154,7 @@
       "price": "{price} €"
     },
     "form": {
-      "title": "بيانات الحاجز الرئيسي",
+      "title": "بيانات صاحب الحجز الرئيسي",
       "passportNoticeTitle": "تنبيه!",
       "passportNotice": "يجب أن تطابق البيانات المدونة في جواز سفرك.",
       "salutationMr": "السيد",
