@@ -386,5 +386,76 @@
     "rateLimitedRetry": "Too many requests. Please try again in {seconds, plural, one {{seconds} second} other {{seconds} seconds}}.",
     "paymentInProgress": "A payment is already in progress for this booking. Please contact the travel organisation.",
     "checkoutInProgress": "The payment is already being started. Please try again in a few seconds."
+  },
+  "passportUpdate": {
+    "title": "Update passport details",
+    "intro": "For {name}. Enter the details of the new passport and upload a copy.",
+    "invalidLink": {
+      "title": "Invalid link",
+      "message": "This link is not (or no longer) valid. Please contact your travel organisation."
+    },
+    "revoked": {
+      "title": "Link replaced",
+      "message": "This link has been replaced by a newer link. Please use the link from the most recent e-mail."
+    },
+    "used": {
+      "title": "Link already used",
+      "message": "Your passport details have already been updated through this link."
+    },
+    "expired": {
+      "title": "Link expired",
+      "message": "This link has expired. Please contact your travel organisation for a new link."
+    },
+    "submit": "Save details",
+    "success": "Thank you! Your passport details have been updated.",
+    "missingFields": "Enter the passport number and the expiry date and upload a copy of your passport.",
+    "genericError": "Something went wrong. Please try again later.",
+    "insufficient": {
+      "heading": "This passport is not valid for long enough:",
+      "trip": "{trip}: valid until at least {date}",
+      "newLinkSent": "We have sent you an e-mail with a new link to try again.",
+      "noNewLink": "This link cannot be used again. Please contact your travel organisation for a new link."
+    },
+    "api": {
+      "fileRequired": "A copy of the passport is required",
+      "invalidLink": "Invalid link",
+      "numberRequired": "Passport number is required",
+      "numberTooLong": "Passport number is too long",
+      "invalidDate": "Invalid date format (YYYY-MM-DD)"
+    }
+  },
+  "completeProfile": {
+    "api": {
+      "fileTypeNotAllowed": "Only PDF files and images are allowed"
+    },
+    "fields": {
+      "datePlaceholder": "dd-mm-yyyy"
+    },
+    "passport": {
+      "heading": "Passport",
+      "expiry": "Expiry date *",
+      "copy": "Copy of passport *",
+      "uploading": "Uploading… {name}",
+      "uploaded": "✓ Document uploaded",
+      "chosen": "✓ {name}",
+      "chooseFile": "Choose file"
+    },
+    "guidelines": {
+      "exampleAlt": "Example passport photo: good (straight from above, everything visible) and wrong (tilted, glare, thumb in the picture)",
+      "title": "How to take a good passport photo",
+      "intro": "This photo is used for your visa application and must be readable automatically. Please note:",
+      "enlarge": "Enlarge example image",
+      "enlargedLabel": "Example passport photo",
+      "tapToEnlarge": "Tap the image to enlarge it.",
+      "items": {
+        "openPassport": "Photograph your <strong>opened passport</strong>, so that the <strong>page with your photo and details is fully visible</strong> (all corners). The page above it may be in the picture too.",
+        "machineLines": "The <strong>two lines with {chevrons} at the bottom</strong> must be fully and sharply visible.",
+        "flat": "Lay the passport flat and photograph it <strong>straight from above</strong>, not at an angle. Hold the camera close, so that the passport fills as much of the picture as possible.",
+        "noGlare": "<strong>No flash and no bright spot or reflection</strong>; use daylight.",
+        "sharp": "All text and your passport photo must be <strong>sharp and legible</strong>.",
+        "nothingOver": "No fingers, cover or other objects over the page.",
+        "original": "Send an <strong>original colour photo</strong>: no screenshot and no photo that was forwarded through WhatsApp."
+      }
+    }
   }
 }

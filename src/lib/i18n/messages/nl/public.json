@@ -386,5 +386,76 @@
     "rateLimitedRetry": "Te veel verzoeken. Probeer het over {seconds} seconden opnieuw.",
     "paymentInProgress": "Voor deze boeking loopt al een betaling. Neem contact op met de reisorganisatie.",
     "checkoutInProgress": "De betaling wordt al gestart. Probeer het over enkele seconden opnieuw."
+  },
+  "passportUpdate": {
+    "title": "Paspoortgegevens bijwerken",
+    "intro": "Voor {name}. Vul de gegevens van het nieuwe paspoort in en upload een kopie.",
+    "invalidLink": {
+      "title": "Link niet geldig",
+      "message": "Deze link is niet (meer) geldig. Neem contact op met uw reisorganisatie."
+    },
+    "revoked": {
+      "title": "Link vervangen",
+      "message": "Deze link is vervangen door een nieuwere link. Gebruik de link uit de meest recente e-mail."
+    },
+    "used": {
+      "title": "Link al gebruikt",
+      "message": "Uw paspoortgegevens zijn al via deze link bijgewerkt."
+    },
+    "expired": {
+      "title": "Link verlopen",
+      "message": "Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link."
+    },
+    "submit": "Gegevens opslaan",
+    "success": "Bedankt! Uw paspoortgegevens zijn bijgewerkt.",
+    "missingFields": "Vul het paspoortnummer en de vervaldatum in en upload een kopie van uw paspoort.",
+    "genericError": "Er is iets misgegaan. Probeer het later opnieuw.",
+    "insufficient": {
+      "heading": "Dit paspoort is nog niet lang genoeg geldig:",
+      "trip": "{trip}: geldig tot minimaal {date}",
+      "newLinkSent": "We hebben u een e-mail met een nieuwe link gestuurd om het opnieuw te proberen.",
+      "noNewLink": "Deze link kan niet opnieuw worden gebruikt. Neem contact op met uw reisorganisatie voor een nieuwe link."
+    },
+    "api": {
+      "fileRequired": "Kopie paspoort is verplicht",
+      "invalidLink": "Ongeldige link",
+      "numberRequired": "Paspoortnummer is verplicht",
+      "numberTooLong": "Paspoortnummer is te lang",
+      "invalidDate": "Ongeldig datumformaat (YYYY-MM-DD)"
+    }
+  },
+  "completeProfile": {
+    "api": {
+      "fileTypeNotAllowed": "Alleen PDF en afbeeldingen zijn toegestaan"
+    },
+    "fields": {
+      "datePlaceholder": "dd-mm-jjjj"
+    },
+    "passport": {
+      "heading": "Paspoort",
+      "expiry": "Vervaldatum *",
+      "copy": "Kopie paspoort *",
+      "uploading": "Uploaden… {name}",
+      "uploaded": "✓ Document geüpload",
+      "chosen": "✓ {name}",
+      "chooseFile": "Bestand kiezen"
+    },
+    "guidelines": {
+      "exampleAlt": "Voorbeeld paspoortfoto: goed (recht van boven, alles zichtbaar) en fout (schuin, reflectie, duim in beeld)",
+      "title": "Zo maak je een goede paspoortfoto",
+      "intro": "Deze foto wordt gebruikt voor je visumaanvraag en moet automatisch gelezen kunnen worden. Let op:",
+      "enlarge": "Vergroot voorbeeldafbeelding",
+      "enlargedLabel": "Voorbeeld paspoortfoto",
+      "tapToEnlarge": "Tik op de afbeelding om te vergroten.",
+      "items": {
+        "openPassport": "Fotografeer je <strong>opengeslagen paspoort</strong>, zodat de <strong>pagina met je foto en gegevens helemaal zichtbaar</strong> is (alle hoeken). De pagina erboven mag er ook op.",
+        "machineLines": "De <strong>twee regels met {chevrons} onderaan</strong> moeten volledig en scherp te zien zijn.",
+        "flat": "Leg het paspoort plat en fotografeer <strong>recht van boven</strong>, niet schuin. Houd de camera dichtbij, zodat het paspoort het beeld zoveel mogelijk vult.",
+        "noGlare": "<strong>Geen flits en geen lichtvlek of reflectie</strong>; gebruik daglicht.",
+        "sharp": "Alle tekst en je pasfoto moeten <strong>scherp en leesbaar</strong> zijn.",
+        "nothingOver": "Geen vingers, hoesje of andere voorwerpen over de pagina.",
+        "original": "Stuur een <strong>originele foto in kleur</strong>: geen screenshot of foto die via WhatsApp is doorgestuurd."
+      }
+    }
   }
 }
