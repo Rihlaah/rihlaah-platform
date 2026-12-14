@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 
 import { type ExportAccommodation, sortAccommodationsForExport } from '@/lib/exports/export-rows';
 import StandardModal from '@/components/modals/StandardModal';
+import { useExportText } from '@/hooks/useExportText';
 import { type RoomListFlow, useRoomListFlow } from '@/hooks/useRoomListFlow';
 
 import RoomListChooseStep from './RoomListChooseStep';
@@ -42,6 +43,7 @@ export default function RoomListModal({
   isOpen,
   onClose,
 }: RoomListModalProps) {
+  const { translate } = useExportText();
   const sorted = useMemo(() => sortAccommodationsForExport(accommodations), [accommodations]);
   const flow = useRoomListFlow({ tripId, accommodations: sorted });
   const showClose = flow.phase === 'choose' || flow.phase === 'done';
@@ -49,7 +51,7 @@ export default function RoomListModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Kamerindeling"
+      title={translate('roomList.title')}
       onClose={onClose}
       showCloseButton={showClose}
       maxWidth="2xl"

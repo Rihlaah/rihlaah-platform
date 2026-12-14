@@ -1,5 +1,6 @@
 import { hasExportWarnings } from '@/lib/exports/export-warnings';
-import { availableFormats, ROOM_LIST_FORMAT_LABELS } from '@/lib/exports/room-list-formats';
+import { availableFormats } from '@/lib/exports/room-list-formats';
+import { useExportText } from '@/hooks/useExportText';
 
 import ExportWarningsList from './ExportWarningsList';
 
@@ -17,13 +18,14 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 function CheckStats({ check }: { check: RoomListCheck }) {
+  const { translate } = useExportText();
   const guideCount = check.guide_count ?? 0;
   return (
     <dl className="space-y-1 text-sm text-gray-800">
-      <Stat label="Aantal pelgrims" value={check.pilgrim_count} />
-      {guideCount > 0 && <Stat label="Gidsen" value={guideCount} />}
-      <Stat label="Met diner" value={check.dinner_count} />
-      <Stat label="Zonder bed" value={check.bedless_count} />
+      <Stat label={translate('common.pilgrimCount')} value={check.pilgrim_count} />
+      {guideCount > 0 && <Stat label={translate('roomList.guides')} value={guideCount} />}
+      <Stat label={translate('roomList.dinner')} value={check.dinner_count} />
+      <Stat label={translate('roomList.bedless')} value={check.bedless_count} />
     </dl>
   );
 }
@@ -46,6 +48,7 @@ function FormatChoice({
   entry: RoomListEntry;
   onToggleFormat: (format: RoomListFormat) => void;
 }) {
+  const { translate } = useExportText();
   const formats = availableFormats(entry.check);
   if (formats.length < 2 || entry.status === 'exporting') {
     return null;
@@ -64,7 +67,7 @@ function FormatChoice({
               onChange={() => onToggleFormat(format)}
               className="h-4 w-4 accent-yellow-500"
             />
-            {ROOM_LIST_FORMAT_LABELS[format]}
+            {translate(`roomList.format.${format}`)}
           </label>
         );
       })}
@@ -73,6 +76,7 @@ function FormatChoice({
 }
 
 function FileOutcomes({ entry }: { entry: RoomListEntry }) {
+  const { translate, localize } = useExportText();
   return (
     <>
       {entry.selectedFormats.map((format) => {
@@ -82,7 +86,7 @@ function FileOutcomes({ entry }: { entry: RoomListEntry }) {
         }
         return outcome.status === 'done' ? (
           <p key={format} role="status" className="text-sm text-green-700">
-            {outcome.fileName} is gedownload.
+            {translate('common.downloaded', { file: outcome.fileName ?? '' })}
           </p>
         ) : (
           <div
@@ -90,7 +94,10 @@ function FileOutcomes({ entry }: { entry: RoomListEntry }) {
             role="alert"
             className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
           >
-            {ROOM_LIST_FORMAT_LABELS[format]}: {outcome.errorMessage}
+            {translate('roomList.formatFailed', {
+              format: translate(`roomList.format.${format}`),
+              message: localize(outcome.errorMessage ?? ''),
+            })}
           </div>
         );
       })}
@@ -105,11 +112,12 @@ function EntryBody({
   entry: RoomListEntry;
   onToggleFormat: (format: RoomListFormat) => void;
 }) {
+  const { translate } = useExportText();
   const { check } = entry;
   if (entry.status === 'checking') {
     return (
       <p role="status" className="text-sm text-gray-600">
-        Gegevens controleren...
+        {translate('common.checking')}
       </p>
     );
   }
@@ -126,13 +134,13 @@ function EntryBody({
       {hasExportWarnings(check) ? (
         <ExportWarningsList check={check} />
       ) : (
-        <p className="text-sm text-green-700">Geen waarschuwingen.</p>
+        <p className="text-sm text-green-700">{translate('common.noWarnings')}</p>
       )}
       <FormatChoice entry={entry} onToggleFormat={onToggleFormat} />
       <FileOutcomes entry={entry} />
       {entry.status === 'exporting' && (
         <p role="status" className="text-sm text-gray-600">
-          Bezig met exporteren...
+          {translate('footer.exporting')}
         </p>
       )}
     </div>
@@ -149,6 +157,7 @@ export default function RoomListEntryCard({
   accommodation: ExportAccommodation;
   onToggleFormat: (format: RoomListFormat) => void;
 }) {
+  const { localize } = useExportText();
   return (
     <section
       className="space-y-3 rounded-lg border border-gray-200 p-4"
@@ -162,7 +171,7 @@ export default function RoomListEntryCard({
           role="alert"
           className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
         >
-          {entry.errorMessage}
+          {localize(entry.errorMessage)}
         </div>
       )}
       <EntryBody entry={entry} onToggleFormat={onToggleFormat} />

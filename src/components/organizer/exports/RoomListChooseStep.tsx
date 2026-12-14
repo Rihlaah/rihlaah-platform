@@ -1,5 +1,7 @@
-import { type ExportAccommodation, NO_ROOM_LIST_YET_LABEL } from '@/lib/exports/export-rows';
-import { formatDateNumeric } from '@/lib/utils/date-time';
+import { type ExportAccommodation } from '@/lib/exports/export-rows';
+import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useExportText } from '@/hooks/useExportText';
 
 interface RoomListChooseStepProps {
   accommodations: ExportAccommodation[];
@@ -20,6 +22,8 @@ function AccommodationOption({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const { translate } = useExportText();
+  const locale = useAppLocale();
   const disabled = !accommodation.hasRoomAssignment;
   return (
     <label
@@ -39,10 +43,22 @@ function AccommodationOption({
           {accommodation.hotel_name} - {accommodation.city}
         </span>
         <span className="block text-gray-600">
-          {formatDateNumeric(accommodation.check_in_date)} t/m{' '}
-          {formatDateNumeric(accommodation.check_out_date)}
+          {translate('roomList.dateRange', {
+            start: formatDateNumeric(
+              accommodation.check_in_date,
+              DEFAULT_ORGANIZATION_TIME_ZONE,
+              locale,
+            ),
+            end: formatDateNumeric(
+              accommodation.check_out_date,
+              DEFAULT_ORGANIZATION_TIME_ZONE,
+              locale,
+            ),
+          })}
         </span>
-        {disabled && <span className="block text-gray-500">{NO_ROOM_LIST_YET_LABEL}</span>}
+        {disabled && (
+          <span className="block text-gray-500">{translate('reasons.noRoomListYet')}</span>
+        )}
       </span>
     </label>
   );
@@ -55,11 +71,10 @@ export default function RoomListChooseStep({
   onToggle,
   onContinue,
 }: RoomListChooseStepProps) {
+  const { translate } = useExportText();
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-700">
-        Kies de accommodaties waarvoor je de kamerindeling wilt maken.
-      </p>
+      <p className="text-sm text-gray-700">{translate('roomList.chooseAccommodations')}</p>
       <div className="space-y-2">
         {accommodations.map((accommodation) => (
           <AccommodationOption
@@ -77,7 +92,7 @@ export default function RoomListChooseStep({
           disabled={selectedIds.length === 0}
           className={PRIMARY_BUTTON_CLASS}
         >
-          Controleren
+          {translate('common.check')}
         </button>
       </div>
     </div>
