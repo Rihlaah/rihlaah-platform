@@ -1241,6 +1241,9 @@
     "systemActivitiesUpdated": "تم تحديث أنشطة النظام بنجاح",
     "activityFieldsRequired": "الوقت والاسم والتاريخ مطلوبة",
     "pilgrimIdRequired": "pilgrimId مطلوب",
-    "roomTypeInvalid": "يجب أن تكون قيمة roomTypeBooked إحدى القيم: 1-persoons أو 2-persoons أو 3-persoons أو 4-persoons"
+    "roomTypeInvalid": "يجب أن تكون قيمة roomTypeBooked إحدى القيم: 1-persoons أو 2-persoons أو 3-persoons أو 4-persoons",
+    "pilgrimAlreadyLinked": "المسافر مرتبط بالفعل بهذه الرحلة",
+    "tripNotFound": "الرحلة غير موجودة",
+    "pilgrimNotFound": "المسافر غير موجود"
   }
 }

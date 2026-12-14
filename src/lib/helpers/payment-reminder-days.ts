@@ -1,3 +1,5 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 // Card #608: days before departure the automatic payment reminder is sent.
 // The organization default lives on trip_settings, the per-trip value on
 // trips; both are checked 1–60 in the database too.
@@ -8,8 +10,9 @@ export const MAX_PAYMENT_REMINDER_DAYS = 60;
 
 export const PAYMENT_REMINDER_DAYS_FIELD = 'payment_reminder_days_before_departure';
 
-export const PAYMENT_REMINDER_DAYS_ERROR =
-  'Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60.';
+// Card #703: the Dutch text is the nl catalog's; the screens compare an error with
+// it and show the message of the active language (trips.settings.paymentReminderInvalid).
+export const PAYMENT_REMINDER_DAYS_ERROR = dutchText('trips.settings')('paymentReminderInvalid');
 
 // The CHECK constraints of migration 20261125075206 (backend).
 const CHECK_CONSTRAINT_PATTERN = /payment_reminder_days_check/;

@@ -1241,6 +1241,9 @@
     "systemActivitiesUpdated": "Systeem-activities succesvol bijgewerkt",
     "activityFieldsRequired": "Tijd, naam en datum zijn verplicht",
     "pilgrimIdRequired": "pilgrimId is verplicht",
-    "roomTypeInvalid": "roomTypeBooked moet 1-persoons, 2-persoons, 3-persoons of 4-persoons zijn"
+    "roomTypeInvalid": "roomTypeBooked moet 1-persoons, 2-persoons, 3-persoons of 4-persoons zijn",
+    "pilgrimAlreadyLinked": "Pelgrim is al gekoppeld aan deze reis",
+    "tripNotFound": "Reis niet gevonden",
+    "pilgrimNotFound": "Pelgrim niet gevonden"
   }
 }

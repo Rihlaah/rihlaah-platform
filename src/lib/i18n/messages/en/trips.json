@@ -1241,6 +1241,9 @@
     "systemActivitiesUpdated": "System activities updated successfully",
     "activityFieldsRequired": "Time, name and date are required",
     "pilgrimIdRequired": "pilgrimId is required",
-    "roomTypeInvalid": "roomTypeBooked must be 1-persoons, 2-persoons, 3-persoons or 4-persoons"
+    "roomTypeInvalid": "roomTypeBooked must be 1-persoons, 2-persoons, 3-persoons or 4-persoons",
+    "pilgrimAlreadyLinked": "The pilgrim is already linked to this trip",
+    "tripNotFound": "Trip not found",
+    "pilgrimNotFound": "Pilgrim not found"
   }
 }

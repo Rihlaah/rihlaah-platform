@@ -4,6 +4,7 @@ import { issueActivationLink } from '@/lib/services/auth/account-activation-serv
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
 
+import { TRIP_API_MESSAGES } from './trip-api-messages';
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 import { findTripBookingNumber } from './trip-booking-number';
 
@@ -42,7 +43,7 @@ async function pilgrimBelongsToOrg(pilgrimId: string, organizationId: string): P
 }
 
 const UNIQUE_VIOLATION_CODE = '23505';
-const ALREADY_LINKED_MESSAGE = 'Pelgrim is al gekoppeld aan deze reis';
+const ALREADY_LINKED_MESSAGE = TRIP_API_MESSAGES.pilgrimAlreadyLinked;
 
 type InsertLinkOutcome = { linkData: Record<string, unknown> } | { alreadyLinked: true };
 
@@ -244,7 +245,7 @@ export async function addPilgrimToTrip(params: {
   }
 
   if (!tripOrganizationId) {
-    return { notFoundError: 'Reis niet gevonden' };
+    return { notFoundError: TRIP_API_MESSAGES.tripNotFound };
   }
 
   if (
@@ -263,7 +264,7 @@ export async function addPilgrimToTrip(params: {
   // The pilgrim must belong to the trip's org too — otherwise an authorized
   // organizer could link a pilgrim from another tenant into their own trip.
   if (!(await pilgrimBelongsToOrg(pilgrimId, tripOrganizationId))) {
-    return { notFoundError: 'Pelgrim niet gevonden' };
+    return { notFoundError: TRIP_API_MESSAGES.pilgrimNotFound };
   }
 
   const outcome = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { localizeTripApiMessage } from '@/lib/services/trip/trip-api-messages';
 import {
   type AddPilgrimResult,
   addPilgrimToTrip,
@@ -23,17 +24,24 @@ function isValidRoomTypeBooked(
   );
 }
 
-function linkResultResponse(result: AddPilgrimResult, tripId: string): NextResponse {
+async function linkResultResponse(result: AddPilgrimResult, tripId: string): Promise<NextResponse> {
+  const translate = await getRequestTranslator('trips.apiMessages');
   if (result.authError) {
     return NextResponse.json({ error: result.authError }, { status: result.authStatus ?? 401 });
   }
 
   if (result.notFoundError) {
-    return NextResponse.json({ error: result.notFoundError }, { status: 404 });
+    return NextResponse.json(
+      { error: localizeTripApiMessage(result.notFoundError, translate) },
+      { status: 404 },
+    );
   }
 
   if (result.conflictError) {
-    return NextResponse.json({ error: result.conflictError }, { status: HTTP_CONFLICT });
+    return NextResponse.json(
+      { error: localizeTripApiMessage(result.conflictError, translate) },
+      { status: HTTP_CONFLICT },
+    );
   }
 
   if (result.dbError) {
@@ -72,7 +80,7 @@ export async function POST(
     const authHeader = request.headers.get('authorization');
     const result = await addPilgrimToTrip({ authHeader, tripId, pilgrimId, roomTypeBooked });
 
-    return linkResultResponse(result, tripId);
+    return await linkResultResponse(result, tripId);
   } catch (error) {
     void sendAlert({
       severity: 'P3',
