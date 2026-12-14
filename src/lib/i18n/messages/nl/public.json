@@ -356,5 +356,17 @@
       "email": "E-mail: {email}",
       "phone": "Telefoon: {phone}"
     }
+  },
+  "apiMessages": {
+    "mainBookerRequired": "Vul voornaam, achternaam, e-mailadres en aanhef van de hoofdboeker in.",
+    "placesMismatch": "Het aantal gekozen kamerplekken ({selected}) komt niet overeen met het aantal benodigde plekken voor de opgegeven reizigers ({needed}). Pas uw kamerkeuze aan.",
+    "chooseRoom": "Kies minimaal één kamer.",
+    "extraUnavailable": "Een gekozen extra is niet meer beschikbaar. Pas uw keuze aan.",
+    "openBooking": "Er staat al een boeking open voor dit e-mailadres en deze reis.",
+    "stripeUnavailable": "Het starten van de betaling is niet gelukt. Probeer het over een moment opnieuw.",
+    "paymentNotCreated": "De betaling kon niet worden aangemaakt. Probeer het opnieuw.",
+    "saveFailedReference": "De gegevens konden niet worden opgeslagen. Probeer het later opnieuw of neem contact op met uw reisorganisatie en vermeld foutcode {reference}.",
+    "rateLimitedRetry": "Te veel verzoeken. Probeer het over {seconds} seconden opnieuw.",
+    "paymentInProgress": "Voor deze boeking loopt al een betaling. Neem contact op met de reisorganisatie."
   }
 }

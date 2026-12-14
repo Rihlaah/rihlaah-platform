@@ -356,5 +356,17 @@
       "email": "E-mail: {email}",
       "phone": "Phone: {phone}"
     }
+  },
+  "apiMessages": {
+    "mainBookerRequired": "Fill in the first name, last name, e-mail address and salutation of the main booker.",
+    "placesMismatch": "The number of selected room places ({selected}) does not match the number of places needed for the travellers entered ({needed}). Adjust your room choice.",
+    "chooseRoom": "Choose at least one room.",
+    "extraUnavailable": "A selected extra is no longer available. Adjust your choice.",
+    "openBooking": "There is already an open booking for this e-mail address and this trip.",
+    "stripeUnavailable": "Starting the payment did not work. Please try again in a moment.",
+    "paymentNotCreated": "The payment could not be created. Please try again.",
+    "saveFailedReference": "The details could not be saved. Please try again later or contact your travel organisation and mention error code {reference}.",
+    "rateLimitedRetry": "Too many requests. Please try again in {seconds, plural, one {{seconds} second} other {{seconds} seconds}}.",
+    "paymentInProgress": "A payment is already in progress for this booking. Please contact the travel organisation."
   }
 }
