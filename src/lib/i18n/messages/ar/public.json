@@ -367,6 +367,7 @@
     "paymentNotCreated": "تعذر إنشاء عملية الدفع. حاول مرة أخرى.",
     "saveFailedReference": "تعذر حفظ البيانات. حاول مرة أخرى لاحقا أو تواصل مع شركة السفر واذكر رمز الخطأ {reference}.",
     "rateLimitedRetry": "طلبات كثيرة جدا. حاول مرة أخرى بعد {seconds, plural, zero {{seconds} ثانية} one {ثانية واحدة} two {ثانيتين} few {{seconds} ثوان} many {{seconds} ثانية} other {{seconds} ثانية}}.",
-    "paymentInProgress": "هناك عملية دفع جارية بالفعل لهذا الحجز. تواصل مع شركة السفر."
+    "paymentInProgress": "هناك عملية دفع جارية بالفعل لهذا الحجز. تواصل مع شركة السفر.",
+    "checkoutInProgress": "بدأت عملية الدفع بالفعل. يرجى المحاولة مرة أخرى بعد لحظات."
   }
 }

@@ -367,6 +367,7 @@
     "paymentNotCreated": "The payment could not be created. Please try again.",
     "saveFailedReference": "The details could not be saved. Please try again later or contact your travel organisation and mention error code {reference}.",
     "rateLimitedRetry": "Too many requests. Please try again in {seconds, plural, one {{seconds} second} other {{seconds} seconds}}.",
-    "paymentInProgress": "A payment is already in progress for this booking. Please contact the travel organisation."
+    "paymentInProgress": "A payment is already in progress for this booking. Please contact the travel organisation.",
+    "checkoutInProgress": "The payment is already being started. Please try again in a few seconds."
   }
 }

@@ -367,6 +367,7 @@
     "paymentNotCreated": "De betaling kon niet worden aangemaakt. Probeer het opnieuw.",
     "saveFailedReference": "De gegevens konden niet worden opgeslagen. Probeer het later opnieuw of neem contact op met uw reisorganisatie en vermeld foutcode {reference}.",
     "rateLimitedRetry": "Te veel verzoeken. Probeer het over {seconds} seconden opnieuw.",
-    "paymentInProgress": "Voor deze boeking loopt al een betaling. Neem contact op met de reisorganisatie."
+    "paymentInProgress": "Voor deze boeking loopt al een betaling. Neem contact op met de reisorganisatie.",
+    "checkoutInProgress": "De betaling wordt al gestart. Probeer het over enkele seconden opnieuw."
   }
 }
