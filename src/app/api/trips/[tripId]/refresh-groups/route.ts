@@ -37,7 +37,7 @@ export async function POST(
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
-      return tripArchivedResponse();
+      return await tripArchivedResponse();
     }
     void sendAlert({
       severity: 'P3',

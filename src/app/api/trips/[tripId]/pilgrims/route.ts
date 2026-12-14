@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import {
   type AddPilgrimResult,
@@ -59,15 +60,13 @@ export async function POST(
     const body = await request.json();
     const { pilgrimId, roomTypeBooked } = body;
 
+    const translate = await getRequestTranslator('trips.apiMessages');
     if (!pilgrimId) {
-      return NextResponse.json({ error: 'pilgrimId is verplicht' }, { status: 400 });
+      return NextResponse.json({ error: translate('pilgrimIdRequired') }, { status: 400 });
     }
 
     if (!isValidRoomTypeBooked(roomTypeBooked)) {
-      return NextResponse.json(
-        { error: 'roomTypeBooked moet 1-persoons, 2-persoons, 3-persoons of 4-persoons zijn' },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: translate('roomTypeInvalid') }, { status: 400 });
     }
 
     const authHeader = request.headers.get('authorization');

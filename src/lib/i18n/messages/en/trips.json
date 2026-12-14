@@ -1191,5 +1191,35 @@
     "extraFallback": "extra",
     "yes": "Yes",
     "no": "No"
+  },
+  "refusals": {
+    "archived": "This trip is archived and can no longer be changed.",
+    "endDateInPast": "The end date is in the past. Choose an end date from today.",
+    "guideNotFound": "The chosen guide does not exist in this organisation. Choose another guide or leave the field empty.",
+    "nameExists": "A trip with this name already exists. Choose another name.",
+    "createFailed": "The trip could not be created. Try again. If it keeps failing, contact support.",
+    "hasBookings": "This trip has {count, plural, one {1 booking} other {{count} bookings}} and therefore cannot be deleted. A trip can only be deleted when no bookings are linked to it. Cancelled bookings count too, because bookings and invoices must be kept.",
+    "pilgrimBooked": "This pilgrim belongs to booking {bookingNumber} — change the booking",
+    "pilgrimBookedNoNumber": "This pilgrim belongs to a booking — change the booking",
+    "roomFull": "This room is full.",
+    "roomMenOnly": "This room is for men.",
+    "roomWomenOnly": "This room is for women.",
+    "guideNotOnTrip": "This guide does not belong to this trip.",
+    "guideAlreadyInRoom": "This guide is already in a room of this hotel.",
+    "guideGenderUnknown": "This guide's gender is not filled in. Fill it in on the guide or choose a room without a gender.",
+    "forbidden": "No access.",
+    "generic": "An error occurred. Try again later.",
+    "noPilgrimsToAssign": "No pilgrims to assign.",
+    "noRoomAccess": "You do not have access to the room allocation of this accommodation.",
+    "reconcileFailed": "An error occurred while updating the pilgrim status."
+  },
+  "apiMessages": {
+    "activityCreated": "Activity created successfully",
+    "activityUpdated": "Activity updated successfully",
+    "activityDeleted": "Activity deleted successfully",
+    "systemActivitiesUpdated": "System activities updated successfully",
+    "activityFieldsRequired": "Time, name and date are required",
+    "pilgrimIdRequired": "pilgrimId is required",
+    "roomTypeInvalid": "roomTypeBooked must be 1-persoons, 2-persoons, 3-persoons or 4-persoons"
   }
 }

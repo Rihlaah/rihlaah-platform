@@ -4,6 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const addPilgrimToTripMock = vi.fn();
 
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: vi.fn(async () => 'nl'),
+}));
+
 vi.mock('@/lib/services/trip/trip-pilgrim-link-service', () => ({
   addPilgrimToTrip: (...args: unknown[]) => addPilgrimToTripMock(...args),
 }));

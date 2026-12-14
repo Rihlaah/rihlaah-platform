@@ -8,6 +8,10 @@ import { translateRoomEditError } from '@/app/dashboard/organisator/reizen/[id]/
 
 const messages = knownMessages('trips.rooms.errors', ['addGuide', 'removeGuide']);
 const translate = (key: string) => `[${key}]`;
+const translators = {
+  errors: (key: string) => `[errors.${key}]`,
+  refusals: (key: string) => `[refusals.${key}]`,
+};
 
 describe('knownMessages', () => {
   it('reads the Dutch text from the nl catalog', () => {
@@ -22,10 +26,16 @@ describe('knownMessages', () => {
 
 describe('translateRoomEditError', () => {
   it('translates the errors of the room edit hooks', () => {
-    expect(translateRoomEditError('Fout bij het toevoegen van gids', translate)).toBe('[addGuide]');
+    expect(translateRoomEditError('Fout bij het toevoegen van gids', translators)).toBe(
+      '[errors.addGuide]',
+    );
   });
 
-  it('leaves a server refusal untouched', () => {
-    expect(translateRoomEditError('Room is full', translate)).toBe('Room is full');
+  it('translates a refusal raised in the browser', () => {
+    expect(translateRoomEditError('Deze kamer is vol.', translators)).toBe('[refusals.roomFull]');
+  });
+
+  it('leaves any other text untouched', () => {
+    expect(translateRoomEditError('Room is full', translators)).toBe('Room is full');
   });
 });

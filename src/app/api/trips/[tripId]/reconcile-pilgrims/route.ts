@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { triggerPilgrimStatusReconciliation } from '@/lib/services/trip/trip-pilgrim-reconcile-service';
@@ -31,7 +32,8 @@ export async function POST(
       title: 'Unhandled error triggering pilgrim-status reconciliation',
       tripId,
     });
-    return apiError('Er is een fout opgetreden bij het bijwerken van de pelgrimstatus.', 500, {
+    const translate = await getRequestTranslator('trips.refusals');
+    return apiError(translate('reconcileFailed'), 500, {
       error,
       context: 'reconcile-pilgrims',
     });

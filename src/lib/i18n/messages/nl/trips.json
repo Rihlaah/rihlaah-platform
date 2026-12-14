@@ -1191,5 +1191,35 @@
     "extraFallback": "extra",
     "yes": "Ja",
     "no": "Nee"
+  },
+  "refusals": {
+    "archived": "Deze reis is gearchiveerd en kan niet meer worden gewijzigd.",
+    "endDateInPast": "De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.",
+    "guideNotFound": "De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.",
+    "nameExists": "Er bestaat al een reis met deze naam. Kies een andere naam.",
+    "createFailed": "De reis kon niet worden aangemaakt. Probeer het opnieuw. Blijft het misgaan, neem dan contact op met support.",
+    "hasBookings": "Deze reis heeft {count, plural, one {1 boeking} other {{count} boekingen}} en kan daarom niet worden verwijderd. Een reis kan alleen worden verwijderd als er geen boekingen aan gekoppeld zijn, ook geannuleerde boekingen tellen mee, omdat boekingen en facturen bewaard moeten blijven.",
+    "pilgrimBooked": "Deze pelgrim hoort bij boeking {bookingNumber} — wijzig de boeking",
+    "pilgrimBookedNoNumber": "Deze pelgrim hoort bij een boeking — wijzig de boeking",
+    "roomFull": "Deze kamer is vol.",
+    "roomMenOnly": "Deze kamer is voor mannen.",
+    "roomWomenOnly": "Deze kamer is voor vrouwen.",
+    "guideNotOnTrip": "Deze gids hoort niet bij deze reis.",
+    "guideAlreadyInRoom": "Deze gids staat al in een kamer van dit hotel.",
+    "guideGenderUnknown": "Het geslacht van deze gids is niet ingevuld. Vul dit in bij de gids of kies een kamer zonder geslacht.",
+    "forbidden": "Geen toegang.",
+    "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
+    "noPilgrimsToAssign": "Geen pelgrims om in te delen.",
+    "noRoomAccess": "Je hebt geen toegang tot de kamerindeling van deze accommodatie.",
+    "reconcileFailed": "Er is een fout opgetreden bij het bijwerken van de pelgrimstatus."
+  },
+  "apiMessages": {
+    "activityCreated": "Activiteit succesvol aangemaakt",
+    "activityUpdated": "Activiteit succesvol bijgewerkt",
+    "activityDeleted": "Activiteit succesvol verwijderd",
+    "systemActivitiesUpdated": "Systeem-activities succesvol bijgewerkt",
+    "activityFieldsRequired": "Tijd, naam en datum zijn verplicht",
+    "pilgrimIdRequired": "pilgrimId is verplicht",
+    "roomTypeInvalid": "roomTypeBooked moet 1-persoons, 2-persoons, 3-persoons of 4-persoons zijn"
   }
 }

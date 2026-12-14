@@ -312,6 +312,7 @@ interface RoomAssignmentContentProps {
 function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) {
   const translate = useTranslations('trips.rooms.edit');
   const translateErrors = useTranslations('trips.rooms.errors');
+  const errorTranslators = { errors: translateErrors, refusals: useTranslations('trips.refusals') };
   const {
     accommodation,
     roomAvailability,
@@ -338,7 +339,7 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
             className="mb-0"
           />
         </div>
-        {error && <ErrorBanner message={translateRoomEditError(error, translateErrors)} />}
+        {error && <ErrorBanner message={translateRoomEditError(error, errorTranslators)} />}
         <div className="grid h-full grid-cols-12 gap-6">
           <div className="col-span-7">
             <div className="h-full rounded-lg bg-white p-6 shadow">
@@ -411,6 +412,7 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
 
 export default function EditRoomAssignmentPage() {
   const translateErrors = useTranslations('trips.rooms.errors');
+  const errorTranslators = { errors: translateErrors, refusals: useTranslations('trips.refusals') };
   const { state, handlers } = useEditRoomAssignment();
   if (state.loading) {
     return <LoadingScreen />;
@@ -418,7 +420,7 @@ export default function EditRoomAssignmentPage() {
   if (state.error && !state.selectedRoom && state.roomAvailability.length === 0) {
     return (
       <ErrorScreen
-        message={translateRoomEditError(state.error, translateErrors)}
+        message={translateRoomEditError(state.error, errorTranslators)}
         onBack={handlers.navigateBack}
       />
     );

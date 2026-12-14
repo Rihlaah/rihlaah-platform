@@ -36,7 +36,11 @@ import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { calculateTripStatus, getTripStatusColor } from '@/lib/helpers/trip-utils';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
-import { TripArchivedError, TripPilgrimBookedError } from '@/lib/services/trip/trip-refusals';
+import {
+  TripArchivedError,
+  TripPilgrimBookedError,
+  tripRefusalErrorText,
+} from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 import {
@@ -607,6 +611,7 @@ export function expandRoomTypesForSave(roomTypes: RoomConfigTemplate[]): RoomCon
 function TripDetailContent() {
   const translate = useTranslations('trips.detail');
   const translateGuideList = useTranslations('trips.guideListToggle');
+  const translateRefusals = useTranslations('trips.refusals');
   const translateCategories = useTranslations('trips.categories');
   const translateBookingMessage = useBookingSettingsMessage();
   const translateCommon = useTranslations('common');
@@ -2455,7 +2460,7 @@ function TripDetailContent() {
     } catch (removeError) {
       setError(
         removeError instanceof TripPilgrimBookedError || removeError instanceof TripArchivedError
-          ? removeError.message
+          ? tripRefusalErrorText(removeError, translateRefusals)
           : translate('errors.removePilgrimFailed'),
       );
     } finally {

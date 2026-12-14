@@ -1191,5 +1191,35 @@
     "extraFallback": "الإضافة",
     "yes": "نعم",
     "no": "لا"
+  },
+  "refusals": {
+    "archived": "هذه الرحلة مؤرشفة ولا يمكن تعديلها بعد الآن.",
+    "endDateInPast": "تاريخ الانتهاء في الماضي. اختر تاريخ انتهاء من اليوم فصاعدا.",
+    "guideNotFound": "المرشد المختار غير موجود في هذه المنظمة. اختر مرشدا آخر أو اترك الحقل فارغا.",
+    "nameExists": "توجد رحلة بهذا الاسم بالفعل. اختر اسما آخر.",
+    "createFailed": "تعذر إنشاء الرحلة. حاول مرة أخرى. إذا استمر الفشل، تواصل مع الدعم.",
+    "hasBookings": "لدى هذه الرحلة {count, plural, zero {{count} حجز} one {حجز واحد} two {حجزان} few {{count} حجوزات} many {{count} حجزا} other {{count} حجز}} ولذلك لا يمكن حذفها. لا يمكن حذف الرحلة إلا إذا لم تكن مرتبطة بأي حجز، وتحتسب الحجوزات الملغاة أيضا لأنه يجب الاحتفاظ بالحجوزات والفواتير.",
+    "pilgrimBooked": "هذا المسافر ينتمي إلى الحجز {bookingNumber} — قم بتعديل الحجز",
+    "pilgrimBookedNoNumber": "هذا المسافر ينتمي إلى حجز — قم بتعديل الحجز",
+    "roomFull": "هذه الغرفة ممتلئة.",
+    "roomMenOnly": "هذه الغرفة للرجال.",
+    "roomWomenOnly": "هذه الغرفة للنساء.",
+    "guideNotOnTrip": "هذا المرشد لا ينتمي إلى هذه الرحلة.",
+    "guideAlreadyInRoom": "هذا المرشد موجود بالفعل في غرفة في هذا الفندق.",
+    "guideGenderUnknown": "لم يتم إدخال جنس هذا المرشد. أدخله في بيانات المرشد أو اختر غرفة بدون تحديد الجنس.",
+    "forbidden": "لا تملك صلاحية الوصول.",
+    "generic": "حدث خطأ. حاول مرة أخرى لاحقا.",
+    "noPilgrimsToAssign": "لا يوجد مسافرون لتوزيعهم.",
+    "noRoomAccess": "ليس لديك صلاحية الوصول إلى توزيع الغرف في هذا الفندق.",
+    "reconcileFailed": "حدث خطأ أثناء تحديث حالة المسافر."
+  },
+  "apiMessages": {
+    "activityCreated": "تم إنشاء النشاط بنجاح",
+    "activityUpdated": "تم تحديث النشاط بنجاح",
+    "activityDeleted": "تم حذف النشاط بنجاح",
+    "systemActivitiesUpdated": "تم تحديث أنشطة النظام بنجاح",
+    "activityFieldsRequired": "الوقت والاسم والتاريخ مطلوبة",
+    "pilgrimIdRequired": "pilgrimId مطلوب",
+    "roomTypeInvalid": "يجب أن تكون قيمة roomTypeBooked إحدى القيم: 1-persoons أو 2-persoons أو 3-persoons أو 4-persoons"
   }
 }

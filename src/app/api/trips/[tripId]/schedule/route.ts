@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import {
   invalidTimeZoneResponse,
@@ -61,6 +62,7 @@ async function dispatchScheduleMutation(
 ): Promise<NextResponse> {
   if (body.date && body.time && body.name) {
     const activity = await createSingleActivity(tripId, body as CreateSingleActivityInput);
+    const translate = await getRequestTranslator('trips.apiMessages');
 
     if (body.send_notification) {
       try {
@@ -73,15 +75,16 @@ async function dispatchScheduleMutation(
     return NextResponse.json({
       success: true,
       activity,
-      message: 'Activiteit succesvol aangemaakt',
+      message: translate('activityCreated'),
     });
   }
 
   const activities = await generateBulkActivities(tripId, body.overwrite ?? false);
+  const translate = await getRequestTranslator('trips.apiMessages');
   return NextResponse.json({
     success: true,
     activities,
-    message: 'Systeem-activities succesvol bijgewerkt',
+    message: translate('systemActivitiesUpdated'),
   });
 }
 
@@ -96,7 +99,7 @@ export async function POST(
     const user = await assertTripOwnership(tripId);
 
     if (await isTripArchivedById(tripId)) {
-      return tripArchivedResponse();
+      return await tripArchivedResponse();
     }
 
     const body = await request.json();
