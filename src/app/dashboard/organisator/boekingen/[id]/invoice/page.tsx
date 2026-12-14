@@ -654,7 +654,9 @@ function InvoicePaperHeader({ invoiceData, invoiceTitle, buttonColor }: InvoiceP
             />
           </div>
         ) : (
-          <h2 className="mb-2 text-2xl font-bold">{invoiceData.organization.company_name}</h2>
+          <h2 className="mb-2 text-2xl font-bold">
+            <bdi>{invoiceData.organization.company_name}</bdi>
+          </h2>
         )}
         <OrganizationAddress organization={invoiceData.organization} />
       </div>

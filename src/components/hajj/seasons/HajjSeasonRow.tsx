@@ -53,7 +53,9 @@ export default function HajjSeasonRow({ season }: { season: HajjSeasonListItem }
   return (
     <li aria-label={season.name} className="rounded-lg border border-gray-200 bg-white p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold text-gray-900">{season.name}</h2>
+        <h2 className="text-lg font-semibold text-gray-900">
+          <bdi>{season.name}</bdi>
+        </h2>
         <span className="rounded-full bg-gray-100 px-3 py-1 text-sm">
           {translate(`status.${season.status}`)}
         </span>

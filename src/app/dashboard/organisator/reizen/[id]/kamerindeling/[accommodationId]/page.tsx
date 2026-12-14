@@ -288,7 +288,9 @@ function RoomTypeSummary({
           key={roomTypeCount.id}
           className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2"
         >
-          <div className="col-span-3 text-center text-gray-800">{roomTypeCount.room_type}</div>
+          <div className="col-span-3 text-center text-gray-800">
+            <bdi>{roomTypeCount.room_type}</bdi>
+          </div>
           <div className="col-span-3 text-center text-gray-800">{roomTypeCount.count}</div>
           <div className="col-span-2 text-center text-gray-800">{roomTypeCount.places ?? '-'}</div>
           <div className="col-span-4 text-center text-gray-600">{roomTypeCount.remarks || '-'}</div>
@@ -376,7 +378,9 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
         return (
           <div key={room.id} className="grid grid-cols-12 gap-4 border-b border-gray-100 py-2">
             <div className="col-span-2 text-center text-gray-800">{room.room_number}</div>
-            <div className="col-span-3 text-center text-gray-800">{room.room_type}</div>
+            <div className="col-span-3 text-center text-gray-800">
+              <bdi>{room.room_type}</bdi>
+            </div>
             <div className="col-span-5 text-center text-gray-800">
               <RoomOccupantNames
                 assignments={assignments}
@@ -486,7 +490,9 @@ function CopyAccommodationModalContent({
               />
               <div className="flex-1">
                 <div className="text-lg font-semibold text-gray-800">{acc.city}</div>
-                <div className="text-gray-600">{acc.hotel_name}</div>
+                <div className="text-gray-600">
+                  <bdi>{acc.hotel_name}</bdi>
+                </div>
                 <div className="text-sm text-gray-500">
                   {translate('roomTypesAvailable', { count: acc.roomTypeCounts })}
                 </div>

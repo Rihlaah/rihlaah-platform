@@ -54,7 +54,7 @@ function MobileHeader({
           />
         </div>
       ) : (
-        <h1 className="mt-4 text-xl font-bold text-gray-900">{organizationName}</h1>
+        <h1 className="mt-4 text-xl font-bold text-gray-900"><bdi>{organizationName}</bdi></h1>
       )}
     </header>
   );
@@ -88,7 +88,7 @@ function DesktopHeader({
               />
             </div>
           ) : (
-            <h1 className="text-2xl font-bold text-gray-900">{organizationName}</h1>
+            <h1 className="text-2xl font-bold text-gray-900"><bdi>{organizationName}</bdi></h1>
           )}
         </div>
       </div>

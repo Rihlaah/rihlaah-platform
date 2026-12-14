@@ -24,7 +24,9 @@ export default function GenericHajjHeader({ org }: { org: CustomTemplateOrgInfo 
             <Image src={org.logoUrl} alt={logoAlt} fill className="object-contain" priority />
           </div>
         ) : (
-          <p className="mt-4 text-xl font-bold text-[var(--hajj-band-text)]">{org.companyName}</p>
+          <p className="mt-4 text-xl font-bold text-[var(--hajj-band-text)]">
+            <bdi>{org.companyName}</bdi>
+          </p>
         )}
       </header>
       <header className="relative z-0 hidden h-[600px] w-full bg-[var(--hajj-band)] shadow-md lg:block">
@@ -41,7 +43,9 @@ export default function GenericHajjHeader({ org }: { org: CustomTemplateOrgInfo 
                 />
               </div>
             ) : (
-              <p className="text-2xl font-bold text-[var(--hajj-band-text)]">{org.companyName}</p>
+              <p className="text-2xl font-bold text-[var(--hajj-band-text)]">
+                <bdi>{org.companyName}</bdi>
+              </p>
             )}
           </div>
         </div>

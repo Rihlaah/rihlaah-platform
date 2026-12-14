@@ -25,7 +25,9 @@ function TripStatusRow({ row }: { row: VisaBoardRow }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div>
-        <p className="font-medium text-gray-900">{row.trip_name}</p>
+        <p className="font-medium text-gray-900">
+          <bdi>{row.trip_name}</bdi>
+        </p>
         <p className="text-sm text-gray-500">
           <bdi>{`${formatCalendarDate(row.trip_start_date, locale, 'numeric')} – ${formatCalendarDate(row.trip_end_date, locale, 'numeric')}`}</bdi>
         </p>

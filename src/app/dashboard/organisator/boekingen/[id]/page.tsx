@@ -379,7 +379,7 @@ function TripCard({ trip }: TripCardProps) {
       <div className="space-y-3">
         <div>
           <a href={`/dashboard/organisator/reizen/${trip.id}`} className="text-gray-900 underline">
-            {trip.trip_name}
+            <bdi>{trip.trip_name}</bdi>
           </a>
         </div>
         <div className="flex items-center gap-24 text-gray-900">

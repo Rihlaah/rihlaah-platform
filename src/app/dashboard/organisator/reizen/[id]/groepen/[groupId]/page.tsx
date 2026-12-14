@@ -331,7 +331,9 @@ function buildPilgrimColumns({
             ))}
           </select>
         ) : (
-          <span className="text-gray-800">{group.group_name}</span>
+          <span className="text-gray-800">
+            <bdi>{group.group_name}</bdi>
+          </span>
         ),
     },
     {

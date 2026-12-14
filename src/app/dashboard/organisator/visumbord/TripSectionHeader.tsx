@@ -95,7 +95,9 @@ export default function TripSectionHeader({
         >
           <Chevron aria-hidden className="h-4 w-4" />
         </button>
-        <h2 className="text-lg font-semibold text-gray-900">{trip.tripName}</h2>
+        <h2 className="text-lg font-semibold text-gray-900">
+          <bdi>{trip.tripName}</bdi>
+        </h2>
         <span className="text-sm text-gray-500">
           <bdi>{formatDateNl(trip.startDate)}</bdi> – <bdi>{formatDateNl(trip.endDate)}</bdi>
         </span>

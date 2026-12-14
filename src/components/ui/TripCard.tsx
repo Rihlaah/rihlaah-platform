@@ -128,7 +128,9 @@ export default function TripCard({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
-          <h3 className="mb-1 text-base font-semibold text-gray-800">{trip.trip_name}</h3>
+          <h3 className="mb-1 text-base font-semibold text-gray-800">
+            <bdi>{trip.trip_name}</bdi>
+          </h3>
           <p className="text-base text-gray-600">{dateRange}</p>
         </div>
 

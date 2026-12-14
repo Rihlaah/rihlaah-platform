@@ -245,7 +245,11 @@ export default function ReizenPage() {
   const columns: Column<Trip>[] = [
     {
       header: translate('columns.tripName'),
-      render: (trip) => <span className="font-medium">{trip.trip_name}</span>,
+      render: (trip) => (
+        <span className="font-medium">
+          <bdi>{trip.trip_name}</bdi>
+        </span>
+      ),
     },
     {
       header: translate('columns.startDate'),

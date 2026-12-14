@@ -2902,7 +2902,7 @@ function TripDetailContent() {
     if (!isAccommodationEditMode) {
       return (
         <p dir="auto" className="text-lg text-gray-900">
-          {accommodation.hotel_name}
+          <bdi>{accommodation.hotel_name}</bdi>
         </p>
       );
     }
@@ -3726,7 +3726,9 @@ function TripDetailContent() {
     return (
       <tr key={rt.room_type || index} className="border-b border-gray-100">
         <td className="px-4 py-2 text-gray-600">
-          <p className="font-medium">{displayName}</p>
+          <p className="font-medium">
+            <bdi>{displayName}</bdi>
+          </p>
         </td>
         <td className="px-4 py-2">{renderRoomTypeViewImage(rt)}</td>
         <td className="px-4 py-2 text-gray-600">{rt.description_1 || '-'}</td>
@@ -4648,7 +4650,7 @@ function TripDetailContent() {
                           {translate('accommodation.hotel')}
                         </p>
                         <p dir="auto" className="text-lg text-gray-900">
-                          {accommodation.hotel_name}
+                          <bdi>{accommodation.hotel_name}</bdi>
                         </p>
                       </div>
                       <div>
@@ -5109,7 +5111,7 @@ function TripDetailContent() {
                                   <div key={roomType.room_type} className="w-full">
                                     <div className="flex items-center gap-2">
                                       <span className="w-24 text-lg font-medium text-gray-700">
-                                        {roomType.room_type}
+                                        <bdi>{roomType.room_type}</bdi>
                                       </span>
                                       <div className="flex flex-1 items-center gap-[4px]">
                                         {roomType.rooms

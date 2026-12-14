@@ -27,7 +27,9 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
   const roomTypes = activeOffer(state, context).room_types;
   return (
     <div>
-      <FieldLabel htmlFor={id}>{person.name}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        <bdi>{person.name}</bdi>
+      </FieldLabel>
       <SelectInput
         id={id}
         value={effectiveRoom(state, context, person) ?? ''}

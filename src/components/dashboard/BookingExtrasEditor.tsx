@@ -89,7 +89,9 @@ function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBl
   const remaining = remainingToAssign(extra.booked_quantity, quantities);
   return (
     <section aria-label={extra.extra_name} data-testid={`extra-section-${extra.extra_code}`}>
-      <h3 className="font-semibold break-words text-gray-900">{extra.extra_name}</h3>
+      <h3 className="font-semibold break-words text-gray-900">
+        <bdi>{extra.extra_name}</bdi>
+      </h3>
       <p className="mb-2 text-sm text-gray-600" data-testid={`extra-remaining-${extra.extra_code}`}>
         {translate('remaining', { count: remaining })}
         <span className="text-gray-500">
@@ -101,7 +103,9 @@ function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBl
           const value = quantities[pilgrim.id] ?? 0;
           return (
             <li key={pilgrim.id} className="flex items-center justify-between gap-4 py-2">
-              <span className="min-w-0 break-words text-gray-700">{pilgrim.name}</span>
+              <span className="min-w-0 break-words text-gray-700">
+                <bdi>{pilgrim.name}</bdi>
+              </span>
               {isLocked ? (
                 <span className="font-semibold text-gray-900">×{value}</span>
               ) : (

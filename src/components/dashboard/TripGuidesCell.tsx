@@ -13,5 +13,9 @@ export default function TripGuidesCell({ guidesInfo }: TripGuidesCellProps) {
   if (!guideName) {
     return <span className="text-gray-400">{translate('unassigned')}</span>;
   }
-  return <>{guideName}</>;
+  return (
+    <>
+      <bdi>{guideName}</bdi>
+    </>
+  );
 }

@@ -154,7 +154,11 @@ function buildGuideColumns(translate: Translate): Column<Guide>[] {
     { header: '', render: renderAvatarCell },
     {
       header: translate('columns.firstName'),
-      render: (guide) => <span className="font-medium">{guide.first_name}</span>,
+      render: (guide) => (
+        <span className="font-medium">
+          <bdi>{guide.first_name}</bdi>
+        </span>
+      ),
       sortable: true,
       field: 'first_name',
     },

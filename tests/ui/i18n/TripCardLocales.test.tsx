@@ -47,4 +47,11 @@ describe('trip card in every language', () => {
     expect(screen.getByText('⁦13-01-2099⁩ حتى ⁦23-01-2099⁩')).toBeInTheDocument();
     expect(screen.getByAltText('المرشد')).toBeInTheDocument();
   });
+
+  it('keeps a trip name that starts with a digit in its own order', async () => {
+    const trip = { ...FUTURE_TRIP, trip_name: '2027 Umrah' };
+    render(<TripCard trip={trip} />, { wrapper: await intlWrapper('ar') });
+
+    expect(screen.getByText('2027 Umrah').tagName).toBe('BDI');
+  });
 });

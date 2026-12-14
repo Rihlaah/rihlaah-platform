@@ -167,7 +167,11 @@ export default function PelgrimsPage() {
     },
     {
       header: translate('columns.firstName'),
-      render: (pilgrim) => <span className="font-medium">{pilgrim.first_name}</span>,
+      render: (pilgrim) => (
+        <span className="font-medium">
+          <bdi>{pilgrim.first_name}</bdi>
+        </span>
+      ),
       className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'first_name',

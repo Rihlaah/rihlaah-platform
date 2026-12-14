@@ -1388,7 +1388,9 @@ function ReizenSection({
                       {formatDate(travel.end_date, locale)}
                     </bdi>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-900">{travel.trip_name}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                    <bdi>{travel.trip_name}</bdi>
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                     <span
                       className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${getTravelStatusClass(travel.status)}`}

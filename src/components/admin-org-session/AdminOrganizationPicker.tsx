@@ -58,7 +58,9 @@ function OrganizationRow({
       className={`w-full rounded-lg border-2 p-4 text-start transition-all ${borderClass}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <h4 className="text-base font-semibold text-gray-900">{organization.companyName}</h4>
+        <h4 className="text-base font-semibold text-gray-900">
+          <bdi>{organization.companyName}</bdi>
+        </h4>
         <span
           className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColor}`}
         >
