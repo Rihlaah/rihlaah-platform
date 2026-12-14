@@ -102,7 +102,9 @@ function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
 
   if (activeTrips.length > 0) {
     return activeTrips.map((tripEntry, idx) => (
-      <div key={idx}>{tripEntry.trips?.trip_name || '-'}</div>
+      <div key={idx}>
+        <bdi>{tripEntry.trips?.trip_name || '-'}</bdi>
+      </div>
     ));
   }
   return '-';
@@ -190,6 +192,7 @@ export default function PelgrimsPage() {
     {
       header: translate('columns.trips'),
       render: renderTripPilgrimCell,
+      className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'reizen',
     },
