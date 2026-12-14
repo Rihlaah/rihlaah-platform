@@ -4,7 +4,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
+import {
+  getCurrentOrganizationId,
+  withSelectedOrganization,
+} from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 import { readBackendErrorMessage } from '@/lib/utils/backend-error-message';
@@ -183,20 +186,12 @@ export class BookingNotFoundError extends Error {
 
 const NOT_FOUND_STATUSES = new Set([400, 404]);
 
-/**
- * The detail URL, scoped to the organization this tab works in: a user who
- * organizes for two organizations has a users row in each, so the backend
- * cannot tell which one the tab means without it.
- */
 function buildBookingDetailUrl(bookingId: string): string {
-  const url = new URL(
-    `${buildSupabaseBaseUrl()}/functions/v1/organizer-booking-detail/${bookingId}`,
+  return withFunctionRegion(
+    withSelectedOrganization(
+      `${buildSupabaseBaseUrl()}/functions/v1/organizer-booking-detail/${bookingId}`,
+    ),
   );
-  const organizationId = getCurrentOrganizationId();
-  if (organizationId) {
-    url.searchParams.set('organization_id', organizationId);
-  }
-  return withFunctionRegion(url.toString());
 }
 
 async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
@@ -303,7 +298,9 @@ async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
   const response = await fetch(
-    withFunctionRegion(`${baseUrl}/functions/v1/organizer-payment-create`),
+    withFunctionRegion(
+      withSelectedOrganization(`${baseUrl}/functions/v1/organizer-payment-create`),
+    ),
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -325,15 +322,18 @@ async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_
 async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(withFunctionRegion(`${baseUrl}/functions/v1/cancel-booking`), {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      booking_id: vars.bookingId,
-      refund_amount: vars.refundAmount,
-      reason: vars.reason || undefined,
-    }),
-  });
+  const response = await fetch(
+    withFunctionRegion(withSelectedOrganization(`${baseUrl}/functions/v1/cancel-booking`)),
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        booking_id: vars.bookingId,
+        refund_amount: vars.refundAmount,
+        reason: vars.reason || undefined,
+      }),
+    },
+  );
   if (!response.ok) {
     throw new Error(await readBackendErrorMessage(response));
   }

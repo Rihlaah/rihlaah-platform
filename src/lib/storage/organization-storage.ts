@@ -49,3 +49,18 @@ export function clearCurrentOrganizationId(): void {
     // intentionally ignored
   }
 }
+
+/**
+ * Adds this tab's organization as `organization_id` to an edge-function URL.
+ * A user who organizes for two organizations has a users row in each, so the
+ * backend cannot tell which one the tab means without it.
+ */
+export function withSelectedOrganization(url: string): string {
+  const organizationId = getCurrentOrganizationId();
+  if (!organizationId) {
+    return url;
+  }
+  const scoped = new URL(url);
+  scoped.searchParams.set('organization_id', organizationId);
+  return scoped.toString();
+}
